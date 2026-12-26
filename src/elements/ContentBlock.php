@@ -155,6 +155,7 @@ class ContentBlock extends Element implements NestedElementInterface
             $this->propagating &&
             $this->isNewForSite &&
             $this->propagatingFrom instanceof self &&
+            $this->propagatingFrom->firstSave &&
             $this->ownerExistedInSite($this->propagatingFrom->getOwner(), $this->siteId)
         ) {
             foreach ($this->getFieldLayout()->getCustomFields() as $field) {
