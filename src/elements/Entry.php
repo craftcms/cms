@@ -2306,8 +2306,12 @@ JS, [
                     'value' => $this->slug,
                 ]);
             case 'authors':
-                $authors = $this->getAuthors();
                 $section = $this->getSection();
+                if ($section === null) {
+                    return $this->getAttributeHtml($attribute);
+                }
+
+                $authors = $this->getAuthors();
                 return Cp::elementSelectHtml([
                     'status' => $this->getAttributeStatus('authorIds'),
                     'label' => Craft::t('app', '{max, plural, =1{Author} other {Authors}}', [
