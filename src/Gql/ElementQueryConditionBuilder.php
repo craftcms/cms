@@ -10,6 +10,7 @@ use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Component\Component;
+use CraftCms\Cms\Database\Expressions\FixedOrderExpression;
 use CraftCms\Cms\Database\QueryParam;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
@@ -951,6 +952,14 @@ class ElementQueryConditionBuilder extends Component
             }
 
             $orderBy = $plan->criteria['orderBy'] ?? null;
+            if (! $orderBy && ! empty($plan->criteria['fixedOrder'])) {
+                $ids = array_values(array_filter((array) ($plan->criteria['id'] ?? []), is_numeric(...)));
+                if (empty($ids)) {
+                    $plan->criteria['id'] = ['and', 1, 2];
+                } else {
+                    $plan->criteria['orderBy'] = new FixedOrderExpression('elements.id', $ids);
+                }
+            }
             if (! is_array($orderBy)) {
                 continue;
             }

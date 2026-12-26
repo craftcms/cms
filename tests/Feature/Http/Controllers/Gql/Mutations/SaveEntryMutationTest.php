@@ -512,6 +512,32 @@ GRAPHQL)->assertOk();
         ->and(Entry::find()->slug('new')->status(null)->one()->level)->toBe(1);
 });
 
+it('orders Matrix entries by the requested IDs before limiting mutation results', function () {
+    $block = EntryType::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
+    $owner = EntryModel::factory()
+        ->forSection($this->channelFixture['section'])
+        ->forEntryType($this->channelFixture['entryType'])
+        ->withField('blocks', Matrix::class, ['entryTypes' => [$block->id]])
+        ->createElementWithFields()->element;
+    $owner->setFieldValue('blocks', [
+        'new1' => ['type' => 'block', 'title' => 'First'],
+        'new2' => ['type' => 'block', 'title' => 'Second'],
+    ]);
+    expect(Elements::saveElement($owner))->toBeTrue();
+    gqlActivateFullAccessSchema();
+    [$first, $second] = Entry::find()->ownerId($owner->id)->ids();
+
+    graphQL(<<<GRAPHQL
+        mutation {
+          saved: save_articles_article_Entry(id: {$owner->id}, title: "Updated") {
+            blocks(id: [$second, $first], fixedOrder: true, limit: 1) { ... on EntryInterface { title } }
+          }
+        }
+        GRAPHQL)
+        ->assertJsonPath('errors', null)
+        ->assertJsonPath('data.saved.blocks', [['title' => 'Second']]);
+});
+
 it('creates a nested entry for an owner with the save entry mutation', function () {
     $blockType = EntryType::factory()->create(['handle' => 'block']);
     $blocks = Field::factory()->create([
