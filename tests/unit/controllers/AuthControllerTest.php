@@ -9,6 +9,7 @@ namespace crafttests\unit\controllers;
 
 use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\auth\methods\RecoveryCodes;
 use craft\auth\methods\TOTP;
 use craft\controllers\AuthController;
 use craft\elements\User;
@@ -107,6 +108,31 @@ class AuthControllerTest extends TestCase
         $this->prepareRequest(['credentials' => '{}']);
         $this->expectException(ForbiddenHttpException::class);
         $this->controller()->actionVerifyPasskeyCreation();
+    }
+
+    public function testMethodSetupHtmlRequiresElevatedSession(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->elevatedSessionDuration = 300;
+        Craft::$app->getSession()->remove(Craft::$app->getUser()->elevatedSessionTimeoutParam);
+
+        $this->prepareRequest(['method' => TOTP::class]);
+        $this->expectException(ForbiddenHttpException::class);
+        $this->controller()->actionMethodSetupHtml();
+    }
+
+    public function testMethodSetupHtmlWithElevatedSession(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->elevatedSessionDuration = 300;
+        $userSession = Craft::$app->getUser();
+        Craft::$app->getSession()->set($userSession->elevatedSessionTimeoutParam, time() + 300);
+
+        try {
+            $this->prepareRequest(['method' => RecoveryCodes::class]);
+            $response = $this->controller()->actionMethodSetupHtml();
+            self::assertSame('Recovery Codes', $response->data['methodName']);
+        } finally {
+            Craft::$app->getSession()->remove($userSession->elevatedSessionTimeoutParam);
+        }
     }
 
     #[DataProvider('arrayCodeDataProvider')]
