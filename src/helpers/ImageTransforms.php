@@ -247,15 +247,18 @@ class ImageTransforms
             return '_' . $transform->handle;
         }
 
+        // The transform string is used as a folder name, so only allow known values
+        $mode = self::normalizeMode($transform->mode);
         $position = preg_match('/^(top|center|bottom)-(left|center|right)$/', $transform->position)
             ? $transform->position
             : 'center-center';
+        $interlace = self::normalizeInterlace($transform->interlace);
 
         return '_' . ($transform->width ?: 'AUTO') . 'x' . ($transform->height ?: 'AUTO') .
-            '_' . $transform->mode .
+            "_$mode" .
             "_$position" .
             ($transform->quality ? '_' . $transform->quality : '') .
-            '_' . $transform->interlace .
+            "_$interlace" .
             ($transform->fill ? '_' . ltrim($transform->fill, '#') : '') .
             ($transform->upscale ? '' : '_ns');
     }
@@ -477,7 +480,9 @@ class ImageTransforms
             $image->setHeartbeatCallback($heartbeat);
         }
 
-        if ($asset->getHasFocalPoint() && $transform->mode === 'crop') {
+        $mode = self::normalizeMode($transform->mode);
+
+        if ($asset->getHasFocalPoint() && $mode === 'crop') {
             $position = $asset->getFocalPoint();
         } elseif (preg_match('/^(top|center|bottom)-(left|center|right)$/', $transform->position)) {
             $position = $transform->position;
@@ -487,7 +492,7 @@ class ImageTransforms
 
         $scaleIfSmaller = $transform->upscale ?? Craft::$app->getConfig()->getGeneral()->upscaleImages;
 
-        switch ($transform->mode) {
+        switch ($mode) {
             case 'letterbox':
                 if ($image instanceof Raster) {
                     $image->scaleToFitAndFill(
@@ -513,7 +518,7 @@ class ImageTransforms
         }
 
         if ($image instanceof Raster) {
-            $image->setInterlace($transform->interlace);
+            $image->setInterlace(self::normalizeInterlace($transform->interlace));
         }
 
         // Save it!
@@ -526,5 +531,21 @@ class ImageTransforms
         clearstatcache(true, $tempPath);
 
         return $tempPath;
+    }
+
+    /**
+     * Returns the given transform mode if it’s supported, or `crop` otherwise.
+     */
+    private static function normalizeMode(string $mode): string
+    {
+        return isset(ImageTransform::modes()[$mode]) ? $mode : 'crop';
+    }
+
+    /**
+     * Returns the given interlace mode if it’s supported, or `none` otherwise.
+     */
+    private static function normalizeInterlace(string $interlace): string
+    {
+        return in_array($interlace, ['none', 'line', 'plane', 'partition'], true) ? $interlace : 'none';
     }
 }
