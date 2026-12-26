@@ -938,6 +938,9 @@ class ElementQueryConditionBuilder extends Component
                     continue;
                 }
                 $historyPlans[$plan->alias] = $index;
+                if ($plan->handle === 'drafts' && GqlHelper::getSchemaUser()) {
+                    $plan->criteria['editable'] = true;
+                }
             }
 
             $limit = $plan->criteria['limit'] ?? $maxResults;

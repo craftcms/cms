@@ -39,7 +39,7 @@ beforeEach(function (): void {
 
     gqlDisablePublicToken();
 
-    $entryType = EntryType::factory()->create();
+    $entryType = EntryType::factory()->create(['handle' => 'article']);
     $this->section = Section::factory()->withEntryTypes($entryType)->create(['handle' => 'news']);
     EntryTypes::refreshEntryTypes();
     $this->editor = UserModel::factory()
@@ -110,6 +110,23 @@ it('only lets write tokens delete entries the user may delete', function (): voi
 
     expect(Entry::find()->id($this->own->id)->status(null)->exists())->toBeFalse()
         ->and(Entry::find()->id($this->peer->id)->status(null)->exists())->toBeTrue();
+});
+
+it('limits mutation results to the first visible draft', function (): void {
+    $drafts = app(Drafts::class);
+    $drafts->createDraft($this->own, User::find()->admin()->one()->id, 'Peer');
+    $drafts->createDraft($this->own, $this->editor->id, 'Mine');
+    $token = gqlUserToken($this->editor, ['graphql:read', 'graphql:write']);
+
+    gqlAsUser($token, <<<GRAPHQL
+        mutation {
+          saved: save_news_article_Entry(id: {$this->own->id}, title: "Updated") {
+            drafts(orderBy: "id asc", limit: 1) { draftName }
+          }
+        }
+        GRAPHQL)
+        ->assertJsonPath('errors', null)
+        ->assertJsonPath('data.saved.drafts', [['draftName' => 'Mine']]);
 });
 
 it('only lets write tokens create drafts of entries the user can view', function (): void {
