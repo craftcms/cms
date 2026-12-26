@@ -5513,16 +5513,8 @@ SQL;
             return [];
         }
 
-        // Nested elements follow their owner, whose supported sites still include its source’s sites at this point
+        $ownerId = $mainClone instanceof NestedElementInterface ? $mainClone->getPrimaryOwnerId() : null;
         $ownerSiteIds = null;
-        if ($mainClone instanceof NestedElementInterface && $mainClone->getPrimaryOwnerId() !== null) {
-            $ownerSiteIds = array_flip(array_map(intval(...), (new Query())
-                ->select('siteId')
-                ->from(Table::ELEMENTS_SITES)
-                ->where(['elementId' => $mainClone->getPrimaryOwnerId()])
-                ->column()));
-        }
-
         $newElementSites = null;
         $restrictedSiteIds = [];
 
@@ -5531,7 +5523,14 @@ SQL;
                 continue;
             }
 
-            if ($ownerSiteIds !== null) {
+            if ($ownerId !== null) {
+                // Nested elements follow their owner, whose supported sites still include its source’s sites at this point
+                $ownerSiteIds ??= array_flip(array_map(intval(...), (new Query())
+                    ->select('siteId')
+                    ->from(Table::ELEMENTS_SITES)
+                    ->where(['elementId' => $ownerId])
+                    ->column()));
+
                 if (!isset($ownerSiteIds[$siteId])) {
                     $restrictedSiteIds[] = $siteId;
                 }
