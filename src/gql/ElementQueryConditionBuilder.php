@@ -19,6 +19,7 @@ use craft\base\FieldLayoutProviderInterface;
 use craft\base\GqlInlineFragmentFieldInterface;
 use craft\base\GqlInlineFragmentInterface;
 use craft\base\NestedElementInterface;
+use craft\db\FixedOrderExpression;
 use craft\db\QueryParam;
 use craft\elements\Address;
 use craft\elements\Asset;
@@ -1032,6 +1033,14 @@ class ElementQueryConditionBuilder extends Component
             }
 
             $orderBy = $plan->criteria['orderBy'] ?? null;
+            if (!$orderBy && !empty($plan->criteria['fixedOrder'])) {
+                $ids = array_values(array_filter((array)($plan->criteria['id'] ?? []), is_numeric(...)));
+                if ($ids === []) {
+                    $plan->criteria['id'] = ['and', 1, 2];
+                } else {
+                    $plan->criteria['orderBy'] = new FixedOrderExpression('elements.id', $ids, Craft::$app->getDb());
+                }
+            }
             if (is_string($orderBy) && in_array(strtolower(trim($orderBy)), ['rand()', 'random()'], true)) {
                 $plan->criteria['orderBy'] = new Expression(Craft::$app->getDb()->getIsMysql() ? 'RAND()' : 'RANDOM()');
             }

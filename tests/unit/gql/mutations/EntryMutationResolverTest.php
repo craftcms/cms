@@ -21,6 +21,10 @@ use craft\models\Section;
 use craft\services\Elements;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
+use crafttests\fixtures\NemFieldLayoutFixture;
+use crafttests\fixtures\NemSectionFixture;
+use crafttests\fixtures\SitesFixture;
+use crafttests\fixtures\UserFixture;
 use GraphQL\Type\Definition\ResolveInfo;
 use Throwable;
 use UnitTester;
@@ -28,6 +32,35 @@ use UnitTester;
 class EntryMutationResolverTest extends TestCase
 {
     protected UnitTester $tester;
+
+    public function testMatrixFixedOrderBeforeLimit(): void
+    {
+        $this->tester->haveFixtures([
+            'sites' => ['class' => SitesFixture::class],
+            'nemFieldLayout' => ['class' => NemFieldLayoutFixture::class],
+            'nemSection' => ['class' => NemSectionFixture::class],
+            'users' => ['class' => UserFixture::class],
+        ]);
+        $owner = new Entry(['sectionId' => 3000, 'typeId' => 3000, 'title' => 'Owner']);
+        $owner->getSection()->enableVersioning = false;
+        $owner->setFieldValue('nemMatrix', [
+            'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'First']],
+            'new2' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Second']],
+        ]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($owner));
+        [$first, $second] = $owner->getFieldValue('nemMatrix')->ids();
+        $gql = Craft::$app->getGql();
+        $gql->flushCaches();
+        $result = $gql->executeQuery(Gql::createFullAccessSchema(), <<<GQL
+mutation {
+  saved: save_nemTestSection_nemOwner_Entry(id: $owner->id, title: "Updated") {
+    nemMatrix(id: [$second, $first], fixedOrder: true, limit: 1) { ... on EntryInterface { id } }
+  }
+}
+GQL);
+        self::assertSame([], $result['errors'] ?? []);
+        self::assertSame([['id' => (string)$second]], $result['data']['saved']['nemMatrix']);
+    }
 
     public function testSaveEntryReturnsDraftsAndRevisions(): void
     {
