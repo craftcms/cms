@@ -19,7 +19,9 @@ use CraftCms\Cms\Support\Facades\Drafts;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sites;
 use Error;
+use GraphQL\Error\Error as GqlError;
 use GraphQL\Type\Definition\ResolveInfo;
+use Illuminate\Support\Facades\Gate;
 use Override;
 use Throwable;
 
@@ -109,7 +111,23 @@ class Entry extends ElementMutationResolver
 
         $canIdentify = ! empty($arguments['id']) || ! empty($arguments['uid']) || ! empty($arguments['draftId']);
 
+        // Authenticated users can only change the authors if they’re allowed to, as in the control panel
+        $user = GqlHelper::getSchemaUser();
+        $lockedAuthorIds = null;
+        if (
+            $user &&
+            isset($entry->sectionId) &&
+            (array_key_exists('authorId', $arguments) || array_key_exists('authorIds', $arguments)) &&
+            ! Gate::forUser($user)->allows('changeAuthor', $entry)
+        ) {
+            $lockedAuthorIds = $entry->getAuthorIds();
+        }
+
         $entry = $this->populateElementWithData($entry, $arguments, $resolveInfo);
+
+        if ($lockedAuthorIds !== null && $entry->getAuthorIds() !== $lockedAuthorIds) {
+            throw new GqlError('Unable to perform the action.');
+        }
 
         if (array_key_exists('asUnpublishedDraft', $arguments) && $arguments['asUnpublishedDraft']) {
             $entry->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
