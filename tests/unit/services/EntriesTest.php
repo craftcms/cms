@@ -235,6 +235,26 @@ class EntriesTest extends TestCase
         }
     }
 
+    public function testSingleUriUsesTitleBeforeLocalization(): void
+    {
+        $primary = Craft::$app->getSites()->getPrimarySite()->id;
+        $other = Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
+        $type = new EntryType(['name' => 'Team', 'handle' => 'team', 'titleFormat' => 'site-{siteId}']);
+        self::assertTrue($this->entries->saveEntryType($type));
+        $section = $this->_makeSection('team', Section::TYPE_SINGLE, $type, [
+            $primary => null,
+            $other => "{{ title == 'site-$primary' ? title : 'bad uri' }}",
+        ]);
+        try {
+            $entry = Entry::find()->sectionId($section->id)->siteId($other)->one();
+            self::assertSame("site-$other", $entry->title);
+            self::assertSame("site-$primary", $entry->uri);
+        } finally {
+            $this->entries->deleteSection($section);
+            $this->entries->deleteEntryType($type);
+        }
+    }
+
     public function testSingleUriUsesGeneratedTitle(): void
     {
         $type = clone $this->entries->getEntryTypeById(1000);

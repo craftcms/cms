@@ -99,7 +99,7 @@ class SingleSectionUriValidator extends UriFormatValidator
             }
             $entry->siteId = $model->siteId;
             $entry->prepareForSectionValidation($section, (string)$model->uriFormat);
-            $this->prepareEntry($entry, $model->hasUrls);
+            $this->prepareEntry($entry, $model->hasUrls, propagating: $sourceId !== $model->siteId);
             if ($entry->hasErrors()) {
                 $this->addError($model, $attribute, implode(', ', $entry->getFirstErrors()));
                 return;
@@ -129,17 +129,20 @@ class SingleSectionUriValidator extends UriFormatValidator
         }
     }
 
-    private function prepareEntry(Entry $entry, bool $hasUrls): void
+    private function prepareEntry(Entry $entry, bool $hasUrls, bool $propagating = false): void
     {
+        if (!$hasUrls) {
+            $entry->uri = null;
+        } elseif ($propagating) {
+            Craft::$app->getElements()->setElementUri($entry);
+        }
         if ($entry->getSection()->getEntryTypes() !== []) {
             $entry->updateTitle();
         }
         $entry->setScenario(Element::SCENARIO_ESSENTIALS);
         $entry->validate(['title', 'slug']);
-        if ($hasUrls) {
+        if ($hasUrls && !$propagating) {
             Craft::$app->getElements()->setElementUri($entry);
-        } else {
-            $entry->uri = null;
         }
     }
 }
