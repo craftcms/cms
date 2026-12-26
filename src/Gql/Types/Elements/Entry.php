@@ -10,6 +10,7 @@ use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Gql\Interfaces\Elements\Entry as EntryInterface;
 use CraftCms\Cms\Gql\Resolvers\Elements\Entry as EntryResolver;
 use GraphQL\Type\Definition\ResolveInfo;
+use GraphQL\Type\Definition\Type;
 use Illuminate\Support\Facades\Gate;
 use Override;
 
@@ -49,6 +50,11 @@ class Entry extends Element
             'draftName', 'draftNotes' => $source->getIsDraft() ? $source->{$fieldName} : null,
             'draftCreator' => $source->getIsDraft() ? $source->getDraftCreator() : null,
             'revisionCreator' => $source->getIsRevision() ? $source->getRevisionCreator() : null,
+            'drafts', 'revisions' => $resolveInfo->operation->operation === 'mutation'
+                && Type::getNamedType($resolveInfo->returnType) === EntryInterface::getType()
+                && ! $source->hasEagerLoadedElements($fieldName)
+                ? EntryResolver::resolveHistory($source, $arguments, $context, $resolveInfo)
+                : parent::resolve($source, $arguments, $context, $resolveInfo),
             default => parent::resolve($source, $arguments, $context, $resolveInfo),
         };
 

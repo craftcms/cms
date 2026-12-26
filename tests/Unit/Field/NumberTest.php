@@ -13,6 +13,13 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 use Symfony\Component\DomCrawler\Crawler;
 
+test('number settings retain bounds outside the integer range', function () {
+    $field = new Number(['max' => 1.5e25, 'step' => PHP_INT_MAX]);
+
+    expect($field->max)->toBe(1.5e25)
+        ->and($field->step)->toBe(PHP_INT_MAX);
+});
+
 test('getPreviewHtml returns unformatted numbers as strings', function (int|float $value, string $expected) {
     $field = new Number(['previewFormat' => Number::FORMAT_NONE]);
 

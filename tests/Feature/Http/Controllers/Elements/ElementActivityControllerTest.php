@@ -86,6 +86,8 @@ it('returns recent activity and tracks the current user viewing the element', fu
         ->assertJson(fn (AssertableJson $json) => $json
             ->where('updatedTimestamp', $entry->dateUpdated->getTimestamp())
             ->where('canonicalUpdatedTimestamp', $entry->getCanonical()->dateUpdated->getTimestamp())
+            ->where('updatedBySelf', false)
+            ->where('canonicalUpdatedBySelf', false)
             ->has('activity', 1)
             ->where('activity.0.userId', $otherUser->id)
             ->where('activity.0.userName', $otherUser->getName())

@@ -8,10 +8,12 @@ use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Cp\JsonResource;
 use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Entry\Events\EntryTypesResolving;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Support\Arr;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 
 use function CraftCms\Cms\currentUser;
 
@@ -72,6 +74,13 @@ class SectionResource extends JsonResource
      */
     private function availableEntryTypesBySite(): array
     {
+        // Only event listeners can change the section's entry types for a particular site or author.
+        if (! Event::hasListeners(EntryTypesResolving::class)) {
+            $entryTypes = $this->getEntryTypes();
+
+            return $entryTypes === [] ? [] : array_fill_keys($this->getSiteIds(), $entryTypes);
+        }
+
         $userId = currentUser()?->getCraftUserId();
 
         return array_filter(Arr::mapWithKeys($this->getSiteIds(), function (int $siteId) use ($userId): array {

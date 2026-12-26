@@ -36,6 +36,7 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Markdown;
 use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Support\Facades\Updates;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\MemoizableArray;
@@ -168,20 +169,13 @@ class EntryTypes
             ])
             ->whereNull('dateDeleted');
 
-        // `craft:up` reads entry types (to diff project config) before running
-        // pending migrations, so a DB that hasn't been migrated yet doesn't
-        // have these columns.
-        $columns = DB::getReadSchemaBuilder()->getColumnListing(Table::ENTRYTYPES);
-
-        if (in_array('showPostDateField', $columns, true)) {
-            $query->addSelect('showPostDateField');
+        // `craft:up` reads entry types to diff project config before running migrations.
+        $dateColumns = ['showPostDateField', 'showExpiryDateField'];
+        if (! Cms::isInstalled() || Updates::isCraftUpdatePending()) {
+            $dateColumns = array_intersect($dateColumns, DB::getReadSchemaBuilder()->getColumnListing(Table::ENTRYTYPES));
         }
 
-        if (in_array('showExpiryDateField', $columns, true)) {
-            $query->addSelect('showExpiryDateField');
-        }
-
-        return $query;
+        return $query->addSelect($dateColumns);
     }
 
     /**
@@ -211,7 +205,7 @@ class EntryTypes
      */
     public function getEntryTypeById(int $entryTypeId, bool $withTrashed = false): ?EntryType
     {
-        $entryType = $this->entryTypes()->firstWhere('id', $entryTypeId);
+        $entryType = $this->entryTypes()->findBy('id', $entryTypeId);
 
         if (! $entryType && $withTrashed) {
             $record = $this->getEntryTypeModel($entryTypeId, true);
@@ -629,8 +623,10 @@ class EntryTypes
         );
 
         /** @var Collection<int, EntryType> $entryTypes */
-        $entryTypes = $results->map(fn (object $result): mixed => $this->entryTypes()->firstWhere('id',
-            $result->id))->filter()->values();
+        $entryTypes = $results
+            ->map(fn (object $result): ?EntryType => $this->getEntryTypeById((int) $result->id))
+            ->filter()
+            ->values();
 
         $tableData = [];
         $usages = $this->allEntryTypeUsages();

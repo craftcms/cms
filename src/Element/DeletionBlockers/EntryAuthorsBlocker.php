@@ -28,6 +28,12 @@ class EntryAuthorsBlocker extends BaseDeletionBlocker
     {
         parent::__construct($elements, $hardDelete, $config);
 
+        if ($elements->isEmpty()) {
+            $this->entryIds = new Collection;
+
+            return;
+        }
+
         $this->entryIds = Entry::find()
             ->authorId($this->elements->ids()->all())
             ->site('*')

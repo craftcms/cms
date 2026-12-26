@@ -111,6 +111,7 @@ readonly class ElementUris
 
             $elementInOtherSite = $element->getLocalizedQuery()
                 ->siteId($siteId)
+                ->status(null)
                 ->one();
 
             if ($elementInOtherSite) {

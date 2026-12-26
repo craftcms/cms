@@ -9,6 +9,7 @@
 namespace craft\web;
 
 use CraftCms\Cms\Site\Data\Site;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\View\TemplateMode;
@@ -60,9 +61,7 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * @var string|null The selected subnav item’s key in the global sidebar.
      *
-     * This will only be used by full-page screens.
-     *
-     * @see selectedSubnavItem()
+     * @deprecated in 6.0.0. The nav selects the subnav item whose URL best matches the page’s path.
      */
     public ?string $selectedSubnavItem = null;
 
@@ -293,13 +292,13 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * Sets the selected subnav item’s key in the global sidebar.
      *
-     * This will only be used by full-page screens.
-     *
      * @param string|null $value
      * @return Response
+     * @deprecated in 6.0.0. The nav selects the subnav item whose URL best matches the page’s path.
      */
     public function selectedSubnavItem(?string $value): Response
     {
+        Deprecator::log(__METHOD__, '`craft\\web\\CpScreenResponseBehavior::selectedSubnavItem()` is deprecated. The nav selects the subnav item whose URL best matches the page’s path.');
         $this->selectedSubnavItem = $value;
         return $this->owner;
     }

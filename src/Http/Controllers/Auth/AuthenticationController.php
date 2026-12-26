@@ -77,7 +77,11 @@ abstract readonly class AuthenticationController
         if (! $skipTwoFactor && ! $this->generalConfig->security->disable2fa && $this->auth->hasActiveMethod($user)) {
             $this->auth->setUser($user, $remember, $loginUser);
 
-            if (! $request->isCpRequest() && ! $request->wantsJson()) {
+            if ($request->isCpRequest()) {
+                return cp_redirect(CpAuthPath::TwoFactorChallenge->value);
+            }
+
+            if (! $request->wantsJson()) {
                 if (! $loginPath = $this->generalConfig->routing->getLoginPath()) {
                     $this->auth->setUser(null);
                     throw new RuntimeException('User requires two-step verification, but the loginPath config setting is disabled.');

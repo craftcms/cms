@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Asset\AssetsHelper;
 use CraftCms\Cms\Asset\AssetTransformers;
 use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Asset\Elements\Asset;
@@ -267,6 +268,64 @@ it('can check if folders exist', function () {
     VolumeFolderModel::factory()->create(['volumeId' => $volume->id, 'name' => 'exists']);
 
     expect($this->folders->foldersExist(['volumeId' => $volume->id]))->toBeTrue();
+});
+
+it('can create a folder named 0 alongside another folder', function () {
+    Storage::fake('test-disk');
+    $volume = Volume::factory()->create(['disk' => 'test-disk']);
+    $root = $this->folders->getRootFolderByVolumeId($volume->id);
+    VolumeFolderModel::factory()->create(['volumeId' => $volume->id, 'parentId' => $root->id, 'name' => 'Photos']);
+    $folder = new VolumeFolder(['volumeId' => $volume->id, 'parentId' => $root->id, 'name' => '0', 'path' => '0/']);
+
+    $this->folders->createFolder($folder);
+
+    expect($this->folders->findFolder(['parentId' => $root->id, 'name' => '0'])->path)->toBe('0/');
+});
+
+it('deletes nested assets without touching files in similarly named folders', function (string $name, string $sibling) {
+    $disk = Storage::fake('test-disk');
+    $model = Volume::factory()->create(['disk' => 'test-disk']);
+    $volume = app(Volumes::class)->getVolumeById($model->id);
+    $parent = $this->folders->ensureFolderByFullPathAndVolume($name, $volume);
+    $assets = [];
+    foreach ([$name, $sibling] as $folder) {
+        $child = $this->folders->ensureFolderByFullPathAndVolume("$folder/sub", $volume);
+        $assets[$folder] = AssetModel::factory()->create([
+            'volumeId' => $volume->id,
+            'folderId' => $child->id,
+            'filename' => 'file.txt',
+            'kind' => 'text',
+        ]);
+        $disk->put("$folder/sub/file.txt", $folder);
+    }
+
+    $this->folders->deleteFoldersByIds($parent->id);
+
+    $disk->assertMissing("$name/sub/file.txt");
+    expect(DB::table(Table::ELEMENTS)->where('id', $assets[$name]->id)->exists())->toBeFalse()
+        ->and($disk->get("$sibling/sub/file.txt"))->toBe($sibling)
+        ->and(AssetModel::find($assets[$sibling]->id))->not->toBeNull();
+})->with([['a%', 'abc'], ['a_b', 'axb']]);
+
+it('keeps the folder hierarchy when mirroring paths that differ in case', function () {
+    Storage::fake('test-disk');
+    $model = Volume::factory()->create(['disk' => 'test-disk']);
+    $volume = app(Volumes::class)->getVolumeById($model->id);
+    $parent = $this->folders->ensureFolderByFullPathAndVolume('photos', $volume);
+    $child = VolumeFolderModel::factory()->create([
+        'volumeId' => $volume->id,
+        'parentId' => $parent->id,
+        'name' => 'trip',
+        'path' => 'Photos/trip/',
+    ]);
+    $destination = $this->folders->ensureFolderByFullPathAndVolume('destination', $volume);
+
+    $ids = AssetsHelper::mirrorFolderStructure($parent, $destination);
+
+    expect($ids)->toHaveKey($child->id);
+    $copy = $this->folders->getFolderById($ids[$child->id]);
+    expect($copy->parentId)->toBe($ids[$parent->id])
+        ->and($copy->path)->toBe('destination/photos/trip/');
 });
 
 it('can get all descendant folders', function () {
