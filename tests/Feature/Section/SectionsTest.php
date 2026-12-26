@@ -468,6 +468,31 @@ it('uses the generated Single title and the section name slug in the URI', funct
         ->and(EntryElement::find()->sectionId($section->id)->one()->uri)->toBe('staff/our-team');
 });
 
+it('checks the title used to render the URI before a Single is localized', function () {
+    $primary = Sites::getPrimarySite()->id;
+    $other = Site::factory()->create()->id;
+    Sites::refreshSites();
+    SiteGroups::refreshGroups();
+    $type = EntryType::factory()->create(['hasTitleField' => false, 'titleFormat' => 'site-{siteId}']);
+    $section = new SectionData([
+        'name' => 'Team',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => [$type->id],
+        'siteSettings' => [
+            new SectionSiteSettingsData(['siteId' => $primary]),
+            new SectionSiteSettingsData([
+                'siteId' => $other,
+                'hasUrls' => true,
+                'uriFormat' => "{{ title == 'site-$primary' ? title : 'bad uri' }}",
+            ]),
+        ],
+    ]);
+    expect($this->sections->saveSection($section))->toBeTrue();
+    $entry = EntryElement::find()->sectionId($section->id)->siteId($other)->one();
+    expect($entry->title)->toBe("site-$other")->and($entry->uri)->toBe("site-$primary");
+});
+
 it('trims a Single title before inserting it into a URI', function () {
     $section = new SectionData([
         'name' => ' Team ',

@@ -97,7 +97,13 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
                     $entry = $localized;
                 }
             }
-            $this->prepareEntry($entry, $section, $site->id, ($this->data['hasUrls'] ?? true) ? (string) $value : null);
+            $this->prepareEntry(
+                $entry,
+                $section,
+                $site->id,
+                ($this->data['hasUrls'] ?? true) ? (string) $value : null,
+                propagating: $sourceId !== $site->id,
+            );
             if ($entry->errors()->isNotEmpty()) {
                 $fail($entry->errors()->first());
 
@@ -133,16 +139,19 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
      * @throws OperationAbortedException
      * @throws TwigError
      */
-    private function prepareEntry(Entry $entry, Section $section, int $siteId, ?string $format): void
+    private function prepareEntry(Entry $entry, Section $section, int $siteId, ?string $format, bool $propagating = false): void
     {
         $entry->siteId = $siteId;
         $entry->prepareForSectionValidation($section, (string) $format);
+        if ($format === null) {
+            $entry->uri = null;
+        } elseif ($propagating) {
+            Elements::setElementUri($entry);
+        }
         $entry->updateTitle();
         $entry->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
         $entry->validate(['title', 'slug']);
-        if ($format === null) {
-            $entry->uri = null;
-        } else {
+        if ($format !== null && ! $propagating) {
             Elements::setElementUri($entry);
         }
     }
