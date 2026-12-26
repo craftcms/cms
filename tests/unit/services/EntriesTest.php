@@ -347,6 +347,32 @@ class EntriesTest extends TestCase
         }
     }
 
+    public function testDisablingPropagationKeepsTheEntryAuthorInEachSite(): void
+    {
+        $entryType = $this->entries->getEntryTypeById(1000);
+        $siteA = Craft::$app->getSites()->getPrimarySite()->id;
+        $siteB = Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
+        $section = $this->_makeSection('articles', Section::TYPE_CHANNEL, $entryType, [$siteA => null, $siteB => null]);
+
+        try {
+            $entry = $this->_makeEntry($section, $entryType, 'article', $siteA);
+            $author = User::find()->admin()->one();
+            $entry->setAuthorIds([$author->id]);
+            $this->tester->saveElement($entry);
+            self::assertSame([$author->id], Entry::find()->id($entry->id)->siteId($siteB)->one()->getAuthorIds());
+
+            $section->propagationMethod = PropagationMethod::None;
+            self::assertTrue($this->entries->saveSection($section));
+            $this->_runQueue();
+
+            $copy = Entry::find()->sectionId($section->id)->siteId($siteB)->status(null)->one();
+            self::assertNotSame($entry->id, $copy->id);
+            self::assertSame([$author->id], $copy->getAuthorIds());
+        } finally {
+            $this->entries->deleteSection($section);
+        }
+    }
+
     public static function restoreNestingDataProvider(): array
     {
         return [

@@ -14,6 +14,7 @@ use craft\base\Element;
 use craft\base\ElementInterface;
 use craft\db\QueryBatcher;
 use craft\db\Table;
+use craft\elements\Entry;
 use craft\errors\UnsupportedSiteException;
 use craft\helpers\Db;
 use craft\helpers\ElementHelper;
@@ -108,6 +109,10 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
 
         if (!empty($this->criteria)) {
             Craft::configure($query, $this->criteria);
+        }
+
+        if ($item instanceof Entry && $item->sectionId) {
+            $query->andWith('authors');
         }
 
         $otherSiteElements = $query->all();
