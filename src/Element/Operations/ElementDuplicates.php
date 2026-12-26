@@ -355,16 +355,8 @@ readonly class ElementDuplicates
             return [];
         }
 
-        // Nested elements follow their owner, whose supported sites still include its source's sites at this point
+        $ownerId = $mainClone instanceof NestedElementInterface ? $mainClone->getPrimaryOwnerId() : null;
         $ownerSiteIds = null;
-        if ($mainClone instanceof NestedElementInterface && $mainClone->getPrimaryOwnerId() !== null) {
-            $ownerSiteIds = DB::table(Table::ELEMENTS_SITES)
-                ->where('elementId', $mainClone->getPrimaryOwnerId())
-                ->pluck('siteId')
-                ->mapWithKeys(fn ($siteId): array => [(int) $siteId => true])
-                ->all();
-        }
-
         $newElementSites = null;
         $restrictedSiteIds = [];
 
@@ -373,7 +365,14 @@ readonly class ElementDuplicates
                 continue;
             }
 
-            if ($ownerSiteIds !== null) {
+            if ($ownerId !== null) {
+                // Nested elements follow their owner, whose supported sites still include its source's sites at this point
+                $ownerSiteIds ??= DB::table(Table::ELEMENTS_SITES)
+                    ->where('elementId', $ownerId)
+                    ->pluck('siteId')
+                    ->mapWithKeys(fn ($siteId): array => [(int) $siteId => true])
+                    ->all();
+
                 if (! isset($ownerSiteIds[$siteId])) {
                     $restrictedSiteIds[] = $siteId;
                 }
