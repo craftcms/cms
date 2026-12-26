@@ -28,6 +28,7 @@
 - Fixed a bug where exporting the Users index’s “Inactive” or “Credentialed” source exported all users. ([#22086](https://github.com/craftcms/cms/pull/22086))
 - Fixed a bug where moving a disabled, pending, or expired entry in a structure didn’t update its URI in other sites. ([#22081](https://github.com/craftcms/cms/pull/22081))
 - Fixed a bug where changing a structure section’s propagation method could cause child entries to lose their parent’s URI. ([#22119](https://github.com/craftcms/cms/pull/22119))
+- Fixed a bug where unsaved drafts could be submitted for review. ([#22160](https://github.com/craftcms/cms/pull/22160))
 - Fixed an error that occurred when editing entries inline with the Authors column visible if the source included nested entries. ([#22082](https://github.com/craftcms/cms/pull/22082))
 - Fixed an error that occurred when saving an entry type with a blank UI Label Format. ([#22124](https://github.com/craftcms/cms/pull/22124))
 - Fixed a bug where custom fields disappeared from object template suggestions after changing an entry type’s Title Translation Method. ([#22124](https://github.com/craftcms/cms/pull/22124))
