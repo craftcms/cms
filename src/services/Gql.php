@@ -48,6 +48,7 @@ use craft\gql\interfaces\elements\Entry as EntryInterface;
 use craft\gql\interfaces\elements\GlobalSet as GlobalSetInterface;
 use craft\gql\interfaces\elements\Tag as TagInterface;
 use craft\gql\interfaces\elements\User as UserInterface;
+use craft\gql\mutations\Address as AddressMutation;
 use craft\gql\mutations\Asset as AssetMutation;
 use craft\gql\mutations\Category as CategoryMutation;
 use craft\gql\mutations\Entry as EntryMutation;
@@ -72,6 +73,7 @@ use craft\gql\types\Query;
 use craft\gql\types\QueryArgument;
 use craft\helpers\DateTimeHelper;
 use craft\helpers\Db;
+use craft\helpers\ElementHelper;
 use craft\helpers\Gql as GqlHelper;
 use craft\helpers\ProjectConfig as ProjectConfigHelper;
 use craft\helpers\StringHelper;
@@ -883,6 +885,10 @@ class Gql extends Component
         array_map($collect, $components['queries']);
         if ($includeMutations) {
             array_map($collect, $components['mutations']);
+
+            // Users can change their own addresses, and those of users they can edit
+            $scope[] = 'addresses.all:save';
+            $scope[] = 'addresses.all:delete';
         }
 
         $scope[] = 'directive:parseRefs';
@@ -920,6 +926,7 @@ class Gql extends Component
                 self::SCOPE_READ => Craft::t('app', 'Read only'),
                 self::SCOPE_WRITE => Craft::t('app', 'Read and write'),
             ],
+            'permissions' => ['accessGraphql'],
             'resourceUrl' => function (): string {
                 $baseUrl = Craft::$app->getSites()->getPrimarySite()->getBaseUrl() ?? UrlHelper::baseUrl();
                 $request = Craft::$app->getRequest();
@@ -1572,15 +1579,22 @@ class Gql extends Component
                 '::' . serialize($variables) .
                 ($operationName ? "::$operationName" : '');
 
-            // Results for authenticated requests are limited to what the user can access, so vary them by the
-            // user’s current permissions as well
-            if ($schema->user) {
-                $cacheKey .= '::' . $this->_userPermissionsHash($schema->user);
+            // Results for logged-in users can include their provisional drafts and depend on their permissions (such as
+            // with `editable: true`, or authenticated schemas), so vary them by the user and their current permissions
+            $user = $schema->user ?? Craft::$app->getUser()->getIdentity();
+            if ($user) {
+                $cacheKey .= "::$user->id::" . $this->_userPermissionsHash($user);
 
                 // Field layout user conditions are commonly based on the user’s groups as well
-                $groupIds = array_map(fn (UserGroup $group): ?int => $group->id, $schema->user->getGroups());
+                $groupIds = array_map(fn (UserGroup $group): ?int => $group->id, $user->getGroups());
                 sort($groupIds);
                 $cacheKey .= '::' . implode(',', $groupIds);
+            }
+
+            // Preview tokens can swap in another user’s provisional drafts
+            $provisionalDraftUser = ElementHelper::getProvisionalDraftUser();
+            if ($provisionalDraftUser && $provisionalDraftUser->id !== $user?->id) {
+                $cacheKey .= "::provisional:$provisionalDraftUser->id";
             }
         } catch (Throwable $e) {
             Craft::$app->getErrorHandler()->logException($e);
@@ -1673,6 +1687,7 @@ class Gql extends Component
             CategoryMutation::getMutations(),
             GlobalSetMutation::getMutations(),
             AssetMutation::getMutations(),
+            AddressMutation::getMutations(),
         ];
 
         // Flatten them

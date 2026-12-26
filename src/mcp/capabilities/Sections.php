@@ -13,12 +13,12 @@ use craft\models\Section;
 use craft\models\Section_SiteSettings as SectionSiteSettings;
 use craft\services\Entries as SectionService;
 use Illuminate\Support\Arr;
-use Mcp\Capability\Attribute\McpResource;
-use Mcp\Capability\Attribute\McpResourceTemplate;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ResourceReadException;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Request\CallToolRequest;
+use Mcp\Server\Capability\Attribute\McpResource;
+use Mcp\Server\Capability\Attribute\McpResourceTemplate;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ResourceReadException;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 
 /**

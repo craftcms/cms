@@ -7,7 +7,7 @@ namespace craft\mcp\elements;
 use craft\base\ElementInterface;
 use craft\elements\db\ElementQueryInterface;
 use craft\elements\User;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * Exposes an element type through the `elements_*` MCP tools.
@@ -74,7 +74,7 @@ interface ElementAdapter
     /**
      * @param  array<string, mixed>  $attributes  Values matching the `createAttributes` schema.
      * @param  array<string, mixed>  $fields  Custom field values keyed by field handle.
-     * @return array{element: array<string, mixed>}&array<string, mixed>
+     * @return array{element: array<string, mixed>, savedAsDraft?: true, instructions?: string, ...}
      */
     public function create(array $attributes, array $fields, User $actor): array;
 
@@ -83,7 +83,7 @@ interface ElementAdapter
      *
      * @param  array<string, mixed>  $attributes  Values matching the `createAttributes` schema.
      * @param  array<string, mixed>  $fields  Custom field values keyed by field handle.
-     * @return array{element: array<string, mixed>}&array<string, mixed>
+     * @return array{element: array<string, mixed>, savedAsDraft?: true, instructions?: string, ...}
      * @throws ToolCallException if the type does not support unpublished drafts.
      */
     public function createUnpublishedDraft(array $attributes, array $fields, User $actor, ?string $draftName = null, ?string $draftNotes = null): array;
@@ -91,7 +91,7 @@ interface ElementAdapter
     /**
      * @param  array<string, mixed>  $attributes  Values matching the `updateAttributes` schema.
      * @param  array<string, mixed>  $fields  Custom field values keyed by field handle.
-     * @return array{element: array<string, mixed>}&array<string, mixed>
+     * @return array{element: array<string, mixed>, savedAsDraft?: true, instructions?: string, ...}
      */
     public function update(ElementInterface $element, array $attributes, array $fields, User $actor): array;
 

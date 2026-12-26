@@ -11,9 +11,9 @@ namespace craft\mcp;
 use Craft;
 use craft\db\Query;
 use craft\db\Table;
-use Mcp\Event\ErrorEvent;
-use Mcp\Event\RequestEvent;
-use Mcp\Event\ResponseEvent;
+use Mcp\Server\Event\ErrorEvent;
+use Mcp\Server\Event\RequestEvent;
+use Mcp\Server\Event\ResponseEvent;
 use Psr\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -60,6 +60,7 @@ class StdioEventDispatcher implements EventDispatcherInterface
         Craft::$app->getFields()->reset();
         Craft::$app->getEntries()->reset();
         Craft::$app->getSites()->reset();
+        Craft::$app->getUserGroups()->reset();
         Craft::$app->getVolumes()->reset();
         Craft::$app->getFs()->reset();
         Craft::$app->getImageTransforms()->reset();

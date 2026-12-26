@@ -16,7 +16,7 @@ use craft\mcp\McpActor;
 use craft\mcp\serializers\ElementSerializer;
 use craft\models\UserGroup;
 use craft\services\Users;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 5.12.0

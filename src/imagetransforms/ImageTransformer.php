@@ -39,6 +39,7 @@ use DateTime;
 use Exception;
 use Imagine\Image\Format;
 use Throwable;
+use WeakMap;
 use yii\base\InvalidConfigException;
 use yii\base\NotSupportedException;
 
@@ -68,6 +69,11 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
      * @var ImageTransformIndex[]
      */
     protected array $eagerLoadedTransformIndexes = [];
+
+    /**
+     * @var WeakMap<Asset,array<string,array>> Generated transform index rows by asset, then by transform fingerprint
+     */
+    private WeakMap $_generatedTransformIndexes;
 
     protected array $imageEditorData = [];
 
@@ -490,11 +496,20 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         $transformString = TransformHelper::getTransformString($transform);
 
         // Was it eager-loaded?
-        $fingerprint = $asset->id . ':' . $transformString . ($transform->format === null ? '' : ':' . $transform->format);
+        $transformFingerprint = $this->_transformFingerprint($transformString, $transform->format);
+        $fingerprint = $asset->id . ':' . $transformFingerprint;
 
         if (isset($this->eagerLoadedTransformIndexes[$fingerprint])) {
             $result = $this->eagerLoadedTransformIndexes[$fingerprint];
             return new ImageTransformIndex((array)$result);
+        }
+
+        // Has it already been generated?
+        if ($asset->id && $transform->indexId === null) {
+            $generatedIndex = $this->_getGeneratedTransformIndex($asset, $transform, $transformFingerprint);
+            if ($generatedIndex) {
+                return $generatedIndex;
+            }
         }
 
         // Check if an entry exists already
@@ -554,6 +569,74 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     }
 
     /**
+     * Returns the index for a transform that has already been generated, if there’s a valid one.
+     *
+     * Transforms that haven’t been generated yet are left out, since other requests could be working on them.
+     */
+    private function _getGeneratedTransformIndex(Asset $asset, ImageTransform $transform, string $fingerprint): ?ImageTransformIndex
+    {
+        $this->_generatedTransformIndexes ??= new WeakMap();
+
+        if (!isset($this->_generatedTransformIndexes[$asset])) {
+            $this->_loadGeneratedTransformIndexes($asset);
+        }
+
+        $result = $this->_generatedTransformIndexes[$asset][$fingerprint] ?? null;
+
+        if (!$result || !$this->validateTransformIndexResult($result, $transform, $asset)) {
+            return null;
+        }
+
+        return new ImageTransformIndex($result);
+    }
+
+    /**
+     * Loads all the generated transform indexes for an asset, and for the images that were queried along with it.
+     */
+    private function _loadGeneratedTransformIndexes(Asset $asset): void
+    {
+        /** @var array<int,Asset[]> $assetsById */
+        $assetsById = [$asset->id => [$asset]];
+
+        foreach ($asset->elementQueryResult ?? [] as $element) {
+            if (
+                $element instanceof Asset &&
+                $element !== $asset &&
+                $element->id &&
+                $element->kind === Asset::KIND_IMAGE &&
+                !isset($this->_generatedTransformIndexes[$element])
+            ) {
+                $assetsById[$element->id][] = $element;
+            }
+        }
+
+        $results = $this->_createTransformIndexQuery()
+            ->where([
+                'assetId' => array_keys($assetsById),
+                'fileExists' => true,
+            ])
+            ->all();
+
+        $resultsByAssetId = [];
+
+        foreach ($results as $result) {
+            $fingerprint = $this->_transformFingerprint($result['transformString'], $result['format']);
+            $resultsByAssetId[$result['assetId']][$fingerprint] = $result;
+        }
+
+        foreach ($assetsById as $assetId => $assets) {
+            foreach ($assets as $a) {
+                $this->_generatedTransformIndexes[$a] = $resultsByAssetId[$assetId] ?? [];
+            }
+        }
+    }
+
+    private function _transformFingerprint(string $transformString, ?string $format): string
+    {
+        return $transformString . ($format === null ? '' : ':' . $format);
+    }
+
+    /**
      * Validates a transform index result to see if the index is still valid for a given asset.
      *
      * @param array|Asset $asset The asset object or a raw database result
@@ -607,6 +690,15 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
             Db::update(Table::IMAGETRANSFORMINDEX, $values, [
                 'id' => $index->id,
             ], [], true, $db);
+
+            // Look the index up again next time, since it’s changed. (New indexes can’t have been loaded yet.)
+            $fingerprint = $this->_transformFingerprint($index->transformString, $index->format);
+            foreach ($this->_generatedTransformIndexes ?? [] as $asset => $results) {
+                if ($asset->id === $index->assetId && isset($results[$fingerprint])) {
+                    unset($results[$fingerprint]);
+                    $this->_generatedTransformIndexes[$asset] = $results;
+                }
+            }
         } else {
             Db::insert(Table::IMAGETRANSFORMINDEX, $values, $db);
             $index->id = (int)$db->getLastInsertID(Table::IMAGETRANSFORMINDEX);
@@ -735,6 +827,8 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         Db::delete(Table::IMAGETRANSFORMINDEX, [
             'assetId' => $assetId,
         ], [], Craft::$app->getImageTransforms()->db);
+
+        $this->_generatedTransformIndexes = new WeakMap();
     }
 
     /**

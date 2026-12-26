@@ -16,7 +16,7 @@ use craft\helpers\ElementHelper;
 use craft\mcp\PublicElementTypes;
 use craft\services\Elements;
 use Illuminate\Support\Arr;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 5.12.0

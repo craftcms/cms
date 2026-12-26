@@ -34,6 +34,7 @@ use craft\fields\Assets as AssetField;
 use craft\fields\BaseRelationField;
 use craft\fields\Categories as CategoryField;
 use craft\fields\Entries as EntryField;
+use craft\fields\Link;
 use craft\fields\Matrix;
 use craft\fields\Users as UserField;
 use craft\gql\interfaces\elements\Asset as AssetInterface;
@@ -140,7 +141,9 @@ class ElementQueryConditionBuilder extends Component
         $allFields = Craft::$app->getFields()->getAllFields(false);
 
         foreach ($allFields as $field) {
-            if ($field instanceof EagerLoadingFieldInterface) {
+            // Link fields’ elements load together the first time one of their links is read, and their subfields
+            // aren’t elements, so they aren’t eager-loaded from here
+            if ($field instanceof EagerLoadingFieldInterface && !$field instanceof Link) {
                 $this->_eagerLoadableFieldsByContext[$field->context][$field->handle] = $field;
             }
         }
@@ -679,11 +682,12 @@ class ElementQueryConditionBuilder extends Component
                 $craftContentField = $this->_eagerLoadableFieldsByContext[$context][$nodeName] ?? null;
 
                 // Resolve the node through the fragment's field layout, so layout handle overrides are eager-loaded
-                // and a node never resolves to another field that merely has the same global handle
+                // and a node never resolves to another field that merely has the same global handle.
+                // Link fields aren't eager-loaded from here, as with global fields.
                 $layoutField = null;
                 if ($fragmentEntity instanceof FieldLayoutProviderInterface) {
                     $layoutField = $fragmentEntity->getFieldLayout()->getFieldByHandle($nodeName);
-                    if ($layoutField instanceof EagerLoadingFieldInterface) {
+                    if ($layoutField instanceof EagerLoadingFieldInterface && !$layoutField instanceof Link) {
                         $craftContentField = $layoutField;
                     } elseif ($layoutField !== null) {
                         $craftContentField = null;

@@ -338,6 +338,60 @@ class ElementsCapabilityTest extends TestCase
         }
     }
 
+    public function testPreviewUrlsTokenizeDisabledEntriesAndDrafts(): void
+    {
+        $entryId = $this->call('elements_create', [
+            'type' => 'entries',
+            'attributes' => ['sectionId' => 1003, 'typeId' => 1003, 'title' => 'MCP preview', 'enabled' => false],
+        ], write: true)['element']['id'];
+        $entry = Entry::find()->id($entryId)->status(null)->one();
+        $section = $entry->getSection();
+        $section->previewTargets = [['label' => 'Primary entry page', 'urlFormat' => '{url}']];
+        $draftId = $this->call('drafts_create', ['type' => 'entries', 'id' => $entry->id], write: true)['draft']['id'];
+        $tokenRoute = function (string $url): array|false {
+            parse_str((string)parse_url($url, PHP_URL_QUERY), $params);
+            return Craft::$app->getTokens()->getTokenRoute($params[Craft::$app->getConfig()->getGeneral()->tokenParam]);
+        };
+
+        $result = $this->call('elements_preview_url', ['type' => 'entries', 'id' => $entry->id]);
+        [$target] = $result['targets'];
+        self::assertStringStartsWith($entry->getUrl() . '?', $target['url']);
+        self::assertSame(['preview/preview', [
+            'elementType' => Entry::class,
+            'canonicalId' => $entry->id,
+            'siteId' => $entry->siteId,
+            'draftId' => null,
+        ]], $tokenRoute($target['url']));
+        self::assertGreaterThan(time(), strtotime($result['expires_at']));
+
+        // A draft's URL previews the draft, not its canonical entry
+        $draftUrl = $this->call('elements_preview_url', ['type' => 'entries', 'id' => $draftId])['targets'][0]['url'];
+        self::assertSame(['preview/preview', [
+            'elementType' => Entry::class,
+            'canonicalId' => $entry->id,
+            'siteId' => $entry->siteId,
+            'draftId' => Entry::find()->id($draftId)->drafts()->status(null)->one()->draftId,
+        ]], $tokenRoute($draftUrl));
+
+        // Users have no URLs
+        $error = $this->call('elements_preview_url', ['type' => 'users', 'id' => User::find()->admin()->one()->id], error: true)['error'];
+        self::assertStringContainsString('no URL to preview', (string) $error);
+
+        // Users who can't view the entry can't get a URL for it
+        $user = new User(['username' => 'mcp-previewer', 'email' => 'mcp-previewer@example.com', 'active' => true]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($user, false));
+        Craft::$app->getUserPermissions()->saveUserPermissions($user->id, ['accessCp']);
+
+        try {
+            Craft::$app->getUser()->setIdentity(User::find()->id($user->id)->status(null)->one());
+            $error = $this->call('elements_preview_url', ['type' => 'entries', 'id' => $entry->id], error: true)['error'];
+            self::assertStringContainsString('not found', (string) $error);
+        } finally {
+            Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
+            Craft::$app->getElements()->deleteElement($user, true);
+        }
+    }
+
     public function testAdminWithoutFullAccessCannotSetRestrictedUserAttributes(): void
     {
         Craft::$app->edition = CmsEdition::Pro;

@@ -20,6 +20,7 @@ use craft\models\FieldLayout;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
 use craft\models\Site;
+use craft\models\UserGroup;
 use craft\test\TestCase;
 use Mcp\Server\Transport\StdioTransport;
 
@@ -176,6 +177,34 @@ class StdioTransportTest extends TestCase
 
         self::assertNotContains('mcpstdioprobe', $responses['before']['result']['structuredContent']['permissions']);
         self::assertContains('mcpstdioprobe', $responses['after']['result']['structuredContent']['permissions']);
+    }
+
+    public function testUserGroupChangesFromOtherProcessesAreSeenBetweenMessages(): void
+    {
+        $originalEdition = Craft::$app->edition;
+        Craft::$app->edition = CmsEdition::Pro;
+
+        try {
+            Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
+            $group = new UserGroup(['name' => 'MCP Editors', 'handle' => 'mcpEditors']);
+            self::assertTrue(Craft::$app->getUserGroups()->saveGroup($group));
+            Craft::$app->getProjectConfig()->flush();
+
+            $responses = $this->serve([
+                'before' => ['configuration_list', ['type' => 'user-groups']],
+                'after' => ['configuration_list', ['type' => 'user-groups']],
+            ], ['before' => function () use ($group): void {
+                Craft::$app->getDb()->createCommand()
+                    ->update(Table::USERGROUPS, ['name' => 'Renamed MCP Editors'], ['id' => $group->id])
+                    ->execute();
+                $this->bumpConfigVersion();
+            }]);
+        } finally {
+            Craft::$app->edition = $originalEdition;
+        }
+
+        self::assertStringNotContainsString('Renamed MCP Editors', Json::encode($responses['before']));
+        self::assertStringContainsString('Renamed MCP Editors', Json::encode($responses['after']));
     }
 
     public function testFieldsAddedByOtherProcessesCanBeReadBetweenMessages(): void

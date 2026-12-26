@@ -15,12 +15,12 @@ use craft\mcp\schema\FieldLayoutConfig;
 use craft\services\Elements;
 use craft\services\Fields as FieldService;
 use craft\services\Users as UserService;
-use Mcp\Capability\Attribute\McpResourceTemplate;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ResourceReadException;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpResourceTemplate;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ResourceReadException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * User-specific MCP capabilities. Users are listed and managed through the `elements_*` tools.

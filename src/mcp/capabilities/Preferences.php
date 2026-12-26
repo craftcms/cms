@@ -8,10 +8,10 @@ use Craft;
 use craft\mcp\attributes\RequiresPermission;
 use craft\mcp\McpActor;
 use craft\services\Users;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Request\CallToolRequest;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 
 /**
