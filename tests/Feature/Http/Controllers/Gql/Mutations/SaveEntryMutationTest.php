@@ -377,4 +377,13 @@ GRAPHQL)->assertOk();
     $id = $response->json('data.save_blocksField_block_Entry.id');
     graphQL("mutation { save_blocksField_block_Entry(id: $id, ownerId: 999999) { id } }")
         ->assertJsonPath('errors.0.message', 'No such owner exists');
+
+    $draft = graphQL(<<<GRAPHQL
+mutation {
+  save_blocksField_block_Draft(ownerId: {$owner->id}, title: "Draft", asUnpublishedDraft: true) { id }
+}
+GRAPHQL)->assertJsonMissingPath('errors');
+
+    expect(Entry::find()->ownerId($owner->id)->fieldId($blocks->id)->drafts()->status(null)->ids())
+        ->toBe([(int) $draft->json('data.save_blocksField_block_Draft.id')]);
 });
