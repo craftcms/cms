@@ -1045,16 +1045,16 @@ class ElementQueryConditionBuilder extends Component
 
         if ($isMutation && $parentNode instanceof FieldNode && ($user = GqlHelper::getSchemaUser())) {
             foreach ($plans as $plan) {
-                if ($plan->handle !== 'drafts') {
+                if (!in_array($plan->handle, ['drafts', 'ancestors', 'children', 'descendants'], true)) {
                     continue;
                 }
 
                 $when = $plan->when;
-                $sectionDrafts = clone $plan;
-                $sectionDrafts->when = fn (Element $source): bool => $source instanceof Entry
+                $sectionPlan = clone $plan;
+                $sectionPlan->when = fn (Element $source): bool => $source instanceof Entry
                     && $source->sectionId && (!$when || $when($source));
-                $sectionDrafts->criteria['editable'] = true;
-                $plans[] = $sectionDrafts;
+                $sectionPlan->criteria['editable'] = true;
+                $plans[] = $sectionPlan;
 
                 $plan->when = fn (Element $source): bool => (!$when || $when($source))
                     && (!$source instanceof Entry || ($source->fieldId && Craft::$app->getElements()->canView($source, $user)));
