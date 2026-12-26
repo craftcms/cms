@@ -11,20 +11,27 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-it('sets minimum authors before the workflow schema exists', function () {
+it('sets minimum authors before the workflow schema exists', function (bool $retry) {
     $config = app(ProjectConfig::class);
     $config->muteEvents = true;
     $minimums = [];
-    foreach ([0 => 0, 3 => 1] as $max => $min) {
-        $section = Section::factory()->make(['maxAuthors' => $max]);
+    foreach ([0 => 0, 3 => 1, 4 => $retry ? 2 : 1] as $max => $min) {
+        $settings = ['maxAuthors' => $max];
+        if ($retry && $max === 4) {
+            $settings['minAuthors'] = 2;
+        }
+        $section = Section::factory()->make($settings);
         $section->save();
         $minimums[$section->uid] = $min;
-        $config->set("sections.$section->uid", ['maxAuthors' => $max]);
+        $config->set("sections.$section->uid", $settings);
     }
     $config->muteEvents = false;
-    Schema::table(Table::SECTIONS, function (Blueprint $table) {
+    Schema::table(Table::SECTIONS, function (Blueprint $table) use ($retry) {
         $table->dropForeign(['workflowId']);
-        $table->dropColumn(['workflowId', 'minAuthors']);
+        $table->dropColumn('workflowId');
+        if (! $retry) {
+            $table->dropColumn('minAuthors');
+        }
     });
 
     foreach (glob(dirname(__DIR__, 4).'/src/Database/Migrations/2026_04_01_*min_authors*.php') as $file) {
@@ -35,7 +42,7 @@ it('sets minimum authors before the workflow schema exists', function () {
         expect(DB::table(Table::SECTIONS)->where('uid', $uid)->value('minAuthors'))->toBe($expected)
             ->and($config->get("sections.$uid.minAuthors"))->toBe($expected);
     }
-});
+})->with(['first attempt' => false, 'retry after adding the column' => true]);
 
 it('keeps malformed announcement text readable alongside translated text', function (string $heading, string $body, string $title, string $message) {
     Schema::create('announcements', function (Blueprint $table) {
