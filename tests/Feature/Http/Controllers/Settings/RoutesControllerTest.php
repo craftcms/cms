@@ -232,7 +232,8 @@ it('can delete a route', function () {
     expect($this->projectConfig->get(ProjectConfig::PATH_ROUTES.'.'.$uid))->toBeNull();
 });
 
-it('can reorder routes', function () {
+it('reorders existing routes and ignores unknown UIDs', function () {
+    $unknownUid = '11111111-1111-4111-8111-111111111111';
     $firstUid = $this->routes->saveRoute(new Route(
         uriParts: ['first'],
         template: 'first',
@@ -243,12 +244,14 @@ it('can reorder routes', function () {
     ));
 
     post(action([RoutesController::class, 'reorder']), [
-        'routeUids' => [$secondUid, $firstUid],
+        'routeUids' => [$secondUid, $unknownUid, $firstUid],
     ])->assertRedirect()
         ->assertSessionHasNoErrors();
 
-    expect($this->projectConfig->get(ProjectConfig::PATH_ROUTES.'.'.$secondUid.'.sortOrder'))->toBe(1)
-        ->and($this->projectConfig->get(ProjectConfig::PATH_ROUTES.'.'.$firstUid.'.sortOrder'))->toBe(2);
+    $routes = $this->projectConfig->get(ProjectConfig::PATH_ROUTES);
+    expect($routes)->not->toHaveKey($unknownUid)
+        ->and($routes[$secondUid]['sortOrder'])->toBe(1)
+        ->and($routes[$firstUid]['sortOrder'])->toBe(2);
 });
 
 it('validates route uri parts', function () {

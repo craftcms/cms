@@ -2372,6 +2372,10 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     {
         if ($attribute === 'authors') {
             $section = $this->getSection();
+            if ($section === null) {
+                return null;
+            }
+
             $status = $this->getAttributeStatus('authorIds');
 
             return Ui::make([

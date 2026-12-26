@@ -430,7 +430,7 @@ abstract class Controller extends \yii\web\Controller
         $routeParams += [$modelName => $model];
         $data += [
             'modelName' => $modelName,
-            $modelName => $model->toArray(),
+            $modelName => $this->_modelResponseData($model),
             'errors' => $model->errors()->getMessages(),
         ];
 
@@ -459,18 +459,10 @@ abstract class Controller extends \yii\web\Controller
         array $data = [],
         ?string $redirect = null,
     ): YiiResponse {
-        $modelData = $model->toArray();
-
-        $isCpRequest = $this->request->getIsCpRequest();
-
-        if (!$isCpRequest && !currentUser()?->can('accessCp')) {
-            unset($modelData['cpEditUrl']);
-        }
-
         $data += array_filter([
             'modelName' => $modelName,
             'modelClass' => get_class($model),
-            ($modelName ?? 'model') => $modelData,
+            ($modelName ?? 'model') => $this->_modelResponseData($model),
         ]);
 
         if ($model instanceof Identifiable) {
@@ -478,7 +470,7 @@ abstract class Controller extends \yii\web\Controller
         }
 
         $notificationSettings = [];
-        if ($isCpRequest && $model instanceof Chippable) {
+        if ($this->request->getIsCpRequest() && $model instanceof Chippable) {
             $notificationSettings['details'] = app(ElementHtml::class)->chipHtml($model);
         }
 
@@ -488,6 +480,17 @@ abstract class Controller extends \yii\web\Controller
             $redirect ?? $this->getPostedRedirectUrl($model),
             $notificationSettings,
         );
+    }
+
+    private function _modelResponseData(object $model): array
+    {
+        $data = $model->toArray();
+
+        if (array_key_exists('cpEditUrl', $data) && !$this->request->getIsCpRequest() && !currentUser()?->can('accessCp')) {
+            unset($data['cpEditUrl']);
+        }
+
+        return $data;
     }
 
     /**

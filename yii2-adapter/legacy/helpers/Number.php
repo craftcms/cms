@@ -170,7 +170,7 @@ class Number
         try {
             return \CraftCms\Cms\Support\Typecast::isInt($value);
         } catch (RuntimeException $e) {
-            throw new InvalidArgumentException($e->getMessage());
+            throw new InvalidArgumentException($e->getMessage(), previous: $e);
         }
     }
 
@@ -186,7 +186,7 @@ class Number
         try {
             return \CraftCms\Cms\Support\Typecast::toIntOrFloat($value);
         } catch (RuntimeException $e) {
-            throw new InvalidArgumentException($e->getMessage());
+            throw new InvalidArgumentException($e->getMessage(), previous: $e);
         }
     }
 }

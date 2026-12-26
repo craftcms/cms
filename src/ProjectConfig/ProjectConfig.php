@@ -334,6 +334,23 @@ class ProjectConfig
      */
     public function withoutSaving(callable $callback): mixed
     {
+        $restore = $this->createRestorePoint();
+        $this->saving = false;
+
+        try {
+            return $callback();
+        } finally {
+            $restore();
+        }
+    }
+
+    /**
+     * Returns a callback that restores pending config changes after a database rollback.
+     *
+     * @internal
+     */
+    public function createRestorePoint(): \Closure
+    {
         $state = [
             $this->saving,
             $this->generation,
@@ -354,11 +371,8 @@ class ProjectConfig
         ];
         $deferred = $this->handlers->getDeferred();
         $hadLock = $this->lock !== null;
-        $this->saving = false;
 
-        try {
-            return $callback();
-        } finally {
+        return function () use ($state, $deferred, $hadLock): void {
             [
                 $this->saving,
                 $this->generation,
@@ -383,7 +397,7 @@ class ProjectConfig
             if (! $hadLock) {
                 $this->releaseLock();
             }
-        }
+        };
     }
 
     /**

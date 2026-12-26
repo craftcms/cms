@@ -49,7 +49,16 @@ class SiteConditionRule extends BaseMultiSelectConditionRule implements ElementC
 
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
-        ElementQuery::applySiteId($query, $this->paramValue(fn ($uid) => Sites::getSiteByUid($uid, true)->id ?? null));
+        if (! $this->getValues()) {
+            return;
+        }
+
+        $siteIds = Sites::getAllSites($this->operator === self::OPERATOR_IN ? true : null)
+            ->filter(fn (Site $site): bool => $this->matchValue($site->uid))
+            ->pluck('id')
+            ->all();
+
+        ElementQuery::applySiteId($query, $siteIds);
     }
 
     public function matchElement(ElementInterface $element): bool

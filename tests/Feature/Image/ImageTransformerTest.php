@@ -112,6 +112,30 @@ it('runs the configured Craft driver without changing transform identity', funct
         ->and($result->height)->toBe(100);
 });
 
+it('pads a saved letterbox transform with transparent pixels by default', function () {
+    Queue::fake();
+    $asset = ($this->createImageAsset)();
+    $disk = $asset->getVolume()->sourceDisk();
+    $disk->put($asset->getPath(), file_get_contents(dirname(__DIR__, 2).'/_data/assets/files/background.jpg'));
+    $transforms = app(ImageTransforms::class);
+    $transforms->saveTransform(new ImageTransform([
+        'name' => 'Letterbox',
+        'handle' => 'letterbox',
+        'mode' => 'letterbox',
+        'width' => 100,
+        'height' => 100,
+        'format' => 'png',
+    ]));
+    $transforms->reset();
+
+    $response = $this->get($asset->getUrl('letterbox'))->assertRedirect();
+    $path = parse_url($response->headers->get('Location'), PHP_URL_PATH);
+    $image = imagecreatefrompng($disk->path(str($path)->after('/image-transformer-test/')->toString()));
+
+    expect(imagecolorsforindex($image, imagecolorat($image, 50, 0))['alpha'])->toBe(127)
+        ->and(imagecolorsforindex($image, imagecolorat($image, 50, 50))['alpha'])->toBe(0);
+})->skip(! extension_loaded('gd'), 'GD is required to inspect the PNG pixels.');
+
 it('preserves lazy generation and queued recovery', function (?string $format, string $generation) {
     Queue::fake();
     $asset = ($this->createImageAsset)();

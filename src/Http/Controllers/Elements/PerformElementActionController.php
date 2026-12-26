@@ -147,7 +147,7 @@ class PerformElementActionController
 
         if ($selectAll) {
             if ($exceptIds = $validated['exceptIds'] ?? []) {
-                $actionQuery->id(['not', ...$exceptIds]);
+                $actionQuery->whereNotIn('elements.id', $exceptIds);
             }
         } elseif ($embedded && ! $nested) {
             // Narrows the index's own criteria, which can include IDs, rather than replacing them.

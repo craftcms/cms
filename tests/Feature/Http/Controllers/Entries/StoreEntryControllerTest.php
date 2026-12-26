@@ -495,6 +495,26 @@ it('can duplicate an entry', function (bool $enabled, bool $postedEnabled, bool 
     'URI conflict keeps copy disabled' => [true, true, false, true, true],
 ]);
 
+it('omits the edit URL when a site author without control panel access fails to save an entry', function () {
+    $author = User::factory()->withPermissions([
+        "viewEntries:{$this->section->uid}",
+        "createEntries:{$this->section->uid}",
+        "saveEntries:{$this->section->uid}",
+    ])->createElement();
+    actingAs($author);
+    $entry = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->createElement();
+    $entry->setAuthorIds([$author->id]);
+    expect(Elements::saveElement($entry))->toBeTrue();
+
+    postJson(action(StoreEntryController::class), [
+        'entryId' => $entry->id,
+        'title' => '',
+    ])->assertBadRequest()
+        ->assertJsonValidationErrors('title')
+        ->assertJsonPath('entry.id', $entry->id)
+        ->assertJsonMissingPath('entry.cpEditUrl');
+});
+
 it('returns the correct entry when duplication or saving fails', function (bool $duringDuplication, bool $json) {
     $source = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->createElement([
         'title' => 'Original title',
