@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Address\Elements\Address as AddressElement;
 use CraftCms\Cms\Address\Models\Address as AddressModel;
+use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\Queries\AddressQuery;
 use CraftCms\Cms\Gql\Data\GqlSchema;
@@ -19,6 +20,15 @@ use function Pest\Laravel\actingAs;
 beforeEach(function () {
     actingAs(UserElement::findOne());
     app(Gql::class)->flushCaches();
+});
+
+it('returns null for a single address when no addresses are accessible on Solo', function () {
+    Edition::set(Edition::Solo);
+    $schema = new GqlSchema(['scope' => ['usergroups.solo:read']]);
+
+    $result = app(Gql::class)->executeQuery($schema, '{ address { id } addresses { id } addressCount }');
+
+    expect($result)->toBe(['data' => ['address' => null, 'addresses' => [], 'addressCount' => 0]]);
 });
 
 it('returns empty collection when schema has no concrete user group access', function () {

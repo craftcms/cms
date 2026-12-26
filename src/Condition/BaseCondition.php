@@ -239,7 +239,7 @@ abstract class BaseCondition extends Component implements ConditionInterface, Pr
                 }
             }
 
-            if (! $projectConfig->isApplyingExternalChanges && ! $this->validateConditionRule($rule)) {
+            if (! $projectConfig->isApplyingExternalChanges && ! $this->validateConfiguredRule($rule)) {
                 throw new InvalidArgumentException('Invalid condition rule');
             }
 
@@ -250,6 +250,12 @@ abstract class BaseCondition extends Component implements ConditionInterface, Pr
         $this->resetSelectableConditionRules();
 
         return $group;
+    }
+
+    /** @internal */
+    protected function validateConfiguredRule(ConditionRuleInterface $rule): bool
+    {
+        return $this->validateConditionRule($rule);
     }
 
     public function addConditionRule(ConditionRuleInterface $rule): void
@@ -280,21 +286,25 @@ abstract class BaseCondition extends Component implements ConditionInterface, Pr
             return false;
         }
 
-        $ruleClass = $rule::class;
-
         // A rule whose class is among the selectable types' is valid without creating every selectable rule, which
         // can be costly, with one for each custom field in the condition's field layouts. Selectability only depends
         // on a rule's class. Anything else is checked against the selectable rules themselves.
+        if ($this->hasConditionRuleType($rule) && $this->isConditionRuleSelectable($rule)) {
+            return true;
+        }
+
+        return array_any($this->getSelectableConditionRules(), fn ($selectableRule): bool => $rule::class === $selectableRule::class);
+    }
+
+    /** @internal */
+    protected function hasConditionRuleType(ConditionRuleInterface $rule): bool
+    {
         $typeClasses = array_map(
             fn (string|array $type): string => is_string($type) ? $type : ($type['class'] ?? ''),
             $this->selectableConditionRuleTypesFor($rule),
         );
 
-        if (in_array($ruleClass, $typeClasses, true) && $this->isConditionRuleSelectable($rule)) {
-            return true;
-        }
-
-        return array_any($this->getSelectableConditionRules(), fn ($selectableRule): bool => $ruleClass === $selectableRule::class);
+        return in_array($rule::class, $typeClasses, true);
     }
 
     #[Override]
