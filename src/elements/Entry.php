@@ -882,10 +882,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      */
     private ?EntryType $_type = null;
 
-    private ?Section $_pendingSection = null;
-
-    private ?string $_pendingUriFormat = null;
-
     /**
      * @since 3.5.0
      */
@@ -1127,11 +1123,11 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             return $this->getField()->getSupportedSitesForElement($this);
         }
 
-        $section = $this->getSection();
-        if ($section === null) {
+        if (!isset($this->sectionId)) {
             throw new InvalidConfigException('Either `sectionId` or `fieldId` + `ownerId` must be set on the entry.');
         }
 
+        $section = $this->getSection();
         /** @var Site[] $allSites */
         $allSites = ArrayHelper::index(Craft::$app->getSites()->getAllSites(true), 'id');
         $sites = [];
@@ -1240,10 +1236,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      */
     public function getUriFormat(): ?string
     {
-        if ($this->_pendingSection) {
-            return $this->_pendingUriFormat;
-        }
-
         if (isset($this->fieldId)) {
             return $this->getField()->getUriFormatForElement($this);
         }
@@ -1554,10 +1546,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     #[AllowedInSandbox]
     public function getSection(): ?Section
     {
-        if ($this->_pendingSection) {
-            return $this->_pendingSection;
-        }
-
         if (!isset($this->sectionId)) {
             return null;
         }
@@ -1567,20 +1555,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             throw new InvalidConfigException("Invalid section ID: $this->sectionId");
         }
         return $section;
-    }
-
-    /** @internal */
-    public function prepareForSectionValidation(Section $section, string $uriFormat): void
-    {
-        $this->_pendingSection = $section;
-        $this->_pendingUriFormat = $uriFormat;
-        $this->trashed = false;
-        $this->dateDeleted = null;
-        $this->sectionId = $section->id;
-        $types = $section->getEntryTypes();
-        if ($types !== []) {
-            $this->setTypeId(in_array($this->_typeId, array_column($types, 'id'), true) ? $this->_typeId : $types[0]->id);
-        }
     }
 
     /**
@@ -1621,7 +1595,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
                 $this->getField()->getFieldLayoutProviders(),
                 fn ($provider): bool => $provider instanceof EntryType,
             ));
-        } elseif (isset($this->sectionId) || $this->_pendingSection !== null) {
+        } elseif (isset($this->sectionId)) {
             $entryTypes = $this->getSection()->getEntryTypes();
         } else {
             throw new InvalidConfigException('Either `sectionId` or `fieldId` + `ownerId` must be set on the entry.');
@@ -2756,16 +2730,13 @@ JS;
         Craft::$app->language = $site->language;
         Craft::$app->set('locale', $tempLocale);
         Craft::$app->set('formattingLocale', $tempLocale);
-        try {
-            $title = Craft::$app->getView()->renderObjectTemplate($entryType->titleFormat, $this);
-            if ($title !== '') {
-                $this->title = $title;
-            }
-        } finally {
-            Craft::$app->language = $language;
-            Craft::$app->set('locale', $locale);
-            Craft::$app->set('formattingLocale', $formattingLocale);
+        $title = Craft::$app->getView()->renderObjectTemplate($entryType->titleFormat, $this);
+        if ($title !== '') {
+            $this->title = $title;
         }
+        Craft::$app->language = $language;
+        Craft::$app->set('locale', $locale);
+        Craft::$app->set('formattingLocale', $formattingLocale);
     }
 
     // Events

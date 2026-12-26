@@ -583,11 +583,6 @@ class Entries extends Component
             ]));
         }
 
-        if ($section->type === Section::TYPE_SINGLE) {
-            $section->propagationMethod = PropagationMethod::All;
-            $section->structureId = null;
-        }
-
         if ($runValidation && !$section->validate()) {
             Craft::info('Section not saved due to validation error.', __METHOD__);
             return false;
@@ -601,12 +596,18 @@ class Entries extends Component
             $section->uid = Db::uidById(Table::SECTIONS, $section->id);
         }
 
+        // Main section settings
+        if ($section->type === Section::TYPE_SINGLE) {
+            $section->propagationMethod = PropagationMethod::All;
+        }
+
         // Assemble the section config
         // -----------------------------------------------------------------
 
         // Do everything that follows in a transaction so no DB changes will be
         // saved if an exception occurs that ends up preventing the project config
         // changes from getting saved
+        $restoreConfig = Craft::$app->getProjectConfig()->createRestorePoint();
         $transaction = Craft::$app->getDb()->beginTransaction();
 
         try {
@@ -632,6 +633,12 @@ class Entries extends Component
             $transaction->commit();
         } catch (Throwable $e) {
             $transaction->rollBack();
+            $restoreConfig();
+            $this->_sections = null;
+            $this->_sectionEntryTypes = null;
+            if ($isNewSection) {
+                $section->id = null;
+            }
             throw $e;
         }
 
@@ -987,9 +994,13 @@ class Entries extends Component
         $baseEntryQuery = Entry::find()
             ->sectionId($section->id)
             ->siteId($siteIds)
-            ->unique()
-            ->preferSites([Craft::$app->getSites()->getPrimarySite()->id])
             ->status(null);
+
+        // Prefer the primary site if it's enabled for the section
+        $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
+        if (in_array($primarySiteId, $siteIds)) {
+            $baseEntryQuery->preferSites([$primarySiteId]);
+        }
 
         // If there are any existing entries, find the first one with a valid typeId
         /** @var Entry|null $entry */
@@ -1037,11 +1048,9 @@ class Entries extends Component
             $entry->setTypeId($entryTypeIds[0]);
             $entry->title = $section->name;
             $entry->postDate = new DateTime();
-            $entry->slug = ElementHelper::generateSlug($section->name, language: $entry->getSite()->language);
         }
 
         // Validate first
-        $entry->updateTitle();
         $entry->setScenario(Element::SCENARIO_ESSENTIALS);
         $entry->validate();
 
