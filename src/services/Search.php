@@ -144,6 +144,22 @@ class Search extends Component
             return true;
         }
 
+        try {
+            $this->_writeKeywords($element, $fieldHandles);
+        } finally {
+            $mutex->release($lockKey);
+
+            // The old keywords may already be gone even if the insert failed.
+            TagDependency::invalidate(Craft::$app->getCache(), [
+                sprintf('element-search-query::%s', $element::class),
+            ]);
+        }
+
+        return true;
+    }
+
+    private function _writeKeywords(ElementInterface $element, ?array $fieldHandles): void
+    {
         // Figure out which fields to update, and which to ignore
         $customFields = $element->getFieldLayout()?->getCustomFields() ?? [];
         $updateFieldIds = [];
@@ -204,16 +220,6 @@ class Search extends Component
 
         // Save 'em
         $this->_insertKeywordsRows(array_filter($rows));
-
-        // Release the lock
-        $mutex->release($lockKey);
-
-        // Invalidate search query caches for this element type
-        TagDependency::invalidate(Craft::$app->getCache(), [
-            sprintf('element-search-query::%s', $element::class),
-        ]);
-
-        return true;
     }
 
     /**
@@ -722,19 +728,20 @@ SQL;
     {
         $columns = array_keys($rows[0]);
         $values = array_map(array_values(...), $rows);
+        $maxAttempts = Craft::$app->getDb()->getTransaction() === null ? 3 : 1;
 
-        for ($try = 0; $try < 3; $try++) {
+        for ($try = 1; ; $try++) {
             try {
                 Db::batchInsert(Table::SEARCHINDEX, $columns, $values);
                 return;
             } catch (DbException $e) {
-                if (str_contains($e->getPrevious()?->getMessage(), 'deadlock')) {
-                    // A gap lock was probably hit. Try again in one second
-                    // https://github.com/craftcms/cms/issues/15221
-                    sleep(1);
-                } else {
+                if ($try === $maxAttempts || stripos($e->getPrevious()?->getMessage() ?? '', 'deadlock') === false) {
                     throw $e;
                 }
+
+                // A gap lock was probably hit. Try again in one second
+                // https://github.com/craftcms/cms/issues/15221
+                sleep(1);
             }
         }
     }
