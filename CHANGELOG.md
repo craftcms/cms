@@ -49,6 +49,7 @@
 - Fixed errors that could occur when image transforms had invalid dimensions or quality settings. ([#22115](https://github.com/craftcms/cms/pull/22115))
 - Fixed a bug where the `@money` GraphQL directive could cause an error on non-Money fields. ([#22107](https://github.com/craftcms/cms/pull/22107))
 - Fixed a bug where GraphQL asset queries could fail if `@transform` referenced an unknown transform or repeated a field argument. ([#22107](https://github.com/craftcms/cms/pull/22107))
+- Fixed an error that occurred when loading conditions with an Admin rule after switching from Craft Pro to Team or Solo. ([#22131](https://github.com/craftcms/cms/pull/22131))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
