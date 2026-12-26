@@ -31,10 +31,12 @@ class SingleSectionUriValidator extends UriFormatValidator
             throw new InvalidConfigException('Invalid use of SingleSectionUriValidator');
         }
 
-        parent::validateAttribute($model, $attribute);
+        if ($model->hasUrls && !$this->isEmpty($model->uriFormat)) {
+            parent::validateAttribute($model, $attribute);
+        }
 
         $section = $model->getSection();
-        if (!$model->hasUrls || $model->hasErrors('siteId') || $section->hasErrors('entryTypes')) {
+        if ($model->hasErrors('siteId') || $section->hasErrors('entryTypes')) {
             return;
         }
 
@@ -68,11 +70,11 @@ class SingleSectionUriValidator extends UriFormatValidator
             $sourceId = $source->id;
             (new SlugValidator(['language' => $source->language]))->validateAttribute($entry, 'slug');
         }
-        if ($sourceId !== $model->siteId && $settings[$sourceId]->hasUrls) {
+        if ($sourceId !== $model->siteId) {
             $entry->siteId = $sourceId;
             $entry->prepareForSectionValidation($section, (string)$settings[$sourceId]->uriFormat);
             try {
-                $this->setUri($entry);
+                $this->prepareEntry($entry, $settings[$sourceId]->hasUrls);
             } catch (OperationAbortedException|TwigError) {
                 // The source site's validator reports its own URI errors.
                 return;
@@ -85,9 +87,6 @@ class SingleSectionUriValidator extends UriFormatValidator
                 if ($localized) {
                     $localized = clone $localized;
                     $localized->prepareForSectionValidation($section, (string)$model->uriFormat);
-                    if (!$settings[$sourceId]->hasUrls) {
-                        $entry->prepareForSectionValidation($section, '');
-                    }
                     if ($localized->getTitleTranslationKey() === $entry->getTitleTranslationKey()) {
                         $localized->title = $entry->title;
                     }
@@ -99,9 +98,9 @@ class SingleSectionUriValidator extends UriFormatValidator
             }
             $entry->siteId = $model->siteId;
             $entry->prepareForSectionValidation($section, (string)$model->uriFormat);
-            $this->setUri($entry);
-            if ($entry->hasErrors('title')) {
-                $this->addError($model, $attribute, $entry->getFirstError('title'));
+            $this->prepareEntry($entry, $model->hasUrls);
+            if ($entry->hasErrors()) {
+                $this->addError($model, $attribute, implode(', ', $entry->getFirstErrors()));
                 return;
             }
             $uri = (string)$entry->uri;
@@ -129,13 +128,17 @@ class SingleSectionUriValidator extends UriFormatValidator
         }
     }
 
-    private function setUri(Entry $entry): void
+    private function prepareEntry(Entry $entry, bool $hasUrls): void
     {
         if ($entry->getSection()->getEntryTypes() !== []) {
             $entry->updateTitle();
         }
         $entry->setScenario(Element::SCENARIO_ESSENTIALS);
-        $entry->validate(['title']);
-        Craft::$app->getElements()->setElementUri($entry);
+        $entry->validate(['title', 'slug']);
+        if ($hasUrls) {
+            Craft::$app->getElements()->setElementUri($entry);
+        } else {
+            $entry->uri = null;
+        }
     }
 }

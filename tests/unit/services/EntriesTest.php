@@ -143,6 +143,7 @@ class EntriesTest extends TestCase
             $entry = $this->_makeEntry($section, $keep, 'team', $siteId);
             $entry->postDate = new \DateTime('-1 day');
             $this->tester->saveElement($entry);
+            Craft::$app->getDb()->createCommand()->update(Table::ELEMENTS_SITES, ['slug' => null], ['elementId' => $entry->id])->execute();
             $section->type = Section::TYPE_SINGLE;
             $section->setEntryTypes([$keep]);
             $section->setSiteSettings([new Section_SiteSettings([
@@ -234,6 +235,9 @@ class EntriesTest extends TestCase
         $settings->uriFormat = 'team';
         self::assertFalse($settings->validate());
         self::assertTrue($settings->hasErrors('uriFormat'));
+        $withoutUrls = new Section_SiteSettings(['siteId' => $settings->siteId, 'hasUrls' => false]);
+        $withoutUrls->setSection($section);
+        self::assertFalse($withoutUrls->validate());
         $type->titleFormat = '{{ 1 + }}';
         $language = Craft::$app->language;
         $locale = Craft::$app->getLocale();
@@ -375,6 +379,7 @@ class EntriesTest extends TestCase
             'rendered space' => ['{{ "about us" }}', [1000], 'siteSettings.*'],
             'rendered collision' => ['{{ "about/team" }}', [1000], 'siteSettings.*'],
             'taken URI' => ['/about//team/', [1000], 'siteSettings.*'],
+            'archived entry' => ['/about//team/', [1000], 'siteSettings.*', null, true],
             'duplicate entry type' => ['about-us', [1000, 1000], 'entryTypes'],
         ];
     }
@@ -382,7 +387,7 @@ class EntriesTest extends TestCase
     /**
      * @dataProvider invalidSectionDataProvider
      */
-    public function testInvalidSectionLeavesProjectConfigUnchanged(string $uri, array $entryTypes, string $attribute, ?int $invalidSiteId = null): void
+    public function testInvalidSectionLeavesProjectConfigUnchanged(string $uri, array $entryTypes, string $attribute, ?int $invalidSiteId = null, bool $archived = false): void
     {
         $siteId = Craft::$app->getSites()->getPrimarySite()->id;
         $section = new Section([
@@ -399,6 +404,10 @@ class EntriesTest extends TestCase
 
         $team = $this->_makeSection('team', Section::TYPE_SINGLE, $this->entries->getEntryTypeById(1000), [$siteId => 'about/{{ "team" }}']);
         try {
+            if ($archived) {
+                $entry = Entry::find()->sectionId($team->id)->one();
+                Craft::$app->getDb()->createCommand()->update(Table::ELEMENTS, ['archived' => true], ['id' => $entry->id])->execute();
+            }
             $projectConfig = Craft::$app->getProjectConfig();
             $config = $projectConfig->get();
             self::assertFalse($this->entries->saveSection($section));
