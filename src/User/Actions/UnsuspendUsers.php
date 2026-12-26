@@ -6,6 +6,7 @@ namespace CraftCms\Cms\User\Actions;
 
 use CraftCms\Cms\Element\Actions\ElementAction;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
+use CraftCms\Cms\Element\Queries\UserQuery;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\User\Contracts\CraftUser;
@@ -59,8 +60,8 @@ JS, [
     #[Override]
     public function performAction(ElementQueryInterface $query): bool
     {
-        // Get the users that are suspended
-        $query->status(User::STATUS_SUSPENDED);
+        UserQuery::applyStatus($query, User::STATUS_SUSPENDED, $query);
+
         /** @var User[] $users */
         $users = $query->all();
         $currentUser = currentUser();

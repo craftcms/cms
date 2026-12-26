@@ -25,7 +25,10 @@ use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Http\Controllers\Elements\PerformElementActionController;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\User\Actions\SuspendUsers;
+use CraftCms\Cms\User\Actions\UnsuspendUsers;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -501,29 +504,60 @@ it('stops duplicating when the field maximum is reached', function () {
     expect(array_column($entries, 'title'))->toBe(['Alpha', 'Alpha', 'Bravo']);
 });
 
+it('keeps the Inactive source when suspending all listed users', function () {
+    $inactive = UserModel::factory()->create(['active' => false]);
+    $active = UserModel::factory()->active()->create();
+
+    ($this->performElementAction)([
+        'elementType' => User::class,
+        'elementAction' => SuspendUsers::class,
+        'source' => 'inactive',
+        'criteria' => ['status' => null],
+        'selectAll' => true,
+    ])->assertOk();
+
+    expect($active->refresh()->suspended)->toBeFalse()
+        ->and($inactive->refresh()->suspended)->toBeFalse();
+});
+
+it('keeps the Active filter when unsuspending all listed users', function () {
+    $suspended = UserModel::factory()->suspended()->create();
+
+    ($this->performElementAction)([
+        'elementType' => User::class,
+        'elementAction' => UnsuspendUsers::class,
+        'criteria' => ['status' => User::STATUS_ACTIVE],
+        'selectAll' => true,
+    ])->assertOk();
+
+    expect($suspended->refresh()->suspended)->toBeTrue();
+});
+
 it('performs an action on every listed element but the deselected ones from a queue job', function () {
     $entries = collect(range(1, ElementActions::SYNC_LIMIT + 2))
         ->map(fn () => EntryModel::factory()->createElement());
     $kept = $entries->first();
+    $unlisted = EntryModel::factory()->createElement();
 
     ($this->performElementAction)([
         'elementType' => Entry::class,
         'elementAction' => SetStatus::class,
         'status' => SetStatus::DISABLED,
+        'criteria' => ['id' => $entries->pluck('id')->all()],
         'selectAll' => true,
         'exceptIds' => [$kept->id],
     ])
         ->assertOk()
         ->assertJsonPath('queued', true);
 
-    $enabledIds = Entry::find()->id($entries->pluck('id')->all())->status('live')->ids();
+    $enabledIds = Entry::find()->id([...$entries->pluck('id'), $unlisted->id])->status('live')->ids();
 
     // Each batch runs as its own queue job, but they all share one operation
     $operationIds = ActivityEvent::query()
         ->whereIn('subjectId', $entries->skip(1)->pluck('uid')->all())
         ->pluck('operationId');
 
-    expect(array_map(intval(...), $enabledIds))->toBe([$kept->id])
+    expect(array_map(intval(...), $enabledIds))->toEqualCanonicalizing([$kept->id, $unlisted->id])
         ->and(auth()->id())->toBe(User::findOne()->id)
         ->and($operationIds)->toHaveCount(ElementActions::SYNC_LIMIT + 1)
         ->and($operationIds->unique()->sole())->toBeString();
