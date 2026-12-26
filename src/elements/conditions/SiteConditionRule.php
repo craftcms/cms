@@ -48,7 +48,7 @@ class SiteConditionRule extends BaseMultiSelectConditionRule implements ElementC
             }
         }
 
-        if (!$siteIds) {
+        if ($siteIds === []) {
             $query->andWhere(['in', 'elements.id', []]);
             return;
         }
