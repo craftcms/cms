@@ -6,10 +6,14 @@ require_once __DIR__.'/GraphqlMutationTestHelpers.php';
 
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
+use CraftCms\Cms\Entry\Models\Entry;
+use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\User\Elements\User;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\travel;
 
 beforeEach(function () {
     actingAs(User::findOne());
@@ -58,4 +62,28 @@ GRAPHQL)
 
     expect($updatedEntry->title)->toBe('Published Title')
         ->and(EntryElement::find()->status(null)->draftId($draft->draftId)->one())->toBeNull();
+});
+
+it('keeps Matrix entries in order when publishing a nested entry draft', function () {
+    $block = EntryType::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
+    $owner = Entry::factory()
+        ->forSection($this->fixture['section'])
+        ->forEntryType($this->fixture['entryType'])
+        ->withField('blocks', Matrix::class, ['entryTypes' => [$block->id]])
+        ->createElementWithFields()->element;
+    $owner->setFieldValue('blocks', [
+        'new1' => ['type' => 'block', 'title' => 'First'],
+        'new2' => ['type' => 'block', 'title' => 'Second'],
+    ]);
+    expect(Elements::saveElement($owner))->toBeTrue();
+    gqlActivateFullAccessSchema();
+
+    $ids = EntryElement::find()->ownerId($owner->id)->ids();
+    expect($ids)->toHaveCount(2);
+    travel(1)->minute();
+
+    $draftId = graphQL("mutation { createDraft(id: {$ids[0]}) }")->assertOk()->json('data.createDraft');
+    graphQL("mutation { publishDraft(id: $draftId) }")->assertJsonPath('data.publishDraft', (string) $ids[0]);
+
+    expect(EntryElement::find()->ownerId($owner->id)->ids())->toBe($ids);
 });
