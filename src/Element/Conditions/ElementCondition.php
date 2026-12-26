@@ -200,6 +200,10 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     #[Override]
     protected function isConditionRuleSelectable(ConditionRuleInterface $rule): bool
     {
+        if ($rule instanceof SiteConditionRule && ! Sites::isMultiSite() && ! $rule->getValues()) {
+            return false;
+        }
+
         $contract = $this->forQuery
             ? ElementQueryConditionRuleInterface::class
             : ElementConditionRuleInterface::class;
@@ -244,12 +248,15 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
             SlugConditionRule::class,
         ];
 
-        if (Sites::isMultiSite() && ($this->elementType === null || $this->elementType::isLocalized())) {
+        if ($this->elementType === null || $this->elementType::isLocalized()) {
             $types[] = SiteConditionRule::class;
-            $types[] = LanguageConditionRule::class;
 
-            if (SiteGroups::getAllGroups()->count() > 1) {
-                $types[] = SiteGroupConditionRule::class;
+            if (Sites::isMultiSite()) {
+                $types[] = LanguageConditionRule::class;
+
+                if (SiteGroups::getAllGroups()->count() > 1) {
+                    $types[] = SiteGroupConditionRule::class;
+                }
             }
         }
 
