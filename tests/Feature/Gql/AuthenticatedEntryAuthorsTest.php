@@ -3,24 +3,40 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\UserPermissions;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
 beforeEach(function (): void {
     Cms::config()->gql->enableCaching = false;
 
-    $entryType = EntryType::factory()->create(['handle' => 'article']);
+    $blockType = EntryType::factory()->create(['handle' => 'block']);
+    $blocks = Field::factory()->create([
+        'handle' => 'blocks',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$blockType->id]],
+    ]);
+    $entryType = EntryType::factory()
+        ->withFieldLayout(FieldLayout::factory()->withContentTab([new CustomField(config: ['fieldUid' => $blocks->uid])]))
+        ->create(['handle' => 'article']);
     $this->section = Section::factory()->withEntryTypes($entryType)->create(['handle' => 'news']);
+    Fields::refreshFields();
     EntryTypes::refreshEntryTypes();
 
     $this->permissions = [
@@ -85,5 +101,24 @@ it('lets authenticated users change the authors of their own entries', function 
     $mutation = "mutation { save_news_article_Entry(id: {$this->entry->id}, authorIds: [{$this->peer->id}]) { id } }";
 
     expect(executeAsAuthor($this->user, $mutation))->not->toHaveKey('errors')
+        ->and(authorIdsOf($this->entry))->toBe([$this->peer->id]);
+});
+
+it('refuses author changes on drafts before saving anything, and publishing keeps the entry’s authors', function (): void {
+    // A nested block that belongs to the entry, which a draft edit would copy into a nested draft
+    expect(executeAsAuthor($this->user, "mutation { save_news_article_Entry(id: {$this->entry->id}, blocks: { sortOrder: [\"new:1\"], entries: [{ block: { id: \"new:1\", title: \"Block\" } }] }) { id } }"))
+        ->not->toHaveKey('errors');
+    $blockId = entryQuery()->ownerId($this->entry->id)->status(null)->one()->id;
+
+    $draftId = (int) executeAsAuthor($this->user, "mutation { createDraft(id: {$this->entry->id}) }")['data']['createDraft'];
+    $elementCount = DB::table(Table::ELEMENTS)->count();
+
+    $mutation = "mutation { save_news_article_Draft(draftId: $draftId, authorId: {$this->user->id}, blocks: { sortOrder: [\"$blockId\"], entries: [{ block: { id: \"$blockId\", title: \"Changed\" } }] }) { id } }";
+
+    expect(executeAsAuthor($this->user, $mutation)['errors'][0]['message'])->toBe('Unable to perform the action.')
+        ->and(DB::table(Table::ELEMENTS)->count())->toBe($elementCount)
+        ->and(entryQuery()->draftId($draftId)->status(null)->one()->getAuthorIds())->toBe([$this->peer->id]);
+
+    expect(executeAsAuthor($this->user, "mutation { publishDraft(id: $draftId) }"))->not->toHaveKey('errors')
         ->and(authorIdsOf($this->entry))->toBe([$this->peer->id]);
 });
