@@ -22,6 +22,8 @@
 - Fixed a bug where publishing a nested entry’s draft via GraphQL could move the entry to the end of its field. ([#22110](https://github.com/craftcms/cms/pull/22110))
 - Fixed an error that could occur when an `address` GraphQL query found no matches. ([#22122](https://github.com/craftcms/cms/pull/22122))
 - Fixed a bug where GraphQL mutations returned empty Users fields on Craft Solo. ([#22122](https://github.com/craftcms/cms/pull/22122))
+- Fixed a bug where GraphQL mutations could create unpublished drafts of nested entries without an owner. ([#22125](https://github.com/craftcms/cms/pull/22125))
+- Fixed a bug where GraphQL mutations returned “Internal server error” when a nested entry’s owner didn’t exist. ([#22125](https://github.com/craftcms/cms/pull/22125))
 - Fixed a bug where `eagerly()` could return related elements from the wrong site when the source elements were queried in multiple sites. ([#22046](https://github.com/craftcms/cms/issues/22046), [#22071](https://github.com/craftcms/cms/pull/22071))
 - Fixed a bug where `getNext()` and `getPrev()` returned `null` for element queries with a positive `offset`. ([#22129](https://github.com/craftcms/cms/pull/22129))
 - Fixed a bug where Time fields took the date into account when validating minimum and maximum times. ([#22099](https://github.com/craftcms/cms/pull/22099))
