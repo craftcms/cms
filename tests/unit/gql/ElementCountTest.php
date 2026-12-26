@@ -13,6 +13,7 @@ use craft\enums\PropagationMethod;
 use craft\fieldlayoutelements\CustomField;
 use craft\fieldlayoutelements\entries\EntryTitleField;
 use craft\fields\Entries;
+use craft\helpers\Gql;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
@@ -122,6 +123,29 @@ class ElementCountTest extends TestCase
             $listKey => array_slice($targetIds, 0, $listLength),
             '_count' => 3,
         ], $response['data']['entry']);
+    }
+
+    public function testMutationLimitsRelatedEntriesWithoutLimitingTheirCount(): void
+    {
+        $config = Craft::$app->getConfig()->getGeneral();
+        $previousLimit = $config->maxGraphqlResults;
+        $config->maxGraphqlResults = 2;
+        try {
+            $response = Craft::$app->getGql()->executeQuery(Gql::createFullAccessSchema(), <<<GRAPHQL
+mutation (\$limit: Int) {
+  saved: save_countTestSection_countTestType_Entry(id: {$this->source->id}, title: "Updated") {
+    countTestRelated(limit: \$limit) { id }
+    _count(field: "countTestRelated")
+  }
+}
+GRAPHQL, debugMode: true);
+        } finally {
+            $config->maxGraphqlResults = $previousLimit;
+        }
+
+        self::assertArrayNotHasKey('errors', $response, print_r($response['errors'] ?? [], true));
+        self::assertCount(2, $response['data']['saved']['countTestRelated']);
+        self::assertSame(3, $response['data']['saved']['_count']);
     }
 
     public static function countDataProvider(): array

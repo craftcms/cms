@@ -42,6 +42,9 @@ class EntryMutationResolverTest extends TestCase
 mutation {
   saved: save_withUri1_withUrls_Entry(id: $entry->id, title: "Updated") {
     drafts { id }
+    ignored: drafts(orderBy: "invalid()") @skip(if: true) { id }
+  }
+  saved: save_withUri1_withUrls_Entry(id: $entry->id, title: "Updated") {
     revisions { id }
   }
 }

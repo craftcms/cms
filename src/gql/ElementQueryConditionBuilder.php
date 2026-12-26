@@ -43,6 +43,7 @@ use craft\helpers\StringHelper;
 use craft\models\EntryType;
 use craft\models\Site;
 use craft\services\Gql;
+use GraphQL\Executor\Values;
 use GraphQL\Language\AST\ArgumentNode;
 use GraphQL\Language\AST\FieldNode;
 use GraphQL\Language\AST\FragmentDefinitionNode;
@@ -54,6 +55,7 @@ use GraphQL\Language\AST\NodeList;
 use GraphQL\Language\AST\ObjectFieldNode;
 use GraphQL\Language\AST\ObjectValueNode;
 use GraphQL\Language\AST\VariableNode;
+use GraphQL\Type\Definition\Directive;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
@@ -181,6 +183,13 @@ class ElementQueryConditionBuilder extends Component
         }
 
         $startingNode = $fieldNodes[0];
+        if ($fieldNodes->count() > 1 && $startingNode->selectionSet) {
+            $startingNode = clone $startingNode;
+            $startingNode->selectionSet = clone $startingNode->selectionSet;
+            foreach (array_slice($fieldNodes->getArrayCopy(), 1) as $node) {
+                $startingNode->selectionSet->selections = $startingNode->selectionSet->selections->merge($node->selectionSet->selections ?? []);
+            }
+        }
 
         $rootPlan = new EagerLoadPlan();
         $returnType = $this->_resolveInfo->returnType;
@@ -202,13 +211,16 @@ class ElementQueryConditionBuilder extends Component
     /**
      * Extract arguments from an array of argument nodes, substituting variables wit the real values.
      *
-     * @param ArgumentNode[]|NodeList $argumentNodes
+     * @param ArgumentNode[]|ObjectFieldNode[]|NodeList $argumentNodes
      */
     private function _extractArguments(NodeList|array $argumentNodes): array
     {
         $arguments = [];
 
         foreach ($argumentNodes as $argumentNode) {
+            if ($argumentNode->value instanceof VariableNode && !array_key_exists($argumentNode->value->name->value, $this->_resolveInfo->variableValues)) {
+                continue;
+            }
             $arguments[$argumentNode->name->value] = $this->_extractArgumentValue($argumentNode);
         }
 
@@ -223,11 +235,7 @@ class ElementQueryConditionBuilder extends Component
         // Deal with a raw object value.
         if ($argumentNode->kind === 'ObjectValue') {
             /** @var ObjectValueNode $argumentNode */
-            $extractedValue = [];
-            foreach ($argumentNode->fields as $fieldNode) {
-                $extractedValue[$fieldNode->name->value] = $this->_extractArgumentValue($fieldNode);
-            }
-            return $extractedValue;
+            return $this->_extractArguments($argumentNode->fields);
         }
 
         if (in_array($argumentNode->kind, ['Argument', 'Variable', 'ListValue', 'ObjectField'], true)) {
@@ -244,11 +252,7 @@ class ElementQueryConditionBuilder extends Component
                     }
                     return $extractedValue;
                 case 'ObjectValue':
-                    $extractedValue = [];
-                    foreach ($argumentNodeValue->fields as $fieldNode) {
-                        $extractedValue[$fieldNode->name->value] = $this->_extractArgumentValue($fieldNode);
-                    }
-                    return $extractedValue;
+                    return $this->_extractArguments($argumentNodeValue->fields);
                 case 'NullValue':
                     return null;
                 default:
@@ -671,9 +675,19 @@ class ElementQueryConditionBuilder extends Component
         }
 
         $countedHandles = [];
+        $isMutation = ($this->_resolveInfo->operation->operation ?? null) === 'mutation';
 
         // For each subnode that is a direct descendant
         foreach ($subNodes as $subNode) {
+            if (isset($subNode->directives[0])) {
+                $variables = $this->_resolveInfo->variableValues;
+                $skip = Values::getDirectiveValues(Directive::skipDirective(), $subNode, $variables);
+                $include = Values::getDirectiveValues(Directive::includeDirective(), $subNode, $variables);
+                if (($skip['if'] ?? false) || !($include['if'] ?? true)) {
+                    continue;
+                }
+            }
+
             $nodeName = $subNode->name->value ?? null;
 
             // If that's a GraphQL field
@@ -688,7 +702,7 @@ class ElementQueryConditionBuilder extends Component
                     $layoutField = $fragmentEntity->getFieldLayout()->getFieldByHandle($nodeName);
                     if ($layoutField instanceof EagerLoadingFieldInterface) {
                         $craftContentField = $layoutField;
-                    } elseif ($layoutField !== null) {
+                    } elseif ($layoutField !== null || $isMutation) {
                         $craftContentField = null;
                     }
                 }
@@ -920,8 +934,13 @@ class ElementQueryConditionBuilder extends Component
 
         // Ensure each eager-loading plan is limited to fetching elements enabled by the current schema
         $allowedSiteIds = array_map(fn (Site $site): ?int => $site->id, GqlHelper::getAllowedSites());
+        $maxResults = $isMutation ? Craft::$app->getConfig()->getGeneral()->maxGraphqlResults : 0;
         foreach ($plans as $plan) {
             $plan->siteIds = is_array($plan->siteIds) ? array_intersect($plan->siteIds, $allowedSiteIds) : $allowedSiteIds;
+            if (!$plan->count && $maxResults > 0) {
+                $limit = (int)($plan->criteria['limit'] ?? 0);
+                $plan->criteria['limit'] = $limit > 0 ? min($limit, $maxResults) : $maxResults;
+            }
         }
 
         return $plans;

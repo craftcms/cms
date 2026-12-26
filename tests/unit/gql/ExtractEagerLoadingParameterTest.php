@@ -604,9 +604,12 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 [new EagerLoadPlan(['handle' => 'owner', 'alias' => 'owner', 'count' => true, 'siteIds' => []])],
             ],
             'mutation field whose layout handle matches a global Entries field' => [
-                'mutation { save_news_article_Entry { related { id } } }',
+                'mutation { save_news_article_Entry { related { id } drafts { id } } }',
                 [],
-                [new EagerLoadPlan(['handle' => 'article:related', 'alias' => 'article:related', 'criteria' => ['volumeId' => [3]], 'siteIds' => []])],
+                [
+                    new EagerLoadPlan(['handle' => 'article:related', 'alias' => 'article:related', 'criteria' => ['volumeId' => [3]], 'siteIds' => []]),
+                    new EagerLoadPlan(['handle' => 'drafts', 'alias' => 'drafts', 'siteIds' => []]),
+                ],
                 true,
                 'article_Entry',
             ],
@@ -1252,6 +1255,7 @@ GQL;
         $definition = $documentNode->definitions[0];
 
         return $this->make(ResolveInfo::class, [
+            'operation' => $definition,
             'fragments' => $fragments,
             'fieldNodes' => new \ArrayObject([$definition->selectionSet->selections[0]]),
             'fieldName' => 'mockField',
