@@ -198,6 +198,7 @@
 - Required Dropdown fields without a default option now show “Select…” until an option is chosen, rather than the first option. Set a default option to keep the previous behavior. ([#21152](https://github.com/craftcms/cms/issues/21152), [#21154](https://github.com/craftcms/cms/pull/21154))
 - Fixed a bug where saving an unchanged field could write settings that didn’t match project config. ([#21408](https://github.com/craftcms/cms/pull/21408))
 - Link fields can now be eager-loaded, and fetch the linked elements of all elements from the same query together. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
+- Fixed an error that occurred on PHP 8.5 when loading Number fields with settings outside PHP’s integer range. ([#22123](https://github.com/craftcms/cms/pull/22123))
 
 ### Mail
 - Removed legacy `projectConfig.email` mail settings and mail transport adapter configuration in favor of Laravel's `mail` config and drivers.
