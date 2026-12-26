@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Element\Jobs;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Queries\ContentBlockQuery;
+use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Contracts\TracksReferencesFieldInterface;
 use CraftCms\Cms\Field\FieldReferences;
+use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Queue\BatchedElementJob;
 use CraftCms\Cms\Support\Facades\I18N;
 use Illuminate\Contracts\Database\Query\Builder;
@@ -33,8 +36,19 @@ class UpdateFieldReferences extends BatchedElementJob
     #[Override]
     protected function getQuery(): Builder
     {
-        return $this->elementType::find()
-            ->whereIn('elements.fieldLayoutId', $this->fieldLayoutIds)
+        $query = $this->elementType::find();
+        if ($query instanceof ContentBlockQuery) {
+            $fields = app(Fields::class);
+            $layoutUids = $fields->getLayoutsByIds($this->fieldLayoutIds)->pluck('uid');
+            $fieldIds = $fields->getFieldsByType(ContentBlock::class)
+                ->filter(fn (ContentBlock $field): bool => $layoutUids->contains($field->getFieldLayoutUid()))
+                ->pluck('id')->all();
+            $query->fieldId($fieldIds)->allowOwnerDrafts();
+        } else {
+            $query->whereIn('elements.fieldLayoutId', $this->fieldLayoutIds);
+        }
+
+        return $query
             ->siteId('*')
             ->drafts(null)
             ->provisionalDrafts(null)
