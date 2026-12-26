@@ -138,12 +138,16 @@ class LinkResolver
         }
 
         $typeId = $value['type'] ?? UrlType::id();
+        if (! is_string($typeId)) {
+            return null;
+        }
+
         $destination = $value['value'] ?? $value[$typeId]['value'] ?? '';
         if (is_string($destination)) {
             $destination = trim($destination);
         }
 
-        if (! $destination) {
+        if (! $destination || is_array($destination)) {
             return null;
         }
 

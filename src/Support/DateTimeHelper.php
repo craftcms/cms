@@ -101,6 +101,12 @@ class DateTimeHelper
                 return false;
             }
 
+            foreach (['date', 'time', 'timezone', 'locale'] as $key) {
+                if (isset($value[$key]) && ! is_string($value[$key])) {
+                    return false;
+                }
+            }
+
             $locale = I18N::getFormattingLocale();
 
             if (! empty($value['locale']) && $value['locale'] !== $locale->id) {

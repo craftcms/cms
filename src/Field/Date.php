@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Field;
 
+use Carbon\Exceptions\InvalidTimeZoneException;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
@@ -323,7 +324,9 @@ class Date extends Field implements InlineEditableFieldInterface, InputSchemaFie
         // Is this coming from the DB?
         if (is_array($value) && array_key_exists('tz', $value)) {
             $timeZone = $value['tz'];
-            $value = $value['date'];
+            $value = $value['date'] ?? null;
+        } else {
+            $timeZone = is_array($value) ? ($value['timezone'] ?? null) : null;
         }
 
         if (
@@ -339,10 +342,16 @@ class Date extends Field implements InlineEditableFieldInterface, InputSchemaFie
             return null;
         }
 
-        /** @phpstan-ignore-next-line */
-        if ($this->showTimeZone && (isset($timeZone) || (is_array($value) && ! empty($value['timezone'])))) {
-            /** @phpstan-ignore-next-line */
-            return DateFacade::instance($date)->setTimezone($timeZone ?? $value['timezone']);
+        if ($this->showTimeZone && $timeZone) {
+            if (! is_string($timeZone)) {
+                return null;
+            }
+
+            try {
+                return DateFacade::instance($date)->setTimezone($timeZone);
+            } catch (InvalidTimeZoneException) {
+                return null;
+            }
         }
 
         return $date;
