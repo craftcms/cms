@@ -1298,18 +1298,23 @@ readonly class ElementWrites
         $owner = $element->getOwner();
 
         while ($owner !== null) {
-            // Record who made the change before it becomes visible to activity checks
-            $key = $this->ownerTouchKey($owner->id, $date->getTimestamp());
-            if ($userId) {
-                // Keep it long enough to outlast an editor left open in a background tab, which stops polling
-                Cache::put($key, $userId, 86400);
-            } else {
-                Cache::forget($key);
-            }
+            // An owner that hasn't been saved yet (e.g. a new Commerce cart that a nested
+            // address was just copied onto) has no `elements` row to touch. Skip it, but
+            // keep walking up the chain in case a saved ancestor still needs touching.
+            if ($owner->id) {
+                // Record who made the change before it becomes visible to activity checks
+                $key = $this->ownerTouchKey($owner->id, $date->getTimestamp());
+                if ($userId) {
+                    // Keep it long enough to outlast an editor left open in a background tab, which stops polling
+                    Cache::put($key, $userId, 86400);
+                } else {
+                    Cache::forget($key);
+                }
 
-            DB::table(Table::ELEMENTS)
-                ->where('id', $owner->id)
-                ->update(['dateUpdated' => $timestamp]);
+                DB::table(Table::ELEMENTS)
+                    ->where('id', $owner->id)
+                    ->update(['dateUpdated' => $timestamp]);
+            }
 
             if (! $owner instanceof NestedElementInterface) {
                 return;

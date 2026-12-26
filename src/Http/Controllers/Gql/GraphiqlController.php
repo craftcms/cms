@@ -61,7 +61,6 @@ readonly class GraphiqlController extends GqlController
 
         return new CpScreenResponse()
             ->title(t('Explore the GraphQL API'))
-            ->selectedSubnavItem('explore')
             ->crumbs([
                 new ActionItem()->label('GraphQL')->href(Url::cpUrl('graphql/explore')),
                 new ActionItem()->label('GraphiQL'),

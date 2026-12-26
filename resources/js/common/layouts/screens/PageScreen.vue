@@ -570,9 +570,7 @@
                           v-show="regions.hasDetails()"
                           :panels="screenPanels"
                           :resizer="detailsResizer"
-                          :details-content-is-panel="
-                            regions.detailsContentIsPanel()
-                          "
+                          :has-details-content="regions.has('content-details')"
                           :legacy-ids="legacyIds"
                         >
                           <template #details>

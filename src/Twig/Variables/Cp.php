@@ -107,11 +107,8 @@ class Cp extends Component
      * ]
      * ```
      *
-     * Control panel templates can specify which subnav item is selected by defining a `selectedSubnavItem` variable.
-     *
-     * ```twig
-     * {% set selectedSubnavItem = 'orders' %}
-     * ```
+     * The nav selects the subnav item whose URL best matches the current page’s path: the item itself, or a page beneath it,
+     * such as `commerce/orders/123` for Orders. The subnav’s keys and the `selectedSubnavItem` variable don’t affect selection.
      */
     /** @return array<array-key, mixed> */
     public function nav(): array
