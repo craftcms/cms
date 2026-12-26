@@ -1,5 +1,4 @@
-{% macro action(item, isSubnav, showIcon) %}
-  {% set showIcon = showIcon ?? true %}
+{% macro action(item, isSubnav) %}
   {% set selected = item.selected ?? false %}
   {% set badgeCount = item.badgeCount ?? false %}
   {% set external = item.external ?? false %}
