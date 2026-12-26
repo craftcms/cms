@@ -263,8 +263,14 @@ abstract class BaseCondition extends Component implements ConditionInterface
             $this->selectableConditionRuleTypesFor($rule),
         );
 
-        if (in_array($ruleClass, $typeClasses, true) && $this->isConditionRuleSelectable($rule)) {
-            return true;
+        if (in_array($ruleClass, $typeClasses, true)) {
+            // Rules can depend on their condition to tell whether they're selectable, such as field rules finding
+            // their field in its field layouts
+            $rule->setCondition($this);
+
+            if ($this->isConditionRuleSelectable($rule)) {
+                return true;
+            }
         }
 
         foreach ($this->getSelectableConditionRules() as $selectableRule) {

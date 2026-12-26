@@ -72,6 +72,26 @@ class ElementConditionTest extends TestCase
         self::assertInstanceOf(TextFieldConditionRule::class, $condition->getConditionRules()[0]);
     }
 
+    public function testFieldRulesCreatedWithoutTheConditionAreValidated(): void
+    {
+        $field = new PlainText(['name' => 'Rule Test Text', 'handle' => 'ruleTestText']);
+        self::assertTrue(Craft::$app->getFields()->saveField($field));
+
+        $layout = new FieldLayout(['type' => Entry::class]);
+        $layout->setTabs([['name' => 'Content', 'elements' => [new CustomField($field)]]]);
+        $config = ['fieldUid' => $field->uid, 'layoutElementUid' => $layout->getCustomFieldElements()[0]->uid];
+
+        $condition = $this->layoutCountingCondition();
+        $condition->setFieldLayouts([$layout]);
+        $condition->setConditionRules([new TextFieldConditionRule($config + ['value' => 'foo'])]);
+        self::assertCount(1, $condition->getConditionRules());
+
+        $condition = $this->layoutCountingCondition();
+        $condition->setFieldLayouts([$layout]);
+        $condition->addConditionRule(new TextFieldConditionRule($config + ['value' => 'foo']));
+        self::assertCount(1, $condition->getConditionRules());
+    }
+
     public function testRulesForTheSameQueryParamCanBeSetTogether(): void
     {
         $condition = $this->layoutCountingCondition();
