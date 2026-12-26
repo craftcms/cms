@@ -1,5 +1,10 @@
 # Release Notes for Craft CMS 5
 
+## Unreleased
+
+- Image transforms with an unsupported `mode` or `interlace` value are now generated with `crop` or `none` instead.
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) path traversal vulnerability. (GHSA-4hch-6g6m-57xv)
+
 ## 5.12.8 - 2026-12-22
 
 - Craft now sends its `enableTwigSandbox` config setting to the Craft API. ([#22007](https://github.com/craftcms/cms/pull/22007))

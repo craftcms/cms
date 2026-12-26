@@ -6,9 +6,11 @@ use Codeception\Test\Unit;
 use Craft;
 use craft\elements\Asset;
 use craft\errors\ImageTransformException;
+use craft\fs\Local;
 use craft\helpers\ArrayHelper;
 use craft\helpers\FileHelper;
 use craft\helpers\ImageTransforms;
+use craft\image\Raster;
 use craft\models\ImageTransform;
 use craft\models\Volume;
 use craft\test\mockclasses\fs\MockNonLocalFs;
@@ -327,6 +329,49 @@ class ImageTransformsTest extends Unit
     }
 
     /**
+     * Unsupported modes and interlace values are generated as `crop` and `none`, matching the folder
+     * that getTransformString() puts them in.
+     */
+    public function testGenerateTransformUnsupportedModeAndInterlace(): void
+    {
+        $volume = new Volume();
+        $volume->setFs(new Local(['path' => dirname(__DIR__, 2) . '/_data/assets/files']));
+
+        $asset = new Asset();
+        $asset->folderPath = '';
+        $asset->kind = Asset::KIND_IMAGE;
+        $asset->setFilename('background.jpg');
+        (new ReflectionProperty(Asset::class, '_volume'))->setValue($asset, $volume);
+
+        $render = function (array $config) use ($asset): string {
+            $path = ImageTransforms::generateTransform($asset, new ImageTransform([
+                'width' => 100,
+                'height' => 100,
+                'quality' => 90,
+                ...$config,
+            ]));
+            try {
+                /** @var Raster $image */
+                $image = Craft::$app->getImages()->loadImage($path);
+                return $image->getImagineImage()->get('png');
+            } finally {
+                FileHelper::unlink($path);
+            }
+        };
+
+        $centerCrop = $render(['mode' => 'crop']);
+
+        // An unsupported mode crops around the focal point, like `crop`
+        $asset->setFocalPoint(['x' => 0.05, 'y' => 0.5]);
+        $focalCrop = $render(['mode' => 'crop']);
+        self::assertNotSame($centerCrop, $focalCrop);
+        self::assertSame($focalCrop, $render(['mode' => 'crop/../../x']));
+
+        // An unsupported interlace value renders without interlacing, rather than failing
+        self::assertSame($focalCrop, $render(['mode' => 'crop', 'interlace' => '../../x']));
+    }
+
+    /**
      * @dataProvider getTransformStringProvider
      */
     public function testGetTransformString(string $expected, array $input): void
@@ -388,6 +433,22 @@ class ImageTransformsTest extends Unit
             'transparent fill' => [
                 '_100x200_fit_center-center_95_line_transparent_ns',
                 ArrayHelper::merge($this->fullTransform, ['fill' => 'transparent', 'handle' => null, 'upscale' => false]),
+            ],
+            'other valid mode and interlace' => [
+                '_100x200_letterbox_top-left_partition',
+                ['width' => 100, 'height' => 200, 'mode' => 'letterbox', 'position' => 'top-left', 'interlace' => 'partition', 'upscale' => true],
+            ],
+            'path segments in mode' => [
+                '_100x200_crop_center-center_line',
+                ['width' => 100, 'height' => 200, 'mode' => 'crop/../../x', 'interlace' => 'line', 'upscale' => true],
+            ],
+            'path segments in interlace' => [
+                '_100x200_fit_center-center_none',
+                ['width' => 100, 'height' => 200, 'mode' => 'fit', 'interlace' => '../../x', 'upscale' => true],
+            ],
+            'unknown mode and interlace' => [
+                '_100x200_crop_center-center_none_ns',
+                ['width' => 100, 'height' => 200, 'mode' => 'Fit', 'interlace' => 'LINE', 'upscale' => false],
             ],
         ];
     }
