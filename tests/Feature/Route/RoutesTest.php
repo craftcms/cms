@@ -163,6 +163,20 @@ it('captures one segment per wildcard in a saved route', function () {
         ->and(request()->route('any2'))->toBe('file.v1');
 });
 
+it('keeps named route parameters distinct from wildcard captures', function () {
+    $this->routes->saveRoute(new Route(
+        uriParts: ['files/', ['any', '[^/]+'], '/', ['*', $this->routes->tokens['*']], '/', ['any2', '[^/]+']],
+        template: '',
+        route: ProjectConfigRouteController::class,
+    ));
+    app(ProjectConfigRoutes::class)->register();
+
+    $this->get('/files/reports/annual/summary')->assertOk();
+    expect(request()->route('any'))->toBe('reports')
+        ->and(request()->route('any2'))->toBe('summary')
+        ->and(request()->route('any3'))->toBe('annual');
+});
+
 it('calls a route’s controller action with its URI tokens', function () {
     $this->routes->saveRoute(new Route(
         uriParts: ['archive/', ['year', '\\d{4}']],

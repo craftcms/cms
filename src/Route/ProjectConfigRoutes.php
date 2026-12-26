@@ -60,8 +60,14 @@ class ProjectConfigRoutes
         foreach ($routes as $route) {
             $uri = $route->getUri();
             $constraints = [];
+            $index = 1;
             while (str_contains($uri, '{*}')) {
-                $name = $constraints === [] ? 'any' : 'any'.(count($constraints) + 1);
+                $name = $index === 1 ? 'any' : 'any'.$index;
+                $index++;
+                if (str_contains($uri, "{{$name}}")) {
+                    continue;
+                }
+
                 $constraints[$name] = $this->router->getPatterns()['*'];
                 $uri = Str::replaceFirst('{*}', "{{$name}}", $uri);
             }
