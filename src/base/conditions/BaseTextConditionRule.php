@@ -167,12 +167,10 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             return null;
         }
 
-        $value = $this->operator === self::OPERATOR_BEGINS_WITH
-            ? Db::escapeParam($this->value)
-            : preg_replace('/(?<!\\\)[,*]/', '\\\$0', $this->value);
+        $value = preg_replace('/(?<!\\\)[,*]/', '\\\$0', $this->value);
 
         return match ($this->operator) {
-            self::OPERATOR_BEGINS_WITH => "$value*",
+            self::OPERATOR_BEGINS_WITH => "= $value*",
             self::OPERATOR_ENDS_WITH => "*$value",
             self::OPERATOR_CONTAINS => "*$value*",
             default => "$this->operator $value",

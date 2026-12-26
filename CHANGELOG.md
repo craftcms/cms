@@ -16,6 +16,7 @@
 - Fixed a bug where `eagerly()` could return related elements from the wrong site when the source elements were queried in multiple sites. ([#22046](https://github.com/craftcms/cms/issues/22046), [#22071](https://github.com/craftcms/cms/pull/22071))
 - Fixed a bug where text condition rules could miss values that began with a query operator. ([#22121](https://github.com/craftcms/cms/pull/22121))
 - Fixed a bug where `:empty:` and `:notempty:` treated empty titles, slugs, and URIs as non-empty strings on PostgreSQL. ([#22121](https://github.com/craftcms/cms/pull/22121))
+- Fixed a bug where elements with an empty URI could return the site’s homepage URL. ([#22121](https://github.com/craftcms/cms/pull/22121))
 
 ## 5.12.8 - 2026-12-22
 

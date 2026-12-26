@@ -10,6 +10,7 @@ namespace crafttests\unit\elements\db;
 
 use Craft;
 use craft\db\Table;
+use craft\elements\conditions\HasUrlConditionRule;
 use craft\elements\conditions\TitleConditionRule;
 use craft\elements\Entry;
 use craft\elements\User;
@@ -48,13 +49,13 @@ class EntryQueryTest extends TestCase
     }
 
     /** @dataProvider titleRuleValues */
-    public function testTitleRule(string $title, string $value): void
+    public function testTitleRule(string $title, string $value, string $operator = '='): void
     {
         $id = Entry::find()->one()->id;
         Db::update(Table::ELEMENTS_SITES, ['title' => $title], ['elementId' => $id]);
 
         $query = Entry::find();
-        $rule = new TitleConditionRule(['operator' => '=', 'value' => $value]);
+        $rule = new TitleConditionRule(['operator' => $operator, 'value' => $value]);
         $rule->modifyQuery($query);
         self::assertSame([$id], $query->ids());
     }
@@ -64,7 +65,19 @@ class EntryQueryTest extends TestCase
         return [
             ['not a, B', 'not a, B'],
             ['A, B*', 'A\, B\*'],
+            ['and then', 'and th', 'bw'],
         ];
+    }
+
+    public function testEmptyUriHasNoUrl(): void
+    {
+        $entry = Entry::find()->one();
+        $entry->uri = '';
+        $rule = new HasUrlConditionRule(['value' => false]);
+        self::assertTrue($rule->matchElement($entry));
+
+        $entry->uri = Entry::HOMEPAGE_URI;
+        self::assertFalse($rule->matchElement($entry));
     }
 
     public function testAuthorIds(): void
