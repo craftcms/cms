@@ -723,18 +723,18 @@ SQL;
         $columns = array_keys($rows[0]);
         $values = array_map(array_values(...), $rows);
 
-        for ($try = 0; $try < 3; $try++) {
+        for ($try = 1; ; $try++) {
             try {
                 Db::batchInsert(Table::SEARCHINDEX, $columns, $values);
                 return;
             } catch (DbException $e) {
-                if (str_contains($e->getPrevious()?->getMessage(), 'deadlock')) {
-                    // A gap lock was probably hit. Try again in one second
-                    // https://github.com/craftcms/cms/issues/15221
-                    sleep(1);
-                } else {
+                if ($try === 3 || stripos($e->getPrevious()?->getMessage() ?? '', 'deadlock') === false) {
                     throw $e;
                 }
+
+                // A gap lock was probably hit. Try again in one second
+                // https://github.com/craftcms/cms/issues/15221
+                sleep(1);
             }
         }
     }

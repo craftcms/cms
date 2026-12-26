@@ -11,6 +11,7 @@ namespace crafttests\unit\services;
 use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
+use craft\db\Command;
 use craft\db\Query;
 use craft\db\Table;
 use craft\elements\User;
@@ -20,6 +21,8 @@ use craft\helpers\ElementHelper;
 use craft\services\Search;
 use craft\test\TestCase;
 use crafttests\fixtures\UserFixture;
+use PDOException;
+use yii\db\Exception as DbException;
 
 /**
  * Unit tests for the search service
@@ -113,6 +116,32 @@ class SearchTest extends TestCase
         self::assertSame(' testindexelementattributes2 test com ', $this->_getSearchIndexValueByAttribute('email', $searchIndex));
         self::assertSame(' john ', $this->_getSearchIndexValueByAttribute('firstname', $searchIndex));
         self::assertSame(' wilkerson ', $this->_getSearchIndexValueByAttribute('lastname', $searchIndex));
+    }
+
+    public function testIndexElementAttributesRetriesAfterMySqlDeadlock(): void
+    {
+        $user = $this->_makeUser(2);
+        $db = Craft::$app->getDb();
+        $oldCommandClass = $db->commandClass;
+        $command = new class() extends Command {
+            public function batchInsert($table, $columns, $rows): Command
+            {
+                if ($table === Table::SEARCHINDEX) {
+                    $this->db->commandClass = Command::class;
+                    $error = new PDOException('SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction');
+                    throw new DbException($error->getMessage(), previous: $error);
+                }
+                return parent::batchInsert($table, $columns, $rows);
+            }
+        };
+        $db->commandClass = $command::class;
+        try {
+            $this->search->indexElementAttributes($user);
+        } finally {
+            $db->commandClass = $oldCommandClass;
+        }
+
+        self::assertSame(' john ', $this->_getSearchIndexValueByAttribute('firstname', $this->_searchIndexRows($user->id)));
     }
 
     public function testBeforeIndexKeywordsEventCanSkipOrModifyKeywords(): void
