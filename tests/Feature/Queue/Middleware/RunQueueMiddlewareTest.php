@@ -199,25 +199,35 @@ it('updates an existing Content-Length header', function () {
         ->and($result->headers->get('Content-Length'))->toBe((string) strlen((string) $result->getContent()));
 });
 
-it('does not inject script into responses that cannot have a body', function (int $status) {
-    $this->generalConfig->queue->runAutomatically(true);
-
-    $result = $this->middleware->handle(Request::create('/'), fn () => new Response(status: $status));
-
-    expect($result->getContent())->toBe('');
-})->with([204, 205]);
-
-it('takes untyped responses for the request format', function () {
+it('does not inject script into responses without a body', function (string $method, int $status) {
     $this->generalConfig->queue->runAutomatically(true);
     $this->progressService->allows('hasReservedJobs')->andReturn(false);
     $this->queue->allows('size')->andReturn(1);
 
-    $request = Request::create('/');
-    $request->setRequestFormat('json');
+    $response = new Response('<html><body>Test</body></html>', $status);
+    $response->headers->set('Content-Type', 'text/html');
 
-    $result = $this->middleware->handle($request, fn () => new Response('{"ok": true}'));
+    $result = $this->middleware->handle(Request::create('/', $method), fn () => $response);
 
-    expect($result->getContent())->toBe('{"ok": true}');
+    expect($result->getContent())->not->toContain('<script');
+})->with([
+    'HEAD' => ['HEAD', 200],
+    '204' => ['GET', 204],
+    '205' => ['GET', 205],
+]);
+
+it('injects the script once when it runs twice', function () {
+    $this->generalConfig->queue->runAutomatically(true);
+    $this->progressService->allows('hasReservedJobs')->andReturn(false);
+    $this->queue->allows('size')->andReturn(1);
+
+    $response = new Response('<html><body>Test</body></html>');
+    $response->headers->set('Content-Type', 'text/html');
+
+    $this->middleware->handle(Request::create('/'), fn () => $response);
+    $result = $this->middleware->handle(Request::create('/'), fn () => $response);
+
+    expect(substr_count((string) $result->getContent(), '<script'))->toBe(1);
 });
 
 it('leaves responses alone that a template turns into JSON', function () {

@@ -19,8 +19,7 @@ use function CraftCms\Cms\action_url;
  * Injects JavaScript into HTML responses to trigger the queue runner.
  *
  * Inside {@see SetHeaders}, it checks the response once the pending {@see ResponseHeaders} are applied, so it sees the
- * `Content-Type` that templates set. A response without one gets the request format's type, or HTML, as it does when
- * Symfony prepares it.
+ * `Content-Type` that templates set.
  *
  * @since 6.0.0
  */
@@ -74,9 +73,7 @@ readonly class RunQueue
             return false;
         }
 
-        $contentType = $response->headers->get('Content-Type')
-            ?? $request->getMimeType($request->getRequestFormat())
-            ?? 'text/html';
+        $contentType = (string) $response->headers->get('Content-Type');
 
         if (! in_array(strtolower(trim(explode(';', $contentType)[0])), ['text/html', 'application/xhtml+xml'], true)) {
             return false;
@@ -102,6 +99,11 @@ readonly class RunQueue
         }
 
         $url = Json::encode(action_url('queue/run'));
+
+        // A nested request through the Yii bridge applies the same pending headers twice.
+        if (str_contains($content, $url)) {
+            return $response;
+        }
 
         $js = <<<JS
         <script type="text/javascript">
