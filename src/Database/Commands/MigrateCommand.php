@@ -279,8 +279,16 @@ class MigrateCommand extends Command implements Isolatable
         $wasDown = app()->isDownForMaintenance();
 
         if (! $wasDown) {
-            $this->call(DownCommand::class);
-            $this->maintenance->markDownForMigrations();
+            // Mark it in the same write, so an admin can't turn maintenance mode on before it's marked
+            $this->call(new class extends DownCommand
+            {
+                /** @return array<string, mixed> */
+                #[Override]
+                protected function getDownFilePayload(): array
+                {
+                    return [...parent::getDownFilePayload(), Maintenance::MIGRATE_KEY => true];
+                }
+            });
         }
 
         $noBackup = $this->option('no-backup') || $this->option('noBackup');

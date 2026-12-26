@@ -27,7 +27,7 @@ readonly class Maintenance
     /**
      * The payload key that marks maintenance mode as turned on by a migration run.
      */
-    private const string MIGRATE_KEY = 'craftMigrate';
+    public const string MIGRATE_KEY = 'craftMigrate';
 
     public function __construct(
         private MaintenanceMode $maintenanceMode,
@@ -116,16 +116,5 @@ readonly class Maintenance
     public function isDownForMigrations(): bool
     {
         return $this->maintenanceMode->active() && ($this->maintenanceMode->data()[self::MIGRATE_KEY] ?? false);
-    }
-
-    /**
-     * Marks maintenance mode as turned on by a migration run, so a later successful run can turn it
-     * back off if this run fails before it gets the chance.
-     */
-    public function markDownForMigrations(): void
-    {
-        if ($this->maintenanceMode->active()) {
-            $this->maintenanceMode->activate([...$this->maintenanceMode->data(), self::MIGRATE_KEY => true]);
-        }
     }
 }

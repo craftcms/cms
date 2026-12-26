@@ -11,12 +11,15 @@ use CraftCms\Cms\Shared\Models\Info;
 use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\Facades\ProjectConfig as ProjectConfigFacade;
 use CraftCms\Cms\Support\File;
+use CraftCms\Cms\Update\Maintenance;
 use CraftCms\Cms\Update\Updates;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Events\MaintenanceModeEnabled;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Prompts\Prompt;
 use Symfony\Component\Yaml\Yaml;
@@ -211,6 +214,30 @@ it('keeps a site a failed migration run left down while a Craft migration is pen
 
         expect(app()->isDownForMaintenance())->toBeTrue();
     } finally {
+        app()->maintenanceMode()->deactivate();
+    }
+});
+
+it('keeps the site down when an admin turns maintenance mode on right after the command does', function () {
+    $path = sys_get_temp_dir().'/'.uniqid('craft-race-test-');
+    File::ensureDirectoryExists($path);
+    File::put("$path/2026_01_01_000000_race_test.php", '<?php return new class extends Illuminate\Database\Migrations\Migration {
+        public function up(): void
+        {
+        }
+    };');
+    MigrateCommand::registerMigrator(fn () => app(Migrator::class)->track('race-test')->setPaths([$path]));
+    Event::listen(MaintenanceModeEnabled::class, fn () => app(Maintenance::class)->set(true, null));
+
+    try {
+        artisan('craft:migrate:all', ['--track' => 'race-test', '--force' => true, '--no-backup' => true, '--no-interaction' => true])
+            ->doesntExpectOutputToContain('Application is now live.')
+            ->assertSuccessful();
+
+        expect(app()->isDownForMaintenance())->toBeTrue();
+    } finally {
+        File::deleteDirectory($path);
+        DB::table(Table::MIGRATIONS)->where('track', 'race-test')->delete();
         app()->maintenanceMode()->deactivate();
     }
 });
