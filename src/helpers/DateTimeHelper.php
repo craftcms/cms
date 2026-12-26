@@ -160,6 +160,10 @@ class DateTimeHelper
 
             // Did they specify a full timestamp ?
             if (!empty($value['datetime'])) {
+                if (!is_scalar($value['datetime'])) {
+                    return false;
+                }
+
                 $dt = self::_parseDateTime($value['datetime'], $timeZone);
                 if ($dt === null) {
                     return false;

@@ -517,6 +517,12 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
                 return null;
             }
 
+            foreach (['label', 'urlSuffix', 'target', 'title', 'class', 'id', 'rel', 'ariaLabel', 'filename'] as $attribute) {
+                if (isset($value[$attribute]) && !is_string($value[$attribute])) {
+                    unset($value[$attribute]);
+                }
+            }
+
             $config = array_filter([
                 'label' => (!empty($value['label']) && $this->showLabelField) ? $value['label'] : null,
                 'urlSuffix' => (!empty($value['urlSuffix']) && in_array('urlSuffix', $this->advancedFields)) ? $value['urlSuffix'] : null,
