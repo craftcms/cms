@@ -76,8 +76,8 @@ export function useScreenRegions(
      */
     hasDetails: () => has('content-details') || hasPanels(),
     /**
-     * Whether the page's `content-details` becomes a panel of its own, which
-     * it does once there are other panels to sit beside.
+     * Whether a slideout's `content-details` becomes a panel of its own, which
+     * it does once there are other panels to sit beside. A page's always does.
      */
     detailsContentIsPanel: () =>
       has('content-details') &&
