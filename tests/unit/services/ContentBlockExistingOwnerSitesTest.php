@@ -278,8 +278,8 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
         return [
             'blockId' => $block->id,
             'text' => $block->getFieldValue('blockText'),
-            'childIds' => array_map(fn (Entry $child) => $child->id, $children),
-            'childTitles' => array_map(fn (Entry $child) => $child->title, $children),
+            'childIds' => array_map(fn (Entry $child): ?int => $child->id, $children),
+            'childTitles' => array_map(fn (Entry $child): ?string => $child->title, $children),
         ];
     }
 
