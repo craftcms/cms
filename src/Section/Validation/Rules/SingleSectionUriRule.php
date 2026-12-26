@@ -62,7 +62,7 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
             $entry->title = $section->name;
             $entry->postDate = now();
             $settings = $section->getSiteSettings();
-            $source = Sites::getAllSites()->first(fn ($candidate) => isset($settings[$candidate->id])) ?? $site;
+            $source = Sites::getAllSites()->first(fn ($candidate): bool => isset($settings[$candidate->id])) ?? $site;
             $entry->slug = ElementHelper::generateSlug((string) $entry->title, language: $source->language);
             if ($source->id !== $site->id && $settings[$source->id]->hasUrls) {
                 try {
