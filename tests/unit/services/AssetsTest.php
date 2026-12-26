@@ -19,6 +19,7 @@ use craft\errors\AssetOperationException;
 use craft\errors\FsException;
 use craft\events\ModelEvent;
 use craft\fs\Local;
+use craft\helpers\Assets;
 use craft\helpers\FileHelper;
 use craft\helpers\StringHelper;
 use craft\models\VolumeFolder;
@@ -63,6 +64,27 @@ class AssetsTest extends TestCase
         $tree = $assets->getAllDescendantFolders($assets->getFolderById($parent), orderBy: 'name', withParent: false, asTree: true);
         self::assertSame([$child], array_column($tree, 'id'));
         self::assertSame([$nested], array_column($tree[0]->getChildren(), 'id'));
+    }
+
+    public function testMirroredFoldersKeepTheirParentsWhenPathsDifferInCase(): void
+    {
+        $assets = Craft::$app->getAssets();
+        $volume = Craft::$app->getVolumes()->getVolumeById(1000);
+        $fsPath = Craft::$app->getPath()->getTempPath() . '/assets-test-' . StringHelper::randomString(6);
+        $volume->setFs(new Local(['handle' => 'assetsTest', 'path' => $fsPath]));
+        $source = $this->storeFolder(1000, 'source/');
+        $parent = $this->storeFolder($source, 'source/photos/');
+        $child = $this->storeFolder($parent, 'source/Photos/trip/');
+        $destination = $this->storeFolder(1000, 'destination/');
+
+        try {
+            $ids = Assets::mirrorFolderStructure($assets->getFolderById($parent), $assets->getFolderById($destination));
+            $copy = $assets->getFolderById($ids[$child]);
+            self::assertSame($ids[$parent], $copy->parentId);
+            self::assertSame('destination/photos/trip/', $copy->path);
+        } finally {
+            FileHelper::removeDirectory($fsPath);
+        }
     }
 
     public function testRenameFolderUpdatesSubfoldersWithDifferentlyCasedPaths(): void
