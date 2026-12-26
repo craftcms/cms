@@ -562,6 +562,11 @@ test('only copies content from other sites the user can edit, unless the copy pr
         'duplicate' => $elements->duplicateElement($entry)->id,
         'draft' => app(Drafts::class)->createDraft($entry, $user->id)->id,
         'revision' => app(Revisions::class)->createRevision($entry, $user->id, force: true),
+        // Saving an explicit draft as a new draft, as DuplicateElementController does
+        'new draft from draft' => $elements->duplicateElement($draft = app(Drafts::class)->createDraft($entry, $user->id), [
+            'isProvisionalDraft' => false,
+            'draftId' => $draft->draftId,
+        ])->id,
     };
     $titles = DB::table(Table::ELEMENTS_SITES)
         ->where('elementId', $copyId)
@@ -578,6 +583,7 @@ test('only copies content from other sites the user can edit, unless the copy pr
     // Drafts and revisions of an existing entry keep all of its sites
     'draft, other site not editable' => ['draft', false, 'custom', true],
     'revision, other site not editable' => ['revision', false, 'custom', true],
+    'new draft from a draft, other site not editable' => ['new draft from draft', false, 'custom', true],
 ]);
 
 test('only copies nested entries to sites the owner copy is in', function () {

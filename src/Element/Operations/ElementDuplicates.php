@@ -100,11 +100,6 @@ readonly class ElementDuplicates
                 'Attempting to duplicate an element in an unsupported site.');
         }
 
-        $restrictedSiteIds = $this->restrictedSiteIds($mainClone, $newAttributes, $supportedSites);
-        foreach ($restrictedSiteIds as $siteId) {
-            $supportedSites[$siteId]['propagate'] = false;
-        }
-
         $dirtyFields = $mainClone->getDirtyFields();
         foreach ($mainClone->getFieldValues() as $handle => $value) {
             if (is_object($value) && ! $value instanceof UnitEnum) {
@@ -144,6 +139,11 @@ readonly class ElementDuplicates
                 creatorId: $mainClone->draftCreatorId,
                 trackChanges: $mainClone->trackDraftChanges,
             );
+        }
+
+        $restrictedSiteIds = $this->restrictedSiteIds($mainClone, $supportedSites);
+        foreach ($restrictedSiteIds as $siteId) {
+            $supportedSites[$siteId]['propagate'] = false;
         }
 
         $mainClone->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
@@ -338,19 +338,17 @@ readonly class ElementDuplicates
      * revisions, and updates to an existing element keep every site, and nested elements only go to sites their owner
      * has been saved to.
      *
-     * @param  array<string, mixed>  $newAttributes
      * @param  array<int, array{siteId: int, propagate: bool}>  $supportedSites
      * @return int[]
      */
-    private function restrictedSiteIds(ElementInterface $mainClone, array $newAttributes, array $supportedSites): array
+    private function restrictedSiteIds(ElementInterface $mainClone, array $supportedSites): array
     {
         $user = currentUser();
 
         if (
             ! $user ||
             ! Sites::isMultiSite() ||
-            isset($newAttributes['id']) ||
-            isset($newAttributes['canonicalId'])
+            $mainClone->getCanonicalId() !== null
         ) {
             return [];
         }
