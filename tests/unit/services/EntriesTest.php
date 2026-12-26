@@ -101,11 +101,27 @@ class EntriesTest extends TestCase
         }
     }
 
+    public function testSingleUriUsesReplacementEntryType(): void
+    {
+        $siteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $section = $this->_makeSection('team', Section::TYPE_SINGLE, $this->entries->getEntryTypeById(1000), [
+            $siteId => '{{ type.handle == "test1" ? "team" : "bad uri" }}',
+        ]);
+        try {
+            $section->setEntryTypes([1003]);
+            $config = Craft::$app->getProjectConfig()->get();
+            self::assertFalse($this->entries->saveSection($section));
+            self::assertSame($config, Craft::$app->getProjectConfig()->get());
+        } finally {
+            $this->entries->deleteSection($section);
+        }
+    }
+
     public function testSingleUriUsesExistingSlugOnANewSite(): void
     {
         $siteA = Craft::$app->getSites()->getPrimarySite()->id;
         $siteB = Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
-        $section = $this->_makeSection('team', Section::TYPE_SINGLE, $this->entries->getEntryTypeById(1000), [$siteA => 'team']);
+        $section = $this->_makeSection('team', Section::TYPE_SINGLE, $this->entries->getEntryTypeById(1000), [$siteA => 'team/slug']);
         try {
             $section->name = 'About Us';
             $section->setSiteSettings([...$section->getSiteSettings(), new Section_SiteSettings([

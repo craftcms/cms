@@ -882,6 +882,8 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      */
     private ?EntryType $_type = null;
 
+    private ?Section $_pendingSection = null;
+
     /**
      * @since 3.5.0
      */
@@ -1546,6 +1548,10 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     #[AllowedInSandbox]
     public function getSection(): ?Section
     {
+        if ($this->_pendingSection) {
+            return $this->_pendingSection;
+        }
+
         if (!isset($this->sectionId)) {
             return null;
         }
@@ -1555,6 +1561,17 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             throw new InvalidConfigException("Invalid section ID: $this->sectionId");
         }
         return $section;
+    }
+
+    /** @internal */
+    public function prepareForSectionValidation(Section $section): void
+    {
+        $this->_pendingSection = $section;
+        $this->sectionId = $section->id;
+        $types = $section->getEntryTypes();
+        if ($types) {
+            $this->setTypeId(in_array($this->_typeId, array_column($types, 'id'), true) ? $this->_typeId : $types[0]->id);
+        }
     }
 
     /**
@@ -1595,7 +1612,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
                 $this->getField()->getFieldLayoutProviders(),
                 fn ($provider): bool => $provider instanceof EntryType,
             ));
-        } elseif (isset($this->sectionId)) {
+        } elseif (isset($this->sectionId) || $this->_pendingSection !== null) {
             $entryTypes = $this->getSection()->getEntryTypes();
         } else {
             throw new InvalidConfigException('Either `sectionId` or `fieldId` + `ownerId` must be set on the entry.');

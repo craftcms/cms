@@ -14,7 +14,6 @@ use craft\db\Table;
 use craft\elements\Entry;
 use craft\errors\OperationAbortedException;
 use craft\helpers\ElementHelper;
-use craft\models\Section;
 use craft\models\Section_SiteSettings;
 use Twig\Error\Error as TwigError;
 use yii\base\Exception;
@@ -42,7 +41,7 @@ class SingleSectionUriValidator extends UriFormatValidator
         }
 
         $entry = null;
-        if ($section->id && str_contains((string)$model->uriFormat, '{')) {
+        if ($section->id) {
             $entry = Entry::find()
                 ->sectionId($section->id)
                 ->siteId(array_keys($section->getSiteSettings()))
@@ -50,34 +49,17 @@ class SingleSectionUriValidator extends UriFormatValidator
                 ->preferSites([$model->siteId, Craft::$app->getSites()->getPrimarySite()->id])
                 ->status(null)
                 ->one();
-            if ($entry && $entry->siteId !== $model->siteId) {
-                $entry = clone $entry;
-                $entry->siteId = $model->siteId;
-            }
         }
-        if (!$entry) {
-            $entry = new class($section) extends Entry {
-                public function __construct(private readonly Section $pendingSection)
-                {
-                    parent::__construct();
-                }
-
-                public function getSection(): Section
-                {
-                    return $this->pendingSection;
-                }
-
-                public function getAvailableEntryTypes(bool $triggerEvent = true): array
-                {
-                    return $this->pendingSection->getEntryTypes();
-                }
-            };
-            $entry->siteId = $model->siteId;
-            $entry->sectionId = $section->id;
+        if ($entry) {
+            $entry = clone $entry;
+        } else {
+            $entry = new Entry();
             $entry->title = $section->name;
             $entry->postDate = new \DateTime();
             (new SlugValidator(['language' => $model->getSite()->language]))->validateAttribute($entry, 'slug');
         }
+        $entry->siteId = $model->siteId;
+        $entry->prepareForSectionValidation($section);
 
         try {
             $uri = ElementHelper::resolveUriFormat((string)$model->uriFormat, $entry);
