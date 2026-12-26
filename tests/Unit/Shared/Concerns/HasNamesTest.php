@@ -41,6 +41,10 @@ test('names', function (array $config, array $expected, array $suffixes = [], ar
         ['fullName' => 'é Pietro'],
         ['fullName' => 'é Pietro', 'firstName' => 'é', 'lastName' => 'Pietro'],
     ],
+    'combinedInitials' => [
+        ['fullName' => 'AB Pietro'],
+        ['fullName' => 'AB Pietro', 'firstName' => 'A', 'lastName' => 'Pietro'],
+    ],
     'onlyFirstName' => [
         ['fullName' => 'Emmett'],
         ['fullName' => 'Emmett', 'firstName' => 'Emmett', 'lastName' => null],
