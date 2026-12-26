@@ -2,10 +2,12 @@
 
 ## Unreleased
 
+- Fixed a bug where deleting an asset folder could delete files in other folders with similar names. ([#22106](https://github.com/craftcms/cms/pull/22106))
 - Fixed bugs where “This entry has been updated.” notices could appear after an entry was resaved, or not appear after a nested entry was saved without a signed-in user. ([#22016](https://github.com/craftcms/cms/pull/22016))
 - Fixed a bug where uploads failed when `upload_max_filesize` or `post_max_size` was set to `0`. ([#22015](https://github.com/craftcms/cms/issues/22015), [#22017](https://github.com/craftcms/cms/pull/22017))
 - Fixed an error that occurred when saving users with photos after clearing the User Photo Volume setting. ([#22120](https://github.com/craftcms/cms/pull/22120))
 - Fixed an error that occurred when an asset had a focal point and its replacement file didn’t support focal points. ([#22076](https://github.com/craftcms/cms/pull/22076))
+- Fixed a bug where Craft could incorrectly report that an asset folder named `0` already existed. ([#22106](https://github.com/craftcms/cms/pull/22106))
 - Fixed an error that occurred when saving a nested element whose owner hadn’t been saved yet. ([#22042](https://github.com/craftcms/cms/issues/22042), [#22057](https://github.com/craftcms/cms/pull/22057))
 - Fixed a bug where reordering entries in a Matrix field could leave gaps in their sort order if another user had deleted an entry. ([#22097](https://github.com/craftcms/cms/pull/22097))
 - Fixed a bug where saving an existing entry with a newly added Content Block field copied all of the block’s values to the entry’s other sites. ([#22051](https://github.com/craftcms/cms/issues/22051), [#22063](https://github.com/craftcms/cms/pull/22063))
@@ -13,6 +15,7 @@
 - Fixed a bug where resaving entries and their revisions together could erase Content Block field values from the revisions. ([#22073](https://github.com/craftcms/cms/pull/22073))
 - Fixed an error that occurred when querying elements with a Site condition rule that referenced a deleted site. ([#22077](https://github.com/craftcms/cms/pull/22077))
 - Fixed a bug where moving a disabled, pending, or expired entry in a structure didn’t update its URI in other sites. ([#22072](https://github.com/craftcms/cms/pull/22072))
+- Fixed a bug where user action menus offered “Copy activation URL…” for accounts that already had a password. ([#22150](https://github.com/craftcms/cms/pull/22150))
 - Fixed a bug where changing a structure section’s propagation method could cause child entries to lose their parent’s URI. ([#22105](https://github.com/craftcms/cms/pull/22105))
 - Fixed an error that occurred when editing entries inline with the Authors column visible if the source included nested entries. ([#22075](https://github.com/craftcms/cms/pull/22075))
 - Fixed a bug where saving an asset with a `folderId` or `volumeId` param changed its folder or volume without moving its file. ([#22089](https://github.com/craftcms/cms/pull/22089))
@@ -20,15 +23,26 @@
 - Fixed a bug where publishing a nested entry’s draft via GraphQL could move the entry to the end of its field. ([#22110](https://github.com/craftcms/cms/pull/22110))
 - Fixed an error that could occur when an `address` GraphQL query found no matches. ([#22122](https://github.com/craftcms/cms/pull/22122))
 - Fixed a bug where GraphQL mutations returned empty Users fields on Craft Solo. ([#22122](https://github.com/craftcms/cms/pull/22122))
+- Fixed a bug where GraphQL mutations could create unpublished drafts of nested entries without an owner. ([#22125](https://github.com/craftcms/cms/pull/22125))
+- Fixed a bug where GraphQL mutations returned “Internal server error” when a nested entry’s owner didn’t exist. ([#22125](https://github.com/craftcms/cms/pull/22125))
 - Fixed a bug where `eagerly()` could return related elements from the wrong site when the source elements were queried in multiple sites. ([#22046](https://github.com/craftcms/cms/issues/22046), [#22071](https://github.com/craftcms/cms/pull/22071))
 - Fixed a bug where `getNext()` and `getPrev()` returned `null` for element queries with a positive `offset`. ([#22129](https://github.com/craftcms/cms/pull/22129))
+- Fixed an error that could occur when saving a user or address whose full name began with an accented initial. ([#22128](https://github.com/craftcms/cms/pull/22128))
+- Fixed errors that could occur when opening or saving entries with malformed field values. ([#22103](https://github.com/craftcms/cms/pull/22103))
+- Fixed a bug where required JSON fields accepted `null`. ([#22103](https://github.com/craftcms/cms/pull/22103))
+- Fixed a bug where the GraphQL API returned a 500 instead of a 401 for invalid access tokens when OAuth keys were missing. ([#22146](https://github.com/craftcms/cms/pull/22146))
+- Fixed a bug where Craft didn’t retry search index updates after a MySQL deadlock. ([#22148](https://github.com/craftcms/cms/pull/22148))
 - Fixed a bug where Time fields took the date into account when validating minimum and maximum times. ([#22099](https://github.com/craftcms/cms/pull/22099))
+- Fixed a bug where queued search index updates skipped archived elements. ([#22149](https://github.com/craftcms/cms/pull/22149))
 - Fixed errors that could occur when moving assets, saving volumes, or editing images with invalid parameters. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed a bug where the image editor could save an SVG as a PNG. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed errors that could occur when image transforms had invalid dimensions or quality settings. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed errors that could occur when posting invalid field settings or condition rules. ([#22165](https://github.com/craftcms/cms/pull/22165))
 - Fixed an error that occurred when `redirectParams` decoded to `null`. ([#22165](https://github.com/craftcms/cms/pull/22165))
+- Fixed a bug where saving the primary site without the `primary` parameter could leave Craft without a primary site. ([#22151](https://github.com/craftcms/cms/pull/22151))
+- Fixed a bug where requests to delete the primary site returned HTTP 500 instead of 400. ([#22151](https://github.com/craftcms/cms/pull/22151))
 - Fixed a bug where GraphQL asset queries could fail if `@transform` referenced an unknown transform or repeated a field argument. ([#22096](https://github.com/craftcms/cms/pull/22096))
+- Fixed an error that occurred on PHP 8.5 when loading Number fields with settings outside PHP’s integer range. ([#22108](https://github.com/craftcms/cms/pull/22108))
 
 ## 5.12.8 - 2026-12-22
 

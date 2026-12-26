@@ -169,7 +169,16 @@ class Number
             throw new InvalidArgumentException('Only numeric values can be typecast to an integer or float.');
         }
 
-        return (float)(int)$value === (float)$value;
+        if (is_int(+$value)) {
+            return true;
+        }
+
+        $float = (float)$value;
+        if (!is_finite($float) || $float >= PHP_INT_MAX || $float < PHP_INT_MIN) {
+            return false;
+        }
+
+        return (float)(int)$value === $float;
     }
 
     /**
