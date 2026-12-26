@@ -219,8 +219,12 @@ class MigrateCommand extends Command implements Isolatable
         if (empty($migrationsByTrack)) {
             $this->components->success('No new migrations found. Your system is up to date.');
 
-            // A failed run may have left the site down; with nothing left to migrate, bring it back up
-            if (! $this->option('pretend') && $this->maintenance->isDownForMigrations()) {
+            // A failed run may have left the site down; with nothing left to migrate on any track, bring it back up
+            if (
+                ! $this->option('pretend') &&
+                $this->maintenance->isDownForMigrations() &&
+                empty($this->updates->pendingMigrationHandles(true))
+            ) {
                 $this->call(UpCommand::class);
             }
 

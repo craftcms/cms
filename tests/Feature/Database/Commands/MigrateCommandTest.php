@@ -6,8 +6,10 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Commands\MigrateCommand;
 use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Shared\Models\Info;
+use CraftCms\Cms\Support\Api;
 use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\Facades\ProjectConfig as ProjectConfigFacade;
 use CraftCms\Cms\Support\File;
@@ -161,6 +163,30 @@ it('brings a site a failed migration run left down back up when there is nothing
             ->assertSuccessful();
 
         expect(app()->isDownForMaintenance())->toBeFalse();
+    } finally {
+        app()->maintenanceMode()->deactivate();
+    }
+});
+
+it('keeps a site a failed migration run left down while other migrations are pending', function () {
+    // Like `craft:up`'s first run after a content migration failed
+    $updates = Mockery::mock(Updates::class, [
+        app(Api::class),
+        app(Migrator::class),
+        app(Plugins::class),
+        app(ProjectConfig::class),
+    ])->makePartial();
+    $updates->allows('pendingMigrationHandles')->with(true)->andReturn(['content']);
+    app()->instance(Updates::class, $updates);
+    app()->maintenanceMode()->activate(['craftMigrate' => true]);
+
+    try {
+        artisan('craft:migrate:all', ['--force' => true, '--no-backup' => true, '--noContent' => true])
+            ->expectsOutputToContain('No new migrations found.')
+            ->doesntExpectOutputToContain('Application is now live.')
+            ->assertSuccessful();
+
+        expect(app()->isDownForMaintenance())->toBeTrue();
     } finally {
         app()->maintenanceMode()->deactivate();
     }
