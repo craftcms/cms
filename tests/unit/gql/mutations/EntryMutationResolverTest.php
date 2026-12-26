@@ -15,15 +15,43 @@ use craft\base\Element;
 use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\gql\resolvers\mutations\Entry as EntryMutationResolver;
+use craft\helpers\Gql;
 use craft\models\EntryType;
 use craft\models\Section;
 use craft\services\Elements;
 use craft\test\TestCase;
+use crafttests\fixtures\EntryFixture;
 use GraphQL\Type\Definition\ResolveInfo;
 use Throwable;
+use UnitTester;
 
 class EntryMutationResolverTest extends TestCase
 {
+    protected UnitTester $tester;
+
+    public function testSaveEntryReturnsDraftsAndRevisions(): void
+    {
+        $this->tester->haveFixtures(['entries' => ['class' => EntryFixture::class]]);
+        $entry = Entry::find()->section('withUri1')->title('With URL 1')->one();
+        $draft = Craft::$app->getDrafts()->createDraft($entry);
+        $revisionId = Craft::$app->getRevisions()->createRevision($entry, force: true);
+
+        $gql = Craft::$app->getGql();
+        $gql->flushCaches();
+        $result = $gql->executeQuery(Gql::createFullAccessSchema(), <<<GRAPHQL
+mutation {
+  saved: save_withUri1_withUrls_Entry(id: $entry->id, title: "Updated") {
+    drafts { id }
+    revisions { id }
+  }
+}
+GRAPHQL);
+
+        self::assertArrayNotHasKey('errors', $result, print_r($result['errors'] ?? [], true));
+        self::assertContains(['id' => (string)$draft->id], $result['data']['saved']['drafts']);
+        self::assertContains(['id' => (string)$revisionId], $result['data']['saved']['revisions']);
+    }
+
     /**
      * Test whether various argument combos set the correct scenario on the element.
      *
