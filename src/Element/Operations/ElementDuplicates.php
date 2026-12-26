@@ -335,7 +335,8 @@ readonly class ElementDuplicates
      *
      * A duplicate normally goes to every site its source is in, along with that site's content. In sites the user
      * can't edit, a new, independent copy only goes where a new element would propagate to from its own site. Drafts,
-     * revisions, and updates to an existing element keep every site, and nested elements follow their owner.
+     * revisions, and updates to an existing element keep every site, and nested elements only go to sites their owner
+     * has been saved to.
      *
      * @param  array<string, mixed>  $newAttributes
      * @param  array<int, array{siteId: int, propagate: bool}>  $supportedSites
@@ -349,10 +350,19 @@ readonly class ElementDuplicates
             ! $user ||
             ! Sites::isMultiSite() ||
             isset($newAttributes['id']) ||
-            isset($newAttributes['canonicalId']) ||
-            ($mainClone instanceof NestedElementInterface && $mainClone->getPrimaryOwnerId() !== null)
+            isset($newAttributes['canonicalId'])
         ) {
             return [];
+        }
+
+        // Nested elements follow their owner, whose supported sites still include its source's sites at this point
+        $ownerSiteIds = null;
+        if ($mainClone instanceof NestedElementInterface && $mainClone->getPrimaryOwnerId() !== null) {
+            $ownerSiteIds = DB::table(Table::ELEMENTS_SITES)
+                ->where('elementId', $mainClone->getPrimaryOwnerId())
+                ->pluck('siteId')
+                ->mapWithKeys(fn ($siteId) => [(int) $siteId => true])
+                ->all();
         }
 
         $newElementSites = null;
@@ -360,6 +370,14 @@ readonly class ElementDuplicates
 
         foreach ($supportedSites as $siteId => $siteInfo) {
             if ($siteId === $mainClone->siteId || $user->can('editSite:'.Sites::getSiteById($siteId, true)?->uid)) {
+                continue;
+            }
+
+            if ($ownerSiteIds !== null) {
+                if (! isset($ownerSiteIds[$siteId])) {
+                    $restrictedSiteIds[] = $siteId;
+                }
+
                 continue;
             }
 
