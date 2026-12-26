@@ -160,10 +160,11 @@ class EntryActivity
                 continue;
             }
 
+            $label = $field->layoutElement?->label();
             self::appendChange(
                 $changes,
                 $contentChanged,
-                t($field->name, category: 'site'),
+                is_string($label) ? $label : $field->getUiLabel(),
                 $originalFieldValues[$handle] ?? null,
                 $newFieldValues[$handle],
                 // A cleared value can be null, so the original value can be the only HTML one.
