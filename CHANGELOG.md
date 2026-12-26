@@ -39,6 +39,8 @@
 - Fixed a bug where changing a structure section’s propagation method could cause child entries to lose their parent’s URI. ([#22119](https://github.com/craftcms/cms/pull/22119))
 - Fixed a bug where queued search index updates skipped archived elements. ([#22153](https://github.com/craftcms/cms/pull/22153))
 - Fixed an error that occurred when editing entries inline with the Authors column visible if the source included nested entries. ([#22082](https://github.com/craftcms/cms/pull/22082))
+- Fixed a bug where “Save as a new entry” could fail with a slug error for untitled entries in multi-site sections. ([#22163](https://github.com/craftcms/cms/pull/22163))
+- Fixed a bug where `elements/duplicate` left an unused `drafts` row when duplicating a saved draft with `asUnpublishedDraft` enabled. ([#22163](https://github.com/craftcms/cms/pull/22163))
 - Fixed an error that occurred when saving an entry type with a blank UI Label Format. ([#22124](https://github.com/craftcms/cms/pull/22124))
 - Fixed a bug where custom fields disappeared from object template suggestions after changing an entry type’s Title Translation Method. ([#22124](https://github.com/craftcms/cms/pull/22124))
 - Fixed a bug where saving an asset with a `folderId` or `volumeId` param changed its folder or volume without moving its file. ([#22087](https://github.com/craftcms/cms/pull/22087))
@@ -66,6 +68,9 @@
 - Fixed errors that could occur when opening or saving entries with malformed field values. ([#22118](https://github.com/craftcms/cms/pull/22118))
 - Fixed a bug where required JSON fields accepted `null`. ([#22118](https://github.com/craftcms/cms/pull/22118))
 - Fixed a bug where Craft didn’t retry search index updates after a MySQL deadlock. ([#22159](https://github.com/craftcms/cms/pull/22159))
+- Fixed a bug where text condition rules could miss values that began with a query operator. ([#22138](https://github.com/craftcms/cms/pull/22138))
+- Fixed a bug where `:empty:` and `:notempty:` treated empty titles, slugs, and URIs as non-empty strings on SQLite and PostgreSQL. ([#22138](https://github.com/craftcms/cms/pull/22138))
+- Fixed a bug where elements with an empty URI could return the site’s homepage URL. ([#22138](https://github.com/craftcms/cms/pull/22138))
 - Fixed a bug where Settings → Dashboard could fail to load if a default custom widget had a long file name containing multibyte characters. ([#22104](https://github.com/craftcms/cms/pull/22104))
 - Fixed a bug where Craft rejected date condition rules saved with `minutes`, `hours`, or `days` as the period type. ([#22112](https://github.com/craftcms/cms/pull/22112))
 - Fixed a bug where Time fields took the date into account when validating minimum and maximum times. ([#22109](https://github.com/craftcms/cms/pull/22109))
@@ -81,6 +86,7 @@
 - Fixed a bug where the `@money` GraphQL directive could cause an error on non-Money fields. ([#22107](https://github.com/craftcms/cms/pull/22107))
 - Fixed a bug where GraphQL asset queries could fail if `@transform` referenced an unknown transform or repeated a field argument. ([#22107](https://github.com/craftcms/cms/pull/22107))
 - Fixed an error that occurred when loading conditions with an Admin rule after switching from Craft Pro to Team or Solo. ([#22131](https://github.com/craftcms/cms/pull/22131))
+- Fixed a bug where Content Block fields could be empty on the front end when their owner was queried in multiple sites. ([#22090](https://github.com/craftcms/cms/pull/22090))
 - Fixed a bug where users could register a second passkey on a device that already held one of theirs. ([#22041](https://github.com/craftcms/cms/issues/22041), [#22095](https://github.com/craftcms/cms/pull/22095))
 
 ## 6.0.0-beta.6 - 2026-12-22
