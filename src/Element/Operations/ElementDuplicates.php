@@ -361,7 +361,7 @@ readonly class ElementDuplicates
             $ownerSiteIds = DB::table(Table::ELEMENTS_SITES)
                 ->where('elementId', $mainClone->getPrimaryOwnerId())
                 ->pluck('siteId')
-                ->mapWithKeys(fn ($siteId) => [(int) $siteId => true])
+                ->mapWithKeys(fn ($siteId): array => [(int) $siteId => true])
                 ->all();
         }
 
