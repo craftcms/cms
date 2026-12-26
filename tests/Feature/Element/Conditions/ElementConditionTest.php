@@ -314,12 +314,12 @@ describe('rule validation', function () {
             ->and($condition->getConditionRules()->getRules()[0])->toBeInstanceOf(TextFieldConditionRule::class);
 
         // No field in the layouts offers a Lightswitch rule
-        $condition->addConditionRule($condition->createConditionRule([
+        expect(fn () => $condition->addConditionRule($condition->createConditionRule([
             'class' => LightswitchFieldConditionRule::class,
             'fieldUid' => $field->uid,
             'layoutElementUid' => $layoutElementUid,
-        ]));
-    })->throws(InvalidArgumentException::class, 'Invalid condition rule');
+        ])))->toThrow(InvalidArgumentException::class, 'Invalid condition rule');
+    });
 
     it('still rejects rules the condition doesn’t offer', function () {
         $condition = layoutCountingCondition();
