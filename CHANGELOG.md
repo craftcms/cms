@@ -35,7 +35,7 @@
 - Fixed a bug where publishing a nested entry’s draft via GraphQL could move the entry to the end of its field. ([#22126](https://github.com/craftcms/cms/pull/22126))
 - Fixed a bug where `eagerly()` could return related elements from the wrong site when the source elements were queried in multiple sites. ([#22046](https://github.com/craftcms/cms/issues/22046), [#22070](https://github.com/craftcms/cms/pull/22070))
 - Fixed a bug where `craft:up` left the site in maintenance mode after an earlier run failed. ([#22048](https://github.com/craftcms/cms/issues/22048), [#22056](https://github.com/craftcms/cms/pull/22056))
-- Fixed a bug where Craft didn’t retry search index updates after a MySQL deadlock.
+- Fixed a bug where Craft didn’t retry search index updates after a MySQL deadlock. ([#22159](https://github.com/craftcms/cms/pull/22159))
 - Fixed a bug where Settings → Dashboard could fail to load if a default custom widget had a long file name containing multibyte characters. ([#22104](https://github.com/craftcms/cms/pull/22104))
 - Fixed a bug where Craft rejected date condition rules saved with `minutes`, `hours`, or `days` as the period type. ([#22112](https://github.com/craftcms/cms/pull/22112))
 - Fixed a bug where Time fields took the date into account when validating minimum and maximum times. ([#22109](https://github.com/craftcms/cms/pull/22109))
