@@ -628,6 +628,7 @@ describe('indexElementIfQueued', function () {
         $entry = entryQuery()->id(createIndexedEntry('Sunflower')->id)->firstOrFail();
         $entry->archived = true;
         expect(Elements::saveElement($entry))->toBeTrue();
+        expect(entryQuery()->archived()->search('title:Sunflower')->ids())->toBe([$entry->id]);
 
         Queue::fake();
         $entry->updateSearchIndexImmediately = false;
