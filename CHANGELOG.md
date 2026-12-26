@@ -32,6 +32,7 @@
 - Fixed a bug where required JSON fields accepted `null`. ([#22103](https://github.com/craftcms/cms/pull/22103))
 - Fixed a bug where the GraphQL API returned a 500 instead of a 401 for invalid access tokens when OAuth keys were missing. ([#22146](https://github.com/craftcms/cms/pull/22146))
 - Fixed a bug where Time fields took the date into account when validating minimum and maximum times. ([#22099](https://github.com/craftcms/cms/pull/22099))
+- Fixed a bug where queued search index updates skipped archived elements. ([#22149](https://github.com/craftcms/cms/pull/22149))
 - Fixed errors that could occur when moving assets, saving volumes, or editing images with invalid parameters. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed a bug where the image editor could save an SVG as a PNG. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed errors that could occur when image transforms had invalid dimensions or quality settings. ([#22100](https://github.com/craftcms/cms/pull/22100))
