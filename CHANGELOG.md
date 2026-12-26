@@ -25,6 +25,7 @@
 - Fixed a bug where saving an asset with a `folderId` or `volumeId` param changed its folder or volume without moving its file. ([#22087](https://github.com/craftcms/cms/pull/22087))
 - Fixed a bug where saving an asset with another volume’s GraphQL mutation didn’t move its file to that volume. ([#22087](https://github.com/craftcms/cms/pull/22087))
 - Fixed a bug where `eagerly()` could return related elements from the wrong site when the source elements were queried in multiple sites. ([#22046](https://github.com/craftcms/cms/issues/22046), [#22070](https://github.com/craftcms/cms/pull/22070))
+- Fixed a bug where `craft:up` left the site in maintenance mode after an earlier run failed. ([#22048](https://github.com/craftcms/cms/issues/22048), [#22056](https://github.com/craftcms/cms/pull/22056))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
