@@ -38,6 +38,35 @@ class EntriesControllerTest extends TestCase
     private Section $section;
     private ?string $originalRequestMethod = null;
 
+    public function testFailedSaveOmitsEditUrlForAuthorsWithoutControlPanelAccess(): void
+    {
+        $author = new User([
+            'username' => 'author',
+            'email' => 'author@example.com',
+            'active' => true,
+        ]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($author));
+        try {
+            Craft::$app->getUserPermissions()->saveUserPermissions($author->id, [
+                "viewEntries:{$this->section->uid}",
+                "createEntries:{$this->section->uid}",
+                "saveEntries:{$this->section->uid}",
+            ]);
+            $entry = $this->_createEntry(['authorId' => $author->id]);
+            Craft::$app->getUser()->setIdentity($author);
+
+            self::assertFalse($author->can('accessCp'));
+            $response = $this->_saveEntry(['entryId' => $entry->id, 'postDate' => 'bogus']);
+
+            self::assertSame(400, $response->getStatusCode());
+            self::assertArrayHasKey('postDate', $response->data['errors']);
+            self::assertSame($entry->id, $response->data['entry']['id']);
+            self::assertArrayNotHasKey('cpEditUrl', $response->data['entry']);
+        } finally {
+            Craft::$app->getElements()->deleteElement($author, true);
+        }
+    }
+
     #[DataProvider('unparsableDateDataProvider')]
     public function testSaveEntryRejectsDatesItCantParse(string $attribute, string|array $value, bool $hasExpiryDate = true): void
     {
