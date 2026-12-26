@@ -548,6 +548,10 @@ class Sections
 
         event(new SectionSaving($section, $isNewSection));
 
+        if ($section->type === SectionType::Single) {
+            $section->propagationMethod = PropagationMethod::All;
+        }
+
         if ($runValidation && ! $section->validate()) {
             Log::info('Section not saved due to validation error.', [__METHOD__]);
 
@@ -558,11 +562,6 @@ class Sections
             $section->uid ??= Str::uuid()->toString();
         } elseif (! $section->uid) {
             $section->uid = DB::table(Table::SECTIONS)->uidById($section->id);
-        }
-
-        // Main section settings
-        if ($section->type === SectionType::Single) {
-            $section->propagationMethod = PropagationMethod::All;
         }
 
         // Assemble the section config

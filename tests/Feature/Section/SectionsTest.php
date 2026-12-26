@@ -391,6 +391,31 @@ it('checks the URI of the entry retained when converting a channel to a Single',
         ->and(EntryElement::find()->id($entry->id)->one()->uri)->toBe('about/team');
 });
 
+it('checks all sites when converting a non-propagating channel to a Single', function () {
+    $primary = Sites::getPrimarySite()->id;
+    $other = Site::factory()->create()->id;
+    Sites::refreshSites();
+    SiteGroups::refreshGroups();
+    $section = new SectionData([
+        'name' => 'Team',
+        'handle' => 'team',
+        'type' => SectionType::Channel,
+        'propagationMethod' => PropagationMethod::None,
+        'entryTypes' => [EntryType::factory()->create()->id],
+        'siteSettings' => [
+            new SectionSiteSettingsData(['siteId' => $primary, 'hasUrls' => true, 'uriFormat' => '{slug}']),
+            new SectionSiteSettingsData(['siteId' => $other]),
+        ],
+    ]);
+    expect($this->sections->saveSection($section))->toBeTrue();
+    $config = ProjectConfig::get();
+    $section->type = SectionType::Single;
+    $section->getSiteSettings()[$primary]->uriFormat = '{{ object.getSupportedSites()|length == 1 ? "team" : "bad uri" }}';
+    expect($this->sections->saveSection($section))->toBeFalse()
+        ->and($section->errors()->has("siteSettings[$primary].uriFormat"))->toBeTrue()
+        ->and(ProjectConfig::get())->toBe($config);
+});
+
 it('checks the newest entry when converting a structure to a Single', function () {
     $siteId = Sites::getPrimarySite()->id;
     $type = EntryType::factory()->create();
