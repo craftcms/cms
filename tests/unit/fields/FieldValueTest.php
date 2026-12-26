@@ -42,6 +42,7 @@ class FieldValueTest extends TestCase
             [Link::class, ['value' => ['x']]],
             [Date::class, ['time' => ['x']]],
             [Time::class, ['time' => ['x']]],
+            [Date::class, ['time' => '12:00', 'timezone' => 'Unknown/Zone'], ['showTime' => true, 'showTimeZone' => true]],
             [Date::class, ['date' => '2025-06-01', 'tz' => 'Unknown/Zone'], ['showTime' => true, 'showTimeZone' => true]],
         ];
     }
