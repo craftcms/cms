@@ -6,12 +6,14 @@ namespace crafttests\unit\gql\mutations;
 
 use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\elements\Entry as EntryElement;
 use craft\helpers\Gql;
 use craft\records\Entry;
 use craft\test\TestCase;
 use crafttests\fixtures\NemFieldLayoutFixture;
 use crafttests\fixtures\NemSectionFixture;
 use crafttests\fixtures\SitesFixture;
+use crafttests\fixtures\UserFixture;
 
 class NestedEntryMutationTest extends TestCase
 {
@@ -21,20 +23,38 @@ class NestedEntryMutationTest extends TestCase
             'sites' => ['class' => SitesFixture::class],
             'nemFieldLayout' => ['class' => NemFieldLayoutFixture::class],
             'nemSection' => ['class' => NemSectionFixture::class],
+            'users' => ['class' => UserFixture::class],
         ];
     }
 
     #[DataProvider('invalidOwnerProvider')]
     public function testInvalidOwner(string $mutation, string $message): void
     {
+        $result = $this->saveEntry($mutation);
+
+        self::assertFalse(Entry::find()->where(['typeId' => 3001])->exists());
+        self::assertSame($message, $result['errors'][0]['message'] ?? null);
+    }
+
+    public function testChangingToMissingOwner(): void
+    {
+        $owner = new EntryElement(['sectionId' => 3000, 'typeId' => 3000, 'title' => 'Owner']);
+        $owner->setFieldValue('nemMatrix', ['new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Block']]]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($owner));
+        $block = $owner->getFieldValue('nemMatrix')->one();
+        $result = $this->saveEntry("save_nemMatrixField_nemBlock_Entry(id: $block->id, ownerId: 999999)");
+
+        self::assertSame('No such owner exists', $result['errors'][0]['message'] ?? null);
+    }
+
+    private function saveEntry(string $mutation): array
+    {
         $gql = Craft::$app->getGql();
         $gql->flushCaches();
         $schema = Gql::createFullAccessSchema();
         $gql->getSchemaDef($schema, true);
-        $result = $gql->executeQuery($schema, "mutation { $mutation { id } }");
 
-        self::assertFalse(Entry::find()->where(['typeId' => 3001])->exists());
-        self::assertSame($message, $result['errors'][0]['message'] ?? null);
+        return $gql->executeQuery($schema, "mutation { $mutation { id } }");
     }
 
     public static function invalidOwnerProvider(): array
