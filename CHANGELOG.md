@@ -32,6 +32,8 @@
 - Fixed a bug where Settings → Dashboard could fail to load if a default custom widget had a long file name containing multibyte characters. ([#22104](https://github.com/craftcms/cms/pull/22104))
 - Fixed a bug where Craft rejected date condition rules saved with `minutes`, `hours`, or `days` as the period type. ([#22112](https://github.com/craftcms/cms/pull/22112))
 - Fixed a bug where Time fields took the date into account when validating minimum and maximum times. ([#22109](https://github.com/craftcms/cms/pull/22109))
+- Fixed a bug where `craft:fields:merge` resaved elements that didn’t use any of the relation fields being merged. ([#22111](https://github.com/craftcms/cms/pull/22111))
+- Fixed an error that occurred when `craft:fields:merge` was passed an invalid field handle. ([#22111](https://github.com/craftcms/cms/pull/22111))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
