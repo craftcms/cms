@@ -158,7 +158,10 @@ class ContentBlock extends Element implements NestedElementInterface
             $this->ownerExistedInSite($this->propagatingFrom->getOwner(), $this->siteId)
         ) {
             foreach ($this->getFieldLayout()->getCustomFields() as $field) {
-                if ($field->getTranslationKey($this) !== $field->getTranslationKey($this->propagatingFrom)) {
+                if (
+                    $field->getTranslationKey($this) !== $field->getTranslationKey($this->propagatingFrom) &&
+                    (!$this->propagateRequired || !$field->layoutElement?->required)
+                ) {
                     $this->setFieldValue($field->handle, null);
                 }
             }

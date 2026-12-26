@@ -103,10 +103,7 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
         $this->createFixture($translationMethod, $propagationMethod);
         $entryId = $this->saveEntry($this->primarySiteId);
 
-        // Delete the content block that saving the entry created, as if the block had been added to the entry type later
-        Craft::$app->getDb()->createCommand()
-            ->delete(Table::ELEMENTS, ['type' => ContentBlockElement::class])
-            ->execute();
+        $this->deleteContentBlocks();
 
         $this->saveEntry($this->otherSiteId, $entryId, 'other site text', 'Other site child');
 
@@ -157,11 +154,74 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
         ];
     }
 
+    public function testSiteGainedByExistingEntryGetsEveryContentBlockValue(): void
+    {
+        $this->createFixture(Field::TRANSLATION_METHOD_SITE, PropagationMethod::None);
+        $entryId = $this->saveEntry($this->primarySiteId);
+        $this->deleteContentBlocks();
+
+        $newSiteId = (int)Craft::$app->getSites()->getSiteByHandle('testSite2')->id;
+        Craft::$app->getDb()->createCommand()
+            ->insert(Table::SECTIONS_SITES, [
+                'sectionId' => $this->section->id,
+                'siteId' => $newSiteId,
+                'hasUrls' => false,
+                'enabledByDefault' => true,
+            ])
+            ->execute();
+        Craft::$app->getEntries()->reset();
+
+        $this->saveEntry($this->otherSiteId, $entryId, 'other site text', 'Other site child');
+
+        $otherSiteBlock = $this->contentBlockInSite($entryId, $this->otherSiteId);
+        $primaryBlock = $this->contentBlockInSite($entryId, $this->primarySiteId);
+        $newSiteBlock = $this->contentBlockInSite($entryId, $newSiteId);
+
+        self::assertNull($primaryBlock['text']);
+        self::assertSame([], $primaryBlock['childTitles']);
+        self::assertSame($otherSiteBlock['blockId'], $newSiteBlock['blockId']);
+        self::assertSame('other site text', $newSiteBlock['text']);
+        self::assertSame(['Other site child'], $newSiteBlock['childTitles']);
+        self::assertNotSame($otherSiteBlock['childIds'], $newSiteBlock['childIds']);
+    }
+
+    /**
+     * @dataProvider propagateRequiredDataProvider
+     */
+    public function testFirstContentBlockOfExistingEntryPropagatesRequiredValuesWhenAsked(bool $propagateRequired, ?string $expectedText): void
+    {
+        $this->createFixture(Field::TRANSLATION_METHOD_SITE, PropagationMethod::None, true);
+        $entryId = $this->saveEntry($this->primarySiteId);
+        $this->deleteContentBlocks();
+
+        $this->saveEntry($this->otherSiteId, $entryId, 'other site text', 'Other site child', $propagateRequired);
+
+        self::assertSame($expectedText, $this->contentBlockInSite($entryId, $this->primarySiteId)['text']);
+    }
+
+    public static function propagateRequiredDataProvider(): array
+    {
+        return [
+            'propagating required values' => [true, 'other site text'],
+            'not propagating required values' => [false, null],
+        ];
+    }
+
+    /**
+     * Deletes the content blocks that saving entries created, as if the block had been added to the entry type later.
+     */
+    private function deleteContentBlocks(): void
+    {
+        Craft::$app->getDb()->createCommand()
+            ->delete(Table::ELEMENTS, ['type' => ContentBlockElement::class])
+            ->execute();
+    }
+
     /**
      * Creates a section on two sites whose entry type has a content block holding a Plain Text field and a Matrix
      * field with the given settings.
      */
-    private function createFixture(string $translationMethod, PropagationMethod $propagationMethod): void
+    private function createFixture(string $translationMethod, PropagationMethod $propagationMethod, bool $required = false): void
     {
         $fieldsService = Craft::$app->getFields();
         $entriesService = Craft::$app->getEntries();
@@ -198,9 +258,9 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
         $this->contentBlockField = new ContentBlock();
         $this->contentBlockField->name = 'Test Block';
         $this->contentBlockField->handle = 'testBlock';
-        $this->contentBlockField->setFieldLayout(
-            $this->makeFieldLayout(ContentBlockElement::class, $this->textField, $this->matrixField)
-        );
+        $blockFieldLayout = $this->makeFieldLayout(ContentBlockElement::class, $this->textField, $this->matrixField);
+        $blockFieldLayout->getTabs()[0]->getElements()[0]->required = $required;
+        $this->contentBlockField->setFieldLayout($blockFieldLayout);
         if (!$fieldsService->saveField($this->contentBlockField)) {
             throw new RuntimeException('Could not save content block field.');
         }
@@ -228,7 +288,7 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
         }
     }
 
-    private function saveEntry(int $siteId, ?int $entryId = null, ?string $text = null, ?string $childTitle = null): int
+    private function saveEntry(int $siteId, ?int $entryId = null, ?string $text = null, ?string $childTitle = null, bool $propagateRequired = false): int
     {
         if ($entryId) {
             $entry = Entry::find()->id($entryId)->siteId($siteId)->status(null)->one();
@@ -249,6 +309,7 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
             ]);
         }
 
+        $entry->propagateRequired = $propagateRequired;
         if (!Craft::$app->getElements()->saveElement($entry)) {
             throw new RuntimeException('Could not save entry: ' . implode(', ', $entry->getFirstErrors()));
         }
