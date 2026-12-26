@@ -87,6 +87,23 @@ class AssetsTest extends TestCase
         }
     }
 
+    public function testMergeReusesChildrenWhoseStoredPathsDifferInCase(): void
+    {
+        $assets = Craft::$app->getAssets();
+        $source = $this->storeFolder(1000, 'photos/');
+        $trip = $this->storeFolder($source, 'photos/trip/');
+        $destination = $this->storeFolder(1000, 'archive/');
+        $target = $this->storeFolder($destination, 'archive/photos/');
+        $existing = $this->storeFolder($target, 'archive/Photos/trip/');
+
+        $ids = Assets::mirrorFolderStructure($assets->getFolderById($source), $assets->getFolderById($destination), [
+            'photos/' => $target,
+            'Photos/trip/' => $existing,
+        ]);
+
+        self::assertSame($existing, $ids[$trip]);
+    }
+
     public function testRenameFolderUpdatesSubfoldersWithDifferentlyCasedPaths(): void
     {
         $assets = Craft::$app->getAssets();

@@ -261,32 +261,32 @@ class Assets
     {
         $assets = Craft::$app->getAssets();
         $folders = $assets->getAllDescendantFolders($sourceParentFolder, asTree: true);
-        $relativePaths = [];
-        $folderIdChanges = [];
-
-        for ($i = 0; isset($folders[$i]); $i++) {
-            $sourceFolder = $folders[$i];
-            array_push($folders, ...$sourceFolder->getChildren());
-            $relativePath = ($relativePaths[$sourceFolder->parentId] ?? '') . $sourceFolder->name . '/';
-            $relativePaths[$sourceFolder->id] = $relativePath;
-
-            // If we have a target tree map, try to see if we should just point to an existing folder.
-            if ($targetTreeMap !== [] && isset($targetTreeMap[$relativePath])) {
-                $folderIdChanges[$sourceFolder->id] = $targetTreeMap[$relativePath];
-            } else {
-                $folder = new VolumeFolder();
-                $folder->name = $sourceFolder->name;
-                $folder->volumeId = $destinationFolder->volumeId;
-                $folder->path = ltrim(rtrim($destinationFolder->path, '/') . '/' . $relativePath, '/');
-
-                $folder->parentId = $folderIdChanges[$sourceFolder->parentId] ?? $destinationFolder->id;
-                $assets->createFolder($folder);
-
-                $folderIdChanges[$sourceFolder->id] = $folder->id;
+        $targets = [];
+        foreach ($targetTreeMap as $id) {
+            $target = $assets->getFolderById($id);
+            if ($target) {
+                $targets[$target->parentId][$target->name] = $target;
             }
         }
 
-        return $folderIdChanges;
+        $mirrored = [];
+        for ($i = 0; isset($folders[$i]); $i++) {
+            $sourceFolder = $folders[$i];
+            array_push($folders, ...$sourceFolder->getChildren());
+            $parent = $mirrored[$sourceFolder->parentId] ?? $destinationFolder;
+            $folder = $targets[$parent->id][$sourceFolder->name] ?? null;
+            if (!$folder) {
+                $folder = new VolumeFolder();
+                $folder->name = $sourceFolder->name;
+                $folder->volumeId = $destinationFolder->volumeId;
+                $folder->path = $parent->path . $sourceFolder->name . '/';
+                $folder->parentId = $parent->id;
+                $assets->createFolder($folder);
+            }
+            $mirrored[$sourceFolder->id] = $folder;
+        }
+
+        return array_map(fn (VolumeFolder $folder): int => $folder->id, $mirrored);
     }
 
     /**
