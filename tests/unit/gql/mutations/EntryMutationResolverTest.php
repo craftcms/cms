@@ -45,9 +45,12 @@ mutation {
     ignored: drafts(orderBy: "invalid()") @skip(if: true) { id }
   }
   saved: save_withUri1_withUrls_Entry(id: $entry->id, title: "Updated") {
-    drafts { id }
-    revisions { id }
+    ...History
   }
+}
+fragment History on withUrls_Entry {
+  drafts { id }
+  revisions { id }
 }
 GRAPHQL);
 

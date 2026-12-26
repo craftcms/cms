@@ -58,6 +58,7 @@ use GraphQL\Language\AST\ObjectFieldNode;
 use GraphQL\Language\AST\ObjectValueNode;
 use GraphQL\Language\AST\VariableNode;
 use GraphQL\Type\Definition\Directive;
+use GraphQL\Type\Definition\InterfaceType;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
@@ -687,7 +688,9 @@ class ElementQueryConditionBuilder extends Component
         $isMutation = ($this->_resolveInfo->operation->operation ?? null) === 'mutation';
 
         $selections = [];
-        $this->_collectSelections($subNodes, $selections);
+        $returnType = $this->_resolveInfo->returnType;
+        $concreteType = $fragmentEntity instanceof EntryType && !$wrappingFragment && $returnType instanceof ObjectType ? $returnType : null;
+        $this->_collectSelections($subNodes, $selections, $concreteType);
         foreach ($selections as $subNode) {
             $nodeName = $subNode->name->value ?? null;
 
@@ -797,10 +800,10 @@ class ElementQueryConditionBuilder extends Component
                             $this->_fragmentTypeNamesByPlan[$plan] = $wrappingFragment->typeCondition->name->value;
                             $plan->when = function (Element $element) use ($wrappingFragment): bool {
                                 $typeName = $wrappingFragment->typeCondition->name->value;
-                                if (preg_match('/^(\w+)Interface$/', $typeName, $match)) {
+                                if (preg_match('/^(\w+)Interface$/', StringHelper::removeLeft($typeName, GqlEntityRegistry::getPrefix() ?? ''), $match)) {
                                     return str_ends_with($element->getGqlTypeName(), "_{$match[1]}");
                                 }
-                                return $element->getGqlTypeName() === $typeName;
+                                return GqlEntityRegistry::prefixTypeName($element->getGqlTypeName()) === $typeName;
                             };
                         }
                         $options = ArrayHelper::remove($arguments, 'searchTermOptions');
@@ -1231,9 +1234,16 @@ class ElementQueryConditionBuilder extends Component
         return array_values($plans);
     }
 
-    private function _collectSelections(iterable $nodes, array &$selections): void
+    /**
+     * @param iterable<Node> $nodes
+     * @param array<int|string, Node> $selections
+     */
+    private function _collectSelections(iterable $nodes, array &$selections, ?ObjectType $concreteType): void
     {
         foreach ($nodes as $node) {
+            if (!$node instanceof FieldNode && !$node instanceof InlineFragmentNode && !$node instanceof FragmentSpreadNode) {
+                continue;
+            }
             if (isset($node->directives[0])) {
                 $variables = $this->_resolveInfo->variableValues;
                 $skip = Values::getDirectiveValues(Directive::skipDirective(), $node, $variables);
@@ -1243,11 +1253,19 @@ class ElementQueryConditionBuilder extends Component
                 }
             }
 
-            if ($node instanceof InlineFragmentNode && !$node->typeCondition) {
-                $this->_collectSelections($node->selectionSet->selections, $selections);
+            $fragment = $node instanceof FragmentSpreadNode ? $this->_fragments[$node->name->value] : $node;
+            if (!$fragment instanceof FieldNode && ($concreteType || !$fragment->typeCondition)) {
+                if ($concreteType && $fragment->typeCondition && $fragment->typeCondition->name->value !== $concreteType->name) {
+                    $schema = $this->_resolveInfo->schema;
+                    $condition = $schema->getType($fragment->typeCondition->name->value);
+                    if ((!$condition instanceof InterfaceType && !$condition instanceof UnionType) || !$schema->isSubType($condition, $concreteType)) {
+                        continue;
+                    }
+                }
+                $this->_collectSelections($fragment->selectionSet->selections, $selections, $concreteType);
             } elseif ($node instanceof FieldNode && $node->selectionSet) {
                 $key = $node->alias->value ?? $node->name->value;
-                if (isset($selections[$key])) {
+                if (($selections[$key] ?? null) instanceof FieldNode && $selections[$key]->selectionSet) {
                     $field = clone $selections[$key];
                     $field->selectionSet = clone $field->selectionSet;
                     $field->selectionSet->selections = $field->selectionSet->selections->merge($node->selectionSet->selections);
