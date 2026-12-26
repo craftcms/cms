@@ -127,6 +127,7 @@ class ElementCountTest extends TestCase
 
     public function testMutationLimitsRelatedEntriesWithoutLimitingTheirCount(): void
     {
+        Craft::$app->getSearch()->indexElementAttributes($this->targets[0]);
         $config = Craft::$app->getConfig()->getGeneral();
         $previousLimit = $config->maxGraphqlResults;
         $config->maxGraphqlResults = 2;
@@ -135,6 +136,7 @@ class ElementCountTest extends TestCase
 mutation (\$limit: Int) {
   saved: save_countTestSection_countTestType_Entry(id: {$this->source->id}, title: "Updated") {
     countTestRelated(limit: \$limit) { id }
+    matches: countTestRelated(search: "arget 1", searchTermOptions: {subLeft: true}) { id }
     _count(field: "countTestRelated")
   }
 }
@@ -145,6 +147,7 @@ GRAPHQL, debugMode: true);
 
         self::assertArrayNotHasKey('errors', $response, print_r($response['errors'] ?? [], true));
         self::assertCount(2, $response['data']['saved']['countTestRelated']);
+        self::assertSame([['id' => (string)$this->targets[0]->id]], $response['data']['saved']['matches']);
         self::assertSame(3, $response['data']['saved']['_count']);
     }
 

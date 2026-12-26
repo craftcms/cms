@@ -24,6 +24,7 @@ use craft\elements\Address;
 use craft\elements\Asset;
 use craft\elements\Category;
 use craft\elements\db\EagerLoadPlan;
+use craft\elements\db\ElementQueryInterface;
 use craft\elements\Entry;
 use craft\elements\GlobalSet;
 use craft\elements\Tag;
@@ -677,17 +678,9 @@ class ElementQueryConditionBuilder extends Component
         $countedHandles = [];
         $isMutation = ($this->_resolveInfo->operation->operation ?? null) === 'mutation';
 
-        // For each subnode that is a direct descendant
-        foreach ($subNodes as $subNode) {
-            if (isset($subNode->directives[0])) {
-                $variables = $this->_resolveInfo->variableValues;
-                $skip = Values::getDirectiveValues(Directive::skipDirective(), $subNode, $variables);
-                $include = Values::getDirectiveValues(Directive::includeDirective(), $subNode, $variables);
-                if (($skip['if'] ?? false) || !($include['if'] ?? true)) {
-                    continue;
-                }
-            }
-
+        $selections = [];
+        $this->_collectSelections($subNodes, $selections);
+        foreach ($selections as $subNode) {
             $nodeName = $subNode->name->value ?? null;
 
             // If that's a GraphQL field
@@ -814,6 +807,13 @@ class ElementQueryConditionBuilder extends Component
                                 return $element->getGqlTypeName() === $typeName;
                             };
                         }
+                        $options = ArrayHelper::remove($arguments, 'searchTermOptions');
+                        if ($options && isset($arguments['search'])) {
+                            $options['query'] = ArrayHelper::remove($arguments, 'search');
+                            $plan->configureQuery = static function (ElementQueryInterface $query) use ($options): void {
+                                $query->search($options);
+                            };
+                        }
                         $plan->criteria = array_merge_recursive($plan->criteria, $this->_argumentManager->prepareArguments($arguments));
                     }
 
@@ -879,6 +879,10 @@ class ElementQueryConditionBuilder extends Component
             }
         }
 
+        if ($countedHandles && $fragmentEntity instanceof EntryType) {
+            $plans = $this->_prefixFragmentPlans($plans, $fragmentEntity, $parentField);
+        }
+
         // For each required count
         foreach (array_unique($countedHandles) as $countedHandle) {
             $countPlans = [];
@@ -906,6 +910,7 @@ class ElementQueryConditionBuilder extends Component
                     'criteria' => $plan->criteria,
                     'count' => true,
                     'when' => $plan->when,
+                    'configureQuery' => $plan->configureQuery,
                 ]);
             }
 
@@ -1230,6 +1235,36 @@ class ElementQueryConditionBuilder extends Component
         return array_values($plans);
     }
 
+    private function _collectSelections(iterable $nodes, array &$selections): void
+    {
+        foreach ($nodes as $node) {
+            if (isset($node->directives[0])) {
+                $variables = $this->_resolveInfo->variableValues;
+                $skip = Values::getDirectiveValues(Directive::skipDirective(), $node, $variables);
+                $include = Values::getDirectiveValues(Directive::includeDirective(), $node, $variables);
+                if (($skip['if'] ?? false) || !($include['if'] ?? true)) {
+                    continue;
+                }
+            }
+
+            if ($node instanceof InlineFragmentNode && !$node->typeCondition) {
+                $this->_collectSelections($node->selectionSet->selections, $selections);
+            } elseif ($node instanceof FieldNode && $node->selectionSet) {
+                $key = $node->alias->value ?? $node->name->value;
+                if (isset($selections[$key])) {
+                    $field = clone $selections[$key];
+                    $field->selectionSet = clone $field->selectionSet;
+                    $field->selectionSet->selections = $field->selectionSet->selections->merge($node->selectionSet->selections);
+                    $selections[$key] = $field;
+                } else {
+                    $selections[$key] = $node;
+                }
+            } else {
+                $selections[] = $node;
+            }
+        }
+    }
+
     /**
      * Returns the entry type for a GraphQL type name (e.g. `news_Entry`), if there is one.
      */
@@ -1241,7 +1276,7 @@ class ElementQueryConditionBuilder extends Component
         if ($this->_entryTypesByGqlTypeName === null) {
             $this->_entryTypesByGqlTypeName = [];
             foreach (Craft::$app->getEntries()->getAllEntryTypes() as $entryType) {
-                $this->_entryTypesByGqlTypeName[Entry::gqlTypeName($entryType)] = $entryType;
+                $this->_entryTypesByGqlTypeName[GqlEntityRegistry::prefixTypeName(Entry::gqlTypeName($entryType))] = $entryType;
             }
         }
         return $this->_entryTypesByGqlTypeName[$name] ?? null;

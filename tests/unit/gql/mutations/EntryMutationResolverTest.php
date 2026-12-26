@@ -41,17 +41,19 @@ class EntryMutationResolverTest extends TestCase
         $result = $gql->executeQuery(Gql::createFullAccessSchema(), <<<GRAPHQL
 mutation {
   saved: save_withUri1_withUrls_Entry(id: $entry->id, title: "Updated") {
-    drafts { id }
+    drafts { revisions { id } }
     ignored: drafts(orderBy: "invalid()") @skip(if: true) { id }
   }
   saved: save_withUri1_withUrls_Entry(id: $entry->id, title: "Updated") {
+    drafts { id }
     revisions { id }
   }
 }
 GRAPHQL);
 
         self::assertArrayNotHasKey('errors', $result, print_r($result['errors'] ?? [], true));
-        self::assertContains(['id' => (string)$draft->id], $result['data']['saved']['drafts']);
+        self::assertSame((string)$draft->id, $result['data']['saved']['drafts'][0]['id']);
+        self::assertIsArray($result['data']['saved']['drafts'][0]['revisions']);
         self::assertContains(['id' => (string)$revisionId], $result['data']['saved']['revisions']);
     }
 
