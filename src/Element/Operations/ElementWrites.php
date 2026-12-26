@@ -696,6 +696,7 @@ readonly class ElementWrites
 
                         $content = [];
                         $validUids = [];
+                        $compareUids = [];
 
                         if ($fieldLayout) {
                             foreach ($fieldLayout->getCustomFields() as $field) {
@@ -707,10 +708,8 @@ readonly class ElementWrites
                                         continue;
                                     }
                                     $serializedValue = $field->serializeValueForDb($value, $element);
-                                    if ($element->resaving && ! $fieldContentChanged) {
-                                        $oldValue = $oldContent[$field->layoutElement->uid] ?? null;
-                                        $fieldContentChanged = ! $this->sameFieldContent($serializedValue, $oldValue) &&
-                                            ! ($oldValue === null && $field->isValueEmpty($value, $element));
+                                    if ($resavingDraft && (isset($oldContent[$field->layoutElement->uid]) || ! $field->isValueEmpty($value, $element))) {
+                                        $compareUids[] = $field->layoutElement->uid;
                                     }
                                     if ($serializedValue !== null) {
                                         $content[$field->layoutElement->uid] = $serializedValue;
@@ -738,6 +737,14 @@ readonly class ElementWrites
                         }
 
                         $siteSettingsRecord->content = $content ?: null;
+                        if ($compareUids && $siteSettingsRecord->isDirty('content')) {
+                            $before = Json::decode($siteSettingsRecord->getRawOriginal('content'), false);
+                            $after = Json::decode($siteSettingsRecord->getAttributes()['content'], false);
+                            $fieldContentChanged = array_any($compareUids, fn ($uid): bool => ! $this->sameFieldContent(
+                                $after->{$uid} ?? null,
+                                $before->{$uid} ?? null,
+                            ));
+                        }
                     }
 
                     if (! $siteSettingsRecord->save()) {
@@ -972,11 +979,10 @@ readonly class ElementWrites
             return BigDecimal::of(Json::encode($value, JSON_THROW_ON_ERROR))->isEqualTo(Json::encode($stored, JSON_THROW_ON_ERROR));
         }
 
-        if (! is_array($value) || ! is_array($stored)) {
-            return Json::encode($value) === Json::encode($stored);
-        }
-
-        if (array_is_list($value) !== array_is_list($stored)) {
+        if (is_object($value) && is_object($stored)) {
+            $value = (array) $value;
+            $stored = (array) $stored;
+        } elseif (! is_array($value) || ! is_array($stored)) {
             return false;
         }
 

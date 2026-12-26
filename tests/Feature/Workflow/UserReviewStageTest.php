@@ -159,12 +159,17 @@ it('resets approval only when a resave changes a draft field', function (bool $d
     }
 })->with(['matching site values' => [false], 'different site values' => [true]]);
 
-it('resets approval when a resave turns a JSON list into an object with the same keys', function () {
+it('resets approval when a resave switches between a JSON list and an object with the same keys', function (bool $startWithObject) {
     $entry = EntryModel::factory()->withField('items', JsonField::class, value: ['a', 'b'])->createElementWithFields()->element;
     $draft = app(Drafts::class)->createDraft($entry, $this->author->id);
     $uid = $draft->getFieldLayout()->getFieldByHandle('items')->layoutElement->uid;
     $items = fn () => Json::decode(ElementSiteSettings::findOrFail($draft->siteSettingsId)->getRawOriginal('content'), false)->{$uid};
-    expect($items())->toBe(['a', 'b']);
+    if ($startWithObject) {
+        $record = ElementSiteSettings::findOrFail($draft->siteSettingsId);
+        $record->content = [$uid => (object) ['a', 'b'], 'removedField' => 'Old'];
+        $record->save();
+    }
+    expect($items())->toEqual($startWithObject ? (object) ['a', 'b'] : ['a', 'b']);
 
     $group = userReviewGroup([$this->reviewers[0]]);
     $workflow = userReviewWorkflow($entry, [makeUserReviewStage('Review', $group)]);
@@ -173,10 +178,11 @@ it('resets approval when a resave turns a JSON list into an object with the same
     expect($run->status)->toBe(WorkflowStatus::Approved);
     Auth::logout();
 
-    $this->artisan('craft:resave:entries --drafts=true --with-fields=items --set=items --to="fn($e) => array_reverse($e->items->getValue(), true)"')->assertSuccessful();
-    expect($items())->toBeInstanceOf(stdClass::class)
+    $to = $startWithObject ? 'array_values($e->items->getValue())' : 'array_reverse($e->items->getValue(), true)';
+    $this->artisan('craft:resave:entries --drafts=true --with-fields=items --set=items --to="fn($e) => '.$to.'"')->assertSuccessful();
+    expect($items())->toEqual($startWithObject ? ['a', 'b'] : (object) ['a', 'b'])
         ->and($run->fresh()->status)->toBe(WorkflowStatus::Pending);
-});
+})->with(['list to object' => [false], 'object to list' => [true]]);
 
 it('skips a draft resave if the approved content changes before the lock', function () {
     $entry = EntryModel::factory()->withField('summary', PlainText::class, value: 'Original')->createElementWithFields()->element;
