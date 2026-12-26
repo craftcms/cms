@@ -94,9 +94,10 @@ class TypeResolverTest extends TestCase
 
         try {
             $result = Craft::$app->getGql()->executeQuery(GqlHelper::createFullAccessSchema(), <<<'GQL'
-                { assets(filename: "shinybrad.png") @transform(width: 200) {
+                query($width: Int = null) { assets(filename: "shinybrad.png") @transform(width: 200) {
                     parent: url @transform(immediately: true)
-                    field: url(width: 80) @transform(immediately: true)
+                    field: url(width: 80) @transform(width: null, immediately: true)
+                    variable: url(width: 90) @transform(width: $width, immediately: true)
                 } }
                 GQL);
         } finally {
@@ -104,7 +105,7 @@ class TypeResolverTest extends TestCase
             $config->generateTransformsBeforePageLoad = $immediately;
         }
 
-        self::assertSame(['parent' => '/200.jpg', 'field' => '/80.jpg'], $result['data']['assets'][0]);
+        self::assertSame(['parent' => '/200.jpg', 'field' => '/80.jpg', 'variable' => '/90.jpg'], $result['data']['assets'][0]);
     }
 
     #[DataProvider('transformArgumentsProvider')]

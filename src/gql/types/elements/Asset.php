@@ -38,7 +38,7 @@ class Asset extends Element
         // Apply generation timing before resolving the URL so we don't queue a temporary transform first.
         if ($fieldName === 'url' && isset($resolveInfo->fieldNodes[0]) && ($directive = $resolveInfo->schema->getDirective('transform'))) {
             $options = Values::getDirectiveValues($directive, $resolveInfo->fieldNodes[0], $resolveInfo->variableValues);
-            if (isset($options['immediately']) && count($options) === 1) {
+            if (isset($options['immediately']) && Gql::prepareTransformArguments($options) === []) {
                 $arguments['immediately'] = $options['immediately'];
             }
         }

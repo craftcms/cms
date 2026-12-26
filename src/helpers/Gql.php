@@ -32,6 +32,7 @@ use GraphQL\Error\Error;
 use GraphQL\Error\UserError;
 use GraphQL\Executor\Executor;
 use GraphQL\Language\AST\ListValueNode;
+use GraphQL\Language\AST\NullValueNode;
 use GraphQL\Language\AST\VariableNode;
 use GraphQL\Language\Parser;
 use GraphQL\Type\Definition\NonNull;
@@ -716,6 +717,10 @@ class Gql
      */
     private static function _convertArgumentValue(mixed $value, array $variableValues = []): mixed
     {
+        if ($value instanceof NullValueNode) {
+            return null;
+        }
+
         if ($value instanceof VariableNode) {
             return $variableValues[$value->name->value];
         }
