@@ -10,6 +10,7 @@ use CraftCms\Cms\Element\Models\ElementSiteSettings;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Entries;
+use CraftCms\Cms\Field\Json as JsonField;
 use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
@@ -17,6 +18,7 @@ use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -156,6 +158,25 @@ it('resets approval only when a resave changes a draft field', function (bool $d
             ->and($run->fresh()->status)->toBe(WorkflowStatus::Pending);
     }
 })->with(['matching site values' => [false], 'different site values' => [true]]);
+
+it('resets approval when a resave turns a JSON list into an object with the same keys', function () {
+    $entry = EntryModel::factory()->withField('items', JsonField::class, value: ['a', 'b'])->createElementWithFields()->element;
+    $draft = app(Drafts::class)->createDraft($entry, $this->author->id);
+    $uid = $draft->getFieldLayout()->getFieldByHandle('items')->layoutElement->uid;
+    $items = fn () => Json::decode(ElementSiteSettings::findOrFail($draft->siteSettingsId)->getRawOriginal('content'), false)->{$uid};
+    expect($items())->toBe(['a', 'b']);
+
+    $group = userReviewGroup([$this->reviewers[0]]);
+    $workflow = userReviewWorkflow($entry, [makeUserReviewStage('Review', $group)]);
+    $run = submitUserReview($this->workflows, $draft, $this->author);
+    $run = decideUserReview($this->workflows, $this->reviewers[0], $run, $workflow->stages->first(), UserReviewDecision::Approved);
+    expect($run->status)->toBe(WorkflowStatus::Approved);
+    Auth::logout();
+
+    $this->artisan('craft:resave:entries --drafts=true --with-fields=items --set=items --to="fn($e) => array_reverse($e->items->getValue(), true)"')->assertSuccessful();
+    expect($items())->toBeInstanceOf(stdClass::class)
+        ->and($run->fresh()->status)->toBe(WorkflowStatus::Pending);
+});
 
 it('skips a draft resave if the approved content changes before the lock', function () {
     $entry = EntryModel::factory()->withField('summary', PlainText::class, value: 'Original')->createElementWithFields()->element;

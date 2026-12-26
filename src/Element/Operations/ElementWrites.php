@@ -976,6 +976,10 @@ readonly class ElementWrites
             return Json::encode($value) === Json::encode($stored);
         }
 
+        if (array_is_list($value) !== array_is_list($stored)) {
+            return false;
+        }
+
         return count($value) === count($stored) && array_all(
             $value,
             fn ($item, $key): bool => array_key_exists($key, $stored) && $this->sameFieldContent($item, $stored[$key]),
