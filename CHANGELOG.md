@@ -1,5 +1,11 @@
 # Release Notes for Craft CMS 5
 
+## Unreleased
+
+- Options fields’ previews in element indexes and cards now HTML-encode option labels, custom values, and values that are no longer options. ([#260](https://github.com/craftcms/cms-internal/pull/260))
+- JSON fields’ previews in element indexes and cards now HTML-encode their JSON. ([#260](https://github.com/craftcms/cms-internal/pull/260))
+- Range fields’ previews in element indexes and cards now HTML-encode their suffix. ([#260](https://github.com/craftcms/cms-internal/pull/260))
+
 ## 5.12.8 - 2026-12-22
 
 - Craft now sends its `enableTwigSandbox` config setting to the Craft API. ([#22007](https://github.com/craftcms/cms/pull/22007))
