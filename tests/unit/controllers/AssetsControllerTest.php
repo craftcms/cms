@@ -92,7 +92,7 @@ class AssetsControllerTest extends TestCase
             'imageDimensions' => ['width' => 100, 'height' => 100],
         ]);
         $controller = new AssetsController('assets', Craft::$app);
-        $controller->on(AssetsController::EVENT_BEFORE_SAVE_IMAGE, static function () {
+        $controller->on(AssetsController::EVENT_BEFORE_SAVE_IMAGE, static function (): void {
         });
         $this->expectException(BadRequestHttpException::class);
         $controller->actionSaveImage();

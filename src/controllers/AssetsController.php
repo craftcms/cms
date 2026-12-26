@@ -1606,7 +1606,7 @@ class AssetsController extends Controller
             throw new BadRequestHttpException('Expected a list of folder IDs.');
         }
 
-        if (!empty($folderIds)) {
+        if ($folderIds !== []) {
             // Add descendant folders
             $assetsService = Craft::$app->getAssets();
             foreach ($folderIds as $folderId) {
