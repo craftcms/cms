@@ -319,6 +319,14 @@ class ElementsTest extends TestCase
     // a CP request.
     public function testReorderNestedElementsMovesElementToNewOffset(): void
     {
+        $otherField = new Matrix();
+        $otherField->name = 'Other Matrix';
+        $otherField->handle = 'otherMatrix';
+        $otherField->setEntryTypes([$this->blockEntryType]);
+        self::assertTrue(Craft::$app->getFields()->saveField($otherField));
+        $this->ownerEntryType->setFieldLayout($this->_makeFieldLayout(Entry::class, [$this->matrixField, $otherField], [new EntryTitleField()]));
+        self::assertTrue(Craft::$app->getEntries()->saveEntryType($this->ownerEntryType));
+
         $owner = new Entry();
         $owner->sectionId = $this->section->id;
         $owner->typeId = $this->ownerEntryType->id;
@@ -328,6 +336,9 @@ class ElementsTest extends TestCase
             'new2' => ['type' => 'reorderTestBlock', 'fields' => ['blockText' => 'Second']],
             'new3' => ['type' => 'reorderTestBlock', 'fields' => ['blockText' => 'Third']],
         ]);
+        $owner->setFieldValue('otherMatrix', [
+            'new1' => ['type' => 'reorderTestBlock', 'fields' => ['blockText' => 'Other']],
+        ]);
 
         if (!$this->elements->saveElement($owner)) {
             throw new RuntimeException('Could not save owner entry: ' . implode(', ', $owner->getFirstErrors()));
@@ -335,22 +346,29 @@ class ElementsTest extends TestCase
 
         $nested = Entry::find()
             ->ownerId($owner->id)
+            ->fieldId($this->matrixField->id)
             ->siteId($owner->siteId)
             ->status(null)
             ->orderBy(['elements_owners.sortOrder' => SORT_ASC])
             ->all();
         self::assertSame(['First', 'Second', 'Third'], array_map(fn (Entry $e): mixed => $e->getFieldValue('blockText'), $nested));
 
-        // Move "Third" to the front
-        $this->elements->reorderNestedElements($owner, $owner->getFieldValue('reorderTestMatrix'), [$nested[2]->id], 0);
+        $other = Entry::find()->ownerId($owner->id)->fieldId($otherField->id)->one();
+        self::assertSame(1, $other->getSortOrder());
+        self::assertTrue($this->elements->deleteElement($nested[1], true));
+        $ids = [$nested[1]->id, $nested[2]->id, $other->id, $nested[2]->id];
+        $this->elements->reorderNestedElements($owner, $owner->getFieldValue('reorderTestMatrix'), $ids, 0);
 
+        self::assertSame(1, Entry::find()->ownerId($owner->id)->id($other->id)->one()->getSortOrder());
         $reordered = Entry::find()
             ->ownerId($owner->id)
+            ->fieldId($this->matrixField->id)
             ->siteId($owner->siteId)
             ->status(null)
             ->orderBy(['elements_owners.sortOrder' => SORT_ASC])
             ->all();
-        self::assertSame(['Third', 'First', 'Second'], array_map(fn (Entry $e): mixed => $e->getFieldValue('blockText'), $reordered));
+        self::assertSame(['Third', 'First'], array_map(fn (Entry $e): mixed => $e->getFieldValue('blockText'), $reordered));
+        self::assertSame([1, 2], array_map(fn (Entry $e): ?int => $e->getSortOrder(), $reordered));
     }
 
     public function testDraftsDontAuthorizeChangesToSharedNestedEntries(): void
