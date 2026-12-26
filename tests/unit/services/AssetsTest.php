@@ -265,6 +265,39 @@ class AssetsTest extends TestCase
         ];
     }
 
+    public function testReplacingAnImageWithTextClearsItsFocalPoint(): void
+    {
+        $volume = Craft::$app->getVolumes()->getVolumeById(1000);
+        $fsPath = Craft::$app->getPath()->getTempPath() . '/assets-test-' . StringHelper::randomString(6);
+        $volume->setFs(new Local(['handle' => 'assetsTest', 'path' => $fsPath]));
+        FileHelper::createDirectory($fsPath);
+
+        try {
+            copy(CRAFT_TESTS_PATH . '/_data/assets/files/google.png', $fsPath . '/upload.png');
+            $asset = new Asset([
+                'tempFilePath' => $fsPath . '/upload.png',
+                'filename' => 'original.png',
+                'newFolderId' => 1000,
+                'volumeId' => 1000,
+                'focalPoint' => ['x' => 0.25, 'y' => 0.75],
+                'scenario' => Asset::SCENARIO_CREATE,
+            ]);
+            self::assertTrue(Craft::$app->getElements()->saveElement($asset), implode(', ', $asset->getFirstErrors()));
+            $asset = Asset::findOne($asset->id);
+            self::assertTrue($asset->getHasFocalPoint());
+
+            file_put_contents($fsPath . '/upload.txt', 'Some text');
+            Craft::$app->getAssets()->replaceAssetFile($asset, $fsPath . '/upload.txt', 'replaced.txt');
+
+            $updated = Asset::findOne($asset->id);
+            self::assertSame('replaced.txt', $updated->getFilename());
+            self::assertFalse($updated->getHasFocalPoint());
+            self::assertSame('Some text', $volume->read($updated->getPath()));
+        } finally {
+            FileHelper::removeDirectory($fsPath);
+        }
+    }
+
     #[DataProvider('replaceAssetFileDataProvider')]
     public function testReplaceAssetFileChecksTheExtension(string $filename, bool $allowed): void
     {
