@@ -39,6 +39,11 @@ use craft\fields\Entries as EntryField;
 use craft\fields\Matrix;
 use craft\fields\Users as UserField;
 use craft\gql\interfaces\elements\Asset as AssetInterface;
+use craft\gql\types\input\criteria\AssetRelation;
+use craft\gql\types\input\criteria\CategoryRelation;
+use craft\gql\types\input\criteria\EntryRelation;
+use craft\gql\types\input\criteria\TagRelation;
+use craft\gql\types\input\criteria\UserRelation;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Gql as GqlHelper;
 use craft\helpers\StringHelper;
@@ -66,6 +71,7 @@ use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use GraphQL\Type\Definition\UnionType;
 use GraphQL\Type\Definition\WrappingType;
+use GraphQL\Utils\AST;
 use WeakMap;
 use yii\base\InvalidArgumentException;
 use yii\db\Expression;
@@ -253,7 +259,18 @@ class ElementQueryConditionBuilder extends Component
             if ($argumentNode->value instanceof VariableNode && !array_key_exists($argumentNode->value->name->value, $this->_resolveInfo->variableValues)) {
                 continue;
             }
-            $arguments[$argumentNode->name->value] = $this->_extractArgumentValue($argumentNode);
+            $name = $argumentNode->name->value;
+            $type = match ($name) {
+                'relatedToEntries' => Type::listOf(EntryRelation::getType()),
+                'relatedToAssets' => Type::listOf(AssetRelation::getType()),
+                'relatedToUsers' => Type::listOf(UserRelation::getType()),
+                'relatedToCategories' => Type::listOf(CategoryRelation::getType()),
+                'relatedToTags' => Type::listOf(TagRelation::getType()),
+                default => null,
+            };
+            $arguments[$name] = $type !== null
+                ? AST::valueFromAST($argumentNode->value, $type, $this->_resolveInfo->variableValues)
+                : $this->_extractArgumentValue($argumentNode);
         }
 
         return $arguments;
@@ -812,7 +829,7 @@ class ElementQueryConditionBuilder extends Component
 
                     // See if the field was aliased in the query
                     $alias = ($canBeAliased && !(empty($subNode->alias)) && !empty($subNode->alias->value)) ? $subNode->alias->value : null;
-                    if ($isMutation && ($canBeAliased || in_array($nodeName, ['drafts', 'revisions'], true))) {
+                    if ($isMutation && ($canBeAliased || in_array($nodeName, ['ancestors', 'descendants', 'drafts', 'revisions'], true))) {
                         $alias = self::mutationAlias($subNode);
                     }
 

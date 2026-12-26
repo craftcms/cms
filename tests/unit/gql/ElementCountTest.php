@@ -141,6 +141,7 @@ mutation (\$limit: Int) {
     countTestRelated(limit: \$limit) { id }
     none: countTestRelated(limit: 0) { id }
     negative: countTestRelated(limit: -1) { id }
+    unrelated: countTestRelated(relatedToEntries: {id: {$this->targets[0]->id}}) { id }
     matches: countTestRelated(search: "arget 1", searchTermOptions: {subLeft: true}) { id }
     _count(field: "countTestRelated")
   }
@@ -154,6 +155,7 @@ GRAPHQL, debugMode: true);
         self::assertCount(2, $response['data']['saved']['countTestRelated']);
         self::assertSame([], $response['data']['saved']['none']);
         self::assertSame([], $response['data']['saved']['negative']);
+        self::assertSame([], $response['data']['saved']['unrelated']);
         self::assertSame([['id' => (string)$this->targets[0]->id]], $response['data']['saved']['matches']);
         self::assertSame(3, $response['data']['saved']['_count']);
     }
@@ -215,6 +217,34 @@ GRAPHQL, debugMode: true);
         self::assertSame((string)$this->targets[2]->id, $response['data']['saved']['next']['id']);
         self::assertSame([['id' => (string)$nextDraft->id]], $response['data']['saved']['next']['drafts']);
         self::assertSame([], $result['revisions']);
+    }
+
+    public function testStructureRelationsInMutation(): void
+    {
+        $this->section->type = Section::TYPE_STRUCTURE;
+        self::assertTrue(Craft::$app->getEntries()->saveSection($this->section));
+        $structures = Craft::$app->getStructures();
+        Craft::$app->getEntries()->reset();
+        $id = Craft::$app->getEntries()->getSectionById($this->section->id)->structureId;
+        self::assertTrue($structures->appendToRoot($id, $this->source));
+        self::assertTrue($structures->append($id, $this->targets[0], $this->source));
+        self::assertTrue($structures->append($id, $this->targets[1], $this->source));
+
+        $response = Craft::$app->getGql()->executeQuery(Gql::createFullAccessSchema(), <<<GRAPHQL
+mutation {
+  saved: save_countTestSection_countTestType_Entry(id: {$this->source->id}, title: "Updated") {
+    children(orderBy: "title desc") { title }
+    first: descendants(orderBy: "title asc", limit: 1) { title }
+    last: descendants(orderBy: "title desc", limit: 1) { title }
+  }
+}
+GRAPHQL, debugMode: true);
+        self::assertArrayNotHasKey('errors', $response, print_r($response['errors'] ?? [], true));
+        self::assertSame([
+            'children' => [['title' => 'Target 2'], ['title' => 'Target 1']],
+            'first' => [['title' => 'Target 1']],
+            'last' => [['title' => 'Target 2']],
+        ], $response['data']['saved']);
     }
 
     public function testRandomOrderInMutation(): void
