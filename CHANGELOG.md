@@ -12,6 +12,7 @@
 - Fixed a bug where horizontal rules in field layouts had no spacing around them in element edit forms. ([#22026](https://github.com/craftcms/cms/issues/22026), [#22027](https://github.com/craftcms/cms/pull/22027))
 - Fixed a bug where a screen’s side panel could cover its content in narrow windows, with no way to close it. ([#22053](https://github.com/craftcms/cms/issues/22053), [#22059](https://github.com/craftcms/cms/pull/22059))
 - Fixed a bug where saving an existing entry with a newly added Content Block field copied all of the block’s values to the entry’s other sites. ([#22051](https://github.com/craftcms/cms/issues/22051), [#22064](https://github.com/craftcms/cms/pull/22064))
+- Fixed a bug where `php artisan optimize` cached the routes from Settings → Routes, so a route for one site could give a 404 on other sites. ([#22047](https://github.com/craftcms/cms/issues/22047), [#22069](https://github.com/craftcms/cms/pull/22069))
 
 ## 6.0.0-beta.6 - 2026-12-22
 

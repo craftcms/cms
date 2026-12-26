@@ -8,6 +8,7 @@ use CraftCms\Cms\Auth\OAuthServer\OAuthResource;
 use CraftCms\Cms\Auth\OAuthServer\OAuthResources;
 use CraftCms\Cms\Auth\PersonalAccessTokens\PersonalAccessTokens;
 use CraftCms\Cms\Auth\PersonalAccessTokens\ScopeGroup;
+use CraftCms\Cms\Console\Commands\RouteCacheCommand;
 use CraftCms\Cms\Cp\Settings as CpSettings;
 use CraftCms\Cms\Gql\Commands\CreateTokenCommand;
 use CraftCms\Cms\Gql\Commands\DumpSchemaCommand;
@@ -81,7 +82,7 @@ class GqlServiceProvider extends ServiceProvider
 
         $this->app->booted(function () use ($routes): void {
             // GraphQL routes are registered at runtime so cached routes cannot retain stale project config.
-            if (! $this->app->runningConsoleCommand('route:cache')) {
+            if (! RouteCacheCommand::isCachingRoutes()) {
                 $routes->register();
             }
         });
