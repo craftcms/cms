@@ -49,6 +49,9 @@ class Entry extends Element
             'draftName', 'draftNotes' => $source->getIsDraft() ? $source->{$fieldName} : null,
             'draftCreator' => $source->getIsDraft() ? $source->getDraftCreator() : null,
             'revisionCreator' => $source->getIsRevision() ? $source->getRevisionCreator() : null,
+            'drafts', 'revisions' => $resolveInfo->operation->operation === 'mutation'
+                ? $source->getEagerLoadedElements($resolveInfo->fieldNodes[0]->alias->value ?? $fieldName)
+                : parent::resolve($source, $arguments, $context, $resolveInfo),
             default => parent::resolve($source, $arguments, $context, $resolveInfo),
         };
 

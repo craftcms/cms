@@ -130,7 +130,7 @@ it('returns drafts and revisions of the saved entry', function (string $prefix) 
         $response = graphQL(<<<GRAPHQL
 mutation {
   saved: save_articles_article_Entry(id: {$entry->id}, title: "Updated") {
-    drafts { revisions { id } }
+    revisions: drafts { revisions { id } }
     ignored: drafts(orderBy: "invalid()") @skip(if: true) { id }
   }
   saved: save_articles_article_Entry(id: {$entry->id}, title: "Updated") {
@@ -138,10 +138,10 @@ mutation {
   }
 }
 fragment History on {$prefix}article_Entry {
-  drafts { id }
-  revisions { id }
-  noDrafts: drafts(id: -1) { id }
-  noRevisions: revisions(id: -1) { id }
+  revisions: drafts { id }
+  drafts: revisions { id }
+  parent: drafts(id: -1) { id }
+  title: revisions(id: -1) { id }
 }
 GRAPHQL);
     } finally {
@@ -149,11 +149,11 @@ GRAPHQL);
     }
 
     expect($response->json('errors'))->toBeNull($response->getContent())
-        ->and($response->json('data.saved.drafts.0.id'))->toBe((string) $draft->id)
-        ->and($response->json('data.saved.drafts.0.revisions'))->toBeArray()
-        ->and($response->json('data.saved.noDrafts'))->toBe([])
-        ->and($response->json('data.saved.noRevisions'))->toBe([])
-        ->and($response->json('data.saved.revisions'))->toContain(['id' => (string) $revisionId]);
+        ->and($response->json('data.saved.revisions.0.id'))->toBe((string) $draft->id)
+        ->and($response->json('data.saved.revisions.0.revisions'))->toBeArray()
+        ->and($response->json('data.saved.parent'))->toBe([])
+        ->and($response->json('data.saved.title'))->toBe([])
+        ->and($response->json('data.saved.drafts'))->toContain(['id' => (string) $revisionId]);
 })->with(['', 'Test_']);
 
 it('rejects Money arguments that aren’t a whole number of minor units', function (string $argument, array $variables, ?string $error, string $stored) {
