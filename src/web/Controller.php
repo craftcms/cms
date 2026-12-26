@@ -676,7 +676,7 @@ abstract class Controller extends \yii\web\Controller
                 throw new BadRequestHttpException($e->getMessage(), previous: $e);
             }
 
-            if ($params === null) {
+            if ($params === null || is_array($params['#'] ?? null)) {
                 throw new BadRequestHttpException('Invalid redirect parameters.');
             }
 

@@ -38,7 +38,7 @@
 - Fixed a bug where the image editor could save an SVG as a PNG. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed errors that could occur when image transforms had invalid dimensions or quality settings. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed errors that could occur when posting invalid field settings or condition rules. ([#22165](https://github.com/craftcms/cms/pull/22165))
-- Fixed an error that occurred when `redirectParams` decoded to `null`. ([#22165](https://github.com/craftcms/cms/pull/22165))
+- Fixed errors that could occur when posting malformed `redirectParams` values. ([#22165](https://github.com/craftcms/cms/pull/22165))
 - Fixed a bug where saving the primary site without the `primary` parameter could leave Craft without a primary site. ([#22151](https://github.com/craftcms/cms/pull/22151))
 - Fixed a bug where requests to delete the primary site returned HTTP 500 instead of 400. ([#22151](https://github.com/craftcms/cms/pull/22151))
 - Fixed a bug where GraphQL asset queries could fail if `@transform` referenced an unknown transform or repeated a field argument. ([#22096](https://github.com/craftcms/cms/pull/22096))

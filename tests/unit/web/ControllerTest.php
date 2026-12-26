@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\filters\ConditionalFilterTrait;
@@ -44,11 +45,17 @@ class ControllerTest extends TestCase
 
     private TestController $controller;
 
-    public function testRejectsNullRedirectParams(): void
+    public static function invalidRedirectParams(): array
+    {
+        return [['null'], ['{"#":["invalid"]}']];
+    }
+
+    #[DataProvider('invalidRedirectParams')]
+    public function testRejectsInvalidRedirectParams(string $params): void
     {
         Craft::$app->getRequest()->setBodyParams([
             'redirect' => Craft::$app->getSecurity()->hashData('thanks'),
-            'redirectParams' => 'null',
+            'redirectParams' => $params,
         ]);
         $this->expectException(BadRequestHttpException::class);
         $this->controller->redirectToPostedUrl();
