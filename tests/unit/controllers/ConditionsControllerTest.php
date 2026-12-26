@@ -34,6 +34,9 @@ class ConditionsControllerTest extends TestCase
             ['config', 'null'],
             ['config', '{}'],
             ['condition', 'invalid'],
+            ['condition', []],
+            ['condition', ['class' => 'stdClass']],
+            ['condition', ['class' => EntryCondition::class, 'new-rule-type' => 'stdClass']],
             ['condition', ['class' => EntryCondition::class, 'conditionRules' => [
                 ['class' => AuthorConditionRule::class, 'operator' => ['in']],
             ]]],

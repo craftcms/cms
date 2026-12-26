@@ -58,7 +58,7 @@ class ConditionsController extends Controller
                 $rule->setAutofocus();
                 $this->_condition->addConditionRule($rule);
             }
-        } catch (TypeError $e) {
+        } catch (InvalidArgumentException|TypeError $e) {
             throw new BadRequestHttpException('Invalid condition configuration.', previous: $e);
         }
 

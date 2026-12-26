@@ -38,6 +38,7 @@ use Money\Exception\UnknownCurrencyException;
 use ReflectionException;
 use ReflectionProperty;
 use TypeError;
+use yii\base\InvalidArgumentException;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
@@ -433,7 +434,7 @@ JS, [
 
         try {
             $field = $fieldsService->createField($config);
-        } catch (TypeError|UnknownCurrencyException $e) {
+        } catch (InvalidArgumentException|TypeError|UnknownCurrencyException $e) {
             throw new BadRequestHttpException('Invalid field settings.', previous: $e);
         }
 

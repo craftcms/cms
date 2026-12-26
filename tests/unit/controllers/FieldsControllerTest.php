@@ -18,13 +18,14 @@ class FieldsControllerTest extends TestCase
     public static function invalidSettings(): array
     {
         return [
+            [Number::class, 'invalid'],
             [Number::class, ['decimals' => [2]]],
             [Money::class, ['currency' => 'ZZZ', 'min' => ['locale' => 'en', 'value' => '2']]],
         ];
     }
 
     #[DataProvider('invalidSettings')]
-    public function testInvalidSettings(string $type, array $settings): void
+    public function testInvalidSettings(string $type, array|string $settings): void
     {
         $method = $_SERVER['REQUEST_METHOD'] ?? null;
         $_SERVER['REQUEST_METHOD'] = 'POST';
