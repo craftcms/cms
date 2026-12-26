@@ -1033,7 +1033,8 @@ class ElementHelper
         return array_keys($searchableAttributes);
     }
 
-    private static function renderUriFormat(string $uriFormat, ElementInterface $element): string
+    /** @internal */
+    public static function renderUriFormat(string $uriFormat, ElementInterface $element): string
     {
         $variables = [];
 

@@ -6,22 +6,19 @@ namespace CraftCms\Cms\Section\Validation\Rules;
 
 use Closure;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Validation\Rules\ElementUriRule;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
-use CraftCms\Cms\Support\Facades\Template;
-use CraftCms\Cms\Support\Facades\Twig;
-use CraftCms\Cms\View\TemplateMode;
 use Exception;
 use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Tpetry\QueryExpressions\Function\String\Lower;
-use Twig\Error\SyntaxError;
-use Twig\Source;
-use Twig\Token;
+use Twig\Error\Error as TwigError;
 
 use function CraftCms\Cms\t;
 
@@ -43,30 +40,28 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        $uri = preg_replace('~/+~', '/', trim((string) $value, '/'));
-        $literal = $uri;
-        if (str_contains($uri, '{')) {
-            $source = new Source(Template::normalizeObjectTemplate($value), 'URI');
-            try {
-                $tokens = Twig::get(TemplateMode::Site)->tokenize($source);
-            } catch (SyntaxError) {
-                $fail(t('{attribute} is not a valid URI', ['attribute' => ':attribute']));
-
-                return;
-            }
-
-            $literal = '';
-            while (! $tokens->isEOF()) {
-                $token = $tokens->next();
-                if ($token->test(Token::TEXT_TYPE)) {
-                    $literal .= $token->getValue();
-                }
-            }
+        $section = $this->section ?? Sections::getSectionById($this->data['sectionId']);
+        $entry = null;
+        if ($section->id && str_contains((string) $value, '{')) {
+            $entry = Entry::find()->sectionId($section->id)->siteId($this->data['siteId'])->status(null)->first();
+        }
+        if (! $entry) {
+            $entry = new Entry;
+            $entry->siteId = $this->data['siteId'];
+            $entry->sectionId = $section->id;
+            $entry->title = $section->name;
+            $entry->postDate = now();
         }
 
-        (new ElementUriRule)->validate('uri', $literal, $fail);
+        try {
+            $uri = ElementHelper::renderUriFormat((string) $value, $entry);
+        } catch (TwigError) {
+            $fail(t('{attribute} is not a valid URI', ['attribute' => ':attribute']));
 
-        $section = $this->section ?? Sections::getSectionById($this->data['sectionId']);
+            return;
+        }
+
+        (new ElementUriRule)->validate('uri', $uri, $fail);
 
         // Make sure no other elements are using this URI already
         $query = DB::table(Table::ELEMENTS_SITES, 'elements_sites')

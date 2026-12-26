@@ -487,7 +487,7 @@ it('rejects malformed route syntax when saving a section', function () {
 
 it('rejects a Single whose URI resolves to an existing entry', function () {
     $site = Site::firstOrFail();
-    $data = validSectionData(['sites' => [$site->handle => ['singleUri' => 'about/{{ "team" }}']]]);
+    $data = validSectionData(['sites' => [$site->handle => ['singleUri' => 'about{% if false %} us{% endif %}/team']]]);
     postJson(action([SectionsController::class, 'store']), $data)->assertOk();
 
     $data['name'] = 'Team';
@@ -518,6 +518,8 @@ it('leaves project config unchanged when rejecting a section', function (string 
     'invalid URI' => ['sites', 'about us'],
     'space before a tag' => ['sites', 'about us/{slug}'],
     'unmatched brace' => ['sites', 'about us{'],
+    'invalid expression' => ['sites', '{{ 1 + }}'],
+    'rendered space' => ['sites', '{{ "about us" }}'],
 ]);
 
 it('can save a section', function () {
