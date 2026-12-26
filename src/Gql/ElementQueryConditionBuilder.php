@@ -51,7 +51,10 @@ use GraphQL\Language\AST\FragmentSpreadNode;
 use GraphQL\Language\AST\InlineFragmentNode;
 use GraphQL\Language\AST\Node;
 use GraphQL\Language\AST\NodeList;
+use GraphQL\Language\AST\VariableNode;
+use GraphQL\Type\Definition\AbstractType;
 use GraphQL\Type\Definition\Directive;
+use GraphQL\Type\Definition\InputObjectType;
 use GraphQL\Type\Definition\NamedType;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
@@ -184,8 +187,17 @@ class ElementQueryConditionBuilder extends Component
     {
         $arguments = [];
 
+        $variables = $this->_resolveInfo->variableValues;
         foreach ($argumentNodes as $argumentNode) {
-            $arguments[$argumentNode->name->value] = AST::valueFromASTUntyped($argumentNode->value, $this->_resolveInfo->variableValues);
+            $value = $argumentNode->value;
+            if ($value instanceof VariableNode && ! array_key_exists($value->name->value, $variables)) {
+                continue;
+            }
+            $name = $argumentNode->name->value;
+            $type = $name === 'searchTermOptions' ? GqlEntityRegistry::getEntity('SearchTermOptions') : null;
+            $arguments[$name] = $type instanceof InputObjectType
+                ? AST::valueFromAST($value, $type, $variables)
+                : AST::valueFromASTUntyped($value, $variables);
         }
 
         return $arguments;
@@ -599,7 +611,9 @@ class ElementQueryConditionBuilder extends Component
         $isMutation = $this->_resolveInfo->operation->operation === 'mutation';
 
         $selections = [];
-        $this->_collectSelections($subNodes, $selections);
+        $returnType = $this->_resolveInfo->returnType;
+        $concreteType = $fragmentEntity instanceof EntryType && ! $wrappingFragment && $returnType instanceof ObjectType ? $returnType : null;
+        $this->_collectSelections($subNodes, $selections, $concreteType);
         foreach ($selections as $subNode) {
             $nodeName = $subNode->name->value ?? null;
 
@@ -718,11 +732,11 @@ class ElementQueryConditionBuilder extends Component
                             $this->_fragmentTypeNamesByPlan[$plan] = $wrappingFragment->typeCondition->name->value;
                             $plan->when = function (Element $element) use ($wrappingFragment): bool {
                                 $typeName = $wrappingFragment->typeCondition->name->value;
-                                if (preg_match('/^(\w+)Interface$/', $typeName, $match)) {
+                                if (preg_match('/^(\w+)Interface$/', Str::chopStart($typeName, GqlEntityRegistry::getPrefix() ?? ''), $match)) {
                                     return str_ends_with($element->getGqlTypeName(), "_{$match[1]}");
                                 }
 
-                                return $element->getGqlTypeName() === $typeName;
+                                return GqlEntityRegistry::prefixTypeName($element->getGqlTypeName()) === $typeName;
                             };
                         }
                         $options = Arr::pull($arguments, 'searchTermOptions');
@@ -1152,7 +1166,7 @@ class ElementQueryConditionBuilder extends Component
      * @param  iterable<Node>  $nodes
      * @param  array<int|string, Node>  $selections
      */
-    private function _collectSelections(iterable $nodes, array &$selections): void
+    private function _collectSelections(iterable $nodes, array &$selections, ?ObjectType $concreteType): void
     {
         foreach ($nodes as $node) {
             if (! $node instanceof FieldNode && ! $node instanceof InlineFragmentNode && ! $node instanceof FragmentSpreadNode) {
@@ -1167,8 +1181,16 @@ class ElementQueryConditionBuilder extends Component
                 }
             }
 
-            if ($node instanceof InlineFragmentNode && ! $node->typeCondition) {
-                $this->_collectSelections($node->selectionSet->selections, $selections);
+            $fragment = $node instanceof FragmentSpreadNode ? $this->_fragments[$node->name->value] : $node;
+            if (! $fragment instanceof FieldNode && ($concreteType || ! $fragment->typeCondition)) {
+                if ($concreteType && $fragment->typeCondition && $fragment->typeCondition->name->value !== $concreteType->name()) {
+                    $schema = $this->_resolveInfo->schema;
+                    $condition = $schema->getType($fragment->typeCondition->name->value);
+                    if (! $condition instanceof AbstractType || ! $schema->isSubType($condition, $concreteType)) {
+                        continue;
+                    }
+                }
+                $this->_collectSelections($fragment->selectionSet->selections, $selections, $concreteType);
             } elseif ($node instanceof FieldNode && $node->selectionSet) {
                 $key = $node->alias->value ?? $node->name->value;
                 if (($selections[$key] ?? null) instanceof FieldNode && $selections[$key]->selectionSet) {

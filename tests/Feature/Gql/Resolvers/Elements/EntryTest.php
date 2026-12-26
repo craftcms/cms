@@ -293,7 +293,8 @@ it('counts a relation field’s elements alongside a list of them', function (st
             app(Search::class)->indexElementAttributes($target);
         }
         Cms::config()->gql->maxResults = 2;
-        $query = "mutation (\$limit: Int) { entry: save_articles_articlesType_Entry(id: {$source->id}, title: \"Updated\") { $selection } }";
+        $variables = str_contains($selection, '$right') ? '$limit: Int, $right: Boolean' : '$limit: Int';
+        $query = "mutation ($variables) { entry: save_articles_articlesType_Entry(id: {$source->id}, title: \"Updated\") { $selection } }";
     } else {
         $query = "{ entry(id: {$source->id}) { ... on articlesType_Entry { $selection } } }";
     }
@@ -310,7 +311,7 @@ it('counts a relation field’s elements alongside a list of them', function (st
     'mutation with an omitted limit and a configured maximum' => ['related(limit: $limit) { id } _count(field: "related")', 'related', 2, true],
     'mutation with a prefixed count' => ['related(limit: $limit, id: 999999) { id } _count(field: "articlesType:related")', 'related', 0, true, 0],
     'mutation with a typeless fragment' => ['... @include(if: true) { related(limit: $limit) { id } } _count(field: "related")', 'related', 2, true],
-    'mutation with search options' => ['related(limit: $limit, search: "arget", searchTermOptions: {subLeft: true}) { id } _count(field: "related")', 'related', 2, true],
+    'mutation with search options' => ['related(limit: $limit, search: "arge", searchTermOptions: {subLeft: true, subRight: $right}) { id } _count(field: "related")', 'related', 2, true],
     'list with a limit of 0' => ['related(limit: 0) { id } _count(field: "related")', 'related', 3],
     'limited list' => ['related(limit: 2) { id } _count(field: "related")', 'related', 2],
     'aliased list' => ['items: related { id } _count(field: "related")', 'items', 3],

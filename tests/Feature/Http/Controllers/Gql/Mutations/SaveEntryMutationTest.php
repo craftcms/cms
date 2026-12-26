@@ -16,6 +16,7 @@ use CraftCms\Cms\Field\Money;
 use CraftCms\Cms\Field\Users;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
+use CraftCms\Cms\Gql\GqlEntityRegistry;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Drafts;
@@ -118,29 +119,38 @@ GRAPHQL)
         ]);
 });
 
-it('returns drafts and revisions of the saved entry', function () {
+it('returns drafts and revisions of the saved entry', function (string $prefix) {
     $entry = createGraphqlMutationEntry($this->channelFixture['section'], $this->channelFixture['entryType'], 'Original', 'original');
     $draft = Drafts::createDraft($entry, User::findOne()->id);
     $revisionId = Revisions::createRevision($entry, force: true);
 
-    $response = graphQL(<<<GRAPHQL
+    $previousPrefix = GqlEntityRegistry::getPrefix();
+    GqlEntityRegistry::setPrefix($prefix);
+    try {
+        $response = graphQL(<<<GRAPHQL
 mutation {
   saved: save_articles_article_Entry(id: {$entry->id}, title: "Updated") {
     drafts { revisions { id } }
     ignored: drafts(orderBy: "invalid()") @skip(if: true) { id }
   }
   saved: save_articles_article_Entry(id: {$entry->id}, title: "Updated") {
-    drafts { id }
-    revisions { id }
+    ...History
   }
 }
+fragment History on {$prefix}article_Entry {
+  drafts { id }
+  revisions { id }
+}
 GRAPHQL);
+    } finally {
+        GqlEntityRegistry::setPrefix($previousPrefix ?? '');
+    }
 
     expect($response->json('errors'))->toBeNull($response->getContent())
         ->and($response->json('data.saved.drafts.0.id'))->toBe((string) $draft->id)
         ->and($response->json('data.saved.drafts.0.revisions'))->toBeArray()
         ->and($response->json('data.saved.revisions'))->toContain(['id' => (string) $revisionId]);
-});
+})->with(['', 'Test_']);
 
 it('rejects Money arguments that aren’t a whole number of minor units', function (string $argument, array $variables, ?string $error, string $stored) {
     $field = Field::factory()->create(['handle' => 'price', 'type' => Money::class, 'settings' => ['currency' => 'USD']]);
