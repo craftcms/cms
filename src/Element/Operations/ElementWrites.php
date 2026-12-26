@@ -643,7 +643,8 @@ readonly class ElementWrites
 
                 try {
                     Draft::lockIds(...$draftIdsToLock);
-                    $this->updateModel($element, $isNewElement, $forceTouch, $fieldLayout, $trackChanges, $dirtyAttributes);
+                    $trackAttributes = $trackChanges || ($element->resaving && $draftIdsToLock !== []);
+                    $this->updateModel($element, $isNewElement, $forceTouch, $fieldLayout, $trackAttributes, $dirtyAttributes);
 
                     if ($siteSettingsRecord === null) {
                         $siteSettingsRecord = new ElementSiteSettings;
@@ -661,7 +662,7 @@ readonly class ElementWrites
                         $siteSettingsRecord->enabled = $enabledForSite;
                     }
 
-                    if ($trackChanges && ! $element->isNewForSite) {
+                    if ($trackAttributes && ! $element->isNewForSite) {
                         array_push($dirtyAttributes, ...array_keys(Arr::only($siteSettingsRecord->getDirty(), [
                             'slug',
                             'uri',
@@ -735,7 +736,7 @@ readonly class ElementWrites
 
                     $element->siteSettingsId = $siteSettingsRecord->id;
 
-                    if ($trackChanges) {
+                    if ($trackAttributes) {
                         array_push($dirtyAttributes, ...$element->getDirtyAttributes());
                         $element->setDirtyAttributes($dirtyAttributes, false);
                     }

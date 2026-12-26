@@ -65,12 +65,7 @@ class ResaveMutation
                 }
             }
         } elseif ($set !== null && self::shouldSet($element, $set, $ifEmpty, $ifInvalid)) {
-            $isAttribute = in_array($set, $element->attributes(), true);
-            $previous = $isAttribute ? $element->{$set} : null;
             $element->{$set} = self::normalizeTo($to)($element);
-            if ($isAttribute && $element->{$set} !== $previous) {
-                $element->setDirtyAttributes([$set]);
-            }
         }
     }
 

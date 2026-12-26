@@ -151,7 +151,7 @@ it('resets approval only when a resave changes a draft field', function (bool $d
     }
 })->with(['matching site values' => [false], 'different site values' => [true]]);
 
-it('resets approval when the resave command changes the draft slug', function () {
+it('resets approval only when the resave command changes a draft attribute', function () {
     $group = userReviewGroup([$this->reviewers[0]]);
     $workflow = userReviewWorkflow($this->entry, [makeUserReviewStage('Review', $group)]);
     $run = submitUserReview($this->workflows, $this->draft, $this->author);
@@ -161,6 +161,10 @@ it('resets approval when the resave command changes the draft slug', function ()
 
     $this->artisan('craft:resave:entries --drafts=true --set=slug --to=slug')->assertSuccessful();
     expect($run->fresh()->status)->toBe(WorkflowStatus::Approved);
+
+    $this->artisan('craft:resave:entries --drafts=true --set=postDate --to="fn($e) => clone $e->postDate"')->assertSuccessful();
+    expect(Entry::find()->draftId($this->draft->draftId)->status(null)->one()->postDate->getTimestamp())->toBe($this->draft->postDate->getTimestamp())
+        ->and($run->fresh()->status)->toBe(WorkflowStatus::Approved);
 
     $this->artisan('craft:resave:entries --drafts=true --set=slug --to="=edited"')->assertSuccessful();
     expect(Entry::find()->draftId($this->draft->draftId)->status(null)->one()->slug)->toBe('edited')
