@@ -89,6 +89,26 @@ class Entry extends ElementMutationResolver
 
         $canIdentify = !empty($arguments['id']) || !empty($arguments['uid']) || !empty($arguments['draftId']);
 
+        // Authenticated users can only change the authors if they’re allowed to, as in the control panel.
+        // Check before populating the entry, because populating custom fields can save nested drafts.
+        $user = Gql::getSchemaUser();
+        $authorArguments = array_intersect_key($arguments, ['authorId' => true, 'authorIds' => true]);
+        if (
+            $user &&
+            $authorArguments !== [] &&
+            isset($entry->sectionId) &&
+            !$entry->canChangeAuthor($user)
+        ) {
+            // Apply the arguments to a copy, the way populateElementWithData() would, to see if they change anything
+            $newAuthors = clone $entry;
+            foreach ($authorArguments as $argument => $value) {
+                $newAuthors->$argument = $value;
+            }
+            if ($newAuthors->getAuthorIds() !== $entry->getAuthorIds()) {
+                throw new Error('Unable to perform the action.');
+            }
+        }
+
         $entry = $this->populateElementWithData($entry, $arguments, $resolveInfo);
 
         if (array_key_exists('asUnpublishedDraft', $arguments) && $arguments['asUnpublishedDraft']) {

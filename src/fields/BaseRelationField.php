@@ -327,7 +327,7 @@ abstract class BaseRelationField extends Field implements
      */
     public static function existsQueryCondition(self $field, bool $enabledOnly = true, bool $inTargetSiteOnly = true): array
     {
-        $ns = sprintf('%s_%s', $field->handle, StringHelper::randomString(5));
+        $ns = sprintf('%s_%s', $field->id, StringHelper::randomString(5));
 
         $query = (new Query())
             ->from(["relations_$ns" => DbTable::RELATIONS])
