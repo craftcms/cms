@@ -22,9 +22,11 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Search;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Query;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Sleep;
 
 function createIndexedEntry(string $title, ?string $slug = null): EntryModel
 {
@@ -90,6 +92,37 @@ function indexedFieldKeywords(Entry $entry): array
 }
 
 describe('indexElementAttributes', function () {
+    test('retries a MySQL deadlock only outside a transaction', function (bool $inTransaction) {
+        $entry = EntryModel::factory()->title('Orchard')->createElement();
+        if (! $inTransaction) {
+            DB::rollBack();
+        }
+
+        Sleep::fake();
+        $failed = false;
+        DB::connection()->beforeExecuting(function (string $sql, array $bindings) use (&$failed): void {
+            if (! $failed && str_starts_with(strtolower($sql), 'insert into') && str_contains($sql, Table::SEARCHINDEX)) {
+                $failed = true;
+                $error = new PDOException('SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction');
+                throw new QueryException('mysql', $sql, $bindings, $error);
+            }
+        });
+
+        $rows = DB::table(Table::SEARCHINDEX)->where('elementId', $entry->id);
+        if ($inTransaction) {
+            expect(fn () => Search::indexElementAttributes($entry))->toThrow(QueryException::class, 'Deadlock found');
+            expect($rows->exists())->toBeFalse();
+        } else {
+            try {
+                Search::indexElementAttributes($entry);
+                expect($failed)->toBeTrue();
+                expect((clone $rows)->where('attribute', 'title')->value('keywords'))->toBe(' orchard ');
+            } finally {
+                $rows->delete();
+            }
+        }
+    })->with(['standalone' => false, 'in a transaction' => true]);
+
     test('indexes element title in the search index', function () {
         $entry = createIndexedEntry('Hello World');
 
