@@ -228,6 +228,30 @@ it('rejects replacing an ancestor folder without deleting its contents', functio
         ->and(Storage::disk('test-disk')->get($sourcePath))->toBe('source contents');
 });
 
+it('merges into existing children whose stored paths differ in case', function () {
+    Storage::fake('test-disk');
+    $folder = fn (int $parentId, string $path) => VolumeFolderModel::factory()->create([
+        'volumeId' => $this->volume->id,
+        'parentId' => $parentId,
+        'name' => basename($path),
+        'path' => $path,
+    ]);
+    $source = $folder($this->folder->id, 'photos/');
+    $trip = $folder($source->id, 'photos/trip/');
+    $folder($trip->id, 'photos/trip/day/');
+    $destination = $folder($this->folder->id, 'archive/');
+    $target = $folder($destination->id, 'archive/photos/');
+    $existing = $folder($target->id, 'archive/Photos/trip/');
+
+    postJson(action([FolderController::class, 'move']), [
+        'folderId' => $source->id,
+        'parentId' => $destination->id,
+        'merge' => true,
+    ])->assertOk()->assertJsonPath('newFolderId', $target->id);
+
+    expect(VolumeFolderModel::where('parentId', $existing->id)->sole()->path)->toBe('archive/Photos/trip/day/');
+});
+
 it('can move a folder whose parent has a null path', function () {
     $sourceName = fake()->uuid();
     $destinationName = fake()->uuid();
