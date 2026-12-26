@@ -158,6 +158,24 @@ class EntriesTest extends TestCase
         }
     }
 
+    public function testSingleConversionChecksAllSites(): void
+    {
+        $primary = Craft::$app->getSites()->getPrimarySite()->id;
+        $other = Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
+        $type = $this->entries->getEntryTypeById(1000);
+        $section = $this->_makeSection('team', Section::TYPE_CHANNEL, $type, [$primary => '{slug}', $other => null], PropagationMethod::None);
+        try {
+            $config = Craft::$app->getProjectConfig()->get();
+            $section->type = Section::TYPE_SINGLE;
+            $section->getSiteSettings()[$primary]->uriFormat = '{{ object.getSupportedSites()|length == 1 ? "team" : "bad uri" }}';
+            self::assertFalse($this->entries->saveSection($section));
+            self::assertTrue($section->getSiteSettings()[$primary]->hasErrors('uriFormat'));
+            self::assertSame($config, Craft::$app->getProjectConfig()->get());
+        } finally {
+            $this->entries->deleteSection($section);
+        }
+    }
+
     public function testStructureConversionUsesTheNewestEntry(): void
     {
         $siteId = Craft::$app->getSites()->getPrimarySite()->id;

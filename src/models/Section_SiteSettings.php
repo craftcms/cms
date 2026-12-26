@@ -128,11 +128,13 @@ class Section_SiteSettings extends Model
         $rules[] = [['uriFormat', 'template'], 'trim'];
         $rules[] = [['template'], 'string', 'max' => 500];
 
-        if ($this->getSection()->type == Section::TYPE_SINGLE) {
-            $rules[] = ['uriFormat', SingleSectionUriValidator::class, 'skipOnEmpty' => false];
-        } else {
-            $rules[] = ['uriFormat', UriFormatValidator::class];
-        }
+        $rules[] = ['uriFormat', SingleSectionUriValidator::class,
+            'skipOnEmpty' => false,
+            'when' => static fn (self $settings): bool => $settings->getSection()->type === Section::TYPE_SINGLE,
+        ];
+        $rules[] = ['uriFormat', UriFormatValidator::class,
+            'when' => static fn (self $settings): bool => $settings->getSection()->type !== Section::TYPE_SINGLE,
+        ];
 
         if ($this->hasUrls) {
             $rules[] = [['uriFormat'], 'required'];

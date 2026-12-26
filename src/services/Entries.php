@@ -583,6 +583,10 @@ class Entries extends Component
             ]));
         }
 
+        if ($section->type === Section::TYPE_SINGLE) {
+            $section->propagationMethod = PropagationMethod::All;
+        }
+
         if ($runValidation && !$section->validate()) {
             Craft::info('Section not saved due to validation error.', __METHOD__);
             return false;
@@ -594,11 +598,6 @@ class Entries extends Component
             }
         } elseif (!$section->uid) {
             $section->uid = Db::uidById(Table::SECTIONS, $section->id);
-        }
-
-        // Main section settings
-        if ($section->type === Section::TYPE_SINGLE) {
-            $section->propagationMethod = PropagationMethod::All;
         }
 
         // Assemble the section config
