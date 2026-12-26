@@ -103,6 +103,50 @@ it('keeps a panel opened on a narrow page without a details column open', async 
   expect(screenPanels.openPanelId.value).toBe('chat');
 });
 
+it('folds a narrow page’s details to a button in the rail rather than laying them over the content', async () => {
+  await page.viewport(700, 900);
+
+  const container = document.createElement('div');
+  document.body.append(container);
+  app = createApp({
+    render: () =>
+      h(
+        PageScreen,
+        {title: 'Test'},
+        {
+          default: () => [
+            h('p', 'The content of the screen. '.repeat(40)),
+            h('input', {type: 'text', class: 'text'}),
+          ],
+          'content-details': () => h('p', {class: 'meta'}, 'Side panel'),
+        }
+      ),
+  });
+  app.mount(container);
+
+  const input = container.querySelector<HTMLInputElement>('input.text')!;
+  const trigger = () =>
+    container.querySelector<HTMLButtonElement>(
+      'button[aria-controls="details-panel-details-panel"]'
+    );
+  const details = () =>
+    container.querySelector<HTMLElement>('#details-panel-details-panel');
+  await vi.waitFor(() =>
+    expect(container.querySelector('.meta')).not.toBeNull()
+  );
+
+  // Nothing lies over the content, and the details wait behind a button.
+  const box = input.getBoundingClientRect();
+  expect(
+    document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+  ).toBe(input);
+  expect(details()!.checkVisibility()).toBe(false);
+
+  trigger()!.click();
+  await vi.waitFor(() => expect(details()!.checkVisibility()).toBe(true));
+  expect(details()!.textContent).toContain('Side panel');
+});
+
 it('keeps the content footer at the bottom of the pane below short content', async () => {
   await page.viewport(1400, 900);
 

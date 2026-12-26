@@ -322,7 +322,8 @@ export function createScreenPanels(): ScreenPanels {
 
 /**
  * The id of the panel a screen makes for content a page puts in its
- * `content-details` slot, when it has panels as well.
+ * `content-details` slot: always on a page, and in a slideout when it has
+ * panels as well.
  */
 export const DETAILS_PANEL_ID = 'details';
 
