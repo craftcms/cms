@@ -16,6 +16,7 @@ use craft\elements\Entry as EntryElement;
 use craft\gql\base\ElementResolver;
 use craft\helpers\ElementHelper;
 use craft\helpers\Gql as GqlHelper;
+use GraphQL\Type\Definition\ResolveInfo;
 use yii\base\UnknownMethodException;
 
 /**
@@ -24,6 +25,18 @@ use yii\base\UnknownMethodException;
  */
 class Entry extends ElementResolver
 {
+    /**
+     * @internal
+     * @param array<string, mixed> $arguments
+     */
+    public static function resolveHistory(EntryElement $entry, array $arguments, mixed $context, ResolveInfo $info): array
+    {
+        $arguments['siteId'] = $entry->siteId;
+        $arguments[$info->fieldName === 'drafts' ? 'draftOf' : 'revisionOf'] = $entry->id;
+
+        return self::prepareElementQuery(null, $arguments, $context, $info)->all();
+    }
+
     public static function prepareQuery(mixed $source, array $arguments, ?string $fieldName = null): mixed
     {
         // If this is the beginning of a resolver chain, start fresh

@@ -19,14 +19,11 @@ use craft\base\FieldLayoutProviderInterface;
 use craft\base\GqlInlineFragmentFieldInterface;
 use craft\base\GqlInlineFragmentInterface;
 use craft\base\NestedElementInterface;
-use craft\db\FixedOrderExpression;
 use craft\db\QueryParam;
 use craft\elements\Address;
 use craft\elements\Asset;
 use craft\elements\Category;
 use craft\elements\db\EagerLoadPlan;
-use craft\elements\db\ElementQueryInterface;
-use craft\elements\ElementCollection;
 use craft\elements\Entry;
 use craft\elements\GlobalSet;
 use craft\elements\Tag;
@@ -40,11 +37,6 @@ use craft\fields\Entries as EntryField;
 use craft\fields\Matrix;
 use craft\fields\Users as UserField;
 use craft\gql\interfaces\elements\Asset as AssetInterface;
-use craft\gql\types\input\criteria\AssetRelation;
-use craft\gql\types\input\criteria\CategoryRelation;
-use craft\gql\types\input\criteria\EntryRelation;
-use craft\gql\types\input\criteria\TagRelation;
-use craft\gql\types\input\criteria\UserRelation;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Gql as GqlHelper;
 use craft\helpers\StringHelper;
@@ -52,7 +44,6 @@ use craft\models\EntryType;
 use craft\models\Site;
 use craft\services\Gql;
 use GraphQL\Error\UserError;
-use GraphQL\Executor\Values;
 use GraphQL\Language\AST\ArgumentNode;
 use GraphQL\Language\AST\FieldNode;
 use GraphQL\Language\AST\FragmentDefinitionNode;
@@ -63,19 +54,14 @@ use GraphQL\Language\AST\Node;
 use GraphQL\Language\AST\NodeList;
 use GraphQL\Language\AST\ObjectFieldNode;
 use GraphQL\Language\AST\ObjectValueNode;
-use GraphQL\Language\AST\SelectionSetNode;
 use GraphQL\Language\AST\VariableNode;
-use GraphQL\Type\Definition\Directive;
-use GraphQL\Type\Definition\InterfaceType;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use GraphQL\Type\Definition\UnionType;
 use GraphQL\Type\Definition\WrappingType;
-use GraphQL\Utils\AST;
 use WeakMap;
 use yii\base\InvalidArgumentException;
-use yii\db\Expression;
 
 /**
  * Class ElementQueryConditionBuilder.
@@ -180,38 +166,6 @@ class ElementQueryConditionBuilder extends Component
         $this->_argumentManager = $argumentManager;
     }
 
-    /** @internal */
-    public function resolveMutationRelation(Entry $entry, ResolveInfo $info, ArgumentManager $arguments): ElementCollection|ElementInterface|null
-    {
-        $alias = self::mutationAlias($info->fieldNodes[0]);
-        $single = in_array($info->fieldName, ['parent', 'currentRevision'], true);
-        if ($single) {
-            $entry = clone $entry;
-        } elseif (($history = $entry->getEagerLoadedElements($alias)) !== null) {
-            return $history;
-        }
-
-        // Entries returned by next and prev can be queried separately from the saved entry.
-        $this->setResolveInfo($info);
-        $this->setArgumentManager($arguments);
-        $selections = new NodeList([...$info->fieldNodes]);
-        $parent = new FieldNode(['selectionSet' => new SelectionSetNode(['selections' => $selections])]);
-        $plans = $this->_traverseAndBuildPlans($parent, new EagerLoadPlan(), fragmentEntity: $entry->getType(), elementType: Entry::class, resolvingSingle: $single);
-        Craft::$app->getElements()->eagerLoadElements(Entry::class, [$entry], $plans);
-
-        return match ($info->fieldName) {
-            'parent' => $entry->getParent(),
-            'currentRevision' => $entry->getCurrentRevision(),
-            default => $entry->getEagerLoadedElements($alias),
-        };
-    }
-
-    /** @internal */
-    public static function mutationAlias(FieldNode $node): string
-    {
-        return $node->alias ? $node->name->value . '@' . $node->alias->value : $node->name->value;
-    }
-
     /**
      * Extract the query conditions based on the resolve information passed in the constructor.
      * Returns an array of [methodName => parameters] to be called on the element query.
@@ -228,23 +182,13 @@ class ElementQueryConditionBuilder extends Component
         }
 
         $startingNode = $fieldNodes[0];
-        if ($fieldNodes->count() > 1 && $startingNode->selectionSet) {
-            $startingNode = clone $startingNode;
-            $startingNode->selectionSet = clone $startingNode->selectionSet;
-            foreach (array_slice($fieldNodes->getArrayCopy(), 1) as $node) {
-                $startingNode->selectionSet->selections = $startingNode->selectionSet->selections->merge($node->selectionSet->selections ?? []);
-            }
-        }
 
         $rootPlan = new EagerLoadPlan();
-        $returnType = $this->_resolveInfo->returnType;
-        $entryType = $startingParentField === null && $returnType instanceof ObjectType
-            ? $this->_entryTypeByGqlTypeName($returnType->name)
-            : null;
 
         // Load up all eager loading rules.
-        $plans = $this->_traverseAndBuildPlans($startingNode, $rootPlan, $startingParentField, null, $startingParentField ? $startingParentField->context : 'global', $entryType, $this->_sourceElementType($startingParentField));
-        $extractedConditions = ['with' => $plans];
+        $extractedConditions = [
+            'with' => $this->_traverseAndBuildPlans($startingNode, $rootPlan, $startingParentField, null, $startingParentField ? $startingParentField->context : 'global', null, $this->_sourceElementType($startingParentField)),
+        ];
 
         if (!empty($rootPlan->criteria['withTransforms'])) {
             $extractedConditions['withTransforms'] = $rootPlan->criteria['withTransforms'];
@@ -256,28 +200,14 @@ class ElementQueryConditionBuilder extends Component
     /**
      * Extract arguments from an array of argument nodes, substituting variables wit the real values.
      *
-     * @param ArgumentNode[]|ObjectFieldNode[]|NodeList $argumentNodes
+     * @param ArgumentNode[]|NodeList $argumentNodes
      */
     private function _extractArguments(NodeList|array $argumentNodes): array
     {
         $arguments = [];
 
         foreach ($argumentNodes as $argumentNode) {
-            if ($argumentNode->value instanceof VariableNode && !array_key_exists($argumentNode->value->name->value, $this->_resolveInfo->variableValues)) {
-                continue;
-            }
-            $name = $argumentNode->name->value;
-            $type = match ($name) {
-                'relatedToEntries' => Type::listOf(EntryRelation::getType()),
-                'relatedToAssets' => Type::listOf(AssetRelation::getType()),
-                'relatedToUsers' => Type::listOf(UserRelation::getType()),
-                'relatedToCategories' => Type::listOf(CategoryRelation::getType()),
-                'relatedToTags' => Type::listOf(TagRelation::getType()),
-                default => null,
-            };
-            $arguments[$name] = $type !== null
-                ? AST::valueFromAST($argumentNode->value, $type, $this->_resolveInfo->variableValues)
-                : $this->_extractArgumentValue($argumentNode);
+            $arguments[$argumentNode->name->value] = $this->_extractArgumentValue($argumentNode);
         }
 
         return $arguments;
@@ -288,18 +218,18 @@ class ElementQueryConditionBuilder extends Component
      */
     private function _extractArgumentValue(Node $argumentNode): mixed
     {
-        if ($argumentNode instanceof VariableNode) {
-            return $this->_resolveInfo->variableValues[$argumentNode->name->value] ?? null;
-        }
-
         // Deal with a raw object value.
         if ($argumentNode->kind === 'ObjectValue') {
             /** @var ObjectValueNode $argumentNode */
-            return $this->_extractArguments($argumentNode->fields);
+            $extractedValue = [];
+            foreach ($argumentNode->fields as $fieldNode) {
+                $extractedValue[$fieldNode->name->value] = $this->_extractArgumentValue($fieldNode);
+            }
+            return $extractedValue;
         }
 
-        if (in_array($argumentNode->kind, ['Argument', 'ListValue', 'ObjectField'], true)) {
-            /** @var ArgumentNode|ListValueNode|ObjectFieldNode $argumentNode */
+        if (in_array($argumentNode->kind, ['Argument', 'Variable', 'ListValue', 'ObjectField'], true)) {
+            /** @var ArgumentNode|VariableNode|ListValueNode|ObjectFieldNode $argumentNode */
             $argumentNodeValue = $argumentNode->value;
 
             switch ($argumentNodeValue->kind) {
@@ -312,7 +242,11 @@ class ElementQueryConditionBuilder extends Component
                     }
                     return $extractedValue;
                 case 'ObjectValue':
-                    return $this->_extractArguments($argumentNodeValue->fields);
+                    $extractedValue = [];
+                    foreach ($argumentNodeValue->fields as $fieldNode) {
+                        $extractedValue[$fieldNode->name->value] = $this->_extractArgumentValue($fieldNode);
+                    }
+                    return $extractedValue;
                 case 'NullValue':
                     return null;
                 default:
@@ -725,7 +659,7 @@ class ElementQueryConditionBuilder extends Component
      * @param GqlInlineFragmentInterface|null $fragmentEntity the entity of the inline fragment being traversed, if any
      * @param string|null $elementType the type of the elements whose nodes are being traversed, if it's known
      */
-    private function _traverseAndBuildPlans(Node $parentNode, EagerLoadPlan $parentPlan, ?FieldInterface $parentField = null, ?Node $wrappingFragment = null, string $context = 'global', ?GqlInlineFragmentInterface $fragmentEntity = null, ?string $elementType = null, bool $resolvingSingle = false): array
+    private function _traverseAndBuildPlans(Node $parentNode, EagerLoadPlan $parentPlan, ?FieldInterface $parentField = null, ?Node $wrappingFragment = null, string $context = 'global', ?GqlInlineFragmentInterface $fragmentEntity = null, ?string $elementType = null): array
     {
         $subNodes = $parentNode->selectionSet->selections ?? [];
         $plans = [];
@@ -742,13 +676,9 @@ class ElementQueryConditionBuilder extends Component
         }
 
         $countedHandles = [];
-        $isMutation = ($this->_resolveInfo->operation->operation ?? null) === 'mutation';
 
-        $selections = [];
-        $returnType = $this->_resolveInfo->returnType;
-        $concreteType = $fragmentEntity instanceof EntryType && !$wrappingFragment && $returnType instanceof ObjectType ? $returnType : null;
-        $this->_collectSelections($subNodes, $selections, $concreteType);
-        foreach ($selections as $subNode) {
+        // For each subnode that is a direct descendant
+        foreach ($subNodes as $subNode) {
             $nodeName = $subNode->name->value ?? null;
 
             // If that's a GraphQL field
@@ -763,7 +693,7 @@ class ElementQueryConditionBuilder extends Component
                     $layoutField = $fragmentEntity->getFieldLayout()->getFieldByHandle($nodeName);
                     if ($layoutField instanceof EagerLoadingFieldInterface) {
                         $craftContentField = $layoutField;
-                    } elseif ($layoutField !== null || $isMutation) {
+                    } elseif ($layoutField !== null) {
                         $craftContentField = null;
                     }
                 }
@@ -840,9 +770,6 @@ class ElementQueryConditionBuilder extends Component
 
                     // See if the field was aliased in the query
                     $alias = ($canBeAliased && !(empty($subNode->alias)) && !empty($subNode->alias->value)) ? $subNode->alias->value : null;
-                    if ($isMutation && ($canBeAliased || in_array($nodeName, ['parent', 'currentRevision', 'ancestors', 'descendants', 'drafts', 'revisions'], true))) {
-                        $alias = self::mutationAlias($subNode);
-                    }
 
                     // If they're angling for the count field, alias it so each count field gets their own eager-load arguments.
                     if ($nodeName === Gql::GRAPHQL_COUNT_FIELD) {
@@ -860,17 +787,10 @@ class ElementQueryConditionBuilder extends Component
                             $this->_fragmentTypeNamesByPlan[$plan] = $wrappingFragment->typeCondition->name->value;
                             $plan->when = function (Element $element) use ($wrappingFragment): bool {
                                 $typeName = $wrappingFragment->typeCondition->name->value;
-                                if (preg_match('/^(\w+)Interface$/', StringHelper::removeLeft($typeName, GqlEntityRegistry::getPrefix() ?? ''), $match)) {
+                                if (preg_match('/^(\w+)Interface$/', $typeName, $match)) {
                                     return str_ends_with($element->getGqlTypeName(), "_{$match[1]}");
                                 }
-                                return GqlEntityRegistry::prefixTypeName($element->getGqlTypeName()) === $typeName;
-                            };
-                        }
-                        $options = ArrayHelper::remove($arguments, 'searchTermOptions');
-                        if ($options && isset($arguments['search'])) {
-                            $options['query'] = ArrayHelper::remove($arguments, 'search');
-                            $plan->configureQuery = static function (ElementQueryInterface $query) use ($options): void {
-                                $query->search($options);
+                                return $element->getGqlTypeName() === $typeName;
                             };
                         }
                         $plan->criteria = array_merge_recursive($plan->criteria, $this->_argumentManager->prepareArguments($arguments));
@@ -938,10 +858,6 @@ class ElementQueryConditionBuilder extends Component
             }
         }
 
-        if ($fragmentEntity instanceof EntryType) {
-            $plans = $this->_prefixFragmentPlans($plans, $fragmentEntity, $parentField);
-        }
-
         // For each required count
         foreach (array_unique($countedHandles) as $countedHandle) {
             $countPlans = [];
@@ -969,7 +885,6 @@ class ElementQueryConditionBuilder extends Component
                     'criteria' => $plan->criteria,
                     'count' => true,
                     'when' => $plan->when,
-                    'configureQuery' => $plan->configureQuery,
                 ]);
             }
 
@@ -998,73 +913,11 @@ class ElementQueryConditionBuilder extends Component
 
         // Ensure each eager-loading plan is limited to fetching elements enabled by the current schema
         $allowedSiteIds = array_map(fn (Site $site): ?int => $site->id, GqlHelper::getAllowedSites());
-        $maxResults = $isMutation ? Craft::$app->getConfig()->getGeneral()->maxGraphqlResults : 0;
-        $historyPlans = [];
-        foreach ($plans as $index => $plan) {
+        foreach ($plans as $plan) {
             $plan->siteIds = is_array($plan->siteIds) ? array_intersect($plan->siteIds, $allowedSiteIds) : $allowedSiteIds;
-            if (!$isMutation || $plan->count || !$parentNode instanceof FieldNode) {
-                continue;
-            }
-
-            if ($elementType === Entry::class && in_array($plan->handle, ['parent', 'currentRevision'], true)) {
-                if (!$resolvingSingle && ($plan->alias !== $plan->handle || $plan->criteria || $plan->configureQuery)) {
-                    unset($plans[$index]);
-                    continue;
-                }
-                if ($plan->handle === 'parent' && GqlHelper::canQueryInactiveElements()) {
-                    $plan->criteria += ['status' => null];
-                }
-            }
-
-            // Let GraphQL combine overlapping fragments for the entry's actual type before loading history.
-            if (in_array($plan->handle, ['drafts', 'revisions'], true)) {
-                if (isset($historyPlans[$plan->alias])) {
-                    unset($plans[$historyPlans[$plan->alias]], $plans[$index]);
-                    continue;
-                }
-                $historyPlans[$plan->alias] = $index;
-            }
-
-            $limit = $plan->criteria['limit'] ?? $maxResults;
-            if (isset($plan->criteria['limit']) && $limit <= 0) {
-                $plan->criteria['id'] = ['and', 1, 2];
-            } elseif ($maxResults > 0) {
-                $plan->criteria['limit'] = min($limit, $maxResults);
-            }
-
-            $orderBy = $plan->criteria['orderBy'] ?? null;
-            if (!$orderBy && !empty($plan->criteria['fixedOrder'])) {
-                $ids = array_values(array_filter((array)($plan->criteria['id'] ?? []), is_numeric(...)));
-                if ($ids === []) {
-                    $plan->criteria['id'] = ['and', 1, 2];
-                } else {
-                    $plan->criteria['orderBy'] = new FixedOrderExpression('elements.id', $ids, Craft::$app->getDb());
-                }
-            }
-            if (is_string($orderBy) && in_array(strtolower(trim($orderBy)), ['rand()', 'random()'], true)) {
-                $plan->criteria['orderBy'] = new Expression(Craft::$app->getDb()->getIsMysql() ? 'RAND()' : 'RANDOM()');
-            }
         }
 
-        if ($isMutation && $parentNode instanceof FieldNode && ($user = GqlHelper::getSchemaUser())) {
-            foreach ($plans as $plan) {
-                if (!in_array($plan->handle, ['drafts', 'revisions', 'ancestors', 'children', 'descendants'], true)) {
-                    continue;
-                }
-
-                $when = $plan->when;
-                $sectionPlan = clone $plan;
-                $sectionPlan->when = fn (Element $source): bool => $source instanceof Entry
-                    && $source->sectionId && (!$when || $when($source));
-                $sectionPlan->criteria['editable'] = true;
-                $plans[] = $sectionPlan;
-
-                $plan->when = fn (Element $source): bool => (!$when || $when($source))
-                    && (!$source instanceof Entry || ($source->fieldId && Craft::$app->getElements()->canView($source, $user)));
-            }
-        }
-
-        return array_values($plans);
+        return $plans;
     }
 
     /**
@@ -1352,51 +1205,6 @@ class ElementQueryConditionBuilder extends Component
     }
 
     /**
-     * @param iterable<Node> $nodes
-     * @param array<int|string, Node> $selections
-     */
-    private function _collectSelections(iterable $nodes, array &$selections, ?ObjectType $concreteType): void
-    {
-        foreach ($nodes as $node) {
-            if (!$node instanceof FieldNode && !$node instanceof InlineFragmentNode && !$node instanceof FragmentSpreadNode) {
-                continue;
-            }
-            if (isset($node->directives[0])) {
-                $variables = $this->_resolveInfo->variableValues;
-                $skip = Values::getDirectiveValues(Directive::skipDirective(), $node, $variables);
-                $include = Values::getDirectiveValues(Directive::includeDirective(), $node, $variables);
-                if (($skip['if'] ?? false) || !($include['if'] ?? true)) {
-                    continue;
-                }
-            }
-
-            $fragment = $node instanceof FragmentSpreadNode ? $this->_fragments[$node->name->value] : $node;
-            if (!$fragment instanceof FieldNode && ($concreteType || !$fragment->typeCondition)) {
-                if ($concreteType && $fragment->typeCondition && $fragment->typeCondition->name->value !== $concreteType->name) {
-                    $schema = $this->_resolveInfo->schema;
-                    $condition = $schema->getType($fragment->typeCondition->name->value);
-                    if ((!$condition instanceof InterfaceType && !$condition instanceof UnionType) || !$schema->isSubType($condition, $concreteType)) {
-                        continue;
-                    }
-                }
-                $this->_collectSelections($fragment->selectionSet->selections, $selections, $concreteType);
-            } elseif ($node instanceof FieldNode && $node->selectionSet) {
-                $key = $node->alias->value ?? $node->name->value;
-                if (($selections[$key] ?? null) instanceof FieldNode && $selections[$key]->selectionSet) {
-                    $field = clone $selections[$key];
-                    $field->selectionSet = clone $field->selectionSet;
-                    $field->selectionSet->selections = $field->selectionSet->selections->merge($node->selectionSet->selections);
-                    $selections[$key] = $field;
-                } else {
-                    $selections[$key] = $node;
-                }
-            } else {
-                $selections[] = $node;
-            }
-        }
-    }
-
-    /**
      * Returns the entry type for a GraphQL type name (e.g. `news_Entry`), if there is one.
      */
     private function _entryTypeByGqlTypeName(?string $name): ?EntryType
@@ -1407,7 +1215,7 @@ class ElementQueryConditionBuilder extends Component
         if ($this->_entryTypesByGqlTypeName === null) {
             $this->_entryTypesByGqlTypeName = [];
             foreach (Craft::$app->getEntries()->getAllEntryTypes() as $entryType) {
-                $this->_entryTypesByGqlTypeName[GqlEntityRegistry::prefixTypeName(Entry::gqlTypeName($entryType))] = $entryType;
+                $this->_entryTypesByGqlTypeName[Entry::gqlTypeName($entryType)] = $entryType;
             }
         }
         return $this->_entryTypesByGqlTypeName[$name] ?? null;

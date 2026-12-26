@@ -15,7 +15,6 @@ use craft\elements\User;
 use craft\enums\CmsEdition;
 use craft\helpers\StringHelper;
 use craft\models\GqlSchema;
-use craft\models\Section;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
 
@@ -194,63 +193,6 @@ class AuthenticatedSchemaTest extends TestCase
         self::assertNull(Entry::find()->id($this->ownEntry->id)->one());
     }
 
-    public function testMutationLimitsAndCountsVisibleChildren(): void
-    {
-        Craft::$app->getUserPermissions()->saveUserPermissions($this->user->id, [
-            'editSite:' . Craft::$app->getSites()->getPrimarySite()->uid,
-            'viewEntries:' . self::OWN_ONLY_SECTION,
-            'saveEntries:' . self::OWN_ONLY_SECTION,
-        ]);
-        $section = $this->ownEntry->getSection();
-        $section->type = Section::TYPE_STRUCTURE;
-        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
-        Craft::$app->getEntries()->reset();
-        $id = Craft::$app->getEntries()->getSectionById(1000)->structureId;
-        $peer = Entry::find()->sectionId(1000)->title('Theories of life')->one();
-        $child = new Entry(['sectionId' => 1000, 'typeId' => 1000, 'title' => 'Child']);
-        $child->setAuthorIds([$this->user->id]);
-        self::assertTrue(Craft::$app->getElements()->saveElement($child, false));
-        $structures = Craft::$app->getStructures();
-        $structures->appendToRoot($id, $this->ownEntry);
-        $structures->append($id, $peer, $this->ownEntry);
-        $structures->append($id, $child, $this->ownEntry);
-        $result = $this->execute(Craft::$app->getGql()->getSchemaForUser($this->user), <<<GQL
-mutation {
-  saved: save_test1_test1_Entry(id: {$this->ownEntry->id}, plainTextField: "Updated") {
-    children(orderBy: "id asc", limit: 1) { id }
-    _count(field: "children")
-  }
-}
-GQL);
-        self::assertSame([], $result['errors'] ?? []);
-        self::assertSame(['children' => [['id' => (string)$child->id]], '_count' => 1], $result['data']['saved']);
-    }
-
-    public function testMutationLimitsAndCountsVisibleRevisions(): void
-    {
-        Craft::$app->getUserPermissions()->saveUserPermissions($this->user->id, [
-            'accessCp',
-            'editSite:' . Craft::$app->getSites()->getPrimarySite()->uid,
-            'viewEntries:' . self::OWN_ONLY_SECTION,
-            'saveEntries:' . self::OWN_ONLY_SECTION,
-        ]);
-        $revisions = Craft::$app->getRevisions();
-        $this->ownEntry->setAuthorIds([User::find()->admin()->one()->id]);
-        $hidden = $revisions->createRevision($this->ownEntry, force: true);
-        $this->ownEntry->setAuthorIds([$this->user->id]);
-        $visible = $revisions->createRevision($this->ownEntry, force: true);
-        $result = $this->execute(Craft::$app->getGql()->getSchemaForUser($this->user), <<<GQL
-mutation {
-  saved: save_test1_test1_Entry(id: {$this->ownEntry->id}, plainTextField: "Updated") {
-    revisions(id: [$hidden, $visible], orderBy: "id asc", limit: 1) { id }
-    _count(field: "revisions")
-  }
-}
-GQL);
-        self::assertSame([], $result['errors'] ?? []);
-        self::assertSame(['revisions' => [['id' => (string)$visible]], '_count' => 1], $result['data']['saved']);
-    }
-
     public function testDraftsAreLimitedToUserPermissions(): void
     {
         Craft::$app->getUserPermissions()->saveUserPermissions($this->user->id, [
@@ -275,17 +217,18 @@ GQL);
         self::assertSame([], $result['data']['entries'][0]['drafts']);
 
         $drafts->createDraft($this->ownEntry, $admin->id, 'Another draft');
+        $revisionId = Craft::$app->getRevisions()->createRevision($this->ownEntry, force: true);
         $result = $this->execute($schema, <<<GQL
 mutation {
   saved: save_test1_test1_Entry(id: {$this->ownEntry->id}, plainTextField: "Updated") {
-    drafts(orderBy: "id desc", limit: 1) { draftName }
-    _count(field: "drafts")
+    drafts { draftName }
+    revisions { id }
   }
 }
 GQL);
         self::assertSame([], $result['errors'] ?? []);
         self::assertSame([['draftName' => 'My draft']], $result['data']['saved']['drafts']);
-        self::assertSame(1, $result['data']['saved']['_count']);
+        self::assertContains(['id' => (string)$revisionId], $result['data']['saved']['revisions']);
 
         // Drafts are created for the authenticated user, regardless of creatorId
         $result = $this->execute($schema, "mutation { createDraft(id: {$this->ownEntry->id}, name: \"New\", creatorId: $admin->id) }");

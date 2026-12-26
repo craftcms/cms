@@ -8,14 +8,11 @@
 namespace crafttests\unit\gql;
 
 use Craft;
-use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\enums\PropagationMethod;
 use craft\fieldlayoutelements\CustomField;
 use craft\fieldlayoutelements\entries\EntryTitleField;
 use craft\fields\Entries;
-use craft\fields\Table;
-use craft\helpers\Gql;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
@@ -23,7 +20,6 @@ use craft\models\Section;
 use craft\models\Section_SiteSettings;
 use craft\test\TestCase;
 use RuntimeException;
-use yii\base\Event;
 
 /**
  * Tests that `_count` fields count a relation field’s elements without changing a list of them
@@ -126,180 +122,6 @@ class ElementCountTest extends TestCase
             $listKey => array_slice($targetIds, 0, $listLength),
             '_count' => 3,
         ], $response['data']['entry']);
-    }
-
-    public function testMutationLimitsRelatedEntriesWithoutLimitingTheirCount(): void
-    {
-        Craft::$app->getSearch()->indexElementAttributes($this->targets[0]);
-        $config = Craft::$app->getConfig()->getGeneral();
-        $previousLimit = $config->maxGraphqlResults;
-        $config->maxGraphqlResults = 2;
-        try {
-            $response = Craft::$app->getGql()->executeQuery(Gql::createFullAccessSchema(), <<<GRAPHQL
-mutation (\$limit: Int, \$target: QueryArgument!) {
-  saved: save_countTestSection_countTestType_Entry(id: {$this->source->id}, title: "Updated") {
-    countTestRelated(limit: \$limit) { id }
-    selected: countTestRelated(id: [\$target]) { id }
-    none: countTestRelated(limit: 0) { id }
-    negative: countTestRelated(limit: -1) { id }
-    unrelated: countTestRelated(relatedToEntries: {id: {$this->targets[0]->id}}) { id }
-    matches: countTestRelated(search: "arget 1", searchTermOptions: {subLeft: true}) { id }
-    _count(field: "countTestRelated")
-  }
-}
-GRAPHQL, ['target' => $this->targets[2]->id], debugMode: true);
-        } finally {
-            $config->maxGraphqlResults = $previousLimit;
-        }
-
-        self::assertArrayNotHasKey('errors', $response, print_r($response['errors'] ?? [], true));
-        self::assertCount(2, $response['data']['saved']['countTestRelated']);
-        self::assertSame([['id' => (string)$this->targets[2]->id]], $response['data']['saved']['selected']);
-        self::assertSame([], $response['data']['saved']['none']);
-        self::assertSame([], $response['data']['saved']['negative']);
-        self::assertSame([], $response['data']['saved']['unrelated']);
-        self::assertSame([['id' => (string)$this->targets[0]->id]], $response['data']['saved']['matches']);
-        self::assertSame(3, $response['data']['saved']['_count']);
-    }
-
-    public function testCustomHistoryFieldsInMutation(): void
-    {
-        $table = new Table([
-            'name' => 'Revisions',
-            'handle' => 'revisions',
-            'columns' => ['col1' => ['heading' => 'Note', 'handle' => 'note', 'type' => 'singleline']],
-        ]);
-        self::assertTrue(Craft::$app->getFields()->saveField($table));
-        $layout = $this->entryType->getFieldLayout();
-        $tab = $layout->getTabs()[0];
-        $tab->setElements([...$tab->getElements(), new CustomField($table)]);
-        $layout->setGeneratedFields([['handle' => 'drafts', 'template' => 'Draft text']]);
-        $this->entryType->setFieldLayout($layout);
-        self::assertTrue(Craft::$app->getEntries()->saveEntryType($this->entryType));
-        Craft::$app->getEntries()->reset();
-        Craft::$app->getFields()->reset();
-        Craft::$app->getGql()->flushCaches();
-        $response = Craft::$app->getGql()->executeQuery(Gql::createFullAccessSchema(), <<<GRAPHQL
-mutation {
-  saved: save_countTestSection_countTestType_Entry(id: {$this->source->id}, title: "Updated", revisions: [{note: "First"}]) {
-    drafts
-    revisions { note }
-  }
-}
-GRAPHQL, debugMode: true);
-        self::assertArrayNotHasKey('errors', $response, print_r($response['errors'] ?? [], true));
-        self::assertSame('Draft text', $response['data']['saved']['drafts']);
-        self::assertSame([['note' => 'First']], $response['data']['saved']['revisions']);
-    }
-
-    public function testOverlappingDraftSelectionsInMutation(): void
-    {
-        $draft = Craft::$app->getDrafts()->createDraft($this->targets[0]);
-        $nextDraft = Craft::$app->getDrafts()->createDraft($this->targets[2]);
-        $response = Craft::$app->getGql()->executeQuery(Gql::createFullAccessSchema(), <<<GRAPHQL
-mutation {
-  saved: save_countTestSection_countTestType_Entry(id: {$this->source->id}, title: "Updated") {
-    next(section: "countTestSection") { id drafts { id } }
-    title: countTestRelated(limit: 1) { id }
-    parent: countTestRelated(id: -1) { id }
-    actualParent: parent { id }
-    countTestRelated(limit: 1) {
-      ... on countTestType_Entry { drafts { revisions { id } } }
-      drafts { id }
-    }
-  }
-}
-GRAPHQL, debugMode: true);
-        self::assertArrayNotHasKey('errors', $response, print_r($response['errors'] ?? [], true));
-        $result = $response['data']['saved']['countTestRelated'][0]['drafts'][0];
-        self::assertSame([['id' => (string)$this->targets[0]->id]], $response['data']['saved']['title']);
-        self::assertSame([], $response['data']['saved']['parent']);
-        self::assertNull($response['data']['saved']['actualParent']);
-        self::assertSame((string)$draft->id, $result['id']);
-        self::assertSame((string)$this->targets[2]->id, $response['data']['saved']['next']['id']);
-        self::assertSame([['id' => (string)$nextDraft->id]], $response['data']['saved']['next']['drafts']);
-        self::assertSame([], $result['revisions']);
-    }
-
-    public function testStructureRelationsInMutation(): void
-    {
-        $this->section->enableVersioning = true;
-        $this->section->type = Section::TYPE_STRUCTURE;
-        self::assertTrue(Craft::$app->getEntries()->saveSection($this->section));
-        $structures = Craft::$app->getStructures();
-        Craft::$app->getEntries()->reset();
-        $id = Craft::$app->getEntries()->getSectionById($this->section->id)->structureId;
-        self::assertTrue($structures->appendToRoot($id, $this->source));
-        self::assertTrue($structures->append($id, $this->targets[0], $this->source));
-        self::assertTrue($structures->append($id, $this->targets[1], $this->source));
-
-        $response = Craft::$app->getGql()->executeQuery(Gql::createFullAccessSchema(), <<<GRAPHQL
-mutation {
-  saved: save_countTestSection_countTestType_Entry(id: {$this->source->id}, title: "Updated") {
-    children(orderBy: "title desc") { title }
-    first: descendants(orderBy: "title asc", limit: 1) { title }
-    last: descendants(orderBy: "title desc", limit: 1) { title }
-    one: currentRevision { ... on countTestType_Entry { countTestRelated(limit: 1) { id } } }
-    two: currentRevision { ... on countTestType_Entry { countTestRelated(limit: 2) { id } } }
-  }
-  child: save_countTestSection_countTestType_Entry(id: {$this->targets[0]->id}, title: "Child") {
-    actual: parent { id children(limit: 1) { id } }
-    both: parent { children(limit: 2) { id } }
-    missing: parent(id: -1) { id }
-  }
-}
-GRAPHQL, debugMode: true);
-        self::assertArrayNotHasKey('errors', $response, print_r($response['errors'] ?? [], true));
-        self::assertCount(1, $response['data']['child']['actual']['children']);
-        self::assertCount(2, $response['data']['child']['both']['children']);
-        self::assertSame((string)$this->source->id, $response['data']['child']['actual']['id']);
-        self::assertNull($response['data']['child']['missing']);
-        self::assertSame([
-            'children' => [['title' => 'Target 2'], ['title' => 'Target 1']],
-            'first' => [['title' => 'Target 1']],
-            'last' => [['title' => 'Target 2']],
-            'one' => ['countTestRelated' => [['id' => (string)$this->targets[0]->id]]],
-            'two' => ['countTestRelated' => [['id' => (string)$this->targets[0]->id], ['id' => (string)$this->targets[1]->id]]],
-        ], $response['data']['saved']);
-
-        $this->source->enabled = false;
-        self::assertTrue(Craft::$app->getElements()->saveElement($this->source));
-        $response = Craft::$app->getGql()->executeQuery(Gql::createFullAccessSchema(), <<<GRAPHQL
-mutation {
-  child: save_countTestSection_countTestType_Entry(id: {$this->targets[0]->id}, title: "Child") {
-    parent { id }
-    live: parent(status: "live") { id }
-  }
-}
-GRAPHQL, debugMode: true);
-        self::assertArrayNotHasKey('errors', $response, print_r($response['errors'] ?? [], true));
-        self::assertSame(['parent' => ['id' => (string)$this->source->id], 'live' => null], $response['data']['child']);
-    }
-
-    public function testRandomOrderInMutation(): void
-    {
-        $db = Craft::$app->getDb();
-        $order = $db->getIsMysql() ? 'rand()' : 'random()';
-        $orders = [];
-        $capture = function (Event $event) use ($db, &$orders): void {
-            $orders[] = $db->getQueryBuilder()->buildOrderBy($event->sender->query->orderBy);
-        };
-        Event::on(EntryQuery::class, EntryQuery::EVENT_AFTER_PREPARE, $capture);
-        try {
-            $response = Craft::$app->getGql()->executeQuery(Gql::createFullAccessSchema(), <<<GRAPHQL
-mutation {
-  saved: save_countTestSection_countTestType_Entry(id: {$this->source->id}, title: "Updated") {
-    countTestRelated(orderBy: "$order", limit: 1) { id }
-  }
-}
-GRAPHQL, debugMode: true);
-        } finally {
-            Event::off(EntryQuery::class, EntryQuery::EVENT_AFTER_PREPARE, $capture);
-        }
-
-        self::assertArrayNotHasKey('errors', $response, print_r($response['errors'] ?? [], true));
-        self::assertCount(1, $response['data']['saved']['countTestRelated']);
-        self::assertStringContainsString("order by $order", strtolower(implode("\n", $orders)));
     }
 
     public static function countDataProvider(): array
