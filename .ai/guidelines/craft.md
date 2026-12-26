@@ -43,7 +43,6 @@ Some files contain Unicode characters in comments and strings. If a text edit fa
 - Run `composer ci` before creating a pull request.
 - Load the `changelog-entries` skill for every bug fix or feature PR, and commit the release notes it calls for with the change, linking the GitHub issue it fixes. If the skill says the change gets no entry, such as a fix for behavior that was never released, say why in the PR body.
 - Prefix the title with the origin version branch, such as `[6.x]` or `[5.x]`.
-- Use the `pr` skill to write the pull request body.
 - Use the `requesting-accessibility-reviews` skill to request an accessibility review.
 
 ## Screenshots in pull requests
@@ -66,7 +65,7 @@ Some files contain Unicode characters in comments and strings. If a text edit fa
 
 ## Workspace skills
 
-The Craft workspace skills cover processes shared with Craft 5 and the plugin repos: `releasing`, `changelog-entries`, `merging-pull-requests`, `watching-copilot-reviews`, `requesting-accessibility-reviews`, `feature-screenshots`, and `pr`. Follow them, along with the details for this repo below.
+The Craft workspace skills cover processes shared with Craft 5 and the plugin repos: `pr`, `merging-branches`, `releasing`, `changelog-entries`, `watching-copilot-reviews`, `requesting-accessibility-reviews`, and `feature-screenshots`. Follow them, along with the details for this repo below.
 
 ### Releasing
 
@@ -135,7 +134,7 @@ marker, so it would also skip the commits beneath it.
 
 Skip markers can leave required checks pending and do not establish green CI.
 Never use them to evade required checks, merged-result verification, or merge
-queues. The `merging-pull-requests` skill's safeguards still apply.
+queues. The `pr` skill's merge path safeguards still apply.
 
 ## Regression tests
 
