@@ -21,6 +21,8 @@
 - Fixed errors that could occur when moving assets, saving volumes, or editing images with invalid parameters. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed a bug where the image editor could save an SVG as a PNG. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed errors that could occur when image transforms had invalid dimensions or quality settings. ([#22100](https://github.com/craftcms/cms/pull/22100))
+- Fixed a bug where saving the primary site without the `primary` parameter could leave Craft without a primary site. ([#22151](https://github.com/craftcms/cms/pull/22151))
+- Fixed a bug where requests to delete the primary site returned HTTP 500 instead of 400. ([#22151](https://github.com/craftcms/cms/pull/22151))
 
 ## 5.12.8 - 2026-12-22
 

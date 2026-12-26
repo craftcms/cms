@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\controllers;
 
+use Codeception\Attribute\Examples;
 use Craft;
 use craft\controllers\SitesController;
 use craft\elements\User;
@@ -38,10 +39,12 @@ class SitesControllerTest extends TestCase
         ];
     }
 
-    public function testSavePrimarySiteWithoutPrimaryFlag(): void
+    #[Examples([])]
+    #[Examples(['primary' => '0'])]
+    public function testSavingThePrimarySiteKeepsItPrimary(array $params): void
     {
         $site = Craft::$app->getSites()->getPrimarySite();
-        $controller = $this->siteController([
+        $controller = $this->siteController($params + [
             'siteId' => $site->id,
             'group' => $site->groupId,
             'name' => 'Updated site',
