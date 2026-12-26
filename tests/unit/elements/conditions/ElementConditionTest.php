@@ -115,6 +115,28 @@ class ElementConditionTest extends TestCase
         self::assertTrue($condition->matchElement(new Entry()));
     }
 
+    public function testFieldRulesUseFieldLayoutsSetAfterTheirRules(): void
+    {
+        $field = new PlainText(['name' => 'Rule Test Text', 'handle' => 'ruleTestText']);
+        self::assertTrue(Craft::$app->getFields()->saveField($field));
+
+        $firstLayout = new FieldLayout(['type' => Entry::class]);
+        $firstLayout->setTabs([['name' => 'Content', 'elements' => [new CustomField($field, ['label' => 'First'])]]]);
+        $secondLayout = new FieldLayout(['type' => Entry::class]);
+        $secondLayout->setTabs([['name' => 'Content', 'elements' => [new CustomField($field, ['label' => 'Second'])]]]);
+
+        // Element indexes set the field layouts after creating the condition with its rules
+        $condition = $this->layoutCountingCondition();
+        $condition->setFieldLayouts([$firstLayout]);
+        $condition->setConditionRules([
+            ['class' => TextFieldConditionRule::class, 'fieldUid' => $field->uid, 'layoutElementUid' => $secondLayout->getCustomFieldElements()[0]->uid, 'value' => 'foo'],
+        ]);
+        $condition->setFieldLayouts([$secondLayout]);
+
+        self::assertCount(1, $condition->getConditionRules());
+        self::assertSame('Second', $condition->getConditionRules()[0]->getLabel());
+    }
+
     public function testRulesForTheSameQueryParamCanBeSetTogether(): void
     {
         $condition = $this->layoutCountingCondition();

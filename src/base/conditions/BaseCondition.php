@@ -255,20 +255,17 @@ abstract class BaseCondition extends Component implements ConditionInterface
 
         $ruleClass = $rule::class;
 
-        // A rule whose class is among the selectable types' is valid without creating every selectable rule, which
-        // can be costly, with one for each custom field in the condition's field layouts. Selectability only depends
-        // on a rule's class. Anything else is checked against the selectable rules themselves.
-        $typeClasses = array_map(
-            fn (string|array $type): string => is_string($type) ? $type : ($type['class'] ?? ''),
-            $this->selectableConditionRuleTypesFor($rule),
-        );
+        // Creating every selectable rule can be costly, with one for each custom field in the condition's field
+        // layouts, so start with the selectable types of the rule's class. Anything else is checked against all the
+        // selectable rules.
+        foreach ($this->selectableConditionRuleTypesFor($rule) as $type) {
+            $typeClass = is_string($type) ? $type : ($type['class'] ?? null);
+            if ($typeClass !== $ruleClass) {
+                continue;
+            }
 
-        if (in_array($ruleClass, $typeClasses, true)) {
-            // Rules can depend on their condition to tell whether they're selectable, such as field rules finding
-            // their field in its field layouts
-            $rule->setCondition($this);
-
-            if ($this->isConditionRuleSelectable($rule)) {
+            $selectableRule = $this->createConditionRule($type);
+            if ($selectableRule::class === $ruleClass && $this->isConditionRuleSelectable($selectableRule)) {
                 return true;
             }
         }

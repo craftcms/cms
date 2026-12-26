@@ -36,7 +36,7 @@ class BaseConditionTest extends TestCase
         parent::_after();
     }
 
-    public function testSettingRulesDoesNotCreateTheSelectableRules(): void
+    public function testSettingRulesOnlyCreatesSelectableRulesOfTheSameClass(): void
     {
         $unusedTypes = array_map(
             fn (int $i): array => ['class' => UnusedConditionRule::class, 'key' => "unused$i"],
@@ -48,7 +48,7 @@ class BaseConditionTest extends TestCase
         ]);
 
         self::assertCount(1, $condition->getConditionRules());
-        self::assertSame([UsedConditionRule::class => 1], TestConditionRule::$created);
+        self::assertSame(0, TestConditionRule::$created[UnusedConditionRule::class] ?? 0);
 
         // The condition builder still gets every selectable rule
         self::assertCount(101, $condition->getSelectableConditionRules());
@@ -109,6 +109,18 @@ class BaseConditionTest extends TestCase
 
         self::assertCount(1, $condition->getConditionRules());
         self::assertInstanceOf(UnusedConditionRule::class, $condition->getConditionRules()[0]);
+    }
+
+    public function testSettingRulesRejectsRulesWhoseTypeIsReplacedInTheContainer(): void
+    {
+        Craft::$container->set(UsedConditionRule::class, UnusedConditionRule::class);
+
+        // The condition offers UnusedConditionRule rules now, so a UsedConditionRule created without the container isn't valid
+        $condition = $this->createCondition([UsedConditionRule::class], [
+            new UsedConditionRule(),
+        ]);
+
+        self::assertSame([], $condition->getConditionRules());
     }
 
     private function createCondition(array $ruleTypes, array $rules, array $config = []): TestCondition
