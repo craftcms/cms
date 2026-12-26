@@ -938,6 +938,11 @@ class ExtensionTest extends TestCase
             'where comparing an array containing an object that can’t be a string with an array' => ["{{ [1]|where(v => [stringable], ['shh'])|length }}"],
             'contains comparing an object that can’t be a string with a string' => ["{{ [1]|contains(v => stringable, 'shh') ? 'y' : 'n' }}"],
             'filterByValue comparing an object that can’t be a string with a string' => ["{{ [1]|filterByValue(v => stringable, 'shh')|length }}"],
+            // Yii converts list items, and whatever the item formatter returns, to strings
+            'ul with an item that can’t be a string' => ['{{ ul([stringable]) }}'],
+            'ol with an item that can’t be a string' => ['{{ ol([stringable]) }}'],
+            'ul with an item formatter returning an object that can’t be a string' => ['{{ ul([1], {item: i => stringable}) }}'],
+            'ol with an item formatter returning an object that can’t be a string' => ['{{ ol([1], {item: i => stringable}) }}'],
             'group with a Twig tag in a control panel template' => ["{{ [{x: 1}]|group('x}{{ craft.app.config.general.securityKey }}{x')|keys|first }}", View::TEMPLATE_MODE_CP],
         ];
     }

@@ -499,8 +499,8 @@ class Extension extends AbstractExtension implements GlobalsInterface
      * Generates an ordered or unordered list for the `ol()` and `ul()` functions.
      *
      * Yii calls the `item` option for each list item, so in a sandboxed environment it must be an arrow function,
-     * whose body the sandbox checks, rather than the name of a PHP function or a callable array. Without it, Yii
-     * converts each item to a string, so the sandbox must allow that too.
+     * whose body the sandbox checks, rather than the name of a PHP function or a callable array. Yii converts each
+     * item, or each value the arrow function returns, to a string, so the sandbox must allow that too.
      *
      * @param string $tag `ol` or `ul`
      * @throws RuntimeError if `item` is set to anything other than an arrow function in a sandboxed environment
@@ -509,11 +509,15 @@ class Extension extends AbstractExtension implements GlobalsInterface
     {
         if ($isSandboxed) {
             $items = $this->sandboxItems(true, $items);
+            $sandbox = $this->environment->getExtension(SandboxExtension::class);
 
             if (!isset($options['item'])) {
-                $this->environment->getExtension(SandboxExtension::class)->ensureToStringAllowed($items);
+                $sandbox->ensureToStringAllowed($items);
             } elseif (!$options['item'] instanceof Closure) {
                 throw new RuntimeError(sprintf('The "item" option passed to the "%s" function must be an arrow function in sandbox mode.', $tag));
+            } else {
+                $formatter = $options['item'];
+                $options['item'] = fn (mixed $item, mixed $index): mixed => $sandbox->ensureToStringAllowed($formatter($item, $index));
             }
         }
 
