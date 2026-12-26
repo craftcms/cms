@@ -123,7 +123,7 @@ class Json extends Field implements MergeableFieldInterface
         }
 
         /** @var JsonData $value */
-        return Html::tag('code', $value->getJson());
+        return Html::tag('code', Html::encode($value->getJson()));
     }
 
     #[Override]
