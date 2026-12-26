@@ -12,3 +12,10 @@ it('returns the user field layout', function () {
     expect($layout->type)->toBe(User::class)
         ->and($layout->id)->toBe(app(Fields::class)->getLayoutByType(User::class)->id);
 });
+
+it('renders the email address as a link on user cards', function () {
+    $user = new User(['email' => 'alice@example.com']);
+    $layout = app(Users::class)->getFieldLayout()->cardView(['email']);
+
+    expect($layout->getCardBodyElements($user)['email'])->toContain('href="mailto:alice@example.com"');
+});
