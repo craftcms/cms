@@ -22,6 +22,7 @@ use craft\services\Search;
 use craft\test\TestCase;
 use crafttests\fixtures\UserFixture;
 use PDOException;
+use yii\caching\TagDependency;
 use yii\db\Exception as DbException;
 
 /**
@@ -135,6 +136,10 @@ class SearchTest extends TestCase
             $db->getTransaction()?->rollBack();
         }
         $user = $this->_makeUser(2);
+        $this->search->indexElementAttributes($user);
+        $cache = Craft::$app->getCache();
+        $dependency = new TagDependency(['tags' => ['element-search-query::' . User::class]]);
+        $dependency->evaluateDependency($cache);
         $oldCommandClass = $db->commandClass;
         $command = new class() extends Command {
             public static int $attempts;
@@ -164,6 +169,9 @@ class SearchTest extends TestCase
 
         self::assertSame($attempts, $command::$attempts);
         self::assertFalse(Craft::$app->getMutex()->isAcquired("searchindex:$user->id:$user->siteId"));
+        if (!$inTransaction) {
+            self::assertTrue($dependency->isChanged($cache));
+        }
         if ($attempts > $failures) {
             self::assertNull($error);
             self::assertSame(' john ', $this->_getSearchIndexValueByAttribute('firstname', $rows));

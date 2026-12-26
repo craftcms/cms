@@ -148,12 +148,12 @@ class Search extends Component
             $this->_writeKeywords($element, $fieldHandles);
         } finally {
             $mutex->release($lockKey);
-        }
 
-        // Invalidate search query caches for this element type
-        TagDependency::invalidate(Craft::$app->getCache(), [
-            sprintf('element-search-query::%s', $element::class),
-        ]);
+            // The old keywords may already be gone even if the insert failed.
+            TagDependency::invalidate(Craft::$app->getCache(), [
+                sprintf('element-search-query::%s', $element::class),
+            ]);
+        }
 
         return true;
     }
