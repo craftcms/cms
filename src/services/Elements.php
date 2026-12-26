@@ -1741,7 +1741,7 @@ class Elements extends Component
                             try {
                                 $isRevision = ElementHelper::isRevision($element);
                             } catch (Throwable $rootException) {
-                                throw new InvalidElementException($element, "Skipped resaving $label due to an error obtaining its root element: " . $rootException->getMessage());
+                                throw new InvalidElementException($element, "Skipped resaving $label due to an error obtaining its root element: " . $rootException->getMessage(), previous: $rootException);
                             }
 
                             if ($isRevision) {
