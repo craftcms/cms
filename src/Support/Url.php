@@ -600,8 +600,9 @@ class Url extends \Illuminate\Support\Facades\URL
         }
 
         if ($useRequestHostInfo) {
-            $baseUrl = ! $cpUrl && $request->attributes->has(StripSiteBasePath::ROOT_ATTRIBUTE)
-                ? $request->root()
+            $appRoot = $request->attributes->get(StripSiteBasePath::ROOT_ATTRIBUTE);
+            $baseUrl = ! $cpUrl && is_string($appRoot)
+                ? url(Str::after($request->root(), $appRoot))
                 : self::fallbackBaseUrl();
         } elseif ($cpUrl) {
             $baseUrl = static::baseCpUrl();

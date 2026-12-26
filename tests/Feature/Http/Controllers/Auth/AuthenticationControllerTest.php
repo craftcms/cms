@@ -66,6 +66,11 @@ describe('renderViewWithFallback', function () {
             get('https://localhost/fr/member/login')
                 ->assertOk()
                 ->assertSeeText('site-login-template https://localhost/fr/actions/users/login');
+
+            url()->forceScheme('https');
+            get('http://localhost/fr/member/login')
+                ->assertOk()
+                ->assertSeeText('site-login-template https://localhost/fr/actions/users/login');
         });
 
         test('falls back to the Inertia page with shared props when no site template exists', function () {
