@@ -426,7 +426,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
     }
 
     /**
-     * @param  array<array-key, array<string, mixed>>  $value
+     * @param  array<array-key, mixed>  $value
      * @return list<Address>
      */
     private function createAddressesFromSerializedData(array $value, ElementInterface $element, bool $fromRequest): array
@@ -520,6 +520,9 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 ? ElementHelper::NESTED_ELEMENT_UID_PREFIX.$addressId
                 : $addressId;
             $addressData = $newAddressData[$addressId] ?? [];
+            if (! is_array($addressData)) {
+                $addressData = [];
+            }
 
             // If this is a preexisting address but we don't have a record of it,
             // check to see if it was recently duplicated for a draft.
@@ -572,6 +575,10 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 $addressData += $addressData['address'];
             }
 
+            if (empty($addressData['countryCode'])) {
+                unset($addressData['countryCode']);
+            }
+
             foreach ($nativeFields as $field) {
                 if (array_key_exists($field, $addressData)) {
                     $address->$field = $addressData[$field];
@@ -585,7 +592,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 $address->setFieldParamNamespace("$baseAddressFieldNamespace.$postedAddressId.fields");
             }
 
-            if (isset($addressData['fields'])) {
+            if (is_array($addressData['fields'] ?? null)) {
                 if ($fromRequest) {
                     // Respect field layout conditions
                     ElementHelper::setNestedFieldValuesFromRequest($address, $addressData['fields']);
