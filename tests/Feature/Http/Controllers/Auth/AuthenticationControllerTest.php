@@ -57,12 +57,18 @@ describe('renderViewWithFallback', function () {
             Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
             File::ensureDirectoryExists($this->templatesDir.'/member');
             File::put($this->templatesDir.'/member/login.twig', 'site-login-template {{ action }}');
+            (fn () => $this->isRunningInConsole = false)->call(app());
 
             get('https://localhost/member/login')
                 ->assertOk()
                 ->assertSeeText('site-login-template https://localhost/actions/users/login');
 
             get('https://localhost/fr/member/login')
+                ->assertOk()
+                ->assertSeeText('site-login-template https://localhost/fr/actions/users/login');
+
+            url()->forceScheme('https');
+            get('http://localhost/fr/member/login')
                 ->assertOk()
                 ->assertSeeText('site-login-template https://localhost/fr/actions/users/login');
         });

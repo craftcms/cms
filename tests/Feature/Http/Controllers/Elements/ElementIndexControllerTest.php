@@ -19,6 +19,7 @@ use CraftCms\Cms\Entry\Conditions\EntryCondition;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Conditions\TextFieldConditionRule;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
@@ -389,6 +390,22 @@ it('reopens an author filter with its selected user', function () {
     ])->assertOk();
 
     expect($response->json('builder.value.conditionRules.rules.0.elementIds'))->toBe([$author->id]);
+});
+
+it('reopens a filter after its last field was deleted', function () {
+    $uid = (string) Str::uuid();
+    ($this->postIndexAction)('filter-hud', [
+        'id' => 'filters',
+        'conditionConfig' => [
+            'class' => EntryCondition::class,
+            'elementType' => Entry::class,
+            'conditionRules' => [[
+                'uid' => $uid,
+                'class' => TextFieldConditionRule::class,
+                'fieldUid' => (string) Str::uuid(),
+            ]],
+        ],
+    ])->assertOk()->assertJsonPath("builder.rules.$uid.label", 'Missing');
 });
 
 it('accepts the modern filter HUD source descriptor', function () {

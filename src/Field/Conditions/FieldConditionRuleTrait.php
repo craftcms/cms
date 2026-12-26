@@ -81,7 +81,7 @@ trait FieldConditionRuleTrait
      */
     protected function fieldInstances(): array
     {
-        if (isset($this->_fieldInstances)) {
+        if (! empty($this->_fieldInstances)) {
             return $this->_fieldInstances;
         }
 

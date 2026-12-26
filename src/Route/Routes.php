@@ -288,10 +288,17 @@ class Routes
      */
     public function updateRouteOrder(array $routeUids): void
     {
-        foreach ($routeUids as $order => $routeUid) {
+        $routes = $this->projectConfig->get(ProjectConfig::PATH_ROUTES) ?? [];
+        $sortOrder = 1;
+
+        foreach ($routeUids as $routeUid) {
+            if (! isset($routes[$routeUid])) {
+                continue;
+            }
+
             $this->projectConfig->set(
                 ProjectConfig::PATH_ROUTES.'.'.$routeUid.'.sortOrder',
-                $order + 1,
+                $sortOrder++,
                 'Reorder routes',
             );
         }
