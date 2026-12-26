@@ -458,7 +458,7 @@ trait QueriesDraftsAndRevisions
             return $this;
         }
 
-        if (is_array($value) && ! empty($value)) {
+        if (is_array($value) && $value !== []) {
             $c = Collection::make($value);
             if ($c->every(fn ($v): bool => $v instanceof ElementInterface || is_numeric($v))) {
                 $this->draftOf = $c->map(fn ($v) => $v instanceof ElementInterface ? $v->id : $v)->all();

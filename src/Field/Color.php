@@ -360,7 +360,7 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (! $value) {
-            if (empty($this->palette)) {
+            if ($this->palette === []) {
                 $value = new ColorData(sprintf('#%06X', random_int(0, 0xFFFFFF)));
             } else {
                 $example = $this->palette[array_rand($this->palette)];

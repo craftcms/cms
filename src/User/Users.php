@@ -1217,7 +1217,7 @@ class Users
             }
         }
 
-        if (empty($removedGroupIds) && empty($newGroupIds)) {
+        if ($removedGroupIds === [] && $newGroupIds === []) {
             // Nothing to do here
             return true;
         }
@@ -1318,7 +1318,7 @@ class Users
     {
         $groups = $this->getDefaultUserGroups($user);
 
-        if (empty($groups)) {
+        if ($groups === []) {
             return false;
         }
 

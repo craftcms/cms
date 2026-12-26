@@ -210,7 +210,7 @@ readonly class ElementEagerLoader
                 // Filter out any elements that the plan doesn't like
                 if ($plan->when !== null) {
                     $filteredElements = array_values(array_filter($elements, $plan->when));
-                    if (empty($filteredElements)) {
+                    if ($filteredElements === []) {
                         continue;
                     }
                 } else {
@@ -370,7 +370,7 @@ readonly class ElementEagerLoader
 
                         // Loop through the source elements and count up their targets
                         foreach ($filteredElements as $i => $sourceElement) {
-                            if (! empty($targetElementIdCounts) && isset($targetElementIdsBySourceIds[$sourceElement->id])) {
+                            if ($targetElementIdCounts !== [] && isset($targetElementIdsBySourceIds[$sourceElement->id])) {
                                 $count = 0;
                                 foreach (array_keys($targetElementIdsBySourceIds[$sourceElement->id]) as $targetElementId) {
                                     if (isset($targetElementIdCounts[$targetElementId])) {
@@ -446,7 +446,7 @@ readonly class ElementEagerLoader
                             }
                         }
 
-                        if (! empty($targetElementsForSource)) {
+                        if ($targetElementsForSource !== []) {
                             if ($query->withProvisionalDrafts) {
                                 $targetElementsForSource = $this->drafts->withProvisionalDrafts($targetElementsForSource);
                             }
@@ -459,7 +459,7 @@ readonly class ElementEagerLoader
                         }
                     }
 
-                    if (! empty($targetElements)) {
+                    if ($targetElements !== []) {
                         /** @var ElementInterface[] $flatTargetElements */
                         $flatTargetElements = array_merge(...array_values($targetElements));
 
@@ -574,7 +574,7 @@ readonly class ElementEagerLoader
      */
     private function groupMapsByElementType(array $map): array
     {
-        if (empty($map)) {
+        if ($map === []) {
             return [];
         }
 
@@ -593,7 +593,7 @@ readonly class ElementEagerLoader
             }
         }
 
-        if (! empty($untypedMaps)) {
+        if ($untypedMaps !== []) {
             $elementTypesById = [];
 
             foreach (array_chunk($untypedTargetIds, 100) as $ids) {

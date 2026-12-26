@@ -116,7 +116,7 @@ class Mailer extends \yii\symfonymailer\Mailer
             );
         }
 
-        if (!empty($this->siteOverrides)) {
+        if ($this->siteOverrides !== []) {
             LegacyUsage::record(
                 'craft\\mail\\Mailer::$siteOverrides',
                 '`craft\\mail\\Mailer::$siteOverrides` is deprecated. Use the email settings in Settings → Email instead.',
@@ -210,7 +210,7 @@ class Mailer extends \yii\symfonymailer\Mailer
         // Apply the testToEmailAddress config setting.
         if ($generalConfig instanceof GeneralConfig) {
             $testToEmailAddress = $generalConfig->getTestToEmailAddress();
-            if (!empty($testToEmailAddress)) {
+            if ($testToEmailAddress !== []) {
                 $message->setTo($testToEmailAddress);
                 $message->setCc([]);
                 $message->setBcc([]);
@@ -241,7 +241,7 @@ class Mailer extends \yii\symfonymailer\Mailer
         }
 
         // Forward legacy $this->siteOverrides onto the email settings
-        if (!empty($this->siteOverrides)) {
+        if ($this->siteOverrides !== []) {
             $mergedOverrides = $settings->siteOverrides;
 
             foreach ($this->siteOverrides as $siteUid => $overrideData) {

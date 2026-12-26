@@ -254,7 +254,7 @@ class ElementIndexes
             $descendantIds = array_merge($descendantIds, $elementDescendantIds);
         }
 
-        if (empty($descendantIds)) {
+        if ($descendantIds === []) {
             return [
                 'query' => $query,
                 'unfilteredQuery' => $hasFilters ? $unfilteredQuery : null,

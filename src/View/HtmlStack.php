@@ -444,7 +444,7 @@ class HtmlStack
 
         $body = Position::BodyEnd->value;
 
-        if (! empty($this->icons)) {
+        if ($this->icons !== []) {
             $icons = collect($this->icons)
                 ->mapWithKeys(fn (string $icon): array => [$icon => Icons::svg($icon)])
                 ->all();

@@ -49,7 +49,7 @@ class NestedElementManagerMixin
 
                     $elements = $manager->cardElements($owner);
 
-                    if (!empty($elements)) {
+                    if ($elements !== []) {
                         $html .= Html::ul()->items(...array_map(
                             fn(ElementInterface $element) => Html::li(app(ElementHtml::class)->elementCardHtml(
                                 $element,
@@ -65,7 +65,7 @@ class NestedElementManagerMixin
 
                     $html .= Html::tag('craft-empty', t('Nothing yet.'), [
                         'class' => array_keys(array_filter([
-                            'hidden' => !empty($elements),
+                            'hidden' => $elements !== [],
                         ])),
                     ]);
 

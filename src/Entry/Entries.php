@@ -104,7 +104,7 @@ class Entries
             }
         }
 
-        if (empty($missingEntries)) {
+        if ($missingEntries === []) {
             return $entries;
         }
 
@@ -121,7 +121,7 @@ class Entries
             }
         }
 
-        if (! empty($fetchSectionIds)) {
+        if ($fetchSectionIds !== []) {
             $fetchedEntries = Entry::find()
                 ->sectionId($fetchSectionIds)
                 ->siteId($siteId)

@@ -134,7 +134,7 @@ class RestoreCommand extends Command
 
         $backupPaths = $this->defaultBackupPaths();
 
-        if (empty($backupPaths)) {
+        if ($backupPaths === []) {
             return null;
         }
 

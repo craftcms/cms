@@ -349,7 +349,7 @@ function isoBmffTestData(array $propertyDimensions, array $primaryPropertyIndice
     }
 
     $iprp = isoBmffBox('ipco', $ipco);
-    if (! empty($primaryPropertyIndices)) {
+    if ($primaryPropertyIndices !== []) {
         $iprp .= isoBmffFullBox('ipma', pack('NnC', 1, 1, count($primaryPropertyIndices)).implode('', array_map(chr(...), $primaryPropertyIndices)));
     }
 

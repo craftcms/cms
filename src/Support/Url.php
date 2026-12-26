@@ -81,7 +81,7 @@ class Url extends \Illuminate\Support\Facades\URL
     /** @param array<string, mixed> $params */
     public static function buildQuery(array $params): string
     {
-        if (empty($params)) {
+        if ($params === []) {
             return '';
         }
 
@@ -165,7 +165,7 @@ class Url extends \Illuminate\Support\Facades\URL
         [$url, $params, $fragment] = self::_extractParams($url);
 
         // Remove the params
-        if (! empty($except)) {
+        if ($except !== []) {
             foreach (array_keys($params) as $param) {
                 if (! in_array($param, $except)) {
                     unset($params[$param]);

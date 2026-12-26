@@ -41,7 +41,7 @@ readonly class EnforceLicenses
             'wrong_edition',
         ]);
 
-        if (empty($licenseIssues)) {
+        if ($licenseIssues === []) {
             return $next($request);
         }
 

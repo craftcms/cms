@@ -129,7 +129,7 @@ class HtmlTwigExtension extends AbstractExtension
             $newClasses = array_filter($oldClasses, fn (string $oldClass): bool => is_string($class) ? $oldClass !== $class : ! in_array($oldClass, $class, true));
             $newTag = Html::modifyTagAttributes($tag, ['class' => false]);
 
-            if (! empty($newClasses)) {
+            if ($newClasses !== []) {
                 return Html::modifyTagAttributes($newTag, ['class' => $newClasses]);
             }
 

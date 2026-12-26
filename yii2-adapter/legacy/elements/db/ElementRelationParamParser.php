@@ -82,7 +82,7 @@ class ElementRelationParamParser extends BaseObject
         $relatedToParam = static::normalizeRelatedToParam($relatedToParam, $siteId);
         $glue = array_shift($relatedToParam);
 
-        if (empty($relatedToParam)) {
+        if ($relatedToParam === []) {
             return false;
         }
 
@@ -100,7 +100,7 @@ class ElementRelationParamParser extends BaseObject
             }
         }
 
-        if (empty($conditions)) {
+        if ($conditions === []) {
             return false;
         }
 
@@ -158,7 +158,7 @@ class ElementRelationParamParser extends BaseObject
             }
         }
 
-        if (empty($relElementIds)) {
+        if ($relElementIds === []) {
             return false;
         }
 
@@ -239,7 +239,7 @@ class ElementRelationParamParser extends BaseObject
                             }
                         }
 
-                        if (empty($nestedFieldIds)) {
+                        if ($nestedFieldIds === []) {
                             continue;
                         }
                     }
@@ -272,7 +272,7 @@ class ElementRelationParamParser extends BaseObject
                             ]);
                         }
 
-                        if (!empty($nestedFieldIds)) {
+                        if ($nestedFieldIds !== []) {
                             $subQuery->andWhere(["$sourcesAlias.fieldId" => $nestedFieldIds]);
                         }
                     } else {
@@ -301,7 +301,7 @@ class ElementRelationParamParser extends BaseObject
                             ]);
                         }
 
-                        if (!empty($nestedFieldIds)) {
+                        if ($nestedFieldIds !== []) {
                             $subQuery->andWhere(["$nestedElementTargetsAlias.fieldId" => $nestedFieldIds]);
                         }
                     }
@@ -319,7 +319,7 @@ class ElementRelationParamParser extends BaseObject
         // If there were no fields, or there are some non-Matrix fields, add the
         // normal relation condition. (Basically, run this code if the rel criteria wasn't exclusively for
         // Matrix fields.)
-        if (empty($relCriteria['field']) || !empty($relationFieldIds)) {
+        if (empty($relCriteria['field']) || $relationFieldIds !== []) {
             if ($dir === self::DIR_FORWARD) {
                 self::$_relateSourcesCount++;
                 $relTableAlias = 'sources' . self::$_relateSourcesCount;
@@ -345,14 +345,14 @@ class ElementRelationParamParser extends BaseObject
                 ]);
             }
 
-            if (!empty($relationFieldIds)) {
+            if ($relationFieldIds !== []) {
                 $subQuery->andWhere(["$relTableAlias.fieldId" => $relationFieldIds]);
             }
 
             $conditions[] = ['elements.id' => $subQuery];
         }
 
-        if (empty($conditions)) {
+        if ($conditions === []) {
             return false;
         }
 

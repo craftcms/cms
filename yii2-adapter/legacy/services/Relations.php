@@ -87,7 +87,7 @@ class Relations extends Component
             }
         }
 
-        if (!empty($updateCommands) || !empty($deleteIds) || !empty($targetIds)) {
+        if ($updateCommands !== [] || $deleteIds !== [] || $targetIds !== []) {
             DB::beginTransaction();
             try {
                 foreach ($updateCommands as $command) {
@@ -100,7 +100,7 @@ class Relations extends Component
 
                 $now = now();
                 // Add the new ones
-                if (!empty($targetIds)) {
+                if ($targetIds !== []) {
                     $values = [];
                     foreach ($targetIds as $targetId => $sortOrder) {
                         $values[] = [
@@ -118,7 +118,7 @@ class Relations extends Component
                     DB::table(Table::RELATIONS)->insert($values);
                 }
 
-                if (!empty($deleteIds)) {
+                if ($deleteIds !== []) {
                     DB::table(Table::RELATIONS)
                         ->whereIn('id', $deleteIds)
                         ->delete();
@@ -166,7 +166,7 @@ class Relations extends Component
         $leftoverRelationIds = DB::table(Table::RELATIONS)
             ->where('sourceId', $element->id)
             ->when(
-                !empty($relationFieldIds),
+                $relationFieldIds !== [],
                 fn (Builder $query) => $query->whereNotIn('fieldId', $relationFieldIds),
             )
             ->pluck('id');

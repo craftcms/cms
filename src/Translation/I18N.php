@@ -520,7 +520,7 @@ class I18N
                 ARRAY_FILTER_USE_BOTH,
             );
 
-            if (! empty($categoryTranslations)) {
+            if ($categoryTranslations !== []) {
                 $result[$categoryName] = $categoryTranslations;
             }
         }

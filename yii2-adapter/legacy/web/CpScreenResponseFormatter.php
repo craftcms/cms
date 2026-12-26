@@ -281,7 +281,7 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
                 fn (array $item) => !($item['destructive'] ?? false),
             );
 
-            if (empty($items)) {
+            if ($items === []) {
                 return null;
             }
 

@@ -575,7 +575,7 @@ class FieldLayout extends Component
             }
         }
 
-        if (! empty($missingFields)) {
+        if ($missingFields !== []) {
             $this->prependElements($missingFields);
         }
 
@@ -920,7 +920,7 @@ class FieldLayout extends Component
         $cardViewConfig = $this->getCardView();
         $cardThumbAlignment = $this->getCardThumbAlignment();
 
-        if (empty($generatedFields) && empty($tabConfigs) && empty($cardViewConfig)) {
+        if ($generatedFields === [] && $tabConfigs === [] && $cardViewConfig === []) {
             // no point bothering with the thumb alignment if we don't have the card view
             return null;
         }

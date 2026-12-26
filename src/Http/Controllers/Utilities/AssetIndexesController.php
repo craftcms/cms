@@ -51,7 +51,7 @@ readonly class AssetIndexesController
             ? $allowedVolumeIds
             : array_intersect(array_map(fn ($volumeId): int => (int) $volumeId, $validated['volumes']), $allowedVolumeIds);
 
-        if (empty($volumeIds)) {
+        if ($volumeIds === []) {
             return $this->asFailure(t('No volumes specified.'));
         }
 

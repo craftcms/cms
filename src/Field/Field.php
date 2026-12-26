@@ -448,7 +448,7 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
             fn (string|Expression|null $valueSql): bool => $valueSql !== null,
         );
 
-        if (empty($valuesSql)) {
+        if ($valuesSql === []) {
             return null;
         }
 

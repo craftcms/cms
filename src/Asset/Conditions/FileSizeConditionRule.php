@@ -83,7 +83,7 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
 
         $ranges = $this->_byteRanges();
 
-        if (empty($ranges)) {
+        if ($ranges === []) {
             return;
         }
 
@@ -122,7 +122,7 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
 
         $ranges = $this->_byteRanges();
 
-        if (empty($ranges)) {
+        if ($ranges === []) {
             return true;
         }
 

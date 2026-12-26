@@ -305,7 +305,7 @@ class MigrateCommand extends Command implements Isolatable
     {
         if (! $this->option('track') || $this->option('track') === 'craft') {
             $craftMigrations = $this->getMigrator('craft')->getPendingMigrations();
-            if (! empty($craftMigrations) || $this->updates->isCraftUpdatePending()) {
+            if ($craftMigrations !== [] || $this->updates->isCraftUpdatePending()) {
                 $migrationsByTrack['craft'] = $craftMigrations;
             }
         }
@@ -325,7 +325,7 @@ class MigrateCommand extends Command implements Isolatable
 
         if (! $this->excludesContent() && (! $this->option('track') || $this->option('track') === 'content')) {
             $contentMigrations = $this->getMigrator('content')->getPendingMigrations();
-            if (! empty($contentMigrations)) {
+            if ($contentMigrations !== []) {
                 $migrationsByTrack['content'] = $contentMigrations;
             }
         }

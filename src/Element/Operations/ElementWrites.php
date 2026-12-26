@@ -743,7 +743,7 @@ readonly class ElementWrites
                     if ($propagate) {
                         $otherSiteIds = array_keys(Arr::except($supportedSites, $element->siteId));
 
-                        if (! empty($otherSiteIds)) {
+                        if ($otherSiteIds !== []) {
                             if (! $isNewElement) {
                                 $siteElements = $this->otherSiteElements($element)
                                     ->siteId($otherSiteIds)
@@ -839,7 +839,7 @@ readonly class ElementWrites
 
                     if (
                         ! $trackChanges ||
-                        ! empty($searchableDirtyFields) ||
+                        $searchableDirtyFields !== [] ||
                         ! empty(array_intersect($dirtyAttributes, ElementHelper::searchableAttributes($element)))
                     ) {
                         event($event = new ElementSearchIndexUpdating($element));

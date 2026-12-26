@@ -957,7 +957,7 @@ class Html
         $html = preg_replace('/(?<![\w\-])(name=(\'|"))([^\'"\[\]]+)([^\'"]*)\2/i', '${1}'.$namespace.'[$3]$4$2', $html) ?? '';
 
         // Restore escaped elements
-        if (! empty($markers)) {
+        if ($markers !== []) {
             $html = strtr($html, $markers);
         }
     }
@@ -1170,7 +1170,7 @@ class Html
      */
     private static function _restoreTextareas(string $html, array $markers): string
     {
-        if (empty($markers)) {
+        if ($markers === []) {
             return $html;
         }
 

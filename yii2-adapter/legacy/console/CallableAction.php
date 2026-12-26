@@ -77,7 +77,7 @@ class CallableAction extends Action
             }
         }
 
-        if (!empty($missing)) {
+        if ($missing !== []) {
             throw new Exception(t('Missing required arguments: {params}', ['params' => implode(', ', $missing)]));
         }
 

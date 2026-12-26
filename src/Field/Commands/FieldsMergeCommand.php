@@ -163,7 +163,7 @@ class FieldsMergeCommand extends Command
         if ($mergeableFields->isEmpty()) {
             $this->components->error(sprintf(
                 'Not all of those fields support merging into/from the other ones%s',
-                ! empty($reasons)
+                $reasons !== []
                     ? sprintf(":\n\n%s\n", implode("\n", array_map(fn (string $reason): string => " - $reason", $reasons)))
                     : '.'
             ));

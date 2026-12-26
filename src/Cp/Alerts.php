@@ -85,7 +85,7 @@ readonly class Alerts
             }
         }
 
-        if (! empty($resolvableLicenseAlerts)) {
+        if ($resolvableLicenseAlerts !== []) {
             $cartUrl = Uri::of("$consoleUrl/cart/new")
                 ->withQuery(['items' => $resolvableLicenseItems])
                 ->value();

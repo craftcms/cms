@@ -148,7 +148,7 @@ return new class extends Migration
      */
     private function addSelectionCondition(array &$settings, string $conditionClass, array $rules, string $conditionKey = 'selectionCondition'): bool
     {
-        if (empty($rules)) {
+        if ($rules === []) {
             return false;
         }
 

@@ -123,7 +123,7 @@ class CreateCommand extends Command
                 default: ! $this->option('noVersioning'),
                 name: 'enableVersioning',
             )
-            ->addIf(empty($entryTypes) && $allEntryTypes->isNotEmpty(), fn (): bool => confirm(
+            ->addIf($entryTypes === [] && $allEntryTypes->isNotEmpty(), fn (): bool => confirm(
                 label: 'Have you already created an entry type for this section?'
             ), 'createdEntryType')
             ->addIf(
@@ -137,7 +137,7 @@ class CreateCommand extends Command
                 name: 'chosenEntryTypeHandle'
             )
             ->addIf(
-                condition: fn ($responses): bool => empty($entryTypes) && ! isset($responses['chosenEntryTypeHandle']),
+                condition: fn ($responses): bool => $entryTypes === [] && ! isset($responses['chosenEntryTypeHandle']),
                 step: fn ($responses): string => text(
                     label: 'Entry type name',
                     default: Str::singular($responses['name']),
@@ -147,7 +147,7 @@ class CreateCommand extends Command
                 name: 'entryTypeName'
             )
             ->addIf(
-                condition: fn ($responses): bool => empty($entryTypes) && ! isset($responses['chosenEntryTypeHandle']),
+                condition: fn ($responses): bool => $entryTypes === [] && ! isset($responses['chosenEntryTypeHandle']),
                 step: fn ($responses): string => text(
                     label: 'Entry type handle',
                     default: Str::toHandle($responses['entryTypeName']),
@@ -195,7 +195,7 @@ class CreateCommand extends Command
             ];
         }
 
-        if (empty($entryTypes)) {
+        if ($entryTypes === []) {
             if (isset($responses['chosenEntryTypeHandle'])) {
                 $entryTypes[] = $allEntryTypes[$responses['chosenEntryTypeHandle']];
             } else {

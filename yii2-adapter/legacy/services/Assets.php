@@ -134,7 +134,7 @@ class Assets extends Component
             if (empty($volumeFolders[$cacheKey])) {
                 $folders = $this->findFolders($criteria);
 
-                if (empty($folders)) {
+                if ($folders === []) {
                     continue;
                 }
 

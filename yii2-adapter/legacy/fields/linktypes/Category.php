@@ -39,7 +39,7 @@ class Category extends \CraftCms\Cms\Field\LinkTypes\BaseElementLinkType
 
         $sources = array_values(array_unique($sources));
 
-        if (!empty($sources)) {
+        if ($sources !== []) {
             array_unshift($sources, '*');
         }
 
