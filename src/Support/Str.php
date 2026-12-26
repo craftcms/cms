@@ -580,10 +580,9 @@ class Str extends \Illuminate\Support\Str
      *
      * Replacing shortcodes runs `str_replace()` with every known shortcode over the whole string, which takes
      * milliseconds for long text. Finding the candidates with one regex and looking them up is far cheaper, so the
-     * replacement only runs when it has something to replace.
+     * replacement only runs when it has something to replace. The list is only loaded when the string has a candidate.
      *
-     * @param  Closure(): array<string, string>  $shortcodes  Returns the shortcodes to look for, keyed by `:name:`.
-     *                                                        It's only called when the string has a candidate, so text without one doesn't load the list.
+     * @param  Closure(): array<string, string>  $shortcodes  Returns the shortcodes to look for, keyed by `:name:`
      */
     private static function containsShortcode(string $str, Closure $shortcodes, bool $escaped = false): bool
     {
