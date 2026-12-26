@@ -40,6 +40,8 @@
 - Fixed errors that could occur when moving assets, saving volumes, or editing images with invalid parameters. ([#22115](https://github.com/craftcms/cms/pull/22115))
 - Fixed a bug where the image editor could save an SVG as a PNG. ([#22115](https://github.com/craftcms/cms/pull/22115))
 - Fixed errors that could occur when image transforms had invalid dimensions or quality settings. ([#22115](https://github.com/craftcms/cms/pull/22115))
+- Fixed a bug where the `@money` GraphQL directive could cause an error on non-Money fields. ([#22107](https://github.com/craftcms/cms/pull/22107))
+- Fixed a bug where GraphQL asset queries could fail if `@transform` referenced an unknown transform or repeated a field argument. ([#22107](https://github.com/craftcms/cms/pull/22107))
 
 ## 6.0.0-beta.6 - 2026-12-22
 

@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Gql;
 use CraftCms\Cms\Asset\AssetTransformers;
 use CraftCms\Cms\Asset\Data\AssetTransformResult;
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Asset\Exceptions\ImageTransformException;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
@@ -22,6 +23,7 @@ use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\Directives\Directive;
 use CraftCms\Cms\Gql\Exceptions\GqlException;
 use CraftCms\Cms\Gql\Gql as GqlService;
+use CraftCms\Cms\Image\ImageTransformHelper;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Shared\Exceptions\NotSupportedException;
 use CraftCms\Cms\Site\Data\Site;
@@ -31,6 +33,7 @@ use CraftCms\Cms\Support\File;
 use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Elements\User;
 use GraphQL\Error\Error;
+use GraphQL\Error\UserError;
 use GraphQL\Executor\Executor;
 use GraphQL\Executor\Values;
 use GraphQL\Language\Parser;
@@ -503,13 +506,23 @@ class GqlHelper
     {
         // `immediately` controls generation rather than the transform itself.
         unset($arguments['immediately']);
-        $handle = $arguments['handle'] ?? null;
+        $handle = $arguments['handle'] ?? $arguments['transform'] ?? null;
+        unset($arguments['handle'], $arguments['transform']);
 
         if ($handle === null) {
             return $arguments;
         }
 
-        unset($arguments['handle']);
+        try {
+            $transform = ImageTransformHelper::normalizeTransform($handle);
+        } catch (ImageTransformException) {
+            $transform = null;
+        }
+
+        if ($transform === null) {
+            throw new UserError("Invalid transform handle: $handle");
+        }
+
         $arguments['transform'] = $handle;
 
         return $arguments;
