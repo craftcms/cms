@@ -256,6 +256,32 @@ it('preserves pending project config when saving a Single fails', function () {
         ->and($this->sections->getSectionByHandle('team'))->toBeNull();
 });
 
+it('reloads the original entry types when a Single edit rolls back', function () {
+    $siteId = Sites::getPrimarySite()->id;
+    $type = EntryType::factory()->create();
+    $replacement = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Single, $type, [$siteId => 'team']);
+    ProjectConfig::rebuild();
+    $section->handle = 'team';
+    $section->setEntryTypes([$replacement->id]);
+    $section->getSiteSettings()[$siteId]->uriFormat = 'about us';
+
+    expect(fn () => $this->sections->saveSection($section))->toThrow('Couldn’t save single entry');
+    expect($this->sections->getSectionById($section->id)->getEntryTypes()[0]->id)->toBe($type->id);
+});
+
+it('keeps the saved section config when an after-commit callback fails', function () {
+    $section = createSectionWithUriFormats(SectionType::Channel, EntryType::factory()->create(), [Sites::getPrimarySite()->id => '{slug}']);
+    ProjectConfig::rebuild();
+    $section->handle = 'team';
+    $section->name = 'Renamed';
+    Event::listen(SectionSaved::class, fn () => DB::afterCommit(fn () => throw new RuntimeException('Callback failed')));
+
+    expect(fn () => $this->sections->saveSection($section))->toThrow(RuntimeException::class, 'Callback failed');
+    expect(ProjectConfig::get("sections.$section->uid.name"))->toBe('Renamed')
+        ->and(Section::find($section->id)->name)->toBe('Renamed');
+});
+
 it('can save a section', function () {
     Event::fake([
         SectionSaving::class,

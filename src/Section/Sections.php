@@ -572,6 +572,7 @@ class Sections
         // changes from getting saved
         $restoreConfig = $this->projectConfig->createRestorePoint();
         DB::beginTransaction();
+        $level = DB::transactionLevel();
 
         try {
             // Save the section config
@@ -595,10 +596,13 @@ class Sections
 
             DB::commit();
         } catch (Throwable $e) {
+            if (DB::transactionLevel() < $level) {
+                throw $e;
+            }
+
             DB::rollBack();
             $restoreConfig();
-            $this->sections = null;
-            $this->sectionSiteSettings = [];
+            EntryTypes::refreshEntryTypes();
             if ($isNewSection) {
                 $section->id = null;
             }
