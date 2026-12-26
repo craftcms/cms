@@ -349,6 +349,27 @@ it('rejects invalid Single settings before rendering the URI', function (?int $s
         ->and($section->errors()->has($attribute))->toBeTrue();
 })->with([[null, 'entryTypes'], [999999, 'siteSettings[999999].siteId']]);
 
+it('checks a Single URI against the replacement entry type', function () {
+    $replacement = EntryType::factory()->create(['name' => 'Blog Post']);
+    $section = new SectionData([
+        'name' => 'Team',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => [EntryType::factory()->create(['name' => 'Page'])->id],
+        'siteSettings' => [new SectionSiteSettingsData([
+            'siteId' => Sites::getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => '{type.name}',
+        ])],
+    ]);
+    expect($this->sections->saveSection($section))->toBeTrue();
+    $section->setEntryTypes([$replacement->id]);
+    expect($section->getEntryTypes()[0]->name)->toBe('Blog Post');
+    $config = ProjectConfig::get();
+    expect($this->sections->saveSection($section))->toBeFalse()
+        ->and(ProjectConfig::get())->toBe($config);
+});
+
 it('uses the existing Single slug when enabling another site', function () {
     $site = Site::factory()->create();
     Sites::refreshSites();
@@ -361,7 +382,7 @@ it('uses the existing Single slug when enabling another site', function () {
         'siteSettings' => [new SectionSiteSettingsData([
             'siteId' => Sites::getPrimarySite()->id,
             'hasUrls' => true,
-            'uriFormat' => 'team',
+            'uriFormat' => 'team/slug',
         ])],
     ]);
     expect($this->sections->saveSection($section))->toBeTrue();

@@ -47,7 +47,7 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
         }
 
         $entry = null;
-        if ($section->id && str_contains((string) $value, '{')) {
+        if ($section->id) {
             $entry = Entry::find()
                 ->sectionId($section->id)
                 ->siteId(array_keys($section->getSiteSettings()))
@@ -55,35 +55,17 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
                 ->preferSites([$site->id, Sites::getPrimarySite()->id])
                 ->status(null)
                 ->first();
-            if ($entry && $entry->siteId !== $site->id) {
-                $entry = clone $entry;
-                $entry->siteId = $site->id;
-            }
         }
-        if (! $entry) {
-            $entry = new class($section) extends Entry
-            {
-                public function __construct(private readonly Section $pendingSection)
-                {
-                    parent::__construct();
-                }
-
-                public function getSection(): Section
-                {
-                    return $this->pendingSection;
-                }
-
-                public function getAvailableEntryTypes(bool $triggerEvent = true): array
-                {
-                    return $this->pendingSection->getEntryTypes();
-                }
-            };
-            $entry->siteId = $this->data['siteId'];
-            $entry->sectionId = $section->id;
+        if ($entry) {
+            $entry = clone $entry;
+        } else {
+            $entry = new Entry;
             $entry->title = $section->name;
             $entry->postDate = now();
-            $entry->slug = ElementHelper::generateSlug((string) $entry->title, language: $entry->getSite()->language);
+            $entry->slug = ElementHelper::generateSlug((string) $entry->title, language: $site->language);
         }
+        $entry->siteId = $site->id;
+        $entry->prepareForSectionValidation($section);
 
         try {
             $uri = ElementHelper::resolveUriFormat((string) $value, $entry);
