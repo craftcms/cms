@@ -216,6 +216,17 @@ class AuthenticatedSchemaTest extends TestCase
         $result = $this->execute($schema, '{ entries(section: "withUri1", title: "With URL 1") { drafts { draftName } } }');
         self::assertSame([], $result['data']['entries'][0]['drafts']);
 
+        $drafts->createDraft($this->ownEntry, $admin->id, 'Another draft');
+        $result = $this->execute($schema, <<<GQL
+mutation {
+  saved: save_test1_test1_Entry(id: {$this->ownEntry->id}, plainTextField: "Updated") {
+    drafts(orderBy: "id desc", limit: 1) { draftName }
+  }
+}
+GQL);
+        self::assertSame([], $result['errors'] ?? []);
+        self::assertSame([['draftName' => 'My draft']], $result['data']['saved']['drafts']);
+
         // Drafts are created for the authenticated user, regardless of creatorId
         $result = $this->execute($schema, "mutation { createDraft(id: {$this->ownEntry->id}, name: \"New\", creatorId: $admin->id) }");
         $draft = Entry::find()->draftId($result['data']['createDraft'])->status(null)->one();
