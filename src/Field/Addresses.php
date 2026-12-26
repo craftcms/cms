@@ -617,7 +617,9 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
 
     private function createAddressQuery(?ElementInterface $owner = null): AddressQuery
     {
-        $query = Address::find();
+        $query = Address::find()
+            ->fieldId($this->id)
+            ->siteId($owner->siteId ?? null);
 
         // Existing element?
         if ($owner && $owner->id) {
@@ -645,10 +647,6 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
         } else {
             $query->id = false;
         }
-
-        $query
-            ->fieldId($this->id)
-            ->siteId($owner->siteId ?? null);
 
         return $query;
     }

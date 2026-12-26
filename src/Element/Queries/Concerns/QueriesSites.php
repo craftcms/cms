@@ -135,6 +135,8 @@ trait QueriesSites
     #[ElementQueryParam(ElementQueryParamType::StringOrStrings, 'Determines which site(s) the {elements} should be queried in. Defaults to the current (requested) site.')]
     public function site($value): static
     {
+        $this->eagerLoadSiteIdCustomized = true;
+
         if ($value === null) {
             $this->siteId = null;
         } elseif ($value === '*') {
@@ -203,6 +205,8 @@ trait QueriesSites
     #[ElementQueryParam(ElementQueryParamType::IntOrInts, 'Determines which site(s) the {elements} should be queried in. Defaults to the current (requested) site.')]
     public function siteId($value): static
     {
+        $this->eagerLoadSiteIdCustomized = true;
+
         $this->siteId = self::normalizeSiteId($value);
 
         return $this;
@@ -243,6 +247,8 @@ trait QueriesSites
     #[ElementQueryParam(ElementQueryParamType::StringOrStrings, 'Determines which site(s) the {elements} should be queried in, based on their language.')]
     public function language(mixed $value): static
     {
+        $this->eagerLoadSiteIdCustomized = true;
+
         $this->siteId = self::siteIdsFromLanguage($value);
 
         return $this;
