@@ -1,5 +1,10 @@
 # Release Notes for Craft CMS 6
 
+## Unreleased
+
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-28gp-5g55-4683)
+- The `auth/method-setup-html` action now requires an elevated session. (GHSA-28gp-5g55-4683)
+
 ## 6.0.0-beta.6 - 2026-12-22
 
 - Craft now reports to the Craft API that its Twig sandbox is enabled. ([#22008](https://github.com/craftcms/cms/pull/22008))
