@@ -89,7 +89,23 @@ class Entry extends ElementMutationResolver
 
         $canIdentify = !empty($arguments['id']) || !empty($arguments['uid']) || !empty($arguments['draftId']);
 
+        // Authenticated users can only change the authors if they’re allowed to, as in the control panel
+        $user = Gql::getSchemaUser();
+        $lockedAuthorIds = null;
+        if (
+            $user &&
+            isset($entry->sectionId) &&
+            (array_key_exists('authorId', $arguments) || array_key_exists('authorIds', $arguments)) &&
+            !$entry->canChangeAuthor($user)
+        ) {
+            $lockedAuthorIds = $entry->getAuthorIds();
+        }
+
         $entry = $this->populateElementWithData($entry, $arguments, $resolveInfo);
+
+        if ($lockedAuthorIds !== null && $entry->getAuthorIds() !== $lockedAuthorIds) {
+            throw new Error('Unable to perform the action.');
+        }
 
         if (array_key_exists('asUnpublishedDraft', $arguments) && $arguments['asUnpublishedDraft']) {
             $entry->setScenario(Element::SCENARIO_ESSENTIALS);
