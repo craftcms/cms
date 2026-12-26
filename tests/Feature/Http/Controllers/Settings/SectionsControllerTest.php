@@ -485,6 +485,41 @@ it('rejects malformed route syntax when saving a section', function () {
         ->assertJsonValidationErrors('sites');
 });
 
+it('rejects a Single whose URI resolves to an existing entry', function () {
+    $site = Site::firstOrFail();
+    $data = validSectionData(['sites' => [$site->handle => ['singleUri' => 'about/{{ "team" }}']]]);
+    postJson(action([SectionsController::class, 'store']), $data)->assertOk();
+
+    $data['name'] = 'Team';
+    $data['handle'] = 'team';
+    $data['sites'][$site->handle]['singleUri'] = '/about//team/';
+    $config = ProjectConfig::get();
+    postJson(action([SectionsController::class, 'store']), $data)
+        ->assertUnprocessable()->assertJsonValidationErrors('sites');
+    expect(ProjectConfig::get())->toBe($config);
+});
+
+it('leaves project config unchanged when rejecting a section', function (string $field, ?string $uri) {
+    $data = validSectionData();
+    if ($field === 'entryTypes') {
+        $data['entryTypes'][] = $data['entryTypes'][0];
+    } else {
+        $data['sites'][Site::firstOrFail()->handle] = ['singleUri' => $uri];
+    }
+
+    $config = ProjectConfig::get();
+    $response = postJson(action([SectionsController::class, 'store']), $data);
+
+    expect(Section::where('handle', $data['handle'])->exists())->toBeFalse()
+        ->and(ProjectConfig::get())->toBe($config);
+    $response->assertUnprocessable()->assertJsonValidationErrors($field);
+})->with([
+    'duplicate entry type' => ['entryTypes', null],
+    'invalid URI' => ['sites', 'about us'],
+    'space before a tag' => ['sites', 'about us/{slug}'],
+    'unmatched brace' => ['sites', 'about us{'],
+]);
+
 it('can save a section', function () {
     expect(Section::count())->toBe(1);
     $workflow = Workflow::query()->create([

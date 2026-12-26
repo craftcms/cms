@@ -41,7 +41,14 @@ class SectionRules extends Ruleset
                 new HandleRule(['id', 'dateCreated', 'dateUpdated', 'uid', 'title']),
                 Rule::unique(Table::SECTIONS)->ignore($this->subject->id)->withoutTrashed('dateDeleted'),
             ],
-            'entryTypes' => ['required'],
+            'entryTypes' => [
+                'required',
+                function (string $attribute, array $value, Closure $fail): void {
+                    if (collect($value)->duplicates('uid')->isNotEmpty()) {
+                        $fail(__('validation.distinct', ['attribute' => t('Entry Types')]));
+                    }
+                },
+            ],
             'type' => ['required', Rule::enum(SectionType::class)],
             'defaultPlacement' => ['nullable', Rule::enum(DefaultPlacement::class)],
             'propagationMethod' => ['required', Rule::enum(PropagationMethod::class)],
