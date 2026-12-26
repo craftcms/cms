@@ -91,6 +91,16 @@ class Entry extends ElementMutationResolver
 
         $entry = $this->populateElementWithData($entry, $arguments, $resolveInfo);
 
+        if ($entry->fieldId) {
+            $ownerId = $entry->getOwnerId();
+            if (!$ownerId) {
+                throw new Error('Nested entries require an owner.');
+            }
+            if (!Craft::$app->getElements()->getElementTypeById($ownerId)) {
+                throw new Error('No such owner exists');
+            }
+        }
+
         if (array_key_exists('asUnpublishedDraft', $arguments) && $arguments['asUnpublishedDraft']) {
             $entry->setScenario(Element::SCENARIO_ESSENTIALS);
             $this->requireUserAuthorization($entry, 'save');

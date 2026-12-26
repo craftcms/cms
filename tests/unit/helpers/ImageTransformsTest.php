@@ -135,6 +135,8 @@ class ImageTransformsTest extends Unit
     public function normalizeTransformProvider(): array
     {
         return [
+            'list width' => [['width' => null, 'height' => 200], ['width' => [100], 'height' => 200]],
+            'list quality' => [['quality' => null, 'width' => 200], ['quality' => [90], 'width' => 200]],
             'false' => [null, false],
             'empty string' => [null, ''],
             'true' => [null, true],
