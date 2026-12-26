@@ -432,6 +432,7 @@ trait Structurable
 
         return (clone $query)
             ->id($elementIds[$key + $direction])
+            ->offset(null)
             ->one();
     }
 }

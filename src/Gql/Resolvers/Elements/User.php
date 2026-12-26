@@ -44,7 +44,8 @@ class User extends ElementResolver
             return $query;
         }
 
-        if (! GqlHelper::canQueryAllUsers()) {
+        $canQuerySoloUser = Edition::get() === Edition::Solo && GqlHelper::canSchema('usergroups.solo');
+        if (! $canQuerySoloUser && ! GqlHelper::canQueryAllUsers()) {
             if ($groups = Arr::pull($arguments, 'group')) {
                 $query->group($groups);
             }
