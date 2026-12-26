@@ -541,7 +541,9 @@ class ContentBlock extends Field implements
 
     private function createContentBlockQuery(?ElementInterface $owner): ContentBlockQuery
     {
-        $query = ContentBlockElement::find();
+        $query = ContentBlockElement::find()
+            ->fieldId($this->id)
+            ->siteId($owner->siteId ?? null);
 
         // Existing element?
         if ($owner?->id) {
@@ -571,10 +573,6 @@ class ContentBlock extends Field implements
         } else {
             $query->id = false;
         }
-
-        $query
-            ->fieldId($this->id)
-            ->siteId($owner->siteId ?? null);
 
         return $query;
     }
