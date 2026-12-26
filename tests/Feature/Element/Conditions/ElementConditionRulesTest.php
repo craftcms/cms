@@ -162,13 +162,13 @@ describe('TitleConditionRule', function () {
         expect($rule->matchElement($entry))->toBeFalse();
     });
 
-    it('modifyQuery filters entries by title', function () {
-        createEntryWithAttributes(['title' => 'Alpha']);
+    it('modifyQuery filters entries by title', function (string $title, string $value) {
+        createEntryWithAttributes(['title' => $title]);
         createEntryWithAttributes(['title' => 'Beta']);
 
         [$condition, $rule] = createElementRule(TitleConditionRule::class, [
             'operator' => '=',
-            'value' => 'Alpha',
+            'value' => $value,
         ]);
         $condition->forQuery = true;
         $condition->addConditionRule($rule);
@@ -177,8 +177,13 @@ describe('TitleConditionRule', function () {
         $condition->modifyQuery($query);
 
         expect($query->count())->toBe(1)
-            ->and($query->one()->title)->toBe('Alpha');
-    });
+            ->and($query->one()->title)->toBe($title);
+    })->with([
+        ['Alpha', 'Alpha'],
+        ['not a, B', 'not a, B'],
+        ['>= 10', '>= 10'],
+        ['A, B*', 'A\, B\*'],
+    ]);
 });
 
 describe('SlugConditionRule', function () {
