@@ -1574,6 +1574,8 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     {
         $this->_pendingSection = $section;
         $this->_pendingUriFormat = $uriFormat;
+        $this->trashed = false;
+        $this->dateDeleted = null;
         $this->sectionId = $section->id;
         $types = $section->getEntryTypes();
         if ($types !== []) {

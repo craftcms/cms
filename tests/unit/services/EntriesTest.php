@@ -158,6 +158,26 @@ class EntriesTest extends TestCase
         }
     }
 
+    public function testSingleConversionChecksRestoredUriWithoutRestoringEntryOnFailure(): void
+    {
+        $siteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $type = $this->entries->getEntryTypeById(1000);
+        $section = $this->_makeSection('team', Section::TYPE_CHANNEL, $type, [$siteId => '{slug}']);
+        try {
+            $entry = $this->_makeEntry($section, $type, 'team', $siteId);
+            $this->tester->deleteElement($entry, false);
+            $config = Craft::$app->getProjectConfig()->get();
+            $section->type = Section::TYPE_SINGLE;
+            $section->getSiteSettings()[$siteId]->uriFormat = '{{ object.trashed or object.dateDeleted ? "team" : "bad uri" }}';
+            self::assertFalse($this->entries->saveSection($section));
+            self::assertTrue($section->getSiteSettings()[$siteId]->hasErrors('uriFormat'));
+            self::assertSame($config, Craft::$app->getProjectConfig()->get());
+            self::assertTrue(Entry::find()->id($entry->id)->trashed()->status(null)->exists());
+        } finally {
+            $this->entries->deleteSection($section);
+        }
+    }
+
     public function testSingleConversionChecksAllSites(): void
     {
         $primary = Craft::$app->getSites()->getPrimarySite()->id;
@@ -400,7 +420,13 @@ class EntriesTest extends TestCase
     {
         $siteA = Craft::$app->getSites()->getPrimarySite()->id;
         $siteB = Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
-        $type = new EntryType(['name' => 'Team', 'handle' => 'team', 'slugTranslationMethod' => $existing ? 'none' : 'site']);
+        $type = new EntryType([
+            'name' => 'Team',
+            'handle' => 'team',
+            'slugTranslationMethod' => $existing ? 'none' : 'site',
+            'titleFormat' => '{slug}',
+            'titleTranslationMethod' => 'none',
+        ]);
         self::assertTrue($this->entries->saveEntryType($type));
         $formats = [$siteA => 'team/slug'];
         if ($existing) {
@@ -418,7 +444,7 @@ class EntriesTest extends TestCase
             ])]);
             self::assertFalse($section->validate());
             self::assertTrue($section->getSiteSettings()[$siteB]->hasErrors('uriFormat'));
-            $section->getSiteSettings()[$siteB]->uriFormat = '{{ slug == "team--2" ? "about/team" : "bad uri" }}';
+            $section->getSiteSettings()[$siteB]->uriFormat = '{{ slug == "team--2" and title == slug ? "about/team" : "bad uri" }}';
             self::assertTrue($this->entries->saveSection($section));
             self::assertSame('about/team', Entry::find()->sectionId($section->id)->siteId($siteB)->one()->uri);
         } finally {

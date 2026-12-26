@@ -142,7 +142,12 @@ class SingleSectionUriValidator extends UriFormatValidator
         $entry->setScenario(Element::SCENARIO_ESSENTIALS);
         $entry->validate(['title', 'slug']);
         if ($hasUrls && !$propagating) {
+            $slug = $entry->slug;
             Craft::$app->getElements()->setElementUri($entry);
+            if ($entry->slug !== $slug && $entry->getSection()->getEntryTypes() !== []) {
+                $entry->updateTitle();
+                $entry->validate(['title', 'slug']);
+            }
         }
     }
 }
