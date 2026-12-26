@@ -30,6 +30,7 @@
 - Fixed a bug where `eagerly()` could return related elements from the wrong site when the source elements were queried in multiple sites. ([#22046](https://github.com/craftcms/cms/issues/22046), [#22070](https://github.com/craftcms/cms/pull/22070))
 - Fixed a bug where `craft:up` left the site in maintenance mode after an earlier run failed. ([#22048](https://github.com/craftcms/cms/issues/22048), [#22056](https://github.com/craftcms/cms/pull/22056))
 - Fixed a bug where `CraftCms\Cms\Site\Events\SavedSiteGroup::$isNew` was `false` for new site groups and `true` for existing ones. ([#22143](https://github.com/craftcms/cms/pull/22143))
+- Fixed a bug where Settings → Dashboard could fail to load if a default custom widget had a long file name containing multibyte characters. ([#22104](https://github.com/craftcms/cms/pull/22104))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
