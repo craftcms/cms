@@ -8,6 +8,7 @@
 namespace crafttests\unit\gql;
 
 use Craft;
+use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\enums\PropagationMethod;
 use craft\fieldlayoutelements\CustomField;
@@ -21,6 +22,7 @@ use craft\models\Section;
 use craft\models\Section_SiteSettings;
 use craft\test\TestCase;
 use RuntimeException;
+use yii\base\Event;
 
 /**
  * Tests that `_count` fields count a relation field’s elements without changing a list of them
@@ -136,6 +138,8 @@ class ElementCountTest extends TestCase
 mutation (\$limit: Int) {
   saved: save_countTestSection_countTestType_Entry(id: {$this->source->id}, title: "Updated") {
     countTestRelated(limit: \$limit) { id }
+    none: countTestRelated(limit: 0) { id }
+    negative: countTestRelated(limit: -1) { id }
     matches: countTestRelated(search: "arget 1", searchTermOptions: {subLeft: true}) { id }
     _count(field: "countTestRelated")
   }
@@ -147,8 +151,36 @@ GRAPHQL, debugMode: true);
 
         self::assertArrayNotHasKey('errors', $response, print_r($response['errors'] ?? [], true));
         self::assertCount(2, $response['data']['saved']['countTestRelated']);
+        self::assertSame([], $response['data']['saved']['none']);
+        self::assertSame([], $response['data']['saved']['negative']);
         self::assertSame([['id' => (string)$this->targets[0]->id]], $response['data']['saved']['matches']);
         self::assertSame(3, $response['data']['saved']['_count']);
+    }
+
+    public function testRandomOrderInMutation(): void
+    {
+        $db = Craft::$app->getDb();
+        $order = $db->getIsMysql() ? 'rand()' : 'random()';
+        $orders = [];
+        $capture = function (Event $event) use ($db, &$orders): void {
+            $orders[] = $db->getQueryBuilder()->buildOrderBy($event->sender->query->orderBy);
+        };
+        Event::on(EntryQuery::class, EntryQuery::EVENT_AFTER_PREPARE, $capture);
+        try {
+            $response = Craft::$app->getGql()->executeQuery(Gql::createFullAccessSchema(), <<<GRAPHQL
+mutation {
+  saved: save_countTestSection_countTestType_Entry(id: {$this->source->id}, title: "Updated") {
+    countTestRelated(orderBy: "$order", limit: 1) { id }
+  }
+}
+GRAPHQL, debugMode: true);
+        } finally {
+            Event::off(EntryQuery::class, EntryQuery::EVENT_AFTER_PREPARE, $capture);
+        }
+
+        self::assertArrayNotHasKey('errors', $response, print_r($response['errors'] ?? [], true));
+        self::assertCount(1, $response['data']['saved']['countTestRelated']);
+        self::assertStringContainsString("order by $order", strtolower(implode("\n", $orders)));
     }
 
     public static function countDataProvider(): array

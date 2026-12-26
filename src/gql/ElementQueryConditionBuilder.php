@@ -66,6 +66,7 @@ use GraphQL\Type\Definition\UnionType;
 use GraphQL\Type\Definition\WrappingType;
 use WeakMap;
 use yii\base\InvalidArgumentException;
+use yii\db\Expression;
 
 /**
  * Class ElementQueryConditionBuilder.
@@ -751,7 +752,8 @@ class ElementQueryConditionBuilder extends Component
                     // Generated fields named like element attributes resolve to their own values
                     (!$fragmentEntity instanceof FieldLayoutProviderInterface || !ArrayHelper::contains($fragmentEntity->getFieldLayout()->getGeneratedFields(), 'handle', $nodeName, true))
                 );
-                $canBeAliased = !$isSpecialField || $this->_canSpecialFieldBeAliased($nodeName);
+                $canBeAliased = !$isSpecialField || $this->_canSpecialFieldBeAliased($nodeName)
+                    || ($isMutation && in_array($nodeName, ['drafts', 'revisions'], true));
 
                 $possibleTransforms = $transformableAssetProperty || $isAssetField;
                 $otherEagerLoadableNode = $nodeName === Gql::GRAPHQL_COUNT_FIELD;
@@ -941,9 +943,20 @@ class ElementQueryConditionBuilder extends Component
         $maxResults = $isMutation ? Craft::$app->getConfig()->getGeneral()->maxGraphqlResults : 0;
         foreach ($plans as $plan) {
             $plan->siteIds = is_array($plan->siteIds) ? array_intersect($plan->siteIds, $allowedSiteIds) : $allowedSiteIds;
-            if (!$plan->count && $maxResults > 0) {
-                $limit = (int)($plan->criteria['limit'] ?? 0);
-                $plan->criteria['limit'] = $limit > 0 ? min($limit, $maxResults) : $maxResults;
+            if (!$isMutation || $plan->count || !$parentNode instanceof FieldNode) {
+                continue;
+            }
+
+            $limit = $plan->criteria['limit'] ?? $maxResults;
+            if (isset($plan->criteria['limit']) && $limit <= 0) {
+                $plan->criteria['id'] = ['and', 1, 2];
+            } elseif ($maxResults > 0) {
+                $plan->criteria['limit'] = min($limit, $maxResults);
+            }
+
+            $orderBy = $plan->criteria['orderBy'] ?? null;
+            if (is_string($orderBy) && in_array(strtolower(trim($orderBy)), ['rand()', 'random()'], true)) {
+                $plan->criteria['orderBy'] = new Expression(Craft::$app->getDb()->getIsMysql() ? 'RAND()' : 'RANDOM()');
             }
         }
 
