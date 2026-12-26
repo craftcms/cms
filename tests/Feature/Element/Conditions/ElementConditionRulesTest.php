@@ -162,12 +162,12 @@ describe('TitleConditionRule', function () {
         expect($rule->matchElement($entry))->toBeFalse();
     });
 
-    it('modifyQuery filters entries by title', function (string $title, string $value) {
+    it('modifyQuery filters entries by title', function (string $title, string $value, string $operator = '=') {
         createEntryWithAttributes(['title' => $title]);
         createEntryWithAttributes(['title' => 'Beta']);
 
         [$condition, $rule] = createElementRule(TitleConditionRule::class, [
-            'operator' => '=',
+            'operator' => $operator,
             'value' => $value,
         ]);
         $condition->forQuery = true;
@@ -183,6 +183,7 @@ describe('TitleConditionRule', function () {
         ['not a, B', 'not a, B'],
         ['>= 10', '>= 10'],
         ['A, B*', 'A\, B\*'],
+        ['and then', 'and th', 'bw'],
     ]);
 });
 
@@ -374,15 +375,16 @@ describe('HasUrlConditionRule', function () {
         expect($rule->matchElement($entry))->toBe($hasUrl);
     });
 
-    it('matchElement returns true when element has no URL and value is false', function () {
-        $entry = createEntryWithAttributes(['uri' => null]);
+    it('matchElement returns true when element has no URL and value is false', function (?string $uri) {
+        $entry = createEntryWithAttributes();
+        $entry->uri = $uri;
 
         [, $rule] = createElementRule(HasUrlConditionRule::class, [
             'value' => false,
         ]);
 
         expect($rule->matchElement($entry))->toBeTrue();
-    });
+    })->with([null, '']);
 
     it('modifyQuery with value true filters to entries with URI', function () {
         createEntryWithAttributes(['uri' => 'has-uri']);

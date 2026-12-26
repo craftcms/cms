@@ -31,6 +31,7 @@
 - Fixed a bug where `craft:up` left the site in maintenance mode after an earlier run failed. ([#22048](https://github.com/craftcms/cms/issues/22048), [#22056](https://github.com/craftcms/cms/pull/22056))
 - Fixed a bug where text condition rules could miss values that began with a query operator. ([#22138](https://github.com/craftcms/cms/pull/22138))
 - Fixed a bug where `:empty:` and `:notempty:` treated empty titles, slugs, and URIs as non-empty strings on SQLite and PostgreSQL. ([#22138](https://github.com/craftcms/cms/pull/22138))
+- Fixed a bug where elements with an empty URI could return the site’s homepage URL. ([#22138](https://github.com/craftcms/cms/pull/22138))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
