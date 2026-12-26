@@ -7,11 +7,15 @@ namespace CraftCms\Cms\Http\Controllers;
 use CraftCms\Cms\Condition\ConditionBuilder;
 use CraftCms\Cms\Condition\Conditions;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
+use CraftCms\Cms\Field\Conditions\Contracts\FieldConditionRuleInterface;
+use CraftCms\Cms\Field\Conditions\GeneratedFieldConditionRule;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use RuntimeException;
+use TypeError;
 
 use function CraftCms\Cms\t;
 
@@ -47,11 +51,20 @@ readonly class ConditionsController
         try {
             $rule = $condition->createConditionRule($request->array('rule'));
             $condition->addConditionRule($rule);
-        } catch (InvalidArgumentException) {
+        } catch (InvalidArgumentException|TypeError) {
             throw ValidationException::withMessages(['rule' => t('The selected condition rule is invalid.')]);
         }
 
         $this->requireNoElementIdTemplates($condition);
+
+        if ($rule instanceof FieldConditionRuleInterface || $rule instanceof GeneratedFieldConditionRule) {
+            try {
+                // Resolve only the new rule’s field. Existing rules may refer to deleted fields.
+                $rule->getLabel();
+            } catch (RuntimeException) {
+                throw ValidationException::withMessages(['rule' => t('The selected condition rule is invalid.')]);
+            }
+        }
 
         return new JsonResponse([
             'rule' => $this->builder->resolveRule($rule, $request->boolean('editable', true)),
@@ -89,7 +102,7 @@ readonly class ConditionsController
 
         try {
             $condition = $this->builder->createCondition($request->array('value'), $request->array('config'));
-        } catch (InvalidArgumentException) {
+        } catch (InvalidArgumentException|TypeError) {
             throw ValidationException::withMessages(['config' => t('The posted condition config is invalid.')]);
         }
 

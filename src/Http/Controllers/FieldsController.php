@@ -20,6 +20,7 @@ use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Field\Field;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\MissingField;
+use CraftCms\Cms\Field\Money;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Table as TableField;
 use CraftCms\Cms\Field\TableCellTypes;
@@ -54,9 +55,12 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Money\Currencies\ISOCurrencies;
+use Money\Currency;
 use ReflectionException;
 use ReflectionProperty;
 use Symfony\Component\HttpFoundation\Response;
+use TypeError;
 
 use function CraftCms\Cms\t;
 
@@ -275,7 +279,7 @@ class FieldsController
             'values.settings',
         );
 
-        $field = $this->fieldsService->createField([
+        $field = $this->fieldFromRequest([
             'type' => $type,
             'id' => $values['fieldId'] ?? null,
             'name' => $values['name'] ?? null,
@@ -287,7 +291,7 @@ class FieldsController
             'translationMethod' => $values['translationMethod'] ?? TranslationMethod::None,
             'translationKeyFormat' => $values['translationKeyFormat'] ?? null,
             'settings' => $settings,
-        ]);
+        ], 'values.settings');
 
         abort_unless($field instanceof Field, 500, 'Field types must extend the base field class.');
 
@@ -452,7 +456,7 @@ class FieldsController
             $fieldUid = null;
         }
 
-        $field = $this->fieldsService->createField([
+        $field = $this->fieldFromRequest([
             'type' => $type,
             'id' => $fieldId,
             'uid' => $fieldUid,
@@ -510,6 +514,23 @@ class FieldsController
         return $this->asModelSuccess($field, t('Field saved.'), 'field', [
             'selectorHtml' => app(FieldLayoutDesigner::class)->layoutElementSelectorHtml(new CustomField($field), true),
         ], $redirect);
+    }
+
+    /** @param array{type: string, settings: array<string, mixed>, ...} $config */
+    private function fieldFromRequest(array $config, string $errorPrefix = 'settings'): FieldInterface
+    {
+        $currency = $config['settings']['currency'] ?? null;
+        if ($currency !== null && is_a($config['type'], Money::class, true)) {
+            if (! is_string($currency) || $currency === '' || ! (new ISOCurrencies)->contains(new Currency($currency))) {
+                throw ValidationException::withMessages(["$errorPrefix.currency" => t('{attribute} is invalid.', ['attribute' => t('Currency')])]);
+            }
+        }
+
+        try {
+            return $this->fieldsService->createField($config);
+        } catch (TypeError) {
+            throw ValidationException::withMessages([$errorPrefix => t('{attribute} is invalid.', ['attribute' => t('Field')])]);
+        }
     }
 
     /**
