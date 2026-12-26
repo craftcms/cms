@@ -259,7 +259,10 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
         $this->contentBlockField->name = 'Test Block';
         $this->contentBlockField->handle = 'testBlock';
         $blockFieldLayout = $this->makeFieldLayout(ContentBlockElement::class, $this->textField, $this->matrixField);
-        $blockFieldLayout->getTabs()[0]->getElements()[0]->required = $required;
+        $blockFieldLayout->getTabs()[0]->setElements([
+            new CustomField($this->textField, ['required' => $required]),
+            new CustomField($this->matrixField),
+        ]);
         $this->contentBlockField->setFieldLayout($blockFieldLayout);
         if (!$fieldsService->saveField($this->contentBlockField)) {
             throw new RuntimeException('Could not save content block field.');
