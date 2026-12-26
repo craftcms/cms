@@ -63,10 +63,13 @@ class EntryQueryTest extends TestCase
     }
 
     /** @dataProvider titleRuleValues */
-    public function testTitleRule(string $title, string $value, string $operator = '='): void
+    public function testTitleRule(string $title, string $value, string $operator = '=', ?string $nearMatch = null): void
     {
-        $id = Entry::find()->one()->id;
+        [$id, $otherId] = Entry::find()->limit(2)->ids();
         Db::update(Table::ELEMENTS_SITES, ['title' => $title], ['elementId' => $id]);
+        if ($nearMatch !== null) {
+            Db::update(Table::ELEMENTS_SITES, ['title' => $nearMatch], ['elementId' => $otherId]);
+        }
 
         $query = Entry::find();
         $rule = new TitleConditionRule(['operator' => $operator, 'value' => $value]);
@@ -83,6 +86,8 @@ class EntryQueryTest extends TestCase
             [':empty:', ':empty:'],
             [':notempty:', ':notempty:'],
             ['and then', 'and th', 'bw'],
+            ['ends in not a, B*', 'not a, B*', 'ew', 'ends in not a, Bx'],
+            ['has not a, B* inside', 'not a, B*', '**', 'has not a, Bx inside'],
         ];
     }
 
