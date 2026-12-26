@@ -52,41 +52,56 @@ class ProjectConfigRoutes
         $routes = $this->routes();
         $registered = [];
         $this->regexes = [];
-        $endpointUris = $this->endpointUris();
+        $endpointUris = $this->endpointUris($routes);
 
         $this->signature = $this->signature($routes, $endpointUris);
-        $this->siteRoutes = $routes
+        $this->siteRoutes = [];
+        foreach ($routes as $route) {
+            $uri = $route->getUri();
+
             // A route with an endpoint's URI, in the form Laravel stores it, would replace the endpoint's GET route,
             // which takes precedence
-            ->reject(fn (Route $route): bool => isset($endpointUris[trim($route->getUri(), '/') ?: '/']))
-            ->map(function (Route $route) use (&$registered): array {
-                $uri = $route->getUri();
-                $registered[$uri] ??= $this->router
-                    ->get($uri, ProjectConfigRouteController::class)
-                    ->middleware(['craft', 'craft.web'])
-                    ->withLazySession();
+            if (isset($endpointUris[trim($uri, '/') ?: '/'])) {
+                continue;
+            }
 
-                return [$route, $registered[$uri]];
-            })
-            ->values()
-            ->all();
+            if (! isset($registered[$uri])) {
+                if (str_contains($uri, '{*}')) {
+                    $laravelRoute = new WildcardRoute('GET', $uri, [ProjectConfigRouteController::class, '__invoke']);
+                    $laravelRoute->setRouter($this->router)->setContainer(app())->where($this->router->getPatterns());
+                    $this->router->getRoutes()->add($laravelRoute);
+                } else {
+                    $laravelRoute = $this->router->get($uri, ProjectConfigRouteController::class);
+                }
+
+                $registered[$uri] = $laravelRoute->middleware(['craft', 'craft.web'])->withLazySession();
+            }
+
+            $this->siteRoutes[] = [$route, $registered[$uri]];
+        }
         $this->registered = array_values($registered);
     }
 
     /**
      * Returns the URIs of the GET routes with one of the {@see ProjectConfigRouteValidator::ENDPOINT_MARKERS} defaults.
      *
+     * @param  Collection<int, Route>  $routes
      * @return array<string, true>
      */
-    private function endpointUris(): array
+    private function endpointUris(Collection $routes): array
     {
+        if ($routes->isEmpty()) {
+            return [];
+        }
+
         $uris = [];
 
         foreach ($this->router->getRoutes()->getRoutes() as $route) {
             if (
-                $route->getDomain() === null
-                && in_array('GET', $route->methods(), true)
+                $route->defaults !== []
                 && array_any(ProjectConfigRouteValidator::ENDPOINT_MARKERS, fn (string $marker): bool => ! empty($route->defaults[$marker]))
+                && $route->getDomain() === null
+                && in_array('GET', $route->methods(), true)
             ) {
                 $uris[$route->uri()] = true;
             }
@@ -131,7 +146,12 @@ class ProjectConfigRoutes
      */
     public function refresh(): void
     {
-        if ($this->signature === null || $this->signature($this->routes(), $this->endpointUris()) === $this->signature) {
+        if ($this->signature === null) {
+            return;
+        }
+
+        $routes = $this->routes();
+        if ($this->signature($routes, $this->endpointUris($routes)) === $this->signature) {
             return;
         }
 

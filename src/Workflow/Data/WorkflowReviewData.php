@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Workflow\Data;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\Workflow\Enums\WorkflowStatus;
 use CraftCms\Cms\Workflow\Models\WorkflowRun;
@@ -77,9 +78,8 @@ readonly class WorkflowReviewData implements Arrayable
             || ($run?->status === WorkflowStatus::Failed && $stageComponent instanceof UserReviewStage);
         $component = $canActOnStage ? $stageComponent : null;
         $canSubmit = $draft->enabled && $draft->getEnabledForSite()
-            && $draft->getIsDraft() && ! $draft->isProvisionalDraft && (bool) $draft->draftId
-            && $draft->markDraftAsSaved
             && ! in_array($run?->status, [WorkflowStatus::Pending, WorkflowStatus::Approved], true)
+            && ElementHelper::isSavedNamedDraft($draft)
             && Gate::forUser($viewer)->allows('save', $draft);
         $canComment = $stage !== null
             && $run?->status !== WorkflowStatus::Published

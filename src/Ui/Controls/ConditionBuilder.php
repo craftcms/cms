@@ -219,6 +219,9 @@ class ConditionBuilder extends Control
         $condition = self::condition(is_array($value) ? $value : [], $this->conditionClass, $this->queryParams, $this->forProjectConfig, $this->fieldLayouts, $this->addRuleLabel, $this->elementType);
         $props['builder'] = Json::decode(Json::encode(app(\CraftCms\Cms\Condition\ConditionBuilder::class)->resolve($condition)));
 
+        // Each selectable rule points back to this temporary condition. Release them before building the next control.
+        $condition->resetSelectableConditionRules();
+
         return $props;
     }
 
@@ -260,7 +263,7 @@ class ConditionBuilder extends Control
             $condition->queryParams = array_values(array_unique([...$condition->queryParams, ...$queryParams]));
         }
 
-        $condition->setConditionRules($value['conditionRules'] ?? []);
+        $condition->setBuilderRules($value['conditionRules'] ?? []);
 
         return $condition;
     }

@@ -238,7 +238,7 @@ describe('PageScreen', () => {
     await vi.waitFor(() => expect(details().style.display).toBe('none'));
   });
 
-  it('makes a page’s details content a panel of its own while there are other panels', async () => {
+  it('makes a page’s details content a panel of its own, which other panels join', async () => {
     stubViewport(true);
 
     const container = document.createElement('div');
@@ -260,25 +260,29 @@ describe('PageScreen', () => {
 
     const details = () =>
       container.querySelector<HTMLElement>('.cp-content__details')!;
-    await vi.waitFor(() =>
-      expect(details().querySelector('.token-details')).not.toBeNull()
-    );
-    expect(details().querySelector('section')).toBeNull();
+    const detailsPanel = () =>
+      details().querySelector<HTMLElement>('#details-panel-details-panel');
+    await vi.waitFor(() => {
+      expect(detailsPanel()?.hidden).toBe(false);
+      expect(detailsPanel()?.querySelector('h3')?.textContent).toBe('Details');
+    });
+    const content = detailsPanel()!.querySelector('.token-details');
+    expect(content).not.toBeNull();
 
     const removeShellPanel = addShellPanel();
 
-    await vi.waitFor(() => {
-      const panel = details().querySelector('section:not([hidden])');
-      expect(panel?.querySelector('h3')?.textContent).toBe('Details');
-      expect(panel?.querySelector('.token-details')).not.toBeNull();
-    });
+    await vi.waitFor(() =>
+      expect(details().querySelectorAll('section')).toHaveLength(2)
+    );
+    // The same element, moved rather than rendered again, so what's typed in it stays.
+    expect(detailsPanel()!.querySelector('.token-details')).toBe(content);
 
     removeShellPanel();
 
-    await vi.waitFor(() => {
-      expect(details().querySelector('section')).toBeNull();
-      expect(details().querySelector('.token-details')).not.toBeNull();
-    });
+    await vi.waitFor(() =>
+      expect(details().querySelectorAll('section')).toHaveLength(1)
+    );
+    expect(detailsPanel()!.querySelector('.token-details')).toBe(content);
   });
 
   it('shows the alerts the server shares with the page', async () => {

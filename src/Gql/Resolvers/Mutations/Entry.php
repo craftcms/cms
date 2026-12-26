@@ -20,6 +20,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sites;
 use Error;
 use GraphQL\Error\Error as GqlError;
+use GraphQL\Error\UserError;
 use GraphQL\Type\Definition\ResolveInfo;
 use Illuminate\Support\Facades\Gate;
 use Override;
@@ -132,6 +133,16 @@ class Entry extends ElementMutationResolver
         }
 
         $entry = $this->populateElementWithData($entry, $arguments, $resolveInfo);
+
+        if ($entry->fieldId) {
+            $ownerId = $entry->getOwnerId();
+            if (! $ownerId) {
+                throw new UserError('Nested entries require an owner.');
+            }
+            if (! Elements::getElementTypeById($ownerId)) {
+                throw new UserError('No such owner exists');
+            }
+        }
 
         if (array_key_exists('asUnpublishedDraft', $arguments) && $arguments['asUnpublishedDraft']) {
             $entry->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
@@ -320,7 +331,7 @@ class Entry extends ElementMutationResolver
             $entry = $entryQuery->one();
 
             if (! $entry) {
-                throw new Error('No such entry exists');
+                throw new UserError('No such entry exists');
             }
         } else {
             /** @var EntryElement $entry */

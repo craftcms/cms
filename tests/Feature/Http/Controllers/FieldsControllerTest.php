@@ -607,6 +607,18 @@ it('can save a new field with settings posted as a url-encoded string', function
     });
 });
 
+it('rejects scalar settings for the selected field type', function (array $payload) {
+    $this->postJson(action([FieldsController::class, 'store']), [
+        'type' => PlainText::class,
+        'name' => 'Summary',
+        'handle' => 'summary',
+        ...$payload,
+    ])->assertUnprocessable()->assertJsonValidationErrorFor('settings');
+})->with([
+    'encoded' => [['typeSettings' => 'types[CraftCms-Cms-Field-PlainText]=invalid']],
+    'legacy' => [['types' => ['CraftCms-Cms-Field-PlainText' => 'invalid']]],
+]);
+
 it('suggests templates and entry routes for Matrix site destinations', function () {
     Route::name('entries.page')->get('entry-page/{slug}', fn (#[CurrentElement] Entry $entry) => null);
     Route::name('users.page')->get('user-page/{slug}', fn (#[CurrentElement] User $user) => null);
@@ -902,6 +914,17 @@ it('rejects invalid selection conditions before saving a relation field', functi
 
     expect(FieldModel::where('handle', 'related')->exists())->toBeFalse();
 });
+
+it('rejects malformed field settings', function (string $type, array $settings, string $action) {
+    $values = ['type' => $type, 'name' => 'Price', 'handle' => 'price', 'settings' => $settings];
+    $this->postJson(action([FieldsController::class, $action]), $action === 'renderUi'
+        ? ['values' => $values, 'scope' => []]
+        : $values)->assertUnprocessable();
+})->with([
+    'list for decimals' => [Number::class, ['decimals' => [2]]],
+    'unknown propagation method' => [Matrix::class, ['propagationMethod' => 'invalid']],
+    'unknown currency' => [Money::class, ['currency' => 'ZZZ']],
+])->with(['store', 'renderUi']);
 
 it('rejects invalid table cell configuration before resolving or saving settings', function (string $action, string $errorPath, array $column) {
     $values = [

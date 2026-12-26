@@ -241,7 +241,7 @@ readonly class WidgetsController
             'colspan' => ['required', 'integer', 'min:1', 'max:4'],
         ]);
 
-        $this->dashboard->changeWidgetColspan($request->input('id'), $request->input('colspan'));
+        $this->dashboard->changeWidgetColspan($request->integer('id'), $request->integer('colspan'));
 
         return new JsonResponse;
     }

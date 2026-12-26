@@ -25,6 +25,7 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Revisions;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Facades\Structures;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Str;
@@ -854,6 +855,29 @@ it('updates child URIs in each site when moving an entry out of a structure', fu
         ->and(elementUri($grandchild->id, $siteB))->toBe('pages/child/grandchild')
         ->and(elementUri($siteBChild->id, $siteB))->toBe('pages/site-b-child');
 });
+
+it('updates URIs in both sites when moving a structure entry', function (string $status) {
+    $siteA = Sites::getPrimarySite()->id;
+    $siteB = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [
+        $siteA => '{parent.uri}/{slug}',
+        $siteB => '{parent.uri}/{slug}',
+    ]);
+    $parent = saveEntryWithSlug($section, $entryType, 'parent', [$siteA, $siteB]);
+    $child = saveEntryWithSlug($section, $entryType, 'child', [$siteA, $siteB]);
+    $child->enabled = $status !== 'disabled';
+    $child->postDate = $status === 'pending' ? now()->addDay() : now()->subDays(2);
+    $child->expiryDate = $status === 'expired' ? now()->subDay() : null;
+    expect(Elements::saveElement($child))->toBeTrue();
+    expect($child->getStatus())->toBe($status);
+
+    Structures::append($section->structureId, $child, $parent);
+
+    expect(elementUri($child->id, $siteA))->toBe('parent/child')
+        ->and(elementUri($child->id, $siteB))->toBe('parent/child');
+})->with(['disabled', 'pending', 'expired', 'live']);
 
 it('builds each site’s URI from that site’s parent when propagating a new structure entry', function () {
     $siteA = Sites::getPrimarySite()->id;
