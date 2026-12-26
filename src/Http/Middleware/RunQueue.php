@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Http\ResponseHeaders;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Contracts\Queue\Queue;
@@ -17,6 +18,10 @@ use function CraftCms\Cms\action_url;
 /**
  * Injects JavaScript into HTML responses to trigger the queue runner.
  *
+ * It checks the response once {@see SetHeaders} applies the pending {@see ResponseHeaders}, so it sees the
+ * `Content-Type` that templates set. A response without one counts as HTML, which the router makes it when it
+ * prepares it.
+ *
  * @since 6.0.0
  */
 readonly class RunQueue
@@ -24,6 +29,7 @@ readonly class RunQueue
     public function __construct(
         private Queue $queue,
         private JobProgress $progressService,
+        private ResponseHeaders $responseHeaders,
     ) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -31,11 +37,13 @@ readonly class RunQueue
         /** @var Response $response */
         $response = $next($request);
 
-        if (! $this->shouldInjectQueueRunner($request, $response)) {
-            return $response;
-        }
+        $this->responseHeaders->modify(function (Response $response) use ($request): void {
+            if ($this->shouldInjectQueueRunner($request, $response)) {
+                $this->injectQueueRunner($response);
+            }
+        });
 
-        return $this->injectQueueRunner($response);
+        return $response;
     }
 
     private function shouldInjectQueueRunner(Request $request, Response $response): bool
@@ -56,9 +64,9 @@ readonly class RunQueue
             return false;
         }
 
-        $contentType = $response->headers->get('Content-Type', '');
+        $contentType = $response->headers->get('Content-Type');
 
-        if (! str_contains((string) $contentType, 'text/html') && ! str_contains((string) $contentType, 'application/xhtml+xml')) {
+        if ($contentType !== null && ! str_contains($contentType, 'text/html') && ! str_contains($contentType, 'application/xhtml+xml')) {
             return false;
         }
 
