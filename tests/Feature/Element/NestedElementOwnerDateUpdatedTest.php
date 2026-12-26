@@ -334,3 +334,56 @@ it('saves a nested element whose owner hasn’t been saved yet', function () {
 
     expect(Elements::saveElement($address))->toBeTrue();
 });
+
+it('touches saved ancestors above an owner that hasn’t been saved yet', function () {
+    $innerBlockEntryType = EntryTypeModel::factory()->create(['handle' => 'unsavedInnerBlock', 'hasTitleField' => true]);
+    EntryTypes::refreshEntryTypes();
+
+    $innerMatrixField = Field::factory()->create([
+        'handle' => 'unsavedInnerMatrix',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$innerBlockEntryType->id]],
+    ]);
+    Fields::refreshFields();
+
+    $outerBlockEntryType = EntryTypeModel::factory()->withField($innerMatrixField)->create(['handle' => 'unsavedOuterBlock', 'hasTitleField' => true]);
+    EntryTypes::refreshEntryTypes();
+
+    $outerMatrixField = Field::factory()->create([
+        'handle' => 'unsavedOuterMatrix',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$outerBlockEntryType->id]],
+    ]);
+    Fields::refreshFields();
+
+    $pageEntryType = EntryTypeModel::factory()->withField($outerMatrixField)->create(['handle' => 'unsavedPage']);
+    EntryTypes::refreshEntryTypes();
+    $section = Section::factory()->withEntryTypes($pageEntryType)->create();
+    Sections::refreshSections();
+
+    $pageModel = EntryModel::factory()->forSection($section)->forEntryType($pageEntryType)->create();
+    $page = EntryElement::find()->id($pageModel->id)->status(null)->one();
+    $originalDateUpdated = $page->dateUpdated->getTimestamp();
+
+    $this->travel(1)->seconds();
+
+    $outerBlock = new EntryElement([
+        'fieldId' => $outerMatrixField->id,
+        'typeId' => $outerBlockEntryType->id,
+        'siteId' => $page->siteId,
+    ]);
+    $outerBlock->setOwner($page);
+
+    $innerBlock = new EntryElement([
+        'fieldId' => $innerMatrixField->id,
+        'typeId' => $innerBlockEntryType->id,
+        'siteId' => $page->siteId,
+        'title' => 'Inner block',
+    ]);
+    $innerBlock->setOwner($outerBlock);
+    $innerBlock->saveOwnership = false;
+    expect(Elements::saveElement($innerBlock))->toBeTrue();
+
+    $page = EntryElement::find()->id($page->id)->status(null)->one();
+    expect($page->dateUpdated->getTimestamp())->toBeGreaterThan($originalDateUpdated);
+});
