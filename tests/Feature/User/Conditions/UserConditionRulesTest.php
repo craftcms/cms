@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Condition\Events\ConditionRulesResolving;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Site\Models\Site;
@@ -21,9 +22,16 @@ use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup as UserGroupModel;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 describe('AdminConditionRule', function () {
-    it('keeps saved Admin rules after downgrading from Pro', function (Edition $edition) {
+    it('keeps saved Admin rules after downgrading from Pro', function (Edition $edition, string|array $type) {
+        Event::listen(ConditionRulesResolving::class, function (ConditionRulesResolving $event) use ($type) {
+            if ($event->condition instanceof UserCondition) {
+                $event->conditionRules = [$type];
+            }
+        });
+
         Edition::set(Edition::Pro);
         $condition = User::createCondition();
         $condition->addConditionRule(new AdminConditionRule(['value' => true]));
@@ -35,8 +43,11 @@ describe('AdminConditionRule', function () {
 
         expect($restored->matchElement(new User(['admin' => true])))->toBeTrue()
             ->and($restored->matchElement(new User(['admin' => false])))->toBeFalse()
-            ->and($restored->getSelectableConditionRules())->not->toHaveKey(AdminConditionRule::class);
-    })->with([Edition::Team, Edition::Solo]);
+            ->and($restored->getSelectableConditionRules())->toBeEmpty();
+    })->with([Edition::Team, Edition::Solo])->with([
+        'class name' => [AdminConditionRule::class],
+        'config array' => [['class' => AdminConditionRule::class]],
+    ]);
 
     it('matchElement returns true for admin user when value is true', function () {
         $condition = new UserCondition(User::class);

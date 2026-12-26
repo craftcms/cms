@@ -18,8 +18,7 @@ class UserCondition extends ElementCondition
     protected function validateConfiguredRule(ConditionRuleInterface $rule): bool
     {
         if ($rule::class === AdminConditionRule::class && ! $rule::isSelectable()) {
-            return $rule::isSelectableForCondition($this)
-                && in_array(AdminConditionRule::class, $this->selectableConditionRuleTypesFor($rule), true);
+            return $rule::isSelectableForCondition($this) && $this->hasConditionRuleType($rule);
         }
 
         return parent::validateConfiguredRule($rule);
