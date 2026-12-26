@@ -8,6 +8,7 @@
 - Fixed an error that occurred when saving a nested element whose owner hadn’t been saved yet. ([#22042](https://github.com/craftcms/cms/issues/22042), [#22057](https://github.com/craftcms/cms/pull/22057))
 - Fixed a bug where reordering entries in a Matrix field could leave gaps in their sort order if another user had deleted an entry. ([#22097](https://github.com/craftcms/cms/pull/22097))
 - Fixed a bug where saving an existing entry with a newly added Content Block field copied all of the block’s values to the entry’s other sites. ([#22051](https://github.com/craftcms/cms/issues/22051), [#22063](https://github.com/craftcms/cms/pull/22063))
+- Fixed a bug where saving a Matrix entry whose owner was archived removed it from all sites except the primary site. ([#22102](https://github.com/craftcms/cms/pull/22102))
 - Fixed a bug where resaving entries and their revisions together could erase Content Block field values from the revisions. ([#22073](https://github.com/craftcms/cms/pull/22073))
 - Fixed an error that occurred when querying elements with a Site condition rule that referenced a deleted site. ([#22077](https://github.com/craftcms/cms/pull/22077))
 - Fixed a bug where moving a disabled, pending, or expired entry in a structure didn’t update its URI in other sites. ([#22072](https://github.com/craftcms/cms/pull/22072))
