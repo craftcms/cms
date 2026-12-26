@@ -2,8 +2,8 @@
 
 ## Unreleased
 
+- Image transforms with an unsupported `mode` or `interlace` value are now generated with `crop` or `none` instead.
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) path traversal vulnerability. (GHSA-4hch-6g6m-57xv)
-- Image transforms with an unsupported `mode` or `interlace` value are now generated with `crop` or `none` instead. (GHSA-4hch-6g6m-57xv)
 
 ## 5.12.8 - 2026-12-22
 
