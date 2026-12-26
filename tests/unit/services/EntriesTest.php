@@ -61,6 +61,8 @@ class EntriesTest extends TestCase
     {
         return [
             'invalid URI' => ['about us', [1000], 'siteSettings.*'],
+            'space before a tag' => ['about us/{slug}', [1000], 'siteSettings.*'],
+            'unmatched brace' => ['about us{', [1000], 'siteSettings.*'],
             'taken URI' => ['/about//team/', [1000], 'siteSettings.*'],
             'duplicate entry type' => ['about-us', [1000, 1000], 'entryTypes'],
         ];
@@ -84,7 +86,7 @@ class EntriesTest extends TestCase
             'uriFormat' => $uri,
         ])]);
 
-        $team = $this->_makeSection('team', Section::TYPE_SINGLE, $this->entries->getEntryTypeById(1000), [$siteId => 'about/team']);
+        $team = $this->_makeSection('team', Section::TYPE_SINGLE, $this->entries->getEntryTypeById(1000), [$siteId => 'about/{{ "team" }}']);
         try {
             $projectConfig = Craft::$app->getProjectConfig();
             $config = $projectConfig->get();

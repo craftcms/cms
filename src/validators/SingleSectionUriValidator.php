@@ -12,6 +12,10 @@ use Craft;
 use craft\db\Query;
 use craft\db\Table;
 use craft\models\Section_SiteSettings;
+use craft\web\View;
+use Twig\Error\SyntaxError;
+use Twig\Source;
+use Twig\Token;
 use yii\base\Exception;
 use yii\base\InvalidConfigException;
 
@@ -32,8 +36,29 @@ class SingleSectionUriValidator extends UriFormatValidator
         parent::validateAttribute($model, $attribute);
 
         $uri = preg_replace('~/+~', '/', (string)$model->uriFormat);
-        if (!str_contains($uri, '{')) {
-            (new UriValidator())->validateAttribute($model, $attribute);
+        $literal = $uri;
+        if (str_contains($uri, '{')) {
+            $view = Craft::$app->getView();
+            $source = new Source($view->normalizeObjectTemplate($model->uriFormat), 'URI');
+            try {
+                $tokens = $view->getTwig(View::TEMPLATE_MODE_SITE)->tokenize($source);
+            } catch (SyntaxError) {
+                $this->addError($model, $attribute, Craft::t('app', '{attribute} is not a valid URI'));
+                return;
+            }
+
+            $literal = '';
+            while (!$tokens->isEOF()) {
+                $token = $tokens->next();
+                if ($token->test(Token::TEXT_TYPE)) {
+                    $literal .= $token->getValue();
+                }
+            }
+        }
+
+        if ($literal !== '' && !(new UriValidator())->validate($literal)) {
+            $this->addError($model, $attribute, Craft::t('app', '{attribute} is not a valid URI'));
+            return;
         }
 
         /** @var Section_SiteSettings $model */
