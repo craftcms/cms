@@ -21,7 +21,7 @@
 - Fixed a bug where routes with a wildcard (`*`) token in Settings → Routes returned a 404. ([#22079](https://github.com/craftcms/cms/pull/22079))
 - Fixed a bug where Date fields couldn’t be saved with a Min Date unless a Max Date was also set. ([#22101](https://github.com/craftcms/cms/pull/22101))
 - Fixed a bug where resaving entries and their revisions together could erase Content Block field values from the revisions. ([#22078](https://github.com/craftcms/cms/pull/22078))
-- Fixed a bug where resaving unchanged drafts with custom fields could reset their workflow approvals.
+- Fixed a bug where resaving unchanged drafts with custom fields could reset their workflow approvals. ([#22133](https://github.com/craftcms/cms/pull/22133))
 - Fixed a bug where the dashboard could fail to load if a Recent Entries widget’s Site condition rule referenced a deleted site. ([#22084](https://github.com/craftcms/cms/pull/22084))
 - Fixed a bug where exporting the Users index’s “Inactive” or “Credentialed” source exported all users. ([#22086](https://github.com/craftcms/cms/pull/22086))
 - Fixed a bug where moving a disabled, pending, or expired entry in a structure didn’t update its URI in other sites. ([#22081](https://github.com/craftcms/cms/pull/22081))
