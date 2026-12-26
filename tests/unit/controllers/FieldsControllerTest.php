@@ -21,6 +21,8 @@ class FieldsControllerTest extends TestCase
         return [
             [Number::class, 'invalid'],
             [Number::class, 'null'],
+            ['stdClass', []],
+            [Number::class, ['unknownSetting' => 'invalid']],
             [Number::class, [], ['types' => 'invalid']],
             [Number::class, [], ['type' => ['invalid']]],
             [Number::class, [], ['fieldId' => ['invalid']]],

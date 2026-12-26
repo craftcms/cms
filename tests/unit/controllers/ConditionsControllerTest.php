@@ -11,6 +11,7 @@ namespace crafttests\unit\controllers;
 use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\ConditionsController;
+use craft\elements\conditions\ElementCondition;
 use craft\elements\conditions\entries\AuthorConditionRule;
 use craft\elements\conditions\entries\EntryCondition;
 use craft\elements\User;
@@ -33,11 +34,13 @@ class ConditionsControllerTest extends TestCase
         return [
             ['config', 'null'],
             ['config', '{}'],
+            ['config', '{"name":"condition","unknownSetting":true}'],
             ['config', '{"name":"condition","conditionRules":[{"class":["bad"]}]}'],
             ['condition', 'invalid'],
             ['condition', []],
             ['condition', ['class' => ['bad']]],
             ['condition', ['class' => 'stdClass']],
+            ['condition', ['class' => ElementCondition::class, 'elementType' => 'stdClass']],
             ['condition', ['class' => EntryCondition::class, 'new-rule-type' => ['class' => ['bad']]]],
             ['condition', ['class' => EntryCondition::class, 'new-rule-type' => 'stdClass']],
             ['condition', ['class' => EntryCondition::class, 'conditionRules' => [['class' => ['bad']]]]],

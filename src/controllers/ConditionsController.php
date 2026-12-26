@@ -19,6 +19,8 @@ use craft\web\Controller;
 use Illuminate\Support\Collection;
 use TypeError;
 use yii\base\InvalidArgumentException;
+use yii\base\InvalidConfigException;
+use yii\base\UnknownPropertyException;
 use yii\web\BadRequestHttpException;
 
 /**
@@ -67,7 +69,7 @@ class ConditionsController extends Controller
                 $rule->setAutofocus();
                 $this->_condition->addConditionRule($rule);
             }
-        } catch (InvalidArgumentException|TypeError $e) {
+        } catch (InvalidArgumentException|InvalidConfigException|TypeError|UnknownPropertyException $e) {
             throw new BadRequestHttpException('Invalid condition configuration.', previous: $e);
         }
 

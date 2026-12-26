@@ -42,6 +42,8 @@ use ReflectionProperty;
 use TypeError;
 use ValueError;
 use yii\base\InvalidArgumentException;
+use yii\base\InvalidConfigException;
+use yii\base\UnknownPropertyException;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
@@ -457,7 +459,7 @@ JS, [
 
         try {
             $field = $fieldsService->createField($config);
-        } catch (InvalidArgumentException|ParserException|TypeError|UnknownCurrencyException|ValueError $e) {
+        } catch (InvalidArgumentException|InvalidConfigException|ParserException|TypeError|UnknownCurrencyException|UnknownPropertyException|ValueError $e) {
             throw new BadRequestHttpException('Invalid field settings.', previous: $e);
         }
 
