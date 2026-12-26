@@ -31,7 +31,7 @@ class DateTime extends ScalarType implements SingularTypeInterface
      */
     public bool $setToSystemTimeZone = true;
 
-    public static function getType(): DateTime
+    public static function getType(): self
     {
         return GqlEntityRegistry::getOrCreate(self::getName(), fn (): self => new self);
     }

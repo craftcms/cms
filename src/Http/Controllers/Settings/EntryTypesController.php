@@ -167,9 +167,9 @@ class EntryTypesController
                     'action' => [
                         'type' => 'http',
                         'method' => 'DELETE',
-                        'url' => action([EntryTypesController::class, 'destroy'], [$entryTypeData->id]),
+                        'url' => action([self::class, 'destroy'], [$entryTypeData->id]),
                         'body' => [
-                            'redirect' => Crypt::encrypt(action([EntryTypesController::class, 'index'])),
+                            'redirect' => Crypt::encrypt(action([self::class, 'index'])),
                         ],
                         'confirm' => t('Are you sure you want to delete “{name}” and all entries of that type?', [
                             'name' => $entryTypeData->getUiLabel(),
@@ -315,7 +315,7 @@ class EntryTypesController
 
         return $this->asSuccess(t('“{name}” deleted.', [
             'name' => $entryTypeData->getUiLabel(),
-        ]), redirect: action([EntryTypesController::class, 'index']));
+        ]), redirect: action([self::class, 'index']));
     }
 
     public function renderSelect(Request $request, HtmlStack $HtmlStack): JsonResponse

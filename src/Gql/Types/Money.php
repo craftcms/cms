@@ -27,7 +27,7 @@ class Money extends ScalarType implements SingularTypeInterface
     #[Override]
     public ?string $description = 'The `Money` scalar type represents a money value as a string. Arguments take a whole number of the currency’s minor unit, such as cents.';
 
-    public static function getType(): Money
+    public static function getType(): self
     {
         return GqlEntityRegistry::getOrCreate(static::getName(), fn (): self => new self);
     }

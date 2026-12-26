@@ -25,7 +25,7 @@ class Number extends ScalarType implements SingularTypeInterface
     #[Override]
     public ?string $description = 'The `Number` scalar type represents a number that can be a float, an integer or a null value.';
 
-    public static function getType(): Number
+    public static function getType(): self
     {
         return GqlEntityRegistry::getOrCreate(static::getName(), fn (): self => new self);
     }

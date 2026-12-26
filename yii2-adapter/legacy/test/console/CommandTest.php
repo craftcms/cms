@@ -82,13 +82,13 @@ class CommandTest
         $this->test::assertCount($this->eventChainItemsHandled, $this->eventChain);
     }
 
-    public function exitCode(int $value): CommandTest
+    public function exitCode(int $value): self
     {
         $this->desiredExitCode = $value;
         return $this;
     }
 
-    public function stdout(iterable|string $desiredOutput): CommandTest
+    public function stdout(iterable|string $desiredOutput): self
     {
         return $this->addEventChainItem([
             'type' => self::STD_OUT,
@@ -96,7 +96,7 @@ class CommandTest
         ]);
     }
 
-    public function outputCommand(iterable|string $desiredOutput, bool $withScriptName = true): CommandTest
+    public function outputCommand(iterable|string $desiredOutput, bool $withScriptName = true): self
     {
         return $this->addEventChainItem([
             'type' => self::OUTPUT_COMMAND,
@@ -105,7 +105,7 @@ class CommandTest
         ]);
     }
 
-    public function stderr(iterable|string $desiredOutput): CommandTest
+    public function stderr(iterable|string $desiredOutput): self
     {
         return $this->addEventChainItem([
             'type' => self::STD_ERR,
@@ -113,7 +113,7 @@ class CommandTest
         ]);
     }
 
-    public function prompt(string $prompt, mixed $returnValue, array $options = []): CommandTest
+    public function prompt(string $prompt, mixed $returnValue, array $options = []): self
     {
         return $this->addEventChainItem([
             'type' => self::PROMPT,
@@ -123,7 +123,7 @@ class CommandTest
         ]);
     }
 
-    public function confirm(string $message, mixed $returnValue, bool $default = false): CommandTest
+    public function confirm(string $message, mixed $returnValue, bool $default = false): self
     {
         return $this->addEventChainItem([
             'type' => self::CONFIRM,
@@ -133,7 +133,7 @@ class CommandTest
         ]);
     }
 
-    public function select(string $prompt, mixed $returnValue, array $options = []): CommandTest
+    public function select(string $prompt, mixed $returnValue, array $options = []): self
     {
         return $this->addEventChainItem([
             'type' => self::SELECT,
@@ -272,7 +272,7 @@ class CommandTest
         return $eventChainItem;
     }
 
-    protected function addEventChainItem(array $config): CommandTest
+    protected function addEventChainItem(array $config): self
     {
         $this->eventChain[] = new CommandTestItem($config);
         return $this;

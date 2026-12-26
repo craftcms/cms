@@ -26,7 +26,7 @@ class Command extends \yii\db\Command
      * If the table contains `dateCreated`, `dateUpdated`, and/or `uid` columns, those values will be included
      * automatically, if not already set.
      */
-    public function insert($table, $columns): Command
+    public function insert($table, $columns): self
     {
         if (!isset($columns['dateCreated']) && $this->db->columnExists($table, 'dateCreated')) {
             $now = Query::prepareDateForDb(new DateTime());
@@ -48,7 +48,7 @@ class Command extends \yii\db\Command
      * If the table contains `dateCreated`, `dateUpdated`, and/or `uid` columns, those values will be included
      * automatically, if not already set.
      */
-    public function batchInsert($table, $columns, $rows): Command
+    public function batchInsert($table, $columns, $rows): self
     {
         if (empty($rows)) {
             return $this;
@@ -94,7 +94,7 @@ class Command extends \yii\db\Command
      * @param bool $updateTimestamp Whether the `dateUpdated` column should be updated for existing rows, if the table has one.
      * @return $this the command object itself.
      */
-    public function upsert($table, $insertColumns, $updateColumns = true, $params = [], bool $updateTimestamp = true): Command
+    public function upsert($table, $insertColumns, $updateColumns = true, $params = [], bool $updateTimestamp = true): self
     {
         if (is_array($insertColumns)) {
             if (!isset($insertColumns['dateCreated']) && $this->db->columnExists($table, 'dateCreated')) {
@@ -137,7 +137,7 @@ class Command extends \yii\db\Command
      * @param bool $updateTimestamp Whether the `dateUpdated` column should be updated, if the table has one.
      * @return static The command object itself.
      */
-    public function update($table, $columns, $condition = '', $params = [], bool $updateTimestamp = true): Command
+    public function update($table, $columns, $condition = '', $params = [], bool $updateTimestamp = true): self
     {
         if (!isset($columns['dateUpdated']) && $this->_updateTimestamp($updateTimestamp, $table)) {
             $columns['dateUpdated'] = Query::prepareDateForDb(new DateTime());
@@ -191,7 +191,7 @@ class Command extends \yii\db\Command
      * @param array $params The parameters to be bound to the command.
      * @return Command The command object itself.
      */
-    public function replace(string $table, string $column, string $find, string $replace, array|string $condition = '', array $params = []): Command
+    public function replace(string $table, string $column, string $find, string $replace, array|string $condition = '', array $params = []): self
     {
         $sql = $this->db->getQueryBuilder()->replace($table, $column, $find, $replace, $condition, $params);
 
@@ -204,7 +204,7 @@ class Command extends \yii\db\Command
      * @param string $table The table to be dropped. The name will be properly quoted by the method.
      * @return Command the command object itself
      */
-    public function dropTableIfExists(string $table): Command
+    public function dropTableIfExists(string $table): self
     {
         $sql = $this->db->getQueryBuilder()->dropTableIfExists($table);
 
@@ -218,7 +218,7 @@ class Command extends \yii\db\Command
      * @param string $newName the new sequence name. The name will be properly quoted by the method.
      * @return Command the command object itself
      */
-    public function renameSequence(string $oldName, string $newName): Command
+    public function renameSequence(string $oldName, string $newName): self
     {
         $sql = $this->db->getQueryBuilder()->renameSequence($oldName, $newName);
 
@@ -235,7 +235,7 @@ class Command extends \yii\db\Command
      * @return static The command object itself.
      * @since 3.1.0
      */
-    public function softDelete(string $table, array|string $condition = '', array $params = []): Command
+    public function softDelete(string $table, array|string $condition = '', array $params = []): self
     {
         return $this->update($table, [
             'dateDeleted' => Query::prepareDateForDb(new DateTime()),
@@ -252,7 +252,7 @@ class Command extends \yii\db\Command
      * @return static The command object itself.
      * @since 3.1.0
      */
-    public function restore(string $table, array|string $condition = '', array $params = []): Command
+    public function restore(string $table, array|string $condition = '', array $params = []): self
     {
         return $this->update($table, [
             'dateDeleted' => null,

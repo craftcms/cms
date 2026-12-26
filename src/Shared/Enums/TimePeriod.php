@@ -22,13 +22,13 @@ enum TimePeriod: string
     public function label(): string
     {
         return match ($this) {
-            TimePeriod::Seconds => t('Seconds'),
-            TimePeriod::Minutes => t('Minutes'),
-            TimePeriod::Hours => t('Hours'),
-            TimePeriod::Days => t('Days'),
-            TimePeriod::Weeks => t('Weeks'),
-            TimePeriod::Months => t('Months'),
-            TimePeriod::Years => t('Years'),
+            self::Seconds => t('Seconds'),
+            self::Minutes => t('Minutes'),
+            self::Hours => t('Hours'),
+            self::Days => t('Days'),
+            self::Weeks => t('Weeks'),
+            self::Months => t('Months'),
+            self::Years => t('Years'),
         };
     }
 }
