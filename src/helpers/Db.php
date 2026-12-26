@@ -484,11 +484,7 @@ class Db
      */
     public static function escapeParam(string $value): string
     {
-        if (in_array(strtolower($value), [':empty:', 'not :empty:', ':notempty:'], true)) {
-            return "\\$value";
-        }
-
-        $value = preg_replace('/(?<!\\\)[,*]/', '\\\$0', $value);
+        $value = self::escapeParamValue($value);
 
         // If the value starts with an operator, escape that too.
         foreach (self::$_operators as $operator) {
@@ -499,6 +495,20 @@ class Db
         }
 
         return $value;
+    }
+
+    /**
+     * Escapes a value that follows a query operator. Empty tokens only apply to whole values.
+     *
+     * @internal
+     */
+    public static function escapeParamValue(string $value, bool $substring = false): string
+    {
+        if (!$substring && in_array(strtolower($value), [':empty:', 'not :empty:', ':notempty:'], true)) {
+            return "\\$value";
+        }
+
+        return preg_replace('/(?<!\\\)[,*]/', '\\\$0', $value);
     }
 
     /**
