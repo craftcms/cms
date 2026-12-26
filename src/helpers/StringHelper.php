@@ -2719,15 +2719,17 @@ class StringHelper extends \yii\helpers\StringHelper
      */
     private static function containsShortcode(string $str, bool $escaped = false): bool
     {
-        // The lookahead leaves the closing colon unmatched, so `:10:fire:` yields both `10` and `fire`.
-        $pattern = $escaped ? '/\\\\:([^\s:\\\\]+)(?=\\\\:)/' : '/:([^\s:\\\\]+)(?=:)/';
-        if (!preg_match_all($pattern, $str, $matches)) {
+        // The lookahead leaves the closing colon unmatched, so `:10:fire:` yields both `10` and `fire`. The possessive
+        // quantifier keeps a long run after a colon, such as a `data:` URI, from exhausting the backtracking limit.
+        $pattern = $escaped ? '/\\\\:([^\s:\\\\]++)(?=\\\\:)/' : '/:([^\s:\\\\]++)(?=:)/';
+        $count = preg_match_all($pattern, $str, $matches);
+        if ($count === 0) {
             return false;
         }
 
         $map = self::shortcodeEscapeMap();
-        if ($map === false) {
-            // Without the list, we can't rule out a shortcode
+        if ($count === false || $map === false) {
+            // Without a match list or the shortcode list, we can't rule out a shortcode
             return true;
         }
 
