@@ -238,6 +238,40 @@ class NestedElementManagerTest extends TestCase
         $this->elements->deleteElement($duplicate, true);
     }
 
+    public function testMutationReturnsNestedDraftsVisibleThroughOwner(): void
+    {
+        $user = User::find()->username('user1')->one();
+        $owner = $this->_makeOwner([
+            'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'First']],
+        ], ['authorId' => $user->id]);
+        Craft::$app->getUserPermissions()->saveUserPermissions($user->id, [
+            'accessCp',
+            'editSite:' . Craft::$app->getSites()->getPrimarySite()->uid,
+            'viewEntries:' . $owner->getSection()->uid,
+            'saveEntries:' . $owner->getSection()->uid,
+        ]);
+        $entry = $this->_nestedEntries($owner)[0];
+        $draft = $this->drafts->createDraft($entry, $user->id, 'Mine');
+        self::assertTrue($this->elements->canView($draft, $user));
+        $gql = Craft::$app->getGql();
+        $gql->flushCaches();
+        $identity = Craft::$app->getUser()->getIdentity();
+        Craft::$app->getUser()->setIdentity($user);
+        try {
+            $result = $gql->executeQuery($gql->getSchemaForUser($user), <<<GQL
+mutation {
+  saved: save_nemMatrixField_nemBlock_Entry(id: $entry->id, ownerId: $owner->id) {
+    drafts { draftName }
+  }
+}
+GQL);
+        } finally {
+            Craft::$app->getUser()->setIdentity($identity);
+        }
+        self::assertSame([], $result['errors'] ?? []);
+        self::assertSame([['draftName' => 'Mine']], $result['data']['saved']['drafts']);
+    }
+
     public function testPublishingNestedEntryDraftPreservesOrder(): void
     {
         $owner = $this->_makeOwner([

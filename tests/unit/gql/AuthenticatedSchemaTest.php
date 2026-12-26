@@ -223,12 +223,14 @@ mutation {
   saved: save_test1_test1_Entry(id: {$this->ownEntry->id}, plainTextField: "Updated") {
     drafts { draftName }
     revisions { id }
+    otherSite: revisions(siteId: 123456) { id }
   }
 }
 GQL);
         self::assertSame([], $result['errors'] ?? []);
         self::assertSame([['draftName' => 'My draft']], $result['data']['saved']['drafts']);
         self::assertContains(['id' => (string)$revisionId], $result['data']['saved']['revisions']);
+        self::assertSame([], $result['data']['saved']['otherSite']);
 
         // Drafts are created for the authenticated user, regardless of creatorId
         $result = $this->execute($schema, "mutation { createDraft(id: {$this->ownEntry->id}, name: \"New\", creatorId: $admin->id) }");

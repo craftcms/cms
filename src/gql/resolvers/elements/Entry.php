@@ -31,10 +31,17 @@ class Entry extends ElementResolver
      */
     public static function resolveHistory(EntryElement $entry, array $arguments, mixed $context, ResolveInfo $info): array
     {
-        $arguments['siteId'] = $entry->siteId;
+        if (empty($arguments['site']) && empty($arguments['siteId'])) {
+            $arguments['siteId'] = $entry->siteId;
+        }
         $arguments[$info->fieldName === 'drafts' ? 'draftOf' : 'revisionOf'] = $entry->id;
 
-        return self::prepareElementQuery(null, $arguments, $context, $info)->all();
+        $query = self::prepareElementQuery(null, $arguments, $context, $info);
+        if ($entry->fieldId && $query instanceof EntryQuery) {
+            $query->editable(null);
+        }
+
+        return $query->all();
     }
 
     public static function prepareQuery(mixed $source, array $arguments, ?string $fieldName = null): mixed

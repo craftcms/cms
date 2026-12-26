@@ -52,7 +52,9 @@ class Entry extends Element
             'draftName', 'draftNotes' => $source->getIsDraft() ? $source->{$fieldName} : null,
             'draftCreator' => $source->getIsDraft() ? $source->getCreator() : null,
             'revisionCreator' => $source->getIsRevision() ? $source->getCreator() : null,
-            'drafts', 'revisions' => $resolveInfo->operation->operation === 'mutation' && Type::getNamedType($resolveInfo->returnType) === EntryInterface::getType()
+            'drafts', 'revisions' => $resolveInfo->operation->operation === 'mutation'
+                && Type::getNamedType($resolveInfo->returnType) === EntryInterface::getType()
+                && !$source->hasEagerLoadedElements($fieldName)
                 ? EntryResolver::resolveHistory($source, $arguments, $context, $resolveInfo)
                 : parent::resolve($source, $arguments, $context, $resolveInfo),
             default => parent::resolve($source, $arguments, $context, $resolveInfo),
