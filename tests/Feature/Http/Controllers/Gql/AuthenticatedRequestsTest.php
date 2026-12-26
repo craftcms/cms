@@ -14,11 +14,15 @@ use CraftCms\Cms\Gql\Data\GqlToken;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Structure\Models\Structure;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Gql as GqlFacade;
+use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Facades\Structures;
 use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -111,6 +115,32 @@ it('only lets write tokens delete entries the user may delete', function (): voi
 
     expect(Entry::find()->id($this->own->id)->status(null)->exists())->toBeFalse()
         ->and(Entry::find()->id($this->peer->id)->status(null)->exists())->toBeTrue();
+});
+
+it('limits and counts only visible children in a mutation', function (): void {
+    $structure = Structure::factory()->create();
+    $this->section->type = SectionType::Structure;
+    $this->section->structureId = $structure->id;
+    $this->section->save();
+    Sections::refreshSections();
+    $child = EntryModel::factory()->forSection($this->section)->forEntryType(EntryType::findOrFail($this->own->typeId))->createElement();
+    $child->setAuthorIds([$this->editor->id]);
+    Elements::saveElement($child);
+    Structures::appendToRoot($structure->id, $this->own);
+    Structures::append($structure->id, $this->peer, $this->own);
+    Structures::append($structure->id, $child, $this->own);
+    $token = gqlUserToken($this->editor, ['graphql:read', 'graphql:write']);
+
+    gqlAsUser($token, <<<GRAPHQL
+        mutation {
+          saved: save_news_article_Entry(id: {$this->own->id}, title: "Updated") {
+            children(orderBy: "id asc", limit: 1) { id }
+            _count(field: "children")
+          }
+        }
+        GRAPHQL)
+        ->assertJsonPath('errors', null)
+        ->assertJsonPath('data.saved', ['children' => [['id' => (string) $child->id]], '_count' => 1]);
 });
 
 it('limits mutation results to the first visible draft', function (): void {
