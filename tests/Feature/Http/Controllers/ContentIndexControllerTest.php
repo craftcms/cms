@@ -24,6 +24,7 @@ use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Assets;
 use CraftCms\Cms\Field\Link;
+use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Users;
@@ -164,6 +165,36 @@ it('leaves the Link column blank for entry types without the field', function ()
 
     expect($rows[$fixture->element->id][$column])->toContain('Contact us')
         ->and($rows[$target->id][$column])->toBe('');
+});
+
+it('shows nested entry authors as read-only when editing a custom source inline', function () {
+    $type = EntryType::factory()->create(['hasTitleField' => true]);
+    $owner = EntryModel::factory()
+        ->withField('blocks', Matrix::class, ['entryTypes' => [$type->id]], value: [
+            'new1' => ['type' => $type->handle, 'title' => 'Intro'],
+        ])
+        ->createElementWithFields()->element;
+    $nested = $owner->getFieldValue('blocks')->one();
+    $author = User::find()->one();
+    EntryModel::findOrFail($nested->id)->authors()->attach($author->id, ['sortOrder' => 1]);
+
+    app(ElementSources::class)->saveSources(EntryElement::class, [[
+        'type' => ElementSources::TYPE_CUSTOM,
+        'key' => 'custom:mine',
+        'label' => 'Mine',
+        'condition' => EntryElement::createCondition()->getConfig(),
+    ]]);
+
+    $response = get(route('craft.cp.content.index', [
+        'page' => 'entries',
+        'source' => 'custom:mine',
+        'viewMode' => 'table',
+        'columns' => ['authors'],
+        'editable' => true,
+    ]))->assertOk();
+    $rows = collect($response->inertiaProps('data'))->keyBy('id');
+    expect($rows[$nested->id]['inlineInputHtml']['authors'])->toContain($author->getUiLabel())->not->toContain('authorIds')
+        ->and($rows[$owner->id]['inlineInputHtml']['authors'])->toContain('authorIds');
 });
 
 it('renders page inline inputs only for explicitly editable table rows the user can save', function () {
