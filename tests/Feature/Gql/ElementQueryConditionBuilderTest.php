@@ -282,14 +282,17 @@ it('uses the saved entry type’s layout when an Assets field shares a handle wi
     };
 
     $plans = eagerLoadPlansForMatrixQuery(
-        'mutation { save_news_article_Entry { related { id } } }',
+        'mutation { save_news_article_Entry { related { id } drafts { id } blocks } }',
         ['article' => ['related' => $assets]],
-        fields: [draftsNamedEntriesField(102, 'related')],
+        ['article' => ['blocks']],
+        fields: [draftsNamedEntriesField(102, 'related'), draftsNamedEntriesField(101, 'drafts')],
         returnType: 'article_Entry',
     );
 
-    expect($plans[0]->handle)->toBe('article:related')
-        ->and($plans[0]->criteria)->toBe(['volumeId' => [3]]);
+    expect(summarizeEagerLoadPlans($plans))->toBe([
+        ['handle' => 'article:related', 'alias' => 'article:related', 'criteria' => ['volumeId' => [3]], 'nested' => []],
+        ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => [], 'nested' => []],
+    ]);
 });
 
 it('resolves fields in entry type fragments by their layout handles, apart from element attributes', function (string $query, array $expectedPlans) {

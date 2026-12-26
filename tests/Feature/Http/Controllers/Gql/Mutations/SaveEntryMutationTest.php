@@ -104,6 +104,9 @@ it('returns drafts and revisions of the saved entry', function () {
 mutation {
   saved: save_articles_article_Entry(id: {$entry->id}, title: "Updated") {
     drafts { id }
+    ignored: drafts(orderBy: "invalid()") @skip(if: true) { id }
+  }
+  saved: save_articles_article_Entry(id: {$entry->id}, title: "Updated") {
     revisions { id }
   }
 }

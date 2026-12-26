@@ -41,6 +41,7 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
+use GraphQL\Executor\Values;
 use GraphQL\Language\AST\ArgumentNode;
 use GraphQL\Language\AST\FieldNode;
 use GraphQL\Language\AST\FragmentDefinitionNode;
@@ -48,6 +49,7 @@ use GraphQL\Language\AST\FragmentSpreadNode;
 use GraphQL\Language\AST\InlineFragmentNode;
 use GraphQL\Language\AST\Node;
 use GraphQL\Language\AST\NodeList;
+use GraphQL\Type\Definition\Directive;
 use GraphQL\Type\Definition\NamedType;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
@@ -147,6 +149,13 @@ class ElementQueryConditionBuilder extends Component
         }
 
         $startingNode = $fieldNodes[0];
+        if ($fieldNodes->count() > 1 && $startingNode->selectionSet) {
+            $startingNode = clone $startingNode;
+            $startingNode->selectionSet = clone $startingNode->selectionSet;
+            foreach (array_slice($fieldNodes->getArrayCopy(), 1) as $node) {
+                $startingNode->selectionSet->selections = $startingNode->selectionSet->selections->merge($node->selectionSet->selections ?? []);
+            }
+        }
 
         $rootPlan = new EagerLoadPlan;
         $returnType = $this->_resolveInfo->returnType;
@@ -580,9 +589,19 @@ class ElementQueryConditionBuilder extends Component
         }
 
         $countedHandles = [];
+        $isMutation = $this->_resolveInfo->operation->operation === 'mutation';
 
         // For each subnode that is a direct descendant
         foreach ($subNodes as $subNode) {
+            if (isset($subNode->directives[0])) {
+                $variables = $this->_resolveInfo->variableValues;
+                $skip = Values::getDirectiveValues(Directive::skipDirective(), $subNode, $variables);
+                $include = Values::getDirectiveValues(Directive::includeDirective(), $subNode, $variables);
+                if (($skip['if'] ?? false) || ! ($include['if'] ?? true)) {
+                    continue;
+                }
+            }
+
             $nodeName = $subNode->name->value ?? null;
 
             // If that's a GraphQL field
@@ -597,7 +616,7 @@ class ElementQueryConditionBuilder extends Component
                     $layoutField = $fragmentEntity->getFieldLayout()->getFieldByHandle($nodeName);
                     if ($layoutField instanceof EagerLoadingFieldInterface && ! $layoutField instanceof Link) {
                         $craftContentField = $layoutField;
-                    } elseif ($layoutField !== null) {
+                    } elseif ($layoutField !== null || $isMutation) {
                         $craftContentField = null;
                     }
                 }
@@ -832,9 +851,7 @@ class ElementQueryConditionBuilder extends Component
 
         // Ensure each eager-loading plan is limited to fetching elements enabled by the current schema
         $allowedSiteIds = array_map(fn (Site $site): ?int => $site->id, GqlHelper::getAllowedSites());
-        $maxResults = $this->_resolveInfo->operation->operation === 'mutation'
-            ? Cms::config()->gql->maxResults
-            : 0;
+        $maxResults = $isMutation ? Cms::config()->gql->maxResults : 0;
         foreach ($plans as $plan) {
             $plan->siteIds = is_array($plan->siteIds) ? array_intersect($plan->siteIds, $allowedSiteIds) : $allowedSiteIds;
             if (! $plan->count && $maxResults > 0) {
