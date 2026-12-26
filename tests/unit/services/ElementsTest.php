@@ -503,7 +503,7 @@ class ElementsTest extends TestCase
 
             $entry = Entry::find()->id($entry->id)->siteId($primary->id)->status(null)->one();
             $copy = $this->elements->duplicateElement($entry);
-            $siteIds = fn (array $elementIds): array => array_map('intval', (new Query())
+            $siteIds = fn (array $elementIds): array => array_map(intval(...), (new Query())
                 ->select('siteId')
                 ->distinct()
                 ->from(Table::ELEMENTS_SITES)

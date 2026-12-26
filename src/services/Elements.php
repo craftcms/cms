@@ -5516,7 +5516,7 @@ SQL;
         // Nested elements follow their owner, whose supported sites still include its source’s sites at this point
         $ownerSiteIds = null;
         if ($mainClone instanceof NestedElementInterface && $mainClone->getPrimaryOwnerId() !== null) {
-            $ownerSiteIds = array_flip(array_map('intval', (new Query())
+            $ownerSiteIds = array_flip(array_map(intval(...), (new Query())
                 ->select('siteId')
                 ->from(Table::ELEMENTS_SITES)
                 ->where(['elementId' => $mainClone->getPrimaryOwnerId()])
