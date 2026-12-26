@@ -144,6 +144,22 @@ class Search extends Component
             return true;
         }
 
+        try {
+            $this->_writeKeywords($element, $fieldHandles);
+        } finally {
+            $mutex->release($lockKey);
+        }
+
+        // Invalidate search query caches for this element type
+        TagDependency::invalidate(Craft::$app->getCache(), [
+            sprintf('element-search-query::%s', $element::class),
+        ]);
+
+        return true;
+    }
+
+    private function _writeKeywords(ElementInterface $element, ?array $fieldHandles): void
+    {
         // Figure out which fields to update, and which to ignore
         $customFields = $element->getFieldLayout()?->getCustomFields() ?? [];
         $updateFieldIds = [];
@@ -204,16 +220,6 @@ class Search extends Component
 
         // Save 'em
         $this->_insertKeywordsRows(array_filter($rows));
-
-        // Release the lock
-        $mutex->release($lockKey);
-
-        // Invalidate search query caches for this element type
-        TagDependency::invalidate(Craft::$app->getCache(), [
-            sprintf('element-search-query::%s', $element::class),
-        ]);
-
-        return true;
     }
 
     /**
@@ -722,13 +728,14 @@ SQL;
     {
         $columns = array_keys($rows[0]);
         $values = array_map(array_values(...), $rows);
+        $maxAttempts = Craft::$app->getDb()->getTransaction() === null ? 3 : 1;
 
         for ($try = 1; ; $try++) {
             try {
                 Db::batchInsert(Table::SEARCHINDEX, $columns, $values);
                 return;
             } catch (DbException $e) {
-                if ($try === 3 || stripos($e->getPrevious()?->getMessage() ?? '', 'deadlock') === false) {
+                if ($try === $maxAttempts || stripos($e->getPrevious()?->getMessage() ?? '', 'deadlock') === false) {
                     throw $e;
                 }
 
