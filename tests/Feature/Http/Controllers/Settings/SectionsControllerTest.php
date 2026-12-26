@@ -499,8 +499,15 @@ it('checks the selected entry type and generated slug when saving a Single', fun
 
     $data['name'] = 'Our-Team';
     $data['handle'] = 'anotherTeam';
+    $otherSite = Site::factory()->create(['groupId' => $site->groupId, 'sortOrder' => $site->sortOrder + 1]);
+    $data['sites'][$site->handle]['enabled'] = true;
+    $data['sites'][$otherSite->handle] = [
+        'enabled' => true,
+        'singleUri' => '{{ slug == "our-team-2" ? "about/team" : "bad uri" }}',
+    ];
     postJson(action([SectionsController::class, 'store']), $data)->assertOk();
     $this->assertDatabaseHas('elements_sites', ['uri' => 'about/page/our-team-2']);
+    $this->assertDatabaseHas('elements_sites', ['siteId' => $otherSite->id, 'uri' => 'about/team']);
 });
 
 it('rejects a Single whose URI resolves to an existing entry', function () {

@@ -7,6 +7,7 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Events\ElementRestoring;
 use CraftCms\Cms\Element\Events\ElementSaving;
+use CraftCms\Cms\Element\Events\SetElementUri;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
 use CraftCms\Cms\Element\Jobs\ApplyNewPropagationMethod;
 use CraftCms\Cms\Element\Jobs\ResaveElements;
@@ -348,6 +349,46 @@ it('rejects invalid Single settings before rendering the URI', function (?int $s
     expect($this->sections->saveSection($section))->toBeFalse()
         ->and($section->errors()->has($attribute))->toBeTrue();
 })->with([[null, 'entryTypes'], [999999, 'siteSettings[999999].siteId']]);
+
+it('validates the Single URI supplied by a plugin', function () {
+    Event::listen(SetElementUri::class, function (SetElementUri $event) {
+        if ($event->element instanceof EntryElement && $event->element->getSection()?->handle === 'team') {
+            $event->element->uri = 'about/team';
+            $event->handled = true;
+        }
+    });
+    $section = new SectionData([
+        'name' => 'Our Team',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => [EntryType::factory()->create()->id],
+        'siteSettings' => [new SectionSiteSettingsData([
+            'siteId' => Sites::getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => '{title}',
+        ])],
+    ]);
+    expect($this->sections->saveSection($section))->toBeTrue()
+        ->and(EntryElement::find()->sectionId($section->id)->one()->uri)->toBe('about/team');
+});
+
+it('checks the URI of the entry retained when converting a channel to a Single', function () {
+    [$keep, $remove] = EntryType::factory()->count(2)->create();
+    $model = Section::factory()->withEntryTypes($keep, $remove)->create(['type' => SectionType::Channel, 'handle' => 'team']);
+    $entry = Entry::factory()->forSection($model)->forEntryType($keep)->createElement(['slug' => 'team', 'postDate' => now()->subDay()]);
+    Entry::factory()->forSection($model)->forEntryType($remove)->createElement(['slug' => 'other', 'postDate' => now()]);
+    $this->sections->refreshSections();
+    ProjectConfig::rebuild();
+    $section = $this->sections->getSectionById($model->id);
+    $section->type = SectionType::Single;
+    $section->setEntryTypes([$keep->id]);
+    $settings = $section->getSiteSettings()[Sites::getPrimarySite()->id];
+    $settings->hasUrls = true;
+    $settings->uriFormat = '{{ slug == "team" ? "about/team" : "bad uri" }}';
+
+    expect($this->sections->saveSection($section))->toBeTrue(implode(', ', $section->errors()->all()))
+        ->and(EntryElement::find()->id($entry->id)->one()->uri)->toBe('about/team');
+});
 
 it('checks a Single URI against the replacement entry type', function () {
     $replacement = EntryType::factory()->create(['name' => 'Blog Post']);

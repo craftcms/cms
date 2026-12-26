@@ -298,6 +298,8 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
 
     private ?Section $pendingSection = null;
 
+    private ?string $pendingUriFormat = null;
+
     public function __construct($config = [])
     {
         parent::__construct($config);
@@ -1311,6 +1313,10 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
      */
     public function getUriFormat(): ?string
     {
+        if ($this->pendingSection) {
+            return $this->pendingUriFormat;
+        }
+
         if (isset($this->fieldId)) {
             return $this->getField()->getUriFormatForElement($this);
         }
@@ -1811,9 +1817,10 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     }
 
     /** @internal */
-    public function prepareForSectionValidation(Section $section): void
+    public function prepareForSectionValidation(Section $section, string $uriFormat): void
     {
         $this->pendingSection = $section;
+        $this->pendingUriFormat = $uriFormat;
         $this->sectionId = $section->id;
         $types = $section->getEntryTypes();
         if ($types) {

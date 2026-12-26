@@ -160,20 +160,22 @@ class ElementHelper
             return;
         }
 
-        $uri = self::resolveUriFormat($uriFormat, $element);
-        if ($uri !== '' && ! self::doesUriFormatHaveSlugTag($uriFormat) && ! self::isUniqueUri($uri, $element)) {
-            throw new OperationAbortedException('Could not find a unique URI for this element');
+        $testUri = self::renderUriFormat($uriFormat, $element);
+
+        if ($testUri === '') {
+            $element->uri = null;
+
+            return;
         }
 
-        $element->uri = $uri === '' ? null : $uri;
-    }
+        if (! self::doesUriFormatHaveSlugTag($uriFormat)) {
+            if (! self::isUniqueUri($testUri, $element)) {
+                throw new OperationAbortedException('Could not find a unique URI for this element');
+            }
 
-    /** @internal */
-    public static function resolveUriFormat(string $uriFormat, ElementInterface $element): string
-    {
-        $testUri = self::renderUriFormat($uriFormat, $element);
-        if ($testUri === '' || ! self::doesUriFormatHaveSlugTag($uriFormat)) {
-            return $testUri;
+            $element->uri = $testUri;
+
+            return;
         }
 
         $generalConfig = Cms::config();
@@ -207,7 +209,9 @@ class ElementHelper
             }
 
             if (self::isUniqueUri($testUri, $element)) {
-                return $testUri;
+                $element->uri = $testUri;
+
+                return;
             }
         }
 

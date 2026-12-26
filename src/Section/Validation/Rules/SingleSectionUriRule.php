@@ -5,19 +5,16 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Section\Validation\Rules;
 
 use Closure;
-use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Validation\Rules\ElementUriRule;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Database\Query\Builder;
-use Illuminate\Support\Facades\DB;
-use Tpetry\QueryExpressions\Function\String\Lower;
 use Twig\Error\Error as TwigError;
 
 use function CraftCms\Cms\t;
@@ -48,13 +45,15 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
 
         $entry = null;
         if ($section->id) {
-            $entry = Entry::find()
+            $query = Entry::find()
                 ->sectionId($section->id)
                 ->siteId(array_keys($section->getSiteSettings()))
                 ->unique()
                 ->preferSites([$site->id, Sites::getPrimarySite()->id])
-                ->status(null)
-                ->first();
+                ->status(null);
+            $entry = $query->clone()->typeId(array_column($section->getEntryTypes(), 'id'))->first()
+                ?? $query->clone()->trashed(null)->first()
+                ?? $query->trashed(null)->where('entries.deletedWithEntryType', true)->first();
         }
         if ($entry) {
             $entry = clone $entry;
@@ -62,51 +61,45 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
             $entry = new Entry;
             $entry->title = $section->name;
             $entry->postDate = now();
-            $entry->slug = ElementHelper::generateSlug((string) $entry->title, language: $site->language);
+            $settings = $section->getSiteSettings();
+            $source = Sites::getAllSites()->first(fn ($candidate) => isset($settings[$candidate->id])) ?? $site;
+            $entry->slug = ElementHelper::generateSlug((string) $entry->title, language: $source->language);
+            if ($source->id !== $site->id && $settings[$source->id]->hasUrls) {
+                try {
+                    $this->setUri($entry, $section, $source->id, (string) $settings[$source->id]->uriFormat);
+                } catch (OperationAbortedException|TwigError) {
+                    // The source site's validator reports its own URI errors.
+                    return;
+                }
+                $entry->uri = null;
+            }
         }
-        $entry->siteId = $site->id;
-        $entry->prepareForSectionValidation($section);
 
         try {
-            $uri = ElementHelper::resolveUriFormat((string) $value, $entry);
-        } catch (TwigError|OperationAbortedException) {
+            $this->setUri($entry, $section, $site->id, (string) $value);
+            (new ElementUriRule)->validate('uri', (string) $entry->uri, $fail);
+        } catch (OperationAbortedException) {
+            $message = $value === '__home__'
+                ? '{site} already has a homepage.'
+                : '{site} already has an element with the URI “{value}”.';
+            $fail(t($message, [
+                'site' => t($site->getName(), category: 'site'),
+                'value' => $value,
+            ]));
+        } catch (TwigError) {
             $fail(t('{attribute} is not a valid URI', ['attribute' => ':attribute']));
-
-            return;
         }
+    }
 
-        (new ElementUriRule)->validate('uri', $uri, $fail);
-
-        // Make sure no other elements are using this URI already
-        $query = DB::table(Table::ELEMENTS_SITES, 'elements_sites')
-            ->join(Table::ELEMENTS.' as elements', 'elements.id', '=', 'elements_sites.elementId')
-            ->where('elements_sites.siteId', $this->data['siteId'])
-            ->whereNull(['elements.draftId', 'elements.revisionId', 'elements.dateDeleted'])
-            ->when(
-                DB::isMysql(),
-                fn (Builder $query) => $query->where('elements_sites.uri', $uri),
-                fn (Builder $query) => $query->where(new Lower('elements_sites.uri'), mb_strtolower($uri)),
-            )
-            ->when(
-                $section->id,
-                fn (Builder $query) => $query->join(Table::ENTRIES.' as entries', 'entries.id', '=', 'elements.id')
-                    ->whereNot('entries.sectionId', $section->id),
-            );
-
-        if (! $query->exists()) {
-            return;
-        }
-
-        if ($uri === '__home__') {
-            $message = '{site} already has a homepage.';
-        } else {
-            $message = '{site} already has an element with the URI “{value}”.';
-        }
-
-        $fail(t($message, [
-            'site' => t($site->getName(), category: 'site'),
-            'value' => $uri,
-        ]));
+    /**
+     * @throws OperationAbortedException
+     * @throws TwigError
+     */
+    private function setUri(Entry $entry, Section $section, int $siteId, string $format): void
+    {
+        $entry->siteId = $siteId;
+        $entry->prepareForSectionValidation($section, $format);
+        Elements::setElementUri($entry);
     }
 
     /** @param array<string, mixed> $data */
