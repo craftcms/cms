@@ -4,6 +4,8 @@
 
 - Improved the performance of control panel and site requests. ([#22030](https://github.com/craftcms/cms/pull/22030))
 - Updated web-auth/webauthn-lib to 5.4. ([#22044](https://github.com/craftcms/cms/pull/22044))
+- Fixed a bug where the control panel never ran waiting queue jobs. ([#22049](https://github.com/craftcms/cms/issues/22049))
+- Fixed a bug where the link in account locked emails opened the control panel’s sign-in form rather than its reset password form.
 - Fixed a bug where “This entry has been updated.” notices could appear after saving a nested entry from a slideout. ([#21974](https://github.com/craftcms/cms/pull/21974))
 - Fixed a bug where uploads failed when `upload_max_filesize` or `post_max_size` was set to `0`. ([#22015](https://github.com/craftcms/cms/issues/22015), [#22018](https://github.com/craftcms/cms/pull/22018))
 - Fixed a bug where the control panel polled the queue every half second while a job was displayed. ([#21895](https://github.com/craftcms/cms/issues/21895), [#22025](https://github.com/craftcms/cms/pull/22025))
