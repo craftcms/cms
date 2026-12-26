@@ -62,8 +62,7 @@ JS, [
     #[Override]
     public function performAction(ElementQueryInterface $query): bool
     {
-        // Get the users that aren't already suspended
-        $query->status = UserQuery::STATUS_CREDENTIALED;
+        UserQuery::applyStatus($query, UserQuery::STATUS_CREDENTIALED, $query);
 
         /** @var User[] $users */
         $users = $query->all();

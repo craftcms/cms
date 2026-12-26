@@ -25,7 +25,10 @@ use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Http\Controllers\Elements\PerformElementActionController;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\User\Actions\SuspendUsers;
+use CraftCms\Cms\User\Actions\UnsuspendUsers;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -499,6 +502,35 @@ it('stops duplicating when the field maximum is reached', function () {
         ->all();
 
     expect(array_column($entries, 'title'))->toBe(['Alpha', 'Alpha', 'Bravo']);
+});
+
+it('keeps the Inactive source when suspending all listed users', function () {
+    $inactive = UserModel::factory()->create(['active' => false]);
+    $active = UserModel::factory()->active()->create();
+
+    ($this->performElementAction)([
+        'elementType' => User::class,
+        'elementAction' => SuspendUsers::class,
+        'source' => 'inactive',
+        'criteria' => ['status' => null],
+        'selectAll' => true,
+    ])->assertOk();
+
+    expect($active->refresh()->suspended)->toBeFalse()
+        ->and($inactive->refresh()->suspended)->toBeFalse();
+});
+
+it('keeps the Active filter when unsuspending all listed users', function () {
+    $suspended = UserModel::factory()->suspended()->create();
+
+    ($this->performElementAction)([
+        'elementType' => User::class,
+        'elementAction' => UnsuspendUsers::class,
+        'criteria' => ['status' => User::STATUS_ACTIVE],
+        'selectAll' => true,
+    ])->assertOk();
+
+    expect($suspended->refresh()->suspended)->toBeTrue();
 });
 
 it('performs an action on every listed element but the deselected ones from a queue job', function () {
