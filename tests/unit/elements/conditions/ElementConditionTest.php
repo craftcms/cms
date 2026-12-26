@@ -18,6 +18,7 @@ use craft\fieldlayoutelements\CustomField;
 use craft\fields\conditions\LightswitchFieldConditionRule;
 use craft\fields\conditions\TextFieldConditionRule;
 use craft\fields\PlainText;
+use craft\helpers\StringHelper;
 use craft\models\FieldLayout;
 use craft\test\TestCase;
 use yii\base\InvalidArgumentException;
@@ -90,6 +91,28 @@ class ElementConditionTest extends TestCase
         $condition->setFieldLayouts([$layout]);
         $condition->addConditionRule(new TextFieldConditionRule($config + ['value' => 'foo']));
         self::assertCount(1, $condition->getConditionRules());
+    }
+
+    public function testFieldsMissingFromTheFieldLayoutsAreIgnored(): void
+    {
+        $field = new PlainText(['name' => 'Rule Test Text', 'handle' => 'ruleTestText']);
+        self::assertTrue(Craft::$app->getFields()->saveField($field));
+        $missingField = new PlainText(['name' => 'Missing Text', 'handle' => 'missingText']);
+        self::assertTrue(Craft::$app->getFields()->saveField($missingField));
+
+        $layout = new FieldLayout(['type' => Entry::class]);
+        $layout->setTabs([['name' => 'Content', 'elements' => [new CustomField($field)]]]);
+
+        $condition = $this->layoutCountingCondition();
+        $condition->setFieldLayouts([$layout]);
+        $condition->setConditionRules([
+            ['class' => TextFieldConditionRule::class, 'fieldUid' => $missingField->uid, 'layoutElementUid' => StringHelper::UUID(), 'value' => 'foo'],
+        ]);
+
+        // The rule is kept, but it ignores the missing field each time, rather than failing elements
+        self::assertCount(1, $condition->getConditionRules());
+        self::assertTrue($condition->matchElement(new Entry()));
+        self::assertTrue($condition->matchElement(new Entry()));
     }
 
     public function testRulesForTheSameQueryParamCanBeSetTogether(): void

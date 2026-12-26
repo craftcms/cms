@@ -77,7 +77,7 @@ trait FieldConditionRuleTrait
 
             // Loop through all the layout's fields, and look for the selected field instance
             // and any other instances with the same label and handle
-            $this->_fieldInstances = [];
+            $fieldInstances = [];
             /** @var FieldInterface[] $potentialInstances */
             $potentialInstances = [];
             $selectedInstance = null;
@@ -103,7 +103,7 @@ trait FieldConditionRuleTrait
                             (isset($this->_layoutElementUid) && $field->layoutElement->uid === $this->_layoutElementUid) ||
                             (!isset($this->_layoutElementUid) && !isset($field->layoutElement->handle))
                         ) {
-                            $this->_fieldInstances[] = $field;
+                            $fieldInstances[] = $field;
 
                             if (isset($this->_layoutElementUid)) {
                                 $selectedInstance = $field;
@@ -116,7 +116,7 @@ trait FieldConditionRuleTrait
                 }
             }
 
-            if (empty($this->_fieldInstances)) {
+            if ($fieldInstances === []) {
                 if (!isset($this->_layoutElementUid)) {
                     throw new InvalidConfigException("Field $this->_fieldUid is not included in the available field layouts.");
                 }
@@ -126,7 +126,7 @@ trait FieldConditionRuleTrait
                 }
 
                 // Just go with the first one
-                $this->_fieldInstances[] = $first = array_shift($potentialInstances);
+                $fieldInstances[] = $first = array_shift($potentialInstances);
                 $selectedInstance = $first;
                 $selectedInstanceLabel = $first->layoutElement->label();
             }
@@ -137,9 +137,12 @@ trait FieldConditionRuleTrait
                     $field->handle === $selectedInstance->handle &&
                     $field->layoutElement->label() === $selectedInstanceLabel
                 ) {
-                    $this->_fieldInstances[] = $field;
+                    $fieldInstances[] = $field;
                 }
             }
+
+            // Only cache the instances once they're found, so a missing field keeps throwing an exception
+            $this->_fieldInstances = $fieldInstances;
         }
 
         return $this->_fieldInstances;
