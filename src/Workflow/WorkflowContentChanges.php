@@ -12,6 +12,7 @@ use CraftCms\Cms\Element\Events\ElementLifecycleDeleted;
 use CraftCms\Cms\Element\Events\ElementLifecycleDeleting;
 use CraftCms\Cms\Element\Events\ElementPersisted;
 use CraftCms\Cms\Element\Events\ElementSaving;
+use CraftCms\Cms\Field\MissingField;
 use CraftCms\Cms\Workflow\Enums\WorkflowStatus;
 use CraftCms\Cms\Workflow\Models\WorkflowRun;
 use Illuminate\Container\Attributes\Singleton;
@@ -65,9 +66,15 @@ readonly class WorkflowContentChanges
         }
 
         $source = $element->propagatingFrom ?? $element;
-        $fieldsChanged = $source->resaving && $source instanceof Element
-            ? $event->fieldContentChanged || $source->getExplicitlyDirtyFields() !== []
-            : $element->getDirtyFields() !== [];
+        if ($source->resaving && $source instanceof Element) {
+            $fieldsChanged = $event->fieldContentChanged || array_any($source->getExplicitlyDirtyFields(), function (string $handle) use ($source): bool {
+                $field = $source->getFieldLayout()?->getFieldByHandle($handle);
+
+                return $field !== null && $field::dbType() === null && ! $field instanceof MissingField;
+            });
+        } else {
+            $fieldsChanged = $element->getDirtyFields() !== [];
+        }
         if (! $fieldsChanged && $element->getDirtyAttributes() === []) {
             return;
         }

@@ -147,6 +147,10 @@ it('resets approval only when a resave changes a draft field', function (bool $d
         ->and($run->fresh()->status)->toBe($differentSiteValue ? WorkflowStatus::Pending : WorkflowStatus::Approved);
 
     if (! $differentSiteValue) {
+        $this->artisan('craft:resave:entries --drafts=true --with-fields=summary --set=summary --to=summary')->assertSuccessful();
+        expect($localized()->getFieldValue('summary'))->toBe('Original')
+            ->and($run->fresh()->status)->toBe(WorkflowStatus::Approved);
+
         $this->artisan('craft:resave:entries --drafts=true --with-fields=summary --set=summary --to="=Edited"')->assertSuccessful();
         expect($localized()->getFieldValue('summary'))->toBe('Edited')
             ->and($run->fresh()->status)->toBe(WorkflowStatus::Pending);
