@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Duplicating an element now requires permission to edit its site. ([cms-internal#262](https://github.com/craftcms/cms-internal/pull/262))
+- Duplicating an element now requires permission to edit its site, and the duplicate only goes to other sites the user can edit or that a new element would propagate to. ([cms-internal#262](https://github.com/craftcms/cms-internal/pull/262))
 
 ## 5.12.8 - 2026-12-22
 

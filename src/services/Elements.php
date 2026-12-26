@@ -1954,6 +1954,11 @@ class Elements extends Component
             throw new UnsupportedSiteException($element, $mainClone->siteId, 'Attempting to duplicate an element in an unsupported site.');
         }
 
+        $restrictedSiteIds = $this->_restrictedSiteIds($mainClone, $supportedSites);
+        foreach ($restrictedSiteIds as $siteId) {
+            $supportedSites[$siteId]['propagate'] = false;
+        }
+
         // Clone any field values that are objects (without affecting the dirty fields)
         $dirtyFields = $mainClone->getDirtyFields();
         foreach ($mainClone->getFieldValues() as $handle => $value) {
@@ -2027,6 +2032,7 @@ class Elements extends Component
         $this->ensureBulkOp(function () use (
             $mainClone,
             $supportedSites,
+            $restrictedSiteIds,
             $element,
             $copyModifiedFields,
             $placeInStructure,
@@ -2064,7 +2070,7 @@ class Elements extends Component
                 $mainClone->newSiteIds = [];
 
                 // Propagate it
-                $otherSiteIds = ArrayHelper::withoutValue(array_keys($supportedSites), $mainClone->siteId);
+                $otherSiteIds = array_values(array_diff(array_keys($supportedSites), [$mainClone->siteId, ...$restrictedSiteIds]));
                 if ($element->id && $otherSiteIds !== []) {
                     $siteElements = $this->_otherSiteElements($element)
                         ->siteId($otherSiteIds)
@@ -5479,6 +5485,48 @@ SQL;
 
         $this->trigger($eventName, $event);
         return $event->authorized;
+    }
+
+    /**
+     * Returns the IDs of sites the current user can’t edit, which a duplicate shouldn’t be added to.
+     *
+     * A duplicate normally goes to every site its source is in, along with that site’s content. In sites the user
+     * can’t edit, it only goes where a new element would propagate to from its own site.
+     *
+     * @param array<int,array{siteId:int,propagate:bool}> $supportedSites
+     * @return int[]
+     */
+    private function _restrictedSiteIds(ElementInterface $mainClone, array $supportedSites): array
+    {
+        $user = Craft::$app->getUser()->getIdentity();
+        $sitesService = Craft::$app->getSites();
+
+        if (!$user || !Craft::$app->getIsMultiSite()) {
+            return [];
+        }
+
+        $newElementSites = null;
+        $restrictedSiteIds = [];
+
+        foreach ($supportedSites as $siteId => $siteInfo) {
+            if ($siteId === $mainClone->siteId || $user->can('editSite:' . $sitesService->getSiteById($siteId)?->uid)) {
+                continue;
+            }
+
+            if ($siteInfo['propagate']) {
+                $newElement = clone $mainClone;
+                $newElement->duplicateOf = null;
+                $newElementSites ??= ArrayHelper::index(ElementHelper::supportedSitesForElement($newElement), 'siteId');
+
+                if ($newElementSites[$siteId]['propagate'] ?? false) {
+                    continue;
+                }
+            }
+
+            $restrictedSiteIds[] = $siteId;
+        }
+
+        return $restrictedSiteIds;
     }
 
     private function _siteAuthCheck(ElementInterface $element, User $user): bool

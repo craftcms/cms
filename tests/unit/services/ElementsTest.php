@@ -388,6 +388,63 @@ class ElementsTest extends TestCase
         }
     }
 
+    #[DataProvider('duplicateRestrictedSiteDataProvider')]
+    public function testDuplicatingOnlyCopiesSitesTheUserCanEdit(bool $canEditOtherSite, PropagationMethod $propagationMethod, bool $copied): void
+    {
+        $edition = Craft::$app->edition;
+        Craft::$app->edition = CmsEdition::Pro;
+        $sitesService = Craft::$app->getSites();
+        $primary = $sitesService->getPrimarySite();
+        $other = $sitesService->getSiteById(1000);
+        $section = $this->_createTwoSiteSection('duplicateSitesSection', PropagationMethod::All);
+        $userSession = Craft::$app->getUser();
+        $identity = $userSession->getIdentity();
+
+        try {
+            $entry = new Entry();
+            $entry->sectionId = $section->id;
+            $entry->typeId = $this->ownerEntryType->id;
+            $entry->title = 'Primary title';
+            self::assertTrue($this->elements->saveElement($entry));
+            $otherEntry = Entry::find()->id($entry->id)->siteId($other->id)->status(null)->one();
+            $otherEntry->title = 'Other site title';
+            self::assertTrue($this->elements->saveElement($otherEntry, propagate: false));
+
+            $section->propagationMethod = $propagationMethod;
+            self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+            // A user who can only edit the primary site, unless the data set says otherwise
+            $user = User::find()->admin(false)->status(null)->one();
+            self::assertNotNull($user);
+            Craft::$app->getUserPermissions()->saveUserPermissions($user->id, array_filter([
+                'accessCp',
+                "editSite:$primary->uid",
+                $canEditOtherSite ? "editSite:$other->uid" : null,
+            ]));
+            $userSession->setIdentity($user);
+
+            $entry = Entry::find()->id($entry->id)->siteId($primary->id)->status(null)->one();
+            $duplicate = $this->elements->duplicateElement($entry);
+            $otherTitle = Entry::find()->id($duplicate->id)->siteId($other->id)->status(null)->drafts(null)->one()?->title;
+
+            self::assertSame($copied ? 'Other site title' : null, $otherTitle);
+        } finally {
+            $userSession->setIdentity($identity);
+            Craft::$app->edition = $edition;
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public static function duplicateRestrictedSiteDataProvider(): array
+    {
+        return [
+            'custom propagation, other site not editable' => [false, PropagationMethod::Custom, false],
+            'custom propagation, other site editable' => [true, PropagationMethod::Custom, true],
+            // The duplicate is saved to the other site regardless, so its content there is copied too
+            'all sites, other site not editable' => [false, PropagationMethod::All, true],
+        ];
+    }
+
     public function testDraftsDontAuthorizeChangesToSharedNestedEntries(): void
     {
         $owner = new Entry();
