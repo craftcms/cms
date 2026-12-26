@@ -45,6 +45,7 @@ class SingleSectionUriValidator extends UriFormatValidator
             $query = Entry::find()
                 ->sectionId($section->id)
                 ->siteId(array_keys($section->getSiteSettings()))
+                ->withStructure(false)
                 ->unique()
                 ->preferSites([Craft::$app->getSites()->getPrimarySite()->id])
                 ->status(null);

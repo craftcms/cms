@@ -158,6 +158,32 @@ class EntriesTest extends TestCase
         }
     }
 
+    public function testStructureConversionUsesTheNewestEntry(): void
+    {
+        $siteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $type = $this->entries->getEntryTypeById(1000);
+        $section = $this->_makeSection('team', Section::TYPE_STRUCTURE, $type, [$siteId => '{slug}']);
+        try {
+            $section->enableVersioning = false;
+            self::assertTrue($this->entries->saveSection($section));
+            $first = $this->_makeEntry($section, $type, 'first', $siteId);
+            $first->postDate = new \DateTime('-1 day');
+            $this->tester->saveElement($first);
+            $latest = $this->_makeEntry($section, $type, 'latest', $siteId, $first->id);
+            self::assertSame($first->id, Entry::find()->sectionId($section->id)->one()->id);
+            $section->type = Section::TYPE_SINGLE;
+            $section->setSiteSettings([new Section_SiteSettings([
+                'siteId' => $siteId,
+                'hasUrls' => true,
+                'uriFormat' => '{{ slug == "latest" ? "team" : "bad uri" }}',
+            ])]);
+            self::assertTrue($this->entries->saveSection($section));
+            self::assertSame('team', $this->_uri($latest->id, $siteId));
+        } finally {
+            $this->entries->deleteSection($section);
+        }
+    }
+
     public function testSingleUriUsesReplacementEntryType(): void
     {
         $siteId = Craft::$app->getSites()->getPrimarySite()->id;
