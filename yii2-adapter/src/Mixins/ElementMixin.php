@@ -28,7 +28,7 @@ class ElementMixin
 
             foreach ($names ?? $this->attributes() as $name) {
                 try {
-                    $values[$name] = $this->$name;
+                    $values[$name] = $this->{$name};
                 } catch (Throwable) {
                     // Skip attributes that can't be read yet, as Element::validationData() does
                 }

@@ -73,7 +73,7 @@ it('queries by properties', function (string $property, mixed $value, mixed $par
     Address::factory()->create([$property => 'bar']);
     Address::factory()->create([$property => $value]);
 
-    expect(new AddressQuery()->$property($param)->count())->toBe($expectedCount);
+    expect(new AddressQuery()->{$property}($param)->count())->toBe($expectedCount);
 })->with([
     'countryCode',
     'administrativeArea',

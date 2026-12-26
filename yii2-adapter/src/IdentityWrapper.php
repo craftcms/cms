@@ -21,7 +21,7 @@ class IdentityWrapper extends User implements IdentityInterface
     {
         foreach (Utils::getPublicProperties($user) as $attribute => $value) {
             try {
-                $this->$attribute = $value;
+                $this->{$attribute} = $value;
             } catch (Throwable) {
                 // Ignore
             }

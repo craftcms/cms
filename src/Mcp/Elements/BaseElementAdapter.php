@@ -85,7 +85,7 @@ abstract class BaseElementAdapter implements ElementAdapter
         $properties = ElementProperty::writable($elementType, $names);
 
         foreach (array_diff_key(ElementProperty::writable($elementType), ElementProperty::all(Element::class)) as $name => $property) {
-            if ($property->companion(Mcp::class)->$operation ?? true) {
+            if ($property->companion(Mcp::class)->{$operation} ?? true) {
                 $properties[$name] = $property;
             }
         }

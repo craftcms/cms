@@ -102,7 +102,7 @@ class AssetLocationValidator extends Validator
         );
 
         $validator = \Illuminate\Support\Facades\Validator::make([
-            $attribute => $model->$attribute,
+            $attribute => $model->{$attribute},
         ], [
             $attribute => $rule,
         ]);

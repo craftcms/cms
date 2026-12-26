@@ -66,7 +66,7 @@ class JobProgress extends BaseModel
         $formatter = I18N::getFormatter();
 
         foreach (['dateCreated', 'dateUpdated', 'dateCompleted', 'dateFailed'] as $attribute) {
-            $attributes[$attribute] = $this->$attribute ? $formatter->asDateTime($this->$attribute, withTimeZone: true) : null;
+            $attributes[$attribute] = $this->{$attribute} ? $formatter->asDateTime($this->{$attribute}, withTimeZone: true) : null;
         }
 
         return $attributes;

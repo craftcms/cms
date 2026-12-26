@@ -210,7 +210,7 @@ readonly class Query
                     ) {
                         $method = $operator === '!=' ? 'whereNot' : 'where';
 
-                        $query->$method(function (Builder $query) use ($column): void {
+                        $query->{$method}(function (Builder $query) use ($column): void {
                             self::whereNull($query, $column)->orWhere($column, '');
                         }, boolean: $boolean);
 

@@ -116,6 +116,6 @@ class ResaveMutation
             };
         }
 
-        return static fn (ElementInterface $element) => $element->$to;
+        return static fn (ElementInterface $element) => $element->{$to};
     }
 }

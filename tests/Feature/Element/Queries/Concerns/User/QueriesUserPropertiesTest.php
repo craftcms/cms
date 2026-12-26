@@ -19,7 +19,7 @@ it('can query users by user properties', function (string $property, mixed $valu
 
     User::factory()->create([$property => $value]);
 
-    expect(userQuery()->$property($param)->count())->toBe($expectedCount);
+    expect(userQuery()->{$property}($param)->count())->toBe($expectedCount);
 })->with([
     'username',
     'email',

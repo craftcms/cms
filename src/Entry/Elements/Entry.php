@@ -2392,9 +2392,9 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             'postDate', 'expiryDate' => DateTime::make($attribute)
                 ->showTime()
                 ->minuteIncrement(1)
-                ->value(self::dateTimeControlValue($this->$attribute === null
+                ->value(self::dateTimeControlValue($this->{$attribute} === null
                     ? null
-                    : Date::instance($this->$attribute)->setTimezone(Cms::timezone()))),
+                    : Date::instance($this->{$attribute})->setTimezone(Cms::timezone()))),
             'slug' => Slug::make('slug')->value($this->slug),
             default => null,
         };

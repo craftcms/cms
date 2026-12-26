@@ -55,7 +55,7 @@ class CustomFieldBehavior extends Behavior
             (isset(self::$fieldHandles[$name]) || isset(self::$generatedFieldHandles[$name])) &&
             count($params) === 1
         ) {
-            $this->$name = $params[0];
+            $this->{$name} = $params[0];
 
             return $this->owner;
         }

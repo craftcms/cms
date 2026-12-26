@@ -481,11 +481,11 @@ class ElementQueryConditionBuilder extends Component
             }
 
             $query = $field::elementType()::find();
-            $query->$param($arguments[$param]);
+            $query->{$param}($arguments[$param]);
             unset($arguments[$param]);
             $predicates = array_map(
                 QueryParam::parse(...),
-                array_filter([$query->$idParam, $arguments[$idParam] ?? null], fn (mixed $predicate): bool => $predicate !== null),
+                array_filter([$query->{$idParam}, $arguments[$idParam] ?? null], fn (mixed $predicate): bool => $predicate !== null),
             );
             unset($conditions[$idParam]);
 

@@ -88,7 +88,7 @@ return new class extends Migration
         }
 
         foreach (DB::table(Table::VOLUMES)->select(['id', $column])->get() as $volume) {
-            $reference = $volume->$column;
+            $reference = $volume->{$column};
             $diskName = $this->diskName($reference);
             if ($diskName === null) {
                 continue;

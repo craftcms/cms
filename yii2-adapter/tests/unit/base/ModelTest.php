@@ -53,8 +53,8 @@ class ModelTest extends TestCase
         $dateTime = new DateTime($dateForInput, new DateTimeZone('UTC'));
         $dateTime->setTimezone(new DateTimeZone(Cms::timezone()));
 
-        self::assertSame($dateTime->format('Y-m-d H:i:s'), $model->$paramName->format('Y-m-d H:i:s'));
-        self::assertSame($dateTime->getTimezone()->getName(), $model->$paramName->getTimezone()->getName());
+        self::assertSame($dateTime->format('Y-m-d H:i:s'), $model->{$paramName}->format('Y-m-d H:i:s'));
+        self::assertSame($dateTime->getTimezone()->getName(), $model->{$paramName}->getTimezone()->getName());
     }
 
     /**

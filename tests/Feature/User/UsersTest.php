@@ -287,10 +287,10 @@ test('account transitions do not publish failed writes', function (string $metho
     Event::fake([UserActivated::class, UserDeactivated::class, UserSuspended::class, UserUnsuspended::class, UserUnlocked::class, UserLocked::class]);
     Event::listen('eloquent.saving: '.UserModel::class, fn () => $throws ? throw new RuntimeException('Write failed') : false);
 
-    expect(fn () => $this->users->$method($user))->toThrow($throws ? RuntimeException::class : InvalidElementException::class);
+    expect(fn () => $this->users->{$method}($user))->toThrow($throws ? RuntimeException::class : InvalidElementException::class);
 
     foreach ($attributes as $attribute) {
-        expect($user->$attribute)->toBe($original[$attribute]);
+        expect($user->{$attribute})->toBe($original[$attribute]);
     }
     expect(UserModel::findOrFail($user->id)->only($attributes))->toBe($original);
     if (! $throws) {
@@ -306,7 +306,7 @@ test('invalid account transitions preserve flags and validation feedback', funct
     Password::shouldReceive('broker')->never();
     Event::fake([UserActivated::class]);
 
-    expect(fn () => $this->users->$method($user))->toThrow(InvalidElementException::class);
+    expect(fn () => $this->users->{$method}($user))->toThrow(InvalidElementException::class);
 
     expect($user->active)->toBeFalse()->and($user->pending)->toBeFalse()
         ->and($user->email)->toBe('invalid')->and($user->errors()->has('email'))->toBeTrue()
@@ -326,7 +326,7 @@ test('user activation email as username with an unverified email', function (str
         expect($event->user)->toBe($user)->and($user->active)->toBeTrue()
             ->and($user->email)->toBe('verified@example.test');
     });
-    $this->users->$method($user);
+    $this->users->{$method}($user);
 
     expect($user->getStatus())->toBe(User::STATUS_ACTIVE);
     expect($user->username)->toBe($user->email);

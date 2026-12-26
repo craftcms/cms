@@ -19,7 +19,7 @@ beforeEach(function () {
 describe('head, beginBody, endBody', function () {
     it('outputs the correct placeholder', function (string $method, string $placeholder) {
         ob_start();
-        $this->lifecycle->$method();
+        $this->lifecycle->{$method}();
         $output = ob_get_clean();
 
         expect($output)->toBe($placeholder);
@@ -157,7 +157,7 @@ describe('placeholder replacement', function () {
 
     it('uses PageEnded event overrides when set', function (string $property, string $placeholder, string $html) {
         Event::listen(PageEnded::class, function (PageEnded $event) use ($property, $html) {
-            $event->$property = $html;
+            $event->{$property} = $html;
         });
 
         $output = $this->lifecycle->wrap(function () use ($placeholder) {

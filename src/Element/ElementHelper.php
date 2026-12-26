@@ -691,7 +691,7 @@ class ElementHelper
             if (
                 isset($words[$attribute]) &&
                 Typecast::isDateTimeProperty($element::class, $attribute) &&
-                ($value = $element->$attribute ?? null) instanceof DateTimeInterface
+                ($value = $element->{$attribute} ?? null) instanceof DateTimeInterface
             ) {
                 $variables[$attribute] = Date::instance($value)->settings(['toStringFormat' => $formatDatetime]);
             }
@@ -722,7 +722,7 @@ class ElementHelper
         $fieldLayout = $element->getFieldLayout();
 
         if (! $fieldLayout) {
-            return empty($element->$attribute);
+            return empty($element->{$attribute});
         }
 
         foreach ($fieldLayout->getTabs() as $tab) {
@@ -745,7 +745,7 @@ class ElementHelper
             }
         }
 
-        return empty($element->$attribute);
+        return empty($element->{$attribute});
     }
 
     /**

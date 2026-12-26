@@ -93,7 +93,7 @@ trait HasCanonical
 
         $prop = $anySite ? '_canonicalAnySite' : '_canonical';
 
-        if (! isset($this->$prop)) {
+        if (! isset($this->{$prop})) {
             $query = static::find()
                 ->id($this->_canonicalId)
                 ->siteId($anySite ? '*' : $this->siteId)
@@ -108,10 +108,10 @@ trait HasCanonical
                 $query->fieldId($this->getField()?->id);
             }
 
-            $this->$prop = $query->one();
+            $this->{$prop} = $query->one();
         }
 
-        return $this->$prop ?: $this;
+        return $this->{$prop} ?: $this;
     }
 
     public function setCanonical(ElementInterface $element): void
@@ -178,7 +178,7 @@ trait HasCanonical
         // Older entry revisions can have `id` recorded as changed, but the derivative must keep its own ID.
         foreach ($this->getOutdatedAttributes() as $attribute) {
             if ($attribute !== 'id' && ! $this->isAttributeModified($attribute)) {
-                $this->$attribute = $canonical->$attribute;
+                $this->{$attribute} = $canonical->{$attribute};
             }
         }
 

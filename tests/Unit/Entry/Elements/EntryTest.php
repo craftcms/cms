@@ -61,26 +61,26 @@ test('owner and primaryOwner property matches the dedicated getter', function (s
     // No owner set at all
     $nested = new Entry(['id' => 1]);
     $getter = $handle === 'owner' ? $nested->getOwner() : $nested->getPrimaryOwner();
-    expect($getter)->toBeNull()->and($nested->$handle)->toBe($getter);
+    expect($getter)->toBeNull()->and($nested->{$handle})->toBe($getter);
 
     // Owner set directly, not via eager-loading
     $owner = new Entry(['id' => 100]);
     $handle === 'owner' ? $nested->setOwner($owner) : $nested->setPrimaryOwner($owner);
     $getter = $handle === 'owner' ? $nested->getOwner() : $nested->getPrimaryOwner();
-    expect($getter)->toBe($owner)->and($nested->$handle)->toBe($getter);
+    expect($getter)->toBe($owner)->and($nested->{$handle})->toBe($getter);
 
     // Owner eager-loaded
     $nested2 = new Entry(['id' => 2]);
     $plan = new EagerLoadPlan(handle: $handle);
     $nested2->setEagerLoadedElements($handle, [$owner], $plan);
     $getter = $handle === 'owner' ? $nested2->getOwner() : $nested2->getPrimaryOwner();
-    expect($getter)->toBe($owner)->and($nested2->$handle)->toBe($getter);
+    expect($getter)->toBe($owner)->and($nested2->{$handle})->toBe($getter);
 
     // No owner eager-loaded (empty result)
     $nested3 = new Entry(['id' => 3]);
     $nested3->setEagerLoadedElements($handle, [], $plan);
     $getter = $handle === 'owner' ? $nested3->getOwner() : $nested3->getPrimaryOwner();
-    expect($getter)->toBeNull()->and($nested3->$handle)->toBe($getter);
+    expect($getter)->toBeNull()->and($nested3->{$handle})->toBe($getter);
 })->with(['owner', 'primaryOwner']);
 
 /**

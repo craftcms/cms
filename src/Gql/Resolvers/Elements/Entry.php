@@ -71,7 +71,7 @@ class Entry extends ElementResolver
             });
             // If not, get the prepared element query
         } else {
-            $query = $source->$fieldName;
+            $query = $source->{$fieldName};
         }
 
         // If it's preloaded, it's preloaded.
@@ -81,7 +81,7 @@ class Entry extends ElementResolver
 
         foreach ($arguments as $key => $value) {
             try {
-                $query->$key($value);
+                $query->{$key}($value);
             } catch (BadMethodCallException $e) {
                 if ($value !== null) {
                     throw $e;

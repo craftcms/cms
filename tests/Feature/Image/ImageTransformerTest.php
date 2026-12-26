@@ -887,9 +887,9 @@ it('keeps eager loaded index dates independent and follows the current timezone'
         ->and($second->transform->width)->toBe(100);
 
     foreach (['dateIndexed', 'dateCreated', 'dateUpdated'] as $attribute) {
-        expect($second->$attribute->getTimestamp())->toBe($persisted->$attribute->getTimestamp())
-            ->and($second->$attribute->getTimezone()->getName())->toBe('Europe/Brussels')
-            ->and($second->$attribute)->not->toBe($first->$attribute);
+        expect($second->{$attribute}->getTimestamp())->toBe($persisted->{$attribute}->getTimestamp())
+            ->and($second->{$attribute}->getTimezone()->getName())->toBe('Europe/Brussels')
+            ->and($second->{$attribute})->not->toBe($first->{$attribute});
     }
 });
 

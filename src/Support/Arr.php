@@ -104,7 +104,7 @@ class Arr extends \Illuminate\Support\Arr
                     $result = [];
                     foreach ($properties[$className] as $key => $name) {
                         if (is_int($key)) {
-                            $result[$name] = $object->$name;
+                            $result[$name] = $object->{$name};
                         } else {
                             $result[$key] = static::get($object, $name);
                         }

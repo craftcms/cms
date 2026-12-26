@@ -101,8 +101,8 @@ class EmbeddedNestedElementScope implements EmbeddedIndexScope
 
         if ($elements instanceof ElementQueryInterface) {
             foreach (['fieldId', 'ownerId', 'primaryOwnerId'] as $param) {
-                if (property_exists($elements, $param) && $elements->$param !== null) {
-                    $criteria[$param] = $elements->$param;
+                if (property_exists($elements, $param) && $elements->{$param} !== null) {
+                    $criteria[$param] = $elements->{$param};
                 }
             }
         } else {

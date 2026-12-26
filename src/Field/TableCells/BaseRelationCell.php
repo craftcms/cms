@@ -298,7 +298,7 @@ abstract class BaseRelationCell extends TableCell implements ElementAwareTableCe
 
         $query = clone $query;
         foreach ($conditions as $param => $value) {
-            $query->$param($value);
+            $query->{$param}($value);
         }
 
         if ($resolveInfo !== null) {
@@ -308,7 +308,7 @@ abstract class BaseRelationCell extends TableCell implements ElementAwareTableCe
 
             foreach ($conditionBuilder->extractQueryConditions() as $method => $parameters) {
                 if (method_exists($query, $method)) {
-                    $query->$method($parameters);
+                    $query->{$method}($parameters);
                 }
             }
         }

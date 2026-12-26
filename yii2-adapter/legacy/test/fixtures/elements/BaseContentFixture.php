@@ -121,7 +121,7 @@ abstract class BaseContentFixture extends DbFixture
     {
         if (isset($data['attributes'])) {
             foreach ($data['attributes'] as $name => $value) {
-                $element->$name = $value;
+                $element->{$name} = $value;
             }
         }
 

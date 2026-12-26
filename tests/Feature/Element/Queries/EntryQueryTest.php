@@ -23,12 +23,12 @@ test('editable/savable returns 0 when having no access', function (string $metho
 
     Sections::refreshSections();
 
-    expect(entryQuery()->$method()->count())->toBe(1);
+    expect(entryQuery()->{$method}()->count())->toBe(1);
 
     actingAs(CraftCms\Cms\User\Models\User::factory()->createElement());
 
     // Access to nothing
-    expect(entryQuery()->$method()->count())->toBe(0);
+    expect(entryQuery()->{$method}()->count())->toBe(0);
 })->with([
     'editable',
     'savable',
@@ -46,7 +46,7 @@ test('editable/savable returns the sections a user has full access to', function
         ->withPermissions(array_map(fn (string $permission) => "$permission:{$entry->section->uid}", $permissions))
         ->createElement());
 
-    expect(entryQuery()->$method()->ids())->toBe([$entry->id]);
+    expect(entryQuery()->{$method}()->ids())->toBe([$entry->id]);
 })->with([
     ['editable', ['viewEntries', 'viewPeerEntries']],
     ['savable', ['viewEntries', 'viewPeerEntries', 'saveEntries', 'savePeerEntries']],
@@ -77,9 +77,9 @@ test('editable/savable match the user’s own drafts of a peer’s entry', funct
     expect(Gate::check($ability, $ownDraft))->toBeTrue()
         ->and(Gate::check($ability, $peerDraft))->toBeFalse()
         ->and(Gate::check($ability, $canonical))->toBeFalse()
-        ->and(entryQuery()->drafts(null)->$method()->ids())->toBe([$ownDraft->id])
-        ->and(entryQuery()->drafts(null)->$method(false)->ids())->toEqualCanonicalizing([$entry->id, $peerDraft->id, $orphanDraft->id])
-        ->and(entryQuery()->where(fn (EntryQuery $query) => $query->$method())->ids())->toBe([]);
+        ->and(entryQuery()->drafts(null)->{$method}()->ids())->toBe([$ownDraft->id])
+        ->and(entryQuery()->drafts(null)->{$method}(false)->ids())->toEqualCanonicalizing([$entry->id, $peerDraft->id, $orphanDraft->id])
+        ->and(entryQuery()->where(fn (EntryQuery $query) => $query->{$method}())->ids())->toBe([]);
 })->with([
     ['editable', 'view', ['viewEntries']],
     ['savable', 'save', ['viewEntries', 'createEntries']],

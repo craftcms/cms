@@ -117,7 +117,7 @@ abstract class BaseConfig implements Arrayable, ArrayAccess
         $this->deprecateRenamedSetting($name);
         [$config, $setting] = $this->renamedSettingTarget($name);
 
-        return $config->$setting;
+        return $config->{$setting};
     }
 
     public function __set(string $name, mixed $value): void
@@ -134,9 +134,9 @@ abstract class BaseConfig implements Arrayable, ArrayAccess
 
         // Fluent methods can normalize values, such as `AssetsConfig::maxUploadFileSize()`
         if (method_exists($config, $setting)) {
-            $config->$setting($values[$setting]);
+            $config->{$setting}($values[$setting]);
         } else {
-            $config->$setting = $values[$setting];
+            $config->{$setting} = $values[$setting];
         }
     }
 
@@ -148,7 +148,7 @@ abstract class BaseConfig implements Arrayable, ArrayAccess
 
         [$config, $setting] = $this->renamedSettingTarget($name);
 
-        return isset($config->$setting);
+        return isset($config->{$setting});
     }
 
     /**
@@ -178,7 +178,7 @@ abstract class BaseConfig implements Arrayable, ArrayAccess
                     $arguments[0] = $values[$setting];
                 }
 
-                $config->$setting(...$arguments);
+                $config->{$setting}(...$arguments);
 
                 return $this;
             }
@@ -194,25 +194,25 @@ abstract class BaseConfig implements Arrayable, ArrayAccess
     #[Override]
     public function offsetGet(mixed $offset): mixed
     {
-        return $this->$offset;
+        return $this->{$offset};
     }
 
     #[Override]
     public function offsetExists(mixed $offset): bool
     {
-        return isset($this->$offset);
+        return isset($this->{$offset});
     }
 
     #[Override]
     public function offsetSet(mixed $offset, mixed $value): void
     {
-        $this->$offset = $value;
+        $this->{$offset} = $value;
     }
 
     #[Override]
     public function offsetUnset(mixed $offset): void
     {
-        unset($this->$offset);
+        unset($this->{$offset});
     }
 
     /**
@@ -259,7 +259,7 @@ abstract class BaseConfig implements Arrayable, ArrayAccess
         $config = $this;
 
         foreach ($path as $segment) {
-            $config = $config->$segment;
+            $config = $config->{$segment};
         }
 
         return [$config, $setting];

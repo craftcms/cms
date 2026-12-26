@@ -597,7 +597,7 @@ class Fields
             }
 
             if (property_exists($field, $value)) {
-                return [$value => $field->$value];
+                return [$value => $field->{$value}];
             }
 
             if (method_exists($field, 'get'.ucfirst($value))) {

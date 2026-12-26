@@ -489,7 +489,7 @@ class Structures
                     $origin = StructuralElementActivity::position($structureUid, $originalElement);
                 }
 
-                if (! $structureElementModel->$method($targetElementModel)) {
+                if (! $structureElementModel->{$method}($targetElementModel)) {
                     DB::rollBack($transactionLevel);
 
                     return false;

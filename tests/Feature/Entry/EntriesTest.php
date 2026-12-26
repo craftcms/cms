@@ -297,7 +297,7 @@ it('preserves lazily loaded authors across reads and saves', function (string $g
     $authorless = Entry::factory()->forSection($section)->forEntryType($entryType)->createElement();
     [$entry, $authorless] = EntryElement::find()->id([$entry->id, $authorless->id])->fixedOrder()->status(null)->all();
 
-    expect($entry->$getter())->toBe($entry->$getter());
+    expect($entry->{$getter}())->toBe($entry->{$getter}());
 
     $queryCount = 0;
     DB::listen(function (QueryExecuted $query) use (&$queryCount) {

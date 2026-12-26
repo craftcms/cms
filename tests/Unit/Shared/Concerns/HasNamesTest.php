@@ -19,7 +19,7 @@ beforeEach(function () {
 
 test('names', function (array $config, array $expected, array $suffixes = [], array $salutations = [], array $lastNamePrefixes = []) {
     foreach ($config as $attr => $val) {
-        $this->class->$attr = $val;
+        $this->class->{$attr} = $val;
     }
 
     Cms::config()->users
@@ -30,7 +30,7 @@ test('names', function (array $config, array $expected, array $suffixes = [], ar
     $this->class->save();
 
     foreach ($expected as $attr => $val) {
-        expect($this->class->$attr)->toBe($val);
+        expect($this->class->{$attr})->toBe($val);
     }
 })->with([
     'onlyFullName' => [
