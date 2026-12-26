@@ -38,6 +38,7 @@ class EntriesControllerTest extends TestCase
     private EntryType $entryType;
     private Section $section;
     private ?Section $targetSection = null;
+    private bool $originalIsCpRequest = false;
     private ?string $originalRequestMethod = null;
 
     #[DataProvider('unparsableDateDataProvider')]
@@ -161,6 +162,7 @@ class EntriesControllerTest extends TestCase
         parent::_before();
 
         $this->originalRequestMethod = $_SERVER['REQUEST_METHOD'] ?? null;
+        $this->originalIsCpRequest = Craft::$app->getRequest()->getIsCpRequest();
         Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
 
         $this->numberField = new Number([
@@ -211,11 +213,11 @@ class EntriesControllerTest extends TestCase
             Craft::$app->getEntries()->deleteSection($this->targetSection);
             $this->targetSection = null;
         }
-        Craft::$app->getRequest()->setIsCpRequest(null);
         Craft::$app->getEntries()->deleteSection($this->section);
         Craft::$app->getEntries()->deleteEntryType($this->entryType);
         Craft::$app->getFields()->deleteField($this->numberField);
         Craft::$app->getUser()->logout(false);
+        Craft::$app->getRequest()->setIsCpRequest($this->originalIsCpRequest);
 
         if ($this->originalRequestMethod === null) {
             unset($_SERVER['REQUEST_METHOD']);
