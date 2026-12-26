@@ -560,6 +560,7 @@ test('only copies content from other sites the user can edit, unless the copy pr
 
     $copyId = match ($operation) {
         'duplicate' => $elements->duplicateElement($entry)->id,
+        'unpublished draft' => $elements->duplicateElement($entry, asUnpublishedDraft: true)->id,
         'draft' => app(Drafts::class)->createDraft($entry, $user->id)->id,
         'revision' => app(Revisions::class)->createRevision($entry, $user->id, force: true),
         // Saving an explicit draft as a new draft, as DuplicateElementController does
@@ -580,6 +581,8 @@ test('only copies content from other sites the user can edit, unless the copy pr
     'custom propagation, other site editable' => ['duplicate', true, 'custom', true],
     // The duplicate is saved to the other site regardless, so its content there is copied too
     'all sites, other site not editable' => ['duplicate', false, 'all', true],
+    // The index's Duplicate action saves the copy as an unpublished draft, which is a new element too
+    'unpublished draft, other site not editable' => ['unpublished draft', false, 'custom', false],
     // Drafts and revisions of an existing entry keep all of its sites
     'draft, other site not editable' => ['draft', false, 'custom', true],
     'revision, other site not editable' => ['revision', false, 'custom', true],
