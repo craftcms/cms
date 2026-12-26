@@ -694,8 +694,9 @@ readonly class ElementWrites
                                         continue;
                                     }
                                     $serializedValue = $field->serializeValueForDb($value, $element);
-                                    if ($serializedValue !== ($oldContent[$field->layoutElement->uid] ?? null)) {
-                                        $fieldContentChanged = true;
+                                    if ($element->resaving && ! $fieldContentChanged) {
+                                        $oldValue = $oldContent[$field->layoutElement->uid] ?? null;
+                                        $fieldContentChanged = $serializedValue !== $oldValue && Json::encode($serializedValue) !== Json::encode($oldValue);
                                     }
                                     if ($serializedValue !== null) {
                                         $content[$field->layoutElement->uid] = $serializedValue;
