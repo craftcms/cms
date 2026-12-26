@@ -151,6 +151,22 @@ it('resets approval only when a resave changes a draft field', function (bool $d
     }
 })->with(['matching site values' => [false], 'different site values' => [true]]);
 
+it('resets approval when the resave command changes the draft slug', function () {
+    $group = userReviewGroup([$this->reviewers[0]]);
+    $workflow = userReviewWorkflow($this->entry, [makeUserReviewStage('Review', $group)]);
+    $run = submitUserReview($this->workflows, $this->draft, $this->author);
+    $run = decideUserReview($this->workflows, $this->reviewers[0], $run, $workflow->stages->first(), UserReviewDecision::Approved);
+    expect($run->status)->toBe(WorkflowStatus::Approved);
+    Auth::logout();
+
+    $this->artisan('craft:resave:entries --drafts=true --set=slug --to=slug')->assertSuccessful();
+    expect($run->fresh()->status)->toBe(WorkflowStatus::Approved);
+
+    $this->artisan('craft:resave:entries --drafts=true --set=slug --to="=edited"')->assertSuccessful();
+    expect(Entry::find()->draftId($this->draft->draftId)->status(null)->one()->slug)->toBe('edited')
+        ->and($run->fresh()->status)->toBe(WorkflowStatus::Pending);
+});
+
 it('preserves workflow approval when merging live changes but resets it for subsequent draft edits', function () {
     $group = userReviewGroup([$this->reviewers[0]]);
     $workflow = userReviewWorkflow($this->entry, [makeUserReviewStage('Review', $group)]);
