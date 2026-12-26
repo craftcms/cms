@@ -92,19 +92,22 @@ class ElementConditionTest extends TestCase
         $condition->addConditionRule($condition->createConditionRule(SlugConditionRule::class));
     }
 
-    /**
-     * Returns an entry condition that counts how often it loads its field layouts.
-     */
-    private function layoutCountingCondition(): EntryCondition
+    private function layoutCountingCondition(): LayoutCountingEntryCondition
     {
-        return new class(Entry::class) extends EntryCondition {
-            public int $layoutLoads = 0;
+        return new LayoutCountingEntryCondition(Entry::class);
+    }
+}
 
-            public function getFieldLayouts(): array
-            {
-                $this->layoutLoads++;
-                return parent::getFieldLayouts();
-            }
-        };
+/**
+ * An entry condition that counts how often it loads its field layouts.
+ */
+class LayoutCountingEntryCondition extends EntryCondition
+{
+    public int $layoutLoads = 0;
+
+    public function getFieldLayouts(): array
+    {
+        $this->layoutLoads++;
+        return parent::getFieldLayouts();
     }
 }

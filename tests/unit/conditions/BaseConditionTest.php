@@ -39,7 +39,7 @@ class BaseConditionTest extends TestCase
     public function testSettingRulesDoesNotCreateTheSelectableRules(): void
     {
         $unusedTypes = array_map(
-            fn (int $i) => ['class' => UnusedConditionRule::class, 'key' => "unused$i"],
+            fn (int $i): array => ['class' => UnusedConditionRule::class, 'key' => "unused$i"],
             range(1, 100),
         );
 
@@ -76,7 +76,7 @@ class BaseConditionTest extends TestCase
 
     public function testSettingRulesAcceptsRuleTypesRegisteredByEvents(): void
     {
-        Event::on(TestCondition::class, BaseCondition::EVENT_REGISTER_CONDITION_RULES, function (RegisterConditionRulesEvent $event) {
+        Event::on(TestCondition::class, BaseCondition::EVENT_REGISTER_CONDITION_RULES, function (RegisterConditionRulesEvent $event): void {
             $event->conditionRules[] = UsedConditionRule::class;
         });
 
