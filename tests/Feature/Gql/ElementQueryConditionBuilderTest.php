@@ -148,6 +148,7 @@ function eagerLoadPlansForMatrixQuery(
     array $generatedFieldsByEntryType = [],
     array $fields = [],
     array $scope = ['elements.drafts:read', 'elements.revisions:read', 'usergroups.everyone:read'],
+    string $returnType = 'EntryInterface',
 ): array {
     app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => $scope]));
 
@@ -195,7 +196,7 @@ function eagerLoadPlansForMatrixQuery(
     $document = Parser::parse($query);
     $operation = $document->definitions[0];
     $resolveInfo = new ResolveInfo(
-        new FieldDefinition(['name' => 'entry', 'type' => new ObjectType(['name' => 'EntryInterface', 'fields' => []])]),
+        new FieldDefinition(['name' => 'entry', 'type' => new ObjectType(['name' => $returnType, 'fields' => []])]),
         new ArrayObject([$operation->selectionSet->selections[0]]),
         new ObjectType(['name' => 'Query', 'fields' => []]),
         ['entry'],
@@ -270,6 +271,26 @@ it('eager-loads the drafts and revisions of nested entries without an entry type
     'interface fragment' => 'EntryInterface',
     'entry type fragment' => 'block_Entry',
 ]);
+
+it('uses the saved entry type’s layout when an Assets field shares a handle with an Entries field', function () {
+    $assets = new class(['id' => 107, 'handle' => 'related', 'context' => 'global']) extends Assets
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return ['volumeId' => [3]];
+        }
+    };
+
+    $plans = eagerLoadPlansForMatrixQuery(
+        'mutation { save_news_article_Entry { related { id } } }',
+        ['article' => ['related' => $assets]],
+        fields: [draftsNamedEntriesField(102, 'related')],
+        returnType: 'article_Entry',
+    );
+
+    expect($plans[0]->handle)->toBe('article:related')
+        ->and($plans[0]->criteria)->toBe(['volumeId' => [3]]);
+});
 
 it('resolves fields in entry type fragments by their layout handles, apart from element attributes', function (string $query, array $expectedPlans) {
     $draftsField = draftsNamedEntriesField(101, 'drafts');

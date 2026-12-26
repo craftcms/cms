@@ -16,9 +16,11 @@ use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Support\Facades\Drafts;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Revisions;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
@@ -91,6 +93,25 @@ GRAPHQL)
                 ],
             ],
         ]);
+});
+
+it('returns drafts and revisions of the saved entry', function () {
+    $entry = createGraphqlMutationEntry($this->channelFixture['section'], $this->channelFixture['entryType'], 'Original', 'original');
+    $draft = Drafts::createDraft($entry, User::findOne()->id);
+    $revisionId = Revisions::createRevision($entry, force: true);
+
+    $response = graphQL(<<<GRAPHQL
+mutation {
+  saved: save_articles_article_Entry(id: {$entry->id}, title: "Updated") {
+    drafts { id }
+    revisions { id }
+  }
+}
+GRAPHQL);
+
+    expect($response->json('errors'))->toBeNull($response->getContent())
+        ->and($response->json('data.saved.drafts'))->toContain(['id' => (string) $draft->id])
+        ->and($response->json('data.saved.revisions'))->toContain(['id' => (string) $revisionId]);
 });
 
 it('rejects Money arguments that aren’t a whole number of minor units', function (string $argument, array $variables, ?string $error, string $stored) {
