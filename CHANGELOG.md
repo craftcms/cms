@@ -29,6 +29,11 @@
 - Fixed a bug where saving an asset with another volume’s GraphQL mutation didn’t move its file to that volume. ([#22087](https://github.com/craftcms/cms/pull/22087))
 - Fixed a bug where `eagerly()` could return related elements from the wrong site when the source elements were queried in multiple sites. ([#22046](https://github.com/craftcms/cms/issues/22046), [#22070](https://github.com/craftcms/cms/pull/22070))
 - Fixed a bug where `craft:up` left the site in maintenance mode after an earlier run failed. ([#22048](https://github.com/craftcms/cms/issues/22048), [#22056](https://github.com/craftcms/cms/pull/22056))
+- Fixed an error that occurred when evaluating field layout conditions based on Country fields.
+- Fixed an error that occurred when filtering by link type on SQLite if the Link field appeared in only one layout.
+- Fixed an error that could occur when editing a condition that referenced a deleted field.
+- Fixed errors that could occur when a numeric “is one of” rule had a single value or a Money field rule had an invalid amount.
+- Fixed an error that occurred when an Administrative Area condition rule had a blank country code.
 
 ## 6.0.0-beta.6 - 2026-12-22
 
