@@ -104,7 +104,6 @@
 - Fixed a bug where Content Block fields could be empty on the front end when their owner was queried in multiple sites. ([#22090](https://github.com/craftcms/cms/pull/22090))
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-37xr-599c-vq4x)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) path traversal vulnerability. (GHSA-v6g5-jvxj-cp4m)
-- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-chwx-g4q2-rfg3, GHSA-rj85-qqrr-j9vw)
 - Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-chwx-g4q2-rfg3, GHSA-rj85-qqrr-j9vw, GHSA-ccmg-3v68-7jxj)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-2cjh-8g4w-r6w8)
 
