@@ -645,7 +645,12 @@ class Users extends Component
      */
     public function relocateUserPhoto(User $user): void
     {
-        if (!$user->photoId || ($photo = $user->getPhoto()) === null) {
+        if (!$user->photoId || !Craft::$app->getProjectConfig()->get('users.photoVolumeUid')) {
+            return;
+        }
+
+        $photo = $user->getPhoto();
+        if ($photo === null) {
             return;
         }
 
