@@ -20,6 +20,8 @@ use craft\elements\NestedElementManager;
 use craft\elements\User;
 use craft\enums\PropagationMethod;
 use craft\errors\InvalidElementException;
+use craft\gql\resolvers\mutations\Entry as EntryMutationResolver;
+use craft\helpers\Gql;
 use craft\queue\jobs\PruneRevisions;
 use craft\services\Drafts;
 use craft\services\Elements;
@@ -29,6 +31,7 @@ use crafttests\fixtures\NemFieldLayoutFixture;
 use crafttests\fixtures\NemSectionFixture;
 use crafttests\fixtures\SitesFixture;
 use crafttests\fixtures\UserFixture;
+use GraphQL\Type\Definition\ResolveInfo;
 use UnitTester;
 
 /**
@@ -233,6 +236,26 @@ class NestedElementManagerTest extends TestCase
         self::assertSame(['First', 'Second', 'Third'], array_map(fn (Entry $e): mixed => $e->getFieldValue('nemText'), $nested));
 
         $this->elements->deleteElement($duplicate, true);
+    }
+
+    public function testPublishingNestedEntryDraftPreservesOrder(): void
+    {
+        $owner = $this->_makeOwner([
+            'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'First']],
+            'new2' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Second']],
+        ]);
+        [$first, $second] = $this->_nestedEntries($owner);
+        Craft::$app->getDb()->createCommand()->update(Table::ELEMENTS, [
+            'dateUpdated' => '2020-01-01 00:00:00',
+        ], ['id' => $first->id], [], false)->execute();
+
+        $this->tester->mockCraftMethods('gql', ['getActiveSchema' => Gql::createFullAccessSchema()]);
+        $resolver = new EntryMutationResolver();
+        $info = $this->make(ResolveInfo::class);
+        $draftId = $resolver->createDraft(null, ['id' => $first->id], null, $info);
+        self::assertSame($first->id, $resolver->publishDraft(null, ['id' => $draftId], null, $info));
+
+        self::assertSame([$first->id, $second->id], array_column($this->_nestedEntries($owner), 'id'));
     }
 
     // Fixed #17630 / 82839a0: duplicateNestedElements() would choke on nested elements that don't
