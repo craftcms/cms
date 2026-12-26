@@ -52,6 +52,7 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
             $query = Entry::find()
                 ->sectionId($section->id)
                 ->siteId(array_keys($section->getSiteSettings()))
+                ->withStructure(false)
                 ->unique()
                 ->preferSites([Sites::getPrimarySite()->id])
                 ->status(null);

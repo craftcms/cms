@@ -391,6 +391,28 @@ it('checks the URI of the entry retained when converting a channel to a Single',
         ->and(EntryElement::find()->id($entry->id)->one()->uri)->toBe('about/team');
 });
 
+it('checks the newest entry when converting a structure to a Single', function () {
+    $siteId = Sites::getPrimarySite()->id;
+    $type = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $type, [$siteId => '{slug}']);
+    $first = saveEntryWithSlug($section, $type, 'first', [$siteId]);
+    $first->postDate = now()->subDay();
+    expect(Elements::saveElement($first))->toBeTrue();
+    $latest = saveEntryWithSlug($section, $type, 'latest', [$siteId], $first->id);
+    expect(EntryElement::find()->sectionId($section->id)->one()->id)->toBe($first->id);
+    ProjectConfig::rebuild();
+    $section = clone $this->sections->getSectionById($section->id);
+    $section->handle = 'team';
+    $section->type = SectionType::Single;
+    $section->setSiteSettings([new SectionSiteSettingsData([
+        'siteId' => $siteId,
+        'hasUrls' => true,
+        'uriFormat' => '{{ slug == "latest" ? "team" : "bad uri" }}',
+    ])]);
+    expect($this->sections->saveSection($section))->toBeTrue(implode(', ', $section->errors()->all()))
+        ->and(elementUri($latest->id, $siteId))->toBe('team');
+});
+
 it('checks a Single URI against the replacement entry type', function () {
     $replacement = EntryType::factory()->create(['name' => 'Blog Post']);
     $section = new SectionData([
