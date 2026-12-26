@@ -10,6 +10,7 @@ namespace crafttests\unit\elements\db;
 
 use Craft;
 use craft\db\Table;
+use craft\elements\conditions\TitleConditionRule;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\CmsEdition;
@@ -35,6 +36,26 @@ class EntryQueryTest extends TestCase
                 'class' => EntryFixture::class,
             ],
         ];
+    }
+
+    public function testEmptyTitle(): void
+    {
+        $id = Entry::find()->one()->id;
+        Db::update(Table::ELEMENTS_SITES, ['title' => ''], ['elementId' => $id]);
+
+        self::assertSame([$id], Entry::find()->id($id)->title(':empty:')->ids());
+        self::assertFalse(Entry::find()->id($id)->title(':notempty:')->exists());
+    }
+
+    public function testTitleStartingWithAnOperator(): void
+    {
+        $id = Entry::find()->one()->id;
+        Db::update(Table::ELEMENTS_SITES, ['title' => 'not a, B'], ['elementId' => $id]);
+
+        $query = Entry::find();
+        $rule = new TitleConditionRule(['operator' => '=', 'value' => 'not a, B']);
+        $rule->modifyQuery($query);
+        self::assertSame([$id], $query->ids());
     }
 
     public function testAuthorIds(): void
