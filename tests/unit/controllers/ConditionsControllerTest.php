@@ -14,8 +14,15 @@ use craft\controllers\ConditionsController;
 use craft\elements\conditions\ElementCondition;
 use craft\elements\conditions\entries\AuthorConditionRule;
 use craft\elements\conditions\entries\EntryCondition;
+use craft\elements\Entry;
 use craft\elements\User;
+use craft\fieldlayoutelements\CustomField;
+use craft\fields\conditions\MoneyFieldConditionRule;
+use craft\fields\Money;
 use craft\helpers\Json;
+use craft\helpers\StringHelper;
+use craft\models\FieldLayout;
+use craft\models\FieldLayoutTab;
 use craft\test\TestCase;
 use yii\web\BadRequestHttpException;
 
@@ -61,6 +68,11 @@ class ConditionsControllerTest extends TestCase
     #[DataProvider('invalidConfigurations')]
     public function testInvalidConfiguration(string $param, array|string $value): void
     {
+        $this->assertInvalidConfiguration($param, $value);
+    }
+
+    private function assertInvalidConfiguration(string $param, array|string $value): void
+    {
         $this->prepareRequest(false, [1]);
         $request = Craft::$app->getRequest();
         $request->setBodyParams([$param => $value] + $request->getBodyParams());
@@ -68,6 +80,34 @@ class ConditionsControllerTest extends TestCase
 
         $this->expectException(BadRequestHttpException::class);
         $controller->beforeAction($controller->createAction('render'));
+    }
+
+    public static function invalidMoneyValues(): array
+    {
+        return [
+            [['value' => 'invalid']],
+            [['value' => '2', 'currency' => 'ZZZ']],
+            [['value' => ['2']]],
+        ];
+    }
+
+    #[DataProvider('invalidMoneyValues')]
+    public function testInvalidMoneyRule(array $value): void
+    {
+        $field = new Money(['name' => 'Price', 'handle' => 'price', 'uid' => StringHelper::UUID()]);
+        $layout = new FieldLayout(['type' => Entry::class]);
+        $tab = new FieldLayoutTab(['name' => 'Content']);
+        $tab->setLayout($layout);
+        $tab->setElements([new CustomField($field, ['uid' => StringHelper::UUID()])]);
+        $layout->setTabs([$tab]);
+
+        $this->assertInvalidConfiguration('condition', [
+            'class' => EntryCondition::class,
+            'fieldLayouts' => [$layout],
+            'conditionRules' => [
+                ['class' => MoneyFieldConditionRule::class, 'fieldUid' => $field->uid, 'value' => $value],
+            ],
+        ]);
     }
 
     public function testUnsignedElementIdTemplateIsRejected(): void

@@ -17,6 +17,8 @@ use craft\helpers\Component;
 use craft\helpers\Json;
 use craft\web\Controller;
 use Illuminate\Support\Collection;
+use Money\Exception\ParserException;
+use Money\Exception\UnknownCurrencyException;
 use TypeError;
 use yii\base\InvalidArgumentException;
 use yii\base\InvalidCallException;
@@ -70,7 +72,7 @@ class ConditionsController extends Controller
                 $rule->setAutofocus();
                 $this->_condition->addConditionRule($rule);
             }
-        } catch (InvalidArgumentException|InvalidCallException|InvalidConfigException|TypeError|UnknownPropertyException $e) {
+        } catch (InvalidArgumentException|InvalidCallException|InvalidConfigException|ParserException|TypeError|UnknownCurrencyException|UnknownPropertyException $e) {
             throw new BadRequestHttpException('Invalid condition configuration.', previous: $e);
         }
 

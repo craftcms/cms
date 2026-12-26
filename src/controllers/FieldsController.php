@@ -21,6 +21,7 @@ use craft\base\FieldLayoutProviderInterface;
 use craft\base\Iconic;
 use craft\elements\GlobalSet;
 use craft\fieldlayoutelements\CustomField;
+use craft\fields\Matrix;
 use craft\fields\MissingField;
 use craft\fields\PlainText;
 use craft\helpers\ArrayHelper;
@@ -461,6 +462,14 @@ JS, [
             $field = $fieldsService->createField($config);
         } catch (InvalidArgumentException|InvalidConfigException|ParserException|TypeError|UnknownCurrencyException|UnknownPropertyException|ValueError $e) {
             throw new BadRequestHttpException('Invalid field settings.', previous: $e);
+        }
+
+        if ($field instanceof Matrix) {
+            foreach ($field->siteSettings as $siteSettings) {
+                if (!is_array($siteSettings) || (isset($siteSettings['uriFormat']) && !is_string($siteSettings['uriFormat']))) {
+                    throw new BadRequestHttpException('Invalid Matrix site settings.');
+                }
+            }
         }
 
         if (!$fieldsService->saveField($field)) {
