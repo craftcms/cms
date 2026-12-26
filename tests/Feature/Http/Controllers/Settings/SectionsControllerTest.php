@@ -485,6 +485,19 @@ it('rejects malformed route syntax when saving a section', function () {
         ->assertJsonValidationErrors('sites');
 });
 
+it('checks the selected entry type and generated slug when saving a Single', function () {
+    $site = Site::firstOrFail();
+    $type = EntryType::factory()->create(['handle' => 'page']);
+    $data = validSectionData(['entryTypes' => [$type->id], 'sites' => [$site->handle => ['singleUri' => 'about/page']]]);
+    postJson(action([SectionsController::class, 'store']), $data)->assertOk();
+
+    $data['name'] = 'Our Team';
+    $data['handle'] = 'team';
+    $data['sites'][$site->handle]['singleUri'] = 'about/{type.handle}/{slug}';
+    postJson(action([SectionsController::class, 'store']), $data)->assertOk();
+    $this->assertDatabaseHas('elements_sites', ['uri' => 'about/page/our-team']);
+});
+
 it('rejects a Single whose URI resolves to an existing entry', function () {
     $site = Site::firstOrFail();
     $data = validSectionData(['sites' => [$site->handle => ['singleUri' => 'about{% if false %} us{% endif %}/team']]]);

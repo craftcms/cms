@@ -46,11 +46,28 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
             $entry = Entry::find()->sectionId($section->id)->siteId($this->data['siteId'])->status(null)->first();
         }
         if (! $entry) {
-            $entry = new Entry;
+            $entry = new class($section) extends Entry
+            {
+                public function __construct(private readonly Section $pendingSection)
+                {
+                    parent::__construct();
+                }
+
+                public function getSection(): Section
+                {
+                    return $this->pendingSection;
+                }
+
+                public function getAvailableEntryTypes(bool $triggerEvent = true): array
+                {
+                    return $this->pendingSection->getEntryTypes();
+                }
+            };
             $entry->siteId = $this->data['siteId'];
             $entry->sectionId = $section->id;
             $entry->title = $section->name;
             $entry->postDate = now();
+            $entry->slug = ElementHelper::generateSlug((string) $entry->title, language: $entry->getSite()->language);
         }
 
         try {
