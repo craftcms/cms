@@ -761,26 +761,19 @@ class Assets
 
     /**
      * Returns the maximum allowed upload size in bytes per all config settings combined.
+     *
+     * Settings that are 0 or negative mean “no limit”, so they’re ignored. If none of them set a limit, `PHP_INT_MAX` is returned.
      */
     public static function getMaxUploadSize(): float|int
     {
-        $maxUpload = ConfigHelper::sizeInBytes(ini_get('upload_max_filesize'));
-        $maxPost = ConfigHelper::sizeInBytes(ini_get('post_max_size'));
-        $memoryLimit = ConfigHelper::sizeInBytes(ini_get('memory_limit'));
+        $limits = array_filter([
+            ConfigHelper::sizeInBytes(ini_get('upload_max_filesize')),
+            ConfigHelper::sizeInBytes(ini_get('post_max_size')),
+            ConfigHelper::sizeInBytes(ini_get('memory_limit')),
+            Craft::$app->getConfig()->getGeneral()->maxUploadFileSize,
+        ], fn ($limit): bool => $limit > 0);
 
-        $uploadInBytes = min($maxUpload, $maxPost);
-
-        if ($memoryLimit > 0) {
-            $uploadInBytes = min($uploadInBytes, $memoryLimit);
-        }
-
-        $configLimit = Craft::$app->getConfig()->getGeneral()->maxUploadFileSize;
-
-        if ($configLimit) {
-            return min($uploadInBytes, $configLimit);
-        }
-
-        return $uploadInBytes;
+        return $limits !== [] ? min($limits) : PHP_INT_MAX;
     }
 
     /**

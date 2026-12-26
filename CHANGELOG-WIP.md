@@ -134,6 +134,7 @@
 - Added `craft\fields\linktypes\BaseElementLinkType::eagerLoadingMaps()`. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - Added `craft\fields\linktypes\BaseElementLinkType::parseReference()`. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - Added `craft\fields\linktypes\BaseElementLinkType::referencedElementsCriteria()`. ([#20842](https://github.com/craftcms/cms/pull/20842))
+- `craft\errors\ElementException` and `craft\errors\InvalidElementException` now accept a `$previous` argument. ([#22168](https://github.com/craftcms/cms/pull/22168))
 - Added `craft\base\conditions\BaseCondition::resolveSelectableConditionRuleTypes()`. ([#22028](https://github.com/craftcms/cms/pull/22028))
 - Added `craft\base\conditions\BaseCondition::selectableConditionRuleTypesFor()`. ([#22028](https://github.com/craftcms/cms/pull/22028))
 
@@ -170,6 +171,7 @@
 - Updated `pragmarx/google2fa` to v9. ([#21844](https://github.com/craftcms/cms/pull/21844))
 - `phpdocumentor/reflection-docblock` 6 is now allowed. ([#21878](https://github.com/craftcms/cms/pull/21878))
 - Updated `yiisoft/yii2-debug` to 2.1.29. ([#21822](https://github.com/craftcms/cms/pull/21822))
+- Updated `web-auth/webauthn-lib` to 5.4. ([#22045](https://github.com/craftcms/cms/pull/22045))
 
 ### Bug Fixes
 

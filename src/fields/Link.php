@@ -1051,8 +1051,7 @@ JS;
 
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
-        /** @var LinkData|null $value */
-        return $value?->getLink() ?? '';
+        return $value instanceof LinkData ? (string)$value->getLink() : '';
     }
 
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string

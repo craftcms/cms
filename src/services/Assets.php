@@ -1051,8 +1051,8 @@ class Assets extends Component
             } elseif (!$fs->directoryExists($folderName)) {
                 $fs->createDirectory($folderName);
             }
-        } catch (Exception) {
-            throw new VolumeException('Unable to create directory for temporary uploads.');
+        } catch (Exception $e) {
+            throw new VolumeException('Unable to create directory for temporary uploads.', previous: $e);
         }
 
         $folder->name = Craft::t('app', 'Temporary Uploads');

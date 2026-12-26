@@ -140,6 +140,45 @@ class AssetsHelperTest extends TestCase
         }
     }
 
+    #[DataProvider('maxUploadSizeIgnoresUnlimitedPhpSettingsDataProvider')]
+    public function testMaxUploadSizeIgnoresUnlimitedPhpSettings(int $expected, int $maxUploadFileSize): void
+    {
+        // upload_max_filesize and post_max_size can't be changed at runtime, so run the helper in a new PHP process
+        $code = <<<'PHP'
+            require $argv[1] . '/autoload.php';
+            require $argv[1] . '/yiisoft/yii2/Yii.php';
+            require $argv[2] . '/Craft.php';
+            Craft::$app = new class {
+                public function getConfig(): object
+                {
+                    return new class {
+                        public function getGeneral(): object
+                        {
+                            return (object)['maxUploadFileSize' => (int)$GLOBALS['argv'][3]];
+                        }
+                    };
+                }
+            };
+            echo craft\helpers\Assets::getMaxUploadSize();
+            PHP;
+
+        $command = implode(' ', array_map(escapeshellarg(...), [
+            PHP_BINARY,
+            '-d', 'upload_max_filesize=0',
+            '-d', 'post_max_size=0',
+            '-d', 'memory_limit=-1',
+            '-r', $code,
+            '--',
+            CRAFT_VENDOR_PATH,
+            dirname(__DIR__, 3) . '/src',
+            (string)$maxUploadFileSize,
+        ]));
+        exec("$command 2>&1", $output, $exitCode);
+
+        self::assertSame(0, $exitCode, implode("\n", $output));
+        self::assertSame([(string)$expected], $output);
+    }
+
     public function testTempUploadFsCanBeReplacedViaContainer(): void
     {
         // Hosts such as Craft Cloud map craft\fs\Temp to shared storage that doesn't extend it
@@ -216,6 +255,14 @@ class AssetsHelperTest extends TestCase
             ['Text', 'text'],
             ['PHP', 'php'],
             ['unknown', 'Raaa'],
+        ];
+    }
+
+    public static function maxUploadSizeIgnoresUnlimitedPhpSettingsDataProvider(): array
+    {
+        return [
+            'maxUploadFileSize applies' => [1048576, 1048576],
+            'no limits' => [PHP_INT_MAX, 0],
         ];
     }
 

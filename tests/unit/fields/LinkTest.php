@@ -129,6 +129,24 @@ TXT;
         self::assertTrue($this->link($owners[1])->getElement()->hasEagerLoadedElements('matrixFirst'));
     }
 
+    public function testLinkColumnIsBlankForEntryTypesWithoutTheField(): void
+    {
+        $target = $this->createEntry([
+            'sectionId' => 1003,
+            'typeId' => 1003,
+            'title' => 'Contact us',
+            'uri' => 'contact',
+        ]);
+        [$ownerId] = $this->createLinkOwners([$this->entryLink($target)]);
+        $field = Craft::$app->getFields()->getFieldByHandle('linkField');
+        $query = Entry::find()->id([$ownerId, $target->id])->fixedOrder();
+        $field->modifyElementIndexQuery($query);
+        [$owner, $other] = $query->all();
+
+        self::assertStringContainsString('Contact us', $owner->getAttributeHtml("field:$field->uid"));
+        self::assertSame('', $other->getAttributeHtml("field:$field->uid"));
+    }
+
     public function testLinksToSpecificAndCurrentSitesAreEagerLoadedTogether(): void
     {
         $targets = [$this->createEntry(), $this->createEntry()];
