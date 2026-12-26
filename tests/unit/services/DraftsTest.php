@@ -64,6 +64,7 @@ class DraftsTest extends TestCase
             [$draft->draftId, $copy->draftId],
             (new Query())->select('id')->from(Table::DRAFTS)->column()
         );
+        self::assertSame($draft->id, Entry::find()->draftId($draft->draftId)->status(null)->one()?->id);
     }
 
     /**
