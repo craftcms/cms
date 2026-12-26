@@ -1,5 +1,12 @@
 # Release Notes for Craft CMS 6
 
+## Unreleased
+
+- Email fields’ previews in element indexes and cards now HTML-encode quotes in email addresses. ([#263](https://github.com/craftcms/cms-internal/pull/263))
+- Options fields’ previews in element indexes and cards now HTML-encode option labels, custom values, and values that are no longer options. ([#263](https://github.com/craftcms/cms-internal/pull/263))
+- JSON fields’ previews in element indexes and cards now HTML-encode their JSON. ([#263](https://github.com/craftcms/cms-internal/pull/263))
+- Range fields’ previews in element indexes and cards now HTML-encode their suffix. ([#263](https://github.com/craftcms/cms-internal/pull/263))
+
 ## 6.0.0-beta.6 - 2026-12-22
 
 - Craft now reports to the Craft API that its Twig sandbox is enabled. ([#22008](https://github.com/craftcms/cms/pull/22008))
