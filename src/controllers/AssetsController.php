@@ -697,6 +697,9 @@ class AssetsController extends Controller
 
         // Get the asset
         $assetId = $this->request->getRequiredBodyParam('assetId');
+        if (filter_var($assetId, FILTER_VALIDATE_INT) === false) {
+            throw new BadRequestHttpException('Invalid asset ID.');
+        }
         $asset = $assetsService->getAssetById($assetId);
 
         if ($asset === null) {
@@ -705,6 +708,9 @@ class AssetsController extends Controller
 
         // Get the target folder
         $folderId = $this->request->getBodyParam('folderId', $asset->folderId);
+        if (filter_var($folderId, FILTER_VALIDATE_INT) === false) {
+            throw new BadRequestHttpException('Invalid folder ID.');
+        }
         $folder = $assetsService->getFolderById($folderId);
 
         if ($folder === null) {
@@ -940,6 +946,9 @@ class AssetsController extends Controller
     {
         $assetId = (int)$this->request->getRequiredQueryParam('assetId');
         $size = (int)$this->request->getRequiredQueryParam('size');
+        if ($size < 1) {
+            throw new BadRequestHttpException('Invalid image size.');
+        }
 
         $asset = Craft::$app->getAssets()->getAssetById($assetId);
         if (!$asset) {
@@ -982,7 +991,15 @@ class AssetsController extends Controller
         $focalPoint = $this->request->getBodyParam('focalPoint');
         $imageDimensions = $this->request->getBodyParam('imageDimensions');
         $flipData = $this->request->getBodyParam('flipData');
-        $zoom = (float)$this->request->getBodyParam('zoom', 1);
+        $zoom = $this->request->getBodyParam('zoom', 1);
+
+        if ($flipData !== null && !is_array($flipData)) {
+            throw new BadRequestHttpException('Invalid flipData param');
+        }
+        if (!is_numeric($zoom) || $zoom <= 0) {
+            throw new BadRequestHttpException('Invalid zoom param');
+        }
+        $zoom = (float)$zoom;
 
         // avoid a potential division by zero error (somehow)
         // see https://github.com/craftcms/cms/issues/17019
@@ -1002,6 +1019,10 @@ class AssetsController extends Controller
         if ($asset->id != static::currentUser()->photoId) {
             $this->requireVolumePermissionByAsset('editImages', $asset);
             $this->requirePeerVolumePermissionByAsset('editPeerImages', $asset);
+        }
+
+        if (!$asset->getSupportsImageEditor()) {
+            throw new BadRequestHttpException('Unsupported file format');
         }
 
         // Verify parameter adequacy
@@ -1376,7 +1397,11 @@ class AssetsController extends Controller
         $this->requireVolumePermissionByAsset('editImages', $asset);
         $this->requirePeerVolumePermissionByAsset('editPeerImages', $asset);
 
-        $asset->setFocalPoint($focalData);
+        try {
+            $asset->setFocalPoint($focalData);
+        } catch (\InvalidArgumentException $e) {
+            throw new BadRequestHttpException($e->getMessage(), previous: $e);
+        }
         Craft::$app->getElements()->saveElement($asset);
         Craft::$app->getImageTransforms()->deleteCreatedTransformsForAsset($asset);
 
@@ -1577,10 +1602,17 @@ class AssetsController extends Controller
         $folderIds = Craft::$app->getRequest()->getBodyParam('folderIds', []);
         $assetIds = Craft::$app->getRequest()->getBodyParam('assetIds', []);
 
-        if (!empty($folderIds)) {
+        if (!is_array($folderIds)) {
+            throw new BadRequestHttpException('Expected a list of folder IDs.');
+        }
+
+        if ($folderIds !== []) {
             // Add descendant folders
             $assetsService = Craft::$app->getAssets();
             foreach ($folderIds as $folderId) {
+                if (filter_var($folderId, FILTER_VALIDATE_INT) === false) {
+                    throw new BadRequestHttpException('Invalid folder ID.');
+                }
                 $folder = $assetsService->getFolderById($folderId);
                 if (!$folder) {
                     throw new BadRequestHttpException("Invalid folder ID: $folderId");
