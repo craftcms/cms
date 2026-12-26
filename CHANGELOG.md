@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. ([#267](https://github.com/craftcms/cms-internal/pull/267))
+- GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them.
+- Front-end JSON responses no longer include `cpEditUrl` for users who can’t access the control panel.
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-37xr-599c-vq4x)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) path traversal vulnerability. (GHSA-v6g5-jvxj-cp4m)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-chwx-g4q2-rfg3, GHSA-rj85-qqrr-j9vw, GHSA-ccmg-3v68-7jxj)
 
 ## 6.0.0-beta.6 - 2026-12-22
 
