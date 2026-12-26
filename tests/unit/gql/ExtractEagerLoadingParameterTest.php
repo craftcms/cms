@@ -211,7 +211,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
      * @dataProvider customFieldsNamedLikeAttributesProvider
      * @param bool $canQueryDrafts Whether the schema can query drafts
      */
-    public function testCustomFieldsNamedLikeAttributes(string $query, array $expectedNestedPlans, ?array $expectedPlans = null, bool $canQueryDrafts = true): void
+    public function testCustomFieldsNamedLikeAttributes(string $query, array $expectedNestedPlans, ?array $expectedPlans = null, bool $canQueryDrafts = true, string $returnType = 'EntryInterface'): void
     {
         // The `drafts` attribute is only eager-loaded for schemas that can query drafts
         $gqlService = Craft::$app->getGql();
@@ -236,6 +236,12 @@ class ExtractEagerLoadingParameterTest extends TestCase
         $renamedField = clone $relatedField;
         $renamedField->handle = 'relatedItems';
         $layoutFields = [
+            'article' => ['related' => $this->make(Assets::class, [
+                'id' => 107,
+                'handle' => 'related',
+                'context' => 'global',
+                'getEagerLoadingGqlConditions' => ['volumeId' => [3]],
+            ])],
             'custom' => ['drafts' => $draftsField],
             'override' => ['drafts' => $overriddenField],
             'rename' => ['relatedItems' => $renamedField],
@@ -277,7 +283,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
         $documentNode = Parser::parse(new Source($query, 'GraphQL'));
         $conditionBuilder = Craft::createObject([
             'class' => ElementQueryConditionBuilder::class,
-            'resolveInfo' => $this->_buildResolveInfo($documentNode, [], 'EntryInterface'),
+            'resolveInfo' => $this->_buildResolveInfo($documentNode, [], $returnType),
             'argumentManager' => new ArgumentManager(),
         ]);
 
@@ -601,6 +607,16 @@ class ExtractEagerLoadingParameterTest extends TestCase
             'count of a built-in handle in a Matrix fragment' => [
                 '{ entry { blocks { ... on plain_Entry { _count(field: "owner") }}}}',
                 [new EagerLoadPlan(['handle' => 'owner', 'alias' => 'owner', 'count' => true, 'siteIds' => []])],
+            ],
+            'mutation field whose layout handle matches a global Entries field' => [
+                'mutation { save_news_article_Entry { related { id } drafts { id } } }',
+                [],
+                [
+                    new EagerLoadPlan(['handle' => 'article:related', 'alias' => 'article:related', 'criteria' => ['volumeId' => [3]], 'siteIds' => []]),
+                    new EagerLoadPlan(['handle' => 'drafts', 'alias' => 'drafts', 'siteIds' => []]),
+                ],
+                true,
+                'article_Entry',
             ],
             'field with a layout handle that matches another field’s global handle in a root fragment' => [
                 '{ entry { ... on collision_Entry { blocks }}}',
@@ -1244,6 +1260,7 @@ GQL;
         $definition = $documentNode->definitions[0];
 
         return $this->make(ResolveInfo::class, [
+            'operation' => $definition,
             'fragments' => $fragments,
             'fieldNodes' => new \ArrayObject([$definition->selectionSet->selections[0]]),
             'fieldName' => 'mockField',

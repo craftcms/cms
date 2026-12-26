@@ -126,6 +126,13 @@ class Entry extends ElementMutationResolver
             $query->id($entry->id);
         }
 
+        if (isset($context['conditionBuilder'], $context['argumentManager'])) {
+            $builder = $context['conditionBuilder'];
+            $builder->setResolveInfo($resolveInfo);
+            $builder->setArgumentManager($context['argumentManager']);
+            $query->with($builder->extractQueryConditions()['with'] ?? []);
+        }
+
         return $query->one();
     }
 

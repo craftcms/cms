@@ -15,15 +15,57 @@ use craft\base\Element;
 use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\gql\resolvers\mutations\Entry as EntryMutationResolver;
+use craft\helpers\Gql;
 use craft\models\EntryType;
 use craft\models\Section;
 use craft\services\Elements;
 use craft\test\TestCase;
+use crafttests\fixtures\EntryFixture;
 use GraphQL\Type\Definition\ResolveInfo;
 use Throwable;
+use UnitTester;
 
 class EntryMutationResolverTest extends TestCase
 {
+    protected UnitTester $tester;
+
+    public function testSaveEntryReturnsDraftsAndRevisions(): void
+    {
+        $this->tester->haveFixtures(['entries' => ['class' => EntryFixture::class]]);
+        $entry = Entry::find()->section('withUri1')->title('With URL 1')->one();
+        $draft = Craft::$app->getDrafts()->createDraft($entry);
+        $revisionId = Craft::$app->getRevisions()->createRevision($entry, force: true);
+
+        $gql = Craft::$app->getGql();
+        $gql->flushCaches();
+        $result = $gql->executeQuery(Gql::createFullAccessSchema(), <<<GRAPHQL
+mutation {
+  saved: save_withUri1_withUrls_Entry(id: $entry->id, title: "Updated") {
+    revisions: drafts { revisions { id } }
+    ignored: drafts(orderBy: "invalid()") @skip(if: true) { id }
+  }
+  saved: save_withUri1_withUrls_Entry(id: $entry->id, title: "Updated") {
+    ...History
+  }
+}
+fragment History on withUrls_Entry {
+  revisions: drafts { id }
+  drafts: revisions { id }
+  parent: drafts(id: -1) { id }
+  actualParent: parent { id }
+  title: revisions(id: -1) { id }
+}
+GRAPHQL);
+
+        self::assertArrayNotHasKey('errors', $result, print_r($result['errors'] ?? [], true));
+        self::assertSame((string)$draft->id, $result['data']['saved']['revisions'][0]['id']);
+        self::assertIsArray($result['data']['saved']['revisions'][0]['revisions']);
+        self::assertSame([], $result['data']['saved']['parent']);
+        self::assertNull($result['data']['saved']['actualParent']);
+        self::assertSame([], $result['data']['saved']['title']);
+        self::assertContains(['id' => (string)$revisionId], $result['data']['saved']['drafts']);
+    }
+
     /**
      * Test whether various argument combos set the correct scenario on the element.
      *
