@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
@@ -96,6 +97,30 @@ it('loads the content block for a revision queried on its own', function () {
     expect($contentBlock->id)->not->toBeNull()
         ->and($contentBlock->getIsRevision())->toBeTrue()
         ->and($contentBlock->getFieldValue('blockText'))->toBe('first');
+});
+
+it('preserves content blocks when resaving entries with their revisions', function () {
+    [$section, $entryType] = createContentBlockSection();
+    $expected = [];
+    foreach (['first', 'second'] as $text) {
+        $entry = createContentBlockEntry($section, $entryType, $text);
+        $revisionId = app(Revisions::class)->createRevision($entry, force: true);
+        $block = EntryElement::find()->id($revisionId)->revisions()->status(null)->one()->testBlock;
+        expect($block->blockText)->toBe($text);
+        $expected[$revisionId] = [$block->id, $text];
+    }
+
+    new ResaveElements(EntryElement::class, [
+        'sectionId' => $section->id,
+        'status' => null,
+        'revisions' => null,
+    ])->handle();
+
+    foreach ($expected as $revisionId => [$blockId, $text]) {
+        $block = EntryElement::find()->id($revisionId)->revisions()->status(null)->one()->testBlock;
+        expect($block->id)->toBe($blockId)
+            ->and($block->blockText)->toBe($text);
+    }
 });
 
 it('lazy-loads content blocks for a query result without querying their owners', function () {

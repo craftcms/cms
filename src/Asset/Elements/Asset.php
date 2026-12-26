@@ -3793,10 +3793,11 @@ CSS,
                 $model->mimeType = $this->_mimeType;
             }
 
-            if ($this->getHasFocalPoint()) {
-                $focal = $this->getFocalPoint();
+            $focal = $this->getHasFocalPoint() ? $this->getFocalPoint() : null;
+            if ($focal !== null) {
                 $model->focalPoint = number_format($focal['x'], 4).';'.number_format($focal['y'], 4);
             } else {
+                $this->_focalPoint = null;
                 $model->focalPoint = null;
             }
 

@@ -154,7 +154,15 @@ class ElementIndexes
             ];
         }
 
-        $applyCriteria = function (array $criteria) use ($query): bool {
+        $sourceStatus = $source['criteria']['status'] ?? null;
+
+        $applyCriteria = function (array $criteria) use ($query, $sourceStatus): bool {
+            // An empty status is the status menu's "All", which shouldn't widen a source
+            // that only lists elements with one status, such as the Users index's Inactive
+            if ($sourceStatus && empty($criteria['status'])) {
+                unset($criteria['status']);
+            }
+
             if (! $criteria) {
                 return false;
             }
