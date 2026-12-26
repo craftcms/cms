@@ -61,6 +61,7 @@ use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use GraphQL\Type\Definition\UnionType;
 use GraphQL\Utils\AST;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use WeakMap;
 
@@ -683,7 +684,8 @@ class ElementQueryConditionBuilder extends Component
                         in_array($nodeName, array_column($fragmentEntity->getFieldLayout()->getGeneratedFields(), 'handle'), true)
                     )
                 );
-                $canBeAliased = ! $isSpecialField || $this->_canSpecialFieldBeAliased((string) $nodeName);
+                $canBeAliased = ! $isSpecialField || $this->_canSpecialFieldBeAliased((string) $nodeName)
+                    || ($isMutation && in_array($nodeName, ['drafts', 'revisions'], true));
 
                 $possibleTransforms = $transformableAssetProperty || $isAssetField;
                 $otherEagerLoadableNode = $nodeName === GqlService::GRAPHQL_COUNT_FIELD;
@@ -867,9 +869,25 @@ class ElementQueryConditionBuilder extends Component
         $maxResults = $isMutation ? Cms::config()->gql->maxResults : 0;
         foreach ($plans as $plan) {
             $plan->siteIds = is_array($plan->siteIds) ? array_intersect($plan->siteIds, $allowedSiteIds) : $allowedSiteIds;
-            if (! $plan->count && $maxResults > 0) {
-                $limit = (int) ($plan->criteria['limit'] ?? 0);
-                $plan->criteria['limit'] = $limit > 0 ? min($limit, $maxResults) : $maxResults;
+            if (! $isMutation || $plan->count || ! $parentNode instanceof FieldNode) {
+                continue;
+            }
+
+            $limit = $plan->criteria['limit'] ?? $maxResults;
+            if (isset($plan->criteria['limit']) && $limit <= 0) {
+                $plan->criteria['id'] = ['and', 1, 2];
+            } elseif ($maxResults > 0) {
+                $plan->criteria['limit'] = min($limit, $maxResults);
+            }
+
+            $orderBy = $plan->criteria['orderBy'] ?? null;
+            if (! is_array($orderBy)) {
+                continue;
+            }
+            foreach ($orderBy as $index => [$column]) {
+                if (in_array(strtolower($column), ['rand()', 'random()'], true)) {
+                    $plan->criteria['orderBy'][$index][0] = DB::raw(DB::isMysql() ? 'RAND()' : 'RANDOM()');
+                }
             }
         }
 

@@ -140,6 +140,8 @@ mutation {
 fragment History on {$prefix}article_Entry {
   drafts { id }
   revisions { id }
+  noDrafts: drafts(id: -1) { id }
+  noRevisions: revisions(id: -1) { id }
 }
 GRAPHQL);
     } finally {
@@ -149,6 +151,8 @@ GRAPHQL);
     expect($response->json('errors'))->toBeNull($response->getContent())
         ->and($response->json('data.saved.drafts.0.id'))->toBe((string) $draft->id)
         ->and($response->json('data.saved.drafts.0.revisions'))->toBeArray()
+        ->and($response->json('data.saved.noDrafts'))->toBe([])
+        ->and($response->json('data.saved.noRevisions'))->toBe([])
         ->and($response->json('data.saved.revisions'))->toContain(['id' => (string) $revisionId]);
 })->with(['', 'Test_']);
 

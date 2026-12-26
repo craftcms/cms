@@ -301,6 +301,9 @@ it('counts a relation field’s elements alongside a list of them', function (st
     $result = $gql->executeQuery($gql->getActiveSchema(), $query, debugMode: true);
 
     $targetIds = array_map(fn (EntryElement $entry) => ['id' => (string) $entry->id], $targets);
+    if ($listKey === 'descending') {
+        $targetIds = array_reverse($targetIds);
+    }
 
     expect($result['errors'] ?? null)->toBeNull($result['errors'][0]['debugMessage'] ?? $result['errors'][0]['message'] ?? '')
         ->and($result['data']['entry'])->toBe([
@@ -309,6 +312,9 @@ it('counts a relation field’s elements alongside a list of them', function (st
         ]);
 })->with([
     'mutation with an omitted limit and a configured maximum' => ['related(limit: $limit) { id } _count(field: "related")', 'related', 2, true],
+    'mutation with an explicit zero limit' => ['related(limit: 0, offset: $limit) { id } _count(field: "related")', 'related', 0, true],
+    'mutation with a negative limit' => ['related(limit: -1, offset: $limit) { id } _count(field: "related")', 'related', 0, true],
+    'mutation with a random tie breaker' => ['descending: related(orderBy: "id desc, random()", limit: $limit) { id } _count(field: "related")', 'descending', 2, true],
     'mutation with a prefixed count' => ['related(limit: $limit, id: 999999) { id } _count(field: "articlesType:related")', 'related', 0, true, 0],
     'mutation with a typeless fragment' => ['... @include(if: true) { related(limit: $limit) { id } } _count(field: "related")', 'related', 2, true],
     'mutation with search options' => ['related(limit: $limit, search: "arge", searchTermOptions: {subLeft: true, subRight: $right}) { id } _count(field: "related")', 'related', 2, true],
