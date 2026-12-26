@@ -14,7 +14,7 @@
 - Fixed a bug where saving an asset with a `folderId` or `volumeId` param changed its folder or volume without moving its file. ([#22089](https://github.com/craftcms/cms/pull/22089))
 - Fixed a bug where saving an asset with another volume’s GraphQL mutation didn’t move its file to that volume. ([#22089](https://github.com/craftcms/cms/pull/22089))
 - Fixed a bug where `eagerly()` could return related elements from the wrong site when the source elements were queried in multiple sites. ([#22046](https://github.com/craftcms/cms/issues/22046), [#22071](https://github.com/craftcms/cms/pull/22071))
-- Fixed a bug where reordering routes with an unknown UID added an incomplete route to the project config.
+- Fixed a bug where reordering routes with an unknown UID added an incomplete route to the project config. ([#22132](https://github.com/craftcms/cms/pull/22132))
 
 ## 5.12.8 - 2026-12-22
 
