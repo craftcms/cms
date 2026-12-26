@@ -5,11 +5,13 @@ declare(strict_types=1);
 require_once __DIR__.'/GraphqlMutationTestHelpers.php';
 
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Asset\Events\AssetReplaced;
 use CraftCms\Cms\Asset\Folders;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\UrlValidator\UrlValidator;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
@@ -74,6 +76,11 @@ it('clears the focal point when replacing an image with a text file', function (
     $disk->put('original.png', file_get_contents(dirname(__DIR__, 5).'/_data/assets/files/google.png'));
     expect($asset->getHasFocalPoint())->toBeTrue();
 
+    $hasFocalPointAtReplacement = null;
+    Event::listen(AssetReplaced::class, function (AssetReplaced $event) use (&$hasFocalPointAtReplacement): void {
+        $hasFocalPointAtReplacement = $event->asset->getHasFocalPoint();
+    });
+
     graphQL(<<<GRAPHQL
 mutation {
   save_uploads_Asset(id: {$asset->id}, _file: {
@@ -86,7 +93,8 @@ GRAPHQL)
         ->assertExactJson(['data' => ['save_uploads_Asset' => ['id' => (string) $asset->id]]]);
 
     $updated = Asset::findOne($asset->id);
-    expect($updated->getFilename())->toBe('replaced.txt')
+    expect($hasFocalPointAtReplacement)->toBeFalse()
+        ->and($updated->getFilename())->toBe('replaced.txt')
         ->and($updated->getHasFocalPoint())->toBeFalse()
         ->and($disk->get($updated->getPath()))->toBe('Some text');
     $disk->assertMissing('original.png');

@@ -8,7 +8,7 @@
 - Deprecated `craft\web\CpScreenResponseBehavior::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22067](https://github.com/craftcms/cms/pull/22067))
 - Fixed a bug where “This entry has been updated.” notices could appear after saving a nested entry from a slideout. ([#21974](https://github.com/craftcms/cms/pull/21974))
 - Fixed a bug where uploads failed when `upload_max_filesize` or `post_max_size` was set to `0`. ([#22015](https://github.com/craftcms/cms/issues/22015), [#22018](https://github.com/craftcms/cms/pull/22018))
-- Fixed an error that occurred when an asset had a focal point and its replacement file didn’t support focal points.
+- Fixed an error that occurred when an asset had a focal point and its replacement file didn’t support focal points. ([#22085](https://github.com/craftcms/cms/pull/22085))
 - Fixed a bug where the control panel polled the queue every half second while a job was displayed. ([#21895](https://github.com/craftcms/cms/issues/21895), [#22025](https://github.com/craftcms/cms/pull/22025))
 - Fixed a bug where horizontal rules in field layouts had no spacing around them in element edit forms. ([#22026](https://github.com/craftcms/cms/issues/22026), [#22027](https://github.com/craftcms/cms/pull/22027))
 - Fixed a bug where a screen’s side panel could cover its content in narrow windows, with no way to close it. ([#22053](https://github.com/craftcms/cms/issues/22053), [#22059](https://github.com/craftcms/cms/pull/22059))
