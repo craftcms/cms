@@ -6,6 +6,7 @@
 - Updated web-auth/webauthn-lib to 5.4. ([#22044](https://github.com/craftcms/cms/pull/22044))
 - Deprecated `CraftCms\Cms\Http\Responses\CpScreenResponse::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22062](https://github.com/craftcms/cms/pull/22062))
 - Deprecated `craft\web\CpScreenResponseBehavior::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22067](https://github.com/craftcms/cms/pull/22067))
+- Fixed an error that occurred when upgrading from Craft 5.9 before sections had a Min Authors setting. ([#22123](https://github.com/craftcms/cms/pull/22123))
 - Fixed a bug where the control panel never ran waiting queue jobs. ([#22049](https://github.com/craftcms/cms/issues/22049), [#22068](https://github.com/craftcms/cms/pull/22068))
 - Fixed a bug where the link in account locked emails opened the control panel’s sign-in form rather than its reset password form. ([#22068](https://github.com/craftcms/cms/pull/22068))
 - Fixed an error that could occur on the All entries screen when a Link field’s column was visible and some entries didn’t have the field. ([#22080](https://github.com/craftcms/cms/pull/22080))
@@ -28,6 +29,8 @@
 - Fixed a bug where saving an asset with another volume’s GraphQL mutation didn’t move its file to that volume. ([#22087](https://github.com/craftcms/cms/pull/22087))
 - Fixed a bug where `eagerly()` could return related elements from the wrong site when the source elements were queried in multiple sites. ([#22046](https://github.com/craftcms/cms/issues/22046), [#22070](https://github.com/craftcms/cms/pull/22070))
 - Fixed a bug where `craft:up` left the site in maintenance mode after an earlier run failed. ([#22048](https://github.com/craftcms/cms/issues/22048), [#22056](https://github.com/craftcms/cms/pull/22056))
+- Fixed an error that occurred on PHP 8.5 when loading Number fields with settings outside PHP’s integer range. ([#22123](https://github.com/craftcms/cms/pull/22123))
+- Fixed an error that occurred when upgrading from Craft 5 with malformed announcement translations. ([#22123](https://github.com/craftcms/cms/pull/22123))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
