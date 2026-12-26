@@ -5,18 +5,16 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Section\Validation\Rules;
 
 use Closure;
-use CraftCms\Cms\Element\ElementHelper;
-use CraftCms\Cms\Element\Validation\ElementRules;
-use CraftCms\Cms\Element\Validation\Rules\ElementUriRule;
-use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Section\Data\Section;
-use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
-use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
+use Exception;
 use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Twig\Error\Error as TwigError;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
+use Tpetry\QueryExpressions\Function\String\Lower;
 
 use function CraftCms\Cms\t;
 
@@ -25,9 +23,6 @@ use function CraftCms\Cms\t;
  */
 class SingleSectionUriRule implements DataAwareRule, ValidationRule
 {
-    /** @internal Validate the Single’s title and slug even when the site has no URI. */
-    public bool $implicit = true;
-
     /**
      * All of the data under validation.
      *
@@ -42,127 +37,42 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         $section = $this->section ?? Sections::getSectionById($this->data['sectionId']);
-        $site = Sites::getSiteById($this->data['siteId'] ?? 0);
-        if (! $site || ! $section->getEntryTypes()) {
+
+        // Make sure no other elements are using this URI already
+        $query = DB::table(Table::ELEMENTS_SITES, 'elements_sites')
+            ->join(Table::ELEMENTS.' as elements', 'elements.id', '=', 'elements_sites.elementId')
+            ->where('elements_sites.siteId', $this->data['siteId'])
+            ->whereNull(['elements.draftId', 'elements.revisionId', 'elements.dateDeleted'])
+            ->when(
+                DB::isMysql(),
+                fn (Builder $query) => $query->where('elements_sites.uri', (string) $this->data['uriFormat']),
+                fn (Builder $query) => $query->where(new Lower('elements_sites.uri'), mb_strtolower((string) $this->data['uriFormat'])),
+            )
+            ->when(
+                $section->id,
+                fn (Builder $query) => $query->join(Table::ENTRIES.' as entries', 'entries.id', '=', 'elements.id')
+                    ->whereNot('entries.sectionId', $section->id),
+            );
+
+        if (! $query->exists()) {
             return;
         }
 
-        $entry = null;
-        if ($section->id) {
-            $query = Entry::find()
-                ->sectionId($section->id)
-                ->siteId(array_keys($section->getSiteSettings()))
-                ->withStructure(false)
-                ->unique()
-                ->preferSites([Sites::getPrimarySite()->id])
-                ->status(null);
-            $entry = $query->clone()->typeId(array_column($section->getEntryTypes(), 'id'))->first()
-                ?? $query->clone()->trashed(null)->first()
-                ?? $query->trashed(null)->where('entries.deletedWithEntryType', true)->first();
+        $site = Sites::getSiteById($this->data['siteId']);
+
+        if (! $site) {
+            throw new Exception('Invalid site ID: '.$this->data['siteId']);
         }
-        $settings = $section->getSiteSettings();
-        if ($entry) {
-            $entry = clone $entry;
-            $sourceId = $entry->siteId;
+
+        if ($this->data['uriFormat'] === '__home__') {
+            $message = '{site} already has a homepage.';
         } else {
-            $entry = new Entry;
-            $entry->title = $section->name;
-            $entry->postDate = now();
-            $source = Sites::getAllSites()->first(fn ($candidate): bool => isset($settings[$candidate->id])) ?? $site;
-            $sourceId = $source->id;
-            $entry->slug = ElementHelper::generateSlug((string) $entry->title, language: $source->language);
-        }
-        if ($sourceId !== $site->id) {
-            try {
-                $this->prepareEntry($entry, $section, $sourceId, $settings[$sourceId]->hasUrls ? $settings[$sourceId]->uriFormat : null);
-            } catch (OperationAbortedException|TwigError) {
-                // The source site's validator reports its own URI errors.
-                return;
-            }
-            $entry->uri = null;
+            $message = '{site} already has an element with the URI “{value}”.';
         }
 
-        try {
-            if ($entry->id && $sourceId !== $site->id) {
-                $localized = Entry::find()->id($entry->id)->siteId($site->id)->status(null)->trashed(null)->first();
-                if ($localized) {
-                    $localized = clone $localized;
-                    $localized->prepareForSectionValidation($section, (string) $value);
-                    if ($localized->getTitleTranslationKey() === $entry->getTitleTranslationKey()) {
-                        $localized->title = $entry->title;
-                    }
-                    if ($localized->getSlugTranslationKey() === $entry->getSlugTranslationKey()) {
-                        $localized->slug = $entry->slug;
-                    }
-                    $entry = $localized;
-                }
-            }
-            $this->prepareEntry(
-                $entry,
-                $section,
-                $site->id,
-                ($this->data['hasUrls'] ?? true) ? (string) $value : null,
-                propagating: $sourceId !== $site->id,
-            );
-            if ($entry->errors()->isNotEmpty()) {
-                $fail($entry->errors()->first());
-
-                return;
-            }
-            $uri = (string) $entry->uri;
-            if ($entry->tempId) {
-                // Reserve ten digits for the integer ID that replaces the temporary token.
-                $uri = str_replace($entry->tempId, '2147483647', $uri);
-            }
-            if (mb_strlen($uri) > 255) {
-                $fail(t('{attribute} is not a valid URI', ['attribute' => ':attribute']));
-
-                return;
-            }
-            (new ElementUriRule)->validate('uri', $uri, $fail);
-        } catch (OperationAbortedException) {
-            $message = match (true) {
-                $value === '__home__' => '{site} already has a homepage.',
-                ElementHelper::doesUriFormatHaveSlugTag((string) $value) => 'Could not generate a unique URI based on the URI format.',
-                default => '{site} already has an element with the URI “{value}”.',
-            };
-            $fail(t($message, [
-                'site' => t($site->getName(), category: 'site'),
-                'value' => $value,
-            ]));
-        } catch (TwigError) {
-            $fail(t('{attribute} is not a valid URI', ['attribute' => ':attribute']));
-        }
-    }
-
-    /**
-     * @throws OperationAbortedException
-     * @throws TwigError
-     */
-    private function prepareEntry(Entry $entry, Section $section, int $siteId, ?string $format, bool $propagating = false): void
-    {
-        $entry->siteId = $siteId;
-        $entry->prepareForSectionValidation($section, (string) $format);
-        if ($format === null) {
-            $entry->uri = null;
-        } elseif ($propagating) {
-            Elements::setElementUri($entry);
-        }
-        $entry->updateTitle();
-        $entry->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
-        $entry->validate(['title', 'slug']);
-        if ($format !== null && ! $propagating) {
-            $slug = $entry->slug;
-            Elements::setElementUri($entry);
-            if ($entry->slug !== $slug) {
-                $title = $entry->title;
-                $entry->updateTitle();
-                $entry->validate(['title', 'slug']);
-                if ($entry->title !== $title) {
-                    Elements::setElementUri($entry);
-                }
-            }
-        }
+        $fail(t($message, [
+            'site' => t($site->getName(), category: 'site'),
+        ]));
     }
 
     /** @param array<string, mixed> $data */

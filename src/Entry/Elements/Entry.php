@@ -296,10 +296,6 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
      */
     private ?EntryType $_type = null;
 
-    private ?Section $pendingSection = null;
-
-    private ?string $pendingUriFormat = null;
-
     public function __construct($config = [])
     {
         parent::__construct($config);
@@ -1213,11 +1209,11 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             return $this->getField()->getSupportedSitesForElement($this);
         }
 
-        $section = $this->getSection();
-        if ($section === null) {
+        if (! isset($this->sectionId)) {
             throw new RuntimeException('Either `sectionId` or `fieldId` + `ownerId` must be set on the entry.');
         }
 
+        $section = $this->getSection();
         /** @var Site[] $allSites */
         $allSites = Sites::getAllSites(true)->keyBy('id')->all();
         $sites = [];
@@ -1313,10 +1309,6 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
      */
     public function getUriFormat(): ?string
     {
-        if ($this->pendingSection) {
-            return $this->pendingUriFormat;
-        }
-
         if (isset($this->fieldId)) {
             return $this->getField()->getUriFormatForElement($this);
         }
@@ -1801,10 +1793,6 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     #[AllowedInSandbox]
     public function getSection(): ?Section
     {
-        if ($this->pendingSection) {
-            return $this->pendingSection;
-        }
-
         if (! isset($this->sectionId)) {
             return null;
         }
@@ -1814,20 +1802,6 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         }
 
         return $section;
-    }
-
-    /** @internal */
-    public function prepareForSectionValidation(Section $section, string $uriFormat): void
-    {
-        $this->pendingSection = $section;
-        $this->pendingUriFormat = $uriFormat;
-        $this->trashed = false;
-        $this->dateDeleted = null;
-        $this->sectionId = $section->id;
-        $types = $section->getEntryTypes();
-        if ($types) {
-            $this->setTypeId(in_array($this->_typeId, array_column($types, 'id'), true) ? $this->_typeId : $types[0]->id);
-        }
     }
 
     #[AllowedInSandbox]
@@ -1857,7 +1831,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     {
         $entryTypes = match (true) {
             isset($this->fieldId) => $this->getFieldEntryTypes(),
-            isset($this->sectionId) || $this->pendingSection !== null => $this->getSection()->getEntryTypes(),
+            isset($this->sectionId) => $this->getSection()->getEntryTypes(),
             default => throw new RuntimeException('Either `sectionId` or `fieldId` + `ownerId` must be set on the entry.'),
         };
 

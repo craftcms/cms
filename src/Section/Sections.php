@@ -9,7 +9,6 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\ElementCollection;
-use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Jobs\ApplyNewPropagationMethod;
@@ -548,11 +547,6 @@ class Sections
 
         event(new SectionSaving($section, $isNewSection));
 
-        if ($section->type === SectionType::Single) {
-            $section->propagationMethod = PropagationMethod::All;
-            $section->structureId = null;
-        }
-
         if ($runValidation && ! $section->validate()) {
             Log::info('Section not saved due to validation error.', [__METHOD__]);
 
@@ -565,12 +559,18 @@ class Sections
             $section->uid = DB::table(Table::SECTIONS)->uidById($section->id);
         }
 
+        // Main section settings
+        if ($section->type === SectionType::Single) {
+            $section->propagationMethod = PropagationMethod::All;
+        }
+
         // Assemble the section config
         // -----------------------------------------------------------------
 
         // Do everything that follows in a transaction so no DB changes will be
         // saved if an exception occurs that ends up preventing the project config
         // changes from getting saved
+        $restoreConfig = $this->projectConfig->createRestorePoint();
         DB::beginTransaction();
 
         try {
@@ -596,6 +596,12 @@ class Sections
             DB::commit();
         } catch (Throwable $e) {
             DB::rollBack();
+            $restoreConfig();
+            $this->sections = null;
+            $this->sectionSiteSettings = [];
+            if ($isNewSection) {
+                $section->id = null;
+            }
             throw $e;
         }
 
@@ -974,9 +980,13 @@ class Sections
         $baseEntryQuery = Entry::find()
             ->sectionId($section->id)
             ->siteId($siteIds)
-            ->unique()
-            ->preferSites([Sites::getPrimarySite()->id])
             ->status(null);
+
+        // Prefer the primary site if it's enabled for the section
+        $primarySiteId = Sites::getPrimarySite()->id;
+        if (in_array($primarySiteId, $siteIds)) {
+            $baseEntryQuery->preferSites([$primarySiteId]);
+        }
 
         // If there are any existing entries, find the first one with a valid typeId
         /** @var Entry|null $entry */
@@ -1028,11 +1038,9 @@ class Sections
             $entry->setTypeId($entryTypeIds[0]);
             $entry->title = $section->name;
             $entry->postDate = now();
-            $entry->slug = ElementHelper::generateSlug($section->name, language: $entry->getSite()->getLanguage());
         }
 
         // Validate first
-        $entry->updateTitle();
         $entry->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
         $entry->validate();
 

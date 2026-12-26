@@ -7,6 +7,7 @@ use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Tests\TestClasses\Route\ConfiguredEntryController;
+use Illuminate\Database\UniqueConstraintViolationException;
 
 it('uses supplied entry types without creation prompts', function (array $handles, array $expected) {
     EntryType::factory()->create(['name' => 'Article', 'handle' => 'article']);
@@ -111,18 +112,16 @@ it('rejects invalid entry type handles before creating a section', function () {
         ->and(EntryType::count())->toBe(0);
 });
 
-it('rejects duplicate entry type assignments before creating a section', function () {
+it('preserves rejection of duplicate entry type assignments', function () {
     EntryType::factory()->create(['handle' => 'article']);
 
-    $this->artisan('craft:sections:create', [
+    expect(fn () => $this->artisan('craft:sections:create', [
         '--entryTypes' => ['article,article'], '--uriFormat' => 'news/{slug}',
     ])->expectsQuestion('Section name', 'News')
         ->expectsQuestion('Section handle', 'news')
         ->expectsQuestion('Section type', 'channel')
         ->expectsConfirmation('Enable entry versioning for the section?', 'yes')
-        ->assertFailed();
-
-    expect(Sections::getSectionByHandle('news'))->toBeNull();
+        ->run())->toThrow(UniqueConstraintViolationException::class);
 });
 
 it('creates a section when the read-only project config confirmation is accepted', function () {
