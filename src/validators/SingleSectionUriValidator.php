@@ -84,6 +84,12 @@ class SingleSectionUriValidator extends UriFormatValidator
                 if ($localized) {
                     $localized = clone $localized;
                     $localized->prepareForSectionValidation($section, (string)$model->uriFormat);
+                    if (!$settings[$sourceId]->hasUrls) {
+                        $entry->prepareForSectionValidation($section, '');
+                    }
+                    if ($localized->getTitleTranslationKey() === $entry->getTitleTranslationKey()) {
+                        $localized->title = $entry->title;
+                    }
                     if ($localized->getSlugTranslationKey() === $entry->getSlugTranslationKey()) {
                         $localized->slug = $entry->slug;
                     }

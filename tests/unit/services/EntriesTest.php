@@ -14,6 +14,7 @@ use craft\db\Table;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\PropagationMethod;
+use craft\fieldlayoutelements\entries\EntryTitleField;
 use craft\helpers\Db;
 use craft\models\EntryType;
 use craft\models\Section;
@@ -250,6 +251,43 @@ class EntriesTest extends TestCase
             self::assertNull(Entry::find()->sectionId($section->id)->one()->uri);
         } finally {
             $this->entries->deleteSection($section);
+        }
+    }
+
+    public function testSingleSharesPrimaryTitleAndSlugAfterTypeChange(): void
+    {
+        $other = Craft::$app->getSites()->getPrimarySite()->id;
+        $primary = Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
+        $type = new EntryType(['name' => 'Local', 'handle' => 'localTeam', 'slugTranslationMethod' => 'language', 'titleTranslationMethod' => 'site']);
+        $shared = new EntryType(['name' => 'Shared', 'handle' => 'sharedTeam', 'slugTranslationMethod' => 'none', 'titleTranslationMethod' => 'none']);
+        foreach ([$type, $shared] as $entryType) {
+            $entryType->getFieldLayout()->setTabs([['name' => 'Content', 'elements' => [new EntryTitleField()]]]);
+            self::assertTrue($this->entries->saveEntryType($entryType));
+        }
+        $section = $this->_makeSection('ourTeam', Section::TYPE_SINGLE, $type, [$other => 'team']);
+        try {
+            Craft::$app->getDb()->createCommand()->update(Table::SITES, ['primary' => false], ['id' => $other])->execute();
+            Craft::$app->getDb()->createCommand()->update(Table::SITES, ['primary' => true], ['id' => $primary])->execute();
+            Craft::$app->getSites()->refreshSites();
+            $localized = $section->getSiteSettings()[$other];
+            $section->setSiteSettings([$localized, new Section_SiteSettings(['siteId' => $primary])]);
+            self::assertTrue($this->entries->saveSection($section));
+            $entry = Entry::find()->sectionId($section->id)->siteId($primary)->one();
+            Craft::$app->getDb()->createCommand()->update(Table::ELEMENTS_SITES, [
+                'title' => 'Team',
+                'slug' => 'team',
+            ], ['elementId' => $entry->id, 'siteId' => $primary])->execute();
+            $section->setEntryTypes([$shared]);
+            $section->getSiteSettings()[$other]->uriFormat = '{{ slug == "team" and title == "Team" ? "shared" : "bad uri" }}';
+            self::assertTrue($this->entries->saveSection($section));
+            self::assertSame('team', Entry::find()->id($entry->id)->siteId($other)->one()->slug);
+        } finally {
+            Craft::$app->getDb()->createCommand()->update(Table::SITES, ['primary' => false], ['id' => $primary])->execute();
+            Craft::$app->getDb()->createCommand()->update(Table::SITES, ['primary' => true], ['id' => $other])->execute();
+            Craft::$app->getSites()->refreshSites();
+            $this->entries->deleteSection($section);
+            $this->entries->deleteEntryType($type);
+            $this->entries->deleteEntryType($shared);
         }
     }
 
