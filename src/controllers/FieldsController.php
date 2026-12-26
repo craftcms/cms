@@ -27,6 +27,7 @@ use craft\helpers\ArrayHelper;
 use craft\helpers\Component;
 use craft\helpers\Cp;
 use craft\helpers\Html;
+use craft\helpers\Json;
 use craft\helpers\StringHelper;
 use craft\helpers\Typecast;
 use craft\helpers\UrlHelper;
@@ -405,7 +406,27 @@ JS, [
 
         $fieldsService = Craft::$app->getFields();
         $type = $this->request->getRequiredBodyParam('type');
-        $fieldId = $this->request->getBodyParam('fieldId') ?: null;
+        $types = $this->request->getBodyParam('types', []);
+        if (!is_string($type) || trim($type) === '' || !is_array($types)) {
+            throw new BadRequestHttpException('Invalid field type.');
+        }
+
+        $settings = ArrayHelper::getValue($types, Html::id($type), []);
+        if (is_string($settings)) {
+            $settings = Json::decodeIfJson($settings);
+        }
+        if (!is_array($settings)) {
+            throw new BadRequestHttpException('Invalid field settings.');
+        }
+
+        $fieldId = $this->request->getBodyParam('fieldId');
+        if (is_string($fieldId)) {
+            $fieldId = $fieldId === '' ? null : filter_var($fieldId, FILTER_VALIDATE_INT);
+        }
+        if ($fieldId !== null && !is_int($fieldId)) {
+            throw new BadRequestHttpException('Invalid field ID.');
+        }
+        $fieldId = $fieldId ?: null;
 
         if ($fieldId) {
             $oldField = Craft::$app->getFields()->getFieldById($fieldId);
@@ -431,7 +452,7 @@ JS, [
             'searchable' => (bool)$this->request->getBodyParam('searchable', true),
             'translationMethod' => $this->request->getBodyParam('translationMethod', Field::TRANSLATION_METHOD_NONE),
             'translationKeyFormat' => $this->request->getBodyParam('translationKeyFormat'),
-            'settings' => $this->request->getBodyParam(sprintf('types.%s', Html::id($type))),
+            'settings' => $settings,
         ];
 
         try {

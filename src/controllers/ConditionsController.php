@@ -86,11 +86,9 @@ class ConditionsController extends Controller
     private function _validateRules(array $rules): void
     {
         foreach ($rules as $ruleConfig) {
-            if (!is_array($ruleConfig)) {
-                continue;
-            }
             $type = isset($ruleConfig['type']) ? Json::decodeIfJson($ruleConfig['type']) : $ruleConfig;
-            if (is_array($type) && !is_string($type['class'] ?? null)) {
+            $class = is_array($type) ? ($type['class'] ?? null) : $type;
+            if (!is_string($class) || trim($class) === '' || (class_exists($class) && !is_subclass_of($class, ConditionRuleInterface::class))) {
                 throw new BadRequestHttpException('Invalid condition rule class.');
             }
         }

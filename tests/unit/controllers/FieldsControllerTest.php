@@ -20,6 +20,10 @@ class FieldsControllerTest extends TestCase
     {
         return [
             [Number::class, 'invalid'],
+            [Number::class, 'null'],
+            [Number::class, [], ['types' => 'invalid']],
+            [Number::class, [], ['type' => ['invalid']]],
+            [Number::class, [], ['fieldId' => ['invalid']]],
             [Number::class, ['decimals' => [2]]],
             [Matrix::class, ['propagationMethod' => 'invalid']],
             [Money::class, ['min' => ['locale' => 'en', 'value' => ['2']]]],
@@ -29,12 +33,12 @@ class FieldsControllerTest extends TestCase
     }
 
     #[DataProvider('invalidSettings')]
-    public function testInvalidSettings(string $type, array|string $settings): void
+    public function testInvalidSettings(string $type, array|string $settings, array $overrides = []): void
     {
         $method = $_SERVER['REQUEST_METHOD'] ?? null;
         $_SERVER['REQUEST_METHOD'] = 'POST';
         try {
-            Craft::$app->getRequest()->setBodyParams([
+            Craft::$app->getRequest()->setBodyParams($overrides + [
                 'name' => 'Price',
                 'handle' => 'price',
                 'type' => $type,
