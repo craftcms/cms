@@ -454,6 +454,7 @@ class EntriesController extends BaseEntriesController
      */
     public function actionMoveToSection(): Response
     {
+        $this->requirePostRequest();
         $this->requireCpRequest();
 
         $sectionId = $this->request->getRequiredParam('sectionId');

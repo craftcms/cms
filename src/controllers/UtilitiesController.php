@@ -218,6 +218,8 @@ class UtilitiesController extends Controller
      */
     public function actionDbBackupPerformAction(): ?Response
     {
+        $this->requirePostRequest();
+
         try {
             $backupPath = Craft::$app->getDb()->backup();
         } catch (Throwable $e) {
@@ -267,6 +269,8 @@ class UtilitiesController extends Controller
      */
     public function actionApplyNewMigrations(): Response
     {
+        $this->requirePostRequest();
+
         $migrator = Craft::$app->getContentMigrator();
 
         try {
