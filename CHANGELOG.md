@@ -2,9 +2,10 @@
 
 ## Unreleased
 
-- GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them.
+- Duplicating an element now requires permission to edit its site, and the duplicate only goes to other sites the user can edit or that a new element would propagate to.
 - `craft\elements\Entry::canChangeAuthor()` is now public.
 - The `entries/move-to-section`, `utilities/apply-new-migrations`, and `utilities/db-backup-perform-action` actions now require POST requests.
+- GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them.
 - Image transforms with an unsupported `mode` or `interlace` value are now generated with `crop` or `none` instead.
 - Option labels and Range field suffixes are no longer output as HTML in element index columns and cards.
 - Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-gwrf-wwf8-2r8p)
@@ -13,6 +14,7 @@
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-37xr-599c-vq4x)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-rj85-qqrr-j9vw, GHSA-ccmg-3v68-7jxj)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-f43q-rx7w-q44r)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-2cjh-8g4w-r6w8)
 
 ## 5.12.8 - 2026-12-22
 
