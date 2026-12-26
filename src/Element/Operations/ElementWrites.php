@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Operations;
 
+use Brick\Math\BigDecimal;
 use Closure;
 use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Database\Table;
@@ -643,7 +644,15 @@ readonly class ElementWrites
 
                 try {
                     Draft::lockIds(...$draftIdsToLock);
-                    $trackAttributes = $trackChanges || ($element->resaving && $draftIdsToLock !== []);
+                    $resavingDraft = $element->resaving && $draftIdsToLock !== [];
+                    if ($resavingDraft && $siteSettingsRecord?->exists) {
+                        $lockedSettings = ElementSiteSettings::query()->lockForUpdate()->findOrFail($siteSettingsRecord->id);
+                        if ($lockedSettings->getRawOriginal() !== $siteSettingsRecord->getRawOriginal()) {
+                            throw new InvalidElementException($element, "Skipped resaving element $element->id because its draft content changed during the resave.");
+                        }
+                    }
+
+                    $trackAttributes = $trackChanges || $resavingDraft;
                     $this->updateModel($element, $isNewElement, $forceTouch, $fieldLayout, $trackAttributes, $dirtyAttributes);
 
                     if ($siteSettingsRecord === null) {
@@ -954,6 +963,10 @@ readonly class ElementWrites
     {
         if ($value === $stored) {
             return true;
+        }
+
+        if ((is_float($value) && is_int($stored)) || (is_int($value) && is_float($stored))) {
+            return BigDecimal::of(Json::encode($value, JSON_THROW_ON_ERROR))->isEqualTo(Json::encode($stored, JSON_THROW_ON_ERROR));
         }
 
         if (! is_array($value) || ! is_array($stored)) {

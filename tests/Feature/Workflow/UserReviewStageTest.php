@@ -6,6 +6,7 @@ use CraftCms\Cms\Activity\Data\ActivitySubject;
 use CraftCms\Cms\Activity\Models\ActivityEvent;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\Models\ElementSiteSettings;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Entries;
@@ -121,6 +122,7 @@ it('resets approval only when a resave changes a draft field', function (bool $d
         ->forSection($section)
         ->withField('summary', PlainText::class, value: 'Original')
         ->withField('amount', Number::class, ['decimals' => 2], value: 1.0)
+        ->withField('largeAmount', Number::class, ['decimals' => 2], value: 100_000_000_000_000_000)
         ->withField('related', Entries::class)
         ->withField('website', Link::class, ['types' => ['url']], value: ['type' => 'url', 'value' => 'https://example.com'])
         ->createElementWithFields()->element;
@@ -150,6 +152,34 @@ it('resets approval only when a resave changes a draft field', function (bool $d
             ->and($run->fresh()->status)->toBe(WorkflowStatus::Pending);
     }
 })->with(['matching site values' => [false], 'different site values' => [true]]);
+
+it('skips a draft resave if the approved content changes before the lock', function () {
+    $entry = EntryModel::factory()->withField('summary', PlainText::class, value: 'Original')->createElementWithFields()->element;
+    $draft = app(Drafts::class)->createDraft($entry, $this->author->id);
+    $record = ElementSiteSettings::findOrFail($draft->siteSettingsId);
+    $record->content = [...$record->content, 'removedField' => 'Old'];
+    $record->save();
+    $group = userReviewGroup([$this->reviewers[0]]);
+    $workflow = userReviewWorkflow($entry, [makeUserReviewStage('Review', $group)]);
+    $run = submitUserReview($this->workflows, $draft, $this->author);
+    $run = decideUserReview($this->workflows, $this->reviewers[0], $run, $workflow->stages->first(), UserReviewDecision::Approved);
+    expect($run->status)->toBe(WorkflowStatus::Approved);
+    Auth::logout();
+
+    $edited = false;
+    ElementSiteSettings::retrieved(function (ElementSiteSettings $settings) use ($record, &$edited) {
+        if (! $edited && $settings->id === $record->id) {
+            $edited = true;
+            $record->content = array_fill_keys(array_keys($record->content), 'Recently approved');
+            $record->save();
+        }
+    });
+
+    $this->artisan('craft:resave:entries --drafts=true')->assertFailed();
+    expect($edited)->toBeTrue()
+        ->and(Entry::find()->draftId($draft->draftId)->status(null)->one()->getFieldValue('summary'))->toBe('Recently approved')
+        ->and($run->fresh()->status)->toBe(WorkflowStatus::Approved);
+});
 
 it('resets approval only when the resave command changes a draft attribute', function () {
     $group = userReviewGroup([$this->reviewers[0]]);
