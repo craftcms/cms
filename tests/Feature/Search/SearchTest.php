@@ -624,6 +624,23 @@ describe('queueIndexElement', function () {
 });
 
 describe('indexElementIfQueued', function () {
+    test('updates the indexed title of an archived entry', function () {
+        $entry = entryQuery()->id(createIndexedEntry('Sunflower')->id)->firstOrFail();
+        $entry->archived = true;
+        expect(Elements::saveElement($entry))->toBeTrue();
+        expect(entryQuery()->archived()->search('title:Sunflower')->ids())->toBe([$entry->id]);
+
+        Queue::fake();
+        $entry->updateSearchIndexImmediately = false;
+        $entry->title = 'Bluebell';
+        expect(Elements::saveElement($entry))->toBeTrue();
+
+        Search::indexElementIfQueued($entry->id, $entry->siteId, Entry::class);
+
+        expect(entryQuery()->archived()->search('title:Bluebell')->ids())->toBe([$entry->id])
+            ->and(entryQuery()->archived()->search('title:Sunflower')->ids())->toBeEmpty();
+    });
+
     test('indexes element when queued', function () {
         $entry = EntryModel::factory()->create();
         $entry->element->siteSettings->first()->update(['title' => 'Queued Entry']);

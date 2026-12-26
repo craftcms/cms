@@ -281,14 +281,14 @@ class Search
                 ->value('type');
 
             if ($elementType && is_a($elementType, ElementInterface::class, true)) {
-                $element = $elementType::find()
+                $query = $elementType::find()
                     ->drafts(null)
                     ->provisionalDrafts(null)
                     ->id($elementId)
                     ->siteId($siteId)
-                    ->status(null)
-                    ->one();
+                    ->status(null);
 
+                $element = $query->one() ?? $query->archived()->one();
                 if ($element) {
                     $this->indexElementAttributes($element, $fieldHandles);
                 }
