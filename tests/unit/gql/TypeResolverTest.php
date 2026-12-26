@@ -19,6 +19,7 @@ use craft\gql\resolvers\elements\Asset as AssetResolver;
 use craft\gql\resolvers\elements\Entry as EntryResolver;
 use craft\gql\resolvers\elements\GlobalSet as GlobalSetResolver;
 use craft\gql\resolvers\elements\User as UserResolver;
+use craft\helpers\Gql as GqlHelper;
 use craft\helpers\StringHelper;
 use craft\test\mockclasses\elements\ExampleElement;
 use craft\test\TestCase;
@@ -63,6 +64,26 @@ class TypeResolverTest extends TestCase
                 'class' => GqlSchemasFixture::class,
             ],
         ];
+    }
+
+    public function testUnknownTransformOnlyAffectsItsField(): void
+    {
+        $result = Craft::$app->getGql()->executeQuery(GqlHelper::createFullAccessSchema(), <<<'GQL'
+            { assets(filename: "shinybrad.png") { filename width @transform(handle: "missing") } }
+            GQL);
+
+        self::assertSame('Invalid transform handle: missing', $result['errors'][0]['message']);
+        self::assertSame(['filename' => 'shinybrad.png', 'width' => null], $result['data']['assets'][0]);
+    }
+
+    public function testTransformDirectiveAppliesAfterFieldArguments(): void
+    {
+        $result = Craft::$app->getGql()->executeQuery(GqlHelper::createFullAccessSchema(), <<<'GQL'
+            { assets(filename: "shinybrad.png") { width(width: 10) @transform(width: 20) } }
+            GQL);
+
+        self::assertArrayNotHasKey('errors', $result);
+        self::assertSame(20, $result['data']['assets'][0]['width']);
     }
 
     /**

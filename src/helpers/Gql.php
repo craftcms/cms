@@ -16,6 +16,7 @@ use craft\base\FieldLayoutComponent;
 use craft\base\FieldLayoutElement;
 use craft\elements\User;
 use craft\errors\GqlException;
+use craft\errors\ImageTransformException;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\ContentBlock as ContentBlockField;
 use craft\gql\base\Directive;
@@ -28,6 +29,7 @@ use craft\models\Section;
 use craft\models\Site;
 use craft\services\Gql as GqlService;
 use GraphQL\Error\Error;
+use GraphQL\Error\UserError;
 use GraphQL\Executor\Executor;
 use GraphQL\Language\AST\ListValueNode;
 use GraphQL\Language\AST\VariableNode;
@@ -636,6 +638,19 @@ class Gql
     public static function prepareTransformArguments(array $arguments): array|string
     {
         unset($arguments['immediately']);
+
+        $handle = $arguments['handle'] ?? $arguments['transform'] ?? null;
+        if ($handle !== null) {
+            try {
+                $transform = ImageTransforms::normalizeTransform($handle);
+            } catch (ImageTransformException) {
+                $transform = null;
+            }
+
+            if ($transform === null) {
+                throw new UserError("Invalid transform handle: $handle");
+            }
+        }
 
         // Remap handle to transform to work with image transform normalization
         return $arguments['handle'] ?? $arguments;
