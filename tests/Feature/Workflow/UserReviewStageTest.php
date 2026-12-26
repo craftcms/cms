@@ -181,6 +181,23 @@ it('skips a draft resave if the approved content changes before the lock', funct
         ->and($run->fresh()->status)->toBe(WorkflowStatus::Approved);
 });
 
+it('resets approval when a resave restores a title loaded before review', function () {
+    $stale = Entry::find()->draftId($this->draft->draftId)->status(null)->one();
+    $this->draft->title = 'New title';
+    expect(Elements::saveElement($this->draft))->toBeTrue();
+    $group = userReviewGroup([$this->reviewers[0]]);
+    $workflow = userReviewWorkflow($this->entry, [makeUserReviewStage('Review', $group)]);
+    $run = submitUserReview($this->workflows, $this->draft, $this->author);
+    $run = decideUserReview($this->workflows, $this->reviewers[0], $run, $workflow->stages->first(), UserReviewDecision::Approved);
+    expect($run->status)->toBe(WorkflowStatus::Approved);
+    Auth::logout();
+
+    $stale->resaving = true;
+    expect(Elements::saveElement($stale, saveContent: true))->toBeTrue()
+        ->and(Entry::find()->draftId($this->draft->draftId)->status(null)->one()->title)->toBe('Reviewed title')
+        ->and($run->fresh()->status)->toBe(WorkflowStatus::Pending);
+});
+
 it('resets approval only when the resave command changes a draft attribute', function () {
     $group = userReviewGroup([$this->reviewers[0]]);
     $workflow = userReviewWorkflow($this->entry, [makeUserReviewStage('Review', $group)]);

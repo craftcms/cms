@@ -676,6 +676,9 @@ readonly class ElementWrites
                             'slug',
                             'uri',
                         ])));
+                        if ($resavingDraft && $siteSettingsRecord->isDirty('title')) {
+                            $dirtyAttributes[] = 'title';
+                        }
                         if ($siteSettingsRecord->isDirty('enabled')) {
                             $dirtyAttributes[] = 'enabledForSite';
                         }
