@@ -22,6 +22,7 @@
 - Fixed a bug where the image editor could save an SVG as a PNG. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed errors that could occur when image transforms had invalid dimensions or quality settings. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed a bug where GraphQL asset queries could fail if `@transform` referenced an unknown transform or repeated a field argument. ([#22096](https://github.com/craftcms/cms/pull/22096))
+- Fixed a bug where the user deletion dialog could list unrelated entries when none of the selected users could be deleted. ([#22156](https://github.com/craftcms/cms/pull/22156))
 
 ## 5.12.8 - 2026-12-22
 
