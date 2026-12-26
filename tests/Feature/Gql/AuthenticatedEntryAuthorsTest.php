@@ -122,3 +122,15 @@ it('refuses author changes on drafts before saving anything, and publishing keep
     expect(executeAsAuthor($this->user, "mutation { publishDraft(id: $draftId) }"))->not->toHaveKey('errors')
         ->and(authorIdsOf($this->entry))->toBe([$this->peer->id]);
 });
+
+it('refuses reordering a peer entry’s authors without permission', function (): void {
+    $otherPeer = UserModel::factory()->createElement(['admin' => false]);
+    $this->entry->setAuthorIds([$this->peer->id, $otherPeer->id]);
+    Elements::saveElement($this->entry);
+
+    // Reordering changes the primary author
+    $mutation = "mutation { save_news_article_Entry(id: {$this->entry->id}, authorIds: [{$otherPeer->id}, {$this->peer->id}]) { id } }";
+
+    expect(executeAsAuthor($this->user, $mutation)['errors'][0]['message'])->toBe('Unable to perform the action.')
+        ->and(authorIdsOf($this->entry))->toBe([$this->peer->id, $otherPeer->id]);
+});
