@@ -627,7 +627,7 @@ it('creates a workflow entry as a draft before offering review', function () {
             ->where('editorActions.primary.actionUrl', fn (string $url) => str_contains($url, 'elements/save-draft'))
             ->where('editorActions.primary.params.dropProvisional', 1)
             ->where('editorActions.primary.params.workflowSave', 1)
-            ->where('workflow.current.canSubmit', true)
+            ->where('workflow.current.canSubmit', false)
             ->where('editorActions.menu', function (Collection $actions) {
                 $save = $actions->firstWhere('label', 'Save draft');
                 $duplicate = $actions->firstWhere('label', 'Save as a new entry');

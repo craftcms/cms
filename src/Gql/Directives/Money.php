@@ -57,7 +57,7 @@ class Money extends Directive
     }
 
     /** @param array<string, mixed> $arguments */
-    public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): \Money\Money|string|false
+    public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {
         if (! $value instanceof \Money\Money) {
             return $value;

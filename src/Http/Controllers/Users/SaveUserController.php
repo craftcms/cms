@@ -565,7 +565,7 @@ readonly class SaveUserController
             return null;
         }
 
-        $maxEncodedSize = (int) (4 * ceil($maxUploadSize / 3));
+        $maxEncodedSize = 4 * ceil($maxUploadSize / 3);
         if (strlen($matches['data']) > $maxEncodedSize) {
             $user->errors()->add('photo', t('The uploaded file exceeds the maximum allowed size.'));
 

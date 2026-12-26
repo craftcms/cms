@@ -34,41 +34,32 @@ class UriFormatRule implements ValidationRule, ValidatorAwareRule
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        $label = $this->attributeLabel($attribute);
-
-        if (is_string($value)) {
-            $value = trim($value, '/');
-        }
-
         if ($this->requireSlug && ! ElementHelper::doesUriFormatHaveSlugTag($value)) {
             $fail(t('{attribute} must contain “{slug}”', [
-                'attribute' => $label,
+                'attribute' => $this->attributeLabel($attribute),
             ]));
 
             return;
         }
 
-        if (! $this->disallowTriggers) {
-            return;
-        }
-
-        $generalConfig = Cms::config();
-        $firstSeg = explode('/', (string) $value, 2)[0];
-
-        if ($firstSeg === $generalConfig->routing->actionTrigger) {
+        if ($this->disallowTriggers && ($setting = self::conflictingTrigger((string) $value)) !== null) {
             $fail(t('{attribute} cannot start with the {setting} config setting.', [
-                'attribute' => $label,
-                'setting' => 'routing.actionTrigger',
-            ]));
-
-            return;
-        }
-
-        if ($generalConfig->routing->cpTrigger && $firstSeg === $generalConfig->routing->cpTrigger) {
-            $fail(t('{attribute} cannot start with the {setting} config setting.', [
-                'attribute' => $label,
-                'setting' => 'routing.cpTrigger',
+                'attribute' => $this->attributeLabel($attribute),
+                'setting' => $setting,
             ]));
         }
+    }
+
+    /** @internal */
+    public static function conflictingTrigger(string $uri): ?string
+    {
+        $routing = Cms::config()->routing;
+        $firstSegment = explode('/', trim($uri, '/'), 2)[0];
+
+        if ($firstSegment === $routing->actionTrigger) {
+            return 'routing.actionTrigger';
+        }
+
+        return $routing->cpTrigger && $firstSegment === $routing->cpTrigger ? 'routing.cpTrigger' : null;
     }
 }

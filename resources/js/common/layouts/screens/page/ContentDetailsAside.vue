@@ -1,8 +1,10 @@
 <script setup lang="ts">
   /**
-   * The details column beside the content: the screen's panels, or what the
-   * page put in `content-details` when there are none. With panels as well,
-   * that content becomes a panel of its own.
+   * The details column beside the content: the screen's panels, with what the
+   * page put in `content-details` as a panel of its own. Even alone, it's a
+   * panel, so a page too narrow to seat the column beside the content folds
+   * it to the rail rather than laying it over the content with no way to
+   * close it.
    *
    * Its root is the element the shell measures to size the pane, and it
    * exposes the resizable column inside it, so the shell reads both through a
@@ -24,8 +26,8 @@
   defineProps<{
     panels: ScreenPanels;
     resizer: UseResizableReturn;
-    /** Whether the page's details content goes in a panel of its own. */
-    detailsContentIsPanel: boolean;
+    /** Whether the page filled `content-details`. */
+    hasDetailsContent: boolean;
     /** Pairs `#details` with `.details` for the legacy element editor. */
     legacyIds?: boolean;
   }>();
@@ -136,12 +138,9 @@
           :reveal="reveal"
           :conceal="conceal"
         />
-        <LayoutSlotOutlet v-else name="content-details">
-          <slot name="details"></slot>
-        </LayoutSlotOutlet>
       </ContentDetails>
       <ScreenPanel
-        v-if="detailsContentIsPanel"
+        v-if="hasDetailsContent"
         :id="DETAILS_PANEL_ID"
         :label="t('Details')"
         icon="circle-info"

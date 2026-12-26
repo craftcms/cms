@@ -67,8 +67,8 @@ beforeEach(function () {
     // Answered through the test's own state: a facade mock can't be swapped
     // out again once Mockery has defined the class for it.
     $this->totalEditableSections = 0;
-    Sections::shouldReceive('getTotalEditableSections')
-        ->andReturnUsing(fn () => $this->totalEditableSections);
+    Sections::shouldReceive('hasEditableSections')
+        ->andReturnUsing(fn () => $this->totalEditableSections > 0);
     Volumes::shouldReceive('getTotalViewableVolumes')->andReturn(0);
 
     $user = Mockery::mock(CraftUser::class);

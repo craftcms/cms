@@ -14,6 +14,7 @@ use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Gql\Resolvers\ElementResolver;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
+use GraphQL\Type\Definition\ResolveInfo;
 use Illuminate\Database\Query\Builder;
 
 /**
@@ -21,6 +22,27 @@ use Illuminate\Database\Query\Builder;
  */
 class Entry extends ElementResolver
 {
+    /**
+     * @internal
+     *
+     * @param  array<string, mixed>  $arguments
+     * @return array<array-key, mixed>
+     */
+    public static function resolveHistory(EntryElement $entry, array $arguments, mixed $context, ResolveInfo $info): array
+    {
+        if (empty($arguments['site']) && empty($arguments['siteId'])) {
+            $arguments['siteId'] = $entry->siteId;
+        }
+        $arguments[$info->fieldName === 'drafts' ? 'draftOf' : 'revisionOf'] = $entry->id;
+
+        $query = self::prepareElementQuery(null, $arguments, $context, $info);
+        if ($entry->fieldId && $query instanceof EntryQuery) {
+            $query->editable(null);
+        }
+
+        return $query->all();
+    }
+
     /** @param array<string, mixed> $arguments */
     public static function prepareQuery(mixed $source, array $arguments, ?string $fieldName = null): mixed
     {

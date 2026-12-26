@@ -115,12 +115,11 @@ readonly class StripSiteBasePath
     private function withBasePath(Request $request, string $basePath, bool $isBasePath): Request
     {
         $baseUrl = Closure::bind(fn (): string => $this->getBaseUrlReal(), $request, SymfonyRequest::class)();
-        $baseSegments = array_slice(explode('/', ltrim($request->getPathInfo(), '/')), 0, substr_count($basePath, '/') + 1);
         $scriptFilename = (string) $request->server->get('SCRIPT_FILENAME') ?: 'index.php';
         $server = [
             ...$request->server->all(),
             'SCRIPT_FILENAME' => $scriptFilename,
-            'SCRIPT_NAME' => rawurldecode("$baseUrl/".implode('/', $baseSegments)).'/'.basename($scriptFilename),
+            'SCRIPT_NAME' => rawurldecode($baseUrl)."/$basePath/".basename($scriptFilename),
         ];
 
         if ($isBasePath) {

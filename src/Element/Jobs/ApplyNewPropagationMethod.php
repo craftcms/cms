@@ -11,8 +11,10 @@ use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Elements as ElementService;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Queue\BatchedJob;
 use CraftCms\Cms\Structure\Enums\Mode;
+use CraftCms\Cms\Structure\Models\StructureElement;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -115,6 +117,10 @@ class ApplyNewPropagationMethod extends BatchedJob
             Typecast::configure($query, $this->criteria);
         }
 
+        if ($item instanceof Entry && $item->sectionId) {
+            $query->andWith('authors');
+        }
+
         $otherSiteElements = $query->all();
 
         if (empty($otherSiteElements)) {
@@ -207,6 +213,19 @@ class ApplyNewPropagationMethod extends BatchedJob
 
     private function resaveItem(ElementInterface $item): void
     {
+        // Inserting copies can shift the bounds used to find the parent for the URI.
+        if ($item->root && $this->duplicatedElementIds) {
+            $node = StructureElement::query()
+                ->where('structureId', $item->structureId)
+                ->where('elementId', $item->id)
+                ->first();
+
+            if ($node) {
+                $item->lft = $node->lft;
+                $item->rgt = $node->rgt;
+            }
+        }
+
         $item->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
         $item->resaving = true;
 
