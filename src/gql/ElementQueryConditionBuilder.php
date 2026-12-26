@@ -183,11 +183,14 @@ class ElementQueryConditionBuilder extends Component
         $startingNode = $fieldNodes[0];
 
         $rootPlan = new EagerLoadPlan();
+        $returnType = $this->_resolveInfo->returnType;
+        $entryType = $startingParentField === null && $returnType instanceof ObjectType
+            ? $this->_entryTypeByGqlTypeName($returnType->name)
+            : null;
 
         // Load up all eager loading rules.
-        $extractedConditions = [
-            'with' => $this->_traverseAndBuildPlans($startingNode, $rootPlan, $startingParentField, null, $startingParentField ? $startingParentField->context : 'global', null, $this->_sourceElementType($startingParentField)),
-        ];
+        $plans = $this->_traverseAndBuildPlans($startingNode, $rootPlan, $startingParentField, null, $startingParentField ? $startingParentField->context : 'global', $entryType, $this->_sourceElementType($startingParentField));
+        $extractedConditions = ['with' => $entryType ? $this->_prefixFragmentPlans($plans, $entryType, null) : $plans];
 
         if (!empty($rootPlan->criteria['withTransforms'])) {
             $extractedConditions['withTransforms'] = $rootPlan->criteria['withTransforms'];
