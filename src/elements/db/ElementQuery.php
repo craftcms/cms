@@ -3621,10 +3621,12 @@ class ElementQuery extends Query implements ElementQueryInterface
             }
         }
 
+        // Give the params a unique suffix, in case this query is combined with others in the same SQL command
+        $paramSuffix = StringHelper::randomString(10);
         $caseSql = 'case';
         $caseParams = [];
         foreach ($preferSites as $index => $siteId) {
-            $param = 'preferSites' . $index;
+            $param = sprintf('preferSites%s_%s', $index, $paramSuffix);
             $caseSql .= " when [[elements_sites.siteId]] = :$param then $index";
             $caseParams[$param] = $siteId;
         }

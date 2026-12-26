@@ -151,14 +151,14 @@ class EntryQueryTest extends TestCase
         self::assertNotEmpty($uniqueIds);
         self::assertEqualsCanonicalizing(array_values(array_unique($allIds)), $uniqueIds);
 
-        // A string literal in the query that looks like bound parameters must stay a literal
-        $placeholders = implode(' ', array_map(fn (int $i): string => ":qp$i", range(0, 50)));
-        $literal = Craft::$app->getDb()->quoteValue($placeholders);
+        // A string literal holding a bound param's name must stay a literal. Rewriting the SQL text would paste the
+        // param's quoted value into it, and the value's quote marks would break the SQL.
+        $literal = Craft::$app->getDb()->quoteValue(':uniqueLiteralTest');
         $ids = Entry::find()
             ->site('*')
             ->unique()
             ->status(null)
-            ->andWhere(new Expression("$literal <> ''"))
+            ->andWhere(new Expression("$literal <> :uniqueLiteralTest", [':uniqueLiteralTest' => "it's"]))
             ->ids();
         self::assertSame($uniqueIds, $ids);
     }
