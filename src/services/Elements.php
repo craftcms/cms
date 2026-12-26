@@ -1954,7 +1954,7 @@ class Elements extends Component
             throw new UnsupportedSiteException($element, $mainClone->siteId, 'Attempting to duplicate an element in an unsupported site.');
         }
 
-        $restrictedSiteIds = $this->_restrictedSiteIds($mainClone, $supportedSites);
+        $restrictedSiteIds = $this->_restrictedSiteIds($mainClone, $newAttributes, $supportedSites);
         foreach ($restrictedSiteIds as $siteId) {
             $supportedSites[$siteId]['propagate'] = false;
         }
@@ -5491,17 +5491,25 @@ SQL;
      * Returns the IDs of sites the current user can’t edit, which a duplicate shouldn’t be added to.
      *
      * A duplicate normally goes to every site its source is in, along with that site’s content. In sites the user
-     * can’t edit, it only goes where a new element would propagate to from its own site.
+     * can’t edit, a new, independent copy only goes where a new element would propagate to from its own site. Drafts,
+     * revisions, and updates to an existing element keep every site, and nested elements follow their owner.
      *
+     * @param array<string,mixed> $newAttributes
      * @param array<int,array{siteId:int,propagate:bool}> $supportedSites
      * @return int[]
      */
-    private function _restrictedSiteIds(ElementInterface $mainClone, array $supportedSites): array
+    private function _restrictedSiteIds(ElementInterface $mainClone, array $newAttributes, array $supportedSites): array
     {
         $user = Craft::$app->getUser()->getIdentity();
         $sitesService = Craft::$app->getSites();
 
-        if (!$user || !Craft::$app->getIsMultiSite()) {
+        if (
+            !$user ||
+            !Craft::$app->getIsMultiSite() ||
+            isset($newAttributes['id']) ||
+            isset($newAttributes['canonicalId']) ||
+            ($mainClone instanceof NestedElementInterface && $mainClone->getPrimaryOwnerId() !== null)
+        ) {
             return [];
         }
 
@@ -5509,7 +5517,7 @@ SQL;
         $restrictedSiteIds = [];
 
         foreach ($supportedSites as $siteId => $siteInfo) {
-            if ($siteId === $mainClone->siteId || $user->can('editSite:' . $sitesService->getSiteById($siteId)?->uid)) {
+            if ($siteId === $mainClone->siteId || $user->can('editSite:' . $sitesService->getSiteById($siteId, true)?->uid)) {
                 continue;
             }
 

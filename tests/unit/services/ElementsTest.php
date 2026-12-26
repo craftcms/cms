@@ -389,14 +389,21 @@ class ElementsTest extends TestCase
     }
 
     #[DataProvider('duplicateRestrictedSiteDataProvider')]
-    public function testDuplicatingOnlyCopiesSitesTheUserCanEdit(bool $canEditOtherSite, PropagationMethod $propagationMethod, bool $copied): void
+    public function testCopiesOnlyIncludeSitesTheUserCanEdit(string $operation, bool $canEditOtherSite, PropagationMethod $propagationMethod, bool $copied): void
     {
         $edition = Craft::$app->edition;
         Craft::$app->edition = CmsEdition::Pro;
         $sitesService = Craft::$app->getSites();
         $primary = $sitesService->getPrimarySite();
         $other = $sitesService->getSiteById(1000);
+        $third = $sitesService->getSiteById(1001);
         $section = $this->_createTwoSiteSection('duplicateSitesSection', PropagationMethod::All);
+        $section->setSiteSettings(array_map(fn (int $siteId): Section_SiteSettings => new Section_SiteSettings([
+            'siteId' => $siteId,
+            'enabledByDefault' => true,
+            'hasUrls' => false,
+        ]), [$primary->id, $other->id, $third->id]));
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
         $userSession = Craft::$app->getUser();
         $identity = $userSession->getIdentity();
 
@@ -406,28 +413,41 @@ class ElementsTest extends TestCase
             $entry->typeId = $this->ownerEntryType->id;
             $entry->title = 'Primary title';
             self::assertTrue($this->elements->saveElement($entry));
-            $otherEntry = Entry::find()->id($entry->id)->siteId($other->id)->status(null)->one();
-            $otherEntry->title = 'Other site title';
-            self::assertTrue($this->elements->saveElement($otherEntry, propagate: false));
+            foreach ([$other, $third] as $site) {
+                $siteEntry = Entry::find()->id($entry->id)->siteId($site->id)->status(null)->one();
+                $siteEntry->title = "$site->handle title";
+                self::assertTrue($this->elements->saveElement($siteEntry, propagate: false));
+            }
 
             $section->propagationMethod = $propagationMethod;
             self::assertTrue(Craft::$app->getEntries()->saveSection($section));
 
-            // A user who can only edit the primary site, unless the data set says otherwise
+            // A user who can edit the primary and third sites, and the other site if the data set says so
             $user = User::find()->admin(false)->status(null)->one();
             self::assertNotNull($user);
             Craft::$app->getUserPermissions()->saveUserPermissions($user->id, array_filter([
                 'accessCp',
                 "editSite:$primary->uid",
+                "editSite:$third->uid",
                 $canEditOtherSite ? "editSite:$other->uid" : null,
             ]));
             $userSession->setIdentity($user);
 
             $entry = Entry::find()->id($entry->id)->siteId($primary->id)->status(null)->one();
-            $duplicate = $this->elements->duplicateElement($entry);
-            $otherTitle = Entry::find()->id($duplicate->id)->siteId($other->id)->status(null)->drafts(null)->one()?->title;
+            $copyId = match ($operation) {
+                'duplicate' => $this->elements->duplicateElement($entry)->id,
+                'draft' => Craft::$app->getDrafts()->createDraft($entry, $user->id)->id,
+                'revision' => Craft::$app->getRevisions()->createRevision($entry, $user->id, force: true),
+            };
+            $titles = (new Query())
+                ->select(['siteId', 'title'])
+                ->from(Table::ELEMENTS_SITES)
+                ->where(['elementId' => $copyId])
+                ->pairs();
 
-            self::assertSame($copied ? 'Other site title' : null, $otherTitle);
+            // The third site is editable, so the copy always reaches it, which also exercises propagation to the other site
+            self::assertSame("$third->handle title", $titles[$third->id] ?? null);
+            self::assertSame($copied ? "$other->handle title" : null, $titles[$other->id] ?? null);
         } finally {
             $userSession->setIdentity($identity);
             Craft::$app->edition = $edition;
@@ -438,10 +458,13 @@ class ElementsTest extends TestCase
     public static function duplicateRestrictedSiteDataProvider(): array
     {
         return [
-            'custom propagation, other site not editable' => [false, PropagationMethod::Custom, false],
-            'custom propagation, other site editable' => [true, PropagationMethod::Custom, true],
+            'custom propagation, other site not editable' => ['duplicate', false, PropagationMethod::Custom, false],
+            'custom propagation, other site editable' => ['duplicate', true, PropagationMethod::Custom, true],
             // The duplicate is saved to the other site regardless, so its content there is copied too
-            'all sites, other site not editable' => [false, PropagationMethod::All, true],
+            'all sites, other site not editable' => ['duplicate', false, PropagationMethod::All, true],
+            // Drafts and revisions of an existing entry keep all of its sites
+            'draft, other site not editable' => ['draft', false, PropagationMethod::Custom, true],
+            'revision, other site not editable' => ['revision', false, PropagationMethod::Custom, true],
         ];
     }
 
