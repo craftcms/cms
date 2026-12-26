@@ -585,6 +585,7 @@ class Entries extends Component
 
         if ($section->type === Section::TYPE_SINGLE) {
             $section->propagationMethod = PropagationMethod::All;
+            $section->structureId = null;
         }
 
         if ($runValidation && !$section->validate()) {

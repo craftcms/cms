@@ -145,8 +145,12 @@ class SingleSectionUriValidator extends UriFormatValidator
             $slug = $entry->slug;
             Craft::$app->getElements()->setElementUri($entry);
             if ($entry->slug !== $slug && $entry->getSection()->getEntryTypes() !== []) {
+                $title = $entry->title;
                 $entry->updateTitle();
                 $entry->validate(['title', 'slug']);
+                if ($entry->sectionId && $entry->title !== $title) {
+                    Craft::$app->getElements()->setElementUri($entry);
+                }
             }
         }
     }

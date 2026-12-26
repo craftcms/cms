@@ -209,11 +209,12 @@ class EntriesTest extends TestCase
             $this->tester->saveElement($first);
             $latest = $this->_makeEntry($section, $type, 'latest', $siteId, $first->id);
             self::assertSame($first->id, Entry::find()->sectionId($section->id)->one()->id);
+            $section = clone $this->entries->getSectionById($section->id);
             $section->type = Section::TYPE_SINGLE;
             $section->setSiteSettings([new Section_SiteSettings([
                 'siteId' => $siteId,
                 'hasUrls' => true,
-                'uriFormat' => '{{ slug == "latest" ? "team" : "bad uri" }}',
+                'uriFormat' => '{{ slug == "latest" and not section.structureId ? "team" : "bad uri" }}',
             ])]);
             self::assertTrue($this->entries->saveSection($section));
             self::assertSame('team', $this->_uri($latest->id, $siteId));
@@ -452,6 +453,25 @@ class EntriesTest extends TestCase
             if (isset($taken)) {
                 $this->entries->deleteSection($taken);
             }
+            $this->entries->deleteEntryType($type);
+        }
+    }
+
+    public function testSingleCollisionWithTitleBasedUri(): void
+    {
+        $siteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $type = new EntryType(['name' => 'Team', 'handle' => 'team', 'titleFormat' => '{{ slug == "team" ? "team" : "bad uri" }}']);
+        self::assertTrue($this->entries->saveEntryType($type));
+        $section = $this->_makeSection('team', Section::TYPE_SINGLE, $type, [$siteId => 'original']);
+        $taken = $this->_makeSection('taken', Section::TYPE_SINGLE, $this->entries->getEntryTypeById(1000), [$siteId => 'team/team']);
+        try {
+            $section->getSiteSettings()[$siteId]->uriFormat = '{title}/{slug}';
+            $config = Craft::$app->getProjectConfig()->get();
+            self::assertFalse($this->entries->saveSection($section));
+            self::assertSame($config, Craft::$app->getProjectConfig()->get());
+        } finally {
+            $this->entries->deleteSection($section);
+            $this->entries->deleteSection($taken);
             $this->entries->deleteEntryType($type);
         }
     }
