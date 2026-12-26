@@ -44,6 +44,7 @@
 - Fixed an error that occurred on PHP 8.5 when loading Number fields with settings outside PHP’s integer range. ([#22108](https://github.com/craftcms/cms/pull/22108))
 - Fixed a bug where the user deletion dialog could list unrelated entries when none of the selected users could be deleted. ([#22156](https://github.com/craftcms/cms/pull/22156))
 - Fixed an error that occurred when an Administrative Area condition rule had a blank country code. ([#22130](https://github.com/craftcms/cms/pull/22130))
+- Fixed a bug where users could register a second passkey on a device that already held one of theirs. ([#22041](https://github.com/craftcms/cms/issues/22041), [#22094](https://github.com/craftcms/cms/pull/22094))
 
 ## 5.12.8 - 2026-12-22
 
