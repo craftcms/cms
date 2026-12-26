@@ -44,7 +44,7 @@ class IpRateLimitIdentityTest extends TestCase
             'ip' => '192.168.1.1',
         ]);
 
-        $controller = $this->createMock(Controller::class);
+        $controller = $this->createStub(Controller::class);
         $this->action = new Action('test-action', $controller);
         $this->request = Craft::$app->getRequest();
     }

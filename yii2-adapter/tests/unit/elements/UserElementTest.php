@@ -74,7 +74,7 @@ class UserElementTest extends TestCase
         } catch (InvalidElementException $e) {
         }
 
-        self::assertNotNull($e);
+        self::assertInstanceOf(InvalidElementException::class, $e);
         self::assertFalse($user->errors()->has('fullName'));
         self::assertTrue($user->errors()->has('username'));
         self::assertTrue($user->errors()->has('email'));
