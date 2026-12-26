@@ -227,6 +227,7 @@ class RelationFieldTargetSiteTest extends TestCase
     {
         $sourceId = $this->_createSource();
         // Set it on the field instance the entry type's field layout holds, which the entries use
+        /** @var Entries $field */
         $field = Craft::$app->getEntries()->getEntryTypeById($this->entryType->id)->getFieldLayout()->getFieldByHandle('myEntries');
         $field->targetSiteId = $this->secondSite->uid;
 
