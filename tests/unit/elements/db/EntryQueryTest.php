@@ -54,7 +54,11 @@ class EntryQueryTest extends TestCase
 
     public static function textAttributes(): array
     {
-        return [['title'], ['slug'], ['uri']];
+        return [
+            ['title'],
+            ['slug'],
+            ['uri'],
+        ];
     }
 
     /** @dataProvider titleRuleValues */
