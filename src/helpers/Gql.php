@@ -639,8 +639,11 @@ class Gql
     public static function prepareTransformArguments(array $arguments): array|string
     {
         unset($arguments['immediately']);
-        if (!isset($arguments['transform'])) {
-            $arguments = array_filter($arguments, static fn (mixed $value): bool => $value !== null);
+        $nullableOverrides = isset($arguments['transform']) ? ['width', 'height', 'quality', 'format'] : [];
+        foreach ($arguments as $name => $value) {
+            if ($value === null && !in_array($name, $nullableOverrides, true)) {
+                unset($arguments[$name]);
+            }
         }
 
         $handle = $arguments['handle'] ?? $arguments['transform'] ?? null;

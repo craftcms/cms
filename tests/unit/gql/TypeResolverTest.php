@@ -124,6 +124,7 @@ class TypeResolverTest extends TestCase
         return [
             'overlapping widths' => ['width(width: 10) @transform(width: 20)'],
             'null base transform' => ['width(transform: null, width: 10) @transform(width: 20)'],
+            'null string overrides' => ['width @transform(transform: "_20x30_crop", mode: null, position: null, interlace: null)'],
             'empty field transform' => ['width(immediately: true) @transform(width: 20)'],
             'empty directive transform' => ['width(width: 20) @transform(immediately: true)'],
         ];
