@@ -321,6 +321,33 @@ describe('rule validation', function () {
         ])))->toThrow(InvalidArgumentException::class, 'Invalid condition rule');
     });
 
+    it('validates field rules created without the condition', function () {
+        $field = Field::factory()->create(['handle' => 'ruleTestText', 'type' => PlainText::class]);
+        Fields::refreshFields();
+        $layoutElementUid = Str::uuid()->toString();
+        $layout = [
+            'tabs' => [[
+                'name' => 'Content',
+                'elements' => [[
+                    'uid' => $layoutElementUid,
+                    'type' => CustomField::class,
+                    'fieldUid' => $field->uid,
+                ]],
+            ]],
+        ];
+        $config = ['fieldUid' => $field->uid, 'layoutElementUid' => $layoutElementUid, 'operator' => '=', 'value' => 'foo'];
+
+        $condition = layoutCountingCondition();
+        $condition->setFieldLayouts([$layout]);
+        $condition->setConditionRules([new TextFieldConditionRule($config)]);
+        expect($condition->getConditionRules()->getRules())->toHaveCount(1);
+
+        $condition = layoutCountingCondition();
+        $condition->setFieldLayouts([$layout]);
+        $condition->addConditionRule(new TextFieldConditionRule($config));
+        expect($condition->getConditionRules()->getRules())->toHaveCount(1);
+    });
+
     it('still rejects rules the condition doesn’t offer', function () {
         $condition = layoutCountingCondition();
 
