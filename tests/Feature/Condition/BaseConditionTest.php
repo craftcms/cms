@@ -99,7 +99,7 @@ describe('rule validation', function () {
         ValidationTestConditionRule::$created = [];
     });
 
-    it('doesn’t create the selectable rules to validate a rule', function () {
+    it('only creates selectable rules of the same class to validate a rule', function () {
         $unusedTypes = array_map(
             fn (int $i): array => ['class' => UnusedValidationTestConditionRule::class, 'key' => "unused$i"],
             range(1, 100),
@@ -110,7 +110,7 @@ describe('rule validation', function () {
         ]);
 
         expect($condition->getConditionRules()->getRules())->toHaveCount(1)
-            ->and(ValidationTestConditionRule::$created)->toBe([UsedValidationTestConditionRule::class => 1])
+            ->and(ValidationTestConditionRule::$created[UnusedValidationTestConditionRule::class] ?? 0)->toBe(0)
             // The condition builder still gets every selectable rule
             ->and($condition->getSelectableConditionRules())->toHaveCount(101);
     });
@@ -137,6 +137,14 @@ describe('rule validation', function () {
 
         expect($condition->getConditionRules()->getRules())->toHaveCount(1);
     });
+
+    it('rejects rules whose type is replaced in the container', function () {
+        app()->bind(UsedValidationTestConditionRule::class, UnusedValidationTestConditionRule::class);
+
+        // The condition offers UnusedValidationTestConditionRule rules now, so a UsedValidationTestConditionRule
+        // created without the container isn't valid
+        validationTestCondition([UsedValidationTestConditionRule::class], [new UsedValidationTestConditionRule]);
+    })->throws(InvalidArgumentException::class, 'Invalid condition rule');
 
     it('accepts rule types replaced in the container', function (string $replacement) {
         app()->bind(UsedValidationTestConditionRule::class, $replacement);

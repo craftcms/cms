@@ -374,6 +374,35 @@ describe('rule validation', function () {
             ->and($condition->matchElement(new Entry))->toBeTrue();
     });
 
+    it('uses field layouts set after its rules', function () {
+        $field = Field::factory()->create(['handle' => 'ruleTestText', 'type' => PlainText::class]);
+        Fields::refreshFields();
+        $layout = fn (string $label, string $uid): array => [
+            'tabs' => [[
+                'name' => 'Content',
+                'elements' => [[
+                    'uid' => $uid,
+                    'type' => CustomField::class,
+                    'fieldUid' => $field->uid,
+                    'label' => $label,
+                ]],
+            ]],
+        ];
+        $secondUid = Str::uuid()->toString();
+
+        // Element indexes set the field layouts after creating the condition with its rules
+        $condition = layoutCountingCondition();
+        $condition->setFieldLayouts([$layout('First', Str::uuid()->toString())]);
+        $condition->setConditionRules([
+            ['class' => TextFieldConditionRule::class, 'fieldUid' => $field->uid, 'layoutElementUid' => $secondUid, 'operator' => '=', 'value' => 'foo'],
+        ]);
+        $condition->setFieldLayouts([$layout('Second', $secondUid)]);
+
+        $rules = $condition->getConditionRules()->getRules();
+        expect($rules)->toHaveCount(1)
+            ->and($rules[0]->getLabel())->toBe('Second');
+    });
+
     it('still rejects rules the condition doesn’t offer', function () {
         $condition = layoutCountingCondition();
 
