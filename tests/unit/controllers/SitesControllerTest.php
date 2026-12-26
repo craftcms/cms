@@ -12,10 +12,12 @@ use Craft;
 use craft\controllers\SitesController;
 use craft\elements\User;
 use craft\events\DeleteSiteEvent;
+use craft\records\Site;
 use craft\services\Sites;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
 use yii\base\Event;
+use yii\web\BadRequestHttpException;
 
 /**
  * Unit tests for SitesController
@@ -36,6 +38,33 @@ class SitesControllerTest extends TestCase
         ];
     }
 
+    public function testSavePrimarySiteWithoutPrimaryFlag(): void
+    {
+        $site = Craft::$app->getSites()->getPrimarySite();
+        $controller = $this->siteController([
+            'siteId' => $site->id,
+            'group' => $site->groupId,
+            'name' => 'Updated site',
+            'handle' => $site->handle,
+            'language' => $site->language,
+            'hasUrls' => $site->hasUrls,
+            'baseUrl' => $site->getBaseUrl(false),
+        ]);
+        $controller->actionSaveSite();
+
+        $record = Site::findOne($site->id);
+        self::assertSame('Updated site', $record->name);
+        self::assertTrue($record->primary);
+    }
+
+    public function testDeletePrimarySite(): void
+    {
+        $controller = $this->siteController(['id' => Craft::$app->getSites()->getPrimarySite()->id]);
+        $this->expectException(BadRequestHttpException::class);
+        $this->expectExceptionMessage('You cannot delete the primary site.');
+        $controller->actionDeleteSite();
+    }
+
     public function testDeleteSiteStoppedByEvent(): void
     {
         $site = Craft::$app->getSites()->getSiteByHandle('testSite1');
@@ -44,20 +73,26 @@ class SitesControllerTest extends TestCase
             $event->isValid = false;
         });
 
-        $_SERVER['REQUEST_METHOD'] = 'POST';
-        $request = Craft::$app->getRequest();
-        $request->setIsCpRequest(true);
-        $request->setBodyParams(['id' => $site->id]);
-        $request->getHeaders()->set('Accept', 'application/json');
-
-        $controller = new SitesController('sites', Craft::$app);
-        $controller->enableCsrfValidation = false;
+        $controller = $this->siteController(['id' => $site->id]);
         self::assertTrue($controller->beforeAction($controller->createAction('delete-site')));
         $response = $controller->actionDeleteSite();
 
         self::assertSame(400, $response->getStatusCode());
         self::assertSame('Couldn’t delete “Test site 1”.', $response->data['message'] ?? null);
         self::assertNotNull(Craft::$app->getSites()->getSiteById($site->id, true));
+    }
+
+    private function siteController(array $params): SitesController
+    {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setIsCpRequest(true);
+        $request->setBodyParams($params);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $controller = new SitesController('sites', Craft::$app);
+        $controller->enableCsrfValidation = false;
+        return $controller;
     }
 
     protected function _before(): void
