@@ -485,6 +485,87 @@ it('rejects malformed route syntax when saving a section', function () {
         ->assertJsonValidationErrors('sites');
 });
 
+it('checks the selected entry type and generated slug when saving a Single', function () {
+    $site = Site::firstOrFail();
+    $type = EntryType::factory()->create(['handle' => 'page']);
+    $data = validSectionData(['entryTypes' => [$type->id], 'sites' => [$site->handle => ['singleUri' => 'about/page']]]);
+    postJson(action([SectionsController::class, 'store']), $data)->assertOk();
+
+    $data['name'] = 'Our Team';
+    $data['handle'] = 'team';
+    $data['sites'][$site->handle]['singleUri'] = 'about/{type.handle}/{slug}';
+    postJson(action([SectionsController::class, 'store']), $data)->assertOk();
+    $this->assertDatabaseHas('elements_sites', ['uri' => 'about/page/our-team']);
+
+    $data['name'] = 'Our-Team';
+    $data['handle'] = 'anotherTeam';
+    $otherSite = Site::factory()->create(['groupId' => $site->groupId, 'sortOrder' => $site->sortOrder + 1]);
+    $data['sites'][$site->handle]['enabled'] = true;
+    $data['sites'][$otherSite->handle] = [
+        'enabled' => true,
+        'singleUri' => '{{ slug == "our-team-2" ? "about/team" : "bad uri" }}',
+    ];
+    postJson(action([SectionsController::class, 'store']), $data)->assertOk();
+    $this->assertDatabaseHas('elements_sites', ['uri' => 'about/page/our-team-2']);
+    $this->assertDatabaseHas('elements_sites', ['siteId' => $otherSite->id, 'uri' => 'about/team']);
+});
+
+it('rejects a Single whose URI resolves to an existing entry', function () {
+    $site = Site::firstOrFail();
+    $data = validSectionData(['sites' => [$site->handle => ['singleUri' => 'about{% if false %} us{% endif %}/team']]]);
+    postJson(action([SectionsController::class, 'store']), $data)->assertOk();
+
+    $data['name'] = 'Team';
+    $data['handle'] = 'team';
+    $data['sites'][$site->handle]['singleUri'] = '/about//team/';
+    $config = ProjectConfig::get();
+    postJson(action([SectionsController::class, 'store']), $data)
+        ->assertUnprocessable()->assertJsonValidationErrors('sites');
+    expect(ProjectConfig::get())->toBe($config);
+});
+
+it('rejects a Single URI that uses an invalid generated title', function () {
+    $type = EntryType::factory()->create(['hasTitleField' => false, 'titleFormat' => 'Our Team']);
+    $data = validSectionData([
+        'name' => 'Team',
+        'entryTypes' => [$type->id],
+        'sites' => [Site::firstOrFail()->handle => ['singleUri' => '{title}']],
+    ]);
+    $config = ProjectConfig::get();
+    postJson(action([SectionsController::class, 'store']), $data)->assertUnprocessable()->assertJsonValidationErrors('sites');
+    expect(ProjectConfig::get())->toBe($config);
+});
+
+it('reports a generation error when a Single URI has no room for the slug', function () {
+    $data = validSectionData(['sites' => [Site::firstOrFail()->handle => ['singleUri' => str_repeat('a', 255).'/{slug}']]]);
+    postJson(action([SectionsController::class, 'store']), $data)->assertUnprocessable()
+        ->assertJsonValidationErrors(['sites' => 'Could not generate a unique URI based on the URI format.']);
+});
+
+it('leaves project config unchanged when rejecting a section', function (string $field, ?string $uri) {
+    $data = validSectionData();
+    if ($field === 'entryTypes') {
+        $data['entryTypes'][] = $data['entryTypes'][0];
+    } else {
+        $data['sites'][Site::firstOrFail()->handle] = ['singleUri' => $uri];
+    }
+
+    $config = ProjectConfig::get();
+    $response = postJson(action([SectionsController::class, 'store']), $data);
+
+    expect(Section::where('handle', $data['handle'])->exists())->toBeFalse()
+        ->and(ProjectConfig::get())->toBe($config);
+    $response->assertUnprocessable()->assertJsonValidationErrors($field);
+})->with([
+    'duplicate entry type' => ['entryTypes', null],
+    'invalid URI' => ['sites', 'about us'],
+    'overlong rendered URI' => ['sites', '{{ "'.str_repeat('a', 256).'" }}'],
+    'space before a tag' => ['sites', 'about us/{slug}'],
+    'unterminated print tag' => ['sites', '{{foo'],
+    'invalid expression' => ['sites', '{{ 1 + }}'],
+    'rendered space' => ['sites', '{{ "about us" }}'],
+]);
+
 it('can save a section', function () {
     expect(Section::count())->toBe(1);
     $workflow = Workflow::query()->create([

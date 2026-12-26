@@ -7,6 +7,7 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Events\ElementRestoring;
 use CraftCms\Cms\Element\Events\ElementSaving;
+use CraftCms\Cms\Element\Events\SetElementUri;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
 use CraftCms\Cms\Element\Jobs\ApplyNewPropagationMethod;
 use CraftCms\Cms\Element\Jobs\ResaveElements;
@@ -331,6 +332,210 @@ it('creates a Single’s entry when project config adds the section', function (
 
     expect(EntryElement::find()->section('newSingle')->status(null)->one())->not->toBeNull();
 });
+
+it('rejects invalid Single settings before rendering the URI', function (?int $siteId, string $attribute) {
+    $section = new SectionData([
+        'name' => 'Team',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => $siteId ? [EntryType::factory()->create()->id] : [],
+        'siteSettings' => [new SectionSiteSettingsData([
+            'siteId' => $siteId ?? Sites::getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => 'about/{type.handle}',
+        ])],
+    ]);
+
+    expect($this->sections->saveSection($section))->toBeFalse()
+        ->and($section->errors()->has($attribute))->toBeTrue();
+})->with([[null, 'entryTypes'], [999999, 'siteSettings[999999].siteId']]);
+
+it('validates the Single URI supplied by a plugin', function () {
+    Event::listen(SetElementUri::class, function (SetElementUri $event) {
+        if ($event->element instanceof EntryElement && $event->element->getSection()?->handle === 'team') {
+            $event->element->uri = 'about/team';
+            $event->handled = true;
+        }
+    });
+    $section = new SectionData([
+        'name' => 'Our Team',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => [EntryType::factory()->create()->id],
+        'siteSettings' => [new SectionSiteSettingsData([
+            'siteId' => Sites::getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => '{title}',
+        ])],
+    ]);
+    expect($this->sections->saveSection($section))->toBeTrue()
+        ->and(EntryElement::find()->sectionId($section->id)->one()->uri)->toBe('about/team');
+});
+
+it('checks the URI of the entry retained when converting a channel to a Single', function () {
+    [$keep, $remove] = EntryType::factory()->count(2)->create();
+    $model = Section::factory()->withEntryTypes($keep, $remove)->create(['type' => SectionType::Channel, 'handle' => 'team']);
+    $entry = Entry::factory()->forSection($model)->forEntryType($keep)->createElement(['slug' => 'team', 'postDate' => now()->subDay()]);
+    Entry::factory()->forSection($model)->forEntryType($remove)->createElement(['slug' => 'other', 'postDate' => now()]);
+    $this->sections->refreshSections();
+    ProjectConfig::rebuild();
+    $section = $this->sections->getSectionById($model->id);
+    $section->type = SectionType::Single;
+    $section->setEntryTypes([$keep->id]);
+    $settings = $section->getSiteSettings()[Sites::getPrimarySite()->id];
+    $settings->hasUrls = true;
+    $settings->uriFormat = '{{ slug == "team" ? "about/team" : "bad uri" }}';
+
+    expect($this->sections->saveSection($section))->toBeTrue(implode(', ', $section->errors()->all()))
+        ->and(EntryElement::find()->id($entry->id)->one()->uri)->toBe('about/team');
+});
+
+it('checks a Single URI against the replacement entry type', function () {
+    $replacement = EntryType::factory()->create(['name' => 'Blog Post']);
+    $section = new SectionData([
+        'name' => 'Team',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => [EntryType::factory()->create(['name' => 'Page'])->id],
+        'siteSettings' => [new SectionSiteSettingsData([
+            'siteId' => Sites::getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => '{type.name}',
+        ])],
+    ]);
+    expect($this->sections->saveSection($section))->toBeTrue();
+    $section->setEntryTypes([$replacement->id]);
+    expect($section->getEntryTypes()[0]->name)->toBe('Blog Post');
+    $config = ProjectConfig::get();
+    expect($this->sections->saveSection($section))->toBeFalse()
+        ->and(ProjectConfig::get())->toBe($config);
+});
+
+it('checks the length of a Single URI with room for its numeric ID', function () {
+    $prefix = str_repeat('a', 244).'/';
+    $section = new SectionData([
+        'name' => 'Team',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => [EntryType::factory()->create()->id],
+        'siteSettings' => [new SectionSiteSettingsData([
+            'siteId' => Sites::getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => $prefix.'{id}',
+        ])],
+    ]);
+    expect($this->sections->saveSection($section))->toBeTrue();
+    $entry = EntryElement::find()->sectionId($section->id)->one();
+    expect($entry->uri)->toBe($prefix.$entry->id);
+});
+
+it('trims a Single title before inserting it into a URI', function () {
+    $section = new SectionData([
+        'name' => ' Team ',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => [EntryType::factory()->create(['hasTitleField' => true])->id],
+        'siteSettings' => [new SectionSiteSettingsData([
+            'siteId' => Sites::getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => 'about/{title}/page',
+        ])],
+    ]);
+    expect($this->sections->saveSection($section))->toBeTrue()
+        ->and(EntryElement::find()->sectionId($section->id)->one()->uri)->toBe('about/Team/page');
+});
+
+it('ignores a retained Single URI when URLs are disabled', function () {
+    $section = new SectionData([
+        'name' => 'Our Team',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => [EntryType::factory()->create()->id],
+        'siteSettings' => [new SectionSiteSettingsData([
+            'siteId' => Sites::getPrimarySite()->id,
+            'hasUrls' => false,
+            'uriFormat' => '{title}',
+        ])],
+    ]);
+    expect($this->sections->saveSection($section))->toBeTrue()
+        ->and(EntryElement::find()->sectionId($section->id)->one()->uri)->toBeNull();
+});
+
+it('shares the primary Single title and slug when the replacement type requires it', function () {
+    $site = Sites::getPrimarySite();
+    Site::whereKey($site->id)->update(['primary' => false]);
+    $primary = Site::factory()->create(['language' => 'fr', 'primary' => true])->id;
+    Sites::refreshSites();
+    SiteGroups::refreshGroups();
+    $localized = new SectionSiteSettingsData(['siteId' => $site->id, 'hasUrls' => true, 'uriFormat' => 'team']);
+    $shared = EntryType::factory()->create(['hasTitleField' => true, 'slugTranslationMethod' => 'none', 'titleTranslationMethod' => 'none']);
+    $section = new SectionData([
+        'name' => 'Our Team',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => [EntryType::factory()->create(['hasTitleField' => true, 'slugTranslationMethod' => 'language', 'titleTranslationMethod' => 'site'])->id],
+        'siteSettings' => [$localized, new SectionSiteSettingsData(['siteId' => $primary])],
+    ]);
+    expect($this->sections->saveSection($section))->toBeTrue();
+    $entry = EntryElement::find()->sectionId($section->id)->siteId($primary)->one();
+    $entry->title = 'Team';
+    $entry->slug = 'team';
+    expect(Elements::saveElement($entry))->toBeTrue();
+    $section->setEntryTypes([$shared->id]);
+    $section->getSiteSettings()[$site->id]->uriFormat = '{{ slug == "team" ? title : "bad uri" }}';
+    expect($this->sections->saveSection($section))->toBeTrue()
+        ->and(EntryElement::find()->id($entry->id)->siteId($site->id)->one()->title)->toBe('Team');
+});
+
+it('uses the pending Single slug on new sites and sites with shared slugs', function (bool $existing) {
+    $site = Site::factory()->create();
+    Sites::refreshSites();
+    SiteGroups::refreshGroups();
+    $section = new SectionData([
+        'name' => 'Team',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => [EntryType::factory()->create(['slugTranslationMethod' => $existing ? 'none' : 'site'])->id],
+        'siteSettings' => [new SectionSiteSettingsData([
+            'siteId' => Sites::getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => 'team/slug',
+        ])],
+    ]);
+    if ($existing) {
+        $section->setSiteSettings([...$section->getSiteSettings(), new SectionSiteSettingsData([
+            'siteId' => $site->id,
+            'hasUrls' => true,
+            'uriFormat' => 'team/slug',
+        ])]);
+    }
+    expect($this->sections->saveSection($section))->toBeTrue();
+    $primary = Sites::getPrimarySite()->id;
+    $taken = new SectionData([
+        'name' => 'Taken',
+        'handle' => 'taken',
+        'type' => SectionType::Single,
+        'entryTypes' => $section->getEntryTypes(),
+        'siteSettings' => [new SectionSiteSettingsData([
+            'siteId' => $primary,
+            'hasUrls' => true,
+            'uriFormat' => 'about/team',
+        ])],
+    ]);
+    expect($this->sections->saveSection($taken))->toBeTrue();
+    $section->name = 'About Us';
+    $section->getSiteSettings()[$primary]->uriFormat = 'about/{slug}';
+    $section->setSiteSettings([...$section->getSiteSettings(), new SectionSiteSettingsData([
+        'siteId' => $site->id,
+        'hasUrls' => true,
+        'uriFormat' => '{{ slug == "team" ? "about/team" : "bad uri" }}',
+    ])]);
+    expect($section->validate())->toBeFalse()
+        ->and($section->errors()->has("siteSettings[$site->id].uriFormat"))->toBeTrue();
+    $section->getSiteSettings()[$site->id]->uriFormat = '{{ slug == "team-2" ? "about/team" : "bad uri" }}';
+    expect($this->sections->saveSection($section))->toBeTrue()
+        ->and(EntryElement::find()->sectionId($section->id)->siteId($site->id)->one()->uri)->toBe('about/team');
+})->with(['new site' => false, 'shared slug' => true]);
 
 it('includes a section saved after entry sources were read', function () {
     ElementSourcesFacade::getSources(EntryElement::class);

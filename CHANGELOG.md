@@ -57,6 +57,7 @@
 - Fixed an error that occurred on PHP 8.5 when loading Number fields with settings outside PHP’s integer range. ([#22123](https://github.com/craftcms/cms/pull/22123))
 - Fixed an error that occurred when upgrading from Craft 5 with malformed announcement translations. ([#22123](https://github.com/craftcms/cms/pull/22123))
 - Fixed a bug where `craft:up` left the site in maintenance mode after an earlier run failed. ([#22048](https://github.com/craftcms/cms/issues/22048), [#22056](https://github.com/craftcms/cms/pull/22056))
+- Fixed a bug where saving a section with duplicate entry types or an invalid Single URI could leave its name in the project config. ([#22114](https://github.com/craftcms/cms/pull/22114))
 - Fixed an error that occurred when evaluating field layout conditions based on Country fields. ([#22142](https://github.com/craftcms/cms/pull/22142))
 - Fixed an error that occurred when filtering by link type on SQLite if the Link field appeared in only one layout. ([#22142](https://github.com/craftcms/cms/pull/22142))
 - Fixed an error that could occur when editing a condition that referenced a deleted field. ([#22142](https://github.com/craftcms/cms/pull/22142))
