@@ -111,7 +111,7 @@ it('applies a draft approved through a carried approval', function () {
     expect($run->fresh()->status)->toBe(WorkflowStatus::Published);
 });
 
-it('preserves draft approval on resave unless the command edits a field', function () {
+it('resets approval only when a resave changes a draft field', function (bool $differentSiteValue) {
     $site = Site::factory()->create();
     $section = Section::factory()->withSites($site)->create();
     $entry = EntryModel::factory()
@@ -119,7 +119,14 @@ it('preserves draft approval on resave unless the command edits a field', functi
         ->withField('summary', PlainText::class, value: 'Original')
         ->createElementWithFields()->element;
     $draft = app(Drafts::class)->createDraft($entry, $this->author->id);
-    expect(Entry::find()->draftId($draft->draftId)->siteId($site->id)->status(null)->one()->getFieldValue('summary'))->toBe('Original');
+    $localized = fn () => Entry::find()->draftId($draft->draftId)->siteId($site->id)->status(null)->one();
+    if ($differentSiteValue) {
+        $copy = $localized();
+        $copy->setFieldValue('summary', 'Localized');
+        expect(Elements::saveElement($copy, propagate: false))->toBeTrue();
+    }
+    expect($localized()->getFieldValue('summary'))->toBe($differentSiteValue ? 'Localized' : 'Original');
+
     $group = userReviewGroup([$this->reviewers[0]]);
     $workflow = userReviewWorkflow($entry, [makeUserReviewStage('Review', $group)]);
     $run = submitUserReview($this->workflows, $draft, $this->author);
@@ -128,12 +135,15 @@ it('preserves draft approval on resave unless the command edits a field', functi
     Auth::logout();
 
     $this->artisan('craft:resave:entries --drafts=true')->assertSuccessful();
-    expect($run->fresh()->status)->toBe(WorkflowStatus::Approved);
+    expect($localized()->getFieldValue('summary'))->toBe('Original')
+        ->and($run->fresh()->status)->toBe($differentSiteValue ? WorkflowStatus::Pending : WorkflowStatus::Approved);
 
-    $this->artisan('craft:resave:entries --drafts=true --with-fields=summary --set=summary --to="=Edited"')->assertSuccessful();
-    expect(Entry::find()->draftId($draft->draftId)->status(null)->one()->getFieldValue('summary'))->toBe('Edited')
-        ->and($run->fresh()->status)->toBe(WorkflowStatus::Pending);
-});
+    if (! $differentSiteValue) {
+        $this->artisan('craft:resave:entries --drafts=true --with-fields=summary --set=summary --to="=Edited"')->assertSuccessful();
+        expect($localized()->getFieldValue('summary'))->toBe('Edited')
+            ->and($run->fresh()->status)->toBe(WorkflowStatus::Pending);
+    }
+})->with(['matching site values' => [false], 'different site values' => [true]]);
 
 it('preserves workflow approval when merging live changes but resets it for subsequent draft edits', function () {
     $group = userReviewGroup([$this->reviewers[0]]);

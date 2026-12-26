@@ -673,6 +673,7 @@ readonly class ElementWrites
 
                     $saveContent = $saveContent || $element->isNewForSite;
                     $generatedFields = $fieldLayout?->getGeneratedFields() ?? [];
+                    $fieldContentChanged = false;
 
                     if ($saveContent || ! empty($dirtyFields) || ! empty($generatedFields)) {
                         $oldContent = $siteSettingsRecord->content ?? [];
@@ -693,6 +694,9 @@ readonly class ElementWrites
                                         continue;
                                     }
                                     $serializedValue = $field->serializeValueForDb($value, $element);
+                                    if ($serializedValue !== ($oldContent[$field->layoutElement->uid] ?? null)) {
+                                        $fieldContentChanged = true;
+                                    }
                                     if ($serializedValue !== null) {
                                         $content[$field->layoutElement->uid] = $serializedValue;
                                     } elseif (! $saveContent) {
@@ -787,7 +791,7 @@ readonly class ElementWrites
                         BulkOps::trackElement($element);
                     }
 
-                    event(new ElementPersisted($element, $isNewElement));
+                    event(new ElementPersisted($element, $isNewElement, $fieldContentChanged));
 
                     $levelBeforeCommit = DB::transactionLevel();
                     DB::commit();
