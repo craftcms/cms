@@ -6,19 +6,13 @@ use CraftCms\Cms\Activity\Data\ActivitySubject;
 use CraftCms\Cms\Activity\Models\ActivityEvent;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
-use CraftCms\Cms\Element\Models\ElementSiteSettings;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
-use CraftCms\Cms\Field\Entries;
-use CraftCms\Cms\Field\Json as JsonField;
-use CraftCms\Cms\Field\Link;
-use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
-use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -117,26 +111,14 @@ it('applies a draft approved through a carried approval', function () {
     expect($run->fresh()->status)->toBe(WorkflowStatus::Published);
 });
 
-it('resets approval only when a resave changes a draft field', function (bool $differentSiteValue) {
+it('preserves draft approval on resave unless the command edits a field', function () {
     $site = Site::factory()->create();
     $section = Section::factory()->withSites($site)->create();
     $entry = EntryModel::factory()
         ->forSection($section)
         ->withField('summary', PlainText::class, value: 'Original')
-        ->withField('amount', Number::class, ['decimals' => 2], value: 1.0)
-        ->withField('largeAmount', Number::class, ['decimals' => 2], value: 100_000_000_000_000_000)
-        ->withField('related', Entries::class)
-        ->withField('website', Link::class, ['types' => ['url']], value: ['type' => 'url', 'value' => 'https://example.com'])
         ->createElementWithFields()->element;
     $draft = app(Drafts::class)->createDraft($entry, $this->author->id);
-    $localized = fn () => Entry::find()->draftId($draft->draftId)->siteId($site->id)->status(null)->one();
-    if ($differentSiteValue) {
-        $copy = $localized();
-        $copy->setFieldValue('summary', 'Localized');
-        expect(Elements::saveElement($copy, propagate: false))->toBeTrue();
-    }
-    expect($localized()->getFieldValue('summary'))->toBe($differentSiteValue ? 'Localized' : 'Original');
-
     $group = userReviewGroup([$this->reviewers[0]]);
     $workflow = userReviewWorkflow($entry, [makeUserReviewStage('Review', $group)]);
     $run = submitUserReview($this->workflows, $draft, $this->author);
@@ -145,107 +127,10 @@ it('resets approval only when a resave changes a draft field', function (bool $d
     Auth::logout();
 
     $this->artisan('craft:resave:entries --drafts=true')->assertSuccessful();
-    expect($localized()->getFieldValue('summary'))->toBe('Original')
-        ->and($run->fresh()->status)->toBe($differentSiteValue ? WorkflowStatus::Pending : WorkflowStatus::Approved);
-
-    if (! $differentSiteValue) {
-        $this->artisan('craft:resave:entries --drafts=true --with-fields=summary --set=summary --to=summary')->assertSuccessful();
-        expect($localized()->getFieldValue('summary'))->toBe('Original')
-            ->and($run->fresh()->status)->toBe(WorkflowStatus::Approved);
-
-        $this->artisan('craft:resave:entries --drafts=true --with-fields=summary --set=summary --to="=Edited"')->assertSuccessful();
-        expect($localized()->getFieldValue('summary'))->toBe('Edited')
-            ->and($run->fresh()->status)->toBe(WorkflowStatus::Pending);
-    }
-})->with(['matching site values' => [false], 'different site values' => [true]]);
-
-it('resets approval when a resave switches between a JSON list and an object with the same keys', function (bool $startWithObject) {
-    $entry = EntryModel::factory()->withField('items', JsonField::class, value: ['a', 'b'])->createElementWithFields()->element;
-    $draft = app(Drafts::class)->createDraft($entry, $this->author->id);
-    $uid = $draft->getFieldLayout()->getFieldByHandle('items')->layoutElement->uid;
-    $items = fn () => Json::decode(ElementSiteSettings::findOrFail($draft->siteSettingsId)->getRawOriginal('content'), false)->{$uid};
-    if ($startWithObject) {
-        $record = ElementSiteSettings::findOrFail($draft->siteSettingsId);
-        $record->content = [$uid => (object) ['a', 'b'], 'removedField' => 'Old'];
-        $record->save();
-    }
-    expect($items())->toEqual($startWithObject ? (object) ['a', 'b'] : ['a', 'b']);
-
-    $group = userReviewGroup([$this->reviewers[0]]);
-    $workflow = userReviewWorkflow($entry, [makeUserReviewStage('Review', $group)]);
-    $run = submitUserReview($this->workflows, $draft, $this->author);
-    $run = decideUserReview($this->workflows, $this->reviewers[0], $run, $workflow->stages->first(), UserReviewDecision::Approved);
-    expect($run->status)->toBe(WorkflowStatus::Approved);
-    Auth::logout();
-
-    $to = $startWithObject ? 'array_values($e->items->getValue())' : 'array_reverse($e->items->getValue(), true)';
-    $this->artisan('craft:resave:entries --drafts=true --with-fields=items --set=items --to="fn($e) => '.$to.'"')->assertSuccessful();
-    expect($items())->toEqual($startWithObject ? ['a', 'b'] : (object) ['a', 'b'])
-        ->and($run->fresh()->status)->toBe(WorkflowStatus::Pending);
-})->with(['list to object' => [false], 'object to list' => [true]]);
-
-it('skips a draft resave if the approved content changes before the lock', function () {
-    $entry = EntryModel::factory()->withField('summary', PlainText::class, value: 'Original')->createElementWithFields()->element;
-    $draft = app(Drafts::class)->createDraft($entry, $this->author->id);
-    $record = ElementSiteSettings::findOrFail($draft->siteSettingsId);
-    $record->content = [...$record->content, 'removedField' => 'Old'];
-    $record->save();
-    $group = userReviewGroup([$this->reviewers[0]]);
-    $workflow = userReviewWorkflow($entry, [makeUserReviewStage('Review', $group)]);
-    $run = submitUserReview($this->workflows, $draft, $this->author);
-    $run = decideUserReview($this->workflows, $this->reviewers[0], $run, $workflow->stages->first(), UserReviewDecision::Approved);
-    expect($run->status)->toBe(WorkflowStatus::Approved);
-    Auth::logout();
-
-    $edited = false;
-    ElementSiteSettings::retrieved(function (ElementSiteSettings $settings) use ($record, &$edited) {
-        if (! $edited && $settings->id === $record->id) {
-            $edited = true;
-            $record->content = array_fill_keys(array_keys($record->content), 'Recently approved');
-            $record->save();
-        }
-    });
-
-    $this->artisan('craft:resave:entries --drafts=true')->assertFailed();
-    expect($edited)->toBeTrue()
-        ->and(Entry::find()->draftId($draft->draftId)->status(null)->one()->getFieldValue('summary'))->toBe('Recently approved')
-        ->and($run->fresh()->status)->toBe(WorkflowStatus::Approved);
-});
-
-it('resets approval when a resave restores a title loaded before review', function () {
-    $stale = Entry::find()->draftId($this->draft->draftId)->status(null)->one();
-    $this->draft->title = 'New title';
-    expect(Elements::saveElement($this->draft))->toBeTrue();
-    $group = userReviewGroup([$this->reviewers[0]]);
-    $workflow = userReviewWorkflow($this->entry, [makeUserReviewStage('Review', $group)]);
-    $run = submitUserReview($this->workflows, $this->draft, $this->author);
-    $run = decideUserReview($this->workflows, $this->reviewers[0], $run, $workflow->stages->first(), UserReviewDecision::Approved);
-    expect($run->status)->toBe(WorkflowStatus::Approved);
-    Auth::logout();
-
-    $stale->resaving = true;
-    expect(Elements::saveElement($stale, saveContent: true))->toBeTrue()
-        ->and(Entry::find()->draftId($this->draft->draftId)->status(null)->one()->title)->toBe('Reviewed title')
-        ->and($run->fresh()->status)->toBe(WorkflowStatus::Pending);
-});
-
-it('resets approval only when the resave command changes a draft attribute', function () {
-    $group = userReviewGroup([$this->reviewers[0]]);
-    $workflow = userReviewWorkflow($this->entry, [makeUserReviewStage('Review', $group)]);
-    $run = submitUserReview($this->workflows, $this->draft, $this->author);
-    $run = decideUserReview($this->workflows, $this->reviewers[0], $run, $workflow->stages->first(), UserReviewDecision::Approved);
-    expect($run->status)->toBe(WorkflowStatus::Approved);
-    Auth::logout();
-
-    $this->artisan('craft:resave:entries --drafts=true --set=slug --to=slug')->assertSuccessful();
     expect($run->fresh()->status)->toBe(WorkflowStatus::Approved);
 
-    $this->artisan('craft:resave:entries --drafts=true --set=postDate --to="fn($e) => clone $e->postDate"')->assertSuccessful();
-    expect(Entry::find()->draftId($this->draft->draftId)->status(null)->one()->postDate->getTimestamp())->toBe($this->draft->postDate->getTimestamp())
-        ->and($run->fresh()->status)->toBe(WorkflowStatus::Approved);
-
-    $this->artisan('craft:resave:entries --drafts=true --set=slug --to="=edited"')->assertSuccessful();
-    expect(Entry::find()->draftId($this->draft->draftId)->status(null)->one()->slug)->toBe('edited')
+    $this->artisan('craft:resave:entries --drafts=true --with-fields=summary --set=summary --to="=Edited"')->assertSuccessful();
+    expect(Entry::find()->draftId($draft->draftId)->status(null)->one()->getFieldValue('summary'))->toBe('Edited')
         ->and($run->fresh()->status)->toBe(WorkflowStatus::Pending);
 });
 

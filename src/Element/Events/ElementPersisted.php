@@ -16,7 +16,5 @@ class ElementPersisted
     public function __construct(
         public ElementInterface $element,
         public bool $isNew = false,
-        /** @internal */
-        public bool $fieldContentChanged = false,
     ) {}
 }

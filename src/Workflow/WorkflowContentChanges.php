@@ -12,7 +12,6 @@ use CraftCms\Cms\Element\Events\ElementLifecycleDeleted;
 use CraftCms\Cms\Element\Events\ElementLifecycleDeleting;
 use CraftCms\Cms\Element\Events\ElementPersisted;
 use CraftCms\Cms\Element\Events\ElementSaving;
-use CraftCms\Cms\Field\MissingField;
 use CraftCms\Cms\Workflow\Enums\WorkflowStatus;
 use CraftCms\Cms\Workflow\Models\WorkflowRun;
 use Illuminate\Container\Attributes\Singleton;
@@ -57,29 +56,25 @@ readonly class WorkflowContentChanges
 
     public function handleElementPersisted(ElementPersisted $event): void
     {
-        $element = $event->element;
-        $draftIds = $this->writes[$element] ?? [];
-        unset($this->writes[$element]);
+        $draftIds = $this->writes[$event->element] ?? [];
+        unset($this->writes[$event->element]);
 
-        if ($draftIds === []) {
+        // Resaves mark every field as dirty, so only count the fields a resave
+        // explicitly set. Copies saved for other sites get every field copied
+        // over, so check the element they propagated from.
+        $source = $event->element->propagatingFrom ?? $event->element;
+        $dirtyFields = $source->resaving && $source instanceof Element
+            ? $source->getExplicitlyDirtyFields()
+            : $event->element->getDirtyFields();
+
+        if (
+            $draftIds === [] ||
+            ($event->element->getDirtyAttributes() === [] && $dirtyFields === [])
+        ) {
             return;
         }
 
-        $source = $element->propagatingFrom ?? $element;
-        if ($source->resaving && $source instanceof Element) {
-            $fieldsChanged = $event->fieldContentChanged || array_any($source->getExplicitlyDirtyFields(), function (string $handle) use ($source): bool {
-                $field = $source->getFieldLayout()?->getFieldByHandle($handle);
-
-                return $field !== null && $field::dbType() === null && ! $field instanceof MissingField;
-            });
-        } else {
-            $fieldsChanged = $element->getDirtyFields() !== [];
-        }
-        if (! $fieldsChanged && $element->getDirtyAttributes() === []) {
-            return;
-        }
-
-        if ($this->isApplyingDraft($element) && WorkflowRun::query()
+        if ($this->isApplyingDraft($event->element) && WorkflowRun::query()
             ->whereIn('draftId', $draftIds)
             ->where('status', WorkflowStatus::Approved)
             ->exists()) {

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Operations;
 
-use Brick\Math\BigDecimal;
 use Closure;
 use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Database\Table;
@@ -644,16 +643,7 @@ readonly class ElementWrites
 
                 try {
                     Draft::lockIds(...$draftIdsToLock);
-                    $resavingDraft = $element->resaving && $draftIdsToLock !== [];
-                    if ($resavingDraft && $siteSettingsRecord?->exists) {
-                        $lockedSettings = ElementSiteSettings::query()->lockForUpdate()->findOrFail($siteSettingsRecord->id);
-                        if ($lockedSettings->getRawOriginal() !== $siteSettingsRecord->getRawOriginal()) {
-                            throw new InvalidElementException($element, "Skipped resaving element $element->id because its draft content changed during the resave.");
-                        }
-                    }
-
-                    $trackAttributes = $trackChanges || $resavingDraft;
-                    $this->updateModel($element, $isNewElement, $forceTouch, $fieldLayout, $trackAttributes, $dirtyAttributes);
+                    $this->updateModel($element, $isNewElement, $forceTouch, $fieldLayout, $trackChanges, $dirtyAttributes);
 
                     if ($siteSettingsRecord === null) {
                         $siteSettingsRecord = new ElementSiteSettings;
@@ -671,14 +661,11 @@ readonly class ElementWrites
                         $siteSettingsRecord->enabled = $enabledForSite;
                     }
 
-                    if ($trackAttributes && ! $element->isNewForSite) {
+                    if ($trackChanges && ! $element->isNewForSite) {
                         array_push($dirtyAttributes, ...array_keys(Arr::only($siteSettingsRecord->getDirty(), [
                             'slug',
                             'uri',
                         ])));
-                        if ($resavingDraft && $siteSettingsRecord->isDirty('title')) {
-                            $dirtyAttributes[] = 'title';
-                        }
                         if ($siteSettingsRecord->isDirty('enabled')) {
                             $dirtyAttributes[] = 'enabledForSite';
                         }
@@ -686,7 +673,6 @@ readonly class ElementWrites
 
                     $saveContent = $saveContent || $element->isNewForSite;
                     $generatedFields = $fieldLayout?->getGeneratedFields() ?? [];
-                    $fieldContentChanged = false;
 
                     if ($saveContent || ! empty($dirtyFields) || ! empty($generatedFields)) {
                         $oldContent = $siteSettingsRecord->content ?? [];
@@ -696,7 +682,6 @@ readonly class ElementWrites
 
                         $content = [];
                         $validUids = [];
-                        $compareUids = [];
 
                         if ($fieldLayout) {
                             foreach ($fieldLayout->getCustomFields() as $field) {
@@ -708,9 +693,6 @@ readonly class ElementWrites
                                         continue;
                                     }
                                     $serializedValue = $field->serializeValueForDb($value, $element);
-                                    if ($resavingDraft && (isset($oldContent[$field->layoutElement->uid]) || ! $field->isValueEmpty($value, $element))) {
-                                        $compareUids[] = $field->layoutElement->uid;
-                                    }
                                     if ($serializedValue !== null) {
                                         $content[$field->layoutElement->uid] = $serializedValue;
                                     } elseif (! $saveContent) {
@@ -737,14 +719,6 @@ readonly class ElementWrites
                         }
 
                         $siteSettingsRecord->content = $content ?: null;
-                        if ($compareUids && $siteSettingsRecord->isDirty('content')) {
-                            $before = Json::decode($siteSettingsRecord->getRawOriginal('content'), false);
-                            $after = Json::decode($siteSettingsRecord->getAttributes()['content'], false);
-                            $fieldContentChanged = array_any($compareUids, fn ($uid): bool => ! $this->sameFieldContent(
-                                $after->{$uid} ?? null,
-                                $before->{$uid} ?? null,
-                            ));
-                        }
                     }
 
                     if (! $siteSettingsRecord->save()) {
@@ -755,7 +729,7 @@ readonly class ElementWrites
 
                     $element->siteSettingsId = $siteSettingsRecord->id;
 
-                    if ($trackAttributes) {
+                    if ($trackChanges) {
                         array_push($dirtyAttributes, ...$element->getDirtyAttributes());
                         $element->setDirtyAttributes($dirtyAttributes, false);
                     }
@@ -813,7 +787,7 @@ readonly class ElementWrites
                         BulkOps::trackElement($element);
                     }
 
-                    event(new ElementPersisted($element, $isNewElement, $fieldContentChanged));
+                    event(new ElementPersisted($element, $isNewElement));
 
                     $levelBeforeCommit = DB::transactionLevel();
                     DB::commit();
@@ -967,29 +941,6 @@ readonly class ElementWrites
         $this->resetElement($element, $originalFirstSave, $originalIsNewForSite, $originalPropagateAll);
 
         return true;
-    }
-
-    private function sameFieldContent(mixed $value, mixed $stored): bool
-    {
-        if ($value === $stored) {
-            return true;
-        }
-
-        if ((is_float($value) && is_int($stored)) || (is_int($value) && is_float($stored))) {
-            return BigDecimal::of(Json::encode($value, JSON_THROW_ON_ERROR))->isEqualTo(Json::encode($stored, JSON_THROW_ON_ERROR));
-        }
-
-        if (is_object($value) && is_object($stored)) {
-            $value = (array) $value;
-            $stored = (array) $stored;
-        } elseif (! is_array($value) || ! is_array($stored)) {
-            return false;
-        }
-
-        return count($value) === count($stored) && array_all(
-            $value,
-            fn ($item, $key): bool => array_key_exists($key, $stored) && $this->sameFieldContent($item, $stored[$key]),
-        );
     }
 
     /**
