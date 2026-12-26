@@ -46,6 +46,7 @@
 - Fixed a bug where `craft:up` left the site in maintenance mode after an earlier run failed. ([#22048](https://github.com/craftcms/cms/issues/22048), [#22056](https://github.com/craftcms/cms/pull/22056))
 - Fixed a bug where `CraftCms\Cms\Site\Events\SavedSiteGroup::$isNew` was `false` for new site groups and `true` for existing ones. ([#22143](https://github.com/craftcms/cms/pull/22143))
 - Fixed a bug where Craft didn’t track existing element references in Content Block fields after upgrading from Craft 5. ([#22144](https://github.com/craftcms/cms/pull/22144))
+- Fixed an error that could occur when saving a user or address whose full name began with an accented initial. ([#22135](https://github.com/craftcms/cms/pull/22135))
 - Fixed a bug where Settings → Dashboard could fail to load if a default custom widget had a long file name containing multibyte characters. ([#22104](https://github.com/craftcms/cms/pull/22104))
 - Fixed a bug where Craft rejected date condition rules saved with `minutes`, `hours`, or `days` as the period type. ([#22112](https://github.com/craftcms/cms/pull/22112))
 - Fixed a bug where Time fields took the date into account when validating minimum and maximum times. ([#22109](https://github.com/craftcms/cms/pull/22109))
