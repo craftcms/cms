@@ -501,8 +501,8 @@ class Assets
             if (! $disk->directoryExists($folderName) && ! $disk->makeDirectory($folderName)) {
                 throw new VolumeException('Unable to create directory for temporary uploads.');
             }
-        } catch (Throwable) {
-            throw new VolumeException('Unable to create directory for temporary uploads.');
+        } catch (Throwable $e) {
+            throw new VolumeException('Unable to create directory for temporary uploads.', previous: $e);
         }
 
         $folder->name = t('Temporary Uploads');

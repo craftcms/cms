@@ -576,8 +576,8 @@ class Users
         if ($subpath !== '') {
             try {
                 $subpath = renderObjectTemplate($subpath, $user);
-            } catch (Throwable) {
-                throw new InvalidSubpathException($subpath);
+            } catch (Throwable $e) {
+                throw new InvalidSubpathException($subpath, previous: $e);
             }
         }
 
