@@ -27,6 +27,7 @@
 - Fixed a bug where GraphQL mutations could create unpublished drafts of nested entries without an owner. ([#22125](https://github.com/craftcms/cms/pull/22125))
 - Fixed a bug where GraphQL mutations returned “Internal server error” when a nested entry’s owner didn’t exist. ([#22125](https://github.com/craftcms/cms/pull/22125))
 - Fixed a bug where `eagerly()` could return related elements from the wrong site when the source elements were queried in multiple sites. ([#22046](https://github.com/craftcms/cms/issues/22046), [#22071](https://github.com/craftcms/cms/pull/22071))
+- Fixed a bug where saving a section with duplicate entry types or an invalid Single URI could leave its name in the project config. ([#22098](https://github.com/craftcms/cms/pull/22098))
 - Fixed a bug where `getNext()` and `getPrev()` returned `null` for element queries with a positive `offset`. ([#22129](https://github.com/craftcms/cms/pull/22129))
 - Fixed an error that could occur when saving a user or address whose full name began with an accented initial. ([#22128](https://github.com/craftcms/cms/pull/22128))
 - Fixed errors that could occur when opening or saving entries with malformed field values. ([#22103](https://github.com/craftcms/cms/pull/22103))
