@@ -119,7 +119,7 @@ class GeneralMutationResolverTest extends TestCase
     {
         $user = $this->make(User::class, [
             'id' => 9,
-            'can' => fn(string $permission): bool => $canChangePeerAuthors && $permission === 'changeAuthorForPeerEntries:section-uid',
+            'can' => fn (string $permission): bool => $canChangePeerAuthors && $permission === 'changeAuthorForPeerEntries:section-uid',
         ]);
 
         $entry = $this->make(Entry::class, [
@@ -147,11 +147,11 @@ class GeneralMutationResolverTest extends TestCase
         $mutationResolver = $this->make(EntryMutationResolver::class, [
             'getEntryElement' => $entry,
             // Populating custom fields can save nested drafts, so a refused change must be caught before it
-            'populateElementWithData' => function($entry) use (&$populated) {
+            'populateElementWithData' => function ($entry) use (&$populated) {
                 $populated = true;
                 return $entry;
             },
-            'saveElement' => function($entry) use (&$saved) {
+            'saveElement' => function ($entry) use (&$saved) {
                 $saved = true;
                 return $entry;
             },
