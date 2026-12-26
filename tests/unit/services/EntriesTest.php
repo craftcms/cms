@@ -57,6 +57,45 @@ class EntriesTest extends TestCase
         ];
     }
 
+    public static function invalidSectionDataProvider(): array
+    {
+        return [
+            'invalid URI' => ['about us', [1000], 'siteSettings.*'],
+            'taken URI' => ['/about//team/', [1000], 'siteSettings.*'],
+            'duplicate entry type' => ['about-us', [1000, 1000], 'entryTypes'],
+        ];
+    }
+
+    /**
+     * @dataProvider invalidSectionDataProvider
+     */
+    public function testInvalidSectionLeavesProjectConfigUnchanged(string $uri, array $entryTypes, string $attribute): void
+    {
+        $siteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $section = new Section([
+            'name' => 'About Us',
+            'handle' => 'aboutUs',
+            'type' => Section::TYPE_SINGLE,
+        ]);
+        $section->setEntryTypes($entryTypes);
+        $section->setSiteSettings([new Section_SiteSettings([
+            'siteId' => $siteId,
+            'hasUrls' => true,
+            'uriFormat' => $uri,
+        ])]);
+
+        $team = $this->_makeSection('team', Section::TYPE_SINGLE, $this->entries->getEntryTypeById(1000), [$siteId => 'about/team']);
+        try {
+            $projectConfig = Craft::$app->getProjectConfig();
+            $config = $projectConfig->get();
+            self::assertFalse($this->entries->saveSection($section));
+            self::assertTrue($section->hasErrors($attribute));
+            self::assertSame($config, $projectConfig->get());
+        } finally {
+            $this->entries->deleteSection($team);
+        }
+    }
+
     /**
      * @throws \Throwable
      */

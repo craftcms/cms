@@ -31,6 +31,11 @@ class SingleSectionUriValidator extends UriFormatValidator
 
         parent::validateAttribute($model, $attribute);
 
+        $uri = preg_replace('~/+~', '/', (string)$model->uriFormat);
+        if (!str_contains($uri, '{')) {
+            (new UriValidator())->validateAttribute($model, $attribute);
+        }
+
         /** @var Section_SiteSettings $model */
         $section = $model->getSection();
 
@@ -47,11 +52,11 @@ class SingleSectionUriValidator extends UriFormatValidator
 
         if (Craft::$app->getDb()->getIsMysql()) {
             $query->andWhere([
-                'elements_sites.uri' => $model->uriFormat,
+                'elements_sites.uri' => $uri,
             ]);
         } else {
             $query->andWhere([
-                'lower([[elements_sites.uri]])' => mb_strtolower($model->uriFormat),
+                'lower([[elements_sites.uri]])' => mb_strtolower($uri),
             ]);
         }
 

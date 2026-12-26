@@ -220,6 +220,19 @@ class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
         $rules[] = [['handle'], UniqueValidator::class, 'targetClass' => SectionRecord::class];
         $rules[] = [['name', 'handle', 'type', 'entryTypes', 'propagationMethod', 'siteSettings'], 'required'];
         $rules[] = [['name', 'handle'], 'string', 'max' => 255];
+        $rules[] = ['entryTypes', function (): void {
+            $seen = [];
+            foreach ($this->getEntryTypes() as $entryType) {
+                if (isset($seen[$entryType->uid])) {
+                    $this->addError('entryTypes', Craft::t('yii', '{attribute} "{value}" has already been taken.', [
+                        'attribute' => Craft::t('app', 'Entry Type'),
+                        'value' => $entryType->name,
+                    ]));
+                    return;
+                }
+                $seen[$entryType->uid] = true;
+            }
+        }];
         $rules[] = [['siteSettings'], 'validateSiteSettings'];
         $rules[] = [['defaultPlacement'], 'in', 'range' => [self::DEFAULT_PLACEMENT_BEGINNING, self::DEFAULT_PLACEMENT_END]];
         $rules[] = [['previewTargets'], 'validatePreviewTargets'];
