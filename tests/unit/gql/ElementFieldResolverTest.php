@@ -262,7 +262,7 @@ class ElementFieldResolverTest extends TestCase
                     return 'ok';
                 },
             ]),
-            'getTransformByHandle' => fn ($handle): ImageTransform => new ImageTransform(['handle' => $handle]),
+            'getTransformByHandle' => fn ($handle): ImageTransform => new ImageTransform(['handle' => $handle, 'height' => 100]),
         ]);
 
         Craft::$app->set('imageTransforms', $imageTransformService);
@@ -405,6 +405,7 @@ class ElementFieldResolverTest extends TestCase
             // Overriding named transforms
             [['width' => 200, 'height' => 200, 'handle' => 'testHandle'], ['handle' => 'testHandle']],
             [['width' => 200, 'height' => 200, 'transform' => 'testHandle2'], ['handle' => null, 'width' => 200, 'height' => 200]],
+            [['width' => 80, 'height' => null, 'transform' => 'testHandle2'], ['width' => 80, 'height' => null]],
         ];
     }
 }
