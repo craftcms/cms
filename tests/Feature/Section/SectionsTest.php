@@ -332,6 +332,49 @@ it('creates a Single’s entry when project config adds the section', function (
     expect(EntryElement::find()->section('newSingle')->status(null)->one())->not->toBeNull();
 });
 
+it('rejects invalid Single settings before rendering the URI', function (?int $siteId, string $attribute) {
+    $section = new SectionData([
+        'name' => 'Team',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => $siteId ? [EntryType::factory()->create()->id] : [],
+        'siteSettings' => [new SectionSiteSettingsData([
+            'siteId' => $siteId ?? Sites::getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => 'about/{type.handle}',
+        ])],
+    ]);
+
+    expect($this->sections->saveSection($section))->toBeFalse()
+        ->and($section->errors()->has($attribute))->toBeTrue();
+})->with([[null, 'entryTypes'], [999999, 'siteSettings[999999].siteId']]);
+
+it('uses the existing Single slug when enabling another site', function () {
+    $site = Site::factory()->create();
+    Sites::refreshSites();
+    SiteGroups::refreshGroups();
+    $section = new SectionData([
+        'name' => 'Team',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => [EntryType::factory()->create()->id],
+        'siteSettings' => [new SectionSiteSettingsData([
+            'siteId' => Sites::getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => 'team',
+        ])],
+    ]);
+    expect($this->sections->saveSection($section))->toBeTrue();
+    $section->name = 'About Us';
+    $section->setSiteSettings([...$section->getSiteSettings(), new SectionSiteSettingsData([
+        'siteId' => $site->id,
+        'hasUrls' => true,
+        'uriFormat' => '{{ slug == "team" ? "about/team" : "bad uri" }}',
+    ])]);
+    expect($this->sections->saveSection($section))->toBeTrue()
+        ->and(EntryElement::find()->sectionId($section->id)->siteId($site->id)->one()->uri)->toBe('about/team');
+});
+
 it('includes a section saved after entry sources were read', function () {
     ElementSourcesFacade::getSources(EntryElement::class);
 

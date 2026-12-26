@@ -13,7 +13,6 @@ use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
-use Exception;
 use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Query\Builder;
@@ -42,9 +41,24 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         $section = $this->section ?? Sections::getSectionById($this->data['sectionId']);
+        $site = Sites::getSiteById($this->data['siteId'] ?? 0);
+        if (! $site || ! $section->getEntryTypes()) {
+            return;
+        }
+
         $entry = null;
         if ($section->id && str_contains((string) $value, '{')) {
-            $entry = Entry::find()->sectionId($section->id)->siteId($this->data['siteId'])->status(null)->first();
+            $entry = Entry::find()
+                ->sectionId($section->id)
+                ->siteId(array_keys($section->getSiteSettings()))
+                ->unique()
+                ->preferSites([$site->id, Sites::getPrimarySite()->id])
+                ->status(null)
+                ->first();
+            if ($entry && $entry->siteId !== $site->id) {
+                $entry = clone $entry;
+                $entry->siteId = $site->id;
+            }
         }
         if (! $entry) {
             $entry = new class($section) extends Entry
@@ -99,12 +113,6 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
 
         if (! $query->exists()) {
             return;
-        }
-
-        $site = Sites::getSiteById($this->data['siteId']);
-
-        if (! $site) {
-            throw new Exception('Invalid site ID: '.$this->data['siteId']);
         }
 
         if ($uri === '__home__') {
