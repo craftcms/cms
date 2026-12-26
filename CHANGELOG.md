@@ -30,6 +30,7 @@
 - Fixed an error that could occur when saving a user or address whose full name began with an accented initial. ([#22128](https://github.com/craftcms/cms/pull/22128))
 - Fixed errors that could occur when opening or saving entries with malformed field values. ([#22103](https://github.com/craftcms/cms/pull/22103))
 - Fixed a bug where required JSON fields accepted `null`. ([#22103](https://github.com/craftcms/cms/pull/22103))
+- Fixed a bug where the GraphQL API returned a 500 instead of a 401 for invalid access tokens when OAuth keys were missing. ([#22146](https://github.com/craftcms/cms/pull/22146))
 - Fixed a bug where Time fields took the date into account when validating minimum and maximum times. ([#22099](https://github.com/craftcms/cms/pull/22099))
 - Fixed errors that could occur when moving assets, saving volumes, or editing images with invalid parameters. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed a bug where the image editor could save an SVG as a PNG. ([#22100](https://github.com/craftcms/cms/pull/22100))
