@@ -14,6 +14,7 @@ use craft\enums\PropagationMethod;
 use craft\fieldlayoutelements\CustomField;
 use craft\fieldlayoutelements\entries\EntryTitleField;
 use craft\fields\Entries;
+use craft\fields\Table;
 use craft\helpers\Gql;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
@@ -157,9 +158,17 @@ GRAPHQL, debugMode: true);
         self::assertSame(3, $response['data']['saved']['_count']);
     }
 
-    public function testGeneratedDraftsFieldInMutation(): void
+    public function testCustomHistoryFieldsInMutation(): void
     {
+        $table = new Table([
+            'name' => 'Revisions',
+            'handle' => 'revisions',
+            'columns' => ['col1' => ['heading' => 'Note', 'handle' => 'note', 'type' => 'singleline']],
+        ]);
+        self::assertTrue(Craft::$app->getFields()->saveField($table));
         $layout = $this->entryType->getFieldLayout();
+        $tab = $layout->getTabs()[0];
+        $tab->setElements([...$tab->getElements(), new CustomField($table)]);
         $layout->setGeneratedFields([['handle' => 'drafts', 'template' => 'Draft text']]);
         $this->entryType->setFieldLayout($layout);
         self::assertTrue(Craft::$app->getEntries()->saveEntryType($this->entryType));
@@ -168,13 +177,15 @@ GRAPHQL, debugMode: true);
         Craft::$app->getGql()->flushCaches();
         $response = Craft::$app->getGql()->executeQuery(Gql::createFullAccessSchema(), <<<GRAPHQL
 mutation {
-  saved: save_countTestSection_countTestType_Entry(id: {$this->source->id}, title: "Updated") {
+  saved: save_countTestSection_countTestType_Entry(id: {$this->source->id}, title: "Updated", revisions: [{note: "First"}]) {
     drafts
+    revisions { note }
   }
 }
 GRAPHQL, debugMode: true);
         self::assertArrayNotHasKey('errors', $response, print_r($response['errors'] ?? [], true));
         self::assertSame('Draft text', $response['data']['saved']['drafts']);
+        self::assertSame([['note' => 'First']], $response['data']['saved']['revisions']);
     }
 
     public function testOverlappingDraftSelectionsInMutation(): void
@@ -185,6 +196,9 @@ GRAPHQL, debugMode: true);
 mutation {
   saved: save_countTestSection_countTestType_Entry(id: {$this->source->id}, title: "Updated") {
     next(section: "countTestSection") { id drafts { id } }
+    title: countTestRelated(limit: 1) { id }
+    parent: countTestRelated(id: -1) { id }
+    actualParent: parent { id }
     countTestRelated(limit: 1) {
       ... on countTestType_Entry { drafts { revisions { id } } }
       drafts { id }
@@ -194,6 +208,9 @@ mutation {
 GRAPHQL, debugMode: true);
         self::assertArrayNotHasKey('errors', $response, print_r($response['errors'] ?? [], true));
         $result = $response['data']['saved']['countTestRelated'][0]['drafts'][0];
+        self::assertSame([['id' => (string)$this->targets[0]->id]], $response['data']['saved']['title']);
+        self::assertSame([], $response['data']['saved']['parent']);
+        self::assertNull($response['data']['saved']['actualParent']);
         self::assertSame((string)$draft->id, $result['id']);
         self::assertSame((string)$this->targets[2]->id, $response['data']['saved']['next']['id']);
         self::assertSame([['id' => (string)$nextDraft->id]], $response['data']['saved']['next']['drafts']);

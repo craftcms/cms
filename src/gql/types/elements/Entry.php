@@ -16,6 +16,7 @@ use craft\gql\interfaces\elements\Entry as EntryInterface;
 use craft\gql\resolvers\elements\Entry as EntryResolver;
 use craft\helpers\Gql;
 use GraphQL\Type\Definition\ResolveInfo;
+use GraphQL\Type\Definition\Type;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -37,6 +38,10 @@ class Entry extends Element
         /** @var EntryElement|DraftBehavior $source */
         $fieldName = $resolveInfo->fieldName;
 
+        if (in_array($fieldName, ['drafts', 'revisions'], true) && Type::getNamedType($resolveInfo->returnType) !== EntryInterface::getType()) {
+            return parent::resolve($source, $arguments, $context, $resolveInfo);
+        }
+
         $value = match ($fieldName) {
             'sectionId' => $source->sectionId,
             'fieldId' => $source->fieldId,
@@ -51,7 +56,7 @@ class Entry extends Element
             'draftName', 'draftNotes' => $source->getIsDraft() ? $source->{$fieldName} : null,
             'draftCreator' => $source->getIsDraft() ? $source->getCreator() : null,
             'revisionCreator' => $source->getIsRevision() ? $source->getCreator() : null,
-            'drafts', 'revisions' => $resolveInfo->operation->operation === 'mutation' && $resolveInfo->fieldNodes[0]->selectionSet && isset($context['conditionBuilder'], $context['argumentManager'])
+            'drafts', 'revisions' => $resolveInfo->operation->operation === 'mutation' && isset($context['conditionBuilder'], $context['argumentManager'])
                 ? $context['conditionBuilder']->resolveMutationHistory($source, $resolveInfo, $context['argumentManager'])
                 : parent::resolve($source, $arguments, $context, $resolveInfo),
             default => parent::resolve($source, $arguments, $context, $resolveInfo),
