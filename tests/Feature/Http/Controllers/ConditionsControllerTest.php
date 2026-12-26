@@ -13,6 +13,7 @@ use CraftCms\Cms\Entry\Conditions\EntryCondition;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Conditions\GeneratedFieldConditionRule;
+use CraftCms\Cms\Field\Conditions\MoneyFieldConditionRule;
 use CraftCms\Cms\Field\Conditions\TextFieldConditionRule;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Http\Controllers\ConditionsController;
@@ -103,15 +104,38 @@ it('rejects a rule for a field outside the available layouts', function () {
     ])->assertJsonValidationErrorFor('rule');
 });
 
-it('rejects a new rule for an unknown generated field', function () {
+it('rejects a new rule without an available generated field', function (array $config) {
     $this->payload['config']['fieldLayouts'] = [['generatedFields' => [
         ['uid' => (string) Str::uuid(), 'name' => 'Price', 'handle' => 'price'],
     ]]];
     postJson(action([ConditionsController::class, 'rule']), [
         ...$this->payload,
-        'rule' => ['class' => GeneratedFieldConditionRule::class, 'fieldUid' => (string) Str::uuid()],
+        'rule' => ['class' => GeneratedFieldConditionRule::class, ...$config],
     ])->assertUnprocessable()->assertJsonValidationErrorFor('rule');
+})->with([fn () => ['fieldUid' => (string) Str::uuid()], fn () => []]);
+
+it('rejects a posted generated field rule without a field UID', function () {
+    $this->payload['config']['fieldLayouts'] = [['generatedFields' => [
+        ['uid' => (string) Str::uuid(), 'name' => 'Price', 'handle' => 'price'],
+    ]]];
+    $this->payload['value']['conditionRules'] = [['class' => GeneratedFieldConditionRule::class]];
+    postJson(action([ConditionsController::class, 'show']), $this->payload)->assertUnprocessable();
 });
+
+it('rejects a money input for an unavailable field', function (string $action) {
+    $rule = [
+        'class' => MoneyFieldConditionRule::class,
+        'fieldUid' => (string) Str::uuid(),
+        'value' => ['value' => '5', 'locale' => 'en'],
+    ];
+    if ($action === 'rule') {
+        $this->payload['rule'] = $rule;
+    } else {
+        $this->payload['value']['conditionRules'] = [$rule];
+    }
+
+    postJson(action([ConditionsController::class, $action]), $this->payload)->assertUnprocessable();
+})->with(['rule', 'show']);
 
 it('can add a valid rule alongside a missing field rule', function () {
     EntryModel::factory()->withField('summary', PlainText::class)->createElementWithFields();

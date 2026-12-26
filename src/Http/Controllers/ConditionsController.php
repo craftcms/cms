@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Http\Controllers;
 use CraftCms\Cms\Condition\ConditionBuilder;
 use CraftCms\Cms\Condition\Conditions;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
+use CraftCms\Cms\Condition\Contracts\ConditionRuleInterface;
 use CraftCms\Cms\Field\Conditions\Contracts\FieldConditionRuleInterface;
 use CraftCms\Cms\Field\Conditions\GeneratedFieldConditionRule;
 use CraftCms\Cms\Support\Facades\HtmlStack;
@@ -51,20 +52,19 @@ readonly class ConditionsController
         try {
             $rule = $condition->createConditionRule($request->array('rule'));
             $condition->addConditionRule($rule);
-        } catch (InvalidArgumentException|TypeError) {
+            if ($rule instanceof GeneratedFieldConditionRule && ! isset($rule->fieldUid)) {
+                throw new InvalidArgumentException;
+            }
+
+            // Resolve only the new rule’s field. Existing rules may refer to deleted fields.
+            if ($rule instanceof FieldConditionRuleInterface || $rule instanceof GeneratedFieldConditionRule) {
+                $rule->getLabel();
+            }
+        } catch (InvalidArgumentException|RuntimeException|TypeError) {
             throw ValidationException::withMessages(['rule' => t('The selected condition rule is invalid.')]);
         }
 
         $this->requireNoElementIdTemplates($condition);
-
-        if ($rule instanceof FieldConditionRuleInterface || $rule instanceof GeneratedFieldConditionRule) {
-            try {
-                // Resolve only the new rule’s field. Existing rules may refer to deleted fields.
-                $rule->getLabel();
-            } catch (RuntimeException) {
-                throw ValidationException::withMessages(['rule' => t('The selected condition rule is invalid.')]);
-            }
-        }
 
         return new JsonResponse([
             'rule' => $this->builder->resolveRule($rule, $request->boolean('editable', true)),
@@ -102,7 +102,13 @@ readonly class ConditionsController
 
         try {
             $condition = $this->builder->createCondition($request->array('value'), $request->array('config'));
-        } catch (InvalidArgumentException|TypeError) {
+            $invalidRules = $condition->getConditionRules()->findRules(
+                fn (ConditionRuleInterface $rule): bool => $rule instanceof GeneratedFieldConditionRule && ! isset($rule->fieldUid),
+            );
+            if ($invalidRules !== []) {
+                throw new InvalidArgumentException;
+            }
+        } catch (InvalidArgumentException|RuntimeException|TypeError) {
             throw ValidationException::withMessages(['config' => t('The posted condition config is invalid.')]);
         }
 
