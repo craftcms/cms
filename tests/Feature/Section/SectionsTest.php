@@ -411,6 +411,24 @@ it('checks a Single URI against the replacement entry type', function () {
         ->and(ProjectConfig::get())->toBe($config);
 });
 
+it('checks the length of a Single URI with room for its numeric ID', function () {
+    $prefix = str_repeat('a', 244).'/';
+    $section = new SectionData([
+        'name' => 'Team',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => [EntryType::factory()->create()->id],
+        'siteSettings' => [new SectionSiteSettingsData([
+            'siteId' => Sites::getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => $prefix.'{id}',
+        ])],
+    ]);
+    expect($this->sections->saveSection($section))->toBeTrue();
+    $entry = EntryElement::find()->sectionId($section->id)->one();
+    expect($entry->uri)->toBe($prefix.$entry->id);
+});
+
 it('trims a Single title before inserting it into a URI', function () {
     $section = new SectionData([
         'name' => ' Team ',
@@ -443,7 +461,7 @@ it('ignores a retained Single URI when URLs are disabled', function () {
         ->and(EntryElement::find()->sectionId($section->id)->one()->uri)->toBeNull();
 });
 
-it('uses the pending Single slug when enabling another site', function () {
+it('uses the pending Single slug on new sites and sites with shared slugs', function (bool $existing) {
     $site = Site::factory()->create();
     Sites::refreshSites();
     SiteGroups::refreshGroups();
@@ -451,13 +469,20 @@ it('uses the pending Single slug when enabling another site', function () {
         'name' => 'Team',
         'handle' => 'team',
         'type' => SectionType::Single,
-        'entryTypes' => [EntryType::factory()->create()->id],
+        'entryTypes' => [EntryType::factory()->create(['slugTranslationMethod' => $existing ? 'none' : 'site'])->id],
         'siteSettings' => [new SectionSiteSettingsData([
             'siteId' => Sites::getPrimarySite()->id,
             'hasUrls' => true,
             'uriFormat' => 'team/slug',
         ])],
     ]);
+    if ($existing) {
+        $section->setSiteSettings([...$section->getSiteSettings(), new SectionSiteSettingsData([
+            'siteId' => $site->id,
+            'hasUrls' => true,
+            'uriFormat' => 'team/slug',
+        ])]);
+    }
     expect($this->sections->saveSection($section))->toBeTrue();
     $primary = Sites::getPrimarySite()->id;
     $taken = new SectionData([
@@ -484,7 +509,7 @@ it('uses the pending Single slug when enabling another site', function () {
     $section->getSiteSettings()[$site->id]->uriFormat = '{{ slug == "team-2" ? "about/team" : "bad uri" }}';
     expect($this->sections->saveSection($section))->toBeTrue()
         ->and(EntryElement::find()->sectionId($section->id)->siteId($site->id)->one()->uri)->toBe('about/team');
-});
+})->with(['new site' => false, 'shared slug' => true]);
 
 it('includes a section saved after entry sources were read', function () {
     ElementSourcesFacade::getSources(EntryElement::class);

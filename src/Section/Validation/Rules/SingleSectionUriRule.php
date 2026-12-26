@@ -50,7 +50,7 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
                 ->sectionId($section->id)
                 ->siteId(array_keys($section->getSiteSettings()))
                 ->unique()
-                ->preferSites([$site->id, Sites::getPrimarySite()->id])
+                ->preferSites([Sites::getPrimarySite()->id])
                 ->status(null);
             $entry = $query->clone()->typeId(array_column($section->getEntryTypes(), 'id'))->first()
                 ?? $query->clone()->trashed(null)->first()
@@ -79,13 +79,29 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
         }
 
         try {
+            if ($entry->id && $sourceId !== $site->id) {
+                $localized = Entry::find()->id($entry->id)->siteId($site->id)->status(null)->trashed(null)->first();
+                if ($localized) {
+                    $localized = clone $localized;
+                    $localized->prepareForSectionValidation($section, (string) $value);
+                    if ($localized->getSlugTranslationKey() === $entry->getSlugTranslationKey()) {
+                        $localized->slug = $entry->slug;
+                    }
+                    $entry = $localized;
+                }
+            }
             $this->setUri($entry, $section, $site->id, (string) $value);
-            if (mb_strlen((string) $entry->uri) > 255) {
+            $uri = (string) $entry->uri;
+            if ($entry->tempId) {
+                // Reserve ten digits for the integer ID that replaces the temporary token.
+                $uri = str_replace($entry->tempId, '2147483647', $uri);
+            }
+            if (mb_strlen($uri) > 255) {
                 $fail(t('{attribute} is not a valid URI', ['attribute' => ':attribute']));
 
                 return;
             }
-            (new ElementUriRule)->validate('uri', (string) $entry->uri, $fail);
+            (new ElementUriRule)->validate('uri', $uri, $fail);
         } catch (OperationAbortedException) {
             $message = match (true) {
                 $value === '__home__' => '{site} already has a homepage.',
