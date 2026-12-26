@@ -2,9 +2,11 @@
 
 ## Unreleased
 
+- Fixed a bug where deleting an asset folder could delete files in other folders with similar names. ([#22106](https://github.com/craftcms/cms/pull/22106))
 - Fixed bugs where “This entry has been updated.” notices could appear after an entry was resaved, or not appear after a nested entry was saved without a signed-in user. ([#22016](https://github.com/craftcms/cms/pull/22016))
 - Fixed a bug where uploads failed when `upload_max_filesize` or `post_max_size` was set to `0`. ([#22015](https://github.com/craftcms/cms/issues/22015), [#22017](https://github.com/craftcms/cms/pull/22017))
 - Fixed an error that occurred when an asset had a focal point and its replacement file didn’t support focal points. ([#22076](https://github.com/craftcms/cms/pull/22076))
+- Fixed a bug where Craft could incorrectly report that an asset folder named `0` already existed. ([#22106](https://github.com/craftcms/cms/pull/22106))
 - Fixed an error that occurred when saving a nested element whose owner hadn’t been saved yet. ([#22042](https://github.com/craftcms/cms/issues/22042), [#22057](https://github.com/craftcms/cms/pull/22057))
 - Fixed a bug where saving an existing entry with a newly added Content Block field copied all of the block’s values to the entry’s other sites. ([#22051](https://github.com/craftcms/cms/issues/22051), [#22063](https://github.com/craftcms/cms/pull/22063))
 - Fixed a bug where resaving entries and their revisions together could erase Content Block field values from the revisions. ([#22073](https://github.com/craftcms/cms/pull/22073))

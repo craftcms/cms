@@ -50,10 +50,10 @@ class AssetsTest extends TestCase
     public function testDescendantFolderPathsMatchLiterally(): void
     {
         $assets = Craft::$app->getAssets();
-        $parent = $this->storeFolder(1000, 'a%/');
-        $child = $this->storeFolder($parent, 'a%/sub/');
-        $other = $this->storeFolder(1000, 'abc/');
-        $this->storeFolder($other, 'abc/other/');
+        $parent = $this->storeFolder(1000, 'café%/');
+        $child = $this->storeFolder($parent, 'café%/sub/');
+        $other = $this->storeFolder(1000, 'caféXYZ/');
+        $this->storeFolder($other, 'caféXYZ/other/');
 
         $descendants = $assets->getAllDescendantFolders($assets->getFolderById($parent), withParent: false);
 
