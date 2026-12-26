@@ -9,6 +9,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\ElementCollection;
+use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Jobs\ApplyNewPropagationMethod;
@@ -1027,9 +1028,11 @@ class Sections
             $entry->setTypeId($entryTypeIds[0]);
             $entry->title = $section->name;
             $entry->postDate = now();
+            $entry->slug = ElementHelper::generateSlug($section->name, language: $entry->getSite()->getLanguage());
         }
 
         // Validate first
+        $entry->updateTitle();
         $entry->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
         $entry->validate();
 

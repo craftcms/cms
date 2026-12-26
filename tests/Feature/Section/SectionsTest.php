@@ -429,6 +429,22 @@ it('checks the length of a Single URI with room for its numeric ID', function ()
     expect($entry->uri)->toBe($prefix.$entry->id);
 });
 
+it('uses the generated Single title and the section name slug in the URI', function () {
+    $section = new SectionData([
+        'name' => 'Our Team',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => [EntryType::factory()->create(['hasTitleField' => false, 'titleFormat' => 'staff'])->id],
+        'siteSettings' => [new SectionSiteSettingsData([
+            'siteId' => Sites::getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => '{title}/{slug}',
+        ])],
+    ]);
+    expect($this->sections->saveSection($section))->toBeTrue()
+        ->and(EntryElement::find()->sectionId($section->id)->one()->uri)->toBe('staff/our-team');
+});
+
 it('trims a Single title before inserting it into a URI', function () {
     $section = new SectionData([
         'name' => ' Team ',
@@ -438,11 +454,11 @@ it('trims a Single title before inserting it into a URI', function () {
         'siteSettings' => [new SectionSiteSettingsData([
             'siteId' => Sites::getPrimarySite()->id,
             'hasUrls' => true,
-            'uriFormat' => 'about/{title}/page',
+            'uriFormat' => 'about/{title}/{{ object.getSupportedSites()|length }}',
         ])],
     ]);
     expect($this->sections->saveSection($section))->toBeTrue()
-        ->and(EntryElement::find()->sectionId($section->id)->one()->uri)->toBe('about/Team/page');
+        ->and(EntryElement::find()->sectionId($section->id)->one()->uri)->toBe('about/Team/1');
 });
 
 it('ignores a retained Single URI when URLs are disabled', function () {

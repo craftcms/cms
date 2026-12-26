@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Section\Validation\Rules;
 
 use Closure;
 use CraftCms\Cms\Element\ElementHelper;
+use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Element\Validation\Rules\ElementUriRule;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Section\Data\Section;
@@ -13,7 +14,6 @@ use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
-use CraftCms\Cms\Support\Str;
 use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Twig\Error\Error as TwigError;
@@ -97,6 +97,11 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
                 }
             }
             $this->setUri($entry, $section, $site->id, (string) $value);
+            if ($entry->errors()->has('title')) {
+                $fail($entry->errors()->first('title'));
+
+                return;
+            }
             $uri = (string) $entry->uri;
             if ($entry->tempId) {
                 // Reserve ten digits for the integer ID that replaces the temporary token.
@@ -132,9 +137,8 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
         $entry->siteId = $siteId;
         $entry->prepareForSectionValidation($section, $format);
         $entry->updateTitle();
-        if ($entry->title !== null) {
-            $entry->title = trim(Str::convertLineBreaks($entry->title));
-        }
+        $entry->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
+        $entry->validate(['title']);
         Elements::setElementUri($entry);
     }
 

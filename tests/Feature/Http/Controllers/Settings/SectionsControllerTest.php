@@ -524,17 +524,20 @@ it('rejects a Single whose URI resolves to an existing entry', function () {
     expect(ProjectConfig::get())->toBe($config);
 });
 
-it('rejects a Single URI that uses an invalid generated title', function () {
-    $type = EntryType::factory()->create(['hasTitleField' => false, 'titleFormat' => 'Our Team']);
+it('rejects a Single with an invalid generated title or URI', function (string $titleFormat, string $uri) {
+    $type = EntryType::factory()->create(['hasTitleField' => false, 'titleFormat' => $titleFormat]);
     $data = validSectionData([
         'name' => 'Team',
         'entryTypes' => [$type->id],
-        'sites' => [Site::firstOrFail()->handle => ['singleUri' => '{title}']],
+        'sites' => [Site::firstOrFail()->handle => ['singleUri' => $uri]],
     ]);
     $config = ProjectConfig::get();
     postJson(action([SectionsController::class, 'store']), $data)->assertUnprocessable()->assertJsonValidationErrors('sites');
     expect(ProjectConfig::get())->toBe($config);
-});
+})->with([
+    'space in URI' => ['Our Team', '{title}'],
+    'overlong title' => [str_repeat('Team', 64), 'team'],
+]);
 
 it('reports a generation error when a Single URI has no room for the slug', function () {
     $data = validSectionData(['sites' => [Site::firstOrFail()->handle => ['singleUri' => str_repeat('a', 255).'/{slug}']]]);

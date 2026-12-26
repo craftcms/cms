@@ -1213,11 +1213,11 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             return $this->getField()->getSupportedSitesForElement($this);
         }
 
-        if (! isset($this->sectionId)) {
+        $section = $this->getSection();
+        if ($section === null) {
             throw new RuntimeException('Either `sectionId` or `fieldId` + `ownerId` must be set on the entry.');
         }
 
-        $section = $this->getSection();
         /** @var Site[] $allSites */
         $allSites = Sites::getAllSites(true)->keyBy('id')->all();
         $sites = [];
