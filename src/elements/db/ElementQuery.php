@@ -1680,15 +1680,15 @@ class ElementQuery extends Query implements ElementQueryInterface
             if (is_string($this->title)) {
                 $this->title = Db::escapeCommas($this->title);
             }
-            $this->subQuery->andWhere(Db::parseParam('elements_sites.title', $this->title, '=', true));
+            $this->subQuery->andWhere(Db::parseParam('elements_sites.title', $this->title, '=', true, Schema::TYPE_STRING));
         }
 
         if ($this->slug) {
-            $this->subQuery->andWhere(Db::parseParam('elements_sites.slug', $this->slug));
+            $this->subQuery->andWhere(Db::parseParam('elements_sites.slug', $this->slug, columnType: Schema::TYPE_STRING));
         }
 
         if ($this->uri) {
-            $this->subQuery->andWhere(Db::parseParam('elements_sites.uri', $this->uri, '=', true));
+            $this->subQuery->andWhere(Db::parseParam('elements_sites.uri', $this->uri, '=', true, Schema::TYPE_STRING));
         }
 
         $this->_applyRelatedToParam();
