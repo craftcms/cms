@@ -582,10 +582,17 @@ class Str extends \Illuminate\Support\Str
      */
     private static function containsShortcode(string $str, bool $escaped = false): bool
     {
-        // The lookahead leaves the closing colon unmatched, so `:10:fire:` yields both `10` and `fire`.
-        $pattern = $escaped ? '/\\\\:([^\s:\\\\]+)(?=\\\\:)/' : '/:([^\s:\\\\]+)(?=:)/';
+        // The lookahead leaves the closing colon unmatched, so `:10:fire:` yields both `10` and `fire`. The possessive
+        // quantifier keeps a long run after a colon, such as a `data:` URI, from exhausting the backtracking limit.
+        $pattern = $escaped ? '/\\\\:([^\s:\\\\]++)(?=\\\\:)/' : '/:([^\s:\\\\]++)(?=:)/';
+        $count = preg_match_all($pattern, $str, $matches);
 
-        if (! preg_match_all($pattern, $str, $matches)) {
+        if ($count === false) {
+            // A regex error can't rule out a shortcode
+            return true;
+        }
+
+        if ($count === 0) {
             return false;
         }
 
