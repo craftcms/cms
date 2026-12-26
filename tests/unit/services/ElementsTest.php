@@ -388,6 +388,9 @@ class ElementsTest extends TestCase
         }
     }
 
+    /**
+     * @param 'duplicate'|'draft'|'revision' $operation
+     */
     #[DataProvider('duplicateRestrictedSiteDataProvider')]
     public function testCopiesOnlyIncludeSitesTheUserCanEdit(string $operation, bool $canEditOtherSite, PropagationMethod $propagationMethod, bool $copied): void
     {
