@@ -48,7 +48,11 @@ const nav = () => [
 async function mount(
   url: string,
   navBadges: Record<string, number> = {},
-  {tree = nav(), iconOnly = false}: {tree?: Array<any>; iconOnly?: boolean} = {}
+  {
+    tree = nav(),
+    iconOnly = false,
+    queue = {},
+  }: {tree?: Array<any>; iconOnly?: boolean; queue?: Record<string, any>} = {}
 ) {
   const {default: MainNav} = await import('./MainNav.vue');
 
@@ -60,6 +64,7 @@ async function mount(
         displayedJob: null,
         hasReservedJobs: false,
         hasWaitingJobs: false,
+        ...queue,
       },
     },
   });
@@ -312,4 +317,23 @@ it('keeps a section with a subnav on the trail, not current, for a page beneath 
   const items = await mount('/admin/utilities/system-report', {}, {tree});
 
   expect(byLabel(items, 'Utilities').current).toBe(true);
+});
+
+it('runs the queue when the page says jobs are waiting', async () => {
+  await import('@/modules/navigation/components/cp-queue-indicator');
+  const {QueueService} = await import('@/modules/queue/queue');
+  const runQueue = vi
+    .spyOn(QueueService.getInstance(), 'runQueue')
+    .mockResolvedValue();
+
+  try {
+    await mount('/admin/dashboard', {}, {queue: {hasWaitingJobs: true}});
+    const indicator = container.querySelector('cp-queue-indicator') as any;
+    await indicator.updateComplete;
+
+    expect(indicator.hasWaitingJobs).toBe(true);
+    expect(runQueue).toHaveBeenCalledOnce();
+  } finally {
+    runQueue.mockRestore();
+  }
 });
