@@ -19,6 +19,7 @@ use craft\web\Controller;
 use Illuminate\Support\Collection;
 use TypeError;
 use yii\base\InvalidArgumentException;
+use yii\base\InvalidCallException;
 use yii\base\InvalidConfigException;
 use yii\base\UnknownPropertyException;
 use yii\web\BadRequestHttpException;
@@ -69,7 +70,7 @@ class ConditionsController extends Controller
                 $rule->setAutofocus();
                 $this->_condition->addConditionRule($rule);
             }
-        } catch (InvalidArgumentException|InvalidConfigException|TypeError|UnknownPropertyException $e) {
+        } catch (InvalidArgumentException|InvalidCallException|InvalidConfigException|TypeError|UnknownPropertyException $e) {
             throw new BadRequestHttpException('Invalid condition configuration.', previous: $e);
         }
 
@@ -90,7 +91,11 @@ class ConditionsController extends Controller
         foreach ($rules as $ruleConfig) {
             $type = isset($ruleConfig['type']) ? Json::decodeIfJson($ruleConfig['type']) : $ruleConfig;
             $class = is_array($type) ? ($type['class'] ?? null) : $type;
-            if (!is_string($class) || trim($class) === '' || (class_exists($class) && !is_subclass_of($class, ConditionRuleInterface::class))) {
+            if (!is_string($class) || trim($class) === '') {
+                throw new BadRequestHttpException('Invalid condition rule class.');
+            }
+            $typeChanged = isset($ruleConfig['type']) && $class !== ($ruleConfig['class'] ?? null);
+            if (($typeChanged || class_exists($class)) && !is_subclass_of($class, ConditionRuleInterface::class)) {
                 throw new BadRequestHttpException('Invalid condition rule class.');
             }
         }

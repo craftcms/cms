@@ -34,6 +34,7 @@ class ConditionsControllerTest extends TestCase
         return [
             ['config', 'null'],
             ['config', '{}'],
+            ['config', '{"name":"condition","config":"invalid"}'],
             ['config', '{"name":"condition","unknownSetting":true}'],
             ['config', '{"name":"condition","conditionRules":[{"class":["bad"]}]}'],
             ['condition', 'invalid'],
@@ -46,6 +47,9 @@ class ConditionsControllerTest extends TestCase
             ['condition', ['class' => EntryCondition::class, 'conditionRules' => [['class' => ['bad']]]]],
             ['condition', ['class' => EntryCondition::class, 'conditionRules' => [['class' => 'stdClass']]]],
             ['condition', ['class' => EntryCondition::class, 'conditionRules' => ['']]],
+            ['condition', ['class' => EntryCondition::class, 'conditionRules' => [
+                ['class' => AuthorConditionRule::class, 'type' => 'MissingRule'],
+            ]]],
             ['condition', ['class' => EntryCondition::class, 'config' => '{"conditionRules":[{"class":["bad"]}]}']],
             ['condition', ['class' => EntryCondition::class, 'conditionRules' => [['type' => '{"class":["bad"]}']]]],
             ['condition', ['class' => EntryCondition::class, 'conditionRules' => [
