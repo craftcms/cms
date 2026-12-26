@@ -10,6 +10,7 @@ namespace craft\controllers;
 
 use Craft;
 use craft\base\conditions\BaseCondition;
+use craft\base\conditions\BaseMultiSelectConditionRule;
 use craft\base\conditions\ConditionInterface;
 use craft\base\conditions\ConditionRuleInterface;
 use craft\helpers\ArrayHelper;
@@ -71,6 +72,12 @@ class ConditionsController extends Controller
                 $rule = $this->_condition->createConditionRule($newRuleType);
                 $rule->setAutofocus();
                 $this->_condition->addConditionRule($rule);
+            }
+
+            foreach ($this->_condition->getConditionRules() as $rule) {
+                if ($rule instanceof BaseMultiSelectConditionRule && array_filter($rule->getValues(), is_array(...))) {
+                    throw new BadRequestHttpException('Invalid multi-select condition values.');
+                }
             }
         } catch (InvalidArgumentException|InvalidCallException|InvalidConfigException|ParserException|TypeError|UnknownCurrencyException|UnknownPropertyException $e) {
             throw new BadRequestHttpException('Invalid condition configuration.', previous: $e);

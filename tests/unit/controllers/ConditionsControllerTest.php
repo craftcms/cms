@@ -11,6 +11,8 @@ namespace crafttests\unit\controllers;
 use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\ConditionsController;
+use craft\elements\conditions\addresses\AddressCondition;
+use craft\elements\conditions\addresses\AdministrativeAreaConditionRule;
 use craft\elements\conditions\ElementCondition;
 use craft\elements\conditions\entries\AuthorConditionRule;
 use craft\elements\conditions\entries\EntryCondition;
@@ -49,6 +51,9 @@ class ConditionsControllerTest extends TestCase
             ['condition', ['class' => ['bad']]],
             ['condition', ['class' => 'stdClass']],
             ['condition', ['class' => ElementCondition::class, 'elementType' => 'stdClass']],
+            ['condition', ['class' => AddressCondition::class, 'conditionRules' => [
+                ['class' => AdministrativeAreaConditionRule::class, 'values' => [['CA']]],
+            ]]],
             ['condition', ['class' => EntryCondition::class, 'new-rule-type' => ['class' => ['bad']]]],
             ['condition', ['class' => EntryCondition::class, 'new-rule-type' => 'stdClass']],
             ['condition', ['class' => EntryCondition::class, 'conditionRules' => [['class' => ['bad']]]]],
@@ -80,6 +85,7 @@ class ConditionsControllerTest extends TestCase
 
         $this->expectException(BadRequestHttpException::class);
         $controller->beforeAction($controller->createAction('render'));
+        $controller->actionRender();
     }
 
     public static function invalidMoneyValues(): array
