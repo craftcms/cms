@@ -239,7 +239,7 @@ abstract class BaseCondition extends Component implements ConditionInterface, Pr
                 }
             }
 
-            if (! $projectConfig->isApplyingExternalChanges && ! $this->validateConditionRule($rule)) {
+            if (! $projectConfig->isApplyingExternalChanges && ! $this->validateConfiguredRule($rule)) {
                 throw new InvalidArgumentException('Invalid condition rule');
             }
 
@@ -250,6 +250,12 @@ abstract class BaseCondition extends Component implements ConditionInterface, Pr
         $this->resetSelectableConditionRules();
 
         return $group;
+    }
+
+    /** @internal */
+    protected function validateConfiguredRule(ConditionRuleInterface $rule): bool
+    {
+        return $this->validateConditionRule($rule);
     }
 
     public function addConditionRule(ConditionRuleInterface $rule): void

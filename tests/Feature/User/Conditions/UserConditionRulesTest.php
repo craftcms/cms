@@ -23,6 +23,21 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 describe('AdminConditionRule', function () {
+    it('keeps saved Admin rules after downgrading from Pro', function (Edition $edition) {
+        Edition::set(Edition::Pro);
+        $condition = User::createCondition();
+        $condition->addConditionRule(new AdminConditionRule(['value' => true]));
+        $config = $condition->getConfig();
+
+        Edition::set($edition);
+        $restored = User::createCondition();
+        $restored->setConditionRules($config['conditionRules']);
+
+        expect($restored->matchElement(new User(['admin' => true])))->toBeTrue()
+            ->and($restored->matchElement(new User(['admin' => false])))->toBeFalse()
+            ->and($restored->getSelectableConditionRules())->not->toHaveKey(AdminConditionRule::class);
+    })->with([Edition::Team, Edition::Solo]);
+
     it('matchElement returns true for admin user when value is true', function () {
         $condition = new UserCondition(User::class);
         $rule = $condition->createConditionRule(AdminConditionRule::class);
