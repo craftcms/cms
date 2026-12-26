@@ -91,7 +91,8 @@ trait FieldConditionRuleTrait
 
         // Loop through all the layout's fields, and look for the selected field instance
         // and any other instances with the same label and handle
-        $this->_fieldInstances = [];
+        $fieldInstances = [];
+        $fieldInstancesLabel = null;
 
         /** @var list<array{field: FieldInterface, label: string}> $potentialInstances */
         $potentialInstances = [];
@@ -115,8 +116,8 @@ trait FieldConditionRuleTrait
                 (isset($this->_layoutElementUid) && $field->layoutElement->uid === $this->_layoutElementUid) ||
                 (! isset($this->_layoutElementUid) && ! isset($field->layoutElement->handle))
             ) {
-                $this->_fieldInstances[] = $field;
-                $this->_fieldInstancesLabel ??= $label;
+                $fieldInstances[] = $field;
+                $fieldInstancesLabel ??= $label;
 
                 if (isset($this->_layoutElementUid)) {
                     $selectedInstance = $field;
@@ -127,7 +128,7 @@ trait FieldConditionRuleTrait
             }
         }
 
-        if (empty($this->_fieldInstances)) {
+        if (empty($fieldInstances)) {
             if (! isset($this->_layoutElementUid)) {
                 throw new RuntimeException("Field $this->_fieldUid is not included in the available field layouts.");
             }
@@ -138,18 +139,21 @@ trait FieldConditionRuleTrait
 
             // Just go with the first one
             ['field' => $selectedInstance, 'label' => $selectedInstanceLabel] = array_shift($potentialInstances);
-            $this->_fieldInstances[] = $selectedInstance;
-            $this->_fieldInstancesLabel = $selectedInstanceLabel;
+            $fieldInstances[] = $selectedInstance;
+            $fieldInstancesLabel = $selectedInstanceLabel;
         }
 
         // Add any potential fields to the mix if they have a matching label and handle
         foreach ($potentialInstances as ['field' => $field, 'label' => $label]) {
             if ($field->handle === $selectedInstance->handle && $label === $selectedInstanceLabel) {
-                $this->_fieldInstances[] = $field;
+                $fieldInstances[] = $field;
             }
         }
 
-        return $this->_fieldInstances;
+        // Only cache the instances once they're found, so a missing field keeps throwing an exception
+        $this->_fieldInstancesLabel = $fieldInstancesLabel;
+
+        return $this->_fieldInstances = $fieldInstances;
     }
 
     private function isExpectedType(FieldInterface $field): bool

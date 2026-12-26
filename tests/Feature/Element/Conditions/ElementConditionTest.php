@@ -348,6 +348,32 @@ describe('rule validation', function () {
         expect($condition->getConditionRules()->getRules())->toHaveCount(1);
     });
 
+    it('ignores fields missing from the field layouts', function () {
+        $field = Field::factory()->create(['handle' => 'ruleTestText', 'type' => PlainText::class]);
+        $missingField = Field::factory()->create(['handle' => 'missingText', 'type' => PlainText::class]);
+        Fields::refreshFields();
+
+        $condition = layoutCountingCondition();
+        $condition->setFieldLayouts([[
+            'tabs' => [[
+                'name' => 'Content',
+                'elements' => [[
+                    'uid' => Str::uuid()->toString(),
+                    'type' => CustomField::class,
+                    'fieldUid' => $field->uid,
+                ]],
+            ]],
+        ]]);
+        $condition->setConditionRules([
+            ['class' => TextFieldConditionRule::class, 'fieldUid' => $missingField->uid, 'layoutElementUid' => Str::uuid()->toString(), 'operator' => '=', 'value' => 'foo'],
+        ]);
+
+        // The rule is kept, but it ignores the missing field each time, rather than failing elements
+        expect($condition->getConditionRules()->getRules())->toHaveCount(1)
+            ->and($condition->matchElement(new Entry))->toBeTrue()
+            ->and($condition->matchElement(new Entry))->toBeTrue();
+    });
+
     it('still rejects rules the condition doesn’t offer', function () {
         $condition = layoutCountingCondition();
 
