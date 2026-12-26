@@ -29,6 +29,7 @@
 - Fixed a bug where saving an existing entry with a newly added Content Block field copied all of the block’s values to the entry’s other sites. ([#22051](https://github.com/craftcms/cms/issues/22051), [#22064](https://github.com/craftcms/cms/pull/22064))
 - Fixed a bug where saving a Matrix entry whose owner was archived removed it from all sites except the primary site. ([#22116](https://github.com/craftcms/cms/pull/22116))
 - Fixed a bug where routes with a wildcard (`*`) token in Settings → Routes returned a 404. ([#22079](https://github.com/craftcms/cms/pull/22079))
+- Fixed a bug where reordering routes with an unknown UID added an incomplete route to the project config. ([#22147](https://github.com/craftcms/cms/pull/22147))
 - Fixed a bug where Date fields couldn’t be saved with a Min Date unless a Max Date was also set. ([#22101](https://github.com/craftcms/cms/pull/22101))
 - Fixed a bug where resaving entries and their revisions together could erase Content Block field values from the revisions. ([#22078](https://github.com/craftcms/cms/pull/22078))
 - Fixed a bug where the dashboard could fail to load if a Recent Entries widget’s Site condition rule referenced a deleted site. ([#22084](https://github.com/craftcms/cms/pull/22084))
