@@ -152,6 +152,22 @@ it('rejects invalid access tokens and tokens without a GraphQL scope', function 
     }],
 ]);
 
+it('rejects invalid access tokens without OAuth keys', function (): void {
+    config()->set('passport.private_key');
+    config()->set('passport.public_key');
+    $previousKeyPath = Passport::$keyPath;
+    Passport::loadKeysFrom(sys_get_temp_dir().'/craft-missing-passport-keys');
+
+    try {
+        gqlAsUser('a.b.c', '{ __typename }')
+            ->assertUnauthorized()
+            ->assertJsonPath('message', 'Invalid access token.')
+            ->assertHeader('WWW-Authenticate', 'Bearer error="invalid_token", resource_metadata="'.url('/.well-known/oauth-protected-resource/graphql').'", scope="graphql:read graphql:write"');
+    } finally {
+        Passport::$keyPath = $previousKeyPath;
+    }
+});
+
 it('only accepts access tokens while authenticated access is enabled', function (): void {
     $schema = new GqlSchema(['name' => 'Front end', 'scope' => GqlHelper::createFullAccessSchema()->scope]);
     GqlFacade::saveSchema($schema);

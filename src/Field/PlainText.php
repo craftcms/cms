@@ -212,13 +212,15 @@ class PlainText extends Field implements InlineEditableFieldInterface, InputSche
 
     private function _normalizeValueInternal(mixed $value, bool $fromRequest): mixed
     {
-        if ($value !== null) {
-            if (! $fromRequest) {
-                $value = Str::unescapeShortcodes(Str::shortcodesToEmoji($value));
-            }
-
-            $value = trim(Str::convertLineBreaks($value));
+        if (! is_string($value)) {
+            return null;
         }
+
+        if (! $fromRequest) {
+            $value = Str::unescapeShortcodes(Str::shortcodesToEmoji($value));
+        }
+
+        $value = trim(Str::convertLineBreaks($value));
 
         return $value !== '' ? $value : null;
     }

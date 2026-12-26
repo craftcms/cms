@@ -208,9 +208,12 @@ class EntryTypesController
             'scope' => ['present', 'array', 'size:0'],
         ]);
 
+        $entryType = new EntryType;
+        $entryType->getFieldLayout()->setTabs($data['values']['fieldLayout']['tabs'] ?? []);
+
         return new JsonResponse([
             'ui' => new EntryTypeEditViewModel(
-                new EntryType,
+                $entryType,
                 brandNew: ! isset($data['values']['entryTypeId']),
                 values: $data['values'],
             )->ui(),
@@ -247,7 +250,7 @@ class EntryTypesController
         $entryType->icon = $request->input('icon', $entryType->icon);
         $color = $request->input('color', $entryType->color?->value);
         $entryType->color = $color && $color !== '__blank__' ? Color::from($color) : null;
-        $entryType->uiLabelFormat = $request->input('uiLabelFormat', $entryType->uiLabelFormat);
+        $entryType->uiLabelFormat = $request->input('uiLabelFormat', $entryType->uiLabelFormat) ?? '{title}';
         $entryType->titleTranslationMethod = $request->enum('titleTranslationMethod', TranslationMethod::class, $entryType->titleTranslationMethod);
         $entryType->titleTranslationKeyFormat = $request->input('titleTranslationKeyFormat', $entryType->titleTranslationKeyFormat);
         $entryType->titleFormat = $request->input('titleFormat', $entryType->titleFormat);

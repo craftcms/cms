@@ -72,6 +72,7 @@ function nestedElementsControllerCreateMatrixOwnerFixture(): array
         ->forSection($section)
         ->forEntryType($ownerType)
         ->withField('matrixField', Matrix::class, ['entryTypes' => [$entryType->id]])
+        ->withField('otherMatrix', Matrix::class, ['entryTypes' => [$entryType->id]])
         ->createElementWithFields();
 
     Sections::refreshSections();
@@ -288,12 +289,13 @@ it('reorders collection-backed nested elements', function () {
     ]);
 });
 
-it('reorders query-backed nested elements', function () {
+it('reorders only entries in the requested Matrix field', function () {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType] = nestedElementsControllerCreateMatrixOwnerFixture();
 
     $first = nestedElementsControllerCreateMatrixNestedEntry($owner, $field, $entryType, 1, 'First');
     $second = nestedElementsControllerCreateMatrixNestedEntry($owner, $field, $entryType, 2, 'Second');
     $third = nestedElementsControllerCreateMatrixNestedEntry($owner, $field, $entryType, 3, 'Third');
+    $other = nestedElementsControllerCreateMatrixNestedEntry($owner, Fields::getFieldByHandle('otherMatrix'), $entryType, 1, 'Other');
 
     $this->withSession([
         SessionAuth::$authAccessParam => [
@@ -302,12 +304,13 @@ it('reorders query-backed nested elements', function () {
         ],
     ])->postJson(action([NestedElementsController::class, 'reorder']), [
         ...nestedElementsControllerPayload($owner, 'field:matrixField'),
-        'elementIds' => [$second->id],
+        'elementIds' => [$second->id, $other->id, $second->id],
         'offset' => 0,
     ])->assertOk();
 
-    expect(nestedElementsControllerOwnerSortOrders($owner->id))->toBe([
+    expect(nestedElementsControllerOwnerSortOrders($owner->id))->toEqual([
         $second->id => 1,
+        $other->id => 1,
         $first->id => 2,
         $third->id => 3,
     ]);

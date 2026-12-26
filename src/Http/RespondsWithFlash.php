@@ -217,13 +217,14 @@ trait RespondsWithFlash
 
         $params = request()->input('redirectParams');
 
-        if ($params) {
+        if ($params !== null && $params !== '') {
             try {
                 $params = Json::decode($params);
             } catch (InvalidArgumentException $e) {
                 abort(400, $e->getMessage());
             }
 
+            abort_unless(is_string($params) || (is_array($params) && ! is_array($params['#'] ?? null)), 400, 'Invalid redirect parameters.');
             $url = Url::urlWithParams($url, $params);
         }
 
