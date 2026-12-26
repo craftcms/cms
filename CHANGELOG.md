@@ -32,6 +32,7 @@
 - Fixed a bug where text condition rules could miss values that began with a query operator. ([#22138](https://github.com/craftcms/cms/pull/22138))
 - Fixed a bug where `:empty:` and `:notempty:` treated empty titles, slugs, and URIs as non-empty strings on SQLite and PostgreSQL. ([#22138](https://github.com/craftcms/cms/pull/22138))
 - Fixed a bug where elements with an empty URI could return the site’s homepage URL. ([#22138](https://github.com/craftcms/cms/pull/22138))
+- Fixed a bug where Settings → Dashboard could fail to load if a default custom widget had a long file name containing multibyte characters. ([#22104](https://github.com/craftcms/cms/pull/22104))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
