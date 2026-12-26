@@ -140,6 +140,46 @@ it('rejects invalid routes without changing project config', function (Route $ro
     ],
 ]);
 
+it('captures one segment per wildcard in a saved route', function () {
+    $wildcard = ['*', $this->routes->tokens['*']];
+    $this->routes->saveRoute(new Route(
+        uriParts: ['any/', $wildcard],
+        template: '',
+        route: ProjectConfigRouteController::class,
+    ));
+    $this->routes->saveRoute(new Route(
+        uriParts: ['download/', $wildcard, '/', $wildcard, '.zip'],
+        template: '',
+        route: ProjectConfigRouteController::class,
+    ));
+    app(ProjectConfigRoutes::class)->register();
+
+    $this->get('/any/thing')->assertOk()->assertExactJson(['path' => 'any/thing']);
+    expect(request()->route('any'))->toBe('thing');
+    $this->get('/any/thing/else')->assertNotFound();
+
+    $this->get('/download/releases/file.v1.zip')->assertOk();
+    expect(request()->route('any'))->toBe('releases')
+        ->and(request()->route('any2'))->toBe('file.v1');
+});
+
+it('keeps named route parameters distinct from wildcard captures', function () {
+    $this->routes->saveRoute(new Route(
+        uriParts: ['files/', ['any', '[^/]+'], '/', ['*', $this->routes->tokens['*']], '/', ['any2?', '[^/]+']],
+        template: '',
+        route: ProjectConfigRouteController::class,
+    ));
+    app(ProjectConfigRoutes::class)->register();
+
+    $this->get('/files/reports/annual')->assertOk();
+    expect(request()->route('any3'))->toBe('annual');
+
+    $this->get('/files/reports/annual/summary')->assertOk();
+    expect(request()->route('any'))->toBe('reports')
+        ->and(request()->route('any2'))->toBe('summary')
+        ->and(request()->route('any3'))->toBe('annual');
+});
+
 it('calls a route’s controller action with its URI tokens', function () {
     $this->routes->saveRoute(new Route(
         uriParts: ['archive/', ['year', '\\d{4}']],
