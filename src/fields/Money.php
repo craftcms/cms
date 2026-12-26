@@ -272,6 +272,9 @@ class Money extends Field implements
             if ($value['value'] === '') {
                 return null;
             }
+            if (!is_string($value['value']) && !is_int($value['value']) && !is_float($value['value'])) {
+                throw new ParserException('Invalid money amount.');
+            }
 
             $value['currency'] = $currency;
             $money = MoneyHelper::toMoney($value);

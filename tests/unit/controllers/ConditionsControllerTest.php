@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\controllers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\ConditionsController;
 use craft\elements\conditions\entries\AuthorConditionRule;
@@ -27,6 +28,41 @@ class ConditionsControllerTest extends TestCase
 {
     private ?string $originalRequestMethod = null;
 
+    public static function invalidConfigurations(): array
+    {
+        return [
+            ['config', 'null'],
+            ['config', '{}'],
+            ['config', '{"name":"condition","conditionRules":[{"class":["bad"]}]}'],
+            ['condition', 'invalid'],
+            ['condition', []],
+            ['condition', ['class' => ['bad']]],
+            ['condition', ['class' => 'stdClass']],
+            ['condition', ['class' => EntryCondition::class, 'new-rule-type' => ['class' => ['bad']]]],
+            ['condition', ['class' => EntryCondition::class, 'new-rule-type' => 'stdClass']],
+            ['condition', ['class' => EntryCondition::class, 'conditionRules' => [['class' => ['bad']]]]],
+            ['condition', ['class' => EntryCondition::class, 'conditionRules' => [['class' => 'stdClass']]]],
+            ['condition', ['class' => EntryCondition::class, 'conditionRules' => ['']]],
+            ['condition', ['class' => EntryCondition::class, 'config' => '{"conditionRules":[{"class":["bad"]}]}']],
+            ['condition', ['class' => EntryCondition::class, 'conditionRules' => [['type' => '{"class":["bad"]}']]]],
+            ['condition', ['class' => EntryCondition::class, 'conditionRules' => [
+                ['class' => AuthorConditionRule::class, 'operator' => ['in']],
+            ]]],
+        ];
+    }
+
+    #[DataProvider('invalidConfigurations')]
+    public function testInvalidConfiguration(string $param, array|string $value): void
+    {
+        $this->prepareRequest(false, [1]);
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams([$param => $value] + $request->getBodyParams());
+        $controller = $this->controller();
+
+        $this->expectException(BadRequestHttpException::class);
+        $controller->beforeAction($controller->createAction('render'));
+    }
+
     public function testUnsignedElementIdTemplateIsRejected(): void
     {
         $this->prepareRequest(false, '{{ currentUser.id }}');
@@ -39,6 +75,10 @@ class ConditionsControllerTest extends TestCase
     public function testLiteralElementIdsAreAllowed(): void
     {
         $this->prepareRequest(false, [1]);
+        $request = Craft::$app->getRequest();
+        $params = $request->getBodyParams();
+        $params['condition']['config'] = '{"conditionRules":[{"class":["bad"]}]}';
+        $request->setBodyParams($params);
         $controller = $this->controller();
 
         self::assertTrue($controller->beforeAction($controller->createAction('render')));
