@@ -199,12 +199,25 @@ it('updates an existing Content-Length header', function () {
         ->and($result->headers->get('Content-Length'))->toBe((string) strlen((string) $result->getContent()));
 });
 
-it('does not inject script into empty responses', function () {
+it('does not inject script into responses that cannot have a body', function (int $status) {
     $this->generalConfig->queue->runAutomatically(true);
 
-    $result = $this->middleware->handle(Request::create('/'), fn () => new Response(status: 204));
+    $result = $this->middleware->handle(Request::create('/'), fn () => new Response(status: $status));
 
     expect($result->getContent())->toBe('');
+})->with([204, 205]);
+
+it('takes untyped responses for the request format', function () {
+    $this->generalConfig->queue->runAutomatically(true);
+    $this->progressService->allows('hasReservedJobs')->andReturn(false);
+    $this->queue->allows('size')->andReturn(1);
+
+    $request = Request::create('/');
+    $request->setRequestFormat('json');
+
+    $result = $this->middleware->handle($request, fn () => new Response('{"ok": true}'));
+
+    expect($result->getContent())->toBe('{"ok": true}');
 });
 
 it('leaves responses alone that a template turns into JSON', function () {

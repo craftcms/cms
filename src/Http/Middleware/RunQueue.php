@@ -19,8 +19,8 @@ use function CraftCms\Cms\action_url;
  * Injects JavaScript into HTML responses to trigger the queue runner.
  *
  * Inside {@see SetHeaders}, it checks the response once the pending {@see ResponseHeaders} are applied, so it sees the
- * `Content-Type` that templates set. A response without one counts as HTML, which the router makes it when it
- * prepares it.
+ * `Content-Type` that templates set. A response without one gets the request format's type, or HTML, as it does when
+ * Symfony prepares it.
  *
  * @since 6.0.0
  */
@@ -70,13 +70,15 @@ readonly class RunQueue
             return false;
         }
 
-        if (! $response->isSuccessful() || $response->isEmpty()) {
+        if (! $response->isSuccessful() || $response->isEmpty() || $response->getStatusCode() === Response::HTTP_RESET_CONTENT) {
             return false;
         }
 
-        $contentType = $response->headers->get('Content-Type');
+        $contentType = $response->headers->get('Content-Type')
+            ?? $request->getMimeType($request->getRequestFormat())
+            ?? 'text/html';
 
-        if ($contentType !== null && ! in_array(strtolower(trim(explode(';', $contentType)[0])), ['text/html', 'application/xhtml+xml'], true)) {
+        if (! in_array(strtolower(trim(explode(';', $contentType)[0])), ['text/html', 'application/xhtml+xml'], true)) {
             return false;
         }
 
