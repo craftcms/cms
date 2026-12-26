@@ -498,7 +498,7 @@ class Gql extends Component
             }
         }
 
-        if (!$generalConfig->enableGraphqlIntrospection && Craft::$app->getUser()->getIsGuest()) {
+        if (!$this->allowsIntrospection()) {
             $validationRules[DisableIntrospection::class] = new DisableIntrospection();
         }
 
@@ -1535,6 +1535,11 @@ class Gql extends Component
         return $this->_typeDefinitions[$typeName];
     }
 
+    private function allowsIntrospection(): bool
+    {
+        return Craft::$app->getConfig()->getGeneral()->enableGraphqlIntrospection || !Craft::$app->getUser()->getIsGuest();
+    }
+
     /**
      * Generate a cache key for the GraphQL operation. Returns null if caching is disabled or unable to generate one.
      */
@@ -1566,6 +1571,7 @@ class Gql extends Component
             $cacheKey = self::CACHE_TAG .
                 '::' . Craft::$app->getSites()->getCurrentSite()->id .
                 '::' . $schema->uid .
+                ($this->allowsIntrospection() ? '' : '::no-introspection') .
                 '::' . md5($query) .
                 '::' . serialize($rootValue) .
                 '::' . Craft::$app->getInfo()->configVersion .
