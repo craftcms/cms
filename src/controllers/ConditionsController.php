@@ -40,11 +40,15 @@ class ConditionsController extends Controller
 
         $this->requireCpRequest();
 
-        $baseConfig = Component::cleanseConfig(Json::decodeIfJson($this->request->getBodyParam('config')));
-        $config = Component::cleanseConfig($this->request->getBodyParam($baseConfig['name']));
-        $newRuleType = ArrayHelper::remove($config, 'new-rule-type');
         $conditionsService = Craft::$app->getConditions();
         try {
+            $baseConfig = Component::cleanseConfig(Json::decodeIfJson($this->request->getBodyParam('config')));
+            if (!is_string($baseConfig['name'] ?? null) || $baseConfig['name'] === '') {
+                throw new BadRequestHttpException('Invalid condition configuration.');
+            }
+
+            $config = Component::cleanseConfig($this->request->getBodyParam($baseConfig['name']));
+            $newRuleType = ArrayHelper::remove($config, 'new-rule-type');
             $this->_condition = $conditionsService->createCondition($config);
             Craft::configure($this->_condition, $baseConfig);
 

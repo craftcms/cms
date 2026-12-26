@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\controllers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\ConditionsController;
 use craft\elements\conditions\entries\AuthorConditionRule;
@@ -27,9 +28,24 @@ class ConditionsControllerTest extends TestCase
 {
     private ?string $originalRequestMethod = null;
 
-    public function testInvalidOperatorType(): void
+    public static function invalidConfigurations(): array
     {
-        $this->prepareRequest(false, [1], ['in']);
+        return [
+            ['config', 'null'],
+            ['config', '{}'],
+            ['condition', 'invalid'],
+            ['condition', ['class' => EntryCondition::class, 'conditionRules' => [
+                ['class' => AuthorConditionRule::class, 'operator' => ['in']],
+            ]]],
+        ];
+    }
+
+    #[DataProvider('invalidConfigurations')]
+    public function testInvalidConfiguration(string $param, array|string $value): void
+    {
+        $this->prepareRequest(false, [1]);
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams([$param => $value] + $request->getBodyParams());
         $controller = $this->controller();
 
         $this->expectException(BadRequestHttpException::class);
@@ -81,7 +97,7 @@ class ConditionsControllerTest extends TestCase
         parent::_after();
     }
 
-    private function prepareRequest(bool $forProjectConfig, array|string $elementIds, array|string $operator = 'in'): void
+    private function prepareRequest(bool $forProjectConfig, array|string $elementIds): void
     {
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $request = Craft::$app->getRequest();
@@ -96,7 +112,7 @@ class ConditionsControllerTest extends TestCase
                 'conditionRules' => [
                     [
                         'class' => AuthorConditionRule::class,
-                        'operator' => $operator,
+                        'operator' => 'in',
                         'elementIds' => $elementIds,
                     ],
                 ],
