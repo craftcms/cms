@@ -961,13 +961,15 @@ class Elements extends Component
         }
 
         // Build the full list of IDs in the new sort order
-        $allIds = array_diff(array_keys($oldSortOrders), $elementIds);
+        $oldIds = array_keys($oldSortOrders);
+        $elementIds = array_intersect(array_unique($elementIds), $oldIds);
+        $allIds = array_diff($oldIds, $elementIds);
         array_splice($allIds, $offset, 0, $elementIds);
 
         // Update all the incorrect sort orders
         foreach ($allIds as $i => $id) {
             $sortOrder = $i + 1;
-            if (!isset($oldSortOrders[$id]) || $sortOrder !== $oldSortOrders[$id]) {
+            if ($sortOrder !== $oldSortOrders[$id]) {
                 Db::update(Table::ELEMENTS_OWNERS, [
                     'sortOrder' => $sortOrder,
                 ], [
