@@ -41,7 +41,7 @@ class EntryMutationResolverTest extends TestCase
         $result = $gql->executeQuery(Gql::createFullAccessSchema(), <<<GRAPHQL
 mutation {
   saved: save_withUri1_withUrls_Entry(id: $entry->id, title: "Updated") {
-    drafts { revisions { id } }
+    revisions: drafts { revisions { id } }
     ignored: drafts(orderBy: "invalid()") @skip(if: true) { id }
   }
   saved: save_withUri1_withUrls_Entry(id: $entry->id, title: "Updated") {
@@ -49,19 +49,19 @@ mutation {
   }
 }
 fragment History on withUrls_Entry {
-  drafts { id }
-  revisions { id }
-  noDrafts: drafts(id: -1) { id }
-  noRevisions: revisions(id: -1) { id }
+  revisions: drafts { id }
+  drafts: revisions { id }
+  parent: drafts(id: -1) { id }
+  title: revisions(id: -1) { id }
 }
 GRAPHQL);
 
         self::assertArrayNotHasKey('errors', $result, print_r($result['errors'] ?? [], true));
-        self::assertSame((string)$draft->id, $result['data']['saved']['drafts'][0]['id']);
-        self::assertIsArray($result['data']['saved']['drafts'][0]['revisions']);
-        self::assertSame([], $result['data']['saved']['noDrafts']);
-        self::assertSame([], $result['data']['saved']['noRevisions']);
-        self::assertContains(['id' => (string)$revisionId], $result['data']['saved']['revisions']);
+        self::assertSame((string)$draft->id, $result['data']['saved']['revisions'][0]['id']);
+        self::assertIsArray($result['data']['saved']['revisions'][0]['revisions']);
+        self::assertSame([], $result['data']['saved']['parent']);
+        self::assertSame([], $result['data']['saved']['title']);
+        self::assertContains(['id' => (string)$revisionId], $result['data']['saved']['drafts']);
     }
 
     /**
