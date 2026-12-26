@@ -5364,7 +5364,10 @@ SQL;
             }
         }
 
-        return $this->_authCheck($element, $user, self::EVENT_AUTHORIZE_DUPLICATE) ?? $element->canDuplicate($user);
+        return (
+            $this->_siteAuthCheck($element, $user) &&
+            ($this->_authCheck($element, $user, self::EVENT_AUTHORIZE_DUPLICATE) ?? $element->canDuplicate($user))
+        );
     }
 
     /**
@@ -5381,8 +5384,10 @@ SQL;
             }
         }
 
-        return $this->_authCheck($element, $user, self::EVENT_AUTHORIZE_DUPLICATE_AS_DRAFT)
-            ?? $element->canDuplicateAsDraft($user);
+        return (
+            $this->_siteAuthCheck($element, $user) &&
+            ($this->_authCheck($element, $user, self::EVENT_AUTHORIZE_DUPLICATE_AS_DRAFT) ?? $element->canDuplicateAsDraft($user))
+        );
     }
 
     /**

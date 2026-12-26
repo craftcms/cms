@@ -353,6 +353,41 @@ class ElementsTest extends TestCase
         self::assertSame(['Third', 'First', 'Second'], array_map(fn (Entry $e): mixed => $e->getFieldValue('blockText'), $reordered));
     }
 
+    public function testDuplicatingRequiresAnEditableSite(): void
+    {
+        $edition = Craft::$app->edition;
+        Craft::$app->edition = CmsEdition::Pro;
+        $sitesService = Craft::$app->getSites();
+        $primary = $sitesService->getPrimarySite();
+        $section = Entry::find()->title('Theories of life')->status(null)->one()->getSection();
+
+        try {
+            // A user who can create entries in the section, but only edit the primary site
+            $user = User::find()->admin(false)->status(null)->one();
+            self::assertNotNull($user);
+            Craft::$app->getUserPermissions()->saveUserPermissions($user->id, [
+                'accessCp',
+                "editSite:$primary->uid",
+                "viewEntries:{$section->uid}",
+                "createEntries:{$section->uid}",
+                "saveEntries:{$section->uid}",
+            ]);
+
+            $entry = fn (int $siteId): Entry => new Entry([
+                'sectionId' => $section->id,
+                'siteId' => $siteId,
+            ]);
+            $otherSiteId = $sitesService->getSiteByHandle('testSite1')->id;
+
+            self::assertTrue($this->elements->canDuplicate($entry($primary->id), $user));
+            self::assertTrue($this->elements->canDuplicateAsDraft($entry($primary->id), $user));
+            self::assertFalse($this->elements->canDuplicate($entry($otherSiteId), $user));
+            self::assertFalse($this->elements->canDuplicateAsDraft($entry($otherSiteId), $user));
+        } finally {
+            Craft::$app->edition = $edition;
+        }
+    }
+
     public function testDraftsDontAuthorizeChangesToSharedNestedEntries(): void
     {
         $owner = new Entry();
