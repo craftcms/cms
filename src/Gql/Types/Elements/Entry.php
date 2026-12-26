@@ -34,10 +34,6 @@ class Entry extends Element
         /** @var EntryElement $source */
         $fieldName = $resolveInfo->fieldName;
 
-        if (in_array($fieldName, ['drafts', 'revisions'], true) && Type::getNamedType($resolveInfo->returnType) !== EntryInterface::getType()) {
-            return parent::resolve($source, $arguments, $context, $resolveInfo);
-        }
-
         $value = match ($fieldName) {
             'sectionId' => $source->sectionId,
             'fieldId' => $source->fieldId,
@@ -54,10 +50,8 @@ class Entry extends Element
             'draftName', 'draftNotes' => $source->getIsDraft() ? $source->{$fieldName} : null,
             'draftCreator' => $source->getIsDraft() ? $source->getDraftCreator() : null,
             'revisionCreator' => $source->getIsRevision() ? $source->getRevisionCreator() : null,
-            'parent', 'currentRevision', 'drafts', 'revisions' => $resolveInfo->operation->operation === 'mutation'
-                && ($arguments || $resolveInfo->fieldNodes[0]->alias || in_array($fieldName, ['drafts', 'revisions'], true))
-                && isset($context['conditionBuilder'], $context['argumentManager'])
-                ? $context['conditionBuilder']->resolveMutationRelation($source, $resolveInfo, $context['argumentManager'])
+            'drafts', 'revisions' => $resolveInfo->operation->operation === 'mutation' && Type::getNamedType($resolveInfo->returnType) === EntryInterface::getType()
+                ? EntryResolver::resolveHistory($source, $arguments, $context, $resolveInfo)
                 : parent::resolve($source, $arguments, $context, $resolveInfo),
             default => parent::resolve($source, $arguments, $context, $resolveInfo),
         };

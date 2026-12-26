@@ -10,23 +10,17 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Addresses;
-use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\Money;
-use CraftCms\Cms\Field\PlainText;
-use CraftCms\Cms\Field\Table;
 use CraftCms\Cms\Field\Users;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
-use CraftCms\Cms\Gql\GqlEntityRegistry;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
-use CraftCms\Cms\Support\Facades\Drafts;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
-use CraftCms\Cms\Support\Facades\Revisions;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
@@ -126,117 +120,6 @@ GRAPHQL)
             ],
         ]);
 });
-
-it('returns custom fields named drafts and revisions after saving an entry', function () {
-    $field = Field::factory()->create(['handle' => 'drafts', 'type' => PlainText::class]);
-    $table = Field::factory()->create(['handle' => 'revisions', 'type' => Table::class, 'settings' => [
-        'columns' => ['col1' => ['heading' => 'Note', 'handle' => 'note', 'type' => 'singleline']],
-    ]]);
-    $entryType = EntryType::factory()->withFieldLayout(FieldLayout::factory()->withContentTab([
-        new CustomField(config: ['fieldUid' => $field->uid]),
-        new CustomField(config: ['fieldUid' => $table->uid]),
-    ]))->create(['handle' => 'book']);
-    Section::factory()->withEntryTypes($entryType)->create(['handle' => 'books']);
-    EntryTypes::refreshEntryTypes();
-    Fields::refreshFields();
-    gqlActivateFullAccessSchema();
-
-    graphQL('mutation { saved: save_books_book_Entry(title: "Book", drafts: "Draft text", revisions: [{note: "First"}]) { drafts revisions { note } } }')
-        ->assertJsonMissingPath('errors')
-        ->assertJsonPath('data.saved.drafts', 'Draft text')
-        ->assertJsonPath('data.saved.revisions', [['note' => 'First']]);
-});
-
-it('merges overlapping draft selections on related entries in a mutation', function () {
-    $entry = createGraphqlMutationEntry($this->channelFixture['section'], $this->channelFixture['entryType'], 'Original', 'original');
-    $draft = Drafts::createDraft($entry, User::findOne()->id);
-    $field = Field::factory()->create(['handle' => 'related', 'type' => Entries::class]);
-    $entryType = EntryType::factory()->withField($field)->create(['handle' => 'book']);
-    Section::factory()->withEntryTypes($entryType)->create(['handle' => 'books']);
-    EntryTypes::refreshEntryTypes();
-    Fields::refreshFields();
-    gqlActivateFullAccessSchema();
-
-    graphQL(<<<GRAPHQL
-        mutation {
-          saved: save_books_book_Entry(title: "Book", related: [{$entry->id}]) {
-            title: related { id }
-            unrelated: related(relatedToEntries: {id: {$entry->id}}) { id }
-            parent: related(id: -1) { id }
-            actualParent: parent { id }
-            related {
-              ... on article_Entry { drafts { revisions { id } } }
-              drafts { id }
-            }
-          }
-        }
-        GRAPHQL)
-        ->assertJsonMissingPath('errors')
-        ->assertJsonPath('data.saved.title', [['id' => (string) $entry->id]])
-        ->assertJsonPath('data.saved.unrelated', [])
-        ->assertJsonPath('data.saved.parent', [])
-        ->assertJsonPath('data.saved.actualParent', null)
-        ->assertJsonPath('data.saved.related.0.drafts.0.id', (string) $draft->id)
-        ->assertJsonPath('data.saved.related.0.drafts.0.revisions', []);
-});
-
-it('loads drafts on the next entry in a mutation', function () {
-    $entries = EntryModel::factory()->forSection($this->channelFixture['section'])->forEntryType($this->channelFixture['entryType']);
-    $entry = $entries->createElement(['title' => 'Original', 'postDate' => now()->subDay()]);
-    $next = $entries->createElement(['title' => 'Next', 'postDate' => now()->subDays(2)]);
-    $nextDraft = Drafts::createDraft($next, User::findOne()->id);
-
-    graphQL(<<<GRAPHQL
-        mutation {
-          saved: save_articles_article_Entry(id: {$entry->id}, title: "Updated") {
-            next(section: "articles") { id drafts { id } none: drafts(id: -1) { id } }
-          }
-        }
-        GRAPHQL)
-        ->assertJsonMissingPath('errors')
-        ->assertJsonPath('data.saved.next.id', (string) $next->id)
-        ->assertJsonPath('data.saved.next.drafts', [['id' => (string) $nextDraft->id]])
-        ->assertJsonPath('data.saved.next.none', []);
-});
-
-it('returns drafts and revisions of the saved entry', function (string $prefix) {
-    $entry = createGraphqlMutationEntry($this->channelFixture['section'], $this->channelFixture['entryType'], 'Original', 'original');
-    $draft = Drafts::createDraft($entry, User::findOne()->id);
-    $revisionId = Revisions::createRevision($entry, force: true);
-
-    $previousPrefix = GqlEntityRegistry::getPrefix();
-    GqlEntityRegistry::setPrefix($prefix);
-    try {
-        $response = graphQL(<<<GRAPHQL
-mutation {
-  saved: save_articles_article_Entry(id: {$entry->id}, title: "Updated") {
-    revisions: drafts { revisions { id } }
-    ignored: drafts(orderBy: "invalid()") @skip(if: true) { id }
-  }
-  saved: save_articles_article_Entry(id: {$entry->id}, title: "Updated") {
-    ...History
-  }
-}
-fragment History on {$prefix}article_Entry {
-  revisions: drafts { id }
-  drafts: revisions { id }
-  parent: drafts(id: -1) { id }
-  actualParent: parent { id }
-  title: revisions(id: -1) { id }
-}
-GRAPHQL);
-    } finally {
-        GqlEntityRegistry::setPrefix($previousPrefix ?? '');
-    }
-
-    expect($response->json('errors'))->toBeNull($response->getContent())
-        ->and($response->json('data.saved.revisions.0.id'))->toBe((string) $draft->id)
-        ->and($response->json('data.saved.revisions.0.revisions'))->toBeArray()
-        ->and($response->json('data.saved.parent'))->toBe([])
-        ->and($response->json('data.saved.actualParent'))->toBeNull()
-        ->and($response->json('data.saved.title'))->toBe([])
-        ->and($response->json('data.saved.drafts'))->toContain(['id' => (string) $revisionId]);
-})->with(['', 'Test_']);
 
 it('rejects Money arguments that aren’t a whole number of minor units', function (string $argument, array $variables, ?string $error, string $stored) {
     $field = Field::factory()->create(['handle' => 'price', 'type' => Money::class, 'settings' => ['currency' => 'USD']]);
@@ -396,64 +279,6 @@ GRAPHQL)
     expect(Entry::find()->id($channelEntry->id)->one()->title)->toBe('Other Page');
 });
 
-it('orders and limits structure relations independently in a mutation', function () {
-    $fixture = createGraphqlMutationSectionFixture(
-        sectionName: 'Pages',
-        sectionHandle: 'pages',
-        entryTypeName: 'Page',
-        entryTypeHandle: 'page',
-        sectionType: SectionType::Structure,
-    );
-    Sections::refreshSections();
-    $section = Sections::getSectionById($fixture['section']->id);
-    $siteIds = [Sites::getPrimarySite()->id];
-    $target = saveEntryWithSlug($section, $fixture['entryType'], 'target', $siteIds);
-    $child = saveEntryWithSlug($section, $fixture['entryType'], 'alpha', $siteIds, $target->id);
-    saveEntryWithSlug($section, $fixture['entryType'], 'beta', $siteIds, $target->id);
-    gqlActivateFullAccessSchema();
-
-    graphQL(<<<GRAPHQL
-        mutation {
-          saved: save_pages_page_Entry(id: {$target->id}, title: "Updated") {
-            children(orderBy: "title desc") { title }
-            first: descendants(orderBy: "title asc", limit: 1) { title }
-            last: descendants(orderBy: "title desc", limit: 1) { title }
-          }
-          child: save_pages_page_Entry(id: {$child->id}, title: "Child") {
-            actual: parent { id children(limit: 1) { id } }
-            both: parent { children(limit: 2) { id } }
-            missing: parent(id: -1) { id }
-          }
-        }
-        GRAPHQL)
-        ->assertJsonMissingPath('errors')
-        ->assertJsonPath('data.saved', [
-            'children' => [['title' => 'beta'], ['title' => 'alpha']],
-            'first' => [['title' => 'alpha']],
-            'last' => [['title' => 'beta']],
-        ])
-        ->assertJsonPath('data.child.actual.id', (string) $target->id)
-        ->assertJsonCount(1, 'data.child.actual.children')
-        ->assertJsonCount(2, 'data.child.both.children')
-        ->assertJsonPath('data.child.missing', null);
-
-    $target->enabled = false;
-    expect(Elements::saveElement($target))->toBeTrue();
-    graphQL(<<<GRAPHQL
-        mutation {
-          child: save_pages_page_Entry(id: {$child->id}, title: "Child") {
-            parent { id }
-            live: parent(status: "live") { id }
-          }
-        }
-        GRAPHQL)
-        ->assertJsonMissingPath('errors')
-        ->assertJsonPath('data.child', [
-            'parent' => ['id' => (string) $target->id],
-            'live' => null,
-        ]);
-});
-
 it('places a new structure entry with the save entry mutation', function (string $argument, array $expectedTree) {
     $fixture = createGraphqlMutationSectionFixture(
         sectionName: 'Pages',
@@ -519,32 +344,6 @@ GRAPHQL)->assertOk();
 
     expect($response->json('errors.0.message'))->toBe('Unable to move element in a structure')
         ->and(Entry::find()->slug('new')->status(null)->one()->level)->toBe(1);
-});
-
-it('orders Matrix entries by the requested IDs before limiting mutation results', function () {
-    $block = EntryType::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
-    $owner = EntryModel::factory()
-        ->forSection($this->channelFixture['section'])
-        ->forEntryType($this->channelFixture['entryType'])
-        ->withField('blocks', Matrix::class, ['entryTypes' => [$block->id]])
-        ->createElementWithFields()->element;
-    $owner->setFieldValue('blocks', [
-        'new1' => ['type' => 'block', 'title' => 'First'],
-        'new2' => ['type' => 'block', 'title' => 'Second'],
-    ]);
-    expect(Elements::saveElement($owner))->toBeTrue();
-    gqlActivateFullAccessSchema();
-    [$first, $second] = Entry::find()->ownerId($owner->id)->ids();
-
-    graphQL(<<<GRAPHQL
-        mutation {
-          saved: save_articles_article_Entry(id: {$owner->id}, title: "Updated") {
-            blocks(id: [$second, $first], fixedOrder: true, limit: 1) { ... on EntryInterface { title } }
-          }
-        }
-        GRAPHQL)
-        ->assertJsonPath('errors', null)
-        ->assertJsonPath('data.saved.blocks', [['title' => 'Second']]);
 });
 
 function createGraphqlBlocksField(): Field
