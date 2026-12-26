@@ -237,6 +237,10 @@ mutation {
     first: descendants(orderBy: "title asc", limit: 1) { title }
     last: descendants(orderBy: "title desc", limit: 1) { title }
   }
+  child: save_countTestSection_countTestType_Entry(id: {$this->targets[0]->id}, title: "Child") {
+    actual: parent { id }
+    missing: parent(id: -1) { id }
+  }
 }
 GRAPHQL, debugMode: true);
         self::assertArrayNotHasKey('errors', $response, print_r($response['errors'] ?? [], true));
@@ -245,6 +249,20 @@ GRAPHQL, debugMode: true);
             'first' => [['title' => 'Target 1']],
             'last' => [['title' => 'Target 2']],
         ], $response['data']['saved']);
+        self::assertSame(['actual' => ['id' => (string)$this->source->id], 'missing' => null], $response['data']['child']);
+
+        $this->source->enabled = false;
+        self::assertTrue(Craft::$app->getElements()->saveElement($this->source));
+        $response = Craft::$app->getGql()->executeQuery(Gql::createFullAccessSchema(), <<<GRAPHQL
+mutation {
+  child: save_countTestSection_countTestType_Entry(id: {$this->targets[0]->id}, title: "Child") {
+    parent { id }
+    live: parent(status: "live") { id }
+  }
+}
+GRAPHQL, debugMode: true);
+        self::assertArrayNotHasKey('errors', $response, print_r($response['errors'] ?? [], true));
+        self::assertSame(['parent' => ['id' => (string)$this->source->id], 'live' => null], $response['data']['child']);
     }
 
     public function testRandomOrderInMutation(): void

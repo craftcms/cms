@@ -180,11 +180,14 @@ class ElementQueryConditionBuilder extends Component
     }
 
     /** @internal */
-    public function resolveMutationHistory(Entry $entry, ResolveInfo $info, ArgumentManager $arguments): ?ElementCollection
+    public function resolveMutationRelation(Entry $entry, ResolveInfo $info, ArgumentManager $arguments): ElementCollection|ElementInterface|null
     {
         $alias = self::mutationAlias($info->fieldNodes[0]);
-        $history = $entry->getEagerLoadedElements($alias);
-        if ($history !== null) {
+        $isParent = $info->fieldName === 'parent';
+        if ($isParent) {
+            // Each filtered parent needs its own cache, even when the filter matches nothing.
+            $entry = clone $entry;
+        } elseif (($history = $entry->getEagerLoadedElements($alias)) !== null) {
             return $history;
         }
 
@@ -193,10 +196,10 @@ class ElementQueryConditionBuilder extends Component
         $this->setArgumentManager($arguments);
         $selections = new NodeList([...$info->fieldNodes]);
         $parent = new FieldNode(['selectionSet' => new SelectionSetNode(['selections' => $selections])]);
-        $plans = $this->_traverseAndBuildPlans($parent, new EagerLoadPlan(), fragmentEntity: $entry->getType(), elementType: Entry::class);
+        $plans = $this->_traverseAndBuildPlans($parent, new EagerLoadPlan(), fragmentEntity: $entry->getType(), elementType: Entry::class, resolvingParent: $isParent);
         Craft::$app->getElements()->eagerLoadElements(Entry::class, [$entry], $plans);
 
-        return $entry->getEagerLoadedElements($alias);
+        return $isParent ? $entry->getParent() : $entry->getEagerLoadedElements($alias);
     }
 
     /** @internal */
@@ -714,7 +717,7 @@ class ElementQueryConditionBuilder extends Component
      * @param GqlInlineFragmentInterface|null $fragmentEntity the entity of the inline fragment being traversed, if any
      * @param string|null $elementType the type of the elements whose nodes are being traversed, if it's known
      */
-    private function _traverseAndBuildPlans(Node $parentNode, EagerLoadPlan $parentPlan, ?FieldInterface $parentField = null, ?Node $wrappingFragment = null, string $context = 'global', ?GqlInlineFragmentInterface $fragmentEntity = null, ?string $elementType = null): array
+    private function _traverseAndBuildPlans(Node $parentNode, EagerLoadPlan $parentPlan, ?FieldInterface $parentField = null, ?Node $wrappingFragment = null, string $context = 'global', ?GqlInlineFragmentInterface $fragmentEntity = null, ?string $elementType = null, bool $resolvingParent = false): array
     {
         $subNodes = $parentNode->selectionSet->selections ?? [];
         $plans = [];
@@ -993,6 +996,16 @@ class ElementQueryConditionBuilder extends Component
             $plan->siteIds = is_array($plan->siteIds) ? array_intersect($plan->siteIds, $allowedSiteIds) : $allowedSiteIds;
             if (!$isMutation || $plan->count || !$parentNode instanceof FieldNode) {
                 continue;
+            }
+
+            if ($plan->handle === 'parent' && $elementType === Entry::class) {
+                if (!$resolvingParent && ($plan->criteria || $plan->configureQuery)) {
+                    unset($plans[$index]);
+                    continue;
+                }
+                if (GqlHelper::canQueryInactiveElements()) {
+                    $plan->criteria += ['status' => null];
+                }
             }
 
             // Let GraphQL combine overlapping fragments for the entry's actual type before loading history.
