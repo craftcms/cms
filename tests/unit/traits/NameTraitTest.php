@@ -49,6 +49,10 @@ class NameTraitTest extends TestCase
                 ['fullName' => 'Dr. Emmett Brown'],
                 ['fullName' => 'Dr. Emmett Brown', 'firstName' => 'Emmett', 'lastName' => 'Brown'],
             ],
+            'accentedInitial' => [
+                ['fullName' => 'é Pietro'],
+                ['fullName' => 'é Pietro', 'firstName' => 'é', 'lastName' => 'Pietro'],
+            ],
             'onlyFirstName' => [
                 ['fullName' => 'Emmett'],
                 ['fullName' => 'Emmett', 'firstName' => 'Emmett', 'lastName' => null],
