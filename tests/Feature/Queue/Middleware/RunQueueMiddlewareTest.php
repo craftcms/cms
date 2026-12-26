@@ -7,6 +7,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Middleware\RunQueue;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Support\Facades\Template;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Contracts\Queue\Queue;
 use Illuminate\Http\Request;
@@ -228,6 +229,20 @@ it('injects the script once when it runs twice', function () {
     $result = $this->middleware->handle(Request::create('/'), fn () => $response);
 
     expect(substr_count((string) $result->getContent(), '<script'))->toBe(1);
+});
+
+it('injects the script into pages that mention the queue URL', function () {
+    $this->generalConfig->queue->runAutomatically(true);
+    $this->progressService->allows('hasReservedJobs')->andReturn(false);
+    $this->queue->allows('size')->andReturn(1);
+
+    $url = Json::encode(\CraftCms\Cms\action_url('queue/run'));
+    $response = new Response("<html><body><script>var config = {$url};</script></body></html>");
+    $response->headers->set('Content-Type', 'text/html');
+
+    $result = $this->middleware->handle(Request::create('/'), fn () => $response);
+
+    expect(substr_count((string) $result->getContent(), '<script'))->toBe(2);
 });
 
 it('leaves responses alone that a template turns into JSON', function () {

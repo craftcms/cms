@@ -98,15 +98,15 @@ readonly class RunQueue
             return $response;
         }
 
-        $url = Json::encode(action_url('queue/run'));
-
         // A nested request through the Yii bridge applies the same pending headers twice.
-        if (str_contains($content, $url)) {
+        if (str_contains($content, 'data-craft-queue-runner')) {
             return $response;
         }
 
+        $url = Json::encode(action_url('queue/run'));
+
         $js = <<<JS
-        <script type="text/javascript">
+        <script type="text/javascript" data-craft-queue-runner>
         /*<![CDATA[*/
         (function(){
           try {
