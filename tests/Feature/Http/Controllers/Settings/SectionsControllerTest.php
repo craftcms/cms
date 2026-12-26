@@ -496,6 +496,11 @@ it('checks the selected entry type and generated slug when saving a Single', fun
     $data['sites'][$site->handle]['singleUri'] = 'about/{type.handle}/{slug}';
     postJson(action([SectionsController::class, 'store']), $data)->assertOk();
     $this->assertDatabaseHas('elements_sites', ['uri' => 'about/page/our-team']);
+
+    $data['name'] = 'Our-Team';
+    $data['handle'] = 'anotherTeam';
+    postJson(action([SectionsController::class, 'store']), $data)->assertOk();
+    $this->assertDatabaseHas('elements_sites', ['uri' => 'about/page/our-team-2']);
 });
 
 it('rejects a Single whose URI resolves to an existing entry', function () {

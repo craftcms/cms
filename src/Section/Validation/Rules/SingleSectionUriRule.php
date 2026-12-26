@@ -10,6 +10,7 @@ use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Validation\Rules\ElementUriRule;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Section\Data\Section;
+use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use Exception;
@@ -71,8 +72,8 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
         }
 
         try {
-            $uri = ElementHelper::renderUriFormat((string) $value, $entry);
-        } catch (TwigError) {
+            $uri = ElementHelper::resolveUriFormat((string) $value, $entry);
+        } catch (TwigError|OperationAbortedException) {
             $fail(t('{attribute} is not a valid URI', ['attribute' => ':attribute']));
 
             return;

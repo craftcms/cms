@@ -160,22 +160,20 @@ class ElementHelper
             return;
         }
 
-        $testUri = self::renderUriFormat($uriFormat, $element);
-
-        if ($testUri === '') {
-            $element->uri = null;
-
-            return;
+        $uri = self::resolveUriFormat($uriFormat, $element);
+        if ($uri !== '' && ! self::doesUriFormatHaveSlugTag($uriFormat) && ! self::isUniqueUri($uri, $element)) {
+            throw new OperationAbortedException('Could not find a unique URI for this element');
         }
 
-        if (! self::doesUriFormatHaveSlugTag($uriFormat)) {
-            if (! self::isUniqueUri($testUri, $element)) {
-                throw new OperationAbortedException('Could not find a unique URI for this element');
-            }
+        $element->uri = $uri === '' ? null : $uri;
+    }
 
-            $element->uri = $testUri;
-
-            return;
+    /** @internal */
+    public static function resolveUriFormat(string $uriFormat, ElementInterface $element): string
+    {
+        $testUri = self::renderUriFormat($uriFormat, $element);
+        if ($testUri === '' || ! self::doesUriFormatHaveSlugTag($uriFormat)) {
+            return $testUri;
         }
 
         $generalConfig = Cms::config();
@@ -209,9 +207,7 @@ class ElementHelper
             }
 
             if (self::isUniqueUri($testUri, $element)) {
-                $element->uri = $testUri;
-
-                return;
+                return $testUri;
             }
         }
 
@@ -1033,8 +1029,7 @@ class ElementHelper
         return array_keys($searchableAttributes);
     }
 
-    /** @internal */
-    public static function renderUriFormat(string $uriFormat, ElementInterface $element): string
+    private static function renderUriFormat(string $uriFormat, ElementInterface $element): string
     {
         $variables = [];
 
