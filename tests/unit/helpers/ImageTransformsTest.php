@@ -389,6 +389,22 @@ class ImageTransformsTest extends Unit
                 '_100x200_fit_center-center_95_line_transparent_ns',
                 ArrayHelper::merge($this->fullTransform, ['fill' => 'transparent', 'handle' => null, 'upscale' => false]),
             ],
+            'other valid mode and interlace' => [
+                '_100x200_letterbox_top-left_partition',
+                ['width' => 100, 'height' => 200, 'mode' => 'letterbox', 'position' => 'top-left', 'interlace' => 'partition', 'upscale' => true],
+            ],
+            'path segments in mode' => [
+                '_100x200_crop_center-center_line',
+                ['width' => 100, 'height' => 200, 'mode' => 'crop/../../x', 'interlace' => 'line', 'upscale' => true],
+            ],
+            'path segments in interlace' => [
+                '_100x200_fit_center-center_none',
+                ['width' => 100, 'height' => 200, 'mode' => 'fit', 'interlace' => '../../x', 'upscale' => true],
+            ],
+            'unknown mode and interlace' => [
+                '_100x200_crop_center-center_none_ns',
+                ['width' => 100, 'height' => 200, 'mode' => 'Fit', 'interlace' => 'LINE', 'upscale' => false],
+            ],
         ];
     }
 
