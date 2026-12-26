@@ -57,6 +57,35 @@ class EntriesTest extends TestCase
         ];
     }
 
+    public function testFailedSingleSavePreservesPendingProjectConfig(): void
+    {
+        $section = new Section([
+            'name' => 'Team',
+            'handle' => 'team',
+            'type' => Section::TYPE_SINGLE,
+        ]);
+        $section->setEntryTypes([$this->entries->getEntryTypeById(1000)]);
+        $section->setSiteSettings([new Section_SiteSettings([
+            'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => 'about us',
+        ])]);
+        $projectConfig = Craft::$app->getProjectConfig();
+        $projectConfig->set('custom.pending', 'keep');
+        $config = $projectConfig->get();
+        $changes = $projectConfig->getAppliedChanges();
+        try {
+            $this->entries->saveSection($section);
+            self::fail('The Single URI should be invalid.');
+        } catch (\yii\base\Exception $e) {
+            self::assertStringContainsString('Couldn’t save single entry', $e->getMessage());
+        }
+        self::assertSame($config, $projectConfig->get());
+        self::assertSame($changes, $projectConfig->getAppliedChanges());
+        self::assertNull($section->id);
+        self::assertNull($this->entries->getSectionByHandle('team'));
+    }
+
     /**
      * @throws \Throwable
      */
