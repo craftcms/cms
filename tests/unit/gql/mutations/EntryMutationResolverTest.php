@@ -52,6 +52,7 @@ fragment History on withUrls_Entry {
   revisions: drafts { id }
   drafts: revisions { id }
   parent: drafts(id: -1) { id }
+  actualParent: parent { id }
   title: revisions(id: -1) { id }
 }
 GRAPHQL);
@@ -60,6 +61,7 @@ GRAPHQL);
         self::assertSame((string)$draft->id, $result['data']['saved']['revisions'][0]['id']);
         self::assertIsArray($result['data']['saved']['revisions'][0]['revisions']);
         self::assertSame([], $result['data']['saved']['parent']);
+        self::assertNull($result['data']['saved']['actualParent']);
         self::assertSame([], $result['data']['saved']['title']);
         self::assertContains(['id' => (string)$revisionId], $result['data']['saved']['drafts']);
     }

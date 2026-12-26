@@ -157,6 +157,49 @@ GRAPHQL, debugMode: true);
         self::assertSame(3, $response['data']['saved']['_count']);
     }
 
+    public function testGeneratedDraftsFieldInMutation(): void
+    {
+        $layout = $this->entryType->getFieldLayout();
+        $layout->setGeneratedFields([['handle' => 'drafts', 'template' => 'Draft text']]);
+        $this->entryType->setFieldLayout($layout);
+        self::assertTrue(Craft::$app->getEntries()->saveEntryType($this->entryType));
+        Craft::$app->getEntries()->reset();
+        Craft::$app->getFields()->reset();
+        Craft::$app->getGql()->flushCaches();
+        $response = Craft::$app->getGql()->executeQuery(Gql::createFullAccessSchema(), <<<GRAPHQL
+mutation {
+  saved: save_countTestSection_countTestType_Entry(id: {$this->source->id}, title: "Updated") {
+    drafts
+  }
+}
+GRAPHQL, debugMode: true);
+        self::assertArrayNotHasKey('errors', $response, print_r($response['errors'] ?? [], true));
+        self::assertSame('Draft text', $response['data']['saved']['drafts']);
+    }
+
+    public function testOverlappingDraftSelectionsInMutation(): void
+    {
+        $draft = Craft::$app->getDrafts()->createDraft($this->targets[0]);
+        $nextDraft = Craft::$app->getDrafts()->createDraft($this->targets[2]);
+        $response = Craft::$app->getGql()->executeQuery(Gql::createFullAccessSchema(), <<<GRAPHQL
+mutation {
+  saved: save_countTestSection_countTestType_Entry(id: {$this->source->id}, title: "Updated") {
+    next(section: "countTestSection") { id drafts { id } }
+    countTestRelated(limit: 1) {
+      ... on countTestType_Entry { drafts { revisions { id } } }
+      drafts { id }
+    }
+  }
+}
+GRAPHQL, debugMode: true);
+        self::assertArrayNotHasKey('errors', $response, print_r($response['errors'] ?? [], true));
+        $result = $response['data']['saved']['countTestRelated'][0]['drafts'][0];
+        self::assertSame((string)$draft->id, $result['id']);
+        self::assertSame((string)$this->targets[2]->id, $response['data']['saved']['next']['id']);
+        self::assertSame([['id' => (string)$nextDraft->id]], $response['data']['saved']['next']['drafts']);
+        self::assertSame([], $result['revisions']);
+    }
+
     public function testRandomOrderInMutation(): void
     {
         $db = Craft::$app->getDb();
