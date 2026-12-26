@@ -1002,6 +1002,24 @@ it('rejects an admin override of a superseded review', function () {
     $response->assertUnprocessable()->assertJsonValidationErrors('workflow');
 });
 
+it('rejects an override if the workflow changes after the latest review is read', function () {
+    $workflow = workflowFor($this->entry, [userReviewStage('Review', reviewerGroup([$this->reviewers[0]]))]);
+    $run = submitAs($this->workflows, $this->draft, $this->author);
+
+    $invalidated = false;
+    WorkflowRun::retrieved(function (WorkflowRun $review) use ($run, $workflow, &$invalidated): void {
+        if (! $invalidated && $review->id === $run->id) {
+            $invalidated = true;
+            $this->workflows->invalidateRuns($workflow, 'The workflow configuration changed.');
+            expect($run->fresh()->status)->toBe(WorkflowStatus::Invalidated);
+        }
+    });
+
+    expect(fn () => $this->workflows->overrideApproval($this->draft, $run->id))
+        ->toThrow(WorkflowException::class, 'This review can no longer be overridden.')
+        ->and(workflowEvents($this->entry, WorkflowTransition::Override))->toBeEmpty();
+});
+
 it('exposes stage components and safely handles user review decisions', function () {
     $group = reviewerGroup([$this->reviewers[0]]);
     $workflow = workflowFor($this->entry, [userReviewStage('Review', $group)]);
