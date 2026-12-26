@@ -95,6 +95,8 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use League\Flysystem\CorruptedPathDetected;
+use League\Flysystem\PathTraversalDetected;
 
 use function CraftCms\Cms\cp_url;
 
@@ -569,9 +571,17 @@ Route::middleware(['auth', 'can:accessCp'])->group(function (): void {
         Route::get('rebrand/{type}/{filename}', function (string $type, string $filename) {
             abort_unless(in_array($type, ['icon', 'logo']), 404);
 
-            $file = Storage::disk('rebrand')->path("$type/$filename");
+            $disk = Storage::disk('rebrand');
+            $directory = realpath($disk->path($type));
+            abort_if($directory === false, 404);
 
-            abort_unless(file_exists($file), 404);
+            try {
+                $file = realpath($disk->path("$type/$filename"));
+            } catch (CorruptedPathDetected|PathTraversalDetected) {
+                abort(404);
+            }
+
+            abort_unless($file !== false && str_starts_with($file, $directory.DIRECTORY_SEPARATOR) && is_file($file), 404);
 
             return ResponseHeaders::preventCaching(response()->file($file));
         })->where('filename', '.*');
