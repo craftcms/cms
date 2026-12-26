@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Events\ElementLifecyclePropagated;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
@@ -528,3 +529,35 @@ function elementWritesForMissingSitePropagation(array &$saveCalls, array &$propa
 
     return $writes;
 }
+
+test('only copies content from other sites the user can edit, unless the duplicate propagates there', function (bool $canEditOtherSite, string $propagationMethod, bool $copied) {
+    $primary = app(Sites::class)->getPrimarySite();
+    $other = Site::factory()->create();
+    $section = Section::factory()->withSites($other)->create(['type' => SectionType::Channel]);
+    $elements = app(Elements::class);
+    $entry = Entry::factory()->forSection($section)->title('Primary title')->createElement();
+    $otherEntry = $elements->propagateElement($entry, $other->id);
+    $otherEntry->title = 'Other site title';
+    $elements->saveElement($otherEntry, propagate: false);
+    DB::table(Table::SECTIONS)->where('id', $section->id)->update(['propagationMethod' => $propagationMethod]);
+    app(Sections::class)->refreshSections();
+
+    actingAs(UserModel::factory()->withPermissions(array_filter([
+        'accessCp',
+        "editSite:$primary->uid",
+        $canEditOtherSite ? "editSite:$other->uid" : null,
+    ]))->createElement());
+
+    $duplicate = $elements->duplicateElement($entry);
+    $otherTitle = DB::table(Table::ELEMENTS_SITES)
+        ->where('elementId', $duplicate->id)
+        ->where('siteId', $other->id)
+        ->value('title');
+
+    expect($otherTitle)->toBe($copied ? 'Other site title' : null);
+})->with([
+    'custom propagation, other site not editable' => [false, 'custom', false],
+    'custom propagation, other site editable' => [true, 'custom', true],
+    // The duplicate is saved to the other site regardless, so its content there is copied too
+    'all sites, other site not editable' => [false, 'all', true],
+]);
