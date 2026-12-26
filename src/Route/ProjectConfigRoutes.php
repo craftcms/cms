@@ -6,7 +6,6 @@ namespace CraftCms\Cms\Route;
 
 use CraftCms\Cms\Http\Controllers\ProjectConfigRouteController;
 use CraftCms\Cms\Route\Data\Route;
-use CraftCms\Cms\Support\Str;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route as LaravelRoute;
@@ -59,18 +58,6 @@ class ProjectConfigRoutes
         $this->siteRoutes = [];
         foreach ($routes as $route) {
             $uri = $route->getUri();
-            $constraints = [];
-            $index = 1;
-            while (str_contains($uri, '{*}')) {
-                $name = $index === 1 ? 'any' : 'any'.$index;
-                $index++;
-                if (Str::contains($uri, ["{{$name}}", "{{$name}?}", "{{$name}:"])) {
-                    continue;
-                }
-
-                $constraints[$name] = $this->router->getPatterns()['*'];
-                $uri = Str::replaceFirst('{*}', "{{$name}}", $uri);
-            }
 
             // A route with an endpoint's URI, in the form Laravel stores it, would replace the endpoint's GET route,
             // which takes precedence
@@ -78,11 +65,17 @@ class ProjectConfigRoutes
                 continue;
             }
 
-            $registered[$uri] ??= $this->router
-                ->get($uri, ProjectConfigRouteController::class)
-                ->where($constraints)
-                ->middleware(['craft', 'craft.web'])
-                ->withLazySession();
+            if (! isset($registered[$uri])) {
+                if (str_contains($uri, '{*}')) {
+                    $laravelRoute = new WildcardRoute('GET', $uri, [ProjectConfigRouteController::class, '__invoke']);
+                    $laravelRoute->setRouter($this->router)->setContainer(app())->where($this->router->getPatterns());
+                    $this->router->getRoutes()->add($laravelRoute);
+                } else {
+                    $laravelRoute = $this->router->get($uri, ProjectConfigRouteController::class);
+                }
+
+                $registered[$uri] = $laravelRoute->middleware(['craft', 'craft.web'])->withLazySession();
+            }
 
             $this->siteRoutes[] = [$route, $registered[$uri]];
         }
