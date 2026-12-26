@@ -85,7 +85,7 @@ class UtilitiesControllerTest extends TestCase
         $ran = (object)['value' => false];
         $this->originalContentMigrator = Craft::$app->getContentMigrator();
         Craft::$app->set('contentMigrator', $this->make(MigrationManager::class, [
-            'up' => function() use ($ran): void {
+            'up' => function () use ($ran): void {
                 $ran->value = true;
             },
         ]));

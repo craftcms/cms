@@ -32,6 +32,7 @@ use Illuminate\Support\Collection;
 use Throwable;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
+use yii\web\MethodNotAllowedHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 use yii\web\ServerErrorHttpException;
@@ -450,6 +451,7 @@ class EntriesController extends BaseEntriesController
      * Move entries to a new section.
      *
      * @throws BadRequestHttpException
+     * @throws MethodNotAllowedHttpException
      * @since 5.3.0
      */
     public function actionMoveToSection(): Response
