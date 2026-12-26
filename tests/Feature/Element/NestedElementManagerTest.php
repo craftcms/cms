@@ -1194,6 +1194,38 @@ it('keeps the same canonical id after repeatedly editing a nested draft entry th
         ->and($finalBlockB->title)->toBe('v3');
 });
 
+it('keeps a Matrix entry in both sites when saved after its owner is archived', function () {
+    ['owner' => $owner, 'section' => $section] = createMatrixOwnerFixture(['propagationMethod' => 'all']);
+    $secondSite = Site::factory()->create();
+    Sites::refreshSites();
+    SectionSiteSettings::factory()->create([
+        'sectionId' => $section->id,
+        'siteId' => $secondSite->id,
+        'dateCreated' => $section->dateCreated,
+        'dateUpdated' => $section->dateUpdated,
+    ]);
+    Sections::refreshSections();
+
+    $elements = app(Elements::class);
+    $owner->setFieldValue('matrixField', ['new1' => ['type' => 'block', 'title' => 'Block']]);
+    expect($elements->saveElement($owner))->toBeTrue();
+    $owner->archived = true;
+    expect($elements->saveElement($owner))->toBeTrue();
+
+    $block = EntryElement::find()->ownerId($owner->id)->status(null)->one();
+    $siteIds = fn (): array => EntryElement::find()
+        ->id($block->id)
+        ->site('*')
+        ->status(null)
+        ->pluck('elements_sites.siteId')
+        ->all();
+    expect($siteIds())->toEqualCanonicalizing([$owner->siteId, $secondSite->id]);
+
+    $block->title = 'Updated';
+    expect($elements->saveElement($block))->toBeTrue();
+    expect($siteIds())->toEqualCanonicalizing([$owner->siteId, $secondSite->id]);
+});
+
 it('duplicates nested entries into a new site without losing existing site content', function () {
     // A more restrictive propagation method than the owner's is required to exercise the
     // "other sites" duplication branch in NestedElementManager::saveNestedElements().
