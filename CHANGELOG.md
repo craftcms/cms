@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability on the front-end two-step verification page. ([#266](https://github.com/craftcms/cms-internal/pull/266))
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-chwx-g4q2-rfg3)
 
 ## 6.0.0-beta.6 - 2026-12-22
 
