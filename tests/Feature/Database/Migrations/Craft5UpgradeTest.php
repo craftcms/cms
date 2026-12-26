@@ -73,4 +73,5 @@ it('keeps malformed announcement text readable alongside translated text', funct
 })->with([
     'malformed heading' => ['t9n:'.str_repeat('[', 251), 't9n:["app","Hello {name}",{"name":"Sam"}]', 't9n:'.str_repeat('[', 251), 'Hello Sam'],
     'malformed body' => ['News', 't9n:broken', 'News', 't9n:broken'],
+    'escaped notification exceeds 64 KiB' => ['News', 't9n:'.str_repeat('\\', 20000), 'News', 't9n:'.str_repeat('\\', 20000)],
 ]);

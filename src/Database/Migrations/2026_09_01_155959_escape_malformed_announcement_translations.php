@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\LaravelMigrations;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Database\Migrations\Migration;
@@ -13,8 +14,15 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (! Schema::hasTable('announcements')) {
+        if (! Schema::hasTable('announcements') || ! DB::table('announcements')->exists()) {
             return;
+        }
+
+        if (DB::isMysql()) {
+            app(LaravelMigrations::class)->ensureNotificationsTable();
+            if (Schema::getColumnType('notifications', 'data') === 'text') {
+                Schema::table('notifications', fn (Blueprint $table) => $table->longText('data')->change());
+            }
         }
 
         $limits = ['heading' => 255, 'body' => 65535];
