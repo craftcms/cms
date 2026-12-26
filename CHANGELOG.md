@@ -1,5 +1,10 @@
 # Release Notes for Craft CMS 6
 
+## Unreleased
+
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) permission escalation vulnerability. (GHSA-675r-5ghh-4jrj)
+- `CraftCms\Cms\Http\Middleware\RequireToken` now only accepts tokens created for the current route, and replaces the request’s params with the token’s. (GHSA-675r-5ghh-4jrj)
+
 ## 6.0.0-beta.6 - 2026-12-22
 
 - Craft now reports to the Craft API that its Twig sandbox is enabled. ([#22008](https://github.com/craftcms/cms/pull/22008))
