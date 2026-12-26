@@ -309,11 +309,11 @@ class ContentBlockTest extends TestCase
     public function testSavingAnOwnerQueriedInSeveralSitesKeepsEachSitesContentBlock(): void
     {
         $ids = $this->_createMultiSiteEntries();
-        $blockIds = fn () => ContentBlockElement::find()->fieldId($this->contentBlockField->id)->ownerId($ids['a'])->site('*')->status(null)->orderBy('elements_sites.siteId')->ids();
+        $blockIds = fn (): array => ContentBlockElement::find()->fieldId($this->contentBlockField->id)->ownerId($ids['a'])->site('*')->status(null)->orderBy('elements_sites.siteId')->ids();
         $originalBlockIds = $blockIds();
 
         $owners = Entry::find()->id([$ids['a'], $ids['b']])->site('*')->status(null)->all();
-        $owner = array_values(array_filter($owners, fn (Entry $owner) => $owner->id === $ids['a'] && $owner->siteId === $this->_otherSiteId()))[0];
+        $owner = array_values(array_filter($owners, fn (Entry $owner): bool => $owner->id === $ids['a'] && $owner->siteId === $this->_otherSiteId()))[0];
         $owner->title = 'Renamed';
         self::assertTrue(Craft::$app->getElements()->saveElement($owner));
 
