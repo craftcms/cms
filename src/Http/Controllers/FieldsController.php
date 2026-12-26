@@ -621,11 +621,17 @@ class FieldsController
 
         if (is_string($settingsStr) && $settingsStr !== '') {
             parse_str($settingsStr, $postedSettings);
-
-            return $postedSettings['types'][Html::id($type)] ?? [];
+            $types = $postedSettings['types'] ?? [];
+        } else {
+            $types = $request->input('types', []);
         }
 
-        return $request->input('types', [])[Html::id($type)] ?? [];
+        $settings = $types[Html::id($type)] ?? [];
+        if (! is_array($types) || ! is_array($settings)) {
+            throw ValidationException::withMessages(['settings' => t('{attribute} is invalid.', ['attribute' => t('Field')])]);
+        }
+
+        return $settings;
     }
 
     /**

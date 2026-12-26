@@ -607,6 +607,18 @@ it('can save a new field with settings posted as a url-encoded string', function
     });
 });
 
+it('rejects scalar settings for the selected field type', function (array $payload) {
+    $this->postJson(action([FieldsController::class, 'store']), [
+        'type' => PlainText::class,
+        'name' => 'Summary',
+        'handle' => 'summary',
+        ...$payload,
+    ])->assertUnprocessable()->assertJsonValidationErrorFor('settings');
+})->with([
+    'encoded' => [['typeSettings' => 'types[CraftCms-Cms-Field-PlainText]=invalid']],
+    'legacy' => [['types' => ['CraftCms-Cms-Field-PlainText' => 'invalid']]],
+]);
+
 it('suggests templates and entry routes for Matrix site destinations', function () {
     Route::name('entries.page')->get('entry-page/{slug}', fn (#[CurrentElement] Entry $entry) => null);
     Route::name('users.page')->get('user-page/{slug}', fn (#[CurrentElement] User $user) => null);
