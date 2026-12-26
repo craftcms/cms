@@ -6,6 +6,7 @@ require_once __DIR__.'/GraphqlMutationTestHelpers.php';
 
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Folders;
+use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\UrlValidator\UrlValidator;
@@ -60,6 +61,35 @@ GRAPHQL)
                 ],
             ],
         ]);
+});
+
+it('clears the focal point when replacing an image with a text file', function (): void {
+    $asset = AssetModel::factory()->createElement([
+        'volumeId' => $this->volume->id,
+        'folderId' => $this->rootFolder->id,
+        'filename' => 'original.png',
+        'focalPoint' => '0.2500;0.7500',
+    ]);
+    $disk = Storage::disk('graphql-mutation-disk');
+    $disk->put('original.png', file_get_contents(dirname(__DIR__, 5).'/_data/assets/files/google.png'));
+    expect($asset->getHasFocalPoint())->toBeTrue();
+
+    graphQL(<<<GRAPHQL
+mutation {
+  save_uploads_Asset(id: {$asset->id}, _file: {
+    fileData: "data:text/plain;base64,U29tZSB0ZXh0"
+    filename: "replaced.txt"
+  }) { id }
+}
+GRAPHQL)
+        ->assertOk()
+        ->assertExactJson(['data' => ['save_uploads_Asset' => ['id' => (string) $asset->id]]]);
+
+    $updated = Asset::findOne($asset->id);
+    expect($updated->getFilename())->toBe('replaced.txt')
+        ->and($updated->getHasFocalPoint())->toBeFalse()
+        ->and($disk->get($updated->getPath()))->toBe('Some text');
+    $disk->assertMissing('original.png');
 });
 
 it('returns the disallowed extension message as a GraphQL error', function (string $file): void {
