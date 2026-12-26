@@ -1066,7 +1066,7 @@ class ElementHelper
     private static function isUniqueUri(string $testUri, ElementInterface $element): bool
     {
         $rows = DB::table(Table::ELEMENTS_SITES, 'elements_sites')
-            ->select(['elements.id', 'elements.type'])
+            ->select(['elements.id', 'elements.type', 'elements.archived'])
             ->join(Table::ELEMENTS.' as elements', 'elements.id', '=', 'elements_sites.elementId')
             ->where('elements_sites.siteId', $element->siteId)
             ->whereNull(['elements.draftId', 'elements.revisionId', 'elements.dateDeleted'])
@@ -1086,7 +1086,7 @@ class ElementHelper
         }
 
         foreach ($rows as $row) {
-            $conflictingElement = Elements::getElementById($row->id, $row->type, $element->siteId);
+            $conflictingElement = Elements::getElementById($row->id, $row->type, $element->siteId, ['archived' => (bool) $row->archived]);
 
             if ($conflictingElement && ! self::isDraftOrRevision($conflictingElement)) {
                 return false;

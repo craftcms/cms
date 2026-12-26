@@ -375,7 +375,8 @@ it('validates the Single URI supplied by a plugin', function () {
 it('checks the URI of the entry retained when converting a channel to a Single', function () {
     [$keep, $remove] = EntryType::factory()->count(2)->create();
     $model = Section::factory()->withEntryTypes($keep, $remove)->create(['type' => SectionType::Channel, 'handle' => 'team']);
-    $entry = Entry::factory()->forSection($model)->forEntryType($keep)->createElement(['slug' => 'team', 'postDate' => now()->subDay()]);
+    $entry = Entry::factory()->forSection($model)->forEntryType($keep)->createElement(['title' => 'Team', 'slug' => 'team', 'postDate' => now()->subDay()]);
+    DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->update(['slug' => null]);
     Entry::factory()->forSection($model)->forEntryType($remove)->createElement(['slug' => 'other', 'postDate' => now()]);
     $this->sections->refreshSections();
     ProjectConfig::rebuild();
@@ -459,6 +460,19 @@ it('trims a Single title before inserting it into a URI', function () {
     ]);
     expect($this->sections->saveSection($section))->toBeTrue()
         ->and(EntryElement::find()->sectionId($section->id)->one()->uri)->toBe('about/Team/1');
+});
+
+it('checks a generated Single title even without URLs', function () {
+    $section = new SectionData([
+        'name' => 'Team',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => [EntryType::factory()->create(['hasTitleField' => false, 'titleFormat' => str_repeat('Team', 64)])->id],
+        'siteSettings' => [new SectionSiteSettingsData(['siteId' => Sites::getPrimarySite()->id])],
+    ]);
+    $config = ProjectConfig::get();
+    expect($this->sections->saveSection($section))->toBeFalse()
+        ->and(ProjectConfig::get())->toBe($config);
 });
 
 it('ignores a retained Single URI when URLs are disabled', function () {

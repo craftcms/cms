@@ -25,6 +25,9 @@ use function CraftCms\Cms\t;
  */
 class SingleSectionUriRule implements DataAwareRule, ValidationRule
 {
+    /** @internal Validate the Single’s title and slug even when the site has no URI. */
+    public bool $implicit = true;
+
     /**
      * All of the data under validation.
      *
@@ -40,7 +43,7 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
     {
         $section = $this->section ?? Sections::getSectionById($this->data['sectionId']);
         $site = Sites::getSiteById($this->data['siteId'] ?? 0);
-        if (! $site || ! ($this->data['hasUrls'] ?? true) || ! $section->getEntryTypes()) {
+        if (! $site || ! $section->getEntryTypes()) {
             return;
         }
 
@@ -68,9 +71,9 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
             $sourceId = $source->id;
             $entry->slug = ElementHelper::generateSlug((string) $entry->title, language: $source->language);
         }
-        if ($sourceId !== $site->id && $settings[$sourceId]->hasUrls) {
+        if ($sourceId !== $site->id) {
             try {
-                $this->setUri($entry, $section, $sourceId, (string) $settings[$sourceId]->uriFormat);
+                $this->prepareEntry($entry, $section, $sourceId, $settings[$sourceId]->hasUrls ? $settings[$sourceId]->uriFormat : null);
             } catch (OperationAbortedException|TwigError) {
                 // The source site's validator reports its own URI errors.
                 return;
@@ -84,9 +87,6 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
                 if ($localized) {
                     $localized = clone $localized;
                     $localized->prepareForSectionValidation($section, (string) $value);
-                    if (! $settings[$sourceId]->hasUrls) {
-                        $entry->prepareForSectionValidation($section, '');
-                    }
                     if ($localized->getTitleTranslationKey() === $entry->getTitleTranslationKey()) {
                         $localized->title = $entry->title;
                     }
@@ -96,9 +96,9 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
                     $entry = $localized;
                 }
             }
-            $this->setUri($entry, $section, $site->id, (string) $value);
-            if ($entry->errors()->has('title')) {
-                $fail($entry->errors()->first('title'));
+            $this->prepareEntry($entry, $section, $site->id, ($this->data['hasUrls'] ?? true) ? (string) $value : null);
+            if ($entry->errors()->isNotEmpty()) {
+                $fail($entry->errors()->first());
 
                 return;
             }
@@ -132,14 +132,18 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
      * @throws OperationAbortedException
      * @throws TwigError
      */
-    private function setUri(Entry $entry, Section $section, int $siteId, string $format): void
+    private function prepareEntry(Entry $entry, Section $section, int $siteId, ?string $format): void
     {
         $entry->siteId = $siteId;
-        $entry->prepareForSectionValidation($section, $format);
+        $entry->prepareForSectionValidation($section, (string) $format);
         $entry->updateTitle();
         $entry->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
-        $entry->validate(['title']);
-        Elements::setElementUri($entry);
+        $entry->validate(['title', 'slug']);
+        if ($format === null) {
+            $entry->uri = null;
+        } else {
+            Elements::setElementUri($entry);
+        }
     }
 
     /** @param array<string, mixed> $data */

@@ -510,10 +510,14 @@ it('checks the selected entry type and generated slug when saving a Single', fun
     $this->assertDatabaseHas('elements_sites', ['siteId' => $otherSite->id, 'uri' => 'about/team']);
 });
 
-it('rejects a Single whose URI resolves to an existing entry', function () {
+it('rejects a Single whose URI resolves to an existing entry', function (bool $archived) {
     $site = Site::firstOrFail();
     $data = validSectionData(['sites' => [$site->handle => ['singleUri' => 'about{% if false %} us{% endif %}/team']]]);
     postJson(action([SectionsController::class, 'store']), $data)->assertOk();
+    if ($archived) {
+        $entry = EntryElement::find()->uri('about/team')->one();
+        DB::table('elements')->where('id', $entry->id)->update(['archived' => true]);
+    }
 
     $data['name'] = 'Team';
     $data['handle'] = 'team';
@@ -522,7 +526,7 @@ it('rejects a Single whose URI resolves to an existing entry', function () {
     postJson(action([SectionsController::class, 'store']), $data)
         ->assertUnprocessable()->assertJsonValidationErrors('sites');
     expect(ProjectConfig::get())->toBe($config);
-});
+})->with(['active' => false, 'archived' => true]);
 
 it('rejects a Single with an invalid generated title or URI', function (string $titleFormat, string $uri) {
     $type = EntryType::factory()->create(['hasTitleField' => false, 'titleFormat' => $titleFormat]);
