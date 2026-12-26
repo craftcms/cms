@@ -288,6 +288,7 @@ class AssetsTest extends TestCase
 
             file_put_contents($fsPath . '/upload.txt', 'Some text');
             Craft::$app->getAssets()->replaceAssetFile($asset, $fsPath . '/upload.txt', 'replaced.txt');
+            self::assertFalse($asset->getHasFocalPoint());
 
             $updated = Asset::findOne($asset->id);
             self::assertSame('replaced.txt', $updated->getFilename());
