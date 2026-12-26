@@ -12,6 +12,7 @@ use CraftCms\Cms\Cp\Events\FormActionsResolving;
 use CraftCms\Cms\Cp\Html\MenuHtml;
 use CraftCms\Cms\Cp\LegacyTabsShim;
 use CraftCms\Cms\Support\Facades\DeltaRegistry;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use CraftCms\Cms\Support\Facades\InputNamespace;
 use CraftCms\Cms\Support\Html;
@@ -100,11 +101,9 @@ class CpScreenResponse implements Responsable
     public ?string $title = null;
 
     /**
-     * @var string|null The selected subnav item’s key in the global sidebar.
+     * @var string|null A subnav item key, sent with the screen as `selectedSubnavItem`.
      *
-     * This will only be used by full-page screens.
-     *
-     * @see selectedSubnavItem()
+     * @deprecated in 6.0.0. The nav selects the subnav item whose URL best matches the page’s path.
      */
     public ?string $selectedSubnavItem = null;
 
@@ -336,12 +335,14 @@ class CpScreenResponse implements Responsable
     }
 
     /**
-     * Sets the selected subnav item’s key in the global sidebar.
+     * Sets a subnav item key, sent with the screen as `selectedSubnavItem`.
      *
-     * This will only be used by full-page screens.
+     * @deprecated in 6.0.0. The nav selects the subnav item whose URL best matches the page’s path.
      */
     public function selectedSubnavItem(?string $value): self
     {
+        Deprecator::log(__METHOD__, '`CpScreenResponse::selectedSubnavItem()` is deprecated. The nav selects the subnav item whose URL best matches the page’s path.');
+
         $this->selectedSubnavItem = $value;
 
         return $this;
