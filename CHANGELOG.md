@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Duplicating an element now requires permission to edit its site, and the duplicate only goes to other sites the user can edit or that a new element would propagate to. ([cms-internal#262](https://github.com/craftcms/cms-internal/pull/262))
+- Duplicating an element now requires permission to edit its site, and the duplicate only goes to other sites the user can edit or that a new element would propagate to.
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-2cjh-8g4w-r6w8)
 
 ## 5.12.8 - 2026-12-22
 
