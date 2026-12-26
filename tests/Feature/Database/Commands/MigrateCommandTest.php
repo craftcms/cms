@@ -196,6 +196,25 @@ it('keeps a site a failed migration run left down while another track has pendin
     'after migrating' => true,
 ]);
 
+it('keeps a site a failed migration run left down while a Craft migration is pending with a matching hash', function () {
+    // Like after rolling back a Craft migration
+    $lastMigration = DB::table(Table::MIGRATIONS)->where('track', 'craft')->orderByDesc('id')->value('migration');
+    DB::table(Table::MIGRATIONS)->where('migration', $lastMigration)->delete();
+    app(Updates::class)->updateCraftVersionInfo(false);
+    app()->maintenanceMode()->activate(['craftMigrate' => true]);
+
+    try {
+        artisan('craft:migrate:all', ['--track' => 'content', '--force' => true, '--no-backup' => true, '--no-interaction' => true])
+            ->expectsOutputToContain('No new migrations found.')
+            ->doesntExpectOutputToContain('Application is now live.')
+            ->assertSuccessful();
+
+        expect(app()->isDownForMaintenance())->toBeTrue();
+    } finally {
+        app()->maintenanceMode()->deactivate();
+    }
+});
+
 it('keeps the site down when an admin turns maintenance mode on while migrations run', function () {
     $path = sys_get_temp_dir().'/'.uniqid('craft-takeover-test-');
     File::ensureDirectoryExists($path);

@@ -319,8 +319,18 @@ class MigrateCommand extends Command implements Isolatable
      */
     private function hasPendingMigrations(): bool
     {
-        if (! empty($this->updates->pendingMigrationHandles(true))) {
+        // Stored hashes can match while migrations are pending, such as after a rollback
+        if (
+            ! empty($this->updates->pendingMigrationHandles(true)) ||
+            ! empty($this->getMigrator('craft')->getPendingMigrations())
+        ) {
             return true;
+        }
+
+        foreach ($this->plugins->getAllPlugins() as $plugin) {
+            if (! empty($plugin->getMigrator()->getPendingMigrations())) {
+                return true;
+            }
         }
 
         foreach (self::$migratorResolvers as $resolver) {
