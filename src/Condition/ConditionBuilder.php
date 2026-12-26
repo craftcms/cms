@@ -7,10 +7,16 @@ namespace CraftCms\Cms\Condition;
 use CraftCms\Cms\Condition\Contracts\ConditionGroupInterface;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
 use CraftCms\Cms\Condition\Contracts\ConditionRuleInterface;
+use CraftCms\Cms\Field\Conditions\Contracts\FieldConditionRuleInterface;
+use CraftCms\Cms\Field\Conditions\GeneratedFieldConditionRule;
 use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
+use RuntimeException;
 use Throwable;
+
+use function CraftCms\Cms\t;
 
 /**
  * @since 6.0.0
@@ -25,11 +31,15 @@ readonly class ConditionBuilder
      */
     public function createCondition(array $value, array $config): ConditionInterface
     {
-        return $this->conditions->createCondition([
+        $condition = $this->conditions->createCondition([
             ...$value,
             ...$config,
-            'conditionRules' => $value['conditionRules'] ?? [],
+            'conditionRules' => [],
         ]);
+
+        $condition->setBuilderRules($value['conditionRules'] ?? []);
+
+        return $condition;
     }
 
     public function resolve(ConditionInterface $condition, bool $editable = true): ConditionBuilderPayload
@@ -92,9 +102,25 @@ readonly class ConditionBuilder
             refreshable: true,
         );
 
+        try {
+            $label = $rule->getLabel();
+        } catch (RuntimeException $e) {
+            if (! $rule instanceof FieldConditionRuleInterface && ! $rule instanceof GeneratedFieldConditionRule) {
+                throw $e;
+            }
+
+            return new ConditionRulePayload(
+                config: $rule->getConfig(),
+                label: t('Missing'),
+                hint: null,
+                showHint: false,
+                ui: $this->uiResolver->resolve(Ui::make(), $context),
+            );
+        }
+
         return new ConditionRulePayload(
             config: $rule->getConfig(),
-            label: $rule->getLabel(),
+            label: $label,
             hint: $rule->getLabelHint(),
             showHint: $rule->showLabelHint(),
             ui: $this->uiResolver->resolve($rule->getUi($context), $context),

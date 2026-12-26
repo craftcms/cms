@@ -17,6 +17,7 @@ use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Color;
 use CraftCms\Cms\Field\Conditions\LightswitchFieldConditionRule;
 use CraftCms\Cms\Field\ContentBlock;
+use CraftCms\Cms\Field\Date;
 use CraftCms\Cms\Field\Elements\ContentBlock as ContentBlockElement;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
@@ -263,6 +264,20 @@ it('can save a field', function () {
     ])))->toBeTrue();
 
     expect(FieldModel::count())->toBe(1);
+});
+
+it('saves a Date field with a minimum date and no maximum date', function () {
+    $field = new Date([
+        'name' => 'Start Date',
+        'handle' => 'startDate',
+        'min' => new DateTime('2026-02-01'),
+    ]);
+
+    expect($this->fields->saveField($field))->toBeTrue($field->errors()->first());
+
+    $saved = $this->fields->getFieldByHandle('startDate');
+    expect($saved->min->format('Y-m-d'))->toBe('2026-02-01')
+        ->and($saved->max)->toBeNull();
 });
 
 it('keeps Table field settings in sync with project config when saved unchanged', function () {

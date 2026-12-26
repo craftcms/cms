@@ -330,7 +330,7 @@ class Raster extends Image
 
     public function setFill(?string $fill = null): self
     {
-        $this->_fill = $fill ?? 'ffffff00';
+        $this->_fill = $fill === null || $fill === 'transparent' ? 'ffffff00' : $fill;
 
         return $this;
     }

@@ -1663,7 +1663,7 @@ XML;
                 }
 
                 if (Gate::check('activate', $this)) {
-                    if (! $this->password && (! $this->admin || $currentUser->isAdmin())) {
+                    if ((! $this->admin || $currentUser->isAdmin()) && ! $this->getHasPassword()) {
                         $items[] = $this->copyUrlDescriptor(t('Copy activation URL…'), 'users/get-password-reset-url');
                     }
 
@@ -1851,7 +1851,7 @@ XML;
                         }
                         if ($canActivate) {
                             // Only need to show the "Copy activation URL" option if they don't have a password
-                            if (! $this->password && (! $this->admin || $currentUser->isAdmin())) {
+                            if ((! $this->admin || $currentUser->isAdmin()) && ! $this->getHasPassword()) {
                                 $statusItems[] = $this->_copyPasswordResetUrlActionItem(t('Copy activation URL…'), t('Copy the activation URL'));
                             }
                             $statusItems[] = [

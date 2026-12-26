@@ -263,7 +263,7 @@ class ConditionBuilder extends Control
             $condition->queryParams = array_values(array_unique([...$condition->queryParams, ...$queryParams]));
         }
 
-        $condition->setConditionRules($value['conditionRules'] ?? []);
+        $condition->setBuilderRules($value['conditionRules'] ?? []);
 
         return $condition;
     }

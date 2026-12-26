@@ -79,7 +79,8 @@ it('records normalized entry content changes', function () {
         ->withField('bodyField', PlainText::class, value: 'Old body')
         ->createElementWithFields(['title' => 'Old title']);
     $entry = $result->element;
-    $field = $entry->getFieldLayout()->getFieldByHandle('bodyField');
+    $field = $result->fields->get('bodyField');
+    $entry->getFieldLayout()->getFieldByHandle('bodyField')->layoutElement->labelHidden();
     DB::table(Table::ACTIVITYEVENTS)->delete();
 
     $entry->title = 'New title';
