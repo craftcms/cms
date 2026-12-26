@@ -275,6 +275,16 @@ trait HasCustomFields
             return array_map(fn (FieldInterface $field): ?string => $field->handle, $this->fieldLayoutFields());
         }
 
+        return $this->getExplicitlyDirtyFields();
+    }
+
+    /**
+     * @return string[]
+     *
+     * @internal
+     */
+    public function getExplicitlyDirtyFields(): array
+    {
         return array_keys($this->_dirtyFields);
     }
 

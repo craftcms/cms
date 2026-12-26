@@ -643,7 +643,8 @@ readonly class ElementWrites
 
                 try {
                     Draft::lockIds(...$draftIdsToLock);
-                    $this->updateModel($element, $isNewElement, $forceTouch, $fieldLayout, $trackChanges, $dirtyAttributes);
+                    $trackAttributes = $trackChanges || ($element->resaving && $draftIdsToLock !== []);
+                    $this->updateModel($element, $isNewElement, $forceTouch, $fieldLayout, $trackAttributes, $dirtyAttributes);
 
                     if ($siteSettingsRecord === null) {
                         $siteSettingsRecord = new ElementSiteSettings;
@@ -661,7 +662,7 @@ readonly class ElementWrites
                         $siteSettingsRecord->enabled = $enabledForSite;
                     }
 
-                    if ($trackChanges && ! $element->isNewForSite) {
+                    if ($trackAttributes && ! $element->isNewForSite) {
                         array_push($dirtyAttributes, ...array_keys(Arr::only($siteSettingsRecord->getDirty(), [
                             'slug',
                             'uri',
@@ -673,6 +674,7 @@ readonly class ElementWrites
 
                     $saveContent = $saveContent || $element->isNewForSite;
                     $generatedFields = $fieldLayout?->getGeneratedFields() ?? [];
+                    $fieldContentChanged = false;
 
                     if ($saveContent || ! empty($dirtyFields) || ! empty($generatedFields)) {
                         $oldContent = $siteSettingsRecord->content ?? [];
@@ -693,6 +695,11 @@ readonly class ElementWrites
                                         continue;
                                     }
                                     $serializedValue = $field->serializeValueForDb($value, $element);
+                                    if ($element->resaving && ! $fieldContentChanged) {
+                                        $oldValue = $oldContent[$field->layoutElement->uid] ?? null;
+                                        $fieldContentChanged = ! $this->sameFieldContent($serializedValue, $oldValue) &&
+                                            ! ($oldValue === null && $field->isValueEmpty($value, $element));
+                                    }
                                     if ($serializedValue !== null) {
                                         $content[$field->layoutElement->uid] = $serializedValue;
                                     } elseif (! $saveContent) {
@@ -729,7 +736,7 @@ readonly class ElementWrites
 
                     $element->siteSettingsId = $siteSettingsRecord->id;
 
-                    if ($trackChanges) {
+                    if ($trackAttributes) {
                         array_push($dirtyAttributes, ...$element->getDirtyAttributes());
                         $element->setDirtyAttributes($dirtyAttributes, false);
                     }
@@ -787,7 +794,7 @@ readonly class ElementWrites
                         BulkOps::trackElement($element);
                     }
 
-                    event(new ElementPersisted($element, $isNewElement));
+                    event(new ElementPersisted($element, $isNewElement, $fieldContentChanged));
 
                     $levelBeforeCommit = DB::transactionLevel();
                     DB::commit();
@@ -941,6 +948,22 @@ readonly class ElementWrites
         $this->resetElement($element, $originalFirstSave, $originalIsNewForSite, $originalPropagateAll);
 
         return true;
+    }
+
+    private function sameFieldContent(mixed $value, mixed $stored): bool
+    {
+        if ($value === $stored) {
+            return true;
+        }
+
+        if (! is_array($value) || ! is_array($stored)) {
+            return Json::encode($value) === Json::encode($stored);
+        }
+
+        return count($value) === count($stored) && array_all(
+            $value,
+            fn ($item, $key): bool => array_key_exists($key, $stored) && $this->sameFieldContent($item, $stored[$key]),
+        );
     }
 
     /**
