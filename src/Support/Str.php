@@ -15,6 +15,7 @@ use Normalizer;
 use Override;
 use Ramsey\Uuid\Validator\GenericValidator;
 use ReflectionClass;
+use ReflectionMethod;
 use RuntimeException;
 use Spoofchecker;
 use Throwable;
@@ -266,11 +267,11 @@ class Str extends \Illuminate\Support\Str
      */
     public static function escapeShortcodes(string $str): string
     {
-        if (! self::containsShortcode($str)) {
+        $map = self::shortcodeEscapeMap();
+
+        if (! self::containsShortcode($str, $map)) {
             return $str;
         }
-
-        $map = self::shortcodeEscapeMap();
 
         return str_replace(array_keys($map), $map, $str);
     }
@@ -579,8 +580,10 @@ class Str extends \Illuminate\Support\Str
      * Replacing shortcodes runs `str_replace()` with every known shortcode over the whole string, which takes
      * milliseconds for long text. Finding the candidates with one regex and looking them up is far cheaper, so the
      * replacement only runs when it has something to replace.
+     *
+     * @param  array<string, string>  $shortcodes  The shortcodes to look for, keyed by `:name:`
      */
-    private static function containsShortcode(string $str, bool $escaped = false): bool
+    private static function containsShortcode(string $str, array $shortcodes, bool $escaped = false): bool
     {
         // The lookahead leaves the closing colon unmatched, so `:10:fire:` yields both `10` and `fire`. The possessive
         // quantifier keeps a long run after a colon, such as a `data:` URI, from exhausting the backtracking limit.
@@ -596,9 +599,7 @@ class Str extends \Illuminate\Support\Str
             return false;
         }
 
-        $map = self::shortcodeEscapeMap();
-
-        return array_any($matches[1], fn (string $name): bool => isset($map[":$name:"]));
+        return array_any($matches[1], fn (string $name): bool => isset($shortcodes[":$name:"]));
     }
 
     /** @return array<string, string> */
@@ -625,7 +626,10 @@ class Str extends \Illuminate\Support\Str
      */
     public static function shortcodesToEmoji(string $str): string
     {
-        if (! self::containsShortcode($str)) {
+        // Check LitEmoji's current list, which includes any aliases registered with `LitEmoji::config()`
+        $codepoints = new ReflectionMethod(LitEmoji::class, 'getShortcodeCodepoints')->invoke(null);
+
+        if (! self::containsShortcode($str, $codepoints)) {
             return $str;
         }
 
@@ -757,11 +761,11 @@ class Str extends \Illuminate\Support\Str
      */
     public static function unescapeShortcodes(string $str): string
     {
-        if (! self::containsShortcode($str, escaped: true)) {
+        $map = self::shortcodeEscapeMap();
+
+        if (! self::containsShortcode($str, $map, escaped: true)) {
             return $str;
         }
-
-        $map = self::shortcodeEscapeMap();
 
         return str_replace($map, array_keys($map), $str);
     }
