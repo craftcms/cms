@@ -160,7 +160,9 @@ class DateTimeHelper
             }
 
             // Did they specify a full timestamp ?
-            if (!empty($value['datetime'])) {
+            if (($value['datetime'] ?? null) instanceof DateTimeInterface) {
+                $dt = DateTime::createFromInterface($value['datetime']);
+            } elseif (!empty($value['datetime'])) {
                 if (!is_scalar($value['datetime']) && !$value['datetime'] instanceof Stringable) {
                     return false;
                 }

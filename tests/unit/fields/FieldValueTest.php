@@ -56,6 +56,13 @@ class FieldValueTest extends TestCase
         self::assertSame(strtotime('2025-06-01 13:45 UTC'), $date?->getTimestamp());
     }
 
+    public function testNestedDateTimePreservesInstant(): void
+    {
+        $input = new \DateTimeImmutable('2025-06-01 13:45 America/Los_Angeles');
+        $date = (new Date())->normalizeValue(['datetime' => $input], null);
+        self::assertSame($input->getTimestamp(), $date?->getTimestamp());
+    }
+
     public function testMalformedLinkOptions(): void
     {
         $field = new Link(['advancedFields' => ['urlSuffix', 'class']]);
