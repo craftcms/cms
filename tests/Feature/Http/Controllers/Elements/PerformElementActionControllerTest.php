@@ -537,25 +537,27 @@ it('performs an action on every listed element but the deselected ones from a qu
     $entries = collect(range(1, ElementActions::SYNC_LIMIT + 2))
         ->map(fn () => EntryModel::factory()->createElement());
     $kept = $entries->first();
+    $unlisted = EntryModel::factory()->createElement();
 
     ($this->performElementAction)([
         'elementType' => Entry::class,
         'elementAction' => SetStatus::class,
         'status' => SetStatus::DISABLED,
+        'criteria' => ['id' => $entries->pluck('id')->all()],
         'selectAll' => true,
         'exceptIds' => [$kept->id],
     ])
         ->assertOk()
         ->assertJsonPath('queued', true);
 
-    $enabledIds = Entry::find()->id($entries->pluck('id')->all())->status('live')->ids();
+    $enabledIds = Entry::find()->id([...$entries->pluck('id'), $unlisted->id])->status('live')->ids();
 
     // Each batch runs as its own queue job, but they all share one operation
     $operationIds = ActivityEvent::query()
         ->whereIn('subjectId', $entries->skip(1)->pluck('uid')->all())
         ->pluck('operationId');
 
-    expect(array_map(intval(...), $enabledIds))->toBe([$kept->id])
+    expect(array_map(intval(...), $enabledIds))->toEqualCanonicalizing([$kept->id, $unlisted->id])
         ->and(auth()->id())->toBe(User::findOne()->id)
         ->and($operationIds)->toHaveCount(ElementActions::SYNC_LIMIT + 1)
         ->and($operationIds->unique()->sole())->toBeString();
