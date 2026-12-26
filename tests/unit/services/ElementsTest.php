@@ -458,6 +458,73 @@ class ElementsTest extends TestCase
         }
     }
 
+    public function testNestedCopiesOnlyIncludeSitesTheOwnerCopyIsIn(): void
+    {
+        $edition = Craft::$app->edition;
+        Craft::$app->edition = CmsEdition::Pro;
+        $sitesService = Craft::$app->getSites();
+        $primary = $sitesService->getPrimarySite();
+        $other = $sitesService->getSiteById(1000);
+        $third = $sitesService->getSiteById(1001);
+        $this->matrixField->propagationMethod = PropagationMethod::All;
+        self::assertTrue(Craft::$app->getFields()->saveField($this->matrixField));
+        $section = $this->_createTwoSiteSection('nestedDuplicateSitesSection', PropagationMethod::All);
+        $section->setSiteSettings(array_map(fn (int $siteId): Section_SiteSettings => new Section_SiteSettings([
+            'siteId' => $siteId,
+            'enabledByDefault' => true,
+            'hasUrls' => false,
+        ]), [$primary->id, $other->id, $third->id]));
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+        $userSession = Craft::$app->getUser();
+        $identity = $userSession->getIdentity();
+
+        try {
+            $entry = new Entry();
+            $entry->sectionId = $section->id;
+            $entry->typeId = $this->ownerEntryType->id;
+            $entry->title = 'Owner';
+            $entry->setFieldValue('reorderTestMatrix', [
+                'new1' => ['type' => 'reorderTestBlock', 'fields' => ['blockText' => 'Nested']],
+            ]);
+            self::assertTrue($this->elements->saveElement($entry));
+
+            $section->propagationMethod = PropagationMethod::Custom;
+            self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+            // A user who can edit the primary and third sites, but not the other site
+            $user = User::find()->admin(false)->status(null)->one();
+            self::assertNotNull($user);
+            Craft::$app->getUserPermissions()->saveUserPermissions($user->id, [
+                'accessCp',
+                "editSite:$primary->uid",
+                "editSite:$third->uid",
+            ]);
+            $userSession->setIdentity($user);
+
+            $entry = Entry::find()->id($entry->id)->siteId($primary->id)->status(null)->one();
+            $copy = $this->elements->duplicateElement($entry);
+            $siteIds = fn (array $elementIds): array => array_map('intval', (new Query())
+                ->select('siteId')
+                ->distinct()
+                ->from(Table::ELEMENTS_SITES)
+                ->where(['elementId' => $elementIds])
+                ->column());
+            $nestedIds = (new Query())
+                ->select('elementId')
+                ->from(Table::ELEMENTS_OWNERS)
+                ->where(['ownerId' => $copy->id])
+                ->column();
+            self::assertNotEmpty($nestedIds);
+
+            self::assertEqualsCanonicalizing([$primary->id, $third->id], $siteIds([$copy->id]));
+            self::assertEqualsCanonicalizing([$primary->id, $third->id], $siteIds($nestedIds));
+        } finally {
+            $userSession->setIdentity($identity);
+            Craft::$app->edition = $edition;
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
     public static function duplicateRestrictedSiteDataProvider(): array
     {
         return [

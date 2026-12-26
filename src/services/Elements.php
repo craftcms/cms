@@ -5492,7 +5492,8 @@ SQL;
      *
      * A duplicate normally goes to every site its source is in, along with that site’s content. In sites the user
      * can’t edit, a new, independent copy only goes where a new element would propagate to from its own site. Drafts,
-     * revisions, and updates to an existing element keep every site, and nested elements follow their owner.
+     * revisions, and updates to an existing element keep every site, and nested elements only go to sites their owner
+     * has been saved to.
      *
      * @param array<string,mixed> $newAttributes
      * @param array<int,array{siteId:int,propagate:bool}> $supportedSites
@@ -5507,10 +5508,19 @@ SQL;
             !$user ||
             !Craft::$app->getIsMultiSite() ||
             isset($newAttributes['id']) ||
-            isset($newAttributes['canonicalId']) ||
-            ($mainClone instanceof NestedElementInterface && $mainClone->getPrimaryOwnerId() !== null)
+            isset($newAttributes['canonicalId'])
         ) {
             return [];
+        }
+
+        // Nested elements follow their owner, whose supported sites still include its source’s sites at this point
+        $ownerSiteIds = null;
+        if ($mainClone instanceof NestedElementInterface && $mainClone->getPrimaryOwnerId() !== null) {
+            $ownerSiteIds = array_flip(array_map('intval', (new Query())
+                ->select('siteId')
+                ->from(Table::ELEMENTS_SITES)
+                ->where(['elementId' => $mainClone->getPrimaryOwnerId()])
+                ->column()));
         }
 
         $newElementSites = null;
@@ -5518,6 +5528,13 @@ SQL;
 
         foreach ($supportedSites as $siteId => $siteInfo) {
             if ($siteId === $mainClone->siteId || $user->can('editSite:' . $sitesService->getSiteById($siteId, true)?->uid)) {
+                continue;
+            }
+
+            if ($ownerSiteIds !== null) {
+                if (!isset($ownerSiteIds[$siteId])) {
+                    $restrictedSiteIds[] = $siteId;
+                }
                 continue;
             }
 
