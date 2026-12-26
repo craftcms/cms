@@ -34,8 +34,10 @@ use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
 use craft\web\assets\fieldsettings\FieldSettingsAsset;
 use craft\web\Controller;
+use Money\Exception\UnknownCurrencyException;
 use ReflectionException;
 use ReflectionProperty;
+use TypeError;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
@@ -413,7 +415,7 @@ JS, [
             $fieldUid = null;
         }
 
-        $field = $fieldsService->createField([
+        $config = [
             'type' => $type,
             'id' => $fieldId,
             'uid' => $fieldUid,
@@ -427,7 +429,13 @@ JS, [
             'translationMethod' => $this->request->getBodyParam('translationMethod', Field::TRANSLATION_METHOD_NONE),
             'translationKeyFormat' => $this->request->getBodyParam('translationKeyFormat'),
             'settings' => $this->request->getBodyParam(sprintf('types.%s', Html::id($type))),
-        ]);
+        ];
+
+        try {
+            $field = $fieldsService->createField($config);
+        } catch (TypeError|UnknownCurrencyException $e) {
+            throw new BadRequestHttpException('Invalid field settings.', previous: $e);
+        }
 
         if (!$fieldsService->saveField($field)) {
             return $this->asModelFailure($field, Craft::t('app', 'Couldn’t save field.'), 'field');

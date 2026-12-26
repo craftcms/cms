@@ -17,6 +17,7 @@ use craft\helpers\Component;
 use craft\helpers\Json;
 use craft\web\Controller;
 use Illuminate\Support\Collection;
+use TypeError;
 use yii\base\InvalidArgumentException;
 use yii\web\BadRequestHttpException;
 
@@ -43,14 +44,18 @@ class ConditionsController extends Controller
         $config = Component::cleanseConfig($this->request->getBodyParam($baseConfig['name']));
         $newRuleType = ArrayHelper::remove($config, 'new-rule-type');
         $conditionsService = Craft::$app->getConditions();
-        $this->_condition = $conditionsService->createCondition($config);
-        Craft::configure($this->_condition, $baseConfig);
+        try {
+            $this->_condition = $conditionsService->createCondition($config);
+            Craft::configure($this->_condition, $baseConfig);
 
-        if ($newRuleType) {
-            $newRuleType = Json::decodeIfJson($newRuleType);
-            $rule = $this->_condition->createConditionRule($newRuleType);
-            $rule->setAutofocus();
-            $this->_condition->addConditionRule($rule);
+            if ($newRuleType) {
+                $newRuleType = Json::decodeIfJson($newRuleType);
+                $rule = $this->_condition->createConditionRule($newRuleType);
+                $rule->setAutofocus();
+                $this->_condition->addConditionRule($rule);
+            }
+        } catch (TypeError $e) {
+            throw new BadRequestHttpException('Invalid condition configuration.', previous: $e);
         }
 
         // Outside of project config conditions, element select rules render their element IDs as templates
