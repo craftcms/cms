@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Route;
 
 use CraftCms\Cms\Http\Controllers\ProjectConfigRouteController;
 use CraftCms\Cms\Route\Data\Route;
+use CraftCms\Cms\Support\Str;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route as LaravelRoute;
@@ -55,21 +56,28 @@ class ProjectConfigRoutes
         $endpointUris = $this->endpointUris($routes);
 
         $this->signature = $this->signature($routes, $endpointUris);
-        $this->siteRoutes = $routes
+        $this->siteRoutes = [];
+        foreach ($routes as $route) {
+            $uri = $route->getUri();
+            $wildcard = 0;
+            while (str_contains($uri, '{*}')) {
+                $wildcard++;
+                $uri = Str::replaceFirst('{*}', $wildcard === 1 ? '{any}' : "{any$wildcard}", $uri);
+            }
+
             // A route with an endpoint's URI, in the form Laravel stores it, would replace the endpoint's GET route,
             // which takes precedence
-            ->reject(fn (Route $route): bool => isset($endpointUris[trim($route->getUri(), '/') ?: '/']))
-            ->map(function (Route $route) use (&$registered): array {
-                $uri = $route->getUri();
-                $registered[$uri] ??= $this->router
-                    ->get($uri, ProjectConfigRouteController::class)
-                    ->middleware(['craft', 'craft.web'])
-                    ->withLazySession();
+            if (isset($endpointUris[trim($uri, '/') ?: '/'])) {
+                continue;
+            }
 
-                return [$route, $registered[$uri]];
-            })
-            ->values()
-            ->all();
+            $registered[$uri] ??= $this->router
+                ->get($uri, ProjectConfigRouteController::class)
+                ->middleware(['craft', 'craft.web'])
+                ->withLazySession();
+
+            $this->siteRoutes[] = [$route, $registered[$uri]];
+        }
         $this->registered = array_values($registered);
     }
 
