@@ -134,7 +134,9 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             return null;
         }
 
-        $value = Query::escapeParam($this->value);
+        $value = $this->operator === self::OPERATOR_BEGINS_WITH
+            ? Query::escapeParam($this->value)
+            : preg_replace('/(?<!\\\)[,*]/', '\\\$0', $this->value);
 
         return match ($this->operator) {
             self::OPERATOR_BEGINS_WITH => "$value*",
