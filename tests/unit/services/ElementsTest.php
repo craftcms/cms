@@ -319,6 +319,14 @@ class ElementsTest extends TestCase
     // a CP request.
     public function testReorderNestedElementsMovesElementToNewOffset(): void
     {
+        $otherField = new Matrix();
+        $otherField->name = 'Other Matrix';
+        $otherField->handle = 'otherMatrix';
+        $otherField->setEntryTypes([$this->blockEntryType]);
+        self::assertTrue(Craft::$app->getFields()->saveField($otherField));
+        $this->ownerEntryType->setFieldLayout($this->_makeFieldLayout(Entry::class, [$this->matrixField, $otherField], [new EntryTitleField()]));
+        self::assertTrue(Craft::$app->getEntries()->saveEntryType($this->ownerEntryType));
+
         $owner = new Entry();
         $owner->sectionId = $this->section->id;
         $owner->typeId = $this->ownerEntryType->id;
@@ -328,6 +336,9 @@ class ElementsTest extends TestCase
             'new2' => ['type' => 'reorderTestBlock', 'fields' => ['blockText' => 'Second']],
             'new3' => ['type' => 'reorderTestBlock', 'fields' => ['blockText' => 'Third']],
         ]);
+        $owner->setFieldValue('otherMatrix', [
+            'new1' => ['type' => 'reorderTestBlock', 'fields' => ['blockText' => 'Other']],
+        ]);
 
         if (!$this->elements->saveElement($owner)) {
             throw new RuntimeException('Could not save owner entry: ' . implode(', ', $owner->getFirstErrors()));
@@ -335,22 +346,29 @@ class ElementsTest extends TestCase
 
         $nested = Entry::find()
             ->ownerId($owner->id)
+            ->fieldId($this->matrixField->id)
             ->siteId($owner->siteId)
             ->status(null)
             ->orderBy(['elements_owners.sortOrder' => SORT_ASC])
             ->all();
         self::assertSame(['First', 'Second', 'Third'], array_map(fn (Entry $e): mixed => $e->getFieldValue('blockText'), $nested));
 
-        // Move "Third" to the front
-        $this->elements->reorderNestedElements($owner, $owner->getFieldValue('reorderTestMatrix'), [$nested[2]->id], 0);
+        $other = Entry::find()->ownerId($owner->id)->fieldId($otherField->id)->one();
+        self::assertSame(1, $other->getSortOrder());
+        self::assertTrue($this->elements->deleteElement($nested[1], true));
+        $ids = [$nested[1]->id, $nested[2]->id, $other->id, $nested[2]->id];
+        $this->elements->reorderNestedElements($owner, $owner->getFieldValue('reorderTestMatrix'), $ids, 0);
 
+        self::assertSame(1, Entry::find()->ownerId($owner->id)->id($other->id)->one()->getSortOrder());
         $reordered = Entry::find()
             ->ownerId($owner->id)
+            ->fieldId($this->matrixField->id)
             ->siteId($owner->siteId)
             ->status(null)
             ->orderBy(['elements_owners.sortOrder' => SORT_ASC])
             ->all();
-        self::assertSame(['Third', 'First', 'Second'], array_map(fn (Entry $e): mixed => $e->getFieldValue('blockText'), $reordered));
+        self::assertSame(['Third', 'First'], array_map(fn (Entry $e): mixed => $e->getFieldValue('blockText'), $reordered));
+        self::assertSame([1, 2], array_map(fn (Entry $e): ?int => $e->getSortOrder(), $reordered));
     }
 
     public function testDraftsDontAuthorizeChangesToSharedNestedEntries(): void
@@ -654,6 +672,28 @@ class ElementsTest extends TestCase
         $js = implode("\n", array_merge(...array_values(Craft::$app->getView()->js)));
         self::assertStringContainsString('"Are you sure you want to delete this entry?"', $js);
         self::assertStringNotContainsString('delete this draft', $js);
+    }
+
+    public function testQueuedSearchIndexUpdateForArchivedEntry(): void
+    {
+        $entry = Entry::find()->title('Theories of life')->one();
+        $entry->archived = true;
+        $entry->updateSearchIndexImmediately = true;
+        self::assertTrue($this->elements->saveElement($entry, propagate: false));
+
+        $keywords = (new Query())
+            ->select('keywords')
+            ->from(Table::SEARCHINDEX)
+            ->where(['elementId' => $entry->id, 'siteId' => $entry->siteId, 'attribute' => 'title']);
+        self::assertSame(' theories of life ', $keywords->scalar());
+
+        $entry->updateSearchIndexImmediately = false;
+        $entry->title = 'Bluebell';
+        self::assertTrue($this->elements->saveElement($entry, propagate: false));
+
+        Craft::$app->getSearch()->indexElementIfQueued($entry->id, $entry->siteId, Entry::class);
+
+        self::assertSame(' bluebell ', $keywords->scalar());
     }
 
     #[DataProvider('archivedOrTrashedEntryUpdateDataProvider')]
@@ -1413,6 +1453,44 @@ class ElementsTest extends TestCase
                 $child->id => 'child',
                 $grandchild->id => 'grandchild',
             ], $uris($primarySiteId));
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public function testMovingDisabledStructureEntryUpdatesUrisInBothSites(): void
+    {
+        Craft::$app->getIsMultiSite(true);
+        Craft::$app->getIsMultiSite(true, true);
+        $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $otherSiteId = 1000;
+        $section = new Section([
+            'name' => 'Moved Pages',
+            'handle' => 'movedPages',
+            'type' => Section::TYPE_STRUCTURE,
+        ]);
+        $section->setEntryTypes([$this->ownerEntryType]);
+        $section->setSiteSettings(array_map(fn (int $siteId): Section_SiteSettings => new Section_SiteSettings([
+            'siteId' => $siteId,
+            'hasUrls' => true,
+            'uriFormat' => '{parent.uri}/{slug}',
+        ]), [$primarySiteId, $otherSiteId]));
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+        try {
+            $parent = $this->_saveStructureEntry($section, 'parent');
+            $child = $this->_saveStructureEntry($section, 'child');
+            $child->enabled = false;
+            self::assertTrue($this->elements->saveElement($child));
+
+            $queue = Craft::$app->getQueue();
+            self::assertInstanceOf(CraftQueue::class, $queue);
+            $queue->run();
+            Craft::$app->getStructures()->append($child->getSection()->structureId, $child, $parent);
+            $queue->run();
+
+            self::assertSame('parent/child', $this->_primaryUri($child->id));
+            self::assertSame('parent/child', Entry::find()->id($child->id)->siteId($otherSiteId)->status(null)->one()->uri);
         } finally {
             Craft::$app->getEntries()->deleteSection($section);
         }

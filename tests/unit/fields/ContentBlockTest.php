@@ -9,8 +9,10 @@
 namespace crafttests\unit\fields;
 
 use Craft;
+use craft\base\Field;
 use craft\db\Table;
 use craft\elements\ContentBlock as ContentBlockElement;
+use craft\elements\db\ContentBlockQuery;
 use craft\elements\db\ElementQuery;
 use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
@@ -23,6 +25,7 @@ use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
+use craft\queue\QueueInterface;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
 use DateTime;
@@ -56,7 +59,11 @@ class ContentBlockTest extends TestCase
         $fieldsService = Craft::$app->getFields();
         $entriesService = Craft::$app->getEntries();
 
-        $this->textField = new PlainText(['name' => 'Block Text', 'handle' => 'blockText']);
+        $this->textField = new PlainText([
+            'name' => 'Block Text',
+            'handle' => 'blockText',
+            'translationMethod' => Field::TRANSLATION_METHOD_SITE,
+        ]);
         if (!$fieldsService->saveField($this->textField)) {
             throw new RuntimeException('Could not save text field.');
         }
@@ -114,6 +121,44 @@ class ContentBlockTest extends TestCase
     private function _otherSiteId(): int
     {
         return (int)Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
+    }
+
+    public function testMalformedNestedFields(): void
+    {
+        $entry = new Entry(['sectionId' => $this->section->id, 'typeId' => $this->entryType->id]);
+        $entry->setFieldValueFromRequest('testBlock', ['fields' => 'x']);
+        self::assertNull($entry->getFieldValue('testBlock')->getFieldValue('blockText'));
+    }
+
+    public function testResavingEntriesWithTheirRevisionsPreservesContentBlocks(): void
+    {
+        $expected = [];
+        foreach (['First', 'Second'] as $text) {
+            $entry = new Entry([
+                'sectionId' => $this->section->id,
+                'typeId' => $this->entryType->id,
+                'title' => $text,
+            ]);
+            $entry->setFieldValue('testBlock', ['fields' => ['blockText' => $text]]);
+            self::assertTrue(Craft::$app->getElements()->saveElement($entry));
+            $revisionId = Craft::$app->getRevisions()->createRevision($entry, force: true);
+            $block = Entry::find()->id($revisionId)->revisions()->one()->getFieldValue('testBlock');
+            self::assertSame($text, $block->getFieldValue('blockText'));
+            $expected[$revisionId] = [$block->id, $text];
+        }
+
+        $this->section->type = Section::TYPE_STRUCTURE;
+        self::assertTrue(Craft::$app->getEntries()->saveSection($this->section));
+        $queue = Craft::$app->getQueue();
+        self::assertInstanceOf(QueueInterface::class, $queue);
+        $queue->run();
+
+        $actual = [];
+        foreach (array_keys($expected) as $revisionId) {
+            $block = Entry::find()->id($revisionId)->revisions()->one()->getFieldValue('testBlock');
+            $actual[$revisionId] = [$block->id, $block->getFieldValue('blockText')];
+        }
+        self::assertSame($expected, $actual);
     }
 
     /**
@@ -190,6 +235,140 @@ class ContentBlockTest extends TestCase
             self::assertContains($owner, $owners);
             self::assertSame($contentBlock->siteId, $owner->siteId);
         }
+    }
+
+    /**
+     * Content blocks load for the owner's site, whichever sites the owner was queried in alongside other elements.
+     *
+     * @dataProvider ownersInEachSiteDataProvider
+     * @see https://github.com/craftcms/cms/issues/22046
+     */
+    public function testLoadsTheContentBlockOfEachOwnersOwnSite(callable $owners, array $expected): void
+    {
+        $ids = $this->_createMultiSiteEntries();
+        $query = Entry::find()->status(null)->orderBy(['elements_sites.siteId' => SORT_ASC, 'elements.id' => SORT_ASC]);
+
+        $texts = array_map(
+            fn (Entry $owner) => $owner->getFieldValue('testBlock')->getFieldValue('blockText'),
+            $owners($query, $ids, $this->_otherSiteId())->all(),
+        );
+
+        self::assertSame($expected, $texts);
+    }
+
+    public static function ownersInEachSiteDataProvider(): array
+    {
+        return [
+            'one owner in every site' => [
+                fn ($query, $ids) => $query->id($ids['a'])->site('*'),
+                ['a, first site', 'a, second site'],
+            ],
+            'several owners in every site' => [
+                fn ($query, $ids) => $query->id([$ids['a'], $ids['b']])->site('*'),
+                ['a, first site', 'b, first site', 'a, second site', 'b, second site'],
+            ],
+            'several owners in one site and one in another' => [
+                fn ($query, $ids, $otherSiteId) => $query
+                    ->id([$ids['c'], $ids['a']])
+                    ->site('*')
+                    ->andWhere(['not', ['elements.id' => $ids['c'], 'elements_sites.siteId' => $otherSiteId]]),
+                ['c, first site', 'a, first site', 'a, second site'],
+            ],
+            'several owners in a non-primary site' => [
+                fn ($query, $ids, $otherSiteId) => $query->id([$ids['a'], $ids['b']])->siteId($otherSiteId),
+                ['a, second site', 'b, second site'],
+            ],
+            'one owner in a non-primary site' => [
+                fn ($query, $ids, $otherSiteId) => $query->id($ids['a'])->siteId($otherSiteId),
+                ['a, second site'],
+            ],
+        ];
+    }
+
+    /**
+     * @see https://github.com/craftcms/cms/issues/22046
+     */
+    public function testLoadsContentBlocksOfOwnersQueriedInSeveralSitesWithOneQueryPerSite(): void
+    {
+        $ids = $this->_createMultiSiteEntries();
+        $owners = Entry::find()->id([$ids['a'], $ids['b']])->site('*')->status(null)->all();
+
+        $contentBlockQueries = 0;
+        $handler = function () use (&$contentBlockQueries): void {
+            $contentBlockQueries++;
+        };
+        Event::on(ContentBlockQuery::class, ElementQuery::EVENT_BEFORE_PREPARE, $handler);
+
+        try {
+            foreach ($owners as $owner) {
+                $owner->getFieldValue('testBlock')->getFieldValue('blockText');
+            }
+        } finally {
+            Event::off(ContentBlockQuery::class, ElementQuery::EVENT_BEFORE_PREPARE, $handler);
+        }
+
+        self::assertSame(2, $contentBlockQueries);
+    }
+
+    /**
+     * @see https://github.com/craftcms/cms/issues/22046
+     */
+    public function testSavingAnOwnerQueriedInSeveralSitesKeepsEachSitesContentBlock(): void
+    {
+        $ids = $this->_createMultiSiteEntries();
+        $blockIds = fn (): array => ContentBlockElement::find()->fieldId($this->contentBlockField->id)->ownerId($ids['a'])->site('*')->status(null)->orderBy('elements_sites.siteId')->ids();
+        $originalBlockIds = $blockIds();
+
+        $owners = Entry::find()->id([$ids['a'], $ids['b']])->site('*')->status(null)->all();
+        $owner = array_values(array_filter($owners, fn (Entry $owner): bool => $owner->id === $ids['a'] && $owner->siteId === $this->_otherSiteId()))[0];
+        $owner->title = 'Renamed';
+        self::assertTrue(Craft::$app->getElements()->saveElement($owner));
+
+        $texts = array_map(
+            fn (Entry $entry) => $entry->getFieldValue('testBlock')->getFieldValue('blockText'),
+            Entry::find()->id($ids['a'])->site('*')->status(null)->orderBy('elements_sites.siteId')->all(),
+        );
+
+        self::assertSame(['a, first site', 'a, second site'], $texts);
+        self::assertSame($originalBlockIds, $blockIds());
+    }
+
+    /**
+     * Creates entries `a`, `b`, and `c` in both sites, with content block text that names the entry and site, such
+     * as “a, second site”.
+     *
+     * @return array<string,int>
+     */
+    private function _createMultiSiteEntries(): array
+    {
+        $elementsService = Craft::$app->getElements();
+        $ids = [];
+
+        foreach (['c', 'a', 'b'] as $name) {
+            $entry = new Entry([
+                'sectionId' => $this->section->id,
+                'typeId' => $this->entryType->id,
+                'title' => $name,
+            ]);
+            $entry->setFieldValue('testBlock', ['fields' => ['blockText' => "$name, first site"]]);
+            if (!$elementsService->saveElement($entry)) {
+                throw new RuntimeException('Could not save entry: ' . implode(', ', $entry->getFirstErrors()));
+            }
+            $ids[$name] = $entry->id;
+
+            $block = ContentBlockElement::find()
+                ->fieldId($this->contentBlockField->id)
+                ->ownerId($entry->id)
+                ->siteId($this->_otherSiteId())
+                ->status(null)
+                ->one();
+            $block->setFieldValue('blockText', "$name, second site");
+            if (!$elementsService->saveElement($block)) {
+                throw new RuntimeException('Could not save content block: ' . implode(', ', $block->getFirstErrors()));
+            }
+        }
+
+        return $ids;
     }
 
     /**

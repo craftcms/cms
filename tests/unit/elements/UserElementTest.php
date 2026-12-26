@@ -412,6 +412,23 @@ class UserElementTest extends TestCase
         self::assertSame($user3->getAddresses(), $user3->addresses);
     }
 
+    public function testPendingUserWithPasswordHasNoCopyActivationUrlAction(): void
+    {
+        Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
+        try {
+            $this->inactiveUser->pending = true;
+            $this->inactiveUser->newPassword = 'random_password';
+            $this->tester->saveElement($this->inactiveUser);
+            $user = User::find()->id($this->inactiveUser->id)->status(User::STATUS_PENDING)->one();
+            $labels = array_column($user->getActionMenuItems(), 'label');
+
+            self::assertContains('Activate account', $labels);
+            self::assertNotContains('Copy activation URL…', $labels);
+        } finally {
+            Craft::$app->getUser()->setIdentity(null);
+        }
+    }
+
     public function testCopyUrlActionsPromptWithTheUrlTheyCopy(): void
     {
         Craft::$app->getUser()->setIdentity(User::find()->admin()->one());

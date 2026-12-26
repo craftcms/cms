@@ -55,7 +55,7 @@ class Country extends Field implements InlineEditableFieldInterface, MergeableFi
             return $value;
         }
 
-        if (!$value || strtolower($value) === '__blank__') {
+        if (!is_string($value) || $value === '' || strtolower($value) === '__blank__') {
             return null;
         }
 

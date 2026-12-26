@@ -11,9 +11,11 @@ namespace crafttests\unit\conditions;
 
 use Codeception\Test\Unit;
 use craft\elements\conditions\entries\ExpiryDateConditionRule;
+use craft\elements\conditions\SiteConditionRule;
 use craft\elements\conditions\SlugConditionRule;
 use craft\elements\Entry;
 use craft\test\TestCase;
+use crafttests\fixtures\EntryFixture;
 
 /**
  * Unit tests for entry conditions.
@@ -23,6 +25,27 @@ use craft\test\TestCase;
  */
 class EntryConditionTest extends TestCase
 {
+    public function _fixtures(): array
+    {
+        return ['entries' => ['class' => EntryFixture::class]];
+    }
+
+    public function testDeletedSiteMatchesNoEntries(): void
+    {
+        $query = Entry::find()->status(null);
+        self::assertTrue($query->exists());
+
+        $condition = Entry::createCondition();
+        $condition->setConditionRules([[
+            'class' => SiteConditionRule::class,
+            'operator' => 'in',
+            'values' => ['29405db0-15c3-41c7-862f-4bbad01e05de'],
+        ]]);
+        $condition->modifyQuery($query);
+
+        self::assertFalse($query->exists());
+    }
+
     public function testCanAddRules(): void
     {
         $condition = Entry::createCondition();

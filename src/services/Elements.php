@@ -961,13 +961,15 @@ class Elements extends Component
         }
 
         // Build the full list of IDs in the new sort order
-        $allIds = array_diff(array_keys($oldSortOrders), $elementIds);
+        $oldIds = array_keys($oldSortOrders);
+        $elementIds = array_intersect(array_unique($elementIds), $oldIds);
+        $allIds = array_diff($oldIds, $elementIds);
         array_splice($allIds, $offset, 0, $elementIds);
 
         // Update all the incorrect sort orders
         foreach ($allIds as $i => $id) {
             $sortOrder = $i + 1;
-            if (!isset($oldSortOrders[$id]) || $sortOrder !== $oldSortOrders[$id]) {
+            if ($sortOrder !== $oldSortOrders[$id]) {
                 Db::update(Table::ELEMENTS_OWNERS, [
                     'sortOrder' => $sortOrder,
                 ], [
@@ -2342,6 +2344,7 @@ class Elements extends Component
 
             $elementInOtherSite = $this->_localizedElementQuery($element)
                 ->siteId($siteId)
+                ->status(null)
                 ->one();
 
             if ($elementInOtherSite) {
@@ -4799,18 +4802,23 @@ class Elements extends Component
         $owner = $element->getOwner();
 
         while ($owner !== null) {
-            // Record who made the change before it becomes visible to activity checks
-            $key = $this->ownerTouchKey($owner->id, $date->getTimestamp());
-            if ($userId) {
-                // Keep it long enough to outlast an editor left open in a background tab, which stops polling
-                Craft::$app->getCache()->set($key, $userId, 86400);
-            } else {
-                Craft::$app->getCache()->delete($key);
-            }
+            // An owner that hasn't been saved yet (e.g. a new Commerce cart that a nested
+            // address was just copied onto) has no `elements` row to touch. Skip it, but
+            // keep walking up the chain in case a saved ancestor still needs touching.
+            if ($owner->id) {
+                // Record who made the change before it becomes visible to activity checks
+                $key = $this->ownerTouchKey($owner->id, $date->getTimestamp());
+                if ($userId) {
+                    // Keep it long enough to outlast an editor left open in a background tab, which stops polling
+                    Craft::$app->getCache()->set($key, $userId, 86400);
+                } else {
+                    Craft::$app->getCache()->delete($key);
+                }
 
-            Db::update(Table::ELEMENTS, [
-                'dateUpdated' => $timestamp,
-            ], ['id' => $owner->id]);
+                Db::update(Table::ELEMENTS, [
+                    'dateUpdated' => $timestamp,
+                ], ['id' => $owner->id]);
+            }
 
             if (!$owner instanceof NestedElementInterface) {
                 return;

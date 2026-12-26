@@ -19,6 +19,7 @@ use craft\errors\AssetOperationException;
 use craft\errors\FsException;
 use craft\events\ModelEvent;
 use craft\fs\Local;
+use craft\helpers\Assets;
 use craft\helpers\FileHelper;
 use craft\helpers\StringHelper;
 use craft\models\VolumeFolder;
@@ -34,6 +35,73 @@ class AssetsTest extends TestCase
     public function _fixtures(): array
     {
         return ['folders' => ['class' => VolumesFolderFixture::class]];
+    }
+
+    public function testFindFolderByNameZero(): void
+    {
+        $assets = Craft::$app->getAssets();
+        $this->storeFolder(1000, 'Photos/');
+        $criteria = ['parentId' => 1000, 'name' => '0'];
+        self::assertNull($assets->findFolder($criteria));
+
+        $id = $this->storeFolder(1000, '0/');
+        self::assertSame([$id], array_keys($assets->findFolders($criteria)));
+    }
+
+    public function testDescendantsFollowFolderParents(): void
+    {
+        $assets = Craft::$app->getAssets();
+        $parent = $this->storeFolder(1000, 'café%/');
+        $child = $this->storeFolder($parent, 'café%/sub/');
+        $nested = $this->storeFolder($child, 'CAFÉ%/sub/nested/');
+        $other = $this->storeFolder(1000, 'caféXYZ/');
+        $this->storeFolder($other, 'caféXYZ/other/');
+
+        $descendants = $assets->getAllDescendantFolders($assets->getFolderById($parent), withParent: false);
+
+        self::assertEqualsCanonicalizing([$child, $nested], array_keys($descendants));
+
+        $tree = $assets->getAllDescendantFolders($assets->getFolderById($parent), orderBy: 'name', withParent: false, asTree: true);
+        self::assertSame([$child], array_column($tree, 'id'));
+        self::assertSame([$nested], array_column($tree[0]->getChildren(), 'id'));
+    }
+
+    public function testMirroredFoldersKeepTheirParentsWhenPathsDifferInCase(): void
+    {
+        $assets = Craft::$app->getAssets();
+        $volume = Craft::$app->getVolumes()->getVolumeById(1000);
+        $fsPath = Craft::$app->getPath()->getTempPath() . '/assets-test-' . StringHelper::randomString(6);
+        $volume->setFs(new Local(['handle' => 'assetsTest', 'path' => $fsPath]));
+        $source = $this->storeFolder(1000, 'source/');
+        $parent = $this->storeFolder($source, 'source/photos/');
+        $child = $this->storeFolder($parent, 'source/Photos/trip/');
+        $destination = $this->storeFolder(1000, 'destination/');
+
+        try {
+            $ids = Assets::mirrorFolderStructure($assets->getFolderById($parent), $assets->getFolderById($destination));
+            $copy = $assets->getFolderById($ids[$child]);
+            self::assertSame($ids[$parent], $copy->parentId);
+            self::assertSame('destination/photos/trip/', $copy->path);
+        } finally {
+            FileHelper::removeDirectory($fsPath);
+        }
+    }
+
+    public function testMergeReusesChildrenWhoseStoredPathsDifferInCase(): void
+    {
+        $assets = Craft::$app->getAssets();
+        $source = $this->storeFolder(1000, 'photos/');
+        $trip = $this->storeFolder($source, 'photos/trip/');
+        $destination = $this->storeFolder(1000, 'archive/');
+        $target = $this->storeFolder($destination, 'archive/photos/');
+        $existing = $this->storeFolder($target, 'archive/Photos/trip/');
+
+        $ids = Assets::mirrorFolderStructure($assets->getFolderById($source), $assets->getFolderById($destination), [
+            'photos/' => $target,
+            'Photos/trip/' => $existing,
+        ]);
+
+        self::assertSame($existing, $ids[$trip]);
     }
 
     public function testRenameFolderUpdatesSubfoldersWithDifferentlyCasedPaths(): void
@@ -263,6 +331,40 @@ class AssetsTest extends TestCase
             // A listener that prevents an asset from being deleted
             'vetoed' => [fn (ModelEvent $e): false => $e->isValid = false, AssetOperationException::class],
         ];
+    }
+
+    public function testReplacingAnImageWithTextClearsItsFocalPoint(): void
+    {
+        $volume = Craft::$app->getVolumes()->getVolumeById(1000);
+        $fsPath = Craft::$app->getPath()->getTempPath() . '/assets-test-' . StringHelper::randomString(6);
+        $volume->setFs(new Local(['handle' => 'assetsTest', 'path' => $fsPath]));
+        FileHelper::createDirectory($fsPath);
+
+        try {
+            copy(CRAFT_TESTS_PATH . '/_data/assets/files/google.png', $fsPath . '/upload.png');
+            $asset = new Asset([
+                'tempFilePath' => $fsPath . '/upload.png',
+                'filename' => 'original.png',
+                'newFolderId' => 1000,
+                'volumeId' => 1000,
+                'focalPoint' => ['x' => 0.25, 'y' => 0.75],
+                'scenario' => Asset::SCENARIO_CREATE,
+            ]);
+            self::assertTrue(Craft::$app->getElements()->saveElement($asset), implode(', ', $asset->getFirstErrors()));
+            $asset = Asset::findOne($asset->id);
+            self::assertTrue($asset->getHasFocalPoint());
+
+            file_put_contents($fsPath . '/upload.txt', 'Some text');
+            Craft::$app->getAssets()->replaceAssetFile($asset, $fsPath . '/upload.txt', 'replaced.txt');
+            self::assertFalse($asset->getHasFocalPoint());
+
+            $updated = Asset::findOne($asset->id);
+            self::assertSame('replaced.txt', $updated->getFilename());
+            self::assertFalse($updated->getHasFocalPoint());
+            self::assertSame('Some text', $volume->read($updated->getPath()));
+        } finally {
+            FileHelper::removeDirectory($fsPath);
+        }
     }
 
     #[DataProvider('replaceAssetFileDataProvider')]
