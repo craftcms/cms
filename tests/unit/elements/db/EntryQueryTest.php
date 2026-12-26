@@ -39,13 +39,22 @@ class EntryQueryTest extends TestCase
         ];
     }
 
-    public function testEmptyTitle(): void
+    /** @dataProvider textAttributes */
+    public function testEmptyTextAttribute(string $attribute): void
     {
-        $id = Entry::find()->one()->id;
-        Db::update(Table::ELEMENTS_SITES, ['title' => ''], ['elementId' => $id]);
+        $ids = Entry::find()->limit(3)->ids();
+        [$empty, $null, $filled] = $ids;
+        Db::update(Table::ELEMENTS_SITES, [$attribute => ''], ['elementId' => $empty]);
+        Db::update(Table::ELEMENTS_SITES, [$attribute => null], ['elementId' => $null]);
+        Db::update(Table::ELEMENTS_SITES, [$attribute => 'example'], ['elementId' => $filled]);
 
-        self::assertSame([$id], Entry::find()->id($id)->title(':empty:')->ids());
-        self::assertFalse(Entry::find()->id($id)->title(':notempty:')->exists());
+        self::assertEqualsCanonicalizing([$empty, $null], Entry::find()->id($ids)->$attribute(':empty:')->ids());
+        self::assertSame([$filled], Entry::find()->id($ids)->$attribute(':notempty:')->ids());
+    }
+
+    public static function textAttributes(): array
+    {
+        return [['title'], ['slug'], ['uri']];
     }
 
     /** @dataProvider titleRuleValues */
