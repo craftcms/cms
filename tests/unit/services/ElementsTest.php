@@ -389,7 +389,7 @@ class ElementsTest extends TestCase
     }
 
     /**
-     * @param 'duplicate'|'draft'|'revision' $operation
+     * @param 'duplicate'|'draft'|'revision'|'new draft from draft' $operation
      */
     #[DataProvider('duplicateRestrictedSiteDataProvider')]
     public function testCopiesOnlyIncludeSitesTheUserCanEdit(string $operation, bool $canEditOtherSite, PropagationMethod $propagationMethod, bool $copied): void
@@ -441,6 +441,11 @@ class ElementsTest extends TestCase
                 'duplicate' => $this->elements->duplicateElement($entry)->id,
                 'draft' => Craft::$app->getDrafts()->createDraft($entry, $user->id)->id,
                 'revision' => Craft::$app->getRevisions()->createRevision($entry, $user->id, force: true),
+                // Saving an explicit draft as a new draft, as ElementsController::actionDuplicate() does
+                'new draft from draft' => $this->elements->duplicateElement($draft = Craft::$app->getDrafts()->createDraft($entry, $user->id), [
+                    'isProvisionalDraft' => false,
+                    'draftId' => $draft->draftId,
+                ])->id,
             };
             $titles = (new Query())
                 ->select(['siteId', 'title'])
@@ -535,6 +540,7 @@ class ElementsTest extends TestCase
             // Drafts and revisions of an existing entry keep all of its sites
             'draft, other site not editable' => ['draft', false, PropagationMethod::Custom, true],
             'revision, other site not editable' => ['revision', false, PropagationMethod::Custom, true],
+            'new draft from a draft, other site not editable' => ['new draft from draft', false, PropagationMethod::Custom, true],
         ];
     }
 

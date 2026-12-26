@@ -1954,11 +1954,6 @@ class Elements extends Component
             throw new UnsupportedSiteException($element, $mainClone->siteId, 'Attempting to duplicate an element in an unsupported site.');
         }
 
-        $restrictedSiteIds = $this->_restrictedSiteIds($mainClone, $newAttributes, $supportedSites);
-        foreach ($restrictedSiteIds as $siteId) {
-            $supportedSites[$siteId]['propagate'] = false;
-        }
-
         // Clone any field values that are objects (without affecting the dirty fields)
         $dirtyFields = $mainClone->getDirtyFields();
         foreach ($mainClone->getFieldValues() as $handle => $value) {
@@ -2013,6 +2008,11 @@ class Elements extends Component
                 null,
                 $draftBehavior->trackChanges,
             );
+        }
+
+        $restrictedSiteIds = $this->_restrictedSiteIds($mainClone, $supportedSites);
+        foreach ($restrictedSiteIds as $siteId) {
+            $supportedSites[$siteId]['propagate'] = false;
         }
 
         // Validate
@@ -5495,11 +5495,10 @@ SQL;
      * revisions, and updates to an existing element keep every site, and nested elements only go to sites their owner
      * has been saved to.
      *
-     * @param array<string,mixed> $newAttributes
      * @param array<int,array{siteId:int,propagate:bool}> $supportedSites
      * @return int[]
      */
-    private function _restrictedSiteIds(ElementInterface $mainClone, array $newAttributes, array $supportedSites): array
+    private function _restrictedSiteIds(ElementInterface $mainClone, array $supportedSites): array
     {
         $user = Craft::$app->getUser()->getIdentity();
         $sitesService = Craft::$app->getSites();
@@ -5507,8 +5506,7 @@ SQL;
         if (
             !$user ||
             !Craft::$app->getIsMultiSite() ||
-            isset($newAttributes['id']) ||
-            isset($newAttributes['canonicalId'])
+            $mainClone->getCanonicalId() !== null
         ) {
             return [];
         }
