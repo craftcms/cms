@@ -13,6 +13,8 @@ use Craft;
 use craft\base\Element;
 use craft\elements\conditions\users\AdminConditionRule;
 use craft\elements\db\EagerLoadPlan;
+use craft\elements\deletionblockers\EntryAuthorsBlocker;
+use craft\elements\ElementCollection;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\events\DefineUrlEvent;
@@ -43,6 +45,12 @@ class EntryElementTest extends TestCase
                 'class' => EntryFixture::class,
             ],
         ];
+    }
+
+    public function testNoEntriesBlockDeletionWithoutUsers(): void
+    {
+        $blocker = new EntryAuthorsBlocker(new ElementCollection(), false);
+        self::assertFalse($blocker->isActive());
     }
 
     /**
