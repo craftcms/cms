@@ -18,6 +18,7 @@ use craft\helpers\StringHelper;
 use craft\models\UserGroup;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
+use yii\db\Expression;
 
 /**
  * Unit tests for entry queries.
@@ -139,5 +140,26 @@ class EntryQueryTest extends TestCase
 
         Craft::configure($query, ['language' => null]);
         self::assertSame(2, $query->siteId);
+    }
+
+    public function testUniqueKeepsPlaceholderTextInLiterals(): void
+    {
+        self::assertTrue(Craft::$app->getIsMultiSite(false, true));
+
+        $allIds = Entry::find()->site('*')->status(null)->ids();
+        $uniqueIds = Entry::find()->site('*')->unique()->status(null)->ids();
+        self::assertNotEmpty($uniqueIds);
+        self::assertEqualsCanonicalizing(array_values(array_unique($allIds)), $uniqueIds);
+
+        // A string literal in the query that looks like bound parameters must stay a literal
+        $placeholders = implode(' ', array_map(fn (int $i): string => ":qp$i", range(0, 50)));
+        $literal = Craft::$app->getDb()->quoteValue($placeholders);
+        $ids = Entry::find()
+            ->site('*')
+            ->unique()
+            ->status(null)
+            ->andWhere(new Expression("$literal <> ''"))
+            ->ids();
+        self::assertSame($uniqueIds, $ids);
     }
 }
