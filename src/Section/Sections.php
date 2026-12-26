@@ -550,6 +550,7 @@ class Sections
 
         if ($section->type === SectionType::Single) {
             $section->propagationMethod = PropagationMethod::All;
+            $section->structureId = null;
         }
 
         if ($runValidation && ! $section->validate()) {

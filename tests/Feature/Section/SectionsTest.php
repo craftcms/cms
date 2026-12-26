@@ -451,7 +451,7 @@ it('checks the newest entry when converting a structure to a Single', function (
     $section->setSiteSettings([new SectionSiteSettingsData([
         'siteId' => $siteId,
         'hasUrls' => true,
-        'uriFormat' => '{{ slug == "latest" ? "team" : "bad uri" }}',
+        'uriFormat' => '{{ slug == "latest" and not section.structureId ? "team" : "bad uri" }}',
     ])]);
     expect($this->sections->saveSection($section))->toBeTrue(implode(', ', $section->errors()->all()))
         ->and(elementUri($latest->id, $siteId))->toBe('team');
@@ -662,6 +662,31 @@ it('uses the pending Single slug on new sites and sites with shared slugs', func
     expect($this->sections->saveSection($section))->toBeTrue()
         ->and(EntryElement::find()->sectionId($section->id)->siteId($site->id)->one()->uri)->toBe('about/team');
 })->with(['new site' => false, 'shared slug' => true]);
+
+it('rejects an invalid Single URI regenerated after a slug collision', function () {
+    $siteId = Sites::getPrimarySite()->id;
+    $type = EntryType::factory()->create(['hasTitleField' => false, 'titleFormat' => '{{ slug == "team" ? "team" : "bad uri" }}']);
+    $section = new SectionData([
+        'name' => 'Team',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => [$type->id],
+        'siteSettings' => [new SectionSiteSettingsData(['siteId' => $siteId, 'hasUrls' => true, 'uriFormat' => 'original'])],
+    ]);
+    expect($this->sections->saveSection($section))->toBeTrue();
+    $taken = new SectionData([
+        'name' => 'Taken',
+        'handle' => 'taken',
+        'type' => SectionType::Single,
+        'entryTypes' => [$type->id],
+        'siteSettings' => [new SectionSiteSettingsData(['siteId' => $siteId, 'hasUrls' => true, 'uriFormat' => 'team/team'])],
+    ]);
+    expect($this->sections->saveSection($taken))->toBeTrue();
+    $config = ProjectConfig::get();
+    $section->getSiteSettings()[$siteId]->uriFormat = '{title}/{slug}';
+    expect($this->sections->saveSection($section))->toBeFalse()
+        ->and(ProjectConfig::get())->toBe($config);
+});
 
 it('includes a section saved after entry sources were read', function () {
     ElementSourcesFacade::getSources(EntryElement::class);
