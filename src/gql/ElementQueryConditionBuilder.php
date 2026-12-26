@@ -551,11 +551,13 @@ class ElementQueryConditionBuilder extends Component
         }
 
         try {
-            return [GqlHelper::prepareTransformArguments($arguments)];
+            $transform = GqlHelper::prepareTransformArguments($arguments);
         } catch (UserError) {
             // Let the field resolver report the error without failing the parent query.
             return [];
         }
+
+        return $transform === [] ? [] : [$transform];
     }
 
     /**

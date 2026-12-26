@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\ElementInterface;
 use craft\elements\Asset;
@@ -36,6 +37,7 @@ class TypeResolverTest extends TestCase
     protected function _before(): void
     {
         $gqlService = Craft::$app->getGql();
+        $gqlService->flushCaches();
         $schema = $gqlService->getSchemaById(1000);
         $gqlService->setActiveSchema($schema);
     }
@@ -76,14 +78,25 @@ class TypeResolverTest extends TestCase
         self::assertSame(['filename' => 'shinybrad.png', 'width' => null], $result['data']['assets'][0]);
     }
 
-    public function testTransformDirectiveAppliesAfterFieldArguments(): void
+    #[DataProvider('transformArgumentsProvider')]
+    public function testTransformDirectiveAppliesAfterFieldArguments(string $selection): void
     {
-        $result = Craft::$app->getGql()->executeQuery(GqlHelper::createFullAccessSchema(), <<<'GQL'
-            { assets(filename: "shinybrad.png") { width(width: 10) @transform(width: 20) } }
+        $result = Craft::$app->getGql()->executeQuery(GqlHelper::createFullAccessSchema(), <<<GQL
+            { assets(filename: "shinybrad.png") { $selection } }
             GQL);
 
         self::assertArrayNotHasKey('errors', $result);
         self::assertSame(20, $result['data']['assets'][0]['width']);
+    }
+
+    public static function transformArgumentsProvider(): array
+    {
+        return [
+            'overlapping widths' => ['width(width: 10) @transform(width: 20)'],
+            'null base transform' => ['width(transform: null, width: 10) @transform(width: 20)'],
+            'empty field transform' => ['width(immediately: true) @transform(width: 20)'],
+            'empty directive transform' => ['width(width: 20) @transform(immediately: true)'],
+        ];
     }
 
     /**

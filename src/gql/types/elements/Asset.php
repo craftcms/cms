@@ -36,6 +36,9 @@ class Asset extends Element
 
         if ($arguments !== [] && in_array($fieldName, ['url', 'width', 'height'], true)) {
             $transform = Gql::prepareTransformArguments($arguments);
+            if ($transform === []) {
+                $transform = null;
+            }
 
             switch ($fieldName) {
                 case 'url':
