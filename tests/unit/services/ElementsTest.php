@@ -341,8 +341,8 @@ class ElementsTest extends TestCase
             ->all();
         self::assertSame(['First', 'Second', 'Third'], array_map(fn (Entry $e): mixed => $e->getFieldValue('blockText'), $nested));
 
-        // Move "Third" to the front
-        $this->elements->reorderNestedElements($owner, $owner->getFieldValue('reorderTestMatrix'), [$nested[2]->id], 0);
+        self::assertTrue($this->elements->deleteElement($nested[1], true));
+        $this->elements->reorderNestedElements($owner, $owner->getFieldValue('reorderTestMatrix'), [$nested[1]->id, $nested[2]->id], 0);
 
         $reordered = Entry::find()
             ->ownerId($owner->id)
@@ -350,7 +350,8 @@ class ElementsTest extends TestCase
             ->status(null)
             ->orderBy(['elements_owners.sortOrder' => SORT_ASC])
             ->all();
-        self::assertSame(['Third', 'First', 'Second'], array_map(fn (Entry $e): mixed => $e->getFieldValue('blockText'), $reordered));
+        self::assertSame(['Third', 'First'], array_map(fn (Entry $e): mixed => $e->getFieldValue('blockText'), $reordered));
+        self::assertSame([1, 2], array_map(fn (Entry $e): ?int => $e->getSortOrder(), $reordered));
     }
 
     public function testDraftsDontAuthorizeChangesToSharedNestedEntries(): void
