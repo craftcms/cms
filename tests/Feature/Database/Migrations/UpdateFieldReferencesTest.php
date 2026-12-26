@@ -6,7 +6,12 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Field\ContentBlock;
+use CraftCms\Cms\Field\Elements\ContentBlock as ContentBlockElement;
 use CraftCms\Cms\Field\Link;
+use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\DB;
@@ -54,4 +59,25 @@ it('fills field references for upgraded link field values', function () {
 
     expect(DB::table(Table::RELATIONS)->where('fieldId', $field->id)->exists())->toBeFalse()
         ->and(trackedFieldReferenceRows())->toBe($expected);
+});
+
+it('restores link references inside content blocks', function () {
+    $target = EntryModel::factory()->createElement();
+    $link = Field::factory()->create(['handle' => 'link', 'type' => Link::class, 'settings' => ['types' => ['entry']]]);
+    Fields::refreshFields();
+    $layout = FieldLayout::factory()->forField($link)->create(['type' => ContentBlockElement::class]);
+    $owner = EntryModel::factory()
+        ->withField('block', ContentBlock::class, ['fieldLayouts' => [$layout->uid => $layout->config]], value: [
+            'fields' => ['link' => ['type' => 'entry', 'value' => "{entry:$target->id@$target->siteId:url}"]],
+        ])
+        ->createElementWithFields()->element;
+
+    $expected = trackedFieldReferenceRows();
+    expect(array_column($expected, 'sourceId'))->toBe([$owner->getFieldValue('block')->id]);
+    DB::table(Table::FIELDREFERENCES)->delete();
+
+    $migrations = dirname(__DIR__, 4).'/src/Database/Migrations';
+    (require "$migrations/2026_12_26_000000_update_content_block_references.php")->up();
+
+    expect(trackedFieldReferenceRows())->toBe($expected);
 });
