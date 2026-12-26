@@ -2754,13 +2754,16 @@ JS;
         Craft::$app->language = $site->language;
         Craft::$app->set('locale', $tempLocale);
         Craft::$app->set('formattingLocale', $tempLocale);
-        $title = Craft::$app->getView()->renderObjectTemplate($entryType->titleFormat, $this);
-        if ($title !== '') {
-            $this->title = $title;
+        try {
+            $title = Craft::$app->getView()->renderObjectTemplate($entryType->titleFormat, $this);
+            if ($title !== '') {
+                $this->title = $title;
+            }
+        } finally {
+            Craft::$app->language = $language;
+            Craft::$app->set('locale', $locale);
+            Craft::$app->set('formattingLocale', $formattingLocale);
         }
-        Craft::$app->language = $language;
-        Craft::$app->set('locale', $locale);
-        Craft::$app->set('formattingLocale', $formattingLocale);
     }
 
     // Events

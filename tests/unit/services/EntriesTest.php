@@ -187,6 +187,28 @@ class EntriesTest extends TestCase
         $section->setSiteSettings([$settings]);
         self::assertFalse($settings->validate());
         self::assertTrue($settings->hasErrors('uriFormat'));
+
+        $type->hasTitleField = true;
+        $section->name = ' Team ';
+        $settings->uriFormat = 'about/{title}/page';
+        self::assertTrue($settings->validate());
+
+        $type->hasTitleField = false;
+        $type->titleFormat = '{{ 1 + }}';
+        $language = Craft::$app->language;
+        $locale = Craft::$app->getLocale();
+        $formattingLocale = Craft::$app->getFormattingLocale();
+        try {
+            Craft::$app->language = 'fr';
+            self::assertFalse($settings->validate());
+            self::assertSame('fr', Craft::$app->language);
+            self::assertSame($locale, Craft::$app->getLocale());
+            self::assertSame($formattingLocale, Craft::$app->getFormattingLocale());
+        } finally {
+            Craft::$app->language = $language;
+            Craft::$app->set('locale', $locale);
+            Craft::$app->set('formattingLocale', $formattingLocale);
+        }
     }
 
     public function testSingleUriHasNoRoomForSlug(): void
@@ -251,6 +273,7 @@ class EntriesTest extends TestCase
             'missing entry type' => ['about/{type.handle}', [], 'entryTypes'],
             'invalid site' => ['about', [1000], 'siteSettings.*', 999999],
             'invalid URI' => ['about us', [1000], 'siteSettings.*'],
+            'overlong rendered URI' => ['{{ "' . str_repeat('a', 256) . '" }}', [1000], 'siteSettings.*'],
             'space before a tag' => ['about us/{slug}', [1000], 'siteSettings.*'],
             'unmatched brace' => ['about us{', [1000], 'siteSettings.*'],
             'invalid expression' => ['{{ 1 + }}', [1000], 'siteSettings.*'],

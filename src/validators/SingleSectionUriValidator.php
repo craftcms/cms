@@ -71,8 +71,7 @@ class SingleSectionUriValidator extends UriFormatValidator
             $entry->siteId = $sourceId;
             $entry->prepareForSectionValidation($section, (string)$settings[$sourceId]->uriFormat);
             try {
-                $entry->updateTitle();
-                Craft::$app->getElements()->setElementUri($entry);
+                $this->setUri($entry);
             } catch (OperationAbortedException|TwigError) {
                 // The source site's validator reports its own URI errors.
                 return;
@@ -83,12 +82,9 @@ class SingleSectionUriValidator extends UriFormatValidator
         $entry->prepareForSectionValidation($section, (string)$model->uriFormat);
 
         try {
-            if ($section->getEntryTypes() !== []) {
-                $entry->updateTitle();
-            }
-            Craft::$app->getElements()->setElementUri($entry);
+            $this->setUri($entry);
             $uri = (string)$entry->uri;
-            if ($uri !== '' && !(new UriValidator())->validate($uri)) {
+            if (mb_strlen($uri) > 255 || ($uri !== '' && !(new UriValidator())->validate($uri))) {
                 $this->addError($model, $attribute, Craft::t('app', '{attribute} is not a valid URI'));
             }
         } catch (OperationAbortedException) {
@@ -106,5 +102,16 @@ class SingleSectionUriValidator extends UriFormatValidator
         } catch (TwigError) {
             $this->addError($model, $attribute, Craft::t('app', '{attribute} is not a valid URI'));
         }
+    }
+
+    private function setUri(Entry $entry): void
+    {
+        if ($entry->getSection()->getEntryTypes() !== []) {
+            $entry->updateTitle();
+        }
+        if ($entry->title !== null) {
+            $entry->title = trim($entry->title);
+        }
+        Craft::$app->getElements()->setElementUri($entry);
     }
 }
