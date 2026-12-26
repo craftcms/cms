@@ -25,7 +25,7 @@
 - Fixed a bug where resaving entries and their revisions together could erase Content Block field values from the revisions. ([#22078](https://github.com/craftcms/cms/pull/22078))
 - Fixed a bug where the dashboard could fail to load if a Recent Entries widget’s Site condition rule referenced a deleted site. ([#22084](https://github.com/craftcms/cms/pull/22084))
 - Fixed a bug where exporting the Users index’s “Inactive” or “Credentialed” source exported all users. ([#22086](https://github.com/craftcms/cms/pull/22086))
-- Fixed a bug where user action menus offered “Copy activation URL…” for accounts that already had a password.
+- Fixed a bug where user action menus offered “Copy activation URL…” for accounts that already had a password. ([#22155](https://github.com/craftcms/cms/pull/22155))
 - Fixed a bug where moving a disabled, pending, or expired entry in a structure didn’t update its URI in other sites. ([#22081](https://github.com/craftcms/cms/pull/22081))
 - Fixed an error that occurred when editing entries inline with the Authors column visible if the source included nested entries. ([#22082](https://github.com/craftcms/cms/pull/22082))
 - Fixed a bug where saving an asset with a `folderId` or `volumeId` param changed its folder or volume without moving its file. ([#22087](https://github.com/craftcms/cms/pull/22087))
