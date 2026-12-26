@@ -64,8 +64,9 @@ readonly class WorkflowContentChanges
             return;
         }
 
-        $dirtyFields = $element->resaving && $element instanceof Element
-            ? $element->getExplicitlyDirtyFields()
+        $source = $element->propagatingFrom ?? $element;
+        $dirtyFields = $source->resaving && $source instanceof Element
+            ? $source->getExplicitlyDirtyFields()
             : $element->getDirtyFields();
         if ($element->getDirtyAttributes() === [] && $dirtyFields === []) {
             return;

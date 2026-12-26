@@ -10,6 +10,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Str;
@@ -111,10 +112,14 @@ it('applies a draft approved through a carried approval', function () {
 });
 
 it('preserves draft approval on resave unless the command edits a field', function () {
+    $site = Site::factory()->create();
+    $section = Section::factory()->withSites($site)->create();
     $entry = EntryModel::factory()
+        ->forSection($section)
         ->withField('summary', PlainText::class, value: 'Original')
         ->createElementWithFields()->element;
     $draft = app(Drafts::class)->createDraft($entry, $this->author->id);
+    expect(Entry::find()->draftId($draft->draftId)->siteId($site->id)->status(null)->one()->getFieldValue('summary'))->toBe('Original');
     $group = userReviewGroup([$this->reviewers[0]]);
     $workflow = userReviewWorkflow($entry, [makeUserReviewStage('Review', $group)]);
     $run = submitUserReview($this->workflows, $draft, $this->author);
