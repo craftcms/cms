@@ -1297,6 +1297,10 @@ class Asset extends Element
         // The filename can only be changed via `newFilename` or `newLocation`, which validate it and move the file
         unset($values['filename']);
 
+        // The same goes for the folder and volume, via `newFolderId` or `newLocation`. Setting them directly would
+        // leave the file where it is.
+        unset($values['folderId'], $values['volumeId']);
+
         parent::setAttributesFromRequest($values);
     }
 

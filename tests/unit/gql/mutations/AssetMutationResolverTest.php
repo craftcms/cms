@@ -10,10 +10,14 @@ namespace crafttests\unit\gql\mutations;
 
 use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\elements\Asset as AssetElement;
 use craft\gql\resolvers\mutations\Asset;
+use craft\models\Volume as VolumeModel;
 use craft\models\VolumeFolder;
 use craft\records\Volume;
 use craft\services\Assets;
+use craft\services\Elements;
+use craft\services\Volumes;
 use craft\test\TestCase;
 use GraphQL\Error\ClientAware;
 use GraphQL\Type\Definition\ResolveInfo;
@@ -45,6 +49,47 @@ class AssetMutationResolverTest extends TestCase
 
         $this->expectExceptionMessage($exception);
         $resolver->saveAsset(null, $arguments, null, $this->make(ResolveInfo::class));
+    }
+
+    /**
+     * Test that saving an asset with another volume’s mutation moves it to that volume’s root folder.
+     */
+    #[DataProvider('anotherVolumesMutationProvider')]
+    public function testSavingAssetWithAnotherVolumesMutationMovesIt(array $arguments): void
+    {
+        $asset = new AssetElement(['id' => 5, 'volumeId' => 2, 'folderId' => 2, 'filename' => 'document.txt']);
+
+        Craft::$app->set('elements', $this->make(Elements::class, [
+            'getElementById' => $asset,
+        ]));
+        Craft::$app->set('volumes', $this->make(Volumes::class, [
+            'getVolumeById' => new VolumeModel(['id' => 2, 'uid' => 'volume-2']),
+        ]));
+        Craft::$app->set('assets', $this->make(Assets::class, [
+            'getRootFolderByVolumeId' => new VolumeFolder(['id' => 1, 'volumeId' => 1]),
+        ]));
+
+        $resolver = $this->make(Asset::class, [
+            'requireSchemaAction' => null,
+            'requireUserAuthorization' => null,
+            'recursivelyNormalizeArgumentValues' => fn (ResolveInfo $resolveInfo, array $arguments) => $arguments,
+            'saveElement' => fn (AssetElement $element) => $element,
+        ]);
+        $resolver->setResolutionData('volume', new Volume(['id' => 1, 'uid' => 'volume-1']));
+
+        $resolver->saveAsset(null, $arguments, null, $this->make(ResolveInfo::class));
+
+        self::assertSame(1, $asset->getVolumeId());
+        self::assertSame(1, $asset->newFolderId);
+        self::assertSame('Moved', $asset->title);
+    }
+
+    public static function anotherVolumesMutationProvider(): array
+    {
+        return [
+            'without newFolderId' => [['id' => 5, 'title' => 'Moved']],
+            'with a null newFolderId' => [['id' => 5, 'title' => 'Moved', 'newFolderId' => null]],
+        ];
     }
 
     /**
