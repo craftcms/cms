@@ -136,9 +136,10 @@ class ElementCountTest extends TestCase
         $config->maxGraphqlResults = 2;
         try {
             $response = Craft::$app->getGql()->executeQuery(Gql::createFullAccessSchema(), <<<GRAPHQL
-mutation (\$limit: Int) {
+mutation (\$limit: Int, \$target: QueryArgument!) {
   saved: save_countTestSection_countTestType_Entry(id: {$this->source->id}, title: "Updated") {
     countTestRelated(limit: \$limit) { id }
+    selected: countTestRelated(id: [\$target]) { id }
     none: countTestRelated(limit: 0) { id }
     negative: countTestRelated(limit: -1) { id }
     unrelated: countTestRelated(relatedToEntries: {id: {$this->targets[0]->id}}) { id }
@@ -146,13 +147,14 @@ mutation (\$limit: Int) {
     _count(field: "countTestRelated")
   }
 }
-GRAPHQL, debugMode: true);
+GRAPHQL, ['target' => $this->targets[2]->id], debugMode: true);
         } finally {
             $config->maxGraphqlResults = $previousLimit;
         }
 
         self::assertArrayNotHasKey('errors', $response, print_r($response['errors'] ?? [], true));
         self::assertCount(2, $response['data']['saved']['countTestRelated']);
+        self::assertSame([['id' => (string)$this->targets[2]->id]], $response['data']['saved']['selected']);
         self::assertSame([], $response['data']['saved']['none']);
         self::assertSame([], $response['data']['saved']['negative']);
         self::assertSame([], $response['data']['saved']['unrelated']);

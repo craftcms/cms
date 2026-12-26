@@ -284,14 +284,18 @@ class ElementQueryConditionBuilder extends Component
      */
     private function _extractArgumentValue(Node $argumentNode): mixed
     {
+        if ($argumentNode instanceof VariableNode) {
+            return $this->_resolveInfo->variableValues[$argumentNode->name->value] ?? null;
+        }
+
         // Deal with a raw object value.
         if ($argumentNode->kind === 'ObjectValue') {
             /** @var ObjectValueNode $argumentNode */
             return $this->_extractArguments($argumentNode->fields);
         }
 
-        if (in_array($argumentNode->kind, ['Argument', 'Variable', 'ListValue', 'ObjectField'], true)) {
-            /** @var ArgumentNode|VariableNode|ListValueNode|ObjectFieldNode $argumentNode */
+        if (in_array($argumentNode->kind, ['Argument', 'ListValue', 'ObjectField'], true)) {
+            /** @var ArgumentNode|ListValueNode|ObjectFieldNode $argumentNode */
             $argumentNodeValue = $argumentNode->value;
 
             switch ($argumentNodeValue->kind) {
