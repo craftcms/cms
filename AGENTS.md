@@ -87,6 +87,19 @@ queues. The `merging-pull-requests` skill's safeguards still apply.
   Then add those images to the pull request description, as the
   `feature-screenshots` skill describes.
 
+## Docs
+
+`docs/` syncs both ways with craftcms/docs. Changes made on craftcms/docs are
+patched back to `docs/` on the matching branch here, and after each release is
+tagged, the branch's `docs/` is synced back to craftcms/docs.
+
+- Make docs changes that don't need to wait for a Craft release, such as fixes
+  and clarifications for behavior that has already shipped, directly on
+  craftcms/docs.
+- Change `docs/` here only for docs that should wait for the next release,
+  generally in the same PR as the change they document, as the `pr` skill's
+  "Docs" section describes.
+
 ## Workspace skills
 
 The Craft workspace skills below cover processes shared with the plugin repos.
