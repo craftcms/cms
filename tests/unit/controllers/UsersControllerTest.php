@@ -332,6 +332,41 @@ class UsersControllerTest extends TestCase
         ];
     }
 
+    #[DataProvider('verifyEmailPendingUserDataProvider')]
+    public function testVerifyEmailOnlyActivatesUnsuspendedPendingUsers(bool $suspended, ?string $unverifiedEmail): void
+    {
+        $email = 'pending-' . self::EMAIL;
+        $user = $this->createInactiveUser([
+            'email' => $email,
+            'pending' => true,
+            'suspended' => $suspended,
+            'unverifiedEmail' => $unverifiedEmail,
+        ]);
+        $this->users[] = $user;
+        $code = Craft::$app->getUsers()->setVerificationCodeOnUser($user);
+
+        $this->runAction('actionVerifyEmail', 'POST', [
+            'uid' => $user->uid,
+            'code' => $code,
+        ]);
+
+        $record = UserRecord::findOne($user->id);
+        self::assertSame($suspended, (bool)$record->suspended);
+        self::assertSame(!$suspended, (bool)$record->active);
+        self::assertSame($suspended, (bool)$record->pending);
+        self::assertSame($unverifiedEmail ?? $email, $record->email);
+    }
+
+    public static function verifyEmailPendingUserDataProvider(): array
+    {
+        return [
+            'suspended' => [true, null],
+            'suspended, unverified email' => [true, 'new-' . self::EMAIL],
+            'not suspended' => [false, null],
+            'not suspended, unverified email' => [false, 'new-' . self::EMAIL],
+        ];
+    }
+
     #[DataProvider('accountRecoveryChangesDataProvider')]
     public function testAccountRecoveryChangesForOtherUsers(bool $editorIsAdmin, bool $targetIsAdmin, bool $expectChanged): void
     {
