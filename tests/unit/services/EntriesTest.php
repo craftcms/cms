@@ -411,6 +411,38 @@ class EntriesTest extends TestCase
         }
     }
 
+    public function testSplittingStructureEntriesAcrossSitesKeepsParentUris(): void
+    {
+        $entryType = $this->entries->getEntryTypeById(1000);
+        $siteA = Craft::$app->getSites()->getPrimarySite()->id;
+        $siteB = Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
+        $section = $this->_makeSection('splitStructure', Section::TYPE_STRUCTURE, $entryType, [
+            $siteA => '{parent.uri}/{slug}',
+            $siteB => '{parent.uri}/{slug}',
+        ]);
+
+        try {
+            $this->_makeEntry($section, $entryType, 'first', $siteA);
+            $parent = $this->_makeEntry($section, $entryType, 'parent', $siteA);
+            $child = $this->_makeEntry($section, $entryType, 'child', $siteA, $parent->id);
+            $this->_runQueue();
+            self::assertSame('parent/child', $this->_uri($child->id, $siteA));
+
+            $section = $this->entries->getSectionById($section->id);
+            $section->propagationMethod = PropagationMethod::None;
+            self::assertTrue($this->entries->saveSection($section));
+            self::assertSame($section->structureId, $this->entries->getSectionById($section->id)->structureId);
+            $this->_runQueue();
+
+            $copy = Entry::find()->sectionId($section->id)->siteId($siteB)->slug('child')->one();
+            self::assertNotSame($child->id, $copy->id);
+            self::assertSame('parent/child', $this->_uri($child->id, $siteA));
+            self::assertSame('parent/child', $copy->uri);
+        } finally {
+            $this->entries->deleteSection($section);
+        }
+    }
+
     public static function restoreNestingDataProvider(): array
     {
         return [
