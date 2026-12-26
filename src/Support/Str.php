@@ -266,7 +266,7 @@ class Str extends \Illuminate\Support\Str
      */
     public static function escapeShortcodes(string $str): string
     {
-        if (! str_contains($str, ':')) {
+        if (! self::containsShortcode($str)) {
             return $str;
         }
 
@@ -573,6 +573,27 @@ class Str extends \Illuminate\Support\Str
         return $r;
     }
 
+    /**
+     * Returns whether a string contains a known shortcode, such as `:fire:`, or an escaped one, such as `\:fire\:`.
+     *
+     * Replacing shortcodes runs `str_replace()` with every known shortcode over the whole string, which takes
+     * milliseconds for long text. Finding the candidates with one regex and looking them up is far cheaper, so the
+     * replacement only runs when it has something to replace.
+     */
+    private static function containsShortcode(string $str, bool $escaped = false): bool
+    {
+        // The lookahead leaves the closing colon unmatched, so `:10:fire:` yields both `10` and `fire`.
+        $pattern = $escaped ? '/\\\\:([^\s:\\\\]+)(?=\\\\:)/' : '/:([^\s:\\\\]+)(?=:)/';
+
+        if (! preg_match_all($pattern, $str, $matches)) {
+            return false;
+        }
+
+        $map = self::shortcodeEscapeMap();
+
+        return array_any($matches[1], fn (string $name): bool => isset($map[":$name:"]));
+    }
+
     /** @return array<string, string> */
     private static function shortcodeEscapeMap(): array
     {
@@ -597,7 +618,7 @@ class Str extends \Illuminate\Support\Str
      */
     public static function shortcodesToEmoji(string $str): string
     {
-        if (! str_contains($str, ':')) {
+        if (! self::containsShortcode($str)) {
             return $str;
         }
 
@@ -729,7 +750,7 @@ class Str extends \Illuminate\Support\Str
      */
     public static function unescapeShortcodes(string $str): string
     {
-        if (! str_contains($str, ':')) {
+        if (! self::containsShortcode($str, escaped: true)) {
             return $str;
         }
 
