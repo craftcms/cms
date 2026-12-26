@@ -112,6 +112,8 @@ readonly class Maintenance
 
     /**
      * Whether maintenance mode was turned on by a migration run, rather than by an admin or an update.
+     *
+     * @phpstan-impure
      */
     public function isDownForMigrations(): bool
     {

@@ -222,8 +222,7 @@ class MigrateCommand extends Command implements Isolatable
             // A failed run may have left the site down; with nothing left to migrate on any track, bring it back up
             if (
                 ! $this->option('pretend') &&
-                $this->maintenance->isDownForMigrations() &&
-                ! $this->hasPendingMigrations()
+                $this->canEndMaintenance(checkPending: true)
             ) {
                 $this->call(UpCommand::class);
             }
@@ -315,11 +314,25 @@ class MigrateCommand extends Command implements Isolatable
         }
 
         // Check again, in case an admin turned maintenance mode on while the migrations ran
-        if ($this->maintenance->isDownForMigrations() && (! $wasDown || ! $this->hasPendingMigrations())) {
+        if ($this->canEndMaintenance(checkPending: $wasDown)) {
             $this->call(UpCommand::class);
         }
 
         return true;
+    }
+
+    /**
+     * Returns whether maintenance mode is still this command's to end, and with `$checkPending`, whether no track has
+     * pending migrations.
+     */
+    private function canEndMaintenance(bool $checkPending): bool
+    {
+        if (! $this->maintenance->isDownForMigrations()) {
+            return false;
+        }
+
+        // Read the marker again after the scan, in case an admin turned maintenance mode on during it
+        return ! $checkPending || (! $this->hasPendingMigrations() && $this->maintenance->isDownForMigrations());
     }
 
     /**
