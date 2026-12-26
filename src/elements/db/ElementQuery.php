@@ -555,6 +555,18 @@ class ElementQuery extends Query implements ElementQueryInterface
     private ?array $_eagerLoadOrderBy = null;
 
     /**
+     * @var mixed The [[siteId]] value at the time [[prepForEagerLoading()]] was called.
+     * @see eagerLoad()
+     */
+    private mixed $_eagerLoadSiteId = null;
+
+    /**
+     * @var bool Whether [[site()]], [[siteId()]], or [[language()]] was called after [[prepForEagerLoading()]].
+     * @see eagerLoad()
+     */
+    private bool $_eagerLoadSiteIdCustomized = false;
+
+    /**
      * @var mixed The placeholder condition for this query.
      * @see _placeholderCondition()
      */
@@ -997,6 +1009,8 @@ class ElementQuery extends Query implements ElementQueryInterface
      */
     public function site($value): static
     {
+        $this->_eagerLoadSiteIdCustomized = true;
+
         if ($value === null) {
             $this->siteId = null;
         } elseif ($value === '*') {
@@ -1032,6 +1046,8 @@ class ElementQuery extends Query implements ElementQueryInterface
      */
     public function siteId($value): static
     {
+        $this->_eagerLoadSiteIdCustomized = true;
+
         if (is_array($value) && strtolower(reset($value)) === 'not') {
             array_shift($value);
             $this->siteId = [];
@@ -1053,6 +1069,8 @@ class ElementQuery extends Query implements ElementQueryInterface
      */
     public function language($value): self
     {
+        $this->_eagerLoadSiteIdCustomized = true;
+
         // Eager-loading criteria can pass `null` when a custom field has the handle `language`
         if ($value === null) {
             return $this;
@@ -1426,6 +1444,10 @@ class ElementQuery extends Query implements ElementQueryInterface
 
         // Remember the current `orderBy` value, so eagerLoad() can tell whether it was customized afterward
         $this->_eagerLoadOrderBy = $this->orderBy;
+
+        // Remember the current site, so eagerLoad() can tell whether it was customized afterward
+        $this->_eagerLoadSiteId = $this->siteId;
+        $this->_eagerLoadSiteIdCustomized = false;
 
         return $this;
     }
@@ -1832,6 +1854,13 @@ class ElementQuery extends Query implements ElementQueryInterface
                 $criteria += ['orderBy' => $this->orderBy];
             }
 
+            // Only pass `siteId` along if it was customized after prepForEagerLoading() was called.
+            // Otherwise it only applies to this query's source element, and each source element's site should be used instead.
+            $queryCriteria = $this->getCriteria();
+            if (!$this->_eagerLoadSiteIdCustomized && $this->siteId === $this->_eagerLoadSiteId) {
+                unset($queryCriteria['siteId']);
+            }
+
             // `offset` and `limit` aren't included in getCriteria() either
             $criteria += array_filter([
                 'offset' => $this->offset,
@@ -1845,7 +1874,7 @@ class ElementQuery extends Query implements ElementQueryInterface
                     new EagerLoadPlan([
                         'handle' => $this->eagerLoadHandle,
                         'alias' => $alias,
-                        'criteria' => $criteria + $this->getCriteria() + ['with' => $this->with],
+                        'criteria' => $criteria + $queryCriteria + ['with' => $this->with],
                         'all' => !$count,
                         'count' => $count,
                         'lazy' => true,

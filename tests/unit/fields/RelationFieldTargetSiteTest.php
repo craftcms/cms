@@ -41,6 +41,7 @@ class RelationFieldTargetSiteTest extends TestCase
     /** @var FieldLayoutTab[] */
     private array $originalUserLayoutTabs;
     private int $userId;
+    private int $entryId;
 
     public function _fixtures(): array
     {
@@ -75,7 +76,7 @@ class RelationFieldTargetSiteTest extends TestCase
 
         $entryLayout = new FieldLayout(['type' => Entry::class]);
         $entryTab = new FieldLayoutTab(['name' => 'Content', 'layout' => $entryLayout]);
-        $entryTab->setElements([new EntryTitleField()]);
+        $entryTab->setElements([new EntryTitleField(), new CustomField($this->field)]);
         $entryLayout->setTabs([$entryTab]);
         $this->entryType = new EntryType(['name' => 'Target Site', 'handle' => 'targetSite']);
         $this->entryType->setFieldLayout($entryLayout);
@@ -107,6 +108,7 @@ class RelationFieldTargetSiteTest extends TestCase
         $secondSiteEntry = Entry::find()->id($entry->id)->siteId($this->secondSite->id)->status(null)->one();
         $secondSiteEntry->title = 'Second title';
         $this->_saveElement($secondSiteEntry);
+        $this->entryId = $entry->id;
 
         $user = User::find()->admin()->one();
         $user->setFieldValue('myEntries', [$entry->id]);
@@ -142,6 +144,113 @@ class RelationFieldTargetSiteTest extends TestCase
         $user = $query->one();
         self::assertInstanceOf(User::class, $user);
         self::assertSame('Second title', $user->getFieldValue('myEntries')->one()?->title);
+    }
+
+    /**
+     * @dataProvider eagerlyDataProvider
+     * @see https://github.com/craftcms/cms/issues/22046
+     */
+    public function testEagerlyRelatesElementsFromEachSourceElementsSite(callable $modify, array $expected): void
+    {
+        $sourceId = $this->_createSource();
+        $primarySite = Craft::$app->getSites()->getPrimarySite();
+
+        $titles = array_map(
+            fn (Entry $entry) => $modify($entry->getFieldValue('myEntries'), $primarySite, $this->secondSite)->one()?->title,
+            $this->_entryInAllSites($sourceId),
+        );
+
+        self::assertSame($expected, $titles);
+    }
+
+    public static function eagerlyDataProvider(): array
+    {
+        return [
+            'eagerly()' => [
+                fn ($query) => $query->eagerly(),
+                ['Primary title', 'Second title'],
+            ],
+            'eagerly() with an alias' => [
+                fn ($query) => $query->eagerly('relatedInEachSite'),
+                ['Primary title', 'Second title'],
+            ],
+            'siteId() of the first source element’s site' => [
+                fn ($query, $primarySite) => $query->eagerly()->siteId($primarySite->id),
+                ['Primary title', 'Primary title'],
+            ],
+            'siteId() of another site' => [
+                fn ($query, $primarySite, $secondSite) => $query->eagerly()->siteId($secondSite->id),
+                ['Second title', 'Second title'],
+            ],
+            'site() of the first source element’s site' => [
+                fn ($query, $primarySite) => $query->eagerly()->site($primarySite),
+                ['Primary title', 'Primary title'],
+            ],
+            'siteId property set to another site' => [
+                function ($query, $primarySite, $secondSite) {
+                    $query->eagerly()->siteId = $secondSite->id;
+                    return $query;
+                },
+                ['Second title', 'Second title'],
+            ],
+        ];
+    }
+
+    /**
+     * @see https://github.com/craftcms/cms/issues/22046
+     */
+    public function testEagerlyCountsRelatedElementsInEachSourceElementsSite(): void
+    {
+        $sourceId = $this->_createSource();
+        $secondSiteEntry = Entry::find()->id($this->entryId)->siteId($this->secondSite->id)->status(null)->one();
+        $secondSiteEntry->enabledForSite = false;
+        $this->_saveElement($secondSiteEntry);
+
+        self::assertSame([1, 0], array_map(
+            fn (Entry $entry) => $entry->getFieldValue('myEntries')->eagerly()->count(),
+            $this->_entryInAllSites($sourceId),
+        ));
+        self::assertSame([true, false], array_map(
+            fn (Entry $entry) => $entry->getFieldValue('myEntries')->eagerly()->exists(),
+            $this->_entryInAllSites($sourceId),
+        ));
+    }
+
+    /**
+     * @see https://github.com/craftcms/cms/issues/22046
+     */
+    public function testEagerlyKeepsTheTargetSiteForEverySourceElement(): void
+    {
+        $sourceId = $this->_createSource();
+        // Set it on the field instance the entry type's field layout holds, which the entries use
+        $field = Craft::$app->getEntries()->getEntryTypeById($this->entryType->id)->getFieldLayout()->getFieldByHandle('myEntries');
+        $field->targetSiteId = $this->secondSite->uid;
+
+        self::assertSame(['Second title', 'Second title'], array_map(
+            fn (Entry $entry) => $entry->getFieldValue('myEntries')->eagerly()->one()?->title,
+            $this->_entryInAllSites($sourceId),
+        ));
+    }
+
+    private function _createSource(): int
+    {
+        $source = new Entry([
+            'sectionId' => $this->section->id,
+            'typeId' => $this->entryType->id,
+            'title' => 'Source',
+        ]);
+        $source->setFieldValue('myEntries', [$this->entryId]);
+        $this->_saveElement($source);
+
+        return $source->id;
+    }
+
+    /**
+     * @return Entry[]
+     */
+    private function _entryInAllSites(int $id): array
+    {
+        return Entry::find()->id($id)->site('*')->orderBy('elements_sites.siteId')->all();
     }
 
     public static function eagerLoadDataProvider(): array

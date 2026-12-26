@@ -699,7 +699,9 @@ class Matrix extends Field implements
 
     private function createEntryQuery(?ElementInterface $owner): EntryQuery
     {
-        $query = Entry::find();
+        $query = Entry::find()
+            ->fieldId($this->id)
+            ->siteId($owner->siteId ?? null);
 
         // Existing element?
         if ($owner && $owner->id) {
@@ -729,10 +731,6 @@ class Matrix extends Field implements
         } else {
             $query->id = false;
         }
-
-        $query
-            ->fieldId($this->id)
-            ->siteId($owner->siteId ?? null);
 
         return $query;
     }
