@@ -238,8 +238,10 @@ it('uses the hidden site ID to update the existing site', function () {
         'baseUrl' => $site->baseUrl,
     ])->assertSessionHasNoErrors();
 
+    $site->refresh();
     expect(Site::count())->toBe(1)
-        ->and(Site::findOrFail($site->id)->name)->toBe('Updated site');
+        ->and($site->name)->toBe('Updated site')
+        ->and($site->primary)->toBeTrue();
 });
 
 test('name is required', function () {
@@ -383,7 +385,7 @@ it('can delete a site', function (string $mode, string $destination, bool $prima
     $response = deleteJson(action([SitesController::class, 'destroy'], [$siteToDelete->id]), $input);
 
     if ($primary) {
-        $response->assertServerError()->assertJsonPath('message', 'You cannot delete the primary site.');
+        $response->assertBadRequest()->assertJsonPath('message', 'You cannot delete the primary site.');
     } else {
         $response->assertRedirect(route('craft.cp.settings.sites.index'));
     }
