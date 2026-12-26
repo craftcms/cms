@@ -48,7 +48,7 @@ class UserReviewController
 
     public function requestReview(WorkflowRun $workflowRun, string $stage): JsonResponse
     {
-        $draft = $this->draft();
+        $draft = $this->draft($workflowRun);
 
         $this->workflows->reportStageResult(
             runId: $workflowRun->id,
@@ -70,7 +70,7 @@ class UserReviewController
 
     private function decide(WorkflowRun $workflowRun, string $stage, UserReviewDecision $decision): JsonResponse
     {
-        $draft = $this->draft();
+        $draft = $this->draft($workflowRun);
         $data = $this->request->validate([
             'message' => [
                 Rule::when($decision === UserReviewDecision::Rejected, 'required', 'nullable'),
@@ -104,10 +104,14 @@ class UserReviewController
         return $this->response($draft, t('Review updated.'));
     }
 
-    private function draft(): ElementInterface
+    private function draft(WorkflowRun $workflowRun): ElementInterface
     {
         $element = $this->request->element();
         abort_unless($element instanceof ElementInterface && $element->getIsDraft(), Response::HTTP_BAD_REQUEST, 'A draft element is required.');
+
+        if ($workflowRun->draftId !== $element->draftId) {
+            throw new WorkflowException('This review could not be found.');
+        }
 
         return $element;
     }

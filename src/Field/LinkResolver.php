@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Field;
 use CraftCms\Cms\Component\ComponentHelper;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Field\Data\LinkData;
+use CraftCms\Cms\Field\LinkTypes\BaseElementLinkType;
 use CraftCms\Cms\Field\LinkTypes\BaseLinkType;
 use CraftCms\Cms\Field\LinkTypes\Url as UrlType;
 use CraftCms\Cms\Support\Arr;
@@ -127,7 +128,7 @@ class LinkResolver
         $linkTypes = $this->linkTypes();
 
         if (! is_array($value)) {
-            if (! $value) {
+            if (! is_string($value) || ! $value) {
                 return null;
             }
 
@@ -138,6 +139,10 @@ class LinkResolver
         }
 
         $typeId = $value['type'] ?? UrlType::id();
+        if (! is_string($typeId)) {
+            return null;
+        }
+
         $destination = $value['value'] ?? $value[$typeId]['value'] ?? '';
         if (is_string($destination)) {
             $destination = trim($destination);
@@ -155,6 +160,17 @@ class LinkResolver
                 throw new InvalidArgumentException("Invalid link type: $typeId");
             }
             $linkType = ComponentHelper::createComponent($type, BaseLinkType::class);
+        }
+
+        $elementDestination = $linkType instanceof BaseElementLinkType && (is_int($destination) || $destination instanceof ElementInterface);
+        if (! is_string($destination) && ! $elementDestination) {
+            return null;
+        }
+
+        foreach (['label', 'urlSuffix', 'target', 'title', 'class', 'id', 'rel', 'ariaLabel', 'filename'] as $attribute) {
+            if (isset($value[$attribute]) && ! is_string($value[$attribute])) {
+                unset($value[$attribute]);
+            }
         }
 
         $link = new LinkData($linkType->normalizeValue($destination), $linkType);

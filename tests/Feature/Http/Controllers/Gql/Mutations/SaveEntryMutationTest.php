@@ -86,6 +86,11 @@ it('returns the selected user in a Users field after saving an entry on Solo', f
         ->assertJsonPath('data.save_books_book_Entry.reviewers', [['id' => (string) $user->id]]);
 });
 
+it('reports a missing entry when saving by ID', function () {
+    graphQL('mutation { save_articles_article_Entry(id: 999999, title: "Updated") { id } }')
+        ->assertJsonPath('errors.0.message', 'No such entry exists');
+});
+
 it('updates an existing channel entry with the save entry mutation', function () {
     $entry = createGraphqlMutationEntry(
         section: $this->channelFixture['section'],
@@ -341,13 +346,33 @@ GRAPHQL)->assertOk();
         ->and(Entry::find()->slug('new')->status(null)->one()->level)->toBe(1);
 });
 
-it('creates a nested entry for an owner with the save entry mutation', function () {
+function createGraphqlBlocksField(): Field
+{
     $blockType = EntryType::factory()->create(['handle' => 'block']);
-    $blocks = Field::factory()->create([
+
+    return Field::factory()->create([
         'handle' => 'blocks',
         'type' => Matrix::class,
         'settings' => ['entryTypes' => [$blockType->id]],
     ]);
+}
+
+it('rejects nested entries without a valid owner', function (string $mutation, string $message) {
+    $blocks = createGraphqlBlocksField();
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+    gqlActivateFullAccessSchema();
+
+    $response = graphQL("mutation { save_blocksField_block_$mutation { id } }");
+    expect(EntryModel::where('fieldId', $blocks->id)->count())->toBe(0);
+    $response->assertJsonPath('errors.0.message', $message);
+})->with([
+    'unpublished draft' => ['Draft(title: "Block", asUnpublishedDraft: true)', 'Nested entries require an owner.'],
+    'missing owner' => ['Entry(ownerId: 999999, title: "Block")', 'No such owner exists'],
+]);
+
+it('keeps the owner when updating a nested entry by ID', function () {
+    $blocks = createGraphqlBlocksField();
     $ownerType = EntryType::factory()
         ->withFieldLayout(FieldLayout::factory()->withContentTab([new CustomField(config: ['fieldUid' => $blocks->uid])]))
         ->create(['handle' => 'post']);
@@ -371,4 +396,25 @@ GRAPHQL)->assertOk();
     expect($response->json('data.save_blocksField_block_Entry.ownerId'))->toBe($owner->id)
         ->and(Entry::find()->ownerId($owner->id)->fieldId($blocks->id)->status(null)->ids())
         ->toBe([(int) $response->json('data.save_blocksField_block_Entry.id')]);
+
+    $id = $response->json('data.save_blocksField_block_Entry.id');
+    graphQL(<<<GRAPHQL
+mutation {
+  save_blocksField_block_Entry(id: $id, title: "Updated") { title ownerId }
+}
+GRAPHQL)->assertJsonMissingPath('errors')
+        ->assertJsonPath('data.save_blocksField_block_Entry.title', 'Updated')
+        ->assertJsonPath('data.save_blocksField_block_Entry.ownerId', $owner->id);
+
+    graphQL("mutation { save_blocksField_block_Entry(id: $id, ownerId: 999999) { id } }")
+        ->assertJsonPath('errors.0.message', 'No such owner exists');
+
+    $draft = graphQL(<<<GRAPHQL
+mutation {
+  save_blocksField_block_Draft(ownerId: {$owner->id}, title: "Draft", asUnpublishedDraft: true) { id }
+}
+GRAPHQL)->assertJsonMissingPath('errors');
+
+    expect(Entry::find()->ownerId($owner->id)->fieldId($blocks->id)->drafts()->status(null)->ids())
+        ->toBe([(int) $draft->json('data.save_blocksField_block_Draft.id')]);
 });

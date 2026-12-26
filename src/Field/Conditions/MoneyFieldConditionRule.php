@@ -14,6 +14,7 @@ use CraftCms\Cms\Support\Money as MoneyHelper;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Controls\Money as MoneyControl;
 use CraftCms\Cms\Ui\Nodes\Field;
+use Money\Exception\ParserException;
 use Money\Money as MoneyLibrary;
 use Override;
 use RuntimeException;
@@ -143,16 +144,20 @@ class MoneyFieldConditionRule extends BaseNumberConditionRule implements Element
             'currency' => $value->getCurrency(),
         ]));
 
-        if ($this->operator === self::OPERATOR_BETWEEN) {
-            return ($this->value === '' || $compare($this->value) >= 0)
-                && ($this->maxValue === '' || $compare($this->maxValue) <= 0);
-        }
+        try {
+            if ($this->operator === self::OPERATOR_BETWEEN) {
+                return ($this->value === '' || $compare($this->value) >= 0)
+                    && ($this->maxValue === '' || $compare($this->maxValue) <= 0);
+            }
 
-        if ($this->value === '') {
-            return true;
-        }
+            if ($this->value === '') {
+                return true;
+            }
 
-        $comparison = $compare($this->value);
+            $comparison = $compare($this->value);
+        } catch (ParserException) {
+            return false;
+        }
 
         return match ($this->operator) {
             self::OPERATOR_EQ => $comparison === 0,

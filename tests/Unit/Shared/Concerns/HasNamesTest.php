@@ -37,6 +37,18 @@ test('names', function (array $config, array $expected, array $suffixes = [], ar
         ['fullName' => 'Dr. Emmett Brown'],
         ['fullName' => 'Dr. Emmett Brown', 'firstName' => 'Emmett', 'lastName' => 'Brown'],
     ],
+    'accentedInitial' => [
+        ['fullName' => 'é Pietro'],
+        ['fullName' => 'é Pietro', 'firstName' => 'é', 'lastName' => 'Pietro'],
+    ],
+    'combinedInitials' => [
+        ['fullName' => 'AB Pietro'],
+        ['fullName' => 'AB Pietro', 'firstName' => 'A', 'lastName' => 'Pietro'],
+    ],
+    'accentedMiddleInitial' => [
+        ['fullName' => 'AB é Pietro'],
+        ['fullName' => 'AB é Pietro', 'firstName' => 'A', 'lastName' => 'Pietro'],
+    ],
     'onlyFirstName' => [
         ['fullName' => 'Emmett'],
         ['fullName' => 'Emmett', 'firstName' => 'Emmett', 'lastName' => null],
