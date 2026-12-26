@@ -140,6 +140,29 @@ it('rejects invalid routes without changing project config', function (Route $ro
     ],
 ]);
 
+it('captures one segment per wildcard in a saved route', function () {
+    $wildcard = ['*', $this->routes->tokens['*']];
+    $this->routes->saveRoute(new Route(
+        uriParts: ['any/', $wildcard],
+        template: '',
+        route: ProjectConfigRouteController::class,
+    ));
+    $this->routes->saveRoute(new Route(
+        uriParts: ['pair/', $wildcard, '/', $wildcard],
+        template: '',
+        route: ProjectConfigRouteController::class,
+    ));
+    app(ProjectConfigRoutes::class)->register();
+
+    $this->get('/any/thing')->assertOk()->assertExactJson(['path' => 'any/thing']);
+    expect(request()->route('any'))->toBe('thing');
+    $this->get('/any/thing/else')->assertNotFound();
+
+    $this->get('/pair/one/two')->assertOk();
+    expect(request()->route('any'))->toBe('one')
+        ->and(request()->route('any2'))->toBe('two');
+});
+
 it('calls a route’s controller action with its URI tokens', function () {
     $this->routes->saveRoute(new Route(
         uriParts: ['archive/', ['year', '\\d{4}']],
