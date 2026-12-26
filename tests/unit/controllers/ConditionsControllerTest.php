@@ -40,6 +40,8 @@ class ConditionsControllerTest extends TestCase
             ['condition', ['class' => EntryCondition::class, 'new-rule-type' => ['class' => ['bad']]]],
             ['condition', ['class' => EntryCondition::class, 'new-rule-type' => 'stdClass']],
             ['condition', ['class' => EntryCondition::class, 'conditionRules' => [['class' => ['bad']]]]],
+            ['condition', ['class' => EntryCondition::class, 'config' => '{"conditionRules":[{"class":["bad"]}]}']],
+            ['condition', ['class' => EntryCondition::class, 'conditionRules' => [['type' => '{"class":["bad"]}']]]],
             ['condition', ['class' => EntryCondition::class, 'conditionRules' => [
                 ['class' => AuthorConditionRule::class, 'operator' => ['in']],
             ]]],
@@ -70,6 +72,10 @@ class ConditionsControllerTest extends TestCase
     public function testLiteralElementIdsAreAllowed(): void
     {
         $this->prepareRequest(false, [1]);
+        $request = Craft::$app->getRequest();
+        $params = $request->getBodyParams();
+        $params['condition']['config'] = '{"conditionRules":[{"class":["bad"]}]}';
+        $request->setBodyParams($params);
         $controller = $this->controller();
 
         self::assertTrue($controller->beforeAction($controller->createAction('render')));

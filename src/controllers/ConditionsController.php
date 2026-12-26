@@ -48,9 +48,21 @@ class ConditionsController extends Controller
             }
 
             $config = Component::cleanseConfig($this->request->getBodyParam($baseConfig['name']));
+
             // Stored conditions skip unknown rules, but a malformed submission shouldn't silently lose a rule.
-            foreach ((array)($config['conditionRules'] ?? []) as $ruleConfig) {
-                if (is_array($ruleConfig) && array_key_exists('class', $ruleConfig) && !is_string($ruleConfig['class'])) {
+            $rules = $config['conditionRules'] ?? [];
+            if (!array_key_exists('conditionRules', $config) && isset($config['config']) && Json::isJsonObject($config['config'])) {
+                $rules = Json::decode($config['config'])['conditionRules'] ?? [];
+            }
+            if (!is_array($rules)) {
+                throw new BadRequestHttpException('Invalid condition rules.');
+            }
+            foreach ($rules as $ruleConfig) {
+                if (!is_array($ruleConfig)) {
+                    continue;
+                }
+                $type = isset($ruleConfig['type']) ? Json::decodeIfJson($ruleConfig['type']) : $ruleConfig;
+                if (is_array($type) && !is_string($type['class'] ?? null)) {
                     throw new BadRequestHttpException('Invalid condition rule class.');
                 }
             }
