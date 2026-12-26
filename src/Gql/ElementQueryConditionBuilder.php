@@ -15,6 +15,7 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Element\Element;
+use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -51,6 +52,7 @@ use GraphQL\Language\AST\FragmentSpreadNode;
 use GraphQL\Language\AST\InlineFragmentNode;
 use GraphQL\Language\AST\Node;
 use GraphQL\Language\AST\NodeList;
+use GraphQL\Language\AST\SelectionSetNode;
 use GraphQL\Language\AST\VariableNode;
 use GraphQL\Type\Definition\AbstractType;
 use GraphQL\Type\Definition\Directive;
@@ -136,6 +138,35 @@ class ElementQueryConditionBuilder extends Component
     public function setArgumentManager(ArgumentManager $argumentManager): void
     {
         $this->_argumentManager = $argumentManager;
+    }
+
+    /**
+     * @internal
+     *
+     * @return ElementCollection<array-key, ElementInterface>|null
+     */
+    public function resolveMutationHistory(Entry $entry, ResolveInfo $info, ArgumentManager $arguments): ?ElementCollection
+    {
+        $alias = $this->_historyAlias($info->fieldNodes[0]);
+        $history = $entry->getEagerLoadedElements($alias);
+        if ($history !== null) {
+            return $history;
+        }
+
+        // Entries returned by next and prev can be queried separately from the saved entry.
+        $this->setResolveInfo($info);
+        $this->setArgumentManager($arguments);
+        $selections = new NodeList($info->fieldNodes->getArrayCopy());
+        $parent = new FieldNode(['selectionSet' => new SelectionSetNode(['selections' => $selections])]);
+        $plans = $this->_traverseAndBuildPlans($parent, new EagerLoadPlan, fragmentEntity: $entry->getType(), elementType: Entry::class);
+        Elements::eagerLoadElements(Entry::class, [$entry], $plans);
+
+        return $entry->getEagerLoadedElements($alias);
+    }
+
+    private function _historyAlias(FieldNode $node): string
+    {
+        return $node->alias ? $node->name->value.'@'.$node->alias->value : $node->name->value;
     }
 
     /**
@@ -684,8 +715,7 @@ class ElementQueryConditionBuilder extends Component
                         in_array($nodeName, array_column($fragmentEntity->getFieldLayout()->getGeneratedFields(), 'handle'), true)
                     )
                 );
-                $canBeAliased = ! $isSpecialField || $this->_canSpecialFieldBeAliased((string) $nodeName)
-                    || ($isMutation && in_array($nodeName, ['drafts', 'revisions'], true));
+                $canBeAliased = ! $isSpecialField || $this->_canSpecialFieldBeAliased((string) $nodeName);
 
                 $possibleTransforms = $transformableAssetProperty || $isAssetField;
                 $otherEagerLoadableNode = $nodeName === GqlService::GRAPHQL_COUNT_FIELD;
@@ -717,6 +747,9 @@ class ElementQueryConditionBuilder extends Component
 
                     // See if the field was aliased in the query
                     $alias = ($canBeAliased && ! (empty($subNode->alias)) && ! empty($subNode->alias->value)) ? $subNode->alias->value : null;
+                    if ($isMutation && $isSpecialField && in_array($nodeName, ['drafts', 'revisions'], true)) {
+                        $alias = $this->_historyAlias($subNode);
+                    }
 
                     // If they're angling for the count field, alias it so each count field gets their own eager-load arguments.
                     if ($nodeName === GqlService::GRAPHQL_COUNT_FIELD) {
@@ -867,10 +900,21 @@ class ElementQueryConditionBuilder extends Component
         // Ensure each eager-loading plan is limited to fetching elements enabled by the current schema
         $allowedSiteIds = array_map(fn (Site $site): ?int => $site->id, GqlHelper::getAllowedSites());
         $maxResults = $isMutation ? Cms::config()->gql->maxResults : 0;
-        foreach ($plans as $plan) {
+        $historyPlans = [];
+        foreach ($plans as $index => $plan) {
             $plan->siteIds = is_array($plan->siteIds) ? array_intersect($plan->siteIds, $allowedSiteIds) : $allowedSiteIds;
             if (! $isMutation || $plan->count || ! $parentNode instanceof FieldNode) {
                 continue;
+            }
+
+            // Let GraphQL combine overlapping fragments for the entry's actual type before loading history.
+            if (in_array($plan->handle, ['drafts', 'revisions'], true)) {
+                if (isset($historyPlans[$plan->alias])) {
+                    unset($plans[$historyPlans[$plan->alias]], $plans[$index]);
+
+                    continue;
+                }
+                $historyPlans[$plan->alias] = $index;
             }
 
             $limit = $plan->criteria['limit'] ?? $maxResults;
@@ -891,7 +935,7 @@ class ElementQueryConditionBuilder extends Component
             }
         }
 
-        return $plans;
+        return array_values($plans);
     }
 
     /**

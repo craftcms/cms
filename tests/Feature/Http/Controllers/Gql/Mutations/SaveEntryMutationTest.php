@@ -10,9 +10,11 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Addresses;
+use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\Money;
+use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Users;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
@@ -119,6 +121,62 @@ GRAPHQL)
         ]);
 });
 
+it('returns a plain text field named drafts after saving an entry', function () {
+    $field = Field::factory()->create(['handle' => 'drafts', 'type' => PlainText::class]);
+    $entryType = EntryType::factory()->withField($field)->create(['handle' => 'book']);
+    Section::factory()->withEntryTypes($entryType)->create(['handle' => 'books']);
+    EntryTypes::refreshEntryTypes();
+    Fields::refreshFields();
+    gqlActivateFullAccessSchema();
+
+    graphQL('mutation { saved: save_books_book_Entry(title: "Book", drafts: "Draft text") { drafts } }')
+        ->assertJsonMissingPath('errors')
+        ->assertJsonPath('data.saved.drafts', 'Draft text');
+});
+
+it('merges overlapping draft selections on related entries in a mutation', function () {
+    $entry = createGraphqlMutationEntry($this->channelFixture['section'], $this->channelFixture['entryType'], 'Original', 'original');
+    $draft = Drafts::createDraft($entry, User::findOne()->id);
+    $field = Field::factory()->create(['handle' => 'related', 'type' => Entries::class]);
+    $entryType = EntryType::factory()->withField($field)->create(['handle' => 'book']);
+    Section::factory()->withEntryTypes($entryType)->create(['handle' => 'books']);
+    EntryTypes::refreshEntryTypes();
+    Fields::refreshFields();
+    gqlActivateFullAccessSchema();
+
+    graphQL(<<<GRAPHQL
+        mutation {
+          saved: save_books_book_Entry(title: "Book", related: [{$entry->id}]) {
+            related {
+              ... on article_Entry { drafts { revisions { id } } }
+              drafts { id }
+            }
+          }
+        }
+        GRAPHQL)
+        ->assertJsonMissingPath('errors')
+        ->assertJsonPath('data.saved.related.0.drafts.0.id', (string) $draft->id)
+        ->assertJsonPath('data.saved.related.0.drafts.0.revisions', []);
+});
+
+it('loads drafts on the next entry in a mutation', function () {
+    $entry = createGraphqlMutationEntry($this->channelFixture['section'], $this->channelFixture['entryType'], 'Original', 'original');
+    $next = createGraphqlMutationEntry($this->channelFixture['section'], $this->channelFixture['entryType'], 'Next', 'next');
+    $nextDraft = Drafts::createDraft($next, User::findOne()->id);
+
+    graphQL(<<<GRAPHQL
+        mutation {
+          saved: save_articles_article_Entry(id: {$entry->id}, title: "Updated") {
+            next(orderBy: "id asc", section: "articles") { id drafts { id } none: drafts(id: -1) { id } }
+          }
+        }
+        GRAPHQL)
+        ->assertJsonMissingPath('errors')
+        ->assertJsonPath('data.saved.next.id', (string) $next->id)
+        ->assertJsonPath('data.saved.next.drafts', [['id' => (string) $nextDraft->id]])
+        ->assertJsonPath('data.saved.next.none', []);
+});
+
 it('returns drafts and revisions of the saved entry', function (string $prefix) {
     $entry = createGraphqlMutationEntry($this->channelFixture['section'], $this->channelFixture['entryType'], 'Original', 'original');
     $draft = Drafts::createDraft($entry, User::findOne()->id);
@@ -141,6 +199,7 @@ fragment History on {$prefix}article_Entry {
   revisions: drafts { id }
   drafts: revisions { id }
   parent: drafts(id: -1) { id }
+  actualParent: parent { id }
   title: revisions(id: -1) { id }
 }
 GRAPHQL);
@@ -152,6 +211,7 @@ GRAPHQL);
         ->and($response->json('data.saved.revisions.0.id'))->toBe((string) $draft->id)
         ->and($response->json('data.saved.revisions.0.revisions'))->toBeArray()
         ->and($response->json('data.saved.parent'))->toBe([])
+        ->and($response->json('data.saved.actualParent'))->toBeNull()
         ->and($response->json('data.saved.title'))->toBe([])
         ->and($response->json('data.saved.drafts'))->toContain(['id' => (string) $revisionId]);
 })->with(['', 'Test_']);
