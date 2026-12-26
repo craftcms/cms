@@ -11,6 +11,7 @@ use CraftCms\Cms\Shared\Nameparser\CustomLanguage;
 use TheIconic\NameParser\Language\English;
 use TheIconic\NameParser\Language\German;
 use TheIconic\NameParser\Parser as NameParser;
+use TheIconic\NameParser\Part\AbstractPart;
 
 trait HasNames
 {
@@ -57,6 +58,14 @@ trait HasNames
                 new German,
             ];
             $name = new NameParser($languages)->parse($this->fullName);
+            // The parser can split a single multibyte letter into two initials.
+            foreach ($name->getParts() as $part) {
+                if ($part instanceof AbstractPart && ! mb_check_encoding($part->getValue(), 'UTF-8')) {
+                    $name = new NameParser($languages)->setMaxCombinedInitials(1)->parse($this->fullName);
+                    break;
+                }
+            }
+
             $this->firstName = $name->getFirstname() ?: null;
             $this->lastName = $name->getLastname() ?: null;
 
