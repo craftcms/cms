@@ -87,10 +87,14 @@ class EntriesTest extends TestCase
         $type = $this->entries->getEntryTypeById(1000);
         $about = $this->_makeSection('about', Section::TYPE_SINGLE, $type, [$siteId => 'about/test1']);
         try {
+            $taken = $this->_makeSection('taken', Section::TYPE_SINGLE, $type, [$siteId => 'about/test1/team']);
             $team = $this->_makeSection('team', Section::TYPE_SINGLE, $type, [$siteId => 'about/{type.handle}/{slug}']);
-            self::assertSame('about/test1/team', Entry::find()->sectionId($team->id)->one()->uri);
+            self::assertSame('about/test1/team--2', Entry::find()->sectionId($team->id)->one()->uri);
         } finally {
             $this->entries->deleteSection($about);
+            if (isset($taken)) {
+                $this->entries->deleteSection($taken);
+            }
             if (isset($team)) {
                 $this->entries->deleteSection($team);
             }

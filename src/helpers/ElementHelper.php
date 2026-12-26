@@ -161,22 +161,23 @@ class ElementHelper
             return;
         }
 
-        // If the URL format returns an empty string, the URL format probably wrapped everything in a condition
-        $testUri = self::renderUriFormat($uriFormat, $element);
-        if ($testUri === '') {
-            $element->uri = null;
-            return;
+        $uri = self::resolveUriFormat($uriFormat, $element);
+        if ($uri !== '' && !static::doesUriFormatHaveSlugTag($uriFormat) && !self::_isUniqueUri($uri, $element)) {
+            throw new OperationAbortedException('Could not find a unique URI for this element');
         }
 
-        // Does the URL format even have a {slug} tag?
-        if (!static::doesUriFormatHaveSlugTag($uriFormat)) {
-            // Make sure it's unique
-            if (!self::_isUniqueUri($testUri, $element)) {
-                throw new OperationAbortedException('Could not find a unique URI for this element');
-            }
+        $element->uri = $uri === '' ? null : $uri;
+    }
 
-            $element->uri = $testUri;
-            return;
+    /**
+     * Renders the URI, adjusting the slug if necessary to make it unique.
+     * @internal
+     */
+    public static function resolveUriFormat(string $uriFormat, ElementInterface $element): string
+    {
+        $testUri = self::renderUriFormat($uriFormat, $element);
+        if ($testUri === '' || !static::doesUriFormatHaveSlugTag($uriFormat)) {
+            return $testUri;
         }
 
         $generalConfig = Craft::$app->getConfig()->getGeneral();
@@ -210,9 +211,7 @@ class ElementHelper
             }
 
             if (self::_isUniqueUri($testUri, $element)) {
-                // OMG!
-                $element->uri = $testUri;
-                return;
+                return $testUri;
             }
         }
 
@@ -264,11 +263,7 @@ class ElementHelper
         }
     }
 
-    /**
-     * Renders and normalizes an element’s URI.
-     * @internal
-     */
-    public static function renderUriFormat(string $uriFormat, ElementInterface $element): string
+    private static function renderUriFormat(string $uriFormat, ElementInterface $element): string
     {
         $variables = [];
 

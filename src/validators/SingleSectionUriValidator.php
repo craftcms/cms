@@ -12,6 +12,7 @@ use Craft;
 use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Entry;
+use craft\errors\OperationAbortedException;
 use craft\helpers\ElementHelper;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
@@ -65,8 +66,8 @@ class SingleSectionUriValidator extends UriFormatValidator
         }
 
         try {
-            $uri = ElementHelper::renderUriFormat((string)$model->uriFormat, $entry);
-        } catch (TwigError) {
+            $uri = ElementHelper::resolveUriFormat((string)$model->uriFormat, $entry);
+        } catch (TwigError|OperationAbortedException) {
             $this->addError($model, $attribute, Craft::t('app', '{attribute} is not a valid URI'));
             return;
         }
