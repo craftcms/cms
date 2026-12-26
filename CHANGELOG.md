@@ -64,6 +64,8 @@
 - Fixed a bug where Time fields took the date into account when validating minimum and maximum times. ([#22109](https://github.com/craftcms/cms/pull/22109))
 - Fixed a bug where `craft:fields:merge` resaved elements that didn’t use any of the relation fields being merged. ([#22111](https://github.com/craftcms/cms/pull/22111))
 - Fixed an error that occurred when `craft:fields:merge` was passed an invalid field handle. ([#22111](https://github.com/craftcms/cms/pull/22111))
+- Fixed a bug where Craft could apply a review decision to the wrong draft. ([#22161](https://github.com/craftcms/cms/pull/22161))
+- Fixed a bug where admins could override an earlier review after a draft was resubmitted. ([#22161](https://github.com/craftcms/cms/pull/22161))
 - Fixed errors that could occur when moving assets, saving volumes, or editing images with invalid parameters. ([#22115](https://github.com/craftcms/cms/pull/22115))
 - Fixed a bug where the image editor could save an SVG as a PNG. ([#22115](https://github.com/craftcms/cms/pull/22115))
 - Fixed errors that could occur when image transforms had invalid dimensions or quality settings. ([#22115](https://github.com/craftcms/cms/pull/22115))
