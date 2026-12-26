@@ -81,6 +81,22 @@ class EntriesTest extends TestCase
         }
     }
 
+    public function testSingleUriUsesTheSelectedEntryTypeAndSlug(): void
+    {
+        $siteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $type = $this->entries->getEntryTypeById(1000);
+        $about = $this->_makeSection('about', Section::TYPE_SINGLE, $type, [$siteId => 'about/test1']);
+        try {
+            $team = $this->_makeSection('team', Section::TYPE_SINGLE, $type, [$siteId => 'about/{type.handle}/{slug}']);
+            self::assertSame('about/test1/team', Entry::find()->sectionId($team->id)->one()->uri);
+        } finally {
+            $this->entries->deleteSection($about);
+            if (isset($team)) {
+                $this->entries->deleteSection($team);
+            }
+        }
+    }
+
     public static function invalidSectionDataProvider(): array
     {
         return [

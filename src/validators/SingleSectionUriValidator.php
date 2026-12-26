@@ -13,6 +13,7 @@ use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Entry;
 use craft\helpers\ElementHelper;
+use craft\models\Section;
 use craft\models\Section_SiteSettings;
 use Twig\Error\Error as TwigError;
 use yii\base\Exception;
@@ -40,11 +41,27 @@ class SingleSectionUriValidator extends UriFormatValidator
             $entry = Entry::find()->sectionId($section->id)->siteId($model->siteId)->status(null)->one();
         }
         if (!$entry) {
-            $entry = new Entry();
+            $entry = new class($section) extends Entry {
+                public function __construct(private readonly Section $pendingSection)
+                {
+                    parent::__construct();
+                }
+
+                public function getSection(): Section
+                {
+                    return $this->pendingSection;
+                }
+
+                public function getAvailableEntryTypes(bool $triggerEvent = true): array
+                {
+                    return $this->pendingSection->getEntryTypes();
+                }
+            };
             $entry->siteId = $model->siteId;
             $entry->sectionId = $section->id;
             $entry->title = $section->name;
             $entry->postDate = new \DateTime();
+            (new SlugValidator(['language' => $model->getSite()->language]))->validateAttribute($entry, 'slug');
         }
 
         try {
