@@ -660,7 +660,9 @@ class ElementsTest extends TestCase
     {
         $entry = Entry::find()->title('Theories of life')->one();
         $entry->archived = true;
+        $entry->updateSearchIndexImmediately = true;
         self::assertTrue($this->elements->saveElement($entry, propagate: false));
+        self::assertSame([$entry->id], Entry::find()->archived()->search('title:Theories')->ids());
 
         $entry->updateSearchIndexImmediately = false;
         $entry->title = 'Bluebell';
