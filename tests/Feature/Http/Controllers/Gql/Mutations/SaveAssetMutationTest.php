@@ -64,7 +64,7 @@ GRAPHQL)
         ]);
 });
 
-it('moves an asset to the root folder of the mutation’s volume', function () {
+it('moves an asset to the root folder of the mutation’s volume', function (string $newFolderArgument) {
     config()->set('filesystems.disks.graphql-mutation-other-disk', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/graphql-mutations/other-'.bin2hex(random_bytes(4))),
@@ -88,7 +88,7 @@ it('moves an asset to the root folder of the mutation’s volume', function () {
 
     graphQL(<<<GRAPHQL
 mutation {
-  save_documents_Asset(id: {$asset->id}, title: "Moved") {
+  save_documents_Asset(id: {$asset->id}, title: "Moved"{$newFolderArgument}) {
     title
   }
 }
@@ -101,7 +101,10 @@ GRAPHQL)
         ->and($saved->folderId)->toBe($otherRoot->id);
     Storage::disk('graphql-mutation-other-disk')->assertExists('document.txt');
     Storage::disk('graphql-mutation-disk')->assertMissing('document.txt');
-});
+})->with([
+    'without newFolderId' => '',
+    'with a null newFolderId' => ', newFolderId: null',
+]);
 
 it('returns the disallowed extension message as a GraphQL error', function (string $file): void {
     config()->set('app.debug', false);
