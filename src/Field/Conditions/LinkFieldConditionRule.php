@@ -93,7 +93,7 @@ class LinkFieldConditionRule extends TextFieldConditionRule
         /** @phpstan-ignore-next-line */
         $valueSql = array_map(fn (Link $field): string|Expression|null => $field->getValueSql('type'), $this->fieldInstances());
 
-        $query->where(new Coalesce($valueSql), $this->linkType);
+        $query->where(count($valueSql) === 1 ? $valueSql[0] : new Coalesce($valueSql), $this->linkType);
     }
 
     /** @param LinkData|null $value */
