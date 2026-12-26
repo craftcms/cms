@@ -2,9 +2,9 @@
 
 ## Unreleased
 
+- GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them.
+- `craft\elements\Entry::canChangeAuthor()` is now public.
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-37xr-599c-vq4x)
-- GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them. (GHSA-37xr-599c-vq4x)
-- `craft\elements\Entry::canChangeAuthor()` is now public. (GHSA-37xr-599c-vq4x)
 
 ## 5.12.8 - 2026-12-22
 
