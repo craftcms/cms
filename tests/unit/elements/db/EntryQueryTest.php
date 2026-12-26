@@ -47,15 +47,24 @@ class EntryQueryTest extends TestCase
         self::assertFalse(Entry::find()->id($id)->title(':notempty:')->exists());
     }
 
-    public function testTitleStartingWithAnOperator(): void
+    /** @dataProvider titleRuleValues */
+    public function testTitleRule(string $title, string $value): void
     {
         $id = Entry::find()->one()->id;
-        Db::update(Table::ELEMENTS_SITES, ['title' => 'not a, B'], ['elementId' => $id]);
+        Db::update(Table::ELEMENTS_SITES, ['title' => $title], ['elementId' => $id]);
 
         $query = Entry::find();
-        $rule = new TitleConditionRule(['operator' => '=', 'value' => 'not a, B']);
+        $rule = new TitleConditionRule(['operator' => '=', 'value' => $value]);
         $rule->modifyQuery($query);
         self::assertSame([$id], $query->ids());
+    }
+
+    public static function titleRuleValues(): array
+    {
+        return [
+            ['not a, B', 'not a, B'],
+            ['A, B*', 'A\, B\*'],
+        ];
     }
 
     public function testAuthorIds(): void
