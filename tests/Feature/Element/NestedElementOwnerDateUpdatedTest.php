@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Element\Revisions;
@@ -18,6 +19,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
 
 use function Pest\Laravel\actingAs;
@@ -323,4 +325,12 @@ it('attributes owner timestamp bumps to the user who saved the nested element', 
     $owner = EntryElement::find()->id($owner->id)->status(null)->one();
     expect($owner->dateUpdated->getTimestamp())->toBe($touchedTimestamp)
         ->and($elementWrites->isTouchedByUser($owner, $author->id))->toBeFalse();
+});
+
+it('saves a nested element whose owner hasn’t been saved yet', function () {
+    // e.g. an address Commerce copies onto a new cart (https://github.com/craftcms/cms/issues/22042)
+    $address = new Address(['title' => 'Home', 'countryCode' => 'US']);
+    $address->setOwner(new UserElement);
+
+    expect(Elements::saveElement($address))->toBeTrue();
 });

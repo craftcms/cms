@@ -1297,7 +1297,8 @@ readonly class ElementWrites
         $userId = currentUser()?->getCraftUserId();
         $owner = $element->getOwner();
 
-        while ($owner !== null) {
+        // Stop at an owner that hasn’t been saved yet. Saving it will set its own timestamp.
+        while ($owner?->id) {
             // Record who made the change before it becomes visible to activity checks
             $key = $this->ownerTouchKey($owner->id, $date->getTimestamp());
             if ($userId) {
