@@ -6692,6 +6692,7 @@ JS,
 
         return $query
             ->id($elementIds[$key + $dir])
+            ->offset(null)
             ->one();
     }
 

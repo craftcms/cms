@@ -868,7 +868,7 @@ JS, [
             $contentBlock->propagateAll = true;
         }
 
-        if (isset($value['fields'])) {
+        if (is_array($value['fields'] ?? null)) {
             if ($fromRequest) {
                 // Respect field layout conditions
                 ElementHelper::setNestedFieldValuesFromRequest($contentBlock, $value['fields']);
