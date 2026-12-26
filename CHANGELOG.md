@@ -58,6 +58,7 @@
 - Fixed an error that could occur when saving a user or address whose full name began with an accented initial. ([#22135](https://github.com/craftcms/cms/pull/22135))
 - Fixed errors that could occur when opening or saving entries with malformed field values. ([#22118](https://github.com/craftcms/cms/pull/22118))
 - Fixed a bug where required JSON fields accepted `null`. ([#22118](https://github.com/craftcms/cms/pull/22118))
+- Fixed a bug where Craft didn’t retry search index updates after a MySQL deadlock. ([#22159](https://github.com/craftcms/cms/pull/22159))
 - Fixed a bug where Settings → Dashboard could fail to load if a default custom widget had a long file name containing multibyte characters. ([#22104](https://github.com/craftcms/cms/pull/22104))
 - Fixed a bug where Craft rejected date condition rules saved with `minutes`, `hours`, or `days` as the period type. ([#22112](https://github.com/craftcms/cms/pull/22112))
 - Fixed a bug where Time fields took the date into account when validating minimum and maximum times. ([#22109](https://github.com/craftcms/cms/pull/22109))

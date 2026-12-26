@@ -22,9 +22,11 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Search;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Query;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Sleep;
 
 function createIndexedEntry(string $title, ?string $slug = null): EntryModel
 {
@@ -90,6 +92,40 @@ function indexedFieldKeywords(Entry $entry): array
 }
 
 describe('indexElementAttributes', function () {
+    test('retries only standalone deadlocks when indexing keywords', function (string $title, bool $inTransaction, string $message, bool $retry) {
+        $entry = EntryModel::factory()->title($title)->createElement();
+        if (! $inTransaction) {
+            DB::rollBack();
+        }
+
+        Sleep::fake();
+        $failed = false;
+        DB::connection()->beforeExecuting(function (string $sql, array $bindings) use (&$failed, $message): void {
+            if (! $failed && str_starts_with(strtolower($sql), 'insert into') && str_contains($sql, Table::SEARCHINDEX)) {
+                $failed = true;
+                throw new QueryException('mysql', $sql, $bindings, new PDOException($message));
+            }
+        });
+
+        $rows = DB::table(Table::SEARCHINDEX)->where('elementId', $entry->id);
+        try {
+            if ($retry) {
+                Search::indexElementAttributes($entry);
+                expect($failed)->toBeTrue();
+                expect((clone $rows)->where('attribute', 'title')->value('keywords'))->toBe(' orchard ');
+            } else {
+                expect(fn () => Search::indexElementAttributes($entry))->toThrow(QueryException::class, $message);
+                expect($rows->exists())->toBeFalse();
+            }
+        } finally {
+            $rows->delete();
+        }
+    })->with([
+        'standalone' => ['Orchard', false, 'SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction', true],
+        'in a transaction' => ['Orchard', true, 'Deadlock found when trying to get lock', false],
+        'deadlock in keywords only' => ['Breaking the deadlock', false, 'Duplicate entry', false],
+    ]);
+
     test('indexes element title in the search index', function () {
         $entry = createIndexedEntry('Hello World');
 
