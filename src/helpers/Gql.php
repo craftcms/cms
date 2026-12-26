@@ -638,7 +638,9 @@ class Gql
     public static function prepareTransformArguments(array $arguments): array|string
     {
         unset($arguments['immediately']);
-        $arguments = array_filter($arguments, static fn (mixed $value): bool => $value !== null);
+        if (!isset($arguments['transform'])) {
+            $arguments = array_filter($arguments, static fn (mixed $value): bool => $value !== null);
+        }
 
         $handle = $arguments['handle'] ?? $arguments['transform'] ?? null;
         if ($handle !== null) {

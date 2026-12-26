@@ -22,6 +22,9 @@ use craft\gql\resolvers\elements\GlobalSet as GlobalSetResolver;
 use craft\gql\resolvers\elements\User as UserResolver;
 use craft\helpers\Gql as GqlHelper;
 use craft\helpers\StringHelper;
+use craft\imagetransforms\ImageTransformer;
+use craft\models\ImageTransform;
+use craft\services\ImageTransforms;
 use craft\test\mockclasses\elements\ExampleElement;
 use craft\test\TestCase;
 use crafttests\fixtures\AssetFixture;
@@ -76,6 +79,32 @@ class TypeResolverTest extends TestCase
 
         self::assertSame('Invalid transform handle: missing', $result['errors'][0]['message']);
         self::assertSame(['filename' => 'shinybrad.png', 'width' => null], $result['data']['assets'][0]);
+    }
+
+    public function testImmediateUrlsKeepTheParentOrFieldTransform(): void
+    {
+        $transformer = $this->make(ImageTransformer::class, [
+            'getTransformUrl' => static fn (Asset $asset, ImageTransform $transform, bool $immediately): string => $immediately ? "/$transform->width.jpg" : '/pending',
+        ]);
+        $service = Craft::$app->getImageTransforms();
+        $config = Craft::$app->getConfig()->getGeneral();
+        $immediately = $config->generateTransformsBeforePageLoad;
+        $config->generateTransformsBeforePageLoad = false;
+        Craft::$app->set('imageTransforms', $this->make(ImageTransforms::class, ['getImageTransformer' => $transformer]));
+
+        try {
+            $result = Craft::$app->getGql()->executeQuery(GqlHelper::createFullAccessSchema(), <<<'GQL'
+                { assets(filename: "shinybrad.png") @transform(width: 200) {
+                    parent: url @transform(immediately: true)
+                    field: url(width: 80) @transform(immediately: true)
+                } }
+                GQL);
+        } finally {
+            Craft::$app->set('imageTransforms', $service);
+            $config->generateTransformsBeforePageLoad = $immediately;
+        }
+
+        self::assertSame(['parent' => '/200.jpg', 'field' => '/80.jpg'], $result['data']['assets'][0]);
     }
 
     #[DataProvider('transformArgumentsProvider')]
