@@ -25,6 +25,8 @@ use function CraftCms\Cms\action_url;
  */
 readonly class RunQueue
 {
+    private const string SCRIPT_TAG = '<script type="text/javascript" data-craft-queue-runner="1">';
+
     private ResponseHeaders $responseHeaders;
 
     public function __construct(
@@ -80,7 +82,7 @@ readonly class RunQueue
         }
 
         // A nested request through the Yii bridge applies the same pending headers twice.
-        if (str_contains((string) $response->getContent(), 'data-craft-queue-runner')) {
+        if (str_contains((string) $response->getContent(), self::SCRIPT_TAG)) {
             return false;
         }
 
@@ -105,8 +107,10 @@ readonly class RunQueue
 
         $url = Json::encode(action_url('queue/run'));
 
+        $tag = self::SCRIPT_TAG;
+
         $js = <<<JS
-        <script type="text/javascript" data-craft-queue-runner="1">
+        {$tag}
         /*<![CDATA[*/
         (function(){
           try {

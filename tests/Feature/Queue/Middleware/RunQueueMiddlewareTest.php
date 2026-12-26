@@ -245,6 +245,19 @@ it('injects the script into pages that mention the queue URL', function () {
     expect(substr_count((string) $result->getContent(), '<script'))->toBe(2);
 });
 
+it('injects the script into pages that mention its marker', function () {
+    $this->generalConfig->queue->runAutomatically(true);
+    $this->progressService->allows('hasReservedJobs')->andReturn(false);
+    $this->queue->allows('size')->andReturn(1);
+
+    $response = new Response('<html><body><code>data-craft-queue-runner</code></body></html>');
+    $response->headers->set('Content-Type', 'text/html');
+
+    $result = $this->middleware->handle(Request::create('/'), fn () => $response);
+
+    expect($result->getContent())->toContain('<script');
+});
+
 it('leaves responses alone that a template turns into JSON', function () {
     $this->generalConfig->queue->runAutomatically(true);
     $this->progressService->allows('hasReservedJobs')->andReturn(false);
