@@ -36,6 +36,20 @@ class RoutesTest extends TestCase
         self::assertSame($expected, Craft::$app->getProjectConfig()->get(ProjectConfig::PATH_ROUTES . '.' . $uid));
     }
 
+    public function testUpdateRouteOrderIgnoresUnknownUids(): void
+    {
+        $firstUid = $this->routes->saveRoute(['first'], 'first');
+        $secondUid = $this->routes->saveRoute(['second'], 'second');
+        $unknownUid = StringHelper::UUID();
+
+        $this->routes->updateRouteOrder([$secondUid, $unknownUid, $firstUid]);
+
+        $routes = Craft::$app->getProjectConfig()->get(ProjectConfig::PATH_ROUTES);
+        self::assertArrayNotHasKey($unknownUid, $routes);
+        self::assertSame(1, $routes[$secondUid]['sortOrder']);
+        self::assertSame(2, $routes[$firstUid]['sortOrder']);
+    }
+
     public static function saveRouteDataProvider(): array
     {
         return [

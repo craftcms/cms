@@ -265,8 +265,16 @@ class Routes extends Component
      */
     public function updateRouteOrder(array $routeUids): void
     {
-        foreach ($routeUids as $order => $routeUid) {
-            Craft::$app->getProjectConfig()->set(ProjectConfig::PATH_ROUTES . '.' . $routeUid . '.sortOrder', $order + 1, 'Reorder routes');
+        $projectConfig = Craft::$app->getProjectConfig();
+        $routes = $projectConfig->get(ProjectConfig::PATH_ROUTES) ?? [];
+        $sortOrder = 1;
+
+        foreach ($routeUids as $routeUid) {
+            if (!is_string($routeUid) || !isset($routes[$routeUid])) {
+                continue;
+            }
+
+            $projectConfig->set(ProjectConfig::PATH_ROUTES . '.' . $routeUid . '.sortOrder', $sortOrder++, 'Reorder routes');
         }
     }
 
