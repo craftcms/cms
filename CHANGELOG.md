@@ -16,12 +16,14 @@
 - Fixed an error that occurred when editing entries inline with the Authors column visible if the source included nested entries. ([#22075](https://github.com/craftcms/cms/pull/22075))
 - Fixed a bug where saving an asset with a `folderId` or `volumeId` param changed its folder or volume without moving its file. ([#22089](https://github.com/craftcms/cms/pull/22089))
 - Fixed a bug where saving an asset with another volume’s GraphQL mutation didn’t move its file to that volume. ([#22089](https://github.com/craftcms/cms/pull/22089))
+- Fixed a bug where publishing a nested entry’s draft via GraphQL could move the entry to the end of its field. ([#22110](https://github.com/craftcms/cms/pull/22110))
 - Fixed a bug where `eagerly()` could return related elements from the wrong site when the source elements were queried in multiple sites. ([#22046](https://github.com/craftcms/cms/issues/22046), [#22071](https://github.com/craftcms/cms/pull/22071))
 - Fixed a bug where Time fields took the date into account when validating minimum and maximum times. ([#22099](https://github.com/craftcms/cms/pull/22099))
 - Fixed errors that could occur when moving assets, saving volumes, or editing images with invalid parameters. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed a bug where the image editor could save an SVG as a PNG. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed errors that could occur when image transforms had invalid dimensions or quality settings. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed a bug where saving a draft as a new entry left an unused row in the `drafts` table. ([#22152](https://github.com/craftcms/cms/pull/22152))
+- Fixed a bug where GraphQL asset queries could fail if `@transform` referenced an unknown transform or repeated a field argument. ([#22096](https://github.com/craftcms/cms/pull/22096))
 
 ## 5.12.8 - 2026-12-22
 
