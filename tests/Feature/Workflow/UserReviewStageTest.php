@@ -8,6 +8,8 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Field\Entries;
+use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Section\Models\Section;
@@ -119,6 +121,8 @@ it('resets approval only when a resave changes a draft field', function (bool $d
         ->forSection($section)
         ->withField('summary', PlainText::class, value: 'Original')
         ->withField('amount', Number::class, ['decimals' => 2], value: 1.0)
+        ->withField('related', Entries::class)
+        ->withField('website', Link::class, ['types' => ['url']], value: ['type' => 'url', 'value' => 'https://example.com'])
         ->createElementWithFields()->element;
     $draft = app(Drafts::class)->createDraft($entry, $this->author->id);
     $localized = fn () => Entry::find()->draftId($draft->draftId)->siteId($site->id)->status(null)->one();

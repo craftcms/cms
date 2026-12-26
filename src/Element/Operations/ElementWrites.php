@@ -696,7 +696,8 @@ readonly class ElementWrites
                                     $serializedValue = $field->serializeValueForDb($value, $element);
                                     if ($element->resaving && ! $fieldContentChanged) {
                                         $oldValue = $oldContent[$field->layoutElement->uid] ?? null;
-                                        $fieldContentChanged = $serializedValue !== $oldValue && Json::encode($serializedValue) !== Json::encode($oldValue);
+                                        $fieldContentChanged = ! $this->sameFieldContent($serializedValue, $oldValue) &&
+                                            ! ($oldValue === null && $field->isValueEmpty($value, $element));
                                     }
                                     if ($serializedValue !== null) {
                                         $content[$field->layoutElement->uid] = $serializedValue;
@@ -946,6 +947,22 @@ readonly class ElementWrites
         $this->resetElement($element, $originalFirstSave, $originalIsNewForSite, $originalPropagateAll);
 
         return true;
+    }
+
+    private function sameFieldContent(mixed $value, mixed $stored): bool
+    {
+        if ($value === $stored) {
+            return true;
+        }
+
+        if (! is_array($value) || ! is_array($stored)) {
+            return Json::encode($value) === Json::encode($stored);
+        }
+
+        return count($value) === count($stored) && array_all(
+            $value,
+            fn ($item, $key): bool => array_key_exists($key, $stored) && $this->sameFieldContent($item, $stored[$key]),
+        );
     }
 
     /**
