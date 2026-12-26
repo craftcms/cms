@@ -207,6 +207,7 @@ class RelationFieldInstanceQueryTest extends TestCase
     public function testConditionLayoutHandlesStayOutOfTheSql(): void
     {
         $layoutElementUid = StringHelper::UUID();
+        /** @var EntryCondition $condition */
         $condition = Craft::$app->getConditions()->createConditionFromRequest([
             'class' => EntryCondition::class,
             'elementType' => Entry::class,
