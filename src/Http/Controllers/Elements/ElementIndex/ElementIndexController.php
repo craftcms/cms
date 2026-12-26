@@ -131,7 +131,7 @@ class ElementIndexController
             $condition->sourceKey = $sourceKey;
         }
 
-        $condition->setConditionRules($conditionConfig['conditionRules'] ?? []);
+        $condition->setBuilderRules($conditionConfig['conditionRules'] ?? []);
 
         // The builder shows element select rules' elements, which evaluates their element IDs
         try {
