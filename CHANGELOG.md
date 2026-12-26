@@ -82,6 +82,7 @@
 - Fixed a bug where GraphQL asset queries could fail if `@transform` referenced an unknown transform or repeated a field argument. ([#22107](https://github.com/craftcms/cms/pull/22107))
 - Fixed an error that occurred when loading conditions with an Admin rule after switching from Craft Pro to Team or Solo. ([#22131](https://github.com/craftcms/cms/pull/22131))
 - Fixed a bug where Content Block fields could be empty on the front end when their owner was queried in multiple sites. ([#22090](https://github.com/craftcms/cms/pull/22090))
+- Fixed a bug where the queue runner script was added to templates that sent JSON or other non-HTML content, and never to pages without an element. ([#22050](https://github.com/craftcms/cms/issues/22050), [#22061](https://github.com/craftcms/cms/pull/22061))
 
 ## 6.0.0-beta.6 - 2026-12-22
 

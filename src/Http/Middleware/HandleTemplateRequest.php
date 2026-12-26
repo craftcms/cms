@@ -11,6 +11,7 @@ use CraftCms\Cms\Route\TemplateRoute;
 use CraftCms\Cms\Site\Sites;
 use CraftCms\Cms\View\TemplateResolver;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -81,7 +82,8 @@ readonly class HandleTemplateRequest
             return $response;
         }
 
-        return new TemplateRoute($path)->handle($request);
+        // Prepare it like the router prepares route responses, so middleware such as RunQueue sees its type.
+        return Router::toResponse($request, new TemplateRoute($path)->handle($request));
     }
 
     private function isPublicTemplatePath(Request $request, string $path): bool

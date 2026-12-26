@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Http\ResponseHeaders;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Contracts\Queue\Queue;
@@ -17,25 +18,43 @@ use function CraftCms\Cms\action_url;
 /**
  * Injects JavaScript into HTML responses to trigger the queue runner.
  *
+ * Inside {@see SetHeaders}, it checks the response once the pending {@see ResponseHeaders} are applied, so it sees the
+ * `Content-Type` that templates set.
+ *
  * @since 6.0.0
  */
 readonly class RunQueue
 {
+    private const string SCRIPT_TAG = '<script type="text/javascript" data-craft-queue-runner="1">';
+
+    private ResponseHeaders $responseHeaders;
+
     public function __construct(
         private Queue $queue,
         private JobProgress $progressService,
-    ) {}
+        ?ResponseHeaders $responseHeaders = null,
+    ) {
+        $this->responseHeaders = $responseHeaders ?? app(ResponseHeaders::class);
+    }
 
     public function handle(Request $request, Closure $next): Response
     {
         /** @var Response $response */
         $response = $next($request);
 
-        if (! $this->shouldInjectQueueRunner($request, $response)) {
-            return $response;
+        $runQueue = function (Response $response) use ($request): void {
+            if ($this->shouldInjectQueueRunner($request, $response)) {
+                $this->injectQueueRunner($response);
+            }
+        };
+
+        if (SetHeaders::isWrapping($request)) {
+            $this->responseHeaders->modify($runQueue);
+        } else {
+            $runQueue($response);
         }
 
-        return $this->injectQueueRunner($response);
+        return $response;
     }
 
     private function shouldInjectQueueRunner(Request $request, Response $response): bool
@@ -48,17 +67,22 @@ readonly class RunQueue
             return false;
         }
 
-        if ($request->ajax()) {
+        if ($request->ajax() || $request->isMethod('HEAD')) {
             return false;
         }
 
-        if (! $response->isSuccessful()) {
+        if (! $response->isSuccessful() || $response->isEmpty() || $response->getStatusCode() === Response::HTTP_RESET_CONTENT) {
             return false;
         }
 
-        $contentType = $response->headers->get('Content-Type', '');
+        $contentType = (string) $response->headers->get('Content-Type');
 
-        if (! str_contains((string) $contentType, 'text/html') && ! str_contains((string) $contentType, 'application/xhtml+xml')) {
+        if (! in_array(strtolower(trim(explode(';', $contentType)[0])), ['text/html', 'application/xhtml+xml'], true)) {
+            return false;
+        }
+
+        // A nested request through the Yii bridge applies the same pending headers twice.
+        if (str_contains((string) $response->getContent(), self::SCRIPT_TAG)) {
             return false;
         }
 
@@ -83,8 +107,10 @@ readonly class RunQueue
 
         $url = Json::encode(action_url('queue/run'));
 
+        $tag = self::SCRIPT_TAG;
+
         $js = <<<JS
-        <script type="text/javascript">
+        {$tag}
         /*<![CDATA[*/
         (function(){
           try {
