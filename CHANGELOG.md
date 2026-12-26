@@ -8,6 +8,7 @@
 - Fixed a bug where saving an existing entry with a newly added Content Block field copied all of the block’s values to the entry’s other sites. ([#22051](https://github.com/craftcms/cms/issues/22051), [#22063](https://github.com/craftcms/cms/pull/22063))
 - Fixed a bug where resaving entries and their revisions together could erase Content Block field values from the revisions. ([#22073](https://github.com/craftcms/cms/pull/22073))
 - Fixed an error that occurred when querying elements with a Site condition rule that referenced a deleted site. ([#22077](https://github.com/craftcms/cms/pull/22077))
+- Fixed a bug where moving a disabled, pending, or expired entry in a structure didn’t update its URI in other sites. ([#22072](https://github.com/craftcms/cms/pull/22072))
 
 ## 5.12.8 - 2026-12-22
 

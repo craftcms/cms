@@ -2342,6 +2342,7 @@ class Elements extends Component
 
             $elementInOtherSite = $this->_localizedElementQuery($element)
                 ->siteId($siteId)
+                ->status(null)
                 ->one();
 
             if ($elementInOtherSite) {

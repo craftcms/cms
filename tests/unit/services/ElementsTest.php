@@ -1418,6 +1418,44 @@ class ElementsTest extends TestCase
         }
     }
 
+    public function testMovingDisabledStructureEntryUpdatesUrisInBothSites(): void
+    {
+        Craft::$app->getIsMultiSite(true);
+        Craft::$app->getIsMultiSite(true, true);
+        $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $otherSiteId = 1000;
+        $section = new Section([
+            'name' => 'Moved Pages',
+            'handle' => 'movedPages',
+            'type' => Section::TYPE_STRUCTURE,
+        ]);
+        $section->setEntryTypes([$this->ownerEntryType]);
+        $section->setSiteSettings(array_map(fn (int $siteId): Section_SiteSettings => new Section_SiteSettings([
+            'siteId' => $siteId,
+            'hasUrls' => true,
+            'uriFormat' => '{parent.uri}/{slug}',
+        ]), [$primarySiteId, $otherSiteId]));
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+        try {
+            $parent = $this->_saveStructureEntry($section, 'parent');
+            $child = $this->_saveStructureEntry($section, 'child');
+            $child->enabled = false;
+            self::assertTrue($this->elements->saveElement($child));
+
+            $queue = Craft::$app->getQueue();
+            self::assertInstanceOf(CraftQueue::class, $queue);
+            $queue->run();
+            Craft::$app->getStructures()->append($child->getSection()->structureId, $child, $parent);
+            $queue->run();
+
+            self::assertSame('parent/child', $this->_primaryUri($child->id));
+            self::assertSame('parent/child', Entry::find()->id($child->id)->siteId($otherSiteId)->status(null)->one()->uri);
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
     public function testPropagatedStructureEntryUrisUseEachSitesParent(): void
     {
         // Make sure the sites fixture is accounted for
