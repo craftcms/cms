@@ -9,6 +9,7 @@
 namespace craft\controllers;
 
 use Craft;
+use craft\config\GeneralConfig;
 use craft\elements\Tag;
 use craft\helpers\Db;
 use craft\models\TagGroup;
@@ -182,7 +183,7 @@ class TagsController extends Controller
         $search = trim($this->request->getBodyParam('search'));
         $tagGroupId = $this->request->getBodyParam('tagGroupId');
         $excludeIds = $this->request->getBodyParam('excludeIds', []);
-        $allowSimilarTags = \craft\config\GeneralConfig::current()->allowSimilarTags;
+        $allowSimilarTags = GeneralConfig::current()->allowSimilarTags;
 
         /** @var Tag[] $tags */
         $tags = Tag::find()

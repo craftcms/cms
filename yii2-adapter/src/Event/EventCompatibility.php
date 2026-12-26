@@ -12,7 +12,9 @@ use craft\controllers\ElementsController;
 use craft\controllers\UsersController;
 use craft\db\Connection;
 use craft\elements\Asset;
+use craft\elements\db\ElementQuery;
 use craft\elements\Entry;
+use craft\elements\User;
 use craft\events\EditionChangeEvent;
 use craft\helpers\Assets;
 use craft\helpers\Cp as CpHelper;
@@ -75,8 +77,8 @@ readonly class EventCompatibility
         Asset::registerEvents();
         Entry::registerEvents();
         new NestedElementManagerEventCompatibility()->boot();
-        \craft\elements\User::registerEvents();
-        \craft\elements\db\ElementQuery::registerEvents();
+        User::registerEvents();
+        ElementQuery::registerEvents();
 
         /**
          * FieldLayouts

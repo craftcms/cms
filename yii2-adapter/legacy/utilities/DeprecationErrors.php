@@ -9,6 +9,7 @@
 namespace craft\utilities;
 
 use craft\base\Utility;
+use CraftCms\Cms\Ui\Ui;
 
 /**
  * DeprecationErrors represents a DeprecationErrors dashboard widget.
@@ -39,7 +40,7 @@ class DeprecationErrors extends Utility
         return \CraftCms\Cms\Utility\Utilities\DeprecationErrors::badgeCount();
     }
 
-    public static function ui(): ?\CraftCms\Cms\Ui\Ui
+    public static function ui(): ?Ui
     {
         return \CraftCms\Cms\Utility\Utilities\DeprecationErrors::ui();
     }

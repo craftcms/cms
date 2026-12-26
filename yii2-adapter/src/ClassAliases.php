@@ -249,6 +249,7 @@ use CraftCms\Cms\Section\Data\SectionSiteSettings;
 use CraftCms\Cms\Shared\Concerns\HasNames;
 use CraftCms\Cms\Twig\Nodes\NavItem_Node;
 use CraftCms\Cms\Twig\Nodes\NavItemNode;
+use CraftCms\Yii2Adapter\Field\Contracts\LegacyCrossSiteCopyableField;
 use CraftCms\Yii2Adapter\Field\Contracts\LegacyField;
 use CraftCms\Yii2Adapter\FieldLayout\FieldLayoutElement as LegacyFieldLayoutElement;
 use CraftCms\Yii2Adapter\Ui\Contracts\LegacySettingsComponent;
@@ -370,7 +371,7 @@ class ClassAliases
         class_alias(Link::class, \craft\fields\Url::class);
         class_alias(\CraftCms\Cms\Field\Conditions\FieldConditionRuleTrait::class, FieldConditionRuleTrait::class);
         class_alias(\CraftCms\Cms\Field\Conditions\Contracts\FieldConditionRuleInterface::class, FieldConditionRuleInterface::class);
-        class_alias(\CraftCms\Yii2Adapter\Field\Contracts\LegacyCrossSiteCopyableField::class, CrossSiteCopyableFieldInterface::class);
+        class_alias(LegacyCrossSiteCopyableField::class, CrossSiteCopyableFieldInterface::class);
         class_alias(\CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface::class, EagerLoadingFieldInterface::class);
         class_alias(\CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface::class, ElementContainerFieldInterface::class);
         class_alias(LegacyField::class, FieldInterface::class);

@@ -9,6 +9,8 @@
 namespace craft\utilities;
 
 use craft\base\Utility;
+use CraftCms\Cms\Ui\Ui;
+use CraftCms\Cms\Utility\UtilityForm;
 
 /**
  * Migrations represents a Migrations utility.
@@ -39,12 +41,12 @@ class Migrations extends Utility
         return \CraftCms\Cms\Utility\Utilities\Migrations::badgeCount();
     }
 
-    public static function ui(): ?\CraftCms\Cms\Ui\Ui
+    public static function ui(): ?Ui
     {
         return \CraftCms\Cms\Utility\Utilities\Migrations::ui();
     }
 
-    public static function form(): ?\CraftCms\Cms\Utility\UtilityForm
+    public static function form(): ?UtilityForm
     {
         return \CraftCms\Cms\Utility\Utilities\Migrations::form();
     }

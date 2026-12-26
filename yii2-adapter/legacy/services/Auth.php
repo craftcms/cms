@@ -11,6 +11,7 @@ namespace craft\services;
 use Craft;
 use craft\events\RegisterComponentTypesEvent;
 use CraftCms\Cms\Auth\AuthMethodCatalog;
+use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Auth\Events\SettingPassword;
 use CraftCms\Cms\Auth\Methods\AuthMethodInterface;
 use CraftCms\Cms\Auth\Passkeys\Passkeys;
@@ -57,7 +58,7 @@ class Auth extends Component
      */
     public function getUser(?int &$sessionDuration = null): ?User
     {
-        return app(\CraftCms\Cms\Auth\AuthMethods::class)->getUser();
+        return app(AuthMethods::class)->getUser();
     }
 
     /**
@@ -70,7 +71,7 @@ class Auth extends Component
      */
     public function setUser(?User $user, ?int $sessionDuration = null): void
     {
-        app(\CraftCms\Cms\Auth\AuthMethods::class)->setUser($user);
+        app(AuthMethods::class)->setUser($user);
     }
 
     /**
@@ -109,7 +110,7 @@ class Auth extends Component
      */
     public function verify(string $methodClass, mixed ...$args): bool
     {
-        return app(\CraftCms\Cms\Auth\AuthMethods::class)->verifyMethod($methodClass, ...$args);
+        return app(AuthMethods::class)->verifyMethod($methodClass, ...$args);
     }
 
     /**
@@ -125,7 +126,7 @@ class Auth extends Component
      */
     public function getAuthErrorMessage(?string $defaultMessage = null): string
     {
-        return app(\CraftCms\Cms\Auth\AuthMethods::class)->getAuthMethodErrorMessage($defaultMessage);
+        return app(AuthMethods::class)->getAuthMethodErrorMessage($defaultMessage);
     }
 
     /**
@@ -138,7 +139,7 @@ class Auth extends Component
      */
     public function getAllMethods(?User $user = null): array
     {
-        return app(\CraftCms\Cms\Auth\AuthMethods::class)->getAllMethods($user)->all();
+        return app(AuthMethods::class)->getAllMethods($user)->all();
     }
 
     /**
@@ -151,7 +152,7 @@ class Auth extends Component
      */
     public function getAvailableMethods(?User $user = null): array
     {
-        return app(\CraftCms\Cms\Auth\AuthMethods::class)->getAvailableMethods($user)->all();
+        return app(AuthMethods::class)->getAvailableMethods($user)->all();
     }
 
     /**
@@ -164,7 +165,7 @@ class Auth extends Component
      */
     public function hasActiveMethod(?User $user = null): bool
     {
-        return app(\CraftCms\Cms\Auth\AuthMethods::class)->hasActiveMethod($user);
+        return app(AuthMethods::class)->hasActiveMethod($user);
     }
 
     /**
@@ -177,7 +178,7 @@ class Auth extends Component
      */
     public function getActiveMethods(?User $user = null): array
     {
-        return app(\CraftCms\Cms\Auth\AuthMethods::class)->getActiveMethods($user)->all();
+        return app(AuthMethods::class)->getActiveMethods($user)->all();
     }
 
     /**
@@ -193,7 +194,7 @@ class Auth extends Component
      */
     public function getMethod(string $class, ?User $user = null): AuthMethodInterface
     {
-        return app(\CraftCms\Cms\Auth\AuthMethods::class)->getMethod($class, $user);
+        return app(AuthMethods::class)->getMethod($class, $user);
     }
 
     /**
@@ -206,7 +207,7 @@ class Auth extends Component
      */
     public function is2faRequired(User $user): bool
     {
-        return app(\CraftCms\Cms\Auth\AuthMethods::class)->is2faRequired($user);
+        return app(AuthMethods::class)->is2faRequired($user);
     }
 
     /**

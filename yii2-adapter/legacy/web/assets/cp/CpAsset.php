@@ -13,6 +13,7 @@ use craft\web\View;
 use CraftCms\Cms\Cp\Cp;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\View\LegacyAssets\InternalAssetRegistry;
+use CraftCms\Yii2Adapter\View\LegacyAssets\CraftJsAsset;
 
 /**
  * Asset bundle for the control panel
@@ -24,7 +25,7 @@ class CpAsset extends AssetBundle
     {
         $registry = app(InternalAssetRegistry::class);
         $registry->register(\CraftCms\Cms\View\LegacyAssets\CpAsset::class);
-        $registry->register(\CraftCms\Yii2Adapter\View\LegacyAssets\CraftJsAsset::class);
+        $registry->register(CraftJsAsset::class);
         $registry->flush();
 
         // Control panel documents write the config themselves, from their layout.

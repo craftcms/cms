@@ -9,6 +9,7 @@
 namespace craft\utilities;
 
 use craft\base\Utility;
+use CraftCms\Cms\Ui\Ui;
 
 /**
  * ProjectConfig represents a ProjectConfig utility.
@@ -34,7 +35,7 @@ class ProjectConfig extends Utility
         return \CraftCms\Cms\Utility\Utilities\ProjectConfig::icon();
     }
 
-    public static function ui(): ?\CraftCms\Cms\Ui\Ui
+    public static function ui(): ?Ui
     {
         return \CraftCms\Cms\Utility\Utilities\ProjectConfig::ui();
     }

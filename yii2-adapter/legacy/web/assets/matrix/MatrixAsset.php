@@ -12,6 +12,7 @@ namespace craft\web\assets\matrix;
 
 use craft\web\AssetBundle;
 use CraftCms\Cms\View\LegacyAssets\InternalAssetRegistry;
+use CraftCms\Yii2Adapter\View\LegacyAssets\CpCompatAsset;
 
 /**
  * Asset bundle for Matrix fields
@@ -21,6 +22,6 @@ class MatrixAsset extends AssetBundle
 {
     public function registerAssetFiles($view): void
     {
-        app(InternalAssetRegistry::class)->register(\CraftCms\Yii2Adapter\View\LegacyAssets\CpCompatAsset::class);
+        app(InternalAssetRegistry::class)->register(CpCompatAsset::class);
     }
 }

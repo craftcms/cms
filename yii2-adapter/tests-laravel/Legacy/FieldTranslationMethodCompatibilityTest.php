@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Yii2Adapter\Tests\Legacy;
 
+use craft\base\Field;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Yii2Adapter\Tests\TestCase;
 
@@ -11,7 +12,7 @@ class FieldTranslationMethodCompatibilityTest extends TestCase
 {
     public function testLegacyFieldAcceptsStringTranslationMethodAssignment(): void
     {
-        $field = new class() extends \craft\base\Field {
+        $field = new class() extends Field {
         };
 
         $field->translationMethod = 'site';
@@ -23,7 +24,7 @@ class FieldTranslationMethodCompatibilityTest extends TestCase
 
     public function testLegacyFieldFallsBackForInvalidTranslationMethodAssignment(): void
     {
-        $field = new class() extends \craft\base\Field {
+        $field = new class() extends Field {
         };
 
         $field->translationMethod = 'invalid';
