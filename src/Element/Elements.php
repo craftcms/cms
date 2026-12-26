@@ -837,13 +837,15 @@ class Elements
         }
 
         // Build the full list of IDs in the new sort order
-        $allIds = array_diff(array_keys($oldSortOrders), $elementIds);
+        $oldIds = array_keys($oldSortOrders);
+        $elementIds = array_intersect(array_unique($elementIds), $oldIds);
+        $allIds = array_diff($oldIds, $elementIds);
         array_splice($allIds, $offset, 0, $elementIds);
 
         $updates = [];
         foreach ($allIds as $i => $id) {
             $sortOrder = $i + 1;
-            if (! isset($oldSortOrders[$id]) || $sortOrder !== $oldSortOrders[$id]) {
+            if ($sortOrder !== $oldSortOrders[$id]) {
                 $updates[(int) $id] = $sortOrder;
             }
         }
