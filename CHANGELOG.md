@@ -36,6 +36,8 @@
 - Fixed errors that could occur when moving assets, saving volumes, or editing images with invalid parameters. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed a bug where the image editor could save an SVG as a PNG. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed errors that could occur when image transforms had invalid dimensions or quality settings. ([#22100](https://github.com/craftcms/cms/pull/22100))
+- Fixed a bug where saving the primary site without the `primary` parameter could leave Craft without a primary site. ([#22151](https://github.com/craftcms/cms/pull/22151))
+- Fixed a bug where requests to delete the primary site returned HTTP 500 instead of 400. ([#22151](https://github.com/craftcms/cms/pull/22151))
 - Fixed a bug where GraphQL asset queries could fail if `@transform` referenced an unknown transform or repeated a field argument. ([#22096](https://github.com/craftcms/cms/pull/22096))
 - Fixed an error that occurred on PHP 8.5 when loading Number fields with settings outside PHP’s integer range. ([#22108](https://github.com/craftcms/cms/pull/22108))
 
