@@ -15,7 +15,7 @@ use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Time;
 
-test('malformed field values normalize to null', function (string $type, array $value, array $settings = []) {
+test('malformed field values normalize to null', function (string $type, mixed $value, array $settings = []) {
     $field = new $type($settings);
     $this->assertNull($field->normalizeValueFromRequest($value, null));
     $this->assertNull($field->normalizeValue($value, null));
@@ -23,6 +23,9 @@ test('malformed field values normalize to null', function (string $type, array $
     [PlainText::class, ['x']],
     [Country::class, ['x']],
     [Link::class, ['value' => ['x']]],
+    [Link::class, 123],
+    [Link::class, ['value' => 123]],
+    [Link::class, ['type' => 'entry', 'value' => true]],
     [Date::class, ['datetime' => ['x']]],
     [Date::class, ['time' => '12:00', 'timezone' => 'Unknown/Zone'], ['showTime' => true, 'showTimeZone' => true]],
     [Date::class, ['time' => ['x']]],
