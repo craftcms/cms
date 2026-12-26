@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace crafttests\unit\fields;
+
+use Codeception\Attribute\DataProvider;
+use Craft;
+use craft\elements\Entry;
+use craft\fields\Addresses;
+use craft\fields\Country;
+use craft\fields\Date;
+use craft\fields\Email;
+use craft\fields\Entries;
+use craft\fields\Json;
+use craft\fields\Link;
+use craft\fields\PlainText;
+use craft\fields\Time;
+use craft\test\TestCase;
+use crafttests\fixtures\SitesFixture;
+
+class FieldValueTest extends TestCase
+{
+    public function _fixtures(): array
+    {
+        return ['sites' => ['class' => SitesFixture::class]];
+    }
+
+    #[DataProvider('invalidValues')]
+    public function testInvalidValues(string $type, array $value, array $settings = []): void
+    {
+        $field = new $type($settings);
+        self::assertNull($field->normalizeValueFromRequest($value, null));
+        self::assertNull($field->normalizeValue($value, null));
+    }
+
+    public static function invalidValues(): array
+    {
+        return [
+            [PlainText::class, ['x']],
+            [Country::class, ['x']],
+            [Link::class, ['value' => ['x']]],
+            [Date::class, ['time' => ['x']]],
+            [Time::class, ['time' => ['x']]],
+            [Date::class, ['date' => '2025-06-01', 'tz' => 'Unknown/Zone'], ['showTime' => true, 'showTimeZone' => true]],
+        ];
+    }
+
+    public function testOnlyJsonNullIsEmpty(): void
+    {
+        $field = new Json();
+        $entry = new Entry();
+        self::assertTrue($field->isValueEmpty($field->normalizeValueFromRequest('null', $entry), $entry));
+        self::assertFalse($field->isValueEmpty($field->normalizeValueFromRequest('false', $entry), $entry));
+    }
+
+    public function testEmailList(): void
+    {
+        $field = new Email();
+        self::assertNull($field->serializeValue($field->normalizeValue(['x']), null));
+    }
+
+    public function testNestedRelationIds(): void
+    {
+        self::assertSame([], (new Entries())->normalizeValue([[1]], null)->ids());
+    }
+
+    public function testBlankCountryCode(): void
+    {
+        $field = new Addresses(['id' => 1, 'handle' => 'addressesField']);
+        $address = $field->normalizeValueFromRequest(['new1' => ['countryCode' => '']], new Entry())->one();
+        self::assertSame(Craft::$app->getConfig()->getGeneral()->defaultCountryCode, $address->countryCode);
+    }
+}

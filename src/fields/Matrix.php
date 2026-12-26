@@ -1769,7 +1769,7 @@ JS,
                 }
             }
 
-            if (isset($entryData['fields'])) {
+            if (is_array($entryData['fields'] ?? null)) {
                 if ($fromRequest) {
                     // Respect field layout conditions
                     ElementHelper::setNestedFieldValuesFromRequest($entry, $entryData['fields']);

@@ -513,6 +513,10 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
 
         if (is_array($value)) {
             $typeId = $value['type'] ?? UrlType::id();
+            if (!is_string($typeId)) {
+                return null;
+            }
+
             $config = array_filter([
                 'label' => (!empty($value['label']) && $this->showLabelField) ? $value['label'] : null,
                 'urlSuffix' => (!empty($value['urlSuffix']) && in_array('urlSuffix', $this->advancedFields)) ? $value['urlSuffix'] : null,
@@ -536,7 +540,7 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
                 $value = trim($value);
             }
 
-            if (!$value) {
+            if (!$value || is_array($value)) {
                 return null;
             }
 

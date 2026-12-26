@@ -139,6 +139,12 @@ class DateTimeHelper
                 return false;
             }
 
+            foreach (['date', 'time', 'timezone', 'locale'] as $key) {
+                if (isset($value[$key]) && !is_string($value[$key])) {
+                    return false;
+                }
+            }
+
             // Did they specify a locale?
             $locale = Craft::$app->getFormattingLocale();
             if (!empty($value['locale']) && $value['locale'] !== $locale->id) {

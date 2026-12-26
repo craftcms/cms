@@ -33,6 +33,14 @@ class MatrixTest extends TestCase
         ];
     }
 
+    public function testMalformedNestedFields(): void
+    {
+        $owner = new Entry(['sectionId' => 1013, 'typeId' => 1013]);
+        $type = Craft::$app->getEntries()->getEntryTypeById(1016);
+        $owner->setFieldValueFromRequest('matrixCardsField', ['new1' => ['type' => $type->handle, 'fields' => 'x']]);
+        self::assertSame($type->id, $owner->getFieldValue('matrixCardsField')->one()->typeId);
+    }
+
     #[DataProvider('nestedElementManagerViewModeDataProvider')]
     public function testNestedElementManagerViewModeUsesDefinedEntryTypes(string $viewMode, bool $rendersEntries): void
     {
