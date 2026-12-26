@@ -517,7 +517,7 @@ it('leaves project config unchanged when rejecting a section', function (string 
     'duplicate entry type' => ['entryTypes', null],
     'invalid URI' => ['sites', 'about us'],
     'space before a tag' => ['sites', 'about us/{slug}'],
-    'unmatched brace' => ['sites', 'about us{'],
+    'unterminated print tag' => ['sites', '{{foo'],
     'invalid expression' => ['sites', '{{ 1 + }}'],
     'rendered space' => ['sites', '{{ "about us" }}'],
 ]);
