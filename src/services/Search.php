@@ -329,14 +329,14 @@ class Search extends Component
             $elementType ??= Craft::$app->getElements()->getElementTypeById($elementId);
 
             if ($elementType && ComponentHelper::validateComponentClass($elementType, ElementInterface::class)) {
-                $element = $elementType::find()
+                $query = $elementType::find()
                     ->drafts(null)
                     ->provisionalDrafts(null)
                     ->id($elementId)
                     ->siteId($siteId)
-                    ->status(null)
-                    ->one();
+                    ->status(null);
 
+                $element = $query->one() ?? $query->archived()->one();
                 if ($element) {
                     $this->indexElementAttributes($element, $fieldHandles);
                 }

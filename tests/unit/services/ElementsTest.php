@@ -656,6 +656,22 @@ class ElementsTest extends TestCase
         self::assertStringNotContainsString('delete this draft', $js);
     }
 
+    public function testQueuedSearchIndexUpdateForArchivedEntry(): void
+    {
+        $entry = Entry::find()->title('Theories of life')->one();
+        $entry->archived = true;
+        self::assertTrue($this->elements->saveElement($entry, propagate: false));
+
+        $entry->updateSearchIndexImmediately = false;
+        $entry->title = 'Bluebell';
+        self::assertTrue($this->elements->saveElement($entry, propagate: false));
+
+        Craft::$app->getSearch()->indexElementIfQueued($entry->id, $entry->siteId, Entry::class);
+
+        self::assertSame([$entry->id], Entry::find()->archived()->search('title:Bluebell')->ids());
+        self::assertSame([], Entry::find()->archived()->search('title:Theories')->ids());
+    }
+
     #[DataProvider('archivedOrTrashedEntryUpdateDataProvider')]
     public function testUpdatesOtherSiteCopyOfArchivedOrTrashedEntry(Closure $leaveEntry, Closure $updateOtherSite): void
     {
