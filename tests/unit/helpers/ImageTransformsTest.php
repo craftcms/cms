@@ -343,7 +343,7 @@ class ImageTransformsTest extends Unit
         $asset->setFilename('background.jpg');
         (new ReflectionProperty(Asset::class, '_volume'))->setValue($asset, $volume);
 
-        $render = function(array $config) use ($asset): string {
+        $render = function (array $config) use ($asset): string {
             $path = ImageTransforms::generateTransform($asset, new ImageTransform([
                 'width' => 100,
                 'height' => 100,
