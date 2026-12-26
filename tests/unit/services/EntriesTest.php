@@ -92,10 +92,10 @@ class EntriesTest extends TestCase
             $otherSiteId = Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
             $team = $this->_makeSection('team', Section::TYPE_SINGLE, $type, [
                 $siteId => 'about/{type.handle}/{slug}',
-                $otherSiteId => '{{ slug == "team--2" ? "about/team--2" : "bad uri" }}',
+                $otherSiteId => 'sites/{{ object.getSupportedSites()|length }}/{{ slug == "team--2" ? "about/team--2" : "bad uri" }}',
             ]);
             self::assertSame('about/test1/team--2', Entry::find()->sectionId($team->id)->one()->uri);
-            self::assertSame('about/team--2', Entry::find()->sectionId($team->id)->siteId($otherSiteId)->one()->uri);
+            self::assertSame('sites/2/about/team--2', Entry::find()->sectionId($team->id)->siteId($otherSiteId)->one()->uri);
         } finally {
             $this->entries->deleteSection($about);
             if (isset($taken)) {
@@ -186,6 +186,28 @@ class EntriesTest extends TestCase
         }
     }
 
+    public function testSingleSavesWithGeneratedTitleInUri(): void
+    {
+        $type = new EntryType(['name' => 'Team', 'handle' => 'team', 'titleFormat' => 'staff']);
+        self::assertTrue($this->entries->saveEntryType($type));
+        $section = new Section(['name' => 'Our Team', 'handle' => 'ourTeam', 'type' => Section::TYPE_SINGLE]);
+        $section->setEntryTypes([$type]);
+        $section->setSiteSettings([new Section_SiteSettings([
+            'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => '{title}/{slug}',
+        ])]);
+        try {
+            self::assertTrue($this->entries->saveSection($section));
+            self::assertSame('staff/Our--Team', Entry::find()->sectionId($section->id)->one()->uri);
+        } finally {
+            if ($section->id) {
+                $this->entries->deleteSection($section);
+            }
+            $this->entries->deleteEntryType($type);
+        }
+    }
+
     public function testSingleUriUsesGeneratedTitle(): void
     {
         $type = clone $this->entries->getEntryTypeById(1000);
@@ -208,6 +230,10 @@ class EntriesTest extends TestCase
         self::assertTrue($settings->validate());
 
         $type->hasTitleField = false;
+        $type->titleFormat = str_repeat('Team', 64);
+        $settings->uriFormat = 'team';
+        self::assertFalse($settings->validate());
+        self::assertTrue($settings->hasErrors('uriFormat'));
         $type->titleFormat = '{{ 1 + }}';
         $language = Craft::$app->language;
         $locale = Craft::$app->getLocale();

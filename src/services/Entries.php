@@ -1037,9 +1037,11 @@ class Entries extends Component
             $entry->setTypeId($entryTypeIds[0]);
             $entry->title = $section->name;
             $entry->postDate = new DateTime();
+            $entry->slug = ElementHelper::generateSlug($section->name, language: $entry->getSite()->language);
         }
 
         // Validate first
+        $entry->updateTitle();
         $entry->setScenario(Element::SCENARIO_ESSENTIALS);
         $entry->validate();
 

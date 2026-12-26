@@ -9,6 +9,7 @@
 namespace craft\validators;
 
 use Craft;
+use craft\base\Element;
 use craft\elements\Entry;
 use craft\errors\OperationAbortedException;
 use craft\helpers\ElementHelper;
@@ -99,6 +100,10 @@ class SingleSectionUriValidator extends UriFormatValidator
             $entry->siteId = $model->siteId;
             $entry->prepareForSectionValidation($section, (string)$model->uriFormat);
             $this->setUri($entry);
+            if ($entry->hasErrors('title')) {
+                $this->addError($model, $attribute, $entry->getFirstError('title'));
+                return;
+            }
             $uri = (string)$entry->uri;
             if ($entry->tempId) {
                 // Reserve ten digits for the integer ID that replaces the temporary token.
@@ -129,9 +134,8 @@ class SingleSectionUriValidator extends UriFormatValidator
         if ($entry->getSection()->getEntryTypes() !== []) {
             $entry->updateTitle();
         }
-        if ($entry->title !== null) {
-            $entry->title = trim($entry->title);
-        }
+        $entry->setScenario(Element::SCENARIO_ESSENTIALS);
+        $entry->validate(['title']);
         Craft::$app->getElements()->setElementUri($entry);
     }
 }

@@ -1127,11 +1127,11 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             return $this->getField()->getSupportedSitesForElement($this);
         }
 
-        if (!isset($this->sectionId)) {
+        $section = $this->getSection();
+        if ($section === null) {
             throw new InvalidConfigException('Either `sectionId` or `fieldId` + `ownerId` must be set on the entry.');
         }
 
-        $section = $this->getSection();
         /** @var Site[] $allSites */
         $allSites = ArrayHelper::index(Craft::$app->getSites()->getAllSites(true), 'id');
         $sites = [];
