@@ -13,8 +13,8 @@
 - Fixed an error that occurred when editing entries inline with the Authors column visible if the source included nested entries. ([#22075](https://github.com/craftcms/cms/pull/22075))
 - Fixed a bug where saving an asset with a `folderId` or `volumeId` param changed its folder or volume without moving its file. ([#22089](https://github.com/craftcms/cms/pull/22089))
 - Fixed a bug where saving an asset with another volume’s GraphQL mutation didn’t move its file to that volume. ([#22089](https://github.com/craftcms/cms/pull/22089))
-- Fixed an error that could occur when an `address` GraphQL query found no matches.
-- Fixed a bug where GraphQL mutations returned empty Users fields on Craft Solo.
+- Fixed an error that could occur when an `address` GraphQL query found no matches. ([#22122](https://github.com/craftcms/cms/pull/22122))
+- Fixed a bug where GraphQL mutations returned empty Users fields on Craft Solo. ([#22122](https://github.com/craftcms/cms/pull/22122))
 - Fixed a bug where `eagerly()` could return related elements from the wrong site when the source elements were queried in multiple sites. ([#22046](https://github.com/craftcms/cms/issues/22046), [#22071](https://github.com/craftcms/cms/pull/22071))
 
 ## 5.12.8 - 2026-12-22
