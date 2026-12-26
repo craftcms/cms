@@ -1887,7 +1887,7 @@ XML;
                         }
                         if ($canAdministrateUsers && (!$this->admin || $currentUser->admin)) {
                             // Only need to show the "Copy activation URL" option if they don't have a password
-                            if (!$this->password) {
+                            if (!$this->getHasPassword()) {
                                 $statusItems[] = $this->_copyPasswordResetUrlActionItem(Craft::t('app', 'Copy activation URL…'), Craft::t('app', 'Copy the activation URL'), $view);
                             }
                             $statusItems[] = [
