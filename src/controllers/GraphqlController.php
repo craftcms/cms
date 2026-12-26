@@ -326,12 +326,17 @@ class GraphqlController extends Controller
 
         try {
             $user = $oauth->authenticate(ServerRequest::fromGlobals(), 'graphql', scopes: $scopes);
-        } catch (OAuthServerException $e) {
+        } catch (OAuthServerException|InvalidConfigException $e) {
+            if ($e instanceof InvalidConfigException && $oauth->hasKeys()) {
+                throw $e;
+            }
+
             $this->response->getHeaders()->set('WWW-Authenticate', sprintf(
                 'Bearer error="invalid_token", resource_metadata="%s"',
                 $oauth->resourceMetadataUrl('graphql'),
             ));
-            throw new UnauthorizedHttpException($e->getMessage(), previous: $e);
+            $message = $e instanceof OAuthServerException ? $e->getMessage() : 'Invalid access token.';
+            throw new UnauthorizedHttpException($message, previous: $e);
         }
 
         // Set the user as the identity for the request, so permission checks and element queries apply to them
