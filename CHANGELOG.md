@@ -2,10 +2,8 @@
 
 ## Unreleased
 
-- Email fields’ previews in element indexes and cards now HTML-encode quotes in email addresses. ([#263](https://github.com/craftcms/cms-internal/pull/263))
-- Options fields’ previews in element indexes and cards now HTML-encode option labels, custom values, and values that are no longer options. ([#263](https://github.com/craftcms/cms-internal/pull/263))
-- JSON fields’ previews in element indexes and cards now HTML-encode their JSON. ([#263](https://github.com/craftcms/cms-internal/pull/263))
-- Range fields’ previews in element indexes and cards now HTML-encode their suffix. ([#263](https://github.com/craftcms/cms-internal/pull/263))
+- Option labels and Range field suffixes are no longer output as HTML in element index columns and cards.
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-f43q-rx7w-q44r)
 
 ## 6.0.0-beta.6 - 2026-12-22
 
