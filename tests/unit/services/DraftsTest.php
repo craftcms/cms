@@ -50,7 +50,7 @@ class DraftsTest extends TestCase
         ];
     }
 
-    public function testSavingDraftAsNewEntryCreatesOnlyOneNewDraft(): void
+    public function testDuplicatingSavedDraftAsUnpublishedDraftCreatesOnlyOneNewDraft(): void
     {
         $entry = Entry::find()->title('Pending 1')->one();
         self::assertInstanceOf(Entry::class, $entry);

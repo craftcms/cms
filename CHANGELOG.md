@@ -22,7 +22,7 @@
 - Fixed errors that could occur when moving assets, saving volumes, or editing images with invalid parameters. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed a bug where the image editor could save an SVG as a PNG. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed errors that could occur when image transforms had invalid dimensions or quality settings. ([#22100](https://github.com/craftcms/cms/pull/22100))
-- Fixed a bug where saving a draft as a new entry left an unused row in the `drafts` table. ([#22152](https://github.com/craftcms/cms/pull/22152))
+- Fixed a bug where `craft\services\Elements::duplicateElement()` left an unused `drafts` row when duplicating a saved draft with its `draftId` and `asUnpublishedDraft: true`. ([#22152](https://github.com/craftcms/cms/pull/22152))
 - Fixed a bug where GraphQL asset queries could fail if `@transform` referenced an unknown transform or repeated a field argument. ([#22096](https://github.com/craftcms/cms/pull/22096))
 
 ## 5.12.8 - 2026-12-22
