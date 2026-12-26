@@ -10,6 +10,7 @@ namespace craft\elements;
 
 use Craft;
 use craft\base\Element;
+use craft\base\ElementInterface;
 use craft\base\NestedElementInterface;
 use craft\base\NestedElementTrait;
 use craft\db\Table;
@@ -143,6 +144,58 @@ class ContentBlock extends Element implements NestedElementInterface
 
     // Events
     // -------------------------------------------------------------------------
+
+    /**
+     * A content block created for an owner that already existed in its other sites gives those sites only the
+     * values it shares with them, as the owner’s own fields would, rather than everything it was saved with.
+     */
+    public function beforeSave(bool $isNew): bool
+    {
+        if (
+            $this->propagating &&
+            $this->isNewForSite &&
+            $this->propagatingFrom instanceof self &&
+            $this->ownerExistedInSite($this->propagatingFrom->getOwner(), $this->siteId)
+        ) {
+            foreach ($this->getFieldLayout()->getCustomFields() as $field) {
+                if ($field->getTranslationKey($this) !== $field->getTranslationKey($this->propagatingFrom)) {
+                    $this->setFieldValue($field->handle, null);
+                }
+            }
+        }
+
+        return parent::beforeSave($isNew);
+    }
+
+    /**
+     * Lets the nested element fields of a content block created for an owner that already existed in its other sites
+     * follow their own propagation methods there, rather than copy their elements to every site the block is new in.
+     */
+    public function afterPropagate(bool $isNew): void
+    {
+        $owner = $this->getOwner();
+
+        if ($isNew && $owner && !$owner->propagateAll && !$owner->getIsFresh()) {
+            $this->propagateAll = false;
+            $this->newSiteIds = array_values(array_filter(
+                $this->newSiteIds,
+                fn (int $siteId): bool => !$this->ownerExistedInSite($owner, $siteId),
+            ));
+        }
+
+        parent::afterPropagate($isNew);
+    }
+
+    /**
+     * Returns whether the owner had a copy in the site before it was saved with this content block.
+     */
+    private function ownerExistedInSite(?ElementInterface $owner, int $siteId): bool
+    {
+        return $owner &&
+            !$owner->propagateAll &&
+            !$owner->getIsFresh() &&
+            !in_array($siteId, $owner->newSiteIds);
+    }
 
     /**
      * @throws InvalidConfigException
