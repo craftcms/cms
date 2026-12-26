@@ -92,36 +92,39 @@ function indexedFieldKeywords(Entry $entry): array
 }
 
 describe('indexElementAttributes', function () {
-    test('retries a MySQL deadlock only outside a transaction', function (bool $inTransaction) {
-        $entry = EntryModel::factory()->title('Orchard')->createElement();
+    test('retries only standalone deadlocks when indexing keywords', function (string $title, bool $inTransaction, string $message, bool $retry) {
+        $entry = EntryModel::factory()->title($title)->createElement();
         if (! $inTransaction) {
             DB::rollBack();
         }
 
         Sleep::fake();
         $failed = false;
-        DB::connection()->beforeExecuting(function (string $sql, array $bindings) use (&$failed): void {
+        DB::connection()->beforeExecuting(function (string $sql, array $bindings) use (&$failed, $message): void {
             if (! $failed && str_starts_with(strtolower($sql), 'insert into') && str_contains($sql, Table::SEARCHINDEX)) {
                 $failed = true;
-                $error = new PDOException('SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction');
-                throw new QueryException('mysql', $sql, $bindings, $error);
+                throw new QueryException('mysql', $sql, $bindings, new PDOException($message));
             }
         });
 
         $rows = DB::table(Table::SEARCHINDEX)->where('elementId', $entry->id);
-        if ($inTransaction) {
-            expect(fn () => Search::indexElementAttributes($entry))->toThrow(QueryException::class, 'Deadlock found');
-            expect($rows->exists())->toBeFalse();
-        } else {
-            try {
+        try {
+            if ($retry) {
                 Search::indexElementAttributes($entry);
                 expect($failed)->toBeTrue();
                 expect((clone $rows)->where('attribute', 'title')->value('keywords'))->toBe(' orchard ');
-            } finally {
-                $rows->delete();
+            } else {
+                expect(fn () => Search::indexElementAttributes($entry))->toThrow(QueryException::class, $message);
+                expect($rows->exists())->toBeFalse();
             }
+        } finally {
+            $rows->delete();
         }
-    })->with(['standalone' => false, 'in a transaction' => true]);
+    })->with([
+        'standalone' => ['Orchard', false, 'SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction', true],
+        'in a transaction' => ['Orchard', true, 'Deadlock found when trying to get lock', false],
+        'deadlock in keywords only' => ['Breaking the deadlock', false, 'Duplicate entry', false],
+    ]);
 
     test('indexes element title in the search index', function () {
         $entry = createIndexedEntry('Hello World');
