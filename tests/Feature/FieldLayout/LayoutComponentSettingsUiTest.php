@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Entry\Conditions\EntryCondition;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Conditions\TextFieldConditionRule;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\FieldLayoutComponent;
@@ -135,6 +136,10 @@ it('reopens a saved visibility condition after its last field was deleted', func
     $builder = $payload->nodes[0]->children[1]->control->props['builder'];
 
     expect($builder['rules'][$uid]['label'])->toBe('Missing');
+
+    $entry = EntryModel::factory()->createElement();
+    expect($component->showInForm($entry))->toBeTrue();
+    expect($component->showInForm($entry))->toBeTrue();
 });
 
 it('builds visibility condition controls at the expected paths', function () {
