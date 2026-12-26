@@ -56,6 +56,12 @@ class FieldValueTest extends TestCase
         self::assertSame(strtotime('2025-06-01 13:45 UTC'), $date?->getTimestamp());
     }
 
+    public function testStringableTime(): void
+    {
+        $time = (new Time())->normalizeValue(new Markup('13:45', 'UTF-8'), null);
+        self::assertSame('13:45', $time?->format('H:i'));
+    }
+
     public function testNestedDateTimePreservesInstant(): void
     {
         $input = new \DateTimeImmutable('2025-06-01 13:45 America/Los_Angeles');

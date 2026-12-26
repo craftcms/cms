@@ -141,7 +141,7 @@ class DateTimeHelper
             }
 
             foreach (['date', 'time', 'timezone', 'locale'] as $key) {
-                if (isset($value[$key]) && !is_string($value[$key])) {
+                if (isset($value[$key]) && !is_scalar($value[$key]) && !$value[$key] instanceof Stringable) {
                     return false;
                 }
             }

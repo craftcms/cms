@@ -30,6 +30,7 @@ use DateTime;
 use DateTimeZone;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
+use Stringable;
 use yii\db\Schema;
 
 /**
@@ -366,7 +367,7 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
         }
 
         if ($this->showTimeZone && $timeZone) {
-            if (!is_string($timeZone)) {
+            if (!is_string($timeZone) && !$timeZone instanceof Stringable) {
                 return null;
             }
 
