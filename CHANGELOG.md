@@ -2,7 +2,16 @@
 
 ## Unreleased
 
-- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. ([#264](https://github.com/craftcms/cms-internal/pull/264))
+- GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them.
+- `craft\elements\Entry::canChangeAuthor()` is now public.
+- The `entries/move-to-section`, `utilities/apply-new-migrations`, and `utilities/db-backup-perform-action` actions now require POST requests.
+- Image transforms with an unsupported `mode` or `interlace` value are now generated with `crop` or `none` instead.
+- Front-end JSON responses and public MCP server responses no longer include `cpEditUrl` for users who can’t access the control panel.
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-gwrf-wwf8-2r8p)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) path traversal vulnerability. (GHSA-4hch-6g6m-57xv)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) CSRF vulnerability. (GHSA-fjhh-qcmr-77vh)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-37xr-599c-vq4x)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-ccmg-3v68-7jxj)
 
 ## 5.12.8 - 2026-12-22
 

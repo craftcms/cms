@@ -23,6 +23,7 @@ use craft\models\Section_SiteSettings;
 use craft\test\TestCase;
 use DateTime;
 use RuntimeException;
+use yii\web\MethodNotAllowedHttpException;
 use yii\web\Response;
 
 /**
@@ -36,6 +37,8 @@ class EntriesControllerTest extends TestCase
     private Number $numberField;
     private EntryType $entryType;
     private Section $section;
+    private ?Section $targetSection = null;
+    private bool $originalIsCpRequest = false;
     private ?string $originalRequestMethod = null;
 
     public function testFailedSaveOmitsEditUrlForAuthorsWithoutControlPanelAccess(): void
@@ -127,6 +130,53 @@ class EntriesControllerTest extends TestCase
         self::assertSame(5.5, $entry->getFieldValue('testWeight'));
     }
 
+    public function testMoveToSectionRejectsGetRequests(): void
+    {
+        $entry = $this->_createEntry();
+        $targetSection = $this->_createTargetSection();
+
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $request = Craft::$app->getRequest();
+        $request->setIsCpRequest(true);
+        $request->setQueryParams([
+            'sectionId' => $targetSection->id,
+            'entryIds' => [$entry->id],
+        ]);
+        $request->setBodyParams([]);
+
+        $controller = new EntriesController('entries', Craft::$app);
+
+        try {
+            $controller->actionMoveToSection();
+            self::fail('EntriesController::actionMoveToSection() accepted a GET request.');
+        } catch (MethodNotAllowedHttpException) {
+        }
+
+        self::assertSame($this->section->id, Entry::find()->id($entry->id)->status(null)->one()->sectionId);
+    }
+
+    public function testMoveToSectionAcceptsPostRequests(): void
+    {
+        $entry = $this->_createEntry();
+        $targetSection = $this->_createTargetSection();
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setIsCpRequest(true);
+        $request->setQueryParams([]);
+        $request->setBodyParams([
+            'sectionId' => $targetSection->id,
+            'entryIds' => [$entry->id],
+        ]);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $controller = new EntriesController('entries', Craft::$app);
+        $response = $controller->actionMoveToSection();
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertSame($targetSection->id, Entry::find()->id($entry->id)->status(null)->one()->sectionId);
+    }
+
     public static function nonNumericValueDataProvider(): array
     {
         return [
@@ -141,6 +191,7 @@ class EntriesControllerTest extends TestCase
         parent::_before();
 
         $this->originalRequestMethod = $_SERVER['REQUEST_METHOD'] ?? null;
+        $this->originalIsCpRequest = Craft::$app->getRequest()->getIsCpRequest();
         Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
 
         $this->numberField = new Number([
@@ -187,10 +238,15 @@ class EntriesControllerTest extends TestCase
 
     protected function _after(): void
     {
+        if ($this->targetSection !== null) {
+            Craft::$app->getEntries()->deleteSection($this->targetSection);
+            $this->targetSection = null;
+        }
         Craft::$app->getEntries()->deleteSection($this->section);
         Craft::$app->getEntries()->deleteEntryType($this->entryType);
         Craft::$app->getFields()->deleteField($this->numberField);
         Craft::$app->getUser()->logout(false);
+        Craft::$app->getRequest()->setIsCpRequest($this->originalIsCpRequest);
 
         if ($this->originalRequestMethod === null) {
             unset($_SERVER['REQUEST_METHOD']);
@@ -199,6 +255,28 @@ class EntriesControllerTest extends TestCase
         }
 
         parent::_after();
+    }
+
+    private function _createTargetSection(): Section
+    {
+        $this->targetSection = new Section([
+            'name' => 'Test Entries Controller Target',
+            'handle' => 'testEntriesControllerTarget',
+            'type' => Section::TYPE_CHANNEL,
+        ]);
+        $this->targetSection->setEntryTypes([$this->entryType]);
+        $this->targetSection->setSiteSettings([
+            new Section_SiteSettings([
+                'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+                'enabledByDefault' => true,
+                'hasUrls' => false,
+            ]),
+        ]);
+        if (!Craft::$app->getEntries()->saveSection($this->targetSection)) {
+            throw new RuntimeException('Could not save target section.');
+        }
+
+        return $this->targetSection;
     }
 
     private function _createEntry(array $config = []): Entry
