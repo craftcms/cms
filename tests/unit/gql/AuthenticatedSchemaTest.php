@@ -226,6 +226,31 @@ GQL);
         self::assertSame(['children' => [['id' => (string)$child->id]], '_count' => 1], $result['data']['saved']);
     }
 
+    public function testMutationLimitsAndCountsVisibleRevisions(): void
+    {
+        Craft::$app->getUserPermissions()->saveUserPermissions($this->user->id, [
+            'accessCp',
+            'editSite:' . Craft::$app->getSites()->getPrimarySite()->uid,
+            'viewEntries:' . self::OWN_ONLY_SECTION,
+            'saveEntries:' . self::OWN_ONLY_SECTION,
+        ]);
+        $revisions = Craft::$app->getRevisions();
+        $this->ownEntry->setAuthorIds([User::find()->admin()->one()->id]);
+        $hidden = $revisions->createRevision($this->ownEntry, force: true);
+        $this->ownEntry->setAuthorIds([$this->user->id]);
+        $visible = $revisions->createRevision($this->ownEntry, force: true);
+        $result = $this->execute(Craft::$app->getGql()->getSchemaForUser($this->user), <<<GQL
+mutation {
+  saved: save_test1_test1_Entry(id: {$this->ownEntry->id}, plainTextField: "Updated") {
+    revisions(id: [$hidden, $visible], orderBy: "id asc", limit: 1) { id }
+    _count(field: "revisions")
+  }
+}
+GQL);
+        self::assertSame([], $result['errors'] ?? []);
+        self::assertSame(['revisions' => [['id' => (string)$visible]], '_count' => 1], $result['data']['saved']);
+    }
+
     public function testDraftsAreLimitedToUserPermissions(): void
     {
         Craft::$app->getUserPermissions()->saveUserPermissions($this->user->id, [

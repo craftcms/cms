@@ -223,6 +223,7 @@ GRAPHQL, debugMode: true);
 
     public function testStructureRelationsInMutation(): void
     {
+        $this->section->enableVersioning = true;
         $this->section->type = Section::TYPE_STRUCTURE;
         self::assertTrue(Craft::$app->getEntries()->saveSection($this->section));
         $structures = Craft::$app->getStructures();
@@ -238,20 +239,28 @@ mutation {
     children(orderBy: "title desc") { title }
     first: descendants(orderBy: "title asc", limit: 1) { title }
     last: descendants(orderBy: "title desc", limit: 1) { title }
+    one: currentRevision { ... on countTestType_Entry { countTestRelated(limit: 1) { id } } }
+    two: currentRevision { ... on countTestType_Entry { countTestRelated(limit: 2) { id } } }
   }
   child: save_countTestSection_countTestType_Entry(id: {$this->targets[0]->id}, title: "Child") {
-    actual: parent { id }
+    actual: parent { id children(limit: 1) { id } }
+    both: parent { children(limit: 2) { id } }
     missing: parent(id: -1) { id }
   }
 }
 GRAPHQL, debugMode: true);
         self::assertArrayNotHasKey('errors', $response, print_r($response['errors'] ?? [], true));
+        self::assertCount(1, $response['data']['child']['actual']['children']);
+        self::assertCount(2, $response['data']['child']['both']['children']);
+        self::assertSame((string)$this->source->id, $response['data']['child']['actual']['id']);
+        self::assertNull($response['data']['child']['missing']);
         self::assertSame([
             'children' => [['title' => 'Target 2'], ['title' => 'Target 1']],
             'first' => [['title' => 'Target 1']],
             'last' => [['title' => 'Target 2']],
+            'one' => ['countTestRelated' => [['id' => (string)$this->targets[0]->id]]],
+            'two' => ['countTestRelated' => [['id' => (string)$this->targets[0]->id], ['id' => (string)$this->targets[1]->id]]],
         ], $response['data']['saved']);
-        self::assertSame(['actual' => ['id' => (string)$this->source->id], 'missing' => null], $response['data']['child']);
 
         $this->source->enabled = false;
         self::assertTrue(Craft::$app->getElements()->saveElement($this->source));
