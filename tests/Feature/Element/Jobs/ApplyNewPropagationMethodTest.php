@@ -8,6 +8,7 @@ use CraftCms\Cms\Element\Jobs\ApplyNewPropagationMethod;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Section\Models\SectionSiteSettings;
 use CraftCms\Cms\Site\Models\Site;
@@ -32,6 +33,33 @@ it('provides a description', function () {
     $description = $job->getDescription();
 
     expect($description)->toContain('propagation method');
+});
+
+it('keeps parent URIs when splitting structure entries across sites', function () {
+    $siteA = Sites::getPrimarySite()->id;
+    $siteB = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [
+        $siteA => '{parent.uri}/{slug}',
+        $siteB => '{parent.uri}/{slug}',
+    ]);
+    saveEntryWithSlug($section, $entryType, 'first', [$siteA, $siteB]);
+    $parent = saveEntryWithSlug($section, $entryType, 'parent', [$siteA, $siteB]);
+    $child = saveEntryWithSlug($section, $entryType, 'child', [$siteA, $siteB], $parent->id);
+    expect(elementUri($child->id, $siteA))->toBe('parent/child');
+
+    Section::findOrFail($section->id)->update(['propagationMethod' => PropagationMethod::None]);
+    Sections::refreshSections();
+    new ApplyNewPropagationMethod(
+        elementType: EntryElement::class,
+        criteria: ['sectionId' => $section->id, 'structureId' => $section->structureId],
+    )->handle();
+
+    $copy = EntryElement::find()->sectionId($section->id)->siteId($siteB)->slug('child')->one();
+    expect($copy->id)->not->toBe($child->id)
+        ->and(elementUri($child->id, $siteA))->toBe('parent/child')
+        ->and($copy->uri)->toBe('parent/child');
 });
 
 it('duplicates entries into sites they no longer propagate to', function () {

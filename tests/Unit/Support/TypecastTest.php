@@ -247,6 +247,7 @@ test('toIntOrFloat', function (int|float $expected, int|float|string $value) {
     [5.5, 5.5],
     [PHP_INT_MAX, PHP_INT_MAX],
     [PHP_INT_MAX, (string) PHP_INT_MAX],
+    [PHP_INT_MAX, '0'.PHP_INT_MAX],
     [PHP_INT_MIN, PHP_INT_MIN],
     [1e20, 1e20],
     [1e20, '1e20'],

@@ -1270,7 +1270,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             ->siteId($this->targetSiteId($element));
 
         if (is_array($value) || is_int($value)) {
-            $value = collect($value)->filter()->values()->all();
+            $value = collect($value)->filter(fn ($id): bool => $id && is_numeric($id))->values()->all();
             $query->whereIn('elements.id', $value);
             if (! empty($value)) {
                 // Use the related order by default, but let explicit orders replace it

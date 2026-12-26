@@ -242,6 +242,11 @@ describe('create / edit', function () {
 });
 
 describe('store', function () {
+    it('rejects a list of disks', function () {
+        postJson(action([VolumesController::class, 'store']), ['disk' => ['test-disk']])
+            ->assertJsonValidationErrors(['disk']);
+    });
+
     test('store creates volume with valid data', function () {
         $response = postJson(
             action([VolumesController::class, 'store']),

@@ -1,6 +1,5 @@
-{% macro action(item, isSubnav, isSelected, showIcon) %}
-  {% set showIcon = showIcon ?? true %}
-  {% set selected = item.selected ?? isSelected ?? false %}
+{% macro action(item, isSubnav) %}
+  {% set selected = item.selected ?? false %}
   {% set badgeCount = item.badgeCount ?? false %}
   {% set external = item.external ?? false %}
   {% set subnav = item.subnav ?? false %}
@@ -32,9 +31,8 @@
 
     {% if not isSubnav and subnav %}
       <craft-nav-list slot="subnav">
-        {% for subItemId, subItem in subnav %}
-          {% set isSelected = selectedSubnavItem is defined and selectedSubnavItem == subItemId and subItem.url in Request.path -%}
-          {{ _self.action(subItem, true, isSelected) }}
+        {% for subItem in subnav %}
+          {{ _self.action(subItem, true) }}
         {% endfor %}
       </craft-nav-list>
     {% endif %}

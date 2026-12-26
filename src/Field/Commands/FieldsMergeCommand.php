@@ -9,7 +9,6 @@ use CraftCms\Cms\Console\TerminalCommands;
 use CraftCms\Cms\Field\BaseRelationField;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Contracts\MergeableFieldInterface;
-use CraftCms\Cms\Field\Exceptions\InvalidFieldException;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Support\Str;
@@ -66,18 +65,20 @@ class FieldsMergeCommand extends Command
         }
 
         /** @var Collection<string, FieldInterface&MergeableFieldInterface> $fields */
-        $fields = $handles
-            ->map(function (string $handle) use ($fieldsService): MergeableFieldInterface {
-                $field = $fieldsService->getFieldByHandle($handle);
+        $fields = new Collection;
+        foreach ($handles as $handle) {
+            $field = $fieldsService->getFieldByHandle($handle);
 
-                if (! $field instanceof MergeableFieldInterface) {
-                    $message = $field ? sprintf("%s fields don’t support merging.\n", $field::displayName()) : null;
-                    throw new InvalidFieldException($handle, $message);
-                }
+            if (! $field instanceof MergeableFieldInterface) {
+                $this->components->error($field
+                    ? sprintf('%s fields don’t support merging.', $field::displayName())
+                    : "Invalid field handle: $handle");
 
-                return $field;
-            })
-            ->keyBy(fn (FieldInterface $field): ?string => $field->handle);
+                return self::FAILURE;
+            }
+
+            $fields[$field->handle] = $field;
+        }
 
         /** @var Collection<string, Collection<int, FieldLayout>> $layoutsByField */
         $layoutsByField = $fields->map(fn (FieldInterface $field): Collection => $fieldsService->findFieldUsages($field));
@@ -180,7 +181,7 @@ class FieldsMergeCommand extends Command
                 $this->info(sprintf('Running `resave:all --with-fields=%s`', $handles->implode(',')));
 
                 $this->call('craft:resave:all', [
-                    '--with-fields' => $handles,
+                    '--with-fields' => $handles->all(),
                 ]);
             }
         }

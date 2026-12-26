@@ -11,6 +11,7 @@ use CraftCms\Cms\Site\Sites;
 use CraftCms\Cms\Support\Config as ConfigHelper;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Update\Updates;
+use ErrorException;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
@@ -120,8 +121,9 @@ readonly class ResolveSite
         }
 
         try {
+            /** @throws DecryptException|ErrorException if the token can’t be decrypted or unserialized */
             $data = Crypt::decrypt($siteToken);
-        } catch (DecryptException) {
+        } catch (DecryptException|ErrorException) {
             abort(400, 'Invalid site token');
         }
 

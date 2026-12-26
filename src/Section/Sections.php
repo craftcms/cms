@@ -570,7 +570,9 @@ class Sections
         // Do everything that follows in a transaction so no DB changes will be
         // saved if an exception occurs that ends up preventing the project config
         // changes from getting saved
+        $restoreConfig = $this->projectConfig->createRestorePoint();
         DB::beginTransaction();
+        $level = DB::transactionLevel();
 
         try {
             // Save the section config
@@ -594,7 +596,16 @@ class Sections
 
             DB::commit();
         } catch (Throwable $e) {
+            if (DB::transactionLevel() < $level) {
+                throw $e;
+            }
+
             DB::rollBack();
+            $restoreConfig();
+            EntryTypes::refreshEntryTypes();
+            if ($isNewSection) {
+                $section->id = null;
+            }
             throw $e;
         }
 

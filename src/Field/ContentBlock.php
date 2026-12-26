@@ -594,9 +594,10 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
         }
 
         if (isset($element->elementQueryResult) && count($element->elementQueryResult) > 1) {
+            $isRevision = $element->getIsRevision();
             /** @var ElementInterface[] $sameSiteElements */
             $sameSiteElements = Collection::make($element->elementQueryResult)
-                ->filter(fn (ElementInterface $e): bool => $e->siteId === $element->siteId)
+                ->filter(fn (ElementInterface $e): bool => $e->siteId === $element->siteId && $e->getIsRevision() === $isRevision)
                 ->all();
 
             if (count($sameSiteElements) > 1) {
@@ -611,7 +612,7 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
                 // just because its owner was revisioned (it may still be the canonical row, merely
                 // relinked to the revision-owned owner). This mirrors the single-owner code path in
                 // createContentBlockQuery(). (see https://github.com/craftcms/cms/issues/19543)
-                if ($element->getIsRevision()) {
+                if ($isRevision) {
                     $query->revisions(null)->trashed(null);
                 }
 
@@ -657,13 +658,13 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
 
     private function createContentBlockQuery(?ElementInterface $owner): ContentBlockQuery
     {
-        $query = ContentBlockElement::find();
+        $query = ContentBlockElement::find()
+            ->fieldId($this->id)
+            ->siteId($owner->siteId ?? null);
 
         // Existing element?
         if ($owner?->id) {
-            $query
-                ->owner($owner)
-                ->excludeEagerLoadCriteria(['ownerId', 'primaryOwnerId']);
+            $query->owner($owner);
 
             // If the owner is a revision, allow revision elements to be returned as well. (Set before the query is
             // prepared, as its revision and trashed conditions are in place by the time beforeQuery() callbacks run.)
@@ -680,15 +681,11 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
                 }
             });
 
-            // Prepare the query for lazy eager loading
-            $query->prepForEagerLoading($this->handle, $owner);
+            // Not prepared for lazy eager loading: normalizeValue() loads the content blocks of the owner's query
+            // results itself, and the field has no eager-loading map to load them with
         } else {
             $query->id = false;
         }
-
-        $query
-            ->fieldId($this->id)
-            ->siteId($owner->siteId ?? null);
 
         return $query;
     }
@@ -925,7 +922,7 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
             $contentBlock->propagateAll = true;
         }
 
-        if (isset($value['fields'])) {
+        if (is_array($value['fields'] ?? null)) {
             if ($fromRequest) {
                 // Respect field layout conditions
                 ElementHelper::setNestedFieldValuesFromRequest($contentBlock, $value['fields']);

@@ -57,7 +57,7 @@ class Country extends Field implements InlineEditableFieldInterface, InputSchema
             return $value;
         }
 
-        if (! $value || strtolower((string) $value) === '__blank__') {
+        if (! is_string($value) || $value === '' || strtolower($value) === '__blank__') {
             return null;
         }
 

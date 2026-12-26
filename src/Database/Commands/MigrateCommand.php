@@ -16,6 +16,7 @@ use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Shared\Models\Info;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\Update\Maintenance;
 use CraftCms\Cms\Update\Updates;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
@@ -76,6 +77,8 @@ class MigrateCommand extends Command implements Isolatable
 
     private Updates $updates;
 
+    private Maintenance $maintenance;
+
     private Plugins $plugins;
 
     /**
@@ -101,6 +104,7 @@ class MigrateCommand extends Command implements Isolatable
         Updates $updates,
         Plugins $plugins,
         ProjectConfig $projectConfig,
+        Maintenance $maintenance,
     ): int {
         if (! $this->confirmToProceed()) {
             return self::FAILURE;
@@ -108,6 +112,7 @@ class MigrateCommand extends Command implements Isolatable
 
         $this->updates = $updates;
         $this->plugins = $plugins;
+        $this->maintenance = $maintenance;
 
         try {
             if ($this->option('pretend')) {
@@ -214,6 +219,14 @@ class MigrateCommand extends Command implements Isolatable
         if (empty($migrationsByTrack)) {
             $this->components->success('No new migrations found. Your system is up to date.');
 
+            // A failed run may have left the site down; with nothing left to migrate on any track, bring it back up
+            if (
+                ! $this->option('pretend') &&
+                $this->canEndMaintenance(checkPending: true)
+            ) {
+                $this->call(UpCommand::class);
+            }
+
             return true;
         }
 
@@ -260,11 +273,21 @@ class MigrateCommand extends Command implements Isolatable
             return true;
         }
 
-        // A site that's already down, such as for an admin or an update, stays down for whoever took it down
+        // A site that's already down, such as for an admin or an update, stays down for whoever took it down.
+        // A site a failed migration run left down comes back up once no track has pending migrations.
         $wasDown = app()->isDownForMaintenance();
 
         if (! $wasDown) {
-            $this->call(DownCommand::class);
+            // Mark it in the same write, so an admin can't turn maintenance mode on before it's marked
+            $this->call(new class extends DownCommand
+            {
+                /** @return array<string, mixed> */
+                #[Override]
+                protected function getDownFilePayload(): array
+                {
+                    return [...parent::getDownFilePayload(), Maintenance::MIGRATE_KEY => true];
+                }
+            });
         }
 
         $noBackup = $this->option('no-backup') || $this->option('noBackup');
@@ -290,11 +313,56 @@ class MigrateCommand extends Command implements Isolatable
             }
         }
 
-        if (! $wasDown) {
+        // Check again, in case an admin turned maintenance mode on while the migrations ran
+        if ($this->canEndMaintenance(checkPending: $wasDown)) {
             $this->call(UpCommand::class);
         }
 
         return true;
+    }
+
+    /**
+     * Returns whether maintenance mode is still this command's to end, and with `$checkPending`, whether no track has
+     * pending migrations.
+     */
+    private function canEndMaintenance(bool $checkPending): bool
+    {
+        if (! $this->maintenance->isDownForMigrations()) {
+            return false;
+        }
+
+        // Read the marker again after the scan, in case an admin turned maintenance mode on during it
+        return ! $checkPending || (! $this->hasPendingMigrations() && $this->maintenance->isDownForMigrations());
+    }
+
+    /**
+     * Returns whether any track has pending migrations, regardless of the `--track` and `--no-content` options.
+     */
+    private function hasPendingMigrations(): bool
+    {
+        // Stored hashes can match while migrations are pending, such as after a rollback
+        if (
+            ! empty($this->updates->pendingMigrationHandles(true)) ||
+            ! empty($this->getMigrator('craft')->getPendingMigrations())
+        ) {
+            return true;
+        }
+
+        foreach ($this->plugins->getAllPlugins() as $plugin) {
+            if (! empty($plugin->getMigrator()->getPendingMigrations())) {
+                return true;
+            }
+        }
+
+        foreach (self::$migratorResolvers as $resolver) {
+            $migrator = app()->call($resolver);
+
+            if ($migrator instanceof Migrator && $migrator->getTrack() && ! empty($migrator->getPendingMigrations())) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -1425,7 +1425,7 @@ class FieldLayout extends Component
     private function cardHtmlForAttribute(string $key, ?ElementInterface $element): ?string
     {
         if ($element) {
-            return $element->getAttributeHtml($key);
+            return (string) $element->getAttributeHtml($key);
         }
 
         $attribute = $this->cardAttributes()[$key] ?? null;
