@@ -33,6 +33,7 @@ use DateTimeInterface;
 use GraphQL\Type\Definition\ResolveInfo;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Date as DateFacade;
+use Illuminate\Validation\Rule;
 use Override;
 
 use function CraftCms\Cms\t;
@@ -233,8 +234,8 @@ class Date extends Field implements InlineEditableFieldInterface, InputSchemaFie
             'showDate' => 'boolean',
             'showTime' => 'boolean',
             'minuteIncrement' => ['integer', 'min:1', 'max:60'],
-            'min' => ['nullable', 'date', 'before_or_equal:max'],
-            'max' => ['nullable', 'date', 'after_or_equal:min'],
+            'min' => ['nullable', 'date', Rule::when($this->max !== null, 'before_or_equal:max')],
+            'max' => ['nullable', 'date', Rule::when($this->min !== null, 'after_or_equal:min')],
         ]);
     }
 

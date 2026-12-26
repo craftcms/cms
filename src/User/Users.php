@@ -471,7 +471,12 @@ class Users
      */
     public function relocateUserPhoto(User $user): void
     {
-        if (! $user->photoId || ($photo = $user->getPhoto()) === null) {
+        if (! $user->photoId || ! app(ProjectConfig::class)->get('users.photoVolumeUid')) {
+            return;
+        }
+
+        $photo = $user->getPhoto();
+        if ($photo === null) {
             return;
         }
 
