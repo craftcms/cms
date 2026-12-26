@@ -39,6 +39,8 @@
 - Fixed a bug where changing a structure section’s propagation method could cause child entries to lose their parent’s URI. ([#22119](https://github.com/craftcms/cms/pull/22119))
 - Fixed a bug where queued search index updates skipped archived elements. ([#22153](https://github.com/craftcms/cms/pull/22153))
 - Fixed an error that occurred when editing entries inline with the Authors column visible if the source included nested entries. ([#22082](https://github.com/craftcms/cms/pull/22082))
+- Fixed a bug where “Save as a new entry” could fail with a slug error for untitled entries in multi-site sections. ([#22163](https://github.com/craftcms/cms/pull/22163))
+- Fixed a bug where `elements/duplicate` left an unused `drafts` row when duplicating a saved draft with `asUnpublishedDraft` enabled. ([#22163](https://github.com/craftcms/cms/pull/22163))
 - Fixed an error that occurred when saving an entry type with a blank UI Label Format. ([#22124](https://github.com/craftcms/cms/pull/22124))
 - Fixed a bug where custom fields disappeared from object template suggestions after changing an entry type’s Title Translation Method. ([#22124](https://github.com/craftcms/cms/pull/22124))
 - Fixed a bug where saving an asset with a `folderId` or `volumeId` param changed its folder or volume without moving its file. ([#22087](https://github.com/craftcms/cms/pull/22087))
@@ -85,6 +87,7 @@
 - Fixed an error that occurred when posting a dashboard widget’s `colspan` as a numeric string. ([#22166](https://github.com/craftcms/cms/pull/22166))
 - Fixed errors that could occur when posting invalid field settings or condition rules. ([#22166](https://github.com/craftcms/cms/pull/22166))
 - Fixed errors that could occur when requests contained malformed site tokens or `redirectParams` values. ([#22166](https://github.com/craftcms/cms/pull/22166))
+- Fixed a bug where Content Block fields could be empty on the front end when their owner was queried in multiple sites. ([#22090](https://github.com/craftcms/cms/pull/22090))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
