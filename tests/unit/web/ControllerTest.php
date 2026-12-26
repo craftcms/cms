@@ -47,7 +47,10 @@ class ControllerTest extends TestCase
 
     public static function invalidRedirectParams(): array
     {
-        return [['null'], ['{"#":["invalid"]}']];
+        return [
+            ['null'],
+            ['{"#":["invalid"]}'],
+        ];
     }
 
     #[DataProvider('invalidRedirectParams')]

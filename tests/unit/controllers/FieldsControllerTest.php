@@ -22,6 +22,7 @@ class FieldsControllerTest extends TestCase
             [Number::class, 'invalid'],
             [Number::class, ['decimals' => [2]]],
             [Matrix::class, ['propagationMethod' => 'invalid']],
+            [Money::class, ['min' => ['locale' => 'en', 'value' => ['2']]]],
             [Money::class, ['min' => ['locale' => 'en', 'value' => 'invalid']]],
             [Money::class, ['currency' => 'ZZZ', 'min' => ['locale' => 'en', 'value' => '2']]],
         ];

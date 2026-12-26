@@ -33,6 +33,7 @@ class ConditionsControllerTest extends TestCase
         return [
             ['config', 'null'],
             ['config', '{}'],
+            ['config', '{"name":"condition","conditionRules":[{"class":["bad"]}]}'],
             ['condition', 'invalid'],
             ['condition', []],
             ['condition', ['class' => ['bad']]],

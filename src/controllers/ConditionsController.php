@@ -54,18 +54,8 @@ class ConditionsController extends Controller
             if (!array_key_exists('conditionRules', $config) && isset($config['config']) && Json::isJsonObject($config['config'])) {
                 $rules = Json::decode($config['config'])['conditionRules'] ?? [];
             }
-            if (!is_array($rules)) {
-                throw new BadRequestHttpException('Invalid condition rules.');
-            }
-            foreach ($rules as $ruleConfig) {
-                if (!is_array($ruleConfig)) {
-                    continue;
-                }
-                $type = isset($ruleConfig['type']) ? Json::decodeIfJson($ruleConfig['type']) : $ruleConfig;
-                if (is_array($type) && !is_string($type['class'] ?? null)) {
-                    throw new BadRequestHttpException('Invalid condition rule class.');
-                }
-            }
+            $this->_validateRules($rules);
+            $this->_validateRules($baseConfig['conditionRules'] ?? []);
 
             $newRuleType = ArrayHelper::remove($config, 'new-rule-type');
             $this->_condition = $conditionsService->createCondition($config);
@@ -91,6 +81,19 @@ class ConditionsController extends Controller
         }
 
         return true;
+    }
+
+    private function _validateRules(array $rules): void
+    {
+        foreach ($rules as $ruleConfig) {
+            if (!is_array($ruleConfig)) {
+                continue;
+            }
+            $type = isset($ruleConfig['type']) ? Json::decodeIfJson($ruleConfig['type']) : $ruleConfig;
+            if (is_array($type) && !is_string($type['class'] ?? null)) {
+                throw new BadRequestHttpException('Invalid condition rule class.');
+            }
+        }
     }
 
     public function actionRender(): string
