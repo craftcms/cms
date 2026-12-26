@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) path traversal vulnerability. (GHSA-v6g5-jvxj-cp4m)
-- 
+
 ## 6.0.0-beta.6 - 2026-12-22
 
 - Craft now reports to the Craft API that its Twig sandbox is enabled. ([#22008](https://github.com/craftcms/cms/pull/22008))
