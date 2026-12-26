@@ -224,7 +224,7 @@ trait RespondsWithFlash
                 abort(400, $e->getMessage());
             }
 
-            abort_unless(is_array($params) || is_string($params), 400, 'Invalid redirect parameters.');
+            abort_unless(is_string($params) || (is_array($params) && ! is_array($params['#'] ?? null)), 400, 'Invalid redirect parameters.');
             $url = Url::urlWithParams($url, $params);
         }
 
