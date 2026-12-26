@@ -66,7 +66,7 @@ marker, so it would also skip the commits beneath it.
 
 Skip markers can leave required checks pending and do not establish green CI.
 Never use them to evade required checks, merged-result verification, or merge
-queues. The `merging-pull-requests` skill's safeguards still apply.
+queues. The `pr` skill's merge path safeguards still apply.
 
 ## Screenshots in pull requests
 
@@ -130,8 +130,8 @@ that was never released, say why in the PR body.
 
 ### Merging pull requests
 
-When explicitly instructed to merge a PR, follow the `merging-pull-requests`
-skill. Translation files are in `src/translations/`.
+When explicitly instructed to merge a PR, follow the `pr` skill's "Merging"
+section. Translation files are in `src/translations/`.
 
 Never close or comment on GitHub issues or discussions on your own. The
 exception: after you merge a PR into a branch other than the default, close the
