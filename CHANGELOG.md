@@ -4,6 +4,7 @@
 
 - Fixed bugs where “This entry has been updated.” notices could appear after an entry was resaved, or not appear after a nested entry was saved without a signed-in user. ([#22016](https://github.com/craftcms/cms/pull/22016))
 - Fixed a bug where uploads failed when `upload_max_filesize` or `post_max_size` was set to `0`. ([#22015](https://github.com/craftcms/cms/issues/22015), [#22017](https://github.com/craftcms/cms/pull/22017))
+- Fixed an error that occurred when saving users with photos after clearing the User Photo Volume setting. ([#22120](https://github.com/craftcms/cms/pull/22120))
 - Fixed an error that occurred when an asset had a focal point and its replacement file didn’t support focal points. ([#22076](https://github.com/craftcms/cms/pull/22076))
 - Fixed an error that occurred when saving a nested element whose owner hadn’t been saved yet. ([#22042](https://github.com/craftcms/cms/issues/22042), [#22057](https://github.com/craftcms/cms/pull/22057))
 - Fixed a bug where reordering entries in a Matrix field could leave gaps in their sort order if another user had deleted an entry. ([#22097](https://github.com/craftcms/cms/pull/22097))
