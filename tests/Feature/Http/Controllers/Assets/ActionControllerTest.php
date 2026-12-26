@@ -65,6 +65,9 @@ describe('moveAsset', function () {
     it('validates move asset input', function () {
         postJson(action([ActionController::class, 'moveAsset']))
             ->assertJsonValidationErrors(['assetId']);
+
+        postJson(action([ActionController::class, 'moveAsset']), ['assetId' => 'x'])
+            ->assertJsonValidationErrors(['assetId']);
     });
 
     it('replaces a conflicting asset when forced', function () {
@@ -203,6 +206,11 @@ describe('showInFolder', function () {
 });
 
 describe('moveInfo', function () {
+    it('rejects invalid folder IDs', function () {
+        postJson(action([ActionController::class, 'moveInfo']), ['folderIds' => ['x']])
+            ->assertJsonValidationErrors(['folderIds.0']);
+    });
+
     it('requires authentication', function () {
         auth()->logout();
 

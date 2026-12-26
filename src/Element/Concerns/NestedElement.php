@@ -450,20 +450,12 @@ trait NestedElement
             return;
         }
 
-        if (! isset($this->sortOrder) && (! $isNew || $this->duplicateOf)) {
-            // figure out if we should proceed this way
-            // if we're dealing with an element that's being duplicated, and it has a draftId
-            // it means we're creating a draft of something
-            // if we're duplicating element via duplicate action - draftId would be empty
+        if (! isset($this->sortOrder)) {
             $elementId = null;
-
-            if ($this->duplicateOf) {
-                if ($this->draftId) {
-                    $elementId = $this->duplicateOf->id;
-                }
-            } else {
-                // if we're not duplicating, use this element's id
+            if (! $isNew) {
                 $elementId = $this->id;
+            } elseif ($this->draftId) {
+                $elementId = $this->duplicateOf?->id;
             }
 
             if ($elementId) {

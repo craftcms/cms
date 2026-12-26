@@ -10,6 +10,7 @@
 - Fixed a bug where the link in account locked emails opened the control panel’s sign-in form rather than its reset password form. ([#22068](https://github.com/craftcms/cms/pull/22068))
 - Fixed an error that could occur on the All entries screen when a Link field’s column was visible and some entries didn’t have the field. ([#22080](https://github.com/craftcms/cms/pull/22080))
 - Fixed an error that occurred when user cards included the Email attribute. ([#22088](https://github.com/craftcms/cms/pull/22088))
+- Fixed an error that occurred when saving users with photos after clearing the User Photo Volume setting. ([#22134](https://github.com/craftcms/cms/pull/22134))
 - Fixed a bug where “This entry has been updated.” notices could appear after saving a nested entry from a slideout. ([#21974](https://github.com/craftcms/cms/pull/21974))
 - Fixed a bug where uploads failed when `upload_max_filesize` or `post_max_size` was set to `0`. ([#22015](https://github.com/craftcms/cms/issues/22015), [#22018](https://github.com/craftcms/cms/pull/22018))
 - Fixed an error that occurred when an asset had a focal point and its replacement file didn’t support focal points. ([#22085](https://github.com/craftcms/cms/pull/22085))
@@ -26,10 +27,14 @@
 - Fixed a bug where the dashboard could fail to load if a Recent Entries widget’s Site condition rule referenced a deleted site. ([#22084](https://github.com/craftcms/cms/pull/22084))
 - Fixed a bug where exporting the Users index’s “Inactive” or “Credentialed” source exported all users. ([#22086](https://github.com/craftcms/cms/pull/22086))
 - Fixed a bug where moving a disabled, pending, or expired entry in a structure didn’t update its URI in other sites. ([#22081](https://github.com/craftcms/cms/pull/22081))
-- Fixed a bug where unsaved drafts could be submitted for review.
+- Fixed a bug where changing a structure section’s propagation method could cause child entries to lose their parent’s URI. ([#22119](https://github.com/craftcms/cms/pull/22119))
+- Fixed a bug where unsaved drafts could be submitted for review. ([#22160](https://github.com/craftcms/cms/pull/22160))
 - Fixed an error that occurred when editing entries inline with the Authors column visible if the source included nested entries. ([#22082](https://github.com/craftcms/cms/pull/22082))
+- Fixed an error that occurred when saving an entry type with a blank UI Label Format. ([#22124](https://github.com/craftcms/cms/pull/22124))
+- Fixed a bug where custom fields disappeared from object template suggestions after changing an entry type’s Title Translation Method. ([#22124](https://github.com/craftcms/cms/pull/22124))
 - Fixed a bug where saving an asset with a `folderId` or `volumeId` param changed its folder or volume without moving its file. ([#22087](https://github.com/craftcms/cms/pull/22087))
 - Fixed a bug where saving an asset with another volume’s GraphQL mutation didn’t move its file to that volume. ([#22087](https://github.com/craftcms/cms/pull/22087))
+- Fixed a bug where publishing a nested entry’s draft via GraphQL could move the entry to the end of its field. ([#22126](https://github.com/craftcms/cms/pull/22126))
 - Fixed a bug where `eagerly()` could return related elements from the wrong site when the source elements were queried in multiple sites. ([#22046](https://github.com/craftcms/cms/issues/22046), [#22070](https://github.com/craftcms/cms/pull/22070))
 - Fixed a bug where `craft:up` left the site in maintenance mode after an earlier run failed. ([#22048](https://github.com/craftcms/cms/issues/22048), [#22056](https://github.com/craftcms/cms/pull/22056))
 - Fixed a bug where Settings → Dashboard could fail to load if a default custom widget had a long file name containing multibyte characters. ([#22104](https://github.com/craftcms/cms/pull/22104))
@@ -37,6 +42,11 @@
 - Fixed a bug where Time fields took the date into account when validating minimum and maximum times. ([#22109](https://github.com/craftcms/cms/pull/22109))
 - Fixed a bug where `craft:fields:merge` resaved elements that didn’t use any of the relation fields being merged. ([#22111](https://github.com/craftcms/cms/pull/22111))
 - Fixed an error that occurred when `craft:fields:merge` was passed an invalid field handle. ([#22111](https://github.com/craftcms/cms/pull/22111))
+- Fixed errors that could occur when moving assets, saving volumes, or editing images with invalid parameters. ([#22115](https://github.com/craftcms/cms/pull/22115))
+- Fixed a bug where the image editor could save an SVG as a PNG. ([#22115](https://github.com/craftcms/cms/pull/22115))
+- Fixed errors that could occur when image transforms had invalid dimensions or quality settings. ([#22115](https://github.com/craftcms/cms/pull/22115))
+- Fixed a bug where the `@money` GraphQL directive could cause an error on non-Money fields. ([#22107](https://github.com/craftcms/cms/pull/22107))
+- Fixed a bug where GraphQL asset queries could fail if `@transform` referenced an unknown transform or repeated a field argument. ([#22107](https://github.com/craftcms/cms/pull/22107))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
