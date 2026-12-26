@@ -9,6 +9,13 @@ use CraftCms\Cms\Element\Conditions\SlugConditionRule;
 use CraftCms\Cms\Element\Conditions\TitleConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Field\Conditions\LightswitchFieldConditionRule;
+use CraftCms\Cms\Field\Conditions\TextFieldConditionRule;
+use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Conditions\AdminConditionRule;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\DB;
@@ -282,6 +289,37 @@ describe('rule validation', function () {
         expect($condition->getConditionRules()->getRules())->toHaveCount(2)
             ->and($condition->layoutLoads)->toBe(0);
     });
+
+    it('validates field rules against the field layouts', function () {
+        $field = Field::factory()->create(['handle' => 'ruleTestText', 'type' => PlainText::class]);
+        Fields::refreshFields();
+        $layoutElementUid = Str::uuid()->toString();
+
+        $condition = layoutCountingCondition();
+        $condition->setFieldLayouts([[
+            'tabs' => [[
+                'name' => 'Content',
+                'elements' => [[
+                    'uid' => $layoutElementUid,
+                    'type' => CustomField::class,
+                    'fieldUid' => $field->uid,
+                ]],
+            ]],
+        ]]);
+        $condition->setConditionRules([
+            ['class' => TextFieldConditionRule::class, 'fieldUid' => $field->uid, 'layoutElementUid' => $layoutElementUid, 'operator' => '=', 'value' => 'foo'],
+        ]);
+
+        expect($condition->getConditionRules()->getRules())->toHaveCount(1)
+            ->and($condition->getConditionRules()->getRules()[0])->toBeInstanceOf(TextFieldConditionRule::class);
+
+        // No field in the layouts offers a Lightswitch rule
+        $condition->addConditionRule($condition->createConditionRule([
+            'class' => LightswitchFieldConditionRule::class,
+            'fieldUid' => $field->uid,
+            'layoutElementUid' => $layoutElementUid,
+        ]));
+    })->throws(InvalidArgumentException::class, 'Invalid condition rule');
 
     it('still rejects rules the condition doesn’t offer', function () {
         $condition = layoutCountingCondition();
