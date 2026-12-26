@@ -680,7 +680,12 @@ class ElementsTest extends TestCase
         $entry->archived = true;
         $entry->updateSearchIndexImmediately = true;
         self::assertTrue($this->elements->saveElement($entry, propagate: false));
-        self::assertSame([$entry->id], Entry::find()->archived()->search('title:Theories')->ids());
+
+        $keywords = (new Query())
+            ->select('keywords')
+            ->from(Table::SEARCHINDEX)
+            ->where(['elementId' => $entry->id, 'siteId' => $entry->siteId, 'attribute' => 'title']);
+        self::assertSame(' theories of life ', $keywords->scalar());
 
         $entry->updateSearchIndexImmediately = false;
         $entry->title = 'Bluebell';
@@ -688,8 +693,7 @@ class ElementsTest extends TestCase
 
         Craft::$app->getSearch()->indexElementIfQueued($entry->id, $entry->siteId, Entry::class);
 
-        self::assertSame([$entry->id], Entry::find()->archived()->search('title:Bluebell')->ids());
-        self::assertSame([], Entry::find()->archived()->search('title:Theories')->ids());
+        self::assertSame(' bluebell ', $keywords->scalar());
     }
 
     #[DataProvider('archivedOrTrashedEntryUpdateDataProvider')]
