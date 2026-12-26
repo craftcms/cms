@@ -594,9 +594,10 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
         }
 
         if (isset($element->elementQueryResult) && count($element->elementQueryResult) > 1) {
+            $isRevision = $element->getIsRevision();
             /** @var ElementInterface[] $sameSiteElements */
             $sameSiteElements = Collection::make($element->elementQueryResult)
-                ->filter(fn (ElementInterface $e): bool => $e->siteId === $element->siteId)
+                ->filter(fn (ElementInterface $e): bool => $e->siteId === $element->siteId && $e->getIsRevision() === $isRevision)
                 ->all();
 
             if (count($sameSiteElements) > 1) {
@@ -611,7 +612,7 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
                 // just because its owner was revisioned (it may still be the canonical row, merely
                 // relinked to the revision-owned owner). This mirrors the single-owner code path in
                 // createContentBlockQuery(). (see https://github.com/craftcms/cms/issues/19543)
-                if ($element->getIsRevision()) {
+                if ($isRevision) {
                     $query->revisions(null)->trashed(null);
                 }
 
@@ -657,7 +658,9 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
 
     private function createContentBlockQuery(?ElementInterface $owner): ContentBlockQuery
     {
-        $query = ContentBlockElement::find();
+        $query = ContentBlockElement::find()
+            ->fieldId($this->id)
+            ->siteId($owner->siteId ?? null);
 
         // Existing element?
         if ($owner?->id) {
@@ -685,10 +688,6 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
         } else {
             $query->id = false;
         }
-
-        $query
-            ->fieldId($this->id)
-            ->siteId($owner->siteId ?? null);
 
         return $query;
     }
@@ -925,7 +924,7 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
             $contentBlock->propagateAll = true;
         }
 
-        if (isset($value['fields'])) {
+        if (is_array($value['fields'] ?? null)) {
             if ($fromRequest) {
                 // Respect field layout conditions
                 ElementHelper::setNestedFieldValuesFromRequest($contentBlock, $value['fields']);

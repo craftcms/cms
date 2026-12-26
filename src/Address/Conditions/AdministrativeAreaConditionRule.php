@@ -80,7 +80,9 @@ class AdministrativeAreaConditionRule extends BaseMultiSelectConditionRule imple
 
     protected function options(): array
     {
-        $administrativeAreas = Addresses::getSubdivisionRepository()->getList([$this->countryCode], app()->getLocale());
+        $administrativeAreas = $this->countryCode === ''
+            ? []
+            : Addresses::getSubdivisionRepository()->getList([$this->countryCode], app()->getLocale());
         // Allow custom states that are currently in the administrative areas list to remain in the list.
         foreach ($this->getValues() as $val) {
             if (! array_key_exists($val, $administrativeAreas)) {

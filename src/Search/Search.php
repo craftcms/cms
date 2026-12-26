@@ -159,10 +159,11 @@ class Search
             $rows[] = $this->keywordsRow($element, $keywords, fieldId: $field->id, layoutElementUid: $layoutElementUid);
         }
 
+        $attempts = DB::transactionLevel() === 0 ? 3 : 1;
         foreach (array_chunk(array_values(array_filter($rows)), 100) as $chunk) {
-            retry(3, function () use ($chunk): void {
+            retry($attempts, function () use ($chunk): void {
                 DB::table(Table::SEARCHINDEX)->insert($chunk);
-            }, 1_000, fn (Throwable $e): bool => $e instanceof QueryException && str_contains($e->getMessage(), 'deadlock'));
+            }, 1_000, fn (Throwable $e): bool => $e instanceof QueryException && stripos($e->getPrevious()?->getMessage() ?? '', 'deadlock') !== false);
         }
     }
 
@@ -281,14 +282,14 @@ class Search
                 ->value('type');
 
             if ($elementType && is_a($elementType, ElementInterface::class, true)) {
-                $element = $elementType::find()
+                $query = $elementType::find()
                     ->drafts(null)
                     ->provisionalDrafts(null)
                     ->id($elementId)
                     ->siteId($siteId)
-                    ->status(null)
-                    ->one();
+                    ->status(null);
 
+                $element = $query->one() ?? $query->archived()->one();
                 if ($element) {
                     $this->indexElementAttributes($element, $fieldHandles);
                 }

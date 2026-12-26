@@ -97,7 +97,6 @@ it('does not move an asset into a volume the user can’t save to', function (ar
 })->with([
     'newLocation' => fn () => ['newLocation' => "{folder:{$this->rootB->id}}document.txt"],
     'newFolderId' => fn () => ['newFolderId' => $this->rootB->id],
-    'folderId' => fn () => ['folderId' => $this->rootB->id],
     'permitted newLocation, unpermitted newFolderId' => fn () => [
         'newLocation' => "{folder:{$this->subA->id}}document.txt",
         'newFolderId' => $this->rootB->id,
@@ -120,6 +119,27 @@ it('moves an asset into another volume the user can save to', function () {
         ->and($saved->getVolumeId())->toBe($this->volumeB->id);
     Storage::disk('save-asset-b')->assertExists('document.txt');
 });
+
+it('ignores a posted folderId and volumeId', function (array $params) {
+    $user = ($this->actAs)([
+        "saveAssets:{$this->volumeA->uid}",
+        "viewAssets:{$this->volumeA->uid}",
+        "viewAssets:{$this->volumeB->uid}",
+        "saveAssets:{$this->volumeB->uid}",
+    ]);
+    $asset = ($this->ownAsset)($user, $this->volumeA->id, $this->rootA->id, 'save-asset-a');
+
+    ($this->save)($asset, $params)->assertOk();
+
+    $saved = Asset::findOne($asset->id);
+    expect($saved->folderId)->toBe($this->rootA->id)
+        ->and($saved->getVolumeId())->toBe($this->volumeA->id)
+        ->and($saved->title)->toBe('Renamed title');
+    Storage::disk('save-asset-a')->assertExists('document.txt');
+})->with([
+    'folderId' => fn () => ['folderId' => $this->rootB->id, 'title' => 'Renamed title'],
+    'volumeId' => fn () => ['volumeId' => $this->volumeB->id, 'title' => 'Renamed title'],
+]);
 
 it('does not move a temporary upload into a volume the user can’t save to', function () {
     $user = ($this->actAs)([]);

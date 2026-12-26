@@ -242,6 +242,23 @@ describe('getConfig', function () {
 });
 
 describe('config round-trip', function () {
+    it('restores legacy relative date periods', function (string $period, DateRangePeriod $expected) {
+        $condition = new ElementCondition(Entry::class);
+        $rule = $condition->createConditionRule([
+            'class' => DateCreatedConditionRule::class,
+            'rangeType' => DateRangeType::After->value,
+            'periodType' => $period,
+            'periodValue' => 2,
+        ]);
+
+        expect($rule->validate())->toBeTrue()
+            ->and($rule->getConfig()['periodType'])->toBe($expected->value);
+    })->with([
+        ['minutes', DateRangePeriod::MinutesAgo],
+        ['hours', DateRangePeriod::HoursAgo],
+        ['days', DateRangePeriod::DaysAgo],
+    ]);
+
     it('can restore a rule from config', function (array $attributes, array $expectedProperties) {
         $rule = createDateRangeRule($attributes);
 

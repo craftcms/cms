@@ -315,14 +315,12 @@ class ImageTransformHelper
                 throw new InvalidArgumentException('Invalid transform config.');
             }
 
-            if (! empty($transform['width']) && ! is_numeric($transform['width'])) {
-                Log::warning("Invalid transform width: {$transform['width']}", [__METHOD__]);
-                $transform['width'] = null;
-            }
-
-            if (! empty($transform['height']) && ! is_numeric($transform['height'])) {
-                Log::warning("Invalid transform height: {$transform['height']}", [__METHOD__]);
-                $transform['height'] = null;
+            foreach (['width', 'height', 'quality'] as $key) {
+                if (isset($transform[$key]) && ! is_numeric($transform[$key])) {
+                    $value = is_scalar($transform[$key]) ? $transform[$key] : gettype($transform[$key]);
+                    Log::warning("Invalid transform $key: $value", [__METHOD__]);
+                    $transform[$key] = null;
+                }
             }
 
             if (! empty($transform['fill'])) {

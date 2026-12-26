@@ -1230,7 +1230,9 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
     /** @return EntryQuery<Entry> */
     private function createEntryQuery(?ElementInterface $owner): EntryQuery
     {
-        $query = Entry::find();
+        $query = Entry::find()
+            ->fieldId($this->id)
+            ->siteId($owner->siteId ?? null);
 
         // Existing element?
         if ($owner && $owner->id) {
@@ -1255,10 +1257,6 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         } else {
             $query->id = false;
         }
-
-        $query
-            ->fieldId($this->id)
-            ->siteId($owner->siteId ?? null);
 
         return $query;
     }
@@ -2228,7 +2226,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 }
             }
 
-            if (isset($entryData['fields'])) {
+            if (is_array($entryData['fields'] ?? null)) {
                 if ($fromRequest) {
                     // Respect field layout conditions
                     ElementHelper::setNestedFieldValuesFromRequest($entry, $entryData['fields']);

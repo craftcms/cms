@@ -52,7 +52,7 @@
       :action="action"
       :challenge.prop="challenge"
       show-reset-password
-      :show-reset-password-form.prop="showResetPasswordForm ?? false"
+      :showResetPasswordForm.prop="showResetPasswordForm ?? false"
       show-remember-me
       :username="page.props.username"
       :initial-error="loginError"
