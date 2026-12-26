@@ -100,9 +100,9 @@ class CpScreenResponse implements Responsable
     public ?string $title = null;
 
     /**
-     * @var string|null The selected subnav item’s key in the global sidebar.
+     * @var string|null A subnav item key, sent with the screen as `selectedSubnavItem`.
      *
-     * This will only be used by full-page screens.
+     * The nav doesn’t read it: it selects the subnav item whose URL best matches the page’s path.
      *
      * @see selectedSubnavItem()
      */
@@ -336,9 +336,9 @@ class CpScreenResponse implements Responsable
     }
 
     /**
-     * Sets the selected subnav item’s key in the global sidebar.
+     * Sets a subnav item key, sent with the screen as `selectedSubnavItem`.
      *
-     * This will only be used by full-page screens.
+     * The nav doesn’t read it: it selects the subnav item whose URL best matches the page’s path.
      */
     public function selectedSubnavItem(?string $value): self
     {
