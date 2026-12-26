@@ -3,6 +3,10 @@
 ## Unreleased
 
 - Duplicating an element now requires permission to edit its site, and the duplicate only goes to other sites the user can edit or that a new element would propagate to.
+- GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them.
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-37xr-599c-vq4x)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) path traversal vulnerability. (GHSA-v6g5-jvxj-cp4m)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-chwx-g4q2-rfg3, GHSA-rj85-qqrr-j9vw)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-2cjh-8g4w-r6w8)
 
 ## 6.0.0-beta.6 - 2026-12-22
