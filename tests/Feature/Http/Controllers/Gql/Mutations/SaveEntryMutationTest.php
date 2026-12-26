@@ -403,7 +403,7 @@ it('orders and limits structure relations independently in a mutation', function
     $section = Sections::getSectionById($fixture['section']->id);
     $siteIds = [Sites::getPrimarySite()->id];
     $target = saveEntryWithSlug($section, $fixture['entryType'], 'target', $siteIds);
-    saveEntryWithSlug($section, $fixture['entryType'], 'alpha', $siteIds, $target->id);
+    $child = saveEntryWithSlug($section, $fixture['entryType'], 'alpha', $siteIds, $target->id);
     saveEntryWithSlug($section, $fixture['entryType'], 'beta', $siteIds, $target->id);
     gqlActivateFullAccessSchema();
 
@@ -414,6 +414,10 @@ it('orders and limits structure relations independently in a mutation', function
             first: descendants(orderBy: "title asc", limit: 1) { title }
             last: descendants(orderBy: "title desc", limit: 1) { title }
           }
+          child: save_pages_page_Entry(id: {$child->id}, title: "Child") {
+            actual: parent { id }
+            missing: parent(id: -1) { id }
+          }
         }
         GRAPHQL)
         ->assertJsonMissingPath('errors')
@@ -421,6 +425,23 @@ it('orders and limits structure relations independently in a mutation', function
             'children' => [['title' => 'beta'], ['title' => 'alpha']],
             'first' => [['title' => 'alpha']],
             'last' => [['title' => 'beta']],
+        ])
+        ->assertJsonPath('data.child', ['actual' => ['id' => (string) $target->id], 'missing' => null]);
+
+    $target->enabled = false;
+    expect(Elements::saveElement($target))->toBeTrue();
+    graphQL(<<<GRAPHQL
+        mutation {
+          child: save_pages_page_Entry(id: {$child->id}, title: "Child") {
+            parent { id }
+            live: parent(status: "live") { id }
+          }
+        }
+        GRAPHQL)
+        ->assertJsonMissingPath('errors')
+        ->assertJsonPath('data.child', [
+            'parent' => ['id' => (string) $target->id],
+            'live' => null,
         ]);
 });
 

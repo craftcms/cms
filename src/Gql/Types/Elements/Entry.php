@@ -54,8 +54,8 @@ class Entry extends Element
             'draftName', 'draftNotes' => $source->getIsDraft() ? $source->{$fieldName} : null,
             'draftCreator' => $source->getIsDraft() ? $source->getDraftCreator() : null,
             'revisionCreator' => $source->getIsRevision() ? $source->getRevisionCreator() : null,
-            'drafts', 'revisions' => $resolveInfo->operation->operation === 'mutation' && isset($context['conditionBuilder'], $context['argumentManager'])
-                ? $context['conditionBuilder']->resolveMutationHistory($source, $resolveInfo, $context['argumentManager'])
+            'parent', 'drafts', 'revisions' => $resolveInfo->operation->operation === 'mutation' && ($fieldName !== 'parent' || $arguments) && isset($context['conditionBuilder'], $context['argumentManager'])
+                ? $context['conditionBuilder']->resolveMutationRelation($source, $resolveInfo, $context['argumentManager'])
                 : parent::resolve($source, $arguments, $context, $resolveInfo),
             default => parent::resolve($source, $arguments, $context, $resolveInfo),
         };
