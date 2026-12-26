@@ -260,13 +260,15 @@ class AssetsHelper
      */
     public static function mirrorFolderStructure(VolumeFolder $sourceParentFolder, VolumeFolder $destinationFolder, array $targetTreeMap = []): array
     {
-        $sourceTree = Folders::getAllDescendantFolders($sourceParentFolder);
-        $previousParent = $sourceParentFolder->getParent();
-        $sourcePrefixLength = strlen((string) $previousParent->path);
+        $folders = Folders::getAllDescendantFolders($sourceParentFolder, asTree: true);
+        $relativePaths = [];
         $folderIdChanges = [];
 
-        foreach ($sourceTree as $sourceFolder) {
-            $relativePath = substr((string) $sourceFolder->path, $sourcePrefixLength);
+        for ($i = 0; isset($folders[$i]); $i++) {
+            $sourceFolder = $folders[$i];
+            array_push($folders, ...$sourceFolder->getChildren());
+            $relativePath = ($relativePaths[$sourceFolder->parentId] ?? '').$sourceFolder->name.'/';
+            $relativePaths[$sourceFolder->id] = $relativePath;
 
             // If we have a target tree map, try to see if we should just point to an existing folder.
             if (! empty($targetTreeMap) && isset($targetTreeMap[$relativePath])) {
@@ -277,8 +279,7 @@ class AssetsHelper
                 $folder->volumeId = $destinationFolder->volumeId;
                 $folder->path = ltrim(rtrim((string) $destinationFolder->path, '/').'/'.$relativePath, '/');
 
-                // Any and all parent folders should be already mirrored
-                $folder->parentId = ($folderIdChanges[$sourceFolder->parentId] ?? $destinationFolder->id);
+                $folder->parentId = $folderIdChanges[$sourceFolder->parentId] ?? $destinationFolder->id;
                 Folders::createFolderForMove($folder);
 
                 $folderIdChanges[$sourceFolder->id] = $folder->id;

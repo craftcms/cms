@@ -145,10 +145,20 @@ class Folders
             ->where('volumeId', $parentFolder->volumeId)
             ->whereNotNull('parentId');
 
-        if ($parentFolder->path !== null) {
-            $escapedPath = str_replace('_', '\\_', $parentFolder->path);
-            $query->where('path', 'like', $escapedPath.'%');
-        }
+        $grammar = $query->getGrammar();
+        $table = $grammar->wrapTable(Table::VOLUMEFOLDERS);
+        $parentId = $grammar->wrap('parentId');
+        $query->whereRaw(<<<SQL
+            id IN (
+                WITH RECURSIVE folders AS (
+                    SELECT id FROM $table WHERE id = ?
+                    UNION
+                    SELECT child.id FROM $table child
+                    JOIN folders ON child.$parentId = folders.id
+                )
+                SELECT id FROM folders
+            )
+            SQL, [$parentFolder->id]);
 
         if ($orderBy) {
             $query->orderBy($orderBy);
@@ -632,7 +642,7 @@ class Folders
             $this->applyParam($query, 'parentId', $criteria->parentId);
         }
 
-        if ($criteria->name) {
+        if ($criteria->name !== null) {
             $this->applyParam($query, 'name', $criteria->name);
         }
 
@@ -675,19 +685,17 @@ class Folders
     private function buildFolderTree(array $folders): array
     {
         $tree = [];
-        /** @var VolumeFolder[] $referenceStore */
-        $referenceStore = [];
 
         foreach ($folders as $folder) {
             $folder->setChildren([]);
+        }
 
-            if ($folder->parentId && isset($referenceStore[$folder->parentId])) {
-                $referenceStore[$folder->parentId]->addChild($folder);
+        foreach ($folders as $folder) {
+            if (isset($folders[$folder->parentId])) {
+                $folders[$folder->parentId]->addChild($folder);
             } else {
                 $tree[] = $folder;
             }
-
-            $referenceStore[$folder->id] = $folder;
         }
 
         return $tree;
