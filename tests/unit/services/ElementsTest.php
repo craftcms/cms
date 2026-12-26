@@ -389,7 +389,7 @@ class ElementsTest extends TestCase
     }
 
     /**
-     * @param 'duplicate'|'draft'|'revision'|'new draft from draft' $operation
+     * @param 'duplicate'|'unpublished draft'|'draft'|'revision'|'new draft from draft' $operation
      */
     #[DataProvider('duplicateRestrictedSiteDataProvider')]
     public function testCopiesOnlyIncludeSitesTheUserCanEdit(string $operation, bool $canEditOtherSite, PropagationMethod $propagationMethod, bool $copied): void
@@ -439,6 +439,7 @@ class ElementsTest extends TestCase
             $entry = Entry::find()->id($entry->id)->siteId($primary->id)->status(null)->one();
             $copyId = match ($operation) {
                 'duplicate' => $this->elements->duplicateElement($entry)->id,
+                'unpublished draft' => $this->elements->duplicateElement($entry, asUnpublishedDraft: true)->id,
                 'draft' => Craft::$app->getDrafts()->createDraft($entry, $user->id)->id,
                 'revision' => Craft::$app->getRevisions()->createRevision($entry, $user->id, force: true),
                 // Saving an explicit draft as a new draft, as ElementsController::actionDuplicate() does
@@ -537,6 +538,8 @@ class ElementsTest extends TestCase
             'custom propagation, other site editable' => ['duplicate', true, PropagationMethod::Custom, true],
             // The duplicate is saved to the other site regardless, so its content there is copied too
             'all sites, other site not editable' => ['duplicate', false, PropagationMethod::All, true],
+            // The index’s Duplicate action saves the copy as an unpublished draft, which is a new element too
+            'unpublished draft, other site not editable' => ['unpublished draft', false, PropagationMethod::Custom, false],
             // Drafts and revisions of an existing entry keep all of its sites
             'draft, other site not editable' => ['draft', false, PropagationMethod::Custom, true],
             'revision, other site not editable' => ['revision', false, PropagationMethod::Custom, true],
