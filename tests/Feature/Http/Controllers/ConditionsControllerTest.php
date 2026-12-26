@@ -16,6 +16,7 @@ use CraftCms\Cms\Entry\Conditions\EntryCondition;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Conditions\GeneratedFieldConditionRule;
+use CraftCms\Cms\Field\Conditions\MoneyFieldConditionRule;
 use CraftCms\Cms\Field\Conditions\TextFieldConditionRule;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Http\Controllers\ConditionsController;
@@ -175,8 +176,72 @@ it('rejects invalid rule identity', function (array $rule, string $error) {
         ->assertJsonValidationErrorFor($error);
 })->with([
     'invalid class' => [['type' => stdClass::class], 'rule'],
+    'invalid operator type' => [['class' => TitleConditionRule::class, 'operator' => ['=']], 'rule'],
     'invalid uid' => [['class' => TitleConditionRule::class, 'uid' => 'not-a-uuid'], 'rule.uid'],
 ]);
+
+it('rejects a rule for a field outside the available layouts', function () {
+    EntryModel::factory()->withField('summary', PlainText::class)->createElementWithFields();
+    postJson(action([ConditionsController::class, 'rule']), [
+        ...$this->payload,
+        'rule' => ['class' => TextFieldConditionRule::class, 'fieldUid' => (string) Str::uuid()],
+    ])->assertJsonValidationErrorFor('rule');
+});
+
+it('rejects a new rule without an available generated field', function (array $config) {
+    $this->payload['config']['fieldLayouts'] = [['generatedFields' => [
+        ['uid' => (string) Str::uuid(), 'name' => 'Price', 'handle' => 'price'],
+    ]]];
+    postJson(action([ConditionsController::class, 'rule']), [
+        ...$this->payload,
+        'rule' => ['class' => GeneratedFieldConditionRule::class, ...$config],
+    ])->assertUnprocessable()->assertJsonValidationErrorFor('rule');
+})->with([fn () => ['fieldUid' => (string) Str::uuid()], fn () => []]);
+
+it('rejects a posted field rule without a field UID', function (string $class) {
+    if ($class === GeneratedFieldConditionRule::class) {
+        $this->payload['config']['fieldLayouts'] = [['generatedFields' => [
+            ['uid' => (string) Str::uuid(), 'name' => 'Price', 'handle' => 'price'],
+        ]]];
+    } else {
+        EntryModel::factory()->withField('summary', PlainText::class)->createElementWithFields();
+    }
+
+    $this->payload['value']['conditionRules'] = [['class' => $class]];
+    postJson(action([ConditionsController::class, 'show']), $this->payload)->assertUnprocessable();
+})->with([GeneratedFieldConditionRule::class, TextFieldConditionRule::class]);
+
+it('rejects a money input for an unavailable field', function (string $action) {
+    $rule = [
+        'class' => MoneyFieldConditionRule::class,
+        'fieldUid' => (string) Str::uuid(),
+        'value' => ['value' => '5', 'locale' => 'en'],
+    ];
+    if ($action === 'rule') {
+        $this->payload['rule'] = $rule;
+    } else {
+        $this->payload['value']['conditionRules'] = [$rule];
+    }
+
+    postJson(action([ConditionsController::class, $action]), $this->payload)->assertUnprocessable();
+})->with(['rule', 'show']);
+
+it('can add a valid rule alongside a missing field rule', function () {
+    EntryModel::factory()->withField('summary', PlainText::class)->createElementWithFields();
+    $this->payload['value']['conditionRules'] = [
+        ['class' => TextFieldConditionRule::class, 'fieldUid' => (string) Str::uuid()],
+    ];
+
+    postJson(action([ConditionsController::class, 'rule']), [
+        ...$this->payload,
+        'rule' => ['type' => TitleConditionRule::class],
+    ])->assertOk()->assertJsonPath('rule.config.class', TitleConditionRule::class);
+});
+
+it('rejects malformed attributes in an existing rule', function () {
+    $this->payload['value']['conditionRules'] = [['class' => TitleConditionRule::class, 'operator' => ['=']]];
+    postJson(action([ConditionsController::class, 'show']), $this->payload)->assertUnprocessable();
+});
 
 it('validates nested rule values on apply', function (array $config, ?string $attribute) {
     $uid = (string) Str::uuid();

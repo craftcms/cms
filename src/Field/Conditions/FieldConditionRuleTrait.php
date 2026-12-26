@@ -59,7 +59,7 @@ trait FieldConditionRuleTrait
 
     public function getFieldUid(): string
     {
-        return $this->_fieldUid;
+        return $this->_fieldUid ?? throw new RuntimeException('No field UUID set on the field condition rule yet.');
     }
 
     public function setFieldUid(string $uid): void
@@ -85,9 +85,7 @@ trait FieldConditionRuleTrait
             return $this->_fieldInstances;
         }
 
-        if (! isset($this->_fieldUid)) {
-            throw new RuntimeException('No field UUID set on the field condition rule yet.');
-        }
+        $fieldUid = $this->getFieldUid();
 
         // Loop through all the layout's fields, and look for the selected field instance
         // and any other instances with the same label and handle
@@ -98,7 +96,7 @@ trait FieldConditionRuleTrait
         $selectedInstance = null;
         $selectedInstanceLabel = null;
 
-        foreach ($this->getCondition()->getCustomFieldsByUid()[$this->_fieldUid] ?? [] as ['field' => $field, 'label' => $label]) {
+        foreach ($this->getCondition()->getCustomFieldsByUid()[$fieldUid] ?? [] as ['field' => $field, 'label' => $label]) {
             // skip if it doesn't have a label
             if ($label === null) {
                 continue;
