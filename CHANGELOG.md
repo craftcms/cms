@@ -6,7 +6,7 @@
 - Improved the performance of Plain Text, Markdown, and Table fields with long text values. ([#22055](https://github.com/craftcms/cms/issues/22055), [#22170](https://github.com/craftcms/cms/pull/22170))
 - Updated web-auth/webauthn-lib to 5.4. ([#22044](https://github.com/craftcms/cms/pull/22044))
 - GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them.
-- Suspended users are no longer activated when they verify their email address. (GHSA-vwc4-74f2-rwv4)
+- Suspended users are no longer activated when they verify their email address.
 - Front-end JSON responses no longer include `cpEditUrl` for users who can’t access the control panel.
 - Deprecated `CraftCms\Cms\Http\Responses\CpScreenResponse::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22062](https://github.com/craftcms/cms/pull/22062))
 - Deprecated `craft\web\CpScreenResponseBehavior::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22067](https://github.com/craftcms/cms/pull/22067))
