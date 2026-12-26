@@ -217,7 +217,7 @@ class GqlTest extends TestCase
         try {
             $result = $gql->executeQuery($schema, $query);
             self::assertArrayNotHasKey('data', $result);
-            self::assertStringContainsString('introspection is not allowed', $result['errors'][0]['message']);
+            self::assertStringContainsString('introspection is not allowed', (string) $result['errors'][0]['message']);
         } finally {
             $config->enableGraphqlIntrospection = true;
         }
