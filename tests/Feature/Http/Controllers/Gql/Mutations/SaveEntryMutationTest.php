@@ -420,7 +420,8 @@ it('orders and limits structure relations independently in a mutation', function
             last: descendants(orderBy: "title desc", limit: 1) { title }
           }
           child: save_pages_page_Entry(id: {$child->id}, title: "Child") {
-            actual: parent { id }
+            actual: parent { id children(limit: 1) { id } }
+            both: parent { children(limit: 2) { id } }
             missing: parent(id: -1) { id }
           }
         }
@@ -431,7 +432,10 @@ it('orders and limits structure relations independently in a mutation', function
             'first' => [['title' => 'alpha']],
             'last' => [['title' => 'beta']],
         ])
-        ->assertJsonPath('data.child', ['actual' => ['id' => (string) $target->id], 'missing' => null]);
+        ->assertJsonPath('data.child.actual.id', (string) $target->id)
+        ->assertJsonCount(1, 'data.child.actual.children')
+        ->assertJsonCount(2, 'data.child.both.children')
+        ->assertJsonPath('data.child.missing', null);
 
     $target->enabled = false;
     expect(Elements::saveElement($target))->toBeTrue();

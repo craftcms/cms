@@ -151,9 +151,8 @@ class ElementQueryConditionBuilder extends Component
     public function resolveMutationRelation(Entry $entry, ResolveInfo $info, ArgumentManager $arguments): ElementCollection|ElementInterface|null
     {
         $alias = self::mutationAlias($info->fieldNodes[0]);
-        $isParent = $info->fieldName === 'parent';
-        if ($isParent) {
-            // Each filtered parent needs its own cache, even when the filter matches nothing.
+        $single = in_array($info->fieldName, ['parent', 'currentRevision'], true);
+        if ($single) {
             $entry = clone $entry;
         } elseif (($history = $entry->getEagerLoadedElements($alias)) !== null) {
             return $history;
@@ -164,10 +163,14 @@ class ElementQueryConditionBuilder extends Component
         $this->setArgumentManager($arguments);
         $selections = new NodeList($info->fieldNodes->getArrayCopy());
         $parent = new FieldNode(['selectionSet' => new SelectionSetNode(['selections' => $selections])]);
-        $plans = $this->_traverseAndBuildPlans($parent, new EagerLoadPlan, fragmentEntity: $entry->getType(), elementType: Entry::class, resolvingParent: $isParent);
+        $plans = $this->_traverseAndBuildPlans($parent, new EagerLoadPlan, fragmentEntity: $entry->getType(), elementType: Entry::class, resolvingSingle: $single);
         Elements::eagerLoadElements(Entry::class, [$entry], $plans);
 
-        return $isParent ? $entry->getParent() : $entry->getEagerLoadedElements($alias);
+        return match ($info->fieldName) {
+            'parent' => $entry->getParent(),
+            'currentRevision' => $entry->getCurrentRevision(),
+            default => $entry->getEagerLoadedElements($alias),
+        };
     }
 
     /** @internal */
@@ -209,7 +212,7 @@ class ElementQueryConditionBuilder extends Component
 
         // Load up all eager loading rules.
         $plans = $this->_traverseAndBuildPlans($startingNode, $rootPlan, $startingParentField, null, $startingParentField ? $startingParentField->context : 'global', $entryType, $this->_sourceElementType($startingParentField));
-        $extractedConditions = ['with' => $entryType ? $this->_prefixFragmentPlans($plans, $entryType, null) : $plans];
+        $extractedConditions = ['with' => $plans];
 
         if (! empty($rootPlan->criteria['withTransforms'])) {
             $extractedConditions['withTransforms'] = $rootPlan->criteria['withTransforms'];
@@ -636,7 +639,7 @@ class ElementQueryConditionBuilder extends Component
      * @param  string|null  $elementType  the type of the elements whose nodes are being traversed, if it's known
      * @return list<EagerLoadPlan>
      */
-    private function _traverseAndBuildPlans(Node $parentNode, EagerLoadPlan $parentPlan, ?FieldInterface $parentField = null, ?Node $wrappingFragment = null, string $context = 'global', ?GqlInlineFragmentInterface $fragmentEntity = null, ?string $elementType = null, bool $resolvingParent = false): array
+    private function _traverseAndBuildPlans(Node $parentNode, EagerLoadPlan $parentPlan, ?FieldInterface $parentField = null, ?Node $wrappingFragment = null, string $context = 'global', ?GqlInlineFragmentInterface $fragmentEntity = null, ?string $elementType = null, bool $resolvingSingle = false): array
     {
         $subNodes = $parentNode->selectionSet->selections ?? [];
         $plans = [];
@@ -760,7 +763,7 @@ class ElementQueryConditionBuilder extends Component
 
                     // See if the field was aliased in the query
                     $alias = ($canBeAliased && ! (empty($subNode->alias)) && ! empty($subNode->alias->value)) ? $subNode->alias->value : null;
-                    if ($isMutation && ($canBeAliased || in_array($nodeName, ['ancestors', 'descendants', 'drafts', 'revisions'], true))) {
+                    if ($isMutation && ($canBeAliased || in_array($nodeName, ['parent', 'currentRevision', 'ancestors', 'descendants', 'drafts', 'revisions'], true))) {
                         $alias = self::mutationAlias($subNode);
                     }
 
@@ -859,7 +862,7 @@ class ElementQueryConditionBuilder extends Component
             }
         }
 
-        if ($countedHandles && $fragmentEntity instanceof EntryType) {
+        if ($fragmentEntity instanceof EntryType) {
             $plans = $this->_prefixFragmentPlans($plans, $fragmentEntity, $parentField);
         }
 
@@ -920,13 +923,13 @@ class ElementQueryConditionBuilder extends Component
                 continue;
             }
 
-            if ($plan->handle === 'parent' && $elementType === Entry::class) {
-                if (! $resolvingParent && ($plan->criteria || $plan->configureQuery)) {
+            if ($elementType === Entry::class && in_array($plan->handle, ['parent', 'currentRevision'], true)) {
+                if (! $resolvingSingle && ($plan->alias !== $plan->handle || $plan->criteria || $plan->configureQuery)) {
                     unset($plans[$index]);
 
                     continue;
                 }
-                if (GqlHelper::canQueryInactiveElements()) {
+                if ($plan->handle === 'parent' && GqlHelper::canQueryInactiveElements()) {
                     $plan->criteria += ['status' => null];
                 }
             }
@@ -969,7 +972,7 @@ class ElementQueryConditionBuilder extends Component
 
         if ($isMutation && $parentNode instanceof FieldNode && ($user = GqlHelper::getSchemaUser())) {
             foreach ($plans as $plan) {
-                if (! in_array($plan->handle, ['drafts', 'ancestors', 'children', 'descendants'], true)) {
+                if (! in_array($plan->handle, ['drafts', 'revisions', 'ancestors', 'children', 'descendants'], true)) {
                     continue;
                 }
 

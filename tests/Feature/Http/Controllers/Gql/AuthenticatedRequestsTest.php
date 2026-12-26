@@ -20,6 +20,7 @@ use CraftCms\Cms\Structure\Models\Structure;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Gql as GqlFacade;
+use CraftCms\Cms\Support\Facades\Revisions;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Structures;
@@ -141,6 +142,46 @@ it('limits and counts only visible children in a mutation', function (): void {
         GRAPHQL)
         ->assertJsonPath('errors', null)
         ->assertJsonPath('data.saved', ['children' => [['id' => (string) $child->id]], '_count' => 1]);
+});
+
+it('limits and counts only visible revisions in a mutation', function (): void {
+    $this->own->setAuthorIds([User::find()->admin()->one()->id]);
+    $hidden = Revisions::createRevision($this->own, force: true);
+    $this->own->setAuthorIds([$this->editor->id]);
+    $visible = Revisions::createRevision($this->own, force: true);
+    $token = gqlUserToken($this->editor, ['graphql:read', 'graphql:write']);
+
+    gqlAsUser($token, <<<GRAPHQL
+        mutation {
+          saved: save_news_article_Entry(id: {$this->own->id}, title: "Updated") {
+            revisions(id: [$hidden, $visible], orderBy: "id asc", limit: 1) { id }
+            _count(field: "revisions")
+          }
+        }
+        GRAPHQL)
+        ->assertJsonPath('errors', null)
+        ->assertJsonPath('data.saved', ['revisions' => [['id' => (string) $visible]], '_count' => 1]);
+});
+
+it('returns a Matrix field named drafts on the saved entry', function (): void {
+    $block = EntryType::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
+    $owner = EntryModel::factory()->forSection($this->section)->forEntryType(EntryType::findOrFail($this->own->typeId))
+        ->withField('drafts', Matrix::class, ['entryTypes' => [$block->id]])
+        ->createElementWithFields()->element;
+    $owner->setAuthorIds([$this->editor->id]);
+    $owner->setFieldValue('drafts', ['new1' => ['type' => 'block', 'title' => 'First']]);
+    expect(Elements::saveElement($owner))->toBeTrue();
+    $token = gqlUserToken($this->editor, ['graphql:read', 'graphql:write']);
+
+    gqlAsUser($token, <<<GRAPHQL
+        mutation {
+          saved: save_news_article_Entry(id: {$owner->id}, title: "Updated") {
+            drafts { ... on block_Entry { title } }
+          }
+        }
+        GRAPHQL)
+        ->assertJsonPath('errors', null)
+        ->assertJsonPath('data.saved.drafts', [['title' => 'First']]);
 });
 
 it('limits mutation results to the first visible draft', function (): void {
