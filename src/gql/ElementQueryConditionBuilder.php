@@ -44,6 +44,7 @@ use craft\helpers\StringHelper;
 use craft\models\EntryType;
 use craft\models\Site;
 use craft\services\Gql;
+use GraphQL\Error\UserError;
 use GraphQL\Executor\Values;
 use GraphQL\Language\AST\ArgumentNode;
 use GraphQL\Language\AST\FieldNode;
@@ -557,7 +558,14 @@ class ElementQueryConditionBuilder extends Component
             return [];
         }
 
-        return [GqlHelper::prepareTransformArguments($arguments)];
+        try {
+            $transform = GqlHelper::prepareTransformArguments($arguments);
+        } catch (UserError) {
+            // Let the field resolver report the error without failing the parent query.
+            return [];
+        }
+
+        return $transform === [] ? [] : [$transform];
     }
 
     /**
@@ -752,28 +760,16 @@ class ElementQueryConditionBuilder extends Component
                     // Any arguments?
                     $arguments = $this->_extractArguments($subNode->arguments);
 
-                    $transformEagerLoadArguments = [];
-
-                    // If it's a place where we can have transforms defined, grab the possible values from directive as well
-                    if ($isAssetField) {
-                        $transformEagerLoadArguments = $this->_extractTransformDirectiveArguments($subNode);
-                    }
-
-                    if ($transformableAssetProperty) {
-                        $transformEagerLoadArguments = array_merge_recursive($this->_extractTransformDirectiveArguments($subNode), $arguments);
-
-                        // Also, these can't have any arguments.
-                        $arguments = [];
-                    }
-
-                    // If we've found any eager-loadable transforms, massage the data.
-                    if ($transformEagerLoadArguments !== []) {
-                        $transformEagerLoadArguments = $this->_prepareTransformArguments($transformEagerLoadArguments);
-                        // If the property is transformable, then merge into the _parent_ plan.
+                    if ($possibleTransforms) {
+                        $transforms = $this->_prepareTransformArguments($this->_extractTransformDirectiveArguments($subNode));
                         if ($transformableAssetProperty) {
-                            $parentPlan->criteria['withTransforms'] = array_merge_recursive($parentPlan->criteria['withTransforms'] ?? [], $transformEagerLoadArguments);
-                        } else {
-                            $plan->criteria['withTransforms'] = array_merge_recursive($plan->criteria['withTransforms'] ?? [], $transformEagerLoadArguments);
+                            $transforms = array_merge($this->_prepareTransformArguments($arguments), $transforms);
+                            $arguments = [];
+                        }
+
+                        if ($transforms !== []) {
+                            $target = $transformableAssetProperty ? $parentPlan : $plan;
+                            $target->criteria['withTransforms'] = array_merge($target->criteria['withTransforms'] ?? [], $transforms);
                         }
                     }
 

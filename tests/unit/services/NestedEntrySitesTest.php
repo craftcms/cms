@@ -155,6 +155,30 @@ class NestedEntrySitesTest extends TestCase
         self::assertSame(['Primary block', 'Other block'], $titles);
     }
 
+    public function testSavingABlockKeepsBothSitesAfterItsOwnerIsArchived(): void
+    {
+        $section = $this->_createSection('first', 'second');
+        $owner = new Entry([
+            'sectionId' => $section->id,
+            'typeId' => $this->ownerEntryType->id,
+            'title' => 'Group',
+            'slug' => 'group',
+        ]);
+        $owner->setFieldValue('blocks', ['new1' => ['type' => 'block', 'title' => 'Block', 'slug' => 'block']]);
+        $elements = Craft::$app->getElements();
+        self::assertTrue($elements->saveElement($owner));
+        $owner->archived = true;
+        self::assertTrue($elements->saveElement($owner));
+
+        $block = Entry::find()->ownerId($owner->id)->status(null)->one();
+        $uris = $this->_uris($block->id);
+        self::assertCount(2, $uris);
+
+        $block->title = 'Updated';
+        self::assertTrue($elements->saveElement($block));
+        self::assertSame($uris, $this->_uris($block->id));
+    }
+
     private function _createSection(string $primaryPrefix, ?string $otherPrefix = null): Section
     {
         $section = new Section();

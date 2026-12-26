@@ -26,6 +26,7 @@ use craft\gql\ElementQueryConditionBuilder;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\GqlSchema;
+use craft\models\ImageTransform;
 use craft\test\TestCase;
 use crafttests\fixtures\GqlSchemasFixture;
 use crafttests\fixtures\SectionsFixture;
@@ -181,6 +182,10 @@ class ExtractEagerLoadingParameterTest extends TestCase
     #[DataProvider('eagerLoadingParameterExtractionProvider')]
     public function testEagerLoadingParameterExtraction(string $query, array $variables, array $expectedParameters, string $returnType): void
     {
+        $this->tester->mockMethods(Craft::$app, 'imageTransforms', [
+            'getTransformByHandle' => fn (string $handle): ImageTransform => new ImageTransform(['handle' => $handle]),
+        ]);
+
         $documentNode = Parser::parse(new Source($query ?: '', 'GraphQL'));
         $resolveInfo = $this->_buildResolveInfo($documentNode, $variables, $returnType);
 
