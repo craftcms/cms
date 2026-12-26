@@ -33,6 +33,11 @@ test('malformed field values normalize to null', function (string $type, mixed $
     [Date::class, ['date' => '2025-06-01', 'tz' => 'Unknown/Zone'], ['showTime' => true, 'showTimeZone' => true]],
 ]);
 
+test('a date field accepts a Carbon datetime', function () {
+    $date = new Date()->normalizeValue(['datetime' => now()->setDateTime(2025, 6, 1, 13, 45)], null);
+    expect($date?->getTimestamp())->toBe(strtotime('2025-06-01 13:45 UTC'));
+});
+
 test('a link keeps its destination when its options are malformed', function () {
     $field = new Link(['advancedFields' => ['urlSuffix', 'class']]);
     $link = $field->normalizeValue(['value' => 'https://example.com', 'urlSuffix' => ['x'], 'class' => ['x']], null);

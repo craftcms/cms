@@ -16,6 +16,7 @@ use DateTimeZone;
 use Exception;
 use Illuminate\Support\Facades\Date;
 use InvalidArgumentException;
+use Stringable;
 use Throwable;
 
 use function CraftCms\Cms\currentUser;
@@ -120,7 +121,7 @@ class DateTimeHelper
             }
 
             if (! empty($value['datetime'])) {
-                if (! is_scalar($value['datetime'])) {
+                if (! is_scalar($value['datetime']) && ! $value['datetime'] instanceof Stringable) {
                     return false;
                 }
 
