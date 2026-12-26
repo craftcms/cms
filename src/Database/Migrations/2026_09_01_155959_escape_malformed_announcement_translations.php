@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Support\Json;
+use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ return new class extends Migration
         $limits = ['heading' => 255, 'body' => 65535];
         $announcements = DB::table('announcements')
             ->select(['id', 'heading', 'body'])
-            ->where(fn (\Illuminate\Contracts\Database\Query\Builder $query) => $query->where('heading', 'like', 't9n:%')->orWhere('body', 'like', 't9n:%'))
+            ->where(fn (Builder $query) => $query->where('heading', 'like', 't9n:%')->orWhere('body', 'like', 't9n:%'))
             ->lazyById(100);
 
         foreach ($announcements as $announcement) {
