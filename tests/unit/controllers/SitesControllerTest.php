@@ -57,7 +57,7 @@ class SitesControllerTest extends TestCase
 
         $record = Site::findOne($site->id);
         self::assertSame('Updated site', $record->name);
-        self::assertTrue($record->primary);
+        self::assertTrue((bool)$record->primary);
     }
 
     public function testDeletePrimarySite(): void
