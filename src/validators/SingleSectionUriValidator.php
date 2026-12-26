@@ -9,14 +9,10 @@
 namespace craft\validators;
 
 use Craft;
-use craft\db\Query;
-use craft\db\Table;
 use craft\elements\Entry;
 use craft\errors\OperationAbortedException;
-use craft\helpers\ElementHelper;
 use craft\models\Section_SiteSettings;
 use Twig\Error\Error as TwigError;
-use yii\base\Exception;
 use yii\base\InvalidConfigException;
 
 /**
@@ -42,13 +38,15 @@ class SingleSectionUriValidator extends UriFormatValidator
 
         $entry = null;
         if ($section->id) {
-            $entry = Entry::find()
+            $query = Entry::find()
                 ->sectionId($section->id)
                 ->siteId(array_keys($section->getSiteSettings()))
                 ->unique()
                 ->preferSites([$model->siteId, Craft::$app->getSites()->getPrimarySite()->id])
-                ->status(null)
-                ->one();
+                ->status(null);
+            $entry = (clone $query)->typeId(array_column($section->getEntryTypes(), 'id'))->one()
+                ?? (clone $query)->trashed(null)->one()
+                ?? $query->trashed(null)->where(['entries.deletedWithEntryType' => true])->one();
         }
         if ($entry) {
             $entry = clone $entry;
@@ -56,57 +54,37 @@ class SingleSectionUriValidator extends UriFormatValidator
             $entry = new Entry();
             $entry->title = $section->name;
             $entry->postDate = new \DateTime();
-            (new SlugValidator(['language' => $model->getSite()->language]))->validateAttribute($entry, 'slug');
+            $settings = $section->getSiteSettings();
+            $source = $model->getSite();
+            foreach (Craft::$app->getSites()->getAllSites() as $candidate) {
+                if (isset($settings[$candidate->id])) {
+                    $source = $candidate;
+                    break;
+                }
+            }
+            (new SlugValidator(['language' => $source->language]))->validateAttribute($entry, 'slug');
+            if ($source->id !== $model->siteId && $settings[$source->id]->hasUrls) {
+                $entry->siteId = $source->id;
+                $entry->prepareForSectionValidation($section, (string)$settings[$source->id]->uriFormat);
+                try {
+                    Craft::$app->getElements()->setElementUri($entry);
+                } catch (OperationAbortedException|TwigError) {
+                    // The source site's validator reports its own URI errors.
+                    return;
+                }
+                $entry->uri = null;
+            }
         }
         $entry->siteId = $model->siteId;
-        $entry->prepareForSectionValidation($section);
+        $entry->prepareForSectionValidation($section, (string)$model->uriFormat);
 
         try {
-            $uri = ElementHelper::resolveUriFormat((string)$model->uriFormat, $entry);
-        } catch (TwigError|OperationAbortedException) {
-            $this->addError($model, $attribute, Craft::t('app', '{attribute} is not a valid URI'));
-            return;
-        }
-
-        if ($uri !== '' && !(new UriValidator())->validate($uri)) {
-            $this->addError($model, $attribute, Craft::t('app', '{attribute} is not a valid URI'));
-            return;
-        }
-
-        // Make sure no other elements are using this URI already
-        $query = (new Query())
-            ->from(['elements_sites' => Table::ELEMENTS_SITES])
-            ->innerJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[elements_sites.elementId]]')
-            ->where([
-                'elements_sites.siteId' => $model->siteId,
-                'elements.draftId' => null,
-                'elements.revisionId' => null,
-                'elements.dateDeleted' => null,
-            ]);
-
-        if (Craft::$app->getDb()->getIsMysql()) {
-            $query->andWhere([
-                'elements_sites.uri' => $uri,
-            ]);
-        } else {
-            $query->andWhere([
-                'lower([[elements_sites.uri]])' => mb_strtolower($uri),
-            ]);
-        }
-
-        if ($section->id) {
-            $query
-                ->innerJoin(['entries' => Table::ENTRIES], '[[entries.id]] = [[elements.id]]')
-                ->andWhere(['not', ['entries.sectionId' => $section->id]]);
-        }
-
-        if ($query->exists()) {
-            $site = Craft::$app->getSites()->getSiteById($model->siteId);
-
-            if (!$site) {
-                throw new Exception('Invalid site ID: ' . $model->siteId);
+            Craft::$app->getElements()->setElementUri($entry);
+            $uri = (string)$entry->uri;
+            if ($uri !== '' && !(new UriValidator())->validate($uri)) {
+                $this->addError($model, $attribute, Craft::t('app', '{attribute} is not a valid URI'));
             }
-
+        } catch (OperationAbortedException) {
             if ($model->uriFormat === '__home__') {
                 $message = '{site} already has a homepage.';
             } else {
@@ -114,8 +92,10 @@ class SingleSectionUriValidator extends UriFormatValidator
             }
 
             $this->addError($model, $attribute, Craft::t('app', $message, [
-                'site' => Craft::t('site', $site->getName()),
+                'site' => Craft::t('site', $model->getSite()->getName()),
             ]));
+        } catch (TwigError) {
+            $this->addError($model, $attribute, Craft::t('app', '{attribute} is not a valid URI'));
         }
     }
 }

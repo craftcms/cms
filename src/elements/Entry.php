@@ -884,6 +884,8 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
 
     private ?Section $_pendingSection = null;
 
+    private ?string $_pendingUriFormat = null;
+
     /**
      * @since 3.5.0
      */
@@ -1238,6 +1240,10 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      */
     public function getUriFormat(): ?string
     {
+        if ($this->_pendingSection) {
+            return $this->_pendingUriFormat;
+        }
+
         if (isset($this->fieldId)) {
             return $this->getField()->getUriFormatForElement($this);
         }
@@ -1564,12 +1570,13 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /** @internal */
-    public function prepareForSectionValidation(Section $section): void
+    public function prepareForSectionValidation(Section $section, string $uriFormat): void
     {
         $this->_pendingSection = $section;
+        $this->_pendingUriFormat = $uriFormat;
         $this->sectionId = $section->id;
         $types = $section->getEntryTypes();
-        if ($types) {
+        if ($types !== []) {
             $this->setTypeId(in_array($this->_typeId, array_column($types, 'id'), true) ? $this->_typeId : $types[0]->id);
         }
     }

@@ -88,8 +88,13 @@ class EntriesTest extends TestCase
         $about = $this->_makeSection('about', Section::TYPE_SINGLE, $type, [$siteId => 'about/test1']);
         try {
             $taken = $this->_makeSection('taken', Section::TYPE_SINGLE, $type, [$siteId => 'about/test1/team']);
-            $team = $this->_makeSection('team', Section::TYPE_SINGLE, $type, [$siteId => 'about/{type.handle}/{slug}']);
+            $otherSiteId = Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
+            $team = $this->_makeSection('team', Section::TYPE_SINGLE, $type, [
+                $siteId => 'about/{type.handle}/{slug}',
+                $otherSiteId => '{{ slug == "team--2" ? "about/team--2" : "bad uri" }}',
+            ]);
             self::assertSame('about/test1/team--2', Entry::find()->sectionId($team->id)->one()->uri);
+            self::assertSame('about/team--2', Entry::find()->sectionId($team->id)->siteId($otherSiteId)->one()->uri);
         } finally {
             $this->entries->deleteSection($about);
             if (isset($taken)) {
@@ -98,6 +103,56 @@ class EntriesTest extends TestCase
             if (isset($team)) {
                 $this->entries->deleteSection($team);
             }
+        }
+    }
+
+    public function testSingleUriUsesPluginOverride(): void
+    {
+        $elements = Craft::$app->getElements();
+        $handler = static function (\craft\events\ElementEvent $event): void {
+            if ($event->element instanceof Entry && $event->element->getSection()?->handle === 'team') {
+                $event->element->uri = 'about/team';
+                $event->handled = true;
+            }
+        };
+        $elements->on($elements::EVENT_SET_ELEMENT_URI, $handler);
+        try {
+            $siteId = Craft::$app->getSites()->getPrimarySite()->id;
+            $section = $this->_makeSection('team', Section::TYPE_SINGLE, $this->entries->getEntryTypeById(1000), [$siteId => '{{ "bad uri" }}']);
+            self::assertSame('about/team', Entry::find()->sectionId($section->id)->one()->uri);
+        } finally {
+            $elements->off($elements::EVENT_SET_ELEMENT_URI, $handler);
+            if (isset($section)) {
+                $this->entries->deleteSection($section);
+            }
+        }
+    }
+
+    public function testSingleConversionUsesTheRetainedEntry(): void
+    {
+        $siteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $keep = $this->entries->getEntryTypeById(1000);
+        $remove = $this->entries->getEntryTypeById(1003);
+        $section = $this->_makeSection('team', Section::TYPE_CHANNEL, $keep, [$siteId => '{slug}']);
+        try {
+            $section->enableVersioning = false;
+            $section->setEntryTypes([$keep, $remove]);
+            self::assertTrue($this->entries->saveSection($section));
+            $this->_makeEntry($section, $remove, 'other', $siteId);
+            $entry = $this->_makeEntry($section, $keep, 'team', $siteId);
+            $entry->postDate = new \DateTime('-1 day');
+            $this->tester->saveElement($entry);
+            $section->type = Section::TYPE_SINGLE;
+            $section->setEntryTypes([$keep]);
+            $section->setSiteSettings([new Section_SiteSettings([
+                'siteId' => $siteId,
+                'hasUrls' => true,
+                'uriFormat' => '{{ slug == "team" ? "about/team" : "bad uri" }}',
+            ])]);
+            self::assertTrue($this->entries->saveSection($section));
+            self::assertSame('about/team', $this->_uri($entry->id, $siteId));
+        } finally {
+            $this->entries->deleteSection($section);
         }
     }
 

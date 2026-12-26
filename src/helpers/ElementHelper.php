@@ -161,23 +161,22 @@ class ElementHelper
             return;
         }
 
-        $uri = self::resolveUriFormat($uriFormat, $element);
-        if ($uri !== '' && !static::doesUriFormatHaveSlugTag($uriFormat) && !self::_isUniqueUri($uri, $element)) {
-            throw new OperationAbortedException('Could not find a unique URI for this element');
+        // If the URL format returns an empty string, the URL format probably wrapped everything in a condition
+        $testUri = self::_renderUriFormat($uriFormat, $element);
+        if ($testUri === '') {
+            $element->uri = null;
+            return;
         }
 
-        $element->uri = $uri === '' ? null : $uri;
-    }
+        // Does the URL format even have a {slug} tag?
+        if (!static::doesUriFormatHaveSlugTag($uriFormat)) {
+            // Make sure it's unique
+            if (!self::_isUniqueUri($testUri, $element)) {
+                throw new OperationAbortedException('Could not find a unique URI for this element');
+            }
 
-    /**
-     * Renders the URI, adjusting the slug if necessary to make it unique.
-     * @internal
-     */
-    public static function resolveUriFormat(string $uriFormat, ElementInterface $element): string
-    {
-        $testUri = self::renderUriFormat($uriFormat, $element);
-        if ($testUri === '' || !static::doesUriFormatHaveSlugTag($uriFormat)) {
-            return $testUri;
+            $element->uri = $testUri;
+            return;
         }
 
         $generalConfig = Craft::$app->getConfig()->getGeneral();
@@ -188,7 +187,7 @@ class ElementHelper
         for ($i = 1; $i <= $maxSlugIncrement; $i++) {
             $suffix = ($i !== 1) ? $generalConfig->slugWordSeparator . $i : '';
             $element->slug = $originalSlug . $suffix;
-            $testUri = self::renderUriFormat($uriFormat, $element);
+            $testUri = self::_renderUriFormat($uriFormat, $element);
 
             // Make sure we're not over our max length.
             $testUriLen = mb_strlen($testUri);
@@ -207,11 +206,13 @@ class ElementHelper
                     $trimmedSlug = rtrim($trimmedSlug, $generalConfig->slugWordSeparator);
                 }
                 $element->slug = $trimmedSlug . $suffix;
-                $testUri = self::renderUriFormat($uriFormat, $element);
+                $testUri = self::_renderUriFormat($uriFormat, $element);
             }
 
             if (self::_isUniqueUri($testUri, $element)) {
-                return $testUri;
+                // OMG!
+                $element->uri = $testUri;
+                return;
             }
         }
 
@@ -263,7 +264,10 @@ class ElementHelper
         }
     }
 
-    private static function renderUriFormat(string $uriFormat, ElementInterface $element): string
+    /**
+     * Renders and normalizes a given element URI Format.
+     */
+    private static function _renderUriFormat(string $uriFormat, ElementInterface $element): string
     {
         $variables = [];
 
