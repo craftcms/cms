@@ -5,7 +5,6 @@ declare(strict_types=1);
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Middleware\RunQueue;
-use CraftCms\Cms\Http\ResponseHeaders;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Support\Facades\Template;
 use CraftCms\Cms\View\TemplateMode;
@@ -18,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 beforeEach(function () {
     $this->queue = Mockery::mock(Queue::class);
     $this->progressService = Mockery::mock(JobProgress::class);
-    $this->middleware = new RunQueue($this->queue, $this->progressService, app(ResponseHeaders::class));
+    $this->middleware = new RunQueue($this->queue, $this->progressService);
     $this->generalConfig = Cms::config();
     $this->templatesPath = sys_get_temp_dir().'/craft-run-queue-test-'.uniqid();
 });
@@ -34,7 +33,7 @@ it('does not inject script when queue.runAutomatically is disabled', function ()
     $response = new Response('<html><body>Test</body></html>');
     $response->headers->set('Content-Type', 'text/html');
 
-    $result = runQueue($this->middleware, $request, $response);
+    $result = $this->middleware->handle($request, fn () => $response);
 
     expect($result->getContent())->not->toContain('<script');
 });
@@ -48,7 +47,7 @@ it('does not inject script for ajax requests', function () {
     $response = new Response('<html><body>Test</body></html>');
     $response->headers->set('Content-Type', 'text/html');
 
-    $result = runQueue($this->middleware, $request, $response);
+    $result = $this->middleware->handle($request, fn () => $response);
 
     expect($result->getContent())->not->toContain('<script');
 });
@@ -62,7 +61,7 @@ it('does not inject script for non-HTML responses', function () {
     $response = new Response('{"data": "json"}');
     $response->headers->set('Content-Type', 'application/json');
 
-    $result = runQueue($this->middleware, $request, $response);
+    $result = $this->middleware->handle($request, fn () => $response);
 
     expect($result->getContent())->not->toContain('<script');
 });
@@ -75,7 +74,7 @@ it('does not inject script when jobs are already running', function () {
     $response = new Response('<html><body>Test</body></html>');
     $response->headers->set('Content-Type', 'text/html');
 
-    $result = runQueue($this->middleware, $request, $response);
+    $result = $this->middleware->handle($request, fn () => $response);
 
     expect($result->getContent())->not->toContain('<script');
 });
@@ -89,7 +88,7 @@ it('does not inject script when queue is empty', function () {
     $response = new Response('<html><body>Test</body></html>');
     $response->headers->set('Content-Type', 'text/html');
 
-    $result = runQueue($this->middleware, $request, $response);
+    $result = $this->middleware->handle($request, fn () => $response);
 
     expect($result->getContent())->not->toContain('<script');
 });
@@ -103,7 +102,7 @@ it('injects queue runner script for HTML responses with waiting jobs', function 
     $response = new Response('<html><body>Test</body></html>');
     $response->headers->set('Content-Type', 'text/html');
 
-    $result = runQueue($this->middleware, $request, $response);
+    $result = $this->middleware->handle($request, fn () => $response);
 
     expect($result->getContent())
         ->toContain('<script')
@@ -117,12 +116,12 @@ it('injects queue runner script when earlier jobs failed or are waiting', functi
     $progress->failed('failed-job', 'Failed job', 'Boom');
     $progress->queued('pending-job', 'Pending job');
     $this->queue->allows('size')->andReturn(1);
-    $middleware = new RunQueue($this->queue, $progress, app(ResponseHeaders::class));
+    $middleware = new RunQueue($this->queue, $progress);
 
     $response = new Response('<html><body>Test</body></html>');
     $response->headers->set('Content-Type', 'text/html');
 
-    expect(runQueue($middleware, Request::create('/'), $response)->getContent())->toContain('<script');
+    expect($middleware->handle(Request::create('/'), fn () => $response)->getContent())->toContain('<script');
 });
 
 it('injects script before closing body tag', function () {
@@ -134,7 +133,7 @@ it('injects script before closing body tag', function () {
     $response = new Response('<html><body><p>Content</p></body></html>');
     $response->headers->set('Content-Type', 'text/html');
 
-    $result = runQueue($this->middleware, $request, $response);
+    $result = $this->middleware->handle($request, fn () => $response);
 
     $content = $result->getContent();
     $scriptPos = strpos((string) $content, '<script');
@@ -152,7 +151,7 @@ it('appends script if no closing body tag exists', function () {
     $response = new Response('<html><div>Content</div></html>');
     $response->headers->set('Content-Type', 'text/html');
 
-    $result = runQueue($this->middleware, $request, $response);
+    $result = $this->middleware->handle($request, fn () => $response);
 
     expect($result->getContent())
         ->toContain('<script')
@@ -168,7 +167,7 @@ it('handles xhtml content type', function () {
     $response = new Response('<html><body>Test</body></html>');
     $response->headers->set('Content-Type', 'application/xhtml+xml');
 
-    $result = runQueue($this->middleware, $request, $response);
+    $result = $this->middleware->handle($request, fn () => $response);
 
     expect($result->getContent())->toContain('<script');
 });
@@ -180,7 +179,7 @@ it('does not inject script for error responses', function () {
     $response = new Response('<html><body>Error</body></html>', 500);
     $response->headers->set('Content-Type', 'text/html');
 
-    $result = runQueue($this->middleware, $request, $response);
+    $result = $this->middleware->handle($request, fn () => $response);
 
     expect($result->getContent())->not->toContain('<script');
 });
@@ -194,10 +193,18 @@ it('updates an existing Content-Length header', function () {
     $response->headers->set('Content-Type', 'text/html');
     $response->headers->set('Content-Length', (string) strlen((string) $response->getContent()));
 
-    $result = runQueue($this->middleware, Request::create('/'), $response);
+    $result = $this->middleware->handle(Request::create('/'), fn () => $response);
 
     expect($result->getContent())->toContain('<script')
         ->and($result->headers->get('Content-Length'))->toBe((string) strlen((string) $result->getContent()));
+});
+
+it('does not inject script into empty responses', function () {
+    $this->generalConfig->queue->runAutomatically(true);
+
+    $result = $this->middleware->handle(Request::create('/'), fn () => new Response(status: 204));
+
+    expect($result->getContent())->toBe('');
 });
 
 it('leaves responses alone that a template turns into JSON', function () {
@@ -235,10 +242,15 @@ it('injects queue runner script into pages that template routing renders', funct
         ->assertSee('queue\\/run', false);
 });
 
-function runQueue(RunQueue $middleware, Request $request, Response $response): Response
-{
-    $result = $middleware->handle($request, fn () => $response);
-    app(ResponseHeaders::class)->applyTo($result, $request);
+it('injects queue runner script on routes without the craft middleware group', function () {
+    $this->generalConfig->queue->runAutomatically(true);
+    $this->progressService->allows('hasReservedJobs')->andReturn(false);
+    $this->queue->allows('size')->andReturn(1);
+    $this->app->instance(Queue::class, $this->queue);
+    $this->app->instance(JobProgress::class, $this->progressService);
+    Route::middleware(RunQueue::class)->get('standalone', fn () => new Response('<html><body>Page</body></html>'));
 
-    return $result;
-}
+    $this->get('/standalone')
+        ->assertOk()
+        ->assertSee('<script', false);
+});

@@ -18,7 +18,7 @@ use function CraftCms\Cms\action_url;
 /**
  * Injects JavaScript into HTML responses to trigger the queue runner.
  *
- * It checks the response once {@see SetHeaders} applies the pending {@see ResponseHeaders}, so it sees the
+ * Inside {@see SetHeaders}, it checks the response once the pending {@see ResponseHeaders} are applied, so it sees the
  * `Content-Type` that templates set. A response without one counts as HTML, which the router makes it when it
  * prepares it.
  *
@@ -26,22 +26,32 @@ use function CraftCms\Cms\action_url;
  */
 readonly class RunQueue
 {
+    private ResponseHeaders $responseHeaders;
+
     public function __construct(
         private Queue $queue,
         private JobProgress $progressService,
-        private ResponseHeaders $responseHeaders,
-    ) {}
+        ?ResponseHeaders $responseHeaders = null,
+    ) {
+        $this->responseHeaders = $responseHeaders ?? app(ResponseHeaders::class);
+    }
 
     public function handle(Request $request, Closure $next): Response
     {
         /** @var Response $response */
         $response = $next($request);
 
-        $this->responseHeaders->modify(function (Response $response) use ($request): void {
+        $runQueue = function (Response $response) use ($request): void {
             if ($this->shouldInjectQueueRunner($request, $response)) {
                 $this->injectQueueRunner($response);
             }
-        });
+        };
+
+        if (SetHeaders::isWrapping($request)) {
+            $this->responseHeaders->modify($runQueue);
+        } else {
+            $runQueue($response);
+        }
 
         return $response;
     }
@@ -56,17 +66,17 @@ readonly class RunQueue
             return false;
         }
 
-        if ($request->ajax()) {
+        if ($request->ajax() || $request->isMethod('HEAD')) {
             return false;
         }
 
-        if (! $response->isSuccessful()) {
+        if (! $response->isSuccessful() || $response->isEmpty()) {
             return false;
         }
 
         $contentType = $response->headers->get('Content-Type');
 
-        if ($contentType !== null && ! str_contains($contentType, 'text/html') && ! str_contains($contentType, 'application/xhtml+xml')) {
+        if ($contentType !== null && ! in_array(strtolower(trim(explode(';', $contentType)[0])), ['text/html', 'application/xhtml+xml'], true)) {
             return false;
         }
 
