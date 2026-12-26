@@ -250,6 +250,7 @@ class Entry extends Mutation
 
         $entryMutationArguments = NestedEntry::getArguments();
         $draftMutationArguments = DraftMutationArguments::getArguments();
+        $draftMutationArguments['ownerId'] = $entryMutationArguments['ownerId'];
         $generatedType = EntryType::generateType($entryType);
 
         /** @var EntryMutationResolver $resolver */

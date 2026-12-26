@@ -50,6 +50,23 @@ class DraftsTest extends TestCase
         ];
     }
 
+    public function testDuplicatingSavedDraftAsUnpublishedDraftCreatesOnlyOneNewDraft(): void
+    {
+        $entry = Entry::find()->title('Pending 1')->one();
+        self::assertInstanceOf(Entry::class, $entry);
+        $draft = $this->_setupEntryDraft($entry);
+        $copy = $this->elements->duplicateElement($draft, [
+            'draftId' => $draft->draftId,
+        ], asUnpublishedDraft: true);
+
+        self::assertTrue($copy->getIsUnpublishedDraft());
+        self::assertEqualsCanonicalizing(
+            [$draft->draftId, $copy->draftId],
+            (new Query())->select('id')->from(Table::DRAFTS)->column()
+        );
+        self::assertSame($draft->id, Entry::find()->draftId($draft->draftId)->status(null)->one()?->id);
+    }
+
     /**
      * Test publishing draft changes to an entry
      *

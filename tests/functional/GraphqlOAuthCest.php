@@ -289,6 +289,18 @@ class GraphqlOAuthCest
         }
     }
 
+    public function testInvalidTokensAreRejectedWithoutOAuthKeys(FunctionalTester $I): void
+    {
+        $config = Craft::$app->getConfig()->getOAuth();
+        $config->privateKey = '@storage/missing-oauth-private.key';
+        $config->publicKey = '@storage/missing-oauth-public.key';
+
+        $I->haveHttpHeader('Authorization', 'Bearer a.b.c');
+        $I->sendAjaxPostRequest('/actions/graphql/api', ['query' => '{ ping }']);
+        $I->seeResponseCodeIs(401);
+        $I->assertStringContainsString('error="invalid_token"', Craft::$app->getResponse()->getHeaders()->get('WWW-Authenticate'));
+    }
+
     public function testInvalidTokensAreRejected(FunctionalTester $I): void
     {
         $I->haveHttpHeader('Authorization', 'Bearer aaa.bbb.ccc');

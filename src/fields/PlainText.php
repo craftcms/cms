@@ -149,6 +149,10 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
 
     private function _normalizeValueInternal(mixed $value, bool $fromRequest): mixed
     {
+        if (is_array($value)) {
+            return null;
+        }
+
         if ($value !== null) {
             if (!$fromRequest) {
                 $value = StringHelper::unescapeShortcodes(StringHelper::shortcodesToEmoji($value));

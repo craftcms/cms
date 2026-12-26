@@ -30,6 +30,7 @@ use DateTime;
 use DateTimeZone;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
+use Stringable;
 use yii\db\Schema;
 
 /**
@@ -347,7 +348,9 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
         // Is this coming from the DB?
         if (is_array($value) && array_key_exists('tz', $value)) {
             $timeZone = $value['tz'];
-            $value = $value['date'];
+            $value = $value['date'] ?? null;
+        } else {
+            $timeZone = is_array($value) ? ($value['timezone'] ?? null) : null;
         }
 
         if (
@@ -363,10 +366,16 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
             return null;
         }
 
-        /** @phpstan-ignore-next-line */
-        if ($this->showTimeZone && (isset($timeZone) || (is_array($value) && !empty($value['timezone'])))) {
-            /** @phpstan-ignore-next-line */
-            $date->setTimezone(new DateTimeZone($timeZone ?? $value['timezone']));
+        if ($this->showTimeZone && $timeZone) {
+            if (!is_string($timeZone) && !$timeZone instanceof Stringable) {
+                return null;
+            }
+
+            try {
+                $date->setTimezone(new DateTimeZone($timeZone));
+            } catch (\Exception) {
+                return null;
+            }
         }
 
         return $date;
