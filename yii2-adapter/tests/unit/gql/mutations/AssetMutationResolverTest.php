@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\gql\mutations;
 
+use Codeception\Attribute\DataProvider;
 use craft\gql\resolvers\mutations\Asset;
 use craft\test\TestCase;
 use CraftCms\Cms\Asset\Data\Volume;
@@ -22,8 +23,8 @@ class AssetMutationResolverTest extends TestCase
      * Test whether various argument combos set the correct scenario on the element.
      *
      * @throws Throwable
-     * @dataProvider variousExceptionsProvider
      */
+    #[DataProvider('variousExceptionsProvider')]
     public function testVariousExceptions(array $arguments, string $exception): void
     {
         $resolver = $this->make(Asset::class, [

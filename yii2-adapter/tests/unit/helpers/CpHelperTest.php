@@ -9,6 +9,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\Cp;
 use craft\test\TestCase;
 use CraftCms\Cms\Twig\Exceptions\TemplateLoaderException;
@@ -160,9 +161,7 @@ class CpHelperTest extends TestCase
         });
     }
 
-    /**
-     * @dataProvider fieldMethodsDataProvider
-     */
+    #[DataProvider('fieldMethodsDataProvider')]
     public function test_field_methods(string $needle, string $method, array $config = []): void
     {
         self::assertStringContainsString($needle, call_user_func([Cp::class, $method], $config));

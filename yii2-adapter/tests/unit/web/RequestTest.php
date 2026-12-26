@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\config\GeneralConfig as LegacyGeneralConfig;
 use craft\services\Sites;
@@ -239,11 +240,11 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @dataProvider isMobileBrowserDataProvider
      * @param bool $expected
      * @param string $userAgent
      * @param bool $detectTablets
      */
+    #[DataProvider('isMobileBrowserDataProvider')]
     public function testIsMobileBrowser(bool $expected, string $userAgent, bool $detectTablets = false): void
     {
         $this->request->getHeaders()->set('User-Agent', $userAgent);
@@ -309,10 +310,10 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @dataProvider getClientOsDataProvider
      * @param string $expected
      * @param string $userAgent
      */
+    #[DataProvider('getClientOsDataProvider')]
     public function testGetClientOs(string $expected, string $userAgent): void
     {
         $this->request->getHeaders()->set('User-Agent', $userAgent);
@@ -320,13 +321,13 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @dataProvider getParamDataProvider
      * @param mixed $expected
      * @param mixed $defaultValue
      * @param array $params
      * @param string|null $name
      * @throws ReflectionException
      */
+    #[DataProvider('getParamDataProvider')]
     public function testGetParam(mixed $expected, mixed $defaultValue, array $params, ?string $name): void
     {
         self::assertSame($expected, $this->_getParam($name, $defaultValue, $params));
@@ -365,9 +366,7 @@ class RequestTest extends TestCase
         self::assertNull($this->request->getPreviewParam());
     }
 
-    /**
-     * @dataProvider acceptsDataProvider
-     */
+    #[DataProvider('acceptsDataProvider')]
     public function testAccepts(bool $expected, string $contentType, array $accepts): void
     {
         $request = $this->make(Request::class, [

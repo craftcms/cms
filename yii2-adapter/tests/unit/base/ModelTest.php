@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\base;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\test\mockclasses\models\ExampleModel;
@@ -29,9 +30,8 @@ class ModelTest extends TestCase
 {
     /**
      * Tests a model for errors.
-     *
-     * @dataProvider hasErrorsDataProvider
      */
+    #[DataProvider('hasErrorsDataProvider')]
     public function testHasErrors(bool $expected, string $attribute, string $error, string $searchParam): void
     {
         $model1 = new ExampleModel();
@@ -43,9 +43,9 @@ class ModelTest extends TestCase
     /**
      * Test the DateTimeAttributes function of the base Model
      *
-     * @dataProvider dateTimeAttributesDataProvider
      * @throws Exception
      */
+    #[DataProvider('dateTimeAttributesDataProvider')]
     public function testDateTimeAttributes(string $paramName, string $dateForInput): void
     {
         $model = new ExampleModel([$paramName => $dateForInput]);

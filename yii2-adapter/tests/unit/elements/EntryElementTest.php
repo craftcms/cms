@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\elements;
 
+use Codeception\Attribute\DataProvider;
 use craft\base\Element;
 use craft\base\Event;
 use craft\events\DefineUrlEvent;
@@ -30,13 +31,12 @@ class EntryElementTest extends TestCase
     protected UnitTester $tester;
 
     /**
-     * @dataProvider getUrlDataProvider
-     *
      * @param string|callable|null $expected
      * @param string|null $uri
      * @param callable|null $beforeEvent
      * @param callable|null $afterEvent
      */
+    #[DataProvider('getUrlDataProvider')]
     public function testGetUrl(string|callable|null $expected, ?string $uri, ?callable $beforeEvent, ?callable $afterEvent): void
     {
         $entry = new Entry();

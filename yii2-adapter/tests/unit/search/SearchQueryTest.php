@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\search;
 
+use Codeception\Attribute\DataProvider;
 use craft\search\SearchQuery;
 use craft\search\SearchQueryTerm;
 use craft\search\SearchQueryTermGroup;
@@ -133,9 +134,9 @@ class SearchQueryTest extends TestCase
     }
 
     /**
-     * @dataProvider searchQueryDataProviders
      * @param int|null $sizeOfArray
      */
+    #[DataProvider('searchQueryDataProviders')]
     public function testSearchQuery(string $query, ?array $configOptions = null, int $sizeOfArray = null): void
     {
         $search = new SearchQuery($query);
@@ -154,9 +155,9 @@ class SearchQueryTest extends TestCase
     }
 
     /**
-     * @dataProvider searchQueryDataProviders
      * @param array|null $configOptions
      */
+    #[DataProvider('searchQueryDataProviders')]
     public function testSearchQuerySortOrder(string $query, array $configOptions = null): void
     {
         $exploded = explode(' ', $query);
