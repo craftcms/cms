@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__.'/GraphqlMutationTestHelpers.php';
 
 use CraftCms\Cms\Address\Elements\Address;
+use CraftCms\Cms\Edition;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
@@ -12,6 +13,7 @@ use CraftCms\Cms\Field\Addresses;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\Money;
+use CraftCms\Cms\Field\Users;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Section\Enums\SectionType;
@@ -61,6 +63,27 @@ GRAPHQL)
                 ],
             ],
         ]);
+});
+
+it('returns the selected user in a Users field after saving an entry on Solo', function () {
+    Edition::set(Edition::Solo);
+    $user = User::findOne();
+    $field = Field::factory()->create(['handle' => 'reviewers', 'type' => Users::class]);
+    $entryType = EntryType::factory()->withField($field)->create(['handle' => 'book']);
+    Section::factory()->withEntryTypes($entryType)->create(['handle' => 'books']);
+    EntryTypes::refreshEntryTypes();
+    Fields::refreshFields();
+    gqlActivateFullAccessSchema();
+
+    graphQL(<<<GRAPHQL
+        mutation {
+          save_books_book_Entry(title: "Book", reviewers: [{$user->id}]) {
+            reviewers { id }
+          }
+        }
+        GRAPHQL)
+        ->assertJsonMissingPath('errors')
+        ->assertJsonPath('data.save_books_book_Entry.reviewers', [['id' => (string) $user->id]]);
 });
 
 it('updates an existing channel entry with the save entry mutation', function () {
