@@ -106,7 +106,7 @@ readonly class RunQueue
         $url = Json::encode(action_url('queue/run'));
 
         $js = <<<JS
-        <script type="text/javascript" data-craft-queue-runner>
+        <script type="text/javascript" data-craft-queue-runner="1">
         /*<![CDATA[*/
         (function(){
           try {
