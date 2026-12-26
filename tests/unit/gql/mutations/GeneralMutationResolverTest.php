@@ -142,30 +142,32 @@ class GeneralMutationResolverTest extends TestCase
             'getActiveSchema' => $this->make(GqlSchema::class, ['scope' => [], 'user' => $user]),
         ]);
 
+        $populated = false;
         $saved = false;
         $mutationResolver = $this->make(EntryMutationResolver::class, [
             'getEntryElement' => $entry,
+            // Populating custom fields can save nested drafts, so a refused change must be caught before it
+            'populateElementWithData' => function($entry) use (&$populated) {
+                $populated = true;
+                return $entry;
+            },
             'saveElement' => function($entry) use (&$saved) {
                 $saved = true;
                 return $entry;
             },
             'performStructureOperations' => true,
             'identifyEntry' => $query,
-            'argumentTypeDefsByName' => [
-                'id' => Type::id(),
-                'title' => Type::string(),
-                'authorId' => Type::id(),
-                'authorIds' => Type::id(),
-            ],
         ]);
 
         try {
             $mutationResolver->saveEntry(null, $arguments + ['id' => 12], null, $this->make(ResolveInfo::class));
             self::assertTrue($allowed, 'The entry’s authors were changed without permission.');
+            self::assertTrue($populated);
             self::assertTrue($saved);
         } catch (Error $e) {
             self::assertFalse($allowed, 'The entry’s authors couldn’t be changed with permission.');
             self::assertSame('Unable to perform the action.', $e->getMessage());
+            self::assertFalse($populated, 'The entry was populated before its author change was refused.');
             self::assertFalse($saved);
         }
     }
