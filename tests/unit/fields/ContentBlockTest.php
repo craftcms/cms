@@ -116,6 +116,35 @@ class ContentBlockTest extends TestCase
         return (int)Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
     }
 
+    public function testResavingEntriesWithTheirRevisionsPreservesContentBlocks(): void
+    {
+        $expected = [];
+        foreach (['First', 'Second'] as $text) {
+            $entry = new Entry([
+                'sectionId' => $this->section->id,
+                'typeId' => $this->entryType->id,
+                'title' => $text,
+            ]);
+            $entry->setFieldValue('testBlock', ['fields' => ['blockText' => $text]]);
+            self::assertTrue(Craft::$app->getElements()->saveElement($entry));
+            $revisionId = Craft::$app->getRevisions()->createRevision($entry, force: true);
+            $block = Entry::find()->id($revisionId)->revisions()->one()->testBlock;
+            self::assertSame($text, $block->blockText);
+            $expected[$revisionId] = [$block->id, $text];
+        }
+
+        $this->section->type = Section::TYPE_STRUCTURE;
+        self::assertTrue(Craft::$app->getEntries()->saveSection($this->section));
+        Craft::$app->getQueue()->run();
+
+        $actual = [];
+        foreach (array_keys($expected) as $revisionId) {
+            $block = Entry::find()->id($revisionId)->revisions()->one()->testBlock;
+            $actual[$revisionId] = [$block->id, $block->blockText];
+        }
+        self::assertSame($expected, $actual);
+    }
+
     /**
      * Content blocks that are lazy-loaded for a query result shouldn't query for their owners.
      *
