@@ -34,10 +34,12 @@ use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
 use craft\web\assets\fieldsettings\FieldSettingsAsset;
 use craft\web\Controller;
+use Money\Exception\ParserException;
 use Money\Exception\UnknownCurrencyException;
 use ReflectionException;
 use ReflectionProperty;
 use TypeError;
+use ValueError;
 use yii\base\InvalidArgumentException;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
@@ -434,7 +436,7 @@ JS, [
 
         try {
             $field = $fieldsService->createField($config);
-        } catch (InvalidArgumentException|TypeError|UnknownCurrencyException $e) {
+        } catch (InvalidArgumentException|ParserException|TypeError|UnknownCurrencyException|ValueError $e) {
             throw new BadRequestHttpException('Invalid field settings.', previous: $e);
         }
 

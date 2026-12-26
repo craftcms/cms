@@ -7,6 +7,7 @@ namespace crafttests\unit\controllers;
 use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\FieldsController;
+use craft\fields\Matrix;
 use craft\fields\Money;
 use craft\fields\Number;
 use craft\helpers\Html;
@@ -20,6 +21,8 @@ class FieldsControllerTest extends TestCase
         return [
             [Number::class, 'invalid'],
             [Number::class, ['decimals' => [2]]],
+            [Matrix::class, ['propagationMethod' => 'invalid']],
+            [Money::class, ['min' => ['locale' => 'en', 'value' => 'invalid']]],
             [Money::class, ['currency' => 'ZZZ', 'min' => ['locale' => 'en', 'value' => '2']]],
         ];
     }
