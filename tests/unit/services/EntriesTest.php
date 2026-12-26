@@ -172,22 +172,76 @@ class EntriesTest extends TestCase
         }
     }
 
-    public function testSingleUriUsesExistingSlugOnANewSite(): void
+    public function testSingleUriUsesGeneratedTitle(): void
+    {
+        $type = clone $this->entries->getEntryTypeById(1000);
+        $type->hasTitleField = false;
+        $type->titleFormat = 'Our Team';
+        $section = new Section(['name' => 'Team', 'type' => Section::TYPE_SINGLE]);
+        $section->setEntryTypes([$type]);
+        $settings = new Section_SiteSettings([
+            'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => '{title}',
+        ]);
+        $section->setSiteSettings([$settings]);
+        self::assertFalse($settings->validate());
+        self::assertTrue($settings->hasErrors('uriFormat'));
+    }
+
+    public function testSingleUriHasNoRoomForSlug(): void
+    {
+        $section = new Section(['name' => 'Team', 'type' => Section::TYPE_SINGLE]);
+        $section->setEntryTypes([1000]);
+        $settings = new Section_SiteSettings([
+            'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => str_repeat('a', 255) . '/{slug}',
+        ]);
+        $section->setSiteSettings([$settings]);
+        self::assertFalse($settings->validate());
+        self::assertSame('Could not generate a unique URI based on the URI format.', $settings->getFirstError('uriFormat'));
+    }
+
+    public function testSingleIgnoresRetainedUriWhenUrlsAreDisabled(): void
+    {
+        $siteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $section = $this->_makeSection('team', Section::TYPE_SINGLE, $this->entries->getEntryTypeById(1000), [$siteId => 'team']);
+        try {
+            $settings = $section->getSiteSettings()[$siteId];
+            $settings->hasUrls = false;
+            $settings->uriFormat = '{{ "bad uri" }}';
+            self::assertTrue($this->entries->saveSection($section));
+            self::assertNull(Entry::find()->sectionId($section->id)->one()->uri);
+        } finally {
+            $this->entries->deleteSection($section);
+        }
+    }
+
+    public function testSingleUriUsesPendingSlugOnANewSite(): void
     {
         $siteA = Craft::$app->getSites()->getPrimarySite()->id;
         $siteB = Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
         $section = $this->_makeSection('team', Section::TYPE_SINGLE, $this->entries->getEntryTypeById(1000), [$siteA => 'team/slug']);
         try {
+            $taken = $this->_makeSection('taken', Section::TYPE_SINGLE, $this->entries->getEntryTypeById(1000), [$siteA => 'about/team']);
             $section->name = 'About Us';
+            $section->getSiteSettings()[$siteA]->uriFormat = 'about/{slug}';
             $section->setSiteSettings([...$section->getSiteSettings(), new Section_SiteSettings([
                 'siteId' => $siteB,
                 'hasUrls' => true,
                 'uriFormat' => '{{ slug == "team" ? "about/team" : "bad uri" }}',
             ])]);
+            self::assertFalse($section->validate());
+            self::assertTrue($section->getSiteSettings()[$siteB]->hasErrors('uriFormat'));
+            $section->getSiteSettings()[$siteB]->uriFormat = '{{ slug == "team--2" ? "about/team" : "bad uri" }}';
             self::assertTrue($this->entries->saveSection($section));
             self::assertSame('about/team', Entry::find()->sectionId($section->id)->siteId($siteB)->one()->uri);
         } finally {
             $this->entries->deleteSection($section);
+            if (isset($taken)) {
+                $this->entries->deleteSection($taken);
+            }
         }
     }
 

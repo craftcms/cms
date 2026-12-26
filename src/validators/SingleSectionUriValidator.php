@@ -11,6 +11,7 @@ namespace craft\validators;
 use Craft;
 use craft\elements\Entry;
 use craft\errors\OperationAbortedException;
+use craft\helpers\ElementHelper;
 use craft\models\Section_SiteSettings;
 use Twig\Error\Error as TwigError;
 use yii\base\InvalidConfigException;
@@ -32,7 +33,7 @@ class SingleSectionUriValidator extends UriFormatValidator
         parent::validateAttribute($model, $attribute);
 
         $section = $model->getSection();
-        if ($model->hasErrors('siteId') || $section->hasErrors('entryTypes')) {
+        if (!$model->hasUrls || $model->hasErrors('siteId') || $section->hasErrors('entryTypes')) {
             return;
         }
 
@@ -48,13 +49,14 @@ class SingleSectionUriValidator extends UriFormatValidator
                 ?? (clone $query)->trashed(null)->one()
                 ?? $query->trashed(null)->where(['entries.deletedWithEntryType' => true])->one();
         }
+        $settings = $section->getSiteSettings();
         if ($entry) {
             $entry = clone $entry;
+            $sourceId = $entry->siteId;
         } else {
             $entry = new Entry();
             $entry->title = $section->name;
             $entry->postDate = new \DateTime();
-            $settings = $section->getSiteSettings();
             $source = $model->getSite();
             foreach (Craft::$app->getSites()->getAllSites() as $candidate) {
                 if (isset($settings[$candidate->id])) {
@@ -62,23 +64,28 @@ class SingleSectionUriValidator extends UriFormatValidator
                     break;
                 }
             }
+            $sourceId = $source->id;
             (new SlugValidator(['language' => $source->language]))->validateAttribute($entry, 'slug');
-            if ($source->id !== $model->siteId && $settings[$source->id]->hasUrls) {
-                $entry->siteId = $source->id;
-                $entry->prepareForSectionValidation($section, (string)$settings[$source->id]->uriFormat);
-                try {
-                    Craft::$app->getElements()->setElementUri($entry);
-                } catch (OperationAbortedException|TwigError) {
-                    // The source site's validator reports its own URI errors.
-                    return;
-                }
-                $entry->uri = null;
+        }
+        if ($sourceId !== $model->siteId && $settings[$sourceId]->hasUrls) {
+            $entry->siteId = $sourceId;
+            $entry->prepareForSectionValidation($section, (string)$settings[$sourceId]->uriFormat);
+            try {
+                $entry->updateTitle();
+                Craft::$app->getElements()->setElementUri($entry);
+            } catch (OperationAbortedException|TwigError) {
+                // The source site's validator reports its own URI errors.
+                return;
             }
+            $entry->uri = null;
         }
         $entry->siteId = $model->siteId;
         $entry->prepareForSectionValidation($section, (string)$model->uriFormat);
 
         try {
+            if ($section->getEntryTypes() !== []) {
+                $entry->updateTitle();
+            }
             Craft::$app->getElements()->setElementUri($entry);
             $uri = (string)$entry->uri;
             if ($uri !== '' && !(new UriValidator())->validate($uri)) {
@@ -87,6 +94,8 @@ class SingleSectionUriValidator extends UriFormatValidator
         } catch (OperationAbortedException) {
             if ($model->uriFormat === '__home__') {
                 $message = '{site} already has a homepage.';
+            } elseif (ElementHelper::doesUriFormatHaveSlugTag((string)$model->uriFormat)) {
+                $message = 'Could not generate a unique URI based on the URI format.';
             } else {
                 $message = '{site} already has an element with the URI “{value}”.';
             }
