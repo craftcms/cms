@@ -14,6 +14,7 @@
 - Fixed a bug where a screen’s side panel could cover its content in narrow windows, with no way to close it. ([#22053](https://github.com/craftcms/cms/issues/22053), [#22059](https://github.com/craftcms/cms/pull/22059))
 - Fixed a bug where saving an existing entry with a newly added Content Block field copied all of the block’s values to the entry’s other sites. ([#22051](https://github.com/craftcms/cms/issues/22051), [#22064](https://github.com/craftcms/cms/pull/22064))
 - Fixed a bug where resaving entries and their revisions together could erase Content Block field values from the revisions. ([#22078](https://github.com/craftcms/cms/pull/22078))
+- Fixed a bug where the dashboard could fail to load if a Recent Entries widget’s Site condition rule referenced a deleted site. ([#22084](https://github.com/craftcms/cms/pull/22084))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
