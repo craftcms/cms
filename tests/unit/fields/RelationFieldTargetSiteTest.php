@@ -174,6 +174,10 @@ class RelationFieldTargetSiteTest extends TestCase
                 fn ($query) => $query->eagerly('relatedInEachSite'),
                 ['Primary title', 'Second title'],
             ],
+            'language(null)' => [
+                fn ($query) => $query->eagerly()->language(null),
+                ['Primary title', 'Second title'],
+            ],
             'siteId() of the first source element’s site' => [
                 fn ($query, $primarySite) => $query->eagerly()->siteId($primarySite->id),
                 ['Primary title', 'Primary title'],

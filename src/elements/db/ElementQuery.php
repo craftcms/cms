@@ -1069,12 +1069,12 @@ class ElementQuery extends Query implements ElementQueryInterface
      */
     public function language($value): self
     {
-        $this->_eagerLoadSiteIdCustomized = true;
-
         // Eager-loading criteria can pass `null` when a custom field has the handle `language`
         if ($value === null) {
             return $this;
         }
+
+        $this->_eagerLoadSiteIdCustomized = true;
 
         if (is_string($value)) {
             $sites = Craft::$app->getSites()->getSitesByLanguage($value);
