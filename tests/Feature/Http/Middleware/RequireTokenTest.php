@@ -6,6 +6,7 @@ use CraftCms\Cms\Http\Middleware\HandleTokenRequest;
 use CraftCms\Cms\Http\Middleware\RequireToken;
 use CraftCms\Cms\Http\Routing\ActionRoute;
 use CraftCms\Cms\RouteToken\RouteTokens;
+use CraftCms\Cms\Support\Json;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -34,7 +35,7 @@ it('gives the action the params of a token created for it, rather than the reque
 });
 
 it('ignores params in a JSON body', function () use ($downloadRoute, $handle) {
-    $request = Request::create($downloadRoute(), 'GET', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['assetId' => 2]));
+    $request = Request::create($downloadRoute(), 'GET', server: ['CONTENT_TYPE' => 'application/json'], content: Json::encode(['assetId' => 2]));
 
     expect($handle($downloadRoute(), ['assetId' => 5, 'userId' => 3], $request))
         ->toBe(['assetId' => 5, 'userId' => 3]);
