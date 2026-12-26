@@ -2,8 +2,8 @@
 
 ## Unreleased
 
+- The `entries/move-to-section`, `utilities/apply-new-migrations`, and `utilities/db-backup-perform-action` actions now require POST requests.
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) CSRF vulnerability. (GHSA-fjhh-qcmr-77vh)
-- The `entries/move-to-section`, `utilities/apply-new-migrations`, and `utilities/db-backup-perform-action` actions now require POST requests. (GHSA-fjhh-qcmr-77vh)
 
 ## 5.12.8 - 2026-12-22
 
