@@ -18,6 +18,7 @@ use craft\fields\PlainText;
 use craft\fields\Time;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
+use Twig\Markup;
 
 class FieldValueTest extends TestCase
 {
@@ -46,6 +47,13 @@ class FieldValueTest extends TestCase
             [Date::class, ['time' => '12:00', 'timezone' => 'Unknown/Zone'], ['showTime' => true, 'showTimeZone' => true]],
             [Date::class, ['date' => '2025-06-01', 'tz' => 'Unknown/Zone'], ['showTime' => true, 'showTimeZone' => true]],
         ];
+    }
+
+    public function testStringableDateTime(): void
+    {
+        $value = new Markup('2025-06-01 13:45', 'UTF-8');
+        $date = (new Date())->normalizeValue(['datetime' => $value], null);
+        self::assertSame(strtotime('2025-06-01 13:45 UTC'), $date?->getTimestamp());
     }
 
     public function testMalformedLinkOptions(): void

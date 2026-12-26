@@ -16,6 +16,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use Exception;
+use Stringable;
 use Throwable;
 use yii\base\ErrorException;
 use yii\base\InvalidArgumentException;
@@ -160,7 +161,7 @@ class DateTimeHelper
 
             // Did they specify a full timestamp ?
             if (!empty($value['datetime'])) {
-                if (!is_scalar($value['datetime'])) {
+                if (!is_scalar($value['datetime']) && !$value['datetime'] instanceof Stringable) {
                     return false;
                 }
 
