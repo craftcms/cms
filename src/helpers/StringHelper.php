@@ -2678,6 +2678,9 @@ class StringHelper extends \yii\helpers\StringHelper
      */
     public static function shortcodesToEmoji(string $str): string
     {
+        if (!self::containsShortcode($str)) {
+            return $str;
+        }
         return LitEmoji::shortcodeToUnicode($str);
     }
 
@@ -2687,7 +2690,7 @@ class StringHelper extends \yii\helpers\StringHelper
     public static function escapeShortcodes(string $str): string
     {
         $map = self::shortcodeEscapeMap();
-        if ($map === false) {
+        if ($map === false || !self::containsShortcode($str)) {
             return $str;
         }
         return str_replace(array_keys($map), $map, $str);
@@ -2701,10 +2704,40 @@ class StringHelper extends \yii\helpers\StringHelper
     public static function unescapeShortcodes(string $str): string
     {
         $map = self::shortcodeEscapeMap();
-        if ($map === false) {
+        if ($map === false || !self::containsShortcode($str, true)) {
             return $str;
         }
         return str_replace($map, array_keys($map), $str);
+    }
+
+    /**
+     * Returns whether a string contains a known shortcode, such as `:fire:`, or an escaped one, such as `\:fire\:`.
+     *
+     * Replacing shortcodes runs `str_replace()` with every known shortcode over the whole string, which takes
+     * milliseconds for long text. Finding the candidates with one regex and looking them up is far cheaper, so the
+     * replacement only runs when it has something to replace.
+     */
+    private static function containsShortcode(string $str, bool $escaped = false): bool
+    {
+        // The lookahead leaves the closing colon unmatched, so `:10:fire:` yields both `10` and `fire`.
+        $pattern = $escaped ? '/\\\\:([^\s:\\\\]+)(?=\\\\:)/' : '/:([^\s:\\\\]+)(?=:)/';
+        if (!preg_match_all($pattern, $str, $matches)) {
+            return false;
+        }
+
+        $map = self::shortcodeEscapeMap();
+        if ($map === false) {
+            // Without the list, we can't rule out a shortcode
+            return true;
+        }
+
+        foreach ($matches[1] as $name) {
+            if (isset($map[":$name:"])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static function shortcodeEscapeMap(): array|false
