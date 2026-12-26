@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\controllers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\ElementsController;
 use craft\elements\Address;
@@ -143,6 +144,65 @@ class ElementsControllerTest extends TestCase
         self::assertSame(400, $response->getStatusCode(), (string)json_encode($response->data));
         self::assertArrayHasKey('testAddresses', $response->data['errors']);
         self::assertSame([], $response->data['invalidNestedElementIds']);
+    }
+
+    #[DataProvider('saveResultDataProvider')]
+    public function testSaveOmitsEditUrlForUsersWithoutControlPanelAccess(array $fields, int $statusCode): void
+    {
+        $site = Craft::$app->getSites()->getSiteByHandle('testSite1');
+        $author = new User([
+            'username' => 'author',
+            'email' => 'author@example.com',
+            'active' => true,
+        ]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($author));
+        try {
+            Craft::$app->getUserPermissions()->saveUserPermissions($author->id, [
+                "editSite:$site->uid",
+                "viewEntries:{$this->section->uid}",
+                "saveEntries:{$this->section->uid}",
+            ]);
+            $entry = new Entry([
+                'sectionId' => $this->section->id,
+                'typeId' => $this->entryType->id,
+                'siteId' => $site->id,
+                'authorId' => $author->id,
+                'title' => 'Test Entry',
+            ]);
+            self::assertTrue(Craft::$app->getElements()->saveElement($entry), implode(', ', $entry->getFirstErrors()));
+            Craft::$app->getUser()->setIdentity($author);
+            self::assertFalse($author->can('accessCp'));
+
+            $_SERVER['REQUEST_METHOD'] = 'POST';
+            $request = Craft::$app->getRequest();
+            $request->setBodyParams([
+                'elementId' => $entry->id,
+                'siteId' => $site->id,
+                'fields' => $fields,
+            ]);
+            $request->getHeaders()->set('Accept', 'application/json');
+
+            $controller = new ElementsController('elements', Craft::$app);
+            $controller->enableCsrfValidation = false;
+            self::assertTrue($controller->beforeAction($controller->createAction('save')));
+            $response = $controller->actionSave();
+            self::assertInstanceOf(Response::class, $response);
+
+            self::assertSame($statusCode, $response->getStatusCode(), (string)json_encode($response->data));
+            self::assertSame($entry->id, $response->data['element']['id']);
+            self::assertArrayNotHasKey('cpEditUrl', $response->data['element']);
+        } finally {
+            Craft::$app->getElements()->deleteElement($author, true);
+        }
+    }
+
+    public static function saveResultDataProvider(): array
+    {
+        return [
+            'success' => [[], 200],
+            // A new address without the fields its country requires
+            'failure' => [['testAddresses' => ['new1' => ['countryCode' => 'US']]], 400],
+        ];
     }
 
     protected function _before(): void

@@ -520,7 +520,7 @@ abstract class BaseOptionsField extends Field implements
                 /** @var OptionData $option */
                 if (!$this->isValueEmpty($option, $element)) {
                     // Custom values have no label
-                    $labels[] = $option->label ? Craft::t('site', (string)$option->label) : (string)$option->value;
+                    $labels[] = Html::encode($option->label ? Craft::t('site', (string)$option->label) : (string)$option->value);
                 }
             }
 
@@ -548,7 +548,7 @@ abstract class BaseOptionsField extends Field implements
                     Html::endTag('div');
             }
             // Custom values have no label
-            $parts[] = Html::tag('div', $value->label ? Craft::t('site', (string)$value->label) : (string)$value->value);
+            $parts[] = Html::tag('div', Html::encode($value->label ? Craft::t('site', (string)$value->label) : (string)$value->value));
 
             return Html::beginTag('div', ['class' => ['flex', 'flex-inline', 'gap-xs']])
                 . implode('', $parts)
