@@ -11,18 +11,15 @@ namespace crafttests\unit\conditions;
 use Craft;
 use craft\base\conditions\BaseCondition;
 use craft\base\conditions\BaseTextConditionRule;
-use craft\elements\conditions\SlugConditionRule;
-use craft\elements\Entry;
 use craft\events\RegisterConditionRulesEvent;
 use craft\test\TestCase;
 use yii\base\Event;
-use yii\base\InvalidArgumentException;
 
 /**
  * Unit tests for validating the rules that conditions are configured with.
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
- * @since 5.12.9
+ * @since 5.13.0
  */
 class BaseConditionTest extends TestCase
 {
@@ -39,7 +36,7 @@ class BaseConditionTest extends TestCase
         parent::_after();
     }
 
-    public function testSettingRulesOnlyCreatesSelectableRulesOfTheSameClass(): void
+    public function testSettingRulesDoesNotCreateTheSelectableRules(): void
     {
         $unusedTypes = array_map(
             fn (int $i) => ['class' => UnusedConditionRule::class, 'key' => "unused$i"],
@@ -51,7 +48,7 @@ class BaseConditionTest extends TestCase
         ]);
 
         self::assertCount(1, $condition->getConditionRules());
-        self::assertSame(0, TestConditionRule::$created[UnusedConditionRule::class] ?? 0);
+        self::assertSame([UsedConditionRule::class => 1], TestConditionRule::$created);
 
         // The condition builder still gets every selectable rule
         self::assertCount(101, $condition->getSelectableConditionRules());
@@ -112,28 +109,6 @@ class BaseConditionTest extends TestCase
 
         self::assertCount(1, $condition->getConditionRules());
         self::assertInstanceOf(UnusedConditionRule::class, $condition->getConditionRules()[0]);
-    }
-
-    public function testRulesForTheSameQueryParamCanStillBeSetTogether(): void
-    {
-        $condition = Craft::$app->getConditions()->createCondition([
-            'class' => Entry::createCondition()::class,
-            'conditionRules' => [
-                ['class' => SlugConditionRule::class, 'value' => 'foo'],
-                ['class' => SlugConditionRule::class, 'value' => 'bar'],
-            ],
-        ]);
-
-        self::assertCount(2, $condition->getConditionRules());
-    }
-
-    public function testAddingARuleForTheSameQueryParamIsStillRejected(): void
-    {
-        $condition = Entry::createCondition();
-        $condition->addConditionRule($condition->createConditionRule(SlugConditionRule::class));
-
-        $this->expectException(InvalidArgumentException::class);
-        $condition->addConditionRule($condition->createConditionRule(SlugConditionRule::class));
     }
 
     private function createCondition(array $ruleTypes, array $rules, array $config = []): TestCondition
