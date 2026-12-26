@@ -6,10 +6,8 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Commands\MigrateCommand;
 use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
-use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Shared\Models\Info;
-use CraftCms\Cms\Support\Api;
 use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\Facades\ProjectConfig as ProjectConfigFacade;
 use CraftCms\Cms\Support\File;
@@ -168,26 +166,56 @@ it('brings a site a failed migration run left down back up when there is nothing
     }
 });
 
-it('keeps a site a failed migration run left down while other migrations are pending', function () {
-    // Like `craft:up`'s first run after a content migration failed
-    $updates = Mockery::mock(Updates::class, [
-        app(Api::class),
-        app(Migrator::class),
-        app(Plugins::class),
-        app(ProjectConfig::class),
-    ])->makePartial();
-    $updates->allows('pendingMigrationHandles')->with(true)->andReturn(['content']);
-    app()->instance(Updates::class, $updates);
+it('keeps a site a failed migration run left down while another track has pending migrations', function (bool $craftPending) {
+    // Like `craft:up`'s first run, which skips the track whose migration failed
+    $path = sys_get_temp_dir().'/'.uniqid('craft-pending-test-');
+    File::ensureDirectoryExists($path);
+    File::put("$path/2026_01_01_000000_pending_test.php", '<?php return new class extends Illuminate\Database\Migrations\Migration {
+        public function up(): void
+        {
+        }
+    };');
+    MigrateCommand::registerMigrator(fn () => app(Migrator::class)->track('pending-test')->setPaths([$path]));
+    if ($craftPending) {
+        DB::table(Table::MIGRATIONS)->where('track', 'craft')->delete();
+    }
     app()->maintenanceMode()->activate(['craftMigrate' => true]);
 
     try {
-        artisan('craft:migrate:all', ['--force' => true, '--no-backup' => true, '--noContent' => true])
-            ->expectsOutputToContain('No new migrations found.')
+        artisan('craft:migrate:all', ['--track' => 'craft', '--force' => true, '--no-backup' => true, '--no-interaction' => true])
             ->doesntExpectOutputToContain('Application is now live.')
             ->assertSuccessful();
 
         expect(app()->isDownForMaintenance())->toBeTrue();
     } finally {
+        File::deleteDirectory($path);
+        app()->maintenanceMode()->deactivate();
+    }
+})->with([
+    'nothing to migrate' => false,
+    'after migrating' => true,
+]);
+
+it('keeps the site down when an admin turns maintenance mode on while migrations run', function () {
+    $path = sys_get_temp_dir().'/'.uniqid('craft-takeover-test-');
+    File::ensureDirectoryExists($path);
+    File::put("$path/2026_01_01_000000_takeover_test.php", '<?php return new class extends Illuminate\Database\Migrations\Migration {
+        public function up(): void
+        {
+            app(CraftCms\Cms\Update\Maintenance::class)->set(true, null);
+        }
+    };');
+    MigrateCommand::registerMigrator(fn () => app(Migrator::class)->track('takeover-test')->setPaths([$path]));
+
+    try {
+        artisan('craft:migrate:all', ['--track' => 'takeover-test', '--force' => true, '--no-backup' => true, '--no-interaction' => true])
+            ->doesntExpectOutputToContain('Application is now live.')
+            ->assertSuccessful();
+
+        expect(app()->isDownForMaintenance())->toBeTrue();
+    } finally {
+        File::deleteDirectory($path);
+        DB::table(Table::MIGRATIONS)->where('track', 'takeover-test')->delete();
         app()->maintenanceMode()->deactivate();
     }
 });

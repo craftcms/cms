@@ -223,7 +223,7 @@ class MigrateCommand extends Command implements Isolatable
             if (
                 ! $this->option('pretend') &&
                 $this->maintenance->isDownForMigrations() &&
-                empty($this->updates->pendingMigrationHandles(true))
+                ! $this->hasPendingMigrations()
             ) {
                 $this->call(UpCommand::class);
             }
@@ -275,9 +275,8 @@ class MigrateCommand extends Command implements Isolatable
         }
 
         // A site that's already down, such as for an admin or an update, stays down for whoever took it down.
-        // A site a failed migration run left down comes back up once the migrations succeed.
+        // A site a failed migration run left down comes back up once no track has pending migrations.
         $wasDown = app()->isDownForMaintenance();
-        $downForMigrations = $wasDown && $this->maintenance->isDownForMigrations();
 
         if (! $wasDown) {
             $this->call(DownCommand::class);
@@ -307,11 +306,32 @@ class MigrateCommand extends Command implements Isolatable
             }
         }
 
-        if (! $wasDown || $downForMigrations) {
+        // Check again, in case an admin turned maintenance mode on while the migrations ran
+        if ($this->maintenance->isDownForMigrations() && (! $wasDown || ! $this->hasPendingMigrations())) {
             $this->call(UpCommand::class);
         }
 
         return true;
+    }
+
+    /**
+     * Returns whether any track has pending migrations, regardless of the `--track` and `--no-content` options.
+     */
+    private function hasPendingMigrations(): bool
+    {
+        if (! empty($this->updates->pendingMigrationHandles(true))) {
+            return true;
+        }
+
+        foreach (self::$migratorResolvers as $resolver) {
+            $migrator = app()->call($resolver);
+
+            if ($migrator instanceof Migrator && $migrator->getTrack() && ! empty($migrator->getPendingMigrations())) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
