@@ -12,6 +12,7 @@ use Craft;
 use craft\db\Table;
 use craft\elements\conditions\HasUrlConditionRule;
 use craft\elements\conditions\TitleConditionRule;
+use craft\elements\conditions\UriConditionRule;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\CmsEdition;
@@ -83,6 +84,17 @@ class EntryQueryTest extends TestCase
             [':notempty:', ':notempty:'],
             ['and then', 'and th', 'bw'],
         ];
+    }
+
+    public function testUriRuleWithComma(): void
+    {
+        $id = Entry::find()->one()->id;
+        Db::update(Table::ELEMENTS_SITES, ['uri' => 'foo,bar'], ['elementId' => $id]);
+
+        $query = Entry::find();
+        $rule = new UriConditionRule(['value' => 'foo,bar']);
+        $rule->modifyQuery($query);
+        self::assertSame([$id], $query->ids());
     }
 
     public function testEmptyUriHasNoUrl(): void
