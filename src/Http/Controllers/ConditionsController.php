@@ -7,11 +7,16 @@ namespace CraftCms\Cms\Http\Controllers;
 use CraftCms\Cms\Condition\ConditionBuilder;
 use CraftCms\Cms\Condition\Conditions;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
+use CraftCms\Cms\Condition\Contracts\ConditionRuleInterface;
+use CraftCms\Cms\Field\Conditions\Contracts\FieldConditionRuleInterface;
+use CraftCms\Cms\Field\Conditions\GeneratedFieldConditionRule;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use RuntimeException;
+use TypeError;
 
 use function CraftCms\Cms\t;
 
@@ -47,7 +52,15 @@ readonly class ConditionsController
         try {
             $rule = $condition->createConditionRule($request->array('rule'));
             $condition->addConditionRule($rule);
-        } catch (InvalidArgumentException) {
+            if ($rule instanceof GeneratedFieldConditionRule && ! isset($rule->fieldUid)) {
+                throw new InvalidArgumentException;
+            }
+
+            // Resolve only the new rule’s field. Existing rules may refer to deleted fields.
+            if ($rule instanceof FieldConditionRuleInterface || $rule instanceof GeneratedFieldConditionRule) {
+                $rule->getLabel();
+            }
+        } catch (InvalidArgumentException|RuntimeException|TypeError) {
             throw ValidationException::withMessages(['rule' => t('The selected condition rule is invalid.')]);
         }
 
@@ -89,7 +102,17 @@ readonly class ConditionsController
 
         try {
             $condition = $this->builder->createCondition($request->array('value'), $request->array('config'));
-        } catch (InvalidArgumentException) {
+            $invalidRules = $condition->getConditionRules()->findRules(
+                fn (ConditionRuleInterface $rule): bool => match (true) {
+                    $rule instanceof GeneratedFieldConditionRule => empty($rule->fieldUid),
+                    $rule instanceof FieldConditionRuleInterface => $rule->getFieldUid() === '',
+                    default => false,
+                },
+            );
+            if ($invalidRules !== []) {
+                throw new InvalidArgumentException;
+            }
+        } catch (InvalidArgumentException|RuntimeException|TypeError) {
             throw ValidationException::withMessages(['config' => t('The posted condition config is invalid.')]);
         }
 

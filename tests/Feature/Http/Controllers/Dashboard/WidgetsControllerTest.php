@@ -151,7 +151,7 @@ it('validates when updating', function () {
         ->assertJsonValidationErrorFor('limit');
 });
 
-it('can update the colspan of a widget', function () {
+it('can update the colspan of a widget', function (int|string $colspan) {
     $dashboard = app(Dashboard::class);
     $dashboard->saveWidget($widget = $dashboard->createWidget(AboutCraft::class));
 
@@ -159,11 +159,11 @@ it('can update the colspan of a widget', function () {
 
     postJson(action([WidgetsController::class, 'updateColspan']), [
         'id' => $widget->id,
-        'colspan' => 2,
+        'colspan' => $colspan,
     ])->assertOk();
 
     expect(WidgetModel::first()->colspan)->toBe(2);
-});
+})->with([2, '2']);
 
 it('makes new widgets gray', function () {
     $id = postJson(action([WidgetsController::class, 'store']), ['type' => RecentEntries::class])
