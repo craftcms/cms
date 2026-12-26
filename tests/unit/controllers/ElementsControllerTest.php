@@ -147,7 +147,7 @@ class ElementsControllerTest extends TestCase
     }
 
     #[DataProvider('saveResultDataProvider')]
-    public function testSaveOmitsEditUrlForUsersWithoutControlPanelAccess(string $title, int $statusCode): void
+    public function testSaveOmitsEditUrlForUsersWithoutControlPanelAccess(array $fields, int $statusCode): void
     {
         $site = Craft::$app->getSites()->getSiteByHandle('testSite1');
         $author = new User([
@@ -178,7 +178,7 @@ class ElementsControllerTest extends TestCase
             $request->setBodyParams([
                 'elementId' => $entry->id,
                 'siteId' => $site->id,
-                'title' => $title,
+                'fields' => $fields,
             ]);
             $request->getHeaders()->set('Accept', 'application/json');
 
@@ -199,8 +199,9 @@ class ElementsControllerTest extends TestCase
     public static function saveResultDataProvider(): array
     {
         return [
-            'success' => ['Updated Entry', 200],
-            'failure' => ['', 400],
+            'success' => [[], 200],
+            // A new address without the fields its country requires
+            'failure' => [['testAddresses' => ['new1' => ['countryCode' => 'US']]], 400],
         ];
     }
 
