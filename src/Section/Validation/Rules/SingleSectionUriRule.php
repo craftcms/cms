@@ -39,7 +39,7 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
     {
         $section = $this->section ?? Sections::getSectionById($this->data['sectionId']);
         $site = Sites::getSiteById($this->data['siteId'] ?? 0);
-        if (! $site || ! $section->getEntryTypes()) {
+        if (! $site || ! ($this->data['hasUrls'] ?? true) || ! $section->getEntryTypes()) {
             return;
         }
 
@@ -55,33 +55,37 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
                 ?? $query->clone()->trashed(null)->first()
                 ?? $query->trashed(null)->where('entries.deletedWithEntryType', true)->first();
         }
+        $settings = $section->getSiteSettings();
         if ($entry) {
             $entry = clone $entry;
+            $sourceId = $entry->siteId;
         } else {
             $entry = new Entry;
             $entry->title = $section->name;
             $entry->postDate = now();
-            $settings = $section->getSiteSettings();
             $source = Sites::getAllSites()->first(fn ($candidate): bool => isset($settings[$candidate->id])) ?? $site;
+            $sourceId = $source->id;
             $entry->slug = ElementHelper::generateSlug((string) $entry->title, language: $source->language);
-            if ($source->id !== $site->id && $settings[$source->id]->hasUrls) {
-                try {
-                    $this->setUri($entry, $section, $source->id, (string) $settings[$source->id]->uriFormat);
-                } catch (OperationAbortedException|TwigError) {
-                    // The source site's validator reports its own URI errors.
-                    return;
-                }
-                $entry->uri = null;
+        }
+        if ($sourceId !== $site->id && $settings[$sourceId]->hasUrls) {
+            try {
+                $this->setUri($entry, $section, $sourceId, (string) $settings[$sourceId]->uriFormat);
+            } catch (OperationAbortedException|TwigError) {
+                // The source site's validator reports its own URI errors.
+                return;
             }
+            $entry->uri = null;
         }
 
         try {
             $this->setUri($entry, $section, $site->id, (string) $value);
             (new ElementUriRule)->validate('uri', (string) $entry->uri, $fail);
         } catch (OperationAbortedException) {
-            $message = $value === '__home__'
-                ? '{site} already has a homepage.'
-                : '{site} already has an element with the URI “{value}”.';
+            $message = match (true) {
+                $value === '__home__' => '{site} already has a homepage.',
+                ElementHelper::doesUriFormatHaveSlugTag((string) $value) => 'Could not generate a unique URI based on the URI format.',
+                default => '{site} already has an element with the URI “{value}”.',
+            };
             $fail(t($message, [
                 'site' => t($site->getName(), category: 'site'),
                 'value' => $value,
@@ -99,6 +103,7 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
     {
         $entry->siteId = $siteId;
         $entry->prepareForSectionValidation($section, $format);
+        $entry->updateTitle();
         Elements::setElementUri($entry);
     }
 

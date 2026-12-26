@@ -411,7 +411,23 @@ it('checks a Single URI against the replacement entry type', function () {
         ->and(ProjectConfig::get())->toBe($config);
 });
 
-it('uses the existing Single slug when enabling another site', function () {
+it('ignores a retained Single URI when URLs are disabled', function () {
+    $section = new SectionData([
+        'name' => 'Our Team',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => [EntryType::factory()->create()->id],
+        'siteSettings' => [new SectionSiteSettingsData([
+            'siteId' => Sites::getPrimarySite()->id,
+            'hasUrls' => false,
+            'uriFormat' => '{title}',
+        ])],
+    ]);
+    expect($this->sections->saveSection($section))->toBeTrue()
+        ->and(EntryElement::find()->sectionId($section->id)->one()->uri)->toBeNull();
+});
+
+it('uses the pending Single slug when enabling another site', function () {
     $site = Site::factory()->create();
     Sites::refreshSites();
     SiteGroups::refreshGroups();
@@ -427,12 +443,29 @@ it('uses the existing Single slug when enabling another site', function () {
         ])],
     ]);
     expect($this->sections->saveSection($section))->toBeTrue();
+    $primary = Sites::getPrimarySite()->id;
+    $taken = new SectionData([
+        'name' => 'Taken',
+        'handle' => 'taken',
+        'type' => SectionType::Single,
+        'entryTypes' => $section->getEntryTypes(),
+        'siteSettings' => [new SectionSiteSettingsData([
+            'siteId' => $primary,
+            'hasUrls' => true,
+            'uriFormat' => 'about/team',
+        ])],
+    ]);
+    expect($this->sections->saveSection($taken))->toBeTrue();
     $section->name = 'About Us';
+    $section->getSiteSettings()[$primary]->uriFormat = 'about/{slug}';
     $section->setSiteSettings([...$section->getSiteSettings(), new SectionSiteSettingsData([
         'siteId' => $site->id,
         'hasUrls' => true,
         'uriFormat' => '{{ slug == "team" ? "about/team" : "bad uri" }}',
     ])]);
+    expect($section->validate())->toBeFalse()
+        ->and($section->errors()->has("siteSettings[$site->id].uriFormat"))->toBeTrue();
+    $section->getSiteSettings()[$site->id]->uriFormat = '{{ slug == "team-2" ? "about/team" : "bad uri" }}';
     expect($this->sections->saveSection($section))->toBeTrue()
         ->and(EntryElement::find()->sectionId($section->id)->siteId($site->id)->one()->uri)->toBe('about/team');
 });

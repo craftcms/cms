@@ -524,6 +524,24 @@ it('rejects a Single whose URI resolves to an existing entry', function () {
     expect(ProjectConfig::get())->toBe($config);
 });
 
+it('rejects a Single URI that uses an invalid generated title', function () {
+    $type = EntryType::factory()->create(['hasTitleField' => false, 'titleFormat' => 'Our Team']);
+    $data = validSectionData([
+        'name' => 'Team',
+        'entryTypes' => [$type->id],
+        'sites' => [Site::firstOrFail()->handle => ['singleUri' => '{title}']],
+    ]);
+    $config = ProjectConfig::get();
+    postJson(action([SectionsController::class, 'store']), $data)->assertUnprocessable()->assertJsonValidationErrors('sites');
+    expect(ProjectConfig::get())->toBe($config);
+});
+
+it('reports a generation error when a Single URI has no room for the slug', function () {
+    $data = validSectionData(['sites' => [Site::firstOrFail()->handle => ['singleUri' => str_repeat('a', 255).'/{slug}']]]);
+    postJson(action([SectionsController::class, 'store']), $data)->assertUnprocessable()
+        ->assertJsonValidationErrors(['sites' => 'Could not generate a unique URI based on the URI format.']);
+});
+
 it('leaves project config unchanged when rejecting a section', function (string $field, ?string $uri) {
     $data = validSectionData();
     if ($field === 'entryTypes') {
