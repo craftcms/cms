@@ -72,8 +72,8 @@ class AssetMutationResolverTest extends TestCase
         $resolver = $this->make(Asset::class, [
             'requireSchemaAction' => null,
             'requireUserAuthorization' => null,
-            'recursivelyNormalizeArgumentValues' => fn (ResolveInfo $resolveInfo, array $arguments) => $arguments,
-            'saveElement' => fn (AssetElement $element) => $element,
+            'recursivelyNormalizeArgumentValues' => fn (ResolveInfo $resolveInfo, array $arguments): array => $arguments,
+            'saveElement' => fn (AssetElement $element): AssetElement => $element,
         ]);
         $resolver->setResolutionData('volume', new Volume(['id' => 1, 'uid' => 'volume-1']));
 
