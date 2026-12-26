@@ -146,6 +146,7 @@
 - `craft\helpers\HtmlPurifier::process()` now caches HTML Purifier’s HTML definition when it’s passed a config array or no config, rather than rebuilding it on every call. HTML Purifier’s definition caches are now stored in `storage/runtime/htmlpurifier/`. ([#20847](https://github.com/craftcms/cms/issues/20847))
 - Link fields now fetch the linked elements for all elements in a query at once. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - `craft\services\UserGroups::getAllGroups()` now only queries the user groups once per request, for Craft Pro and Enterprise. ([#21993](https://github.com/craftcms/cms/pull/21993))
+- Improved the performance of setting condition rules. Conditions now only create the selectable rules that could match the rules they’re validating, rather than all of them, which was slow for element conditions on projects with many custom fields. ([#22028](https://github.com/craftcms/cms/pull/22028))
 
 ### System
 
