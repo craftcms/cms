@@ -30,6 +30,8 @@ use yii\base\InvalidConfigException;
  */
 trait NestedElementTrait
 {
+    private const OWNER_STATUSES = [Element::STATUS_ENABLED, Element::STATUS_DISABLED, Element::STATUS_ARCHIVED];
+
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {
         return match ($handle) {
@@ -47,7 +49,7 @@ trait NestedElementTrait
                     ] : null;
                 }, $sourceElements)),
                 'criteria' => [
-                    'status' => null,
+                    'status' => self::OWNER_STATUSES,
                 ],
             ],
             default => parent::eagerLoadingMap($sourceElements, $handle),
@@ -317,7 +319,7 @@ trait NestedElementTrait
             'site' => '*',
             'preferSites' => [$this->siteId],
             'unique' => true,
-            'status' => null,
+            'status' => self::OWNER_STATUSES,
             'drafts' => null,
             'provisionalDrafts' => null,
             'revisions' => null,
