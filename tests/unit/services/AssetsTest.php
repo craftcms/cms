@@ -47,17 +47,22 @@ class AssetsTest extends TestCase
         self::assertSame([$id], array_keys($assets->findFolders($criteria)));
     }
 
-    public function testDescendantFolderPathsMatchLiterally(): void
+    public function testDescendantsFollowFolderParents(): void
     {
         $assets = Craft::$app->getAssets();
         $parent = $this->storeFolder(1000, 'café%/');
         $child = $this->storeFolder($parent, 'café%/sub/');
+        $nested = $this->storeFolder($child, 'CAFÉ%/sub/nested/');
         $other = $this->storeFolder(1000, 'caféXYZ/');
         $this->storeFolder($other, 'caféXYZ/other/');
 
         $descendants = $assets->getAllDescendantFolders($assets->getFolderById($parent), withParent: false);
 
-        self::assertSame([$child], array_keys($descendants));
+        self::assertEqualsCanonicalizing([$child, $nested], array_keys($descendants));
+
+        $tree = $assets->getAllDescendantFolders($assets->getFolderById($parent), orderBy: 'name', withParent: false, asTree: true);
+        self::assertSame([$child], array_column($tree, 'id'));
+        self::assertSame([$nested], array_column($tree[0]->getChildren(), 'id'));
     }
 
     public function testRenameFolderUpdatesSubfoldersWithDifferentlyCasedPaths(): void
