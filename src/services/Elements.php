@@ -1971,7 +1971,7 @@ class Elements extends Component
         }
 
         // If we are duplicating a draft as another draft, create a new draft row
-        if ($mainClone->draftId && $mainClone->draftId === $element->draftId) {
+        if (!$asUnpublishedDraft && $mainClone->draftId && $mainClone->draftId === $element->draftId) {
             /** @var ElementInterface&DraftBehavior $element */
             /** @var DraftBehavior $draftBehavior */
             $draftBehavior = $mainClone->getBehavior('draft');
