@@ -117,6 +117,14 @@ it('verifies passkeys whose credential and authenticator hold either form of the
     'webauthn-lib v5 credential, no authenticator handle' => [false, null],
 ]);
 
+it('excludes the user’s registered passkeys from passkey creation options', function () {
+    $credentialId = random_bytes(16);
+    savePasskeyCredential($this->user, $credentialId, passkeyUserHandle($this->user, false));
+
+    $excludeCredentials = $this->passkeys->getPasskeyCreationOptions($this->user)->excludeCredentials;
+    expect(array_map(fn ($descriptor) => $descriptor->id, $excludeCredentials))->toBe([$credentialId]);
+});
+
 it('fails verification rather than throwing when the authenticator’s user handle doesn’t match', function () {
     $credentialId = random_bytes(16);
     savePasskeyCredential($this->user, $credentialId, passkeyUserHandle($this->user, false));
