@@ -461,6 +461,32 @@ it('ignores a retained Single URI when URLs are disabled', function () {
         ->and(EntryElement::find()->sectionId($section->id)->one()->uri)->toBeNull();
 });
 
+it('shares the primary Single title and slug when the replacement type requires it', function () {
+    $site = Sites::getPrimarySite();
+    Site::whereKey($site->id)->update(['primary' => false]);
+    $primary = Site::factory()->create(['language' => 'fr', 'primary' => true])->id;
+    Sites::refreshSites();
+    SiteGroups::refreshGroups();
+    $localized = new SectionSiteSettingsData(['siteId' => $site->id, 'hasUrls' => true, 'uriFormat' => 'team']);
+    $shared = EntryType::factory()->create(['hasTitleField' => true, 'slugTranslationMethod' => 'none', 'titleTranslationMethod' => 'none']);
+    $section = new SectionData([
+        'name' => 'Our Team',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => [EntryType::factory()->create(['hasTitleField' => true, 'slugTranslationMethod' => 'language', 'titleTranslationMethod' => 'site'])->id],
+        'siteSettings' => [$localized, new SectionSiteSettingsData(['siteId' => $primary])],
+    ]);
+    expect($this->sections->saveSection($section))->toBeTrue();
+    $entry = EntryElement::find()->sectionId($section->id)->siteId($primary)->one();
+    $entry->title = 'Team';
+    $entry->slug = 'team';
+    expect(Elements::saveElement($entry))->toBeTrue();
+    $section->setEntryTypes([$shared->id]);
+    $section->getSiteSettings()[$site->id]->uriFormat = '{{ slug == "team" ? title : "bad uri" }}';
+    expect($this->sections->saveSection($section))->toBeTrue()
+        ->and(EntryElement::find()->id($entry->id)->siteId($site->id)->one()->title)->toBe('Team');
+});
+
 it('uses the pending Single slug on new sites and sites with shared slugs', function (bool $existing) {
     $site = Site::factory()->create();
     Sites::refreshSites();

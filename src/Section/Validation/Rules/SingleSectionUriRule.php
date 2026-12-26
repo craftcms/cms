@@ -84,6 +84,12 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
                 if ($localized) {
                     $localized = clone $localized;
                     $localized->prepareForSectionValidation($section, (string) $value);
+                    if (! $settings[$sourceId]->hasUrls) {
+                        $entry->prepareForSectionValidation($section, '');
+                    }
+                    if ($localized->getTitleTranslationKey() === $entry->getTitleTranslationKey()) {
+                        $localized->title = $entry->title;
+                    }
                     if ($localized->getSlugTranslationKey() === $entry->getSlugTranslationKey()) {
                         $localized->slug = $entry->slug;
                     }
