@@ -513,7 +513,7 @@ class UsersControllerTest extends TestCase
     }
 
     /**
-     * @param array<string, bool> $attributes
+     * @param array<string, mixed> $attributes
      */
     private function createInactiveUser(array $attributes = []): User
     {
