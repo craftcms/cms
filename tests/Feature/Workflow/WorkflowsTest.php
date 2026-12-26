@@ -969,6 +969,39 @@ it('does not apply an approved draft that became outdated', function () {
         ->and($run->fresh()->status)->toBe(WorkflowStatus::Approved);
 });
 
+it('rejects approval when the review belongs to another draft of the same entry', function () {
+    $group = reviewerGroup([$this->reviewers[0]]);
+    $workflow = workflowFor($this->entry, [userReviewStage('Review', $group)]);
+    $otherDraft = app(Drafts::class)->createDraft($this->entry, $this->author->id, name: 'Other draft');
+    $run = submitAs($this->workflows, $this->draft, $this->author);
+
+    actingAs($this->reviewers[0]);
+    $response = postJson(action([UserReviewController::class, 'approve'], [
+        'workflowRun' => $run,
+        'stage' => $workflow->stages->sole()->uid,
+    ]), elementIdentity($this->entry, $otherDraft));
+
+    expect($run->fresh()->status)->toBe(WorkflowStatus::Pending);
+    $response->assertUnprocessable()->assertJsonValidationErrors('workflow');
+});
+
+it('rejects an admin override of a superseded review', function () {
+    $group = reviewerGroup([$this->reviewers[0]]);
+    $workflow = workflowFor($this->entry, [userReviewStage('Review', $group)]);
+    $firstRun = submitAs($this->workflows, $this->draft, $this->author);
+    reviewStageAs($this->workflows, $this->reviewers[0], $firstRun, $workflow->stages->sole(), UserReviewDecision::Rejected, 'Revise the title.');
+    $currentRun = submitAs($this->workflows, $this->draft, $this->author);
+
+    $response = postJson(action([WorkflowTransitionsController::class, 'override'], [
+        'workflowRun' => $firstRun,
+    ]), elementIdentity($this->entry, $this->draft));
+
+    expect($firstRun->fresh()->status)->toBe(WorkflowStatus::Failed)
+        ->and($currentRun->fresh()->status)->toBe(WorkflowStatus::Pending)
+        ->and(workflowEvents($this->entry, WorkflowTransition::Override))->toBeEmpty();
+    $response->assertUnprocessable()->assertJsonValidationErrors('workflow');
+});
+
 it('exposes stage components and safely handles user review decisions', function () {
     $group = reviewerGroup([$this->reviewers[0]]);
     $workflow = workflowFor($this->entry, [userReviewStage('Review', $group)]);

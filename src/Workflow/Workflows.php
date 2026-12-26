@@ -414,9 +414,9 @@ class Workflows
 
         $run = DB::transaction(function () use ($draft, $runId, $reason, $actor): WorkflowRun {
             Draft::lockIds((int) $draft->draftId);
-            $run = $this->lockedRun($draft, $runId);
+            $run = $this->latestRun($draft);
 
-            if (! in_array($run->status, [WorkflowStatus::Pending, WorkflowStatus::Failed], true)) {
+            if ($run?->id !== $runId || ! in_array($run->status, [WorkflowStatus::Pending, WorkflowStatus::Failed], true)) {
                 throw new WorkflowException('This review can no longer be overridden.');
             }
 
