@@ -9,6 +9,7 @@ use CraftCms\Cms\Auth\LoginRateLimiter;
 use CraftCms\Cms\Auth\OAuthServer\OAuthResources;
 use CraftCms\Cms\Auth\TwoFactorRateLimiter;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Console\Commands\RouteCacheCommand;
 use CraftCms\Cms\Http\Middleware\AddLogContext;
 use CraftCms\Cms\Http\Middleware\AuthenticateCraftSession;
 use CraftCms\Cms\Http\Middleware\CheckForUpdates;
@@ -173,7 +174,7 @@ class RouteServiceProvider extends ServiceProvider
 
         $this->app->booted(function (): void {
             // Project routes are registered at runtime so cached routes cannot retain stale project config.
-            if (! Cms::isInstalled() || $this->app->runningConsoleCommand('route:cache')) {
+            if (! Cms::isInstalled() || RouteCacheCommand::isCachingRoutes()) {
                 return;
             }
 
