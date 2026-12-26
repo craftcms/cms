@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace crafttests\unit\controllers;
+
+use Codeception\Attribute\DataProvider;
+use Craft;
+use craft\controllers\FieldsController;
+use craft\fields\Money;
+use craft\fields\Number;
+use craft\helpers\Html;
+use craft\test\TestCase;
+use yii\web\BadRequestHttpException;
+
+class FieldsControllerTest extends TestCase
+{
+    public static function invalidSettings(): array
+    {
+        return [
+            [Number::class, ['decimals' => [2]]],
+            [Money::class, ['currency' => 'ZZZ', 'min' => ['locale' => 'en', 'value' => '2']]],
+        ];
+    }
+
+    #[DataProvider('invalidSettings')]
+    public function testInvalidSettings(string $type, array $settings): void
+    {
+        $method = $_SERVER['REQUEST_METHOD'] ?? null;
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        try {
+            Craft::$app->getRequest()->setBodyParams([
+                'name' => 'Price',
+                'handle' => 'price',
+                'type' => $type,
+                'types' => [Html::id($type) => $settings],
+            ]);
+            $this->expectException(BadRequestHttpException::class);
+            (new FieldsController('fields', Craft::$app))->actionSaveField();
+        } finally {
+            if ($method === null) {
+                unset($_SERVER['REQUEST_METHOD']);
+            } else {
+                $_SERVER['REQUEST_METHOD'] = $method;
+            }
+        }
+    }
+}

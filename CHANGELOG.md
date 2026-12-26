@@ -26,6 +26,8 @@
 - Fixed errors that could occur when moving assets, saving volumes, or editing images with invalid parameters. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed a bug where the image editor could save an SVG as a PNG. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed errors that could occur when image transforms had invalid dimensions or quality settings. ([#22100](https://github.com/craftcms/cms/pull/22100))
+- Fixed errors that could occur when posting invalid field settings or condition rules. ([#22165](https://github.com/craftcms/cms/pull/22165))
+- Fixed an error that occurred when `redirectParams` decoded to `null`. ([#22165](https://github.com/craftcms/cms/pull/22165))
 - Fixed a bug where GraphQL asset queries could fail if `@transform` referenced an unknown transform or repeated a field argument. ([#22096](https://github.com/craftcms/cms/pull/22096))
 
 ## 5.12.8 - 2026-12-22

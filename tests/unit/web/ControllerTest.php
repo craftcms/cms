@@ -44,6 +44,16 @@ class ControllerTest extends TestCase
 
     private TestController $controller;
 
+    public function testRejectsNullRedirectParams(): void
+    {
+        Craft::$app->getRequest()->setBodyParams([
+            'redirect' => Craft::$app->getSecurity()->hashData('thanks'),
+            'redirectParams' => 'null',
+        ]);
+        $this->expectException(BadRequestHttpException::class);
+        $this->controller->redirectToPostedUrl();
+    }
+
     public function testBeforeAction(): void
     {
         Craft::$app->getConfig()->getGeneral()->isSystemLive = true;

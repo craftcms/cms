@@ -27,6 +27,15 @@ class ConditionsControllerTest extends TestCase
 {
     private ?string $originalRequestMethod = null;
 
+    public function testInvalidOperatorType(): void
+    {
+        $this->prepareRequest(false, [1], ['in']);
+        $controller = $this->controller();
+
+        $this->expectException(BadRequestHttpException::class);
+        $controller->beforeAction($controller->createAction('render'));
+    }
+
     public function testUnsignedElementIdTemplateIsRejected(): void
     {
         $this->prepareRequest(false, '{{ currentUser.id }}');
@@ -72,7 +81,7 @@ class ConditionsControllerTest extends TestCase
         parent::_after();
     }
 
-    private function prepareRequest(bool $forProjectConfig, array|string $elementIds): void
+    private function prepareRequest(bool $forProjectConfig, array|string $elementIds, array|string $operator = 'in'): void
     {
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $request = Craft::$app->getRequest();
@@ -87,7 +96,7 @@ class ConditionsControllerTest extends TestCase
                 'conditionRules' => [
                     [
                         'class' => AuthorConditionRule::class,
-                        'operator' => 'in',
+                        'operator' => $operator,
                         'elementIds' => $elementIds,
                     ],
                 ],
