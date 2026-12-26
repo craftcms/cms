@@ -59,10 +59,11 @@ class ProjectConfigRoutes
         $this->siteRoutes = [];
         foreach ($routes as $route) {
             $uri = $route->getUri();
-            $wildcard = 0;
+            $constraints = [];
             while (str_contains($uri, '{*}')) {
-                $wildcard++;
-                $uri = Str::replaceFirst('{*}', $wildcard === 1 ? '{any}' : "{any$wildcard}", $uri);
+                $name = $constraints === [] ? 'any' : 'any'.(count($constraints) + 1);
+                $constraints[$name] = $this->router->getPatterns()['*'];
+                $uri = Str::replaceFirst('{*}', "{{$name}}", $uri);
             }
 
             // A route with an endpoint's URI, in the form Laravel stores it, would replace the endpoint's GET route,
@@ -73,6 +74,7 @@ class ProjectConfigRoutes
 
             $registered[$uri] ??= $this->router
                 ->get($uri, ProjectConfigRouteController::class)
+                ->where($constraints)
                 ->middleware(['craft', 'craft.web'])
                 ->withLazySession();
 

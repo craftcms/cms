@@ -148,7 +148,7 @@ it('captures one segment per wildcard in a saved route', function () {
         route: ProjectConfigRouteController::class,
     ));
     $this->routes->saveRoute(new Route(
-        uriParts: ['pair/', $wildcard, '/', $wildcard],
+        uriParts: ['download/', $wildcard, '/', $wildcard, '.zip'],
         template: '',
         route: ProjectConfigRouteController::class,
     ));
@@ -158,9 +158,9 @@ it('captures one segment per wildcard in a saved route', function () {
     expect(request()->route('any'))->toBe('thing');
     $this->get('/any/thing/else')->assertNotFound();
 
-    $this->get('/pair/one/two')->assertOk();
-    expect(request()->route('any'))->toBe('one')
-        ->and(request()->route('any2'))->toBe('two');
+    $this->get('/download/releases/file.v1.zip')->assertOk();
+    expect(request()->route('any'))->toBe('releases')
+        ->and(request()->route('any2'))->toBe('file.v1');
 });
 
 it('calls a route’s controller action with its URI tokens', function () {
