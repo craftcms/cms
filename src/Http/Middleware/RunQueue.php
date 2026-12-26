@@ -79,6 +79,11 @@ readonly class RunQueue
             return false;
         }
 
+        // A nested request through the Yii bridge applies the same pending headers twice.
+        if (str_contains((string) $response->getContent(), 'data-craft-queue-runner')) {
+            return false;
+        }
+
         if ($this->progressService->hasReservedJobs()) {
             return false;
         }
@@ -95,11 +100,6 @@ readonly class RunQueue
         $content = $response->getContent();
 
         if ($content === false) {
-            return $response;
-        }
-
-        // A nested request through the Yii bridge applies the same pending headers twice.
-        if (str_contains($content, 'data-craft-queue-runner')) {
             return $response;
         }
 

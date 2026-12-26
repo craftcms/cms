@@ -219,8 +219,8 @@ it('does not inject script into responses without a body', function (string $met
 
 it('injects the script once when it runs twice', function () {
     $this->generalConfig->queue->runAutomatically(true);
-    $this->progressService->allows('hasReservedJobs')->andReturn(false);
-    $this->queue->allows('size')->andReturn(1);
+    $this->progressService->expects('hasReservedJobs')->once()->andReturn(false);
+    $this->queue->expects('size')->once()->andReturn(1);
 
     $response = new Response('<html><body>Test</body></html>');
     $response->headers->set('Content-Type', 'text/html');
