@@ -36,6 +36,17 @@ class NestedEntryMutationTest extends TestCase
         self::assertSame($message, $result['errors'][0]['message'] ?? null);
     }
 
+    public function testCreatingNestedDraftWithOwner(): void
+    {
+        $owner = new EntryElement(['sectionId' => 3000, 'typeId' => 3000, 'title' => 'Owner']);
+        self::assertTrue(Craft::$app->getElements()->saveElement($owner));
+        $result = $this->saveEntry("save_nemMatrixField_nemBlock_Draft(ownerId: $owner->id, asUnpublishedDraft: true)");
+
+        self::assertArrayNotHasKey('errors', $result);
+        $id = $result['data']['save_nemMatrixField_nemBlock_Draft']['id'];
+        self::assertTrue(EntryElement::find()->id($id)->ownerId($owner->id)->drafts()->status(null)->exists());
+    }
+
     public function testChangingToMissingOwner(): void
     {
         $owner = new EntryElement(['sectionId' => 3000, 'typeId' => 3000, 'title' => 'Owner']);
