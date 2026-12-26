@@ -70,6 +70,21 @@ it('resolves nested and repeated rules into scoped Forms', function () {
     }
 });
 
+it('keeps a single ID selected when reopening a membership rule', function (string $operator) {
+    $uid = (string) Str::uuid();
+    $this->payload['value']['conditionRules'] = [[
+        'uid' => $uid,
+        'class' => IdConditionRule::class,
+        'operator' => $operator,
+        'value' => '123',
+    ]];
+
+    $url = action([ConditionsController::class, 'show']);
+    $builder = postJson($url, $this->payload)->assertOk()->json('builder');
+    postJson($url, ['config' => $builder['config'], 'value' => $builder['value']])
+        ->assertOk()->assertJsonPath("builder.rules.$uid.ui.values._conditionRules.$uid.value", ['123']);
+})->with(['in', 'ni']);
+
 it('renders administrative areas without a country', function () {
     $builder = app(ConditionBuilder::class)->resolve(new AddressCondition(Address::class));
     $uid = (string) Str::uuid();

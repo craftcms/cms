@@ -110,10 +110,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
     #[Override]
     protected function paramValue(): string|array|null
     {
-        if (is_numeric($this->value) && in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN], true)) {
-            return $this->operator === self::OPERATOR_IN ? [$this->value] : ['not', $this->value];
-        }
-
         if ($this->operator !== self::OPERATOR_BETWEEN) {
             return parent::paramValue();
         }
