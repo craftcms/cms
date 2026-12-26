@@ -8,6 +8,7 @@ use ArrayObject;
 use Closure;
 use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Database\QueryParam;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -831,8 +832,15 @@ class ElementQueryConditionBuilder extends Component
 
         // Ensure each eager-loading plan is limited to fetching elements enabled by the current schema
         $allowedSiteIds = array_map(fn (Site $site): ?int => $site->id, GqlHelper::getAllowedSites());
+        $maxResults = $this->_resolveInfo->operation->operation === 'mutation'
+            ? Cms::config()->gql->maxResults
+            : 0;
         foreach ($plans as $plan) {
             $plan->siteIds = is_array($plan->siteIds) ? array_intersect($plan->siteIds, $allowedSiteIds) : $allowedSiteIds;
+            if (! $plan->count && $maxResults > 0) {
+                $limit = (int) ($plan->criteria['limit'] ?? 0);
+                $plan->criteria['limit'] = $limit > 0 ? min($limit, $maxResults) : $maxResults;
+            }
         }
 
         return $plans;

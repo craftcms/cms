@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementCollection;
@@ -259,7 +260,7 @@ it('resolves the deprecated sourceId and sourceUid fields to the canonical entry
         ]);
 });
 
-it('counts a relation field’s elements alongside a list of them', function (string $selection, string $listKey, int $listLength) {
+it('counts a relation field’s elements alongside a list of them', function (string $selection, string $listKey, int $listLength, bool $mutation = false) {
     $field = Field::factory()->create([
         'handle' => 'related',
         'type' => Entries::class,
@@ -285,7 +286,13 @@ it('counts a relation field’s elements alongside a list of them', function (st
     gqlActivateFullAccessSchema();
     $gql = app(Gql::class);
 
-    $result = $gql->executeQuery($gql->getActiveSchema(), "{ entry(id: {$source->id}) { ... on articlesType_Entry { $selection } } }", debugMode: true);
+    if ($mutation) {
+        Cms::config()->gql->maxResults = 2;
+        $query = "mutation (\$limit: Int) { entry: save_articles_articlesType_Entry(id: {$source->id}, title: \"Updated\") { $selection } }";
+    } else {
+        $query = "{ entry(id: {$source->id}) { ... on articlesType_Entry { $selection } } }";
+    }
+    $result = $gql->executeQuery($gql->getActiveSchema(), $query, debugMode: true);
 
     $targetIds = array_map(fn (EntryElement $entry) => ['id' => (string) $entry->id], $targets);
 
@@ -295,6 +302,7 @@ it('counts a relation field’s elements alongside a list of them', function (st
             '_count' => 3,
         ]);
 })->with([
+    'mutation with an omitted limit and a configured maximum' => ['related(limit: $limit) { id } _count(field: "related")', 'related', 2, true],
     'list with a limit of 0' => ['related(limit: 0) { id } _count(field: "related")', 'related', 3],
     'limited list' => ['related(limit: 2) { id } _count(field: "related")', 'related', 2],
     'aliased list' => ['items: related { id } _count(field: "related")', 'items', 3],
