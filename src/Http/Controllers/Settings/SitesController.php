@@ -228,7 +228,7 @@ readonly class SitesController
         $site->name = $request->input('name');
         $site->handle = $request->input('handle');
         $site->language = $request->input('language');
-        $site->primary = $request->boolean('primary');
+        $site->primary = $site->primary || $request->boolean('primary');
         $site->enabled = $request->input('enabled', true);
         $site->hasUrls = $request->boolean('hasUrls');
         $site->baseUrl = $request->input('baseUrl');
@@ -273,6 +273,7 @@ readonly class SitesController
         $site = $this->sites->getSiteById((int) $data['id']);
 
         abort_if(is_null($site), 404, 'Site not found');
+        abort_if($site->primary, 400, t('You cannot delete the primary site.'));
 
         if (! $this->sites->deleteSite(
             site: $site,

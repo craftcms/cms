@@ -66,6 +66,8 @@
 - Fixed errors that could occur when moving assets, saving volumes, or editing images with invalid parameters. ([#22115](https://github.com/craftcms/cms/pull/22115))
 - Fixed a bug where the image editor could save an SVG as a PNG. ([#22115](https://github.com/craftcms/cms/pull/22115))
 - Fixed errors that could occur when image transforms had invalid dimensions or quality settings. ([#22115](https://github.com/craftcms/cms/pull/22115))
+- Fixed a bug where saving the primary site without the `primary` parameter could leave Craft without a primary site. ([#22162](https://github.com/craftcms/cms/pull/22162))
+- Fixed a bug where requests to delete the primary site returned HTTP 500 instead of 400. ([#22162](https://github.com/craftcms/cms/pull/22162))
 - Fixed a bug where the `@money` GraphQL directive could cause an error on non-Money fields. ([#22107](https://github.com/craftcms/cms/pull/22107))
 - Fixed a bug where GraphQL asset queries could fail if `@transform` referenced an unknown transform or repeated a field argument. ([#22107](https://github.com/craftcms/cms/pull/22107))
 - Fixed an error that occurred when loading conditions with an Admin rule after switching from Craft Pro to Team or Solo. ([#22131](https://github.com/craftcms/cms/pull/22131))
