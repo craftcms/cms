@@ -23,6 +23,7 @@ use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
+use craft\queue\QueueInterface;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
 use DateTime;
@@ -128,19 +129,21 @@ class ContentBlockTest extends TestCase
             $entry->setFieldValue('testBlock', ['fields' => ['blockText' => $text]]);
             self::assertTrue(Craft::$app->getElements()->saveElement($entry));
             $revisionId = Craft::$app->getRevisions()->createRevision($entry, force: true);
-            $block = Entry::find()->id($revisionId)->revisions()->one()->testBlock;
-            self::assertSame($text, $block->blockText);
+            $block = Entry::find()->id($revisionId)->revisions()->one()->getFieldValue('testBlock');
+            self::assertSame($text, $block->getFieldValue('blockText'));
             $expected[$revisionId] = [$block->id, $text];
         }
 
         $this->section->type = Section::TYPE_STRUCTURE;
         self::assertTrue(Craft::$app->getEntries()->saveSection($this->section));
-        Craft::$app->getQueue()->run();
+        $queue = Craft::$app->getQueue();
+        self::assertInstanceOf(QueueInterface::class, $queue);
+        $queue->run();
 
         $actual = [];
         foreach (array_keys($expected) as $revisionId) {
-            $block = Entry::find()->id($revisionId)->revisions()->one()->testBlock;
-            $actual[$revisionId] = [$block->id, $block->blockText];
+            $block = Entry::find()->id($revisionId)->revisions()->one()->getFieldValue('testBlock');
+            $actual[$revisionId] = [$block->id, $block->getFieldValue('blockText')];
         }
         self::assertSame($expected, $actual);
     }
