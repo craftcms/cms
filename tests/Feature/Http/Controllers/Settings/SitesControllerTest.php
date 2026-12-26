@@ -225,10 +225,10 @@ it('can save a site', function () {
     $response->assertRedirect(route('craft.cp.settings.sites.edit', ['site' => Site::where('handle', 'a_new_site')->value('id')]));
 });
 
-it('uses the hidden site ID to update the existing site', function () {
+it('uses the hidden site ID to update the site without demoting it', function (array $params) {
     $site = Site::first();
 
-    post(action([SitesController::class, 'store']), [
+    post(action([SitesController::class, 'store']), $params + [
         'siteId' => $site->id,
         'name' => 'Updated site',
         'handle' => $site->handle,
@@ -242,7 +242,10 @@ it('uses the hidden site ID to update the existing site', function () {
     expect(Site::count())->toBe(1)
         ->and($site->name)->toBe('Updated site')
         ->and($site->primary)->toBeTrue();
-});
+})->with([
+    'omitted primary flag' => [[]],
+    'explicitly disabled primary flag' => [['primary' => false]],
+]);
 
 test('name is required', function () {
     post(action([SitesController::class, 'store']), [
