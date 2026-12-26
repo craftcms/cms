@@ -221,11 +221,13 @@ class AuthenticatedSchemaTest extends TestCase
 mutation {
   saved: save_test1_test1_Entry(id: {$this->ownEntry->id}, plainTextField: "Updated") {
     drafts(orderBy: "id desc", limit: 1) { draftName }
+    _count(field: "drafts")
   }
 }
 GQL);
         self::assertSame([], $result['errors'] ?? []);
         self::assertSame([['draftName' => 'My draft']], $result['data']['saved']['drafts']);
+        self::assertSame(1, $result['data']['saved']['_count']);
 
         // Drafts are created for the authenticated user, regardless of creatorId
         $result = $this->execute($schema, "mutation { createDraft(id: {$this->ownEntry->id}, name: \"New\", creatorId: $admin->id) }");

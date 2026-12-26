@@ -1020,9 +1020,6 @@ class ElementQueryConditionBuilder extends Component
                     continue;
                 }
                 $historyPlans[$plan->alias] = $index;
-                if ($plan->handle === 'drafts' && GqlHelper::getSchemaUser()) {
-                    $plan->criteria['editable'] = true;
-                }
             }
 
             $limit = $plan->criteria['limit'] ?? $maxResults;
@@ -1043,6 +1040,24 @@ class ElementQueryConditionBuilder extends Component
             }
             if (is_string($orderBy) && in_array(strtolower(trim($orderBy)), ['rand()', 'random()'], true)) {
                 $plan->criteria['orderBy'] = new Expression(Craft::$app->getDb()->getIsMysql() ? 'RAND()' : 'RANDOM()');
+            }
+        }
+
+        if ($isMutation && $parentNode instanceof FieldNode && ($user = GqlHelper::getSchemaUser())) {
+            foreach ($plans as $plan) {
+                if ($plan->handle !== 'drafts') {
+                    continue;
+                }
+
+                $when = $plan->when;
+                $sectionDrafts = clone $plan;
+                $sectionDrafts->when = fn (Element $source): bool => $source instanceof Entry
+                    && $source->sectionId && (!$when || $when($source));
+                $sectionDrafts->criteria['editable'] = true;
+                $plans[] = $sectionDrafts;
+
+                $plan->when = fn (Element $source): bool => (!$when || $when($source))
+                    && (!$source instanceof Entry || ($source->fieldId && Craft::$app->getElements()->canView($source, $user)));
             }
         }
 
