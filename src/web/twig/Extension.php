@@ -496,6 +496,31 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
+     * Generates an ordered or unordered list for the `ol()` and `ul()` functions.
+     *
+     * Yii calls the `item` option for each list item, so in a sandboxed environment it must be an arrow function,
+     * whose body the sandbox checks, rather than the name of a PHP function or a callable array. Without it, Yii
+     * converts each item to a string, so the sandbox must allow that too.
+     *
+     * @param string $tag `ol` or `ul`
+     * @throws RuntimeError if `item` is set to anything other than an arrow function in a sandboxed environment
+     */
+    private function listFunction(string $tag, bool $isSandboxed, mixed $items, array $options): string
+    {
+        if ($isSandboxed) {
+            $items = $this->sandboxItems(true, $items);
+
+            if (!isset($options['item'])) {
+                $this->environment->getExtension(SandboxExtension::class)->ensureToStringAllowed($items);
+            } elseif (!$options['item'] instanceof Closure) {
+                throw new RuntimeError(sprintf('The "item" option passed to the "%s" function must be an arrow function in sandbox mode.', $tag));
+            }
+        }
+
+        return $tag === 'ol' ? Html::ol($items, $options) : Html::ul($items, $options);
+    }
+
+    /**
      * Returns the items a filter or function should work with in a sandboxed environment.
      *
      * Converting an object to an array, or iterating over a non-traversable object, would expose all of its
@@ -1617,12 +1642,12 @@ class Extension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('heading', $this->headingFunction(...), ['is_safe' => ['html']]),
             new TwigFunction('hiddenInput', Html::hiddenInput(...), ['is_safe' => ['html']]),
             new TwigFunction('input', Html::input(...), ['is_safe' => ['html']]),
-            new TwigFunction('ol', Html::ol(...), ['is_safe' => ['html']]),
+            new TwigFunction('ol', fn (bool $isSandboxed, mixed $items, array $options = []): string => $this->listFunction('ol', $isSandboxed, $items, $options), ['is_safe' => ['html'], 'needs_is_sandboxed' => true]),
             new TwigFunction('redirectInput', Html::redirectInput(...), ['is_safe' => ['html']]),
             new TwigFunction('successMessageInput', Html::successMessageInput(...), ['is_safe' => ['html']]),
             new TwigFunction('svg', $this->svgFunction(...), ['is_safe' => ['html']]),
             new TwigFunction('tag', $this->tagFunction(...), ['is_safe' => ['html']]),
-            new TwigFunction('ul', Html::ul(...), ['is_safe' => ['html']]),
+            new TwigFunction('ul', fn (bool $isSandboxed, mixed $items, array $options = []): string => $this->listFunction('ul', $isSandboxed, $items, $options), ['is_safe' => ['html'], 'needs_is_sandboxed' => true]),
 
             // DOM event functions
             new TwigFunction('head', [$this->view, 'head']),

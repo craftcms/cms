@@ -954,6 +954,56 @@ class ExtensionTest extends TestCase
         self::assertSame(0, self::$callableArrayTargetCalls);
     }
 
+    /**
+     * ul() and ol() must only accept an arrow function for their `item` option in the sandbox, never a PHP function
+     * name or a callable array.
+     */
+    #[DataProvider('sandboxedListItemCallableDataProvider')]
+    public function testSandboxedListsRejectItemCallables(string $template): void
+    {
+        Craft::$app->getConfig()->getGeneral()->enableTwigSandbox = true;
+        self::$callableArrayTargetCalls = 0;
+
+        try {
+            $this->view->renderSandboxedString($template, ['targetClass' => self::class]);
+            self::fail('The template should have been rejected.');
+        } catch (RuntimeError) {
+        }
+
+        self::assertSame(0, self::$callableArrayTargetCalls);
+    }
+
+    public static function sandboxedListItemCallableDataProvider(): array
+    {
+        return [
+            // str_repeat() accepts the item and index that Yii passes, so it would run without erroring if allowed
+            'ul with a function name' => ["{{ ul(['x'], {item: 'str_repeat'}) }}"],
+            'ol with a function name' => ["{{ ol(['x'], {item: 'str_repeat'}) }}"],
+            'ul with a callable array' => ["{{ ul(['x'], {item: [targetClass, 'callableArrayTarget']}) }}"],
+            'ol with a callable array' => ["{{ ol(['x'], {item: [targetClass, 'callableArrayTarget']}) }}"],
+        ];
+    }
+
+    /**
+     * ul() and ol() must keep working in and out of the sandbox, including with an arrow function as the `item` option.
+     */
+    public function testListFunctions(): void
+    {
+        $expectedUl = "<ul>\n<li>a &amp; b</li>\n<li>c</li>\n</ul>";
+        $expectedOl = "<ol>\n<li>0: a</li>\n<li>1: c</li>\n</ol>";
+        $ul = "{{ ul(['a & b', 'c']) }}";
+        $ol = "{{ ol(['a', 'c'], {item: (item, index) => '<li>' ~ index ~ ': ' ~ item ~ '</li>'}) }}";
+
+        self::assertSame($expectedUl, $this->view->renderString($ul));
+        self::assertSame($expectedOl, $this->view->renderString($ol));
+        // Outside the sandbox, any callable still works
+        self::assertSame("<ul>\nx\n</ul>", $this->view->renderString("{{ ul(['x'], {item: 'sprintf'}) }}"));
+
+        Craft::$app->getConfig()->getGeneral()->enableTwigSandbox = true;
+        self::assertSame($expectedUl, $this->view->renderSandboxedString($ul));
+        self::assertSame($expectedOl, $this->view->renderSandboxedString($ol));
+    }
+
     private static int $callableArrayTargetCalls = 0;
 
     public static function callableArrayTarget(): int
