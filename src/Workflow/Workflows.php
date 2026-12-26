@@ -923,7 +923,7 @@ class Workflows
 
     private function ensureReviewableDraft(ElementInterface $draft): void
     {
-        if (! $draft->getIsDraft() || $draft->isProvisionalDraft || ! $draft->draftId || ! $draft->markDraftAsSaved || ! $draft::hasDrafts()) {
+        if (! $draft::hasDrafts() || ! ElementHelper::isSavedNamedDraft($draft)) {
             throw new WorkflowException('Only saved named drafts can be submitted for review.');
         }
 

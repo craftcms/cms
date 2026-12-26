@@ -11,7 +11,6 @@ use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Cp\Html\ContentHtml;
 use CraftCms\Cms\Cp\Html\StatusHtml;
 use CraftCms\Cms\Cp\Icons;
-use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
@@ -51,7 +50,6 @@ use CraftCms\Cms\Workflow\Data\WorkflowReviewData;
 use CraftCms\Cms\Workflow\Enums\WorkflowStatus;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Override;
 use Tpetry\QueryExpressions\Operator\Comparison\IsNull;
@@ -430,13 +428,7 @@ class ElementEditViewModel extends ViewModel
 
     public function draftIsSaved(): bool
     {
-        if (! $this->element->getIsDraft() || $this->element->isProvisionalDraft || ! $this->element->draftId) {
-            return false;
-        }
-
-        return (bool) DB::table(Table::DRAFTS)
-            ->where('id', $this->element->draftId)
-            ->value('saved');
+        return ElementHelper::isSavedNamedDraft($this->element);
     }
 
     protected function workflowReview(): ?WorkflowReviewData
