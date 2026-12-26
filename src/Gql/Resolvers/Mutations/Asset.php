@@ -88,8 +88,9 @@ class Asset extends ElementMutationResolver
         }
 
         if (empty($newFolderId)) {
-            if (! $canIdentify) {
-                /** @var AssetElement $asset */
+            // Assets saved with another volume’s mutation are moved to its root folder
+            /** @var AssetElement $asset */
+            if (! $canIdentify || $asset->getVolumeId() !== $volume->id) {
                 $asset->newFolderId = Folders::getRootFolderByVolumeId($volume->id)->id;
             }
         } else {

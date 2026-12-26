@@ -7,6 +7,8 @@ require_once __DIR__.'/GraphqlMutationTestHelpers.php';
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Folders;
 use CraftCms\Cms\Asset\Models\Volume;
+use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\UrlValidator\UrlValidator;
 use Illuminate\Support\Facades\Http;
@@ -60,6 +62,45 @@ GRAPHQL)
                 ],
             ],
         ]);
+});
+
+it('moves an asset to the root folder of the mutation’s volume', function () {
+    config()->set('filesystems.disks.graphql-mutation-other-disk', [
+        'driver' => 'local',
+        'root' => storage_path('framework/testing/graphql-mutations/other-'.bin2hex(random_bytes(4))),
+    ]);
+    $otherVolume = Volume::factory()->create([
+        'name' => 'Documents',
+        'handle' => 'documents',
+        'disk' => 'graphql-mutation-other-disk',
+    ]);
+    Volumes::reset();
+    $otherRoot = app(Folders::class)->getRootFolderByVolumeId($otherVolume->id);
+    gqlActivateFullAccessSchema();
+
+    $asset = new Asset;
+    $asset->tempFilePath = tempnam(sys_get_temp_dir(), 'gql');
+    file_put_contents($asset->tempFilePath, 'contents');
+    $asset->setFilename('document.txt');
+    $asset->newFolderId = $this->rootFolder->id;
+    $asset->setVolumeId($this->volume->id);
+    expect(Elements::saveElement($asset))->toBeTrue();
+
+    graphQL(<<<GRAPHQL
+mutation {
+  save_documents_Asset(id: {$asset->id}, title: "Moved") {
+    title
+  }
+}
+GRAPHQL)
+        ->assertOk()
+        ->assertExactJson(['data' => ['save_documents_Asset' => ['title' => 'Moved']]]);
+
+    $saved = Asset::findOne($asset->id);
+    expect($saved->getVolumeId())->toBe($otherVolume->id)
+        ->and($saved->folderId)->toBe($otherRoot->id);
+    Storage::disk('graphql-mutation-other-disk')->assertExists('document.txt');
+    Storage::disk('graphql-mutation-disk')->assertMissing('document.txt');
 });
 
 it('returns the disallowed extension message as a GraphQL error', function (string $file): void {
