@@ -18,6 +18,7 @@ use CraftCms\Cms\Gql\Arguments\Elements\Entry as EntryArguments;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Gql\Resolvers\Elements\Entry;
+use CraftCms\Cms\Search\Search;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
@@ -260,7 +261,7 @@ it('resolves the deprecated sourceId and sourceUid fields to the canonical entry
         ]);
 });
 
-it('counts a relation field’s elements alongside a list of them', function (string $selection, string $listKey, int $listLength, bool $mutation = false) {
+it('counts a relation field’s elements alongside a list of them', function (string $selection, string $listKey, int $listLength, bool $mutation = false, int $count = 3) {
     $field = Field::factory()->create([
         'handle' => 'related',
         'type' => Entries::class,
@@ -287,6 +288,10 @@ it('counts a relation field’s elements alongside a list of them', function (st
     $gql = app(Gql::class);
 
     if ($mutation) {
+        foreach ($targets as $target) {
+            $target->title = 'Target';
+            app(Search::class)->indexElementAttributes($target);
+        }
         Cms::config()->gql->maxResults = 2;
         $query = "mutation (\$limit: Int) { entry: save_articles_articlesType_Entry(id: {$source->id}, title: \"Updated\") { $selection } }";
     } else {
@@ -296,13 +301,16 @@ it('counts a relation field’s elements alongside a list of them', function (st
 
     $targetIds = array_map(fn (EntryElement $entry) => ['id' => (string) $entry->id], $targets);
 
-    expect($result['errors'] ?? null)->toBeNull()
+    expect($result['errors'] ?? null)->toBeNull($result['errors'][0]['debugMessage'] ?? $result['errors'][0]['message'] ?? '')
         ->and($result['data']['entry'])->toBe([
             $listKey => array_slice($targetIds, 0, $listLength),
-            '_count' => 3,
+            '_count' => $count,
         ]);
 })->with([
     'mutation with an omitted limit and a configured maximum' => ['related(limit: $limit) { id } _count(field: "related")', 'related', 2, true],
+    'mutation with a prefixed count' => ['related(limit: $limit, id: 999999) { id } _count(field: "articlesType:related")', 'related', 0, true, 0],
+    'mutation with a typeless fragment' => ['... @include(if: true) { related(limit: $limit) { id } } _count(field: "related")', 'related', 2, true],
+    'mutation with search options' => ['related(limit: $limit, search: "arget", searchTermOptions: {subLeft: true}) { id } _count(field: "related")', 'related', 2, true],
     'list with a limit of 0' => ['related(limit: 0) { id } _count(field: "related")', 'related', 3],
     'limited list' => ['related(limit: 2) { id } _count(field: "related")', 'related', 2],
     'aliased list' => ['items: related { id } _count(field: "related")', 'items', 3],

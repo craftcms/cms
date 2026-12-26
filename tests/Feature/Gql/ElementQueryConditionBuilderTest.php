@@ -29,6 +29,7 @@ use CraftCms\Cms\Gql\Contracts\GqlInlineFragmentInterface;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\ElementQueryConditionBuilder;
 use CraftCms\Cms\Gql\Gql;
+use CraftCms\Cms\Gql\GqlEntityRegistry;
 use CraftCms\Cms\Section\Models\Section as SectionModel;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
@@ -281,13 +282,19 @@ it('uses the saved entry type’s layout when an Assets field shares a handle wi
         }
     };
 
-    $plans = eagerLoadPlansForMatrixQuery(
-        'mutation { save_news_article_Entry { related { id } drafts { id } blocks } }',
-        ['article' => ['related' => $assets]],
-        ['article' => ['blocks']],
-        fields: [draftsNamedEntriesField(102, 'related'), draftsNamedEntriesField(101, 'drafts')],
-        returnType: 'article_Entry',
-    );
+    $prefix = GqlEntityRegistry::getPrefix();
+    GqlEntityRegistry::setPrefix('Test_');
+    try {
+        $plans = eagerLoadPlansForMatrixQuery(
+            'mutation { save_news_article_Entry { related { id } drafts { id } blocks } }',
+            ['article' => ['related' => $assets]],
+            ['article' => ['blocks']],
+            fields: [draftsNamedEntriesField(102, 'related'), draftsNamedEntriesField(101, 'drafts')],
+            returnType: GqlEntityRegistry::prefixTypeName('article_Entry'),
+        );
+    } finally {
+        GqlEntityRegistry::setPrefix($prefix ?? '');
+    }
 
     expect(summarizeEagerLoadPlans($plans))->toBe([
         ['handle' => 'article:related', 'alias' => 'article:related', 'criteria' => ['volumeId' => [3]], 'nested' => []],

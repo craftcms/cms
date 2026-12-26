@@ -103,17 +103,19 @@ it('returns drafts and revisions of the saved entry', function () {
     $response = graphQL(<<<GRAPHQL
 mutation {
   saved: save_articles_article_Entry(id: {$entry->id}, title: "Updated") {
-    drafts { id }
+    drafts { revisions { id } }
     ignored: drafts(orderBy: "invalid()") @skip(if: true) { id }
   }
   saved: save_articles_article_Entry(id: {$entry->id}, title: "Updated") {
+    drafts { id }
     revisions { id }
   }
 }
 GRAPHQL);
 
     expect($response->json('errors'))->toBeNull($response->getContent())
-        ->and($response->json('data.saved.drafts'))->toContain(['id' => (string) $draft->id])
+        ->and($response->json('data.saved.drafts.0.id'))->toBe((string) $draft->id)
+        ->and($response->json('data.saved.drafts.0.revisions'))->toBeArray()
         ->and($response->json('data.saved.revisions'))->toContain(['id' => (string) $revisionId]);
 });
 
