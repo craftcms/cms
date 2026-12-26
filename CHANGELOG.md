@@ -2,7 +2,16 @@
 
 ## Unreleased
 
+- GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them.
+- `craft\elements\Entry::canChangeAuthor()` is now public.
+- The `entries/move-to-section`, `utilities/apply-new-migrations`, and `utilities/db-backup-perform-action` actions now require POST requests.
+- Image transforms with an unsupported `mode` or `interlace` value are now generated with `crop` or `none` instead.
 - Option labels and Range field suffixes are no longer output as HTML in element index columns and cards.
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-gwrf-wwf8-2r8p)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) path traversal vulnerability. (GHSA-4hch-6g6m-57xv)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) CSRF vulnerability. (GHSA-fjhh-qcmr-77vh)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-37xr-599c-vq4x)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-rj85-qqrr-j9vw, GHSA-ccmg-3v68-7jxj)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-f43q-rx7w-q44r)
 
 ## 5.12.8 - 2026-12-22

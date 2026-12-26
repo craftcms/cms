@@ -111,7 +111,7 @@ class ContentBlock extends Field implements
 
         /** @var self $field */
         $field = reset($instances);
-        $ns = $field->handle . '_' . StringHelper::randomString(5);
+        $ns = sprintf('%s_%s', $field->id, StringHelper::randomString(5));
 
         $fieldConditions = [];
         foreach ($field->getFieldLayout()->getCustomFields() as $blockField) {
