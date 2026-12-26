@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Support;
 
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\RequestedSite;
+use CraftCms\Cms\Http\Middleware\StripSiteBasePath;
 use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Site\Exceptions\SiteNotFoundException;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -599,7 +600,9 @@ class Url extends \Illuminate\Support\Facades\URL
         }
 
         if ($useRequestHostInfo) {
-            $baseUrl = self::fallbackBaseUrl();
+            $baseUrl = ! $cpUrl && $request->attributes->has(StripSiteBasePath::ROOT_ATTRIBUTE)
+                ? $request->root()
+                : self::fallbackBaseUrl();
         } elseif ($cpUrl) {
             $baseUrl = static::baseCpUrl();
         } elseif ($baseUrl === null) {
