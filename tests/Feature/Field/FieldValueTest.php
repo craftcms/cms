@@ -23,10 +23,19 @@ test('malformed field values normalize to null', function (string $type, array $
     [PlainText::class, ['x']],
     [Country::class, ['x']],
     [Link::class, ['value' => ['x']]],
+    [Date::class, ['datetime' => ['x']]],
+    [Date::class, ['time' => '12:00', 'timezone' => 'Unknown/Zone'], ['showTime' => true, 'showTimeZone' => true]],
     [Date::class, ['time' => ['x']]],
     [Time::class, ['time' => ['x']]],
     [Date::class, ['date' => '2025-06-01', 'tz' => 'Unknown/Zone'], ['showTime' => true, 'showTimeZone' => true]],
 ]);
+
+test('a link keeps its destination when its options are malformed', function () {
+    $field = new Link(['advancedFields' => ['urlSuffix', 'class']]);
+    $link = $field->normalizeValue(['value' => 'https://example.com', 'urlSuffix' => ['x'], 'class' => ['x']], null);
+    expect($link->getUrl())->toBe('https://example.com')
+        ->and($link->class)->toBeNull();
+});
 
 test('posting a list to an email field gives a validation error', function () {
     $entry = Entry::factory()->withField('contactEmail', Email::class, value: 'dev@example.com')->createElementWithFields()->element;

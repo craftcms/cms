@@ -120,6 +120,10 @@ class DateTimeHelper
             }
 
             if (! empty($value['datetime'])) {
+                if (! is_scalar($value['datetime'])) {
+                    return false;
+                }
+
                 $dateTime = static::parseDateTime($value['datetime'], $timeZone);
             } else {
                 if (! empty($value['date'])) {

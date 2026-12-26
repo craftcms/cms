@@ -161,6 +161,12 @@ class LinkResolver
             $linkType = ComponentHelper::createComponent($type, BaseLinkType::class);
         }
 
+        foreach (['label', 'urlSuffix', 'target', 'title', 'class', 'id', 'rel', 'ariaLabel', 'filename'] as $attribute) {
+            if (isset($value[$attribute]) && ! is_string($value[$attribute])) {
+                unset($value[$attribute]);
+            }
+        }
+
         $link = new LinkData($linkType->normalizeValue($destination), $linkType);
         if (! empty($value['label']) && $this->showLabelField) {
             $link->setLabel($value['label']);
