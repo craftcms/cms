@@ -43,7 +43,7 @@ class SingleSectionUriValidator extends UriFormatValidator
                 ->sectionId($section->id)
                 ->siteId(array_keys($section->getSiteSettings()))
                 ->unique()
-                ->preferSites([$model->siteId, Craft::$app->getSites()->getPrimarySite()->id])
+                ->preferSites([Craft::$app->getSites()->getPrimarySite()->id])
                 ->status(null);
             $entry = (clone $query)->typeId(array_column($section->getEntryTypes(), 'id'))->one()
                 ?? (clone $query)->trashed(null)->one()
@@ -78,12 +78,26 @@ class SingleSectionUriValidator extends UriFormatValidator
             }
             $entry->uri = null;
         }
-        $entry->siteId = $model->siteId;
-        $entry->prepareForSectionValidation($section, (string)$model->uriFormat);
-
         try {
+            if ($entry->id && $sourceId !== $model->siteId) {
+                $localized = Entry::find()->id($entry->id)->siteId($model->siteId)->status(null)->trashed(null)->one();
+                if ($localized) {
+                    $localized = clone $localized;
+                    $localized->prepareForSectionValidation($section, (string)$model->uriFormat);
+                    if ($localized->getSlugTranslationKey() === $entry->getSlugTranslationKey()) {
+                        $localized->slug = $entry->slug;
+                    }
+                    $entry = $localized;
+                }
+            }
+            $entry->siteId = $model->siteId;
+            $entry->prepareForSectionValidation($section, (string)$model->uriFormat);
             $this->setUri($entry);
             $uri = (string)$entry->uri;
+            if ($entry->tempId) {
+                // Reserve ten digits for the integer ID that replaces the temporary token.
+                $uri = str_replace($entry->tempId, '2147483647', $uri);
+            }
             if (mb_strlen($uri) > 255 || ($uri !== '' && !(new UriValidator())->validate($uri))) {
                 $this->addError($model, $attribute, Craft::t('app', '{attribute} is not a valid URI'));
             }

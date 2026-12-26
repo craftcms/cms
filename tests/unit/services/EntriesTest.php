@@ -172,6 +172,19 @@ class EntriesTest extends TestCase
         }
     }
 
+    public function testSingleUriHasRoomForNumericId(): void
+    {
+        $siteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $prefix = str_repeat('a', 244) . '/';
+        $section = $this->_makeSection('team', Section::TYPE_SINGLE, $this->entries->getEntryTypeById(1000), [$siteId => $prefix . '{id}']);
+        try {
+            $entry = Entry::find()->sectionId($section->id)->one();
+            self::assertSame($prefix . $entry->id, $entry->uri);
+        } finally {
+            $this->entries->deleteSection($section);
+        }
+    }
+
     public function testSingleUriUsesGeneratedTitle(): void
     {
         $type = clone $this->entries->getEntryTypeById(1000);
@@ -240,11 +253,28 @@ class EntriesTest extends TestCase
         }
     }
 
-    public function testSingleUriUsesPendingSlugOnANewSite(): void
+    public static function singleSlugProvider(): array
+    {
+        return [
+            'new site' => [false],
+            'shared slug' => [true],
+        ];
+    }
+
+    /**
+     * @dataProvider singleSlugProvider
+     */
+    public function testSingleUriUsesPendingSlug(bool $existing): void
     {
         $siteA = Craft::$app->getSites()->getPrimarySite()->id;
         $siteB = Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
-        $section = $this->_makeSection('team', Section::TYPE_SINGLE, $this->entries->getEntryTypeById(1000), [$siteA => 'team/slug']);
+        $type = new EntryType(['name' => 'Team', 'handle' => 'team', 'slugTranslationMethod' => $existing ? 'none' : 'site']);
+        self::assertTrue($this->entries->saveEntryType($type));
+        $formats = [$siteA => 'team/slug'];
+        if ($existing) {
+            $formats[$siteB] = 'team/slug';
+        }
+        $section = $this->_makeSection('team', Section::TYPE_SINGLE, $type, $formats);
         try {
             $taken = $this->_makeSection('taken', Section::TYPE_SINGLE, $this->entries->getEntryTypeById(1000), [$siteA => 'about/team']);
             $section->name = 'About Us';
@@ -264,6 +294,7 @@ class EntriesTest extends TestCase
             if (isset($taken)) {
                 $this->entries->deleteSection($taken);
             }
+            $this->entries->deleteEntryType($type);
         }
     }
 
