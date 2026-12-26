@@ -13,6 +13,7 @@ use CraftCms\Cms\Element\Operations\ElementDeletions;
 use CraftCms\Cms\Element\Operations\ElementDuplicates;
 use CraftCms\Cms\Element\Operations\ElementUris;
 use CraftCms\Cms\Element\Operations\ElementWrites;
+use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
@@ -530,34 +531,47 @@ function elementWritesForMissingSitePropagation(array &$saveCalls, array &$propa
     return $writes;
 }
 
-test('only copies content from other sites the user can edit, unless the duplicate propagates there', function (bool $canEditOtherSite, string $propagationMethod, bool $copied) {
+test('only copies content from other sites the user can edit, unless the copy propagates there', function (string $operation, bool $canEditOtherSite, string $propagationMethod, bool $copied) {
     $primary = app(Sites::class)->getPrimarySite();
     $other = Site::factory()->create();
-    $section = Section::factory()->withSites($other)->create(['type' => SectionType::Channel]);
+    $third = Site::factory()->create();
+    $section = Section::factory()->withSites($other, $third)->create(['type' => SectionType::Channel]);
     $elements = app(Elements::class);
     $entry = Entry::factory()->forSection($section)->title('Primary title')->createElement();
-    $otherEntry = $elements->propagateElement($entry, $other->id);
-    $otherEntry->title = 'Other site title';
-    $elements->saveElement($otherEntry, propagate: false);
+    foreach ([$other, $third] as $site) {
+        $siteEntry = $elements->propagateElement($entry, $site->id);
+        $siteEntry->title = "$site->handle title";
+        $elements->saveElement($siteEntry, propagate: false);
+    }
     DB::table(Table::SECTIONS)->where('id', $section->id)->update(['propagationMethod' => $propagationMethod]);
     app(Sections::class)->refreshSections();
 
-    actingAs(UserModel::factory()->withPermissions(array_filter([
+    $user = UserModel::factory()->withPermissions(array_filter([
         'accessCp',
         "editSite:$primary->uid",
+        "editSite:$third->uid",
         $canEditOtherSite ? "editSite:$other->uid" : null,
-    ]))->createElement());
+    ]))->createElement();
+    actingAs($user);
 
-    $duplicate = $elements->duplicateElement($entry);
-    $otherTitle = DB::table(Table::ELEMENTS_SITES)
-        ->where('elementId', $duplicate->id)
-        ->where('siteId', $other->id)
-        ->value('title');
+    $copyId = match ($operation) {
+        'duplicate' => $elements->duplicateElement($entry)->id,
+        'draft' => app(Drafts::class)->createDraft($entry, $user->id)->id,
+        'revision' => app(Revisions::class)->createRevision($entry, $user->id, force: true),
+    };
+    $titles = DB::table(Table::ELEMENTS_SITES)
+        ->where('elementId', $copyId)
+        ->pluck('title', 'siteId');
 
-    expect($otherTitle)->toBe($copied ? 'Other site title' : null);
+    // The third site is editable, so the copy always reaches it, which also exercises propagation to the other site
+    expect($titles[$third->id] ?? null)->toBe("$third->handle title")
+        ->and($titles[$other->id] ?? null)->toBe($copied ? "$other->handle title" : null);
 })->with([
-    'custom propagation, other site not editable' => [false, 'custom', false],
-    'custom propagation, other site editable' => [true, 'custom', true],
+    'custom propagation, other site not editable' => ['duplicate', false, 'custom', false],
+    'custom propagation, other site editable' => ['duplicate', true, 'custom', true],
     // The duplicate is saved to the other site regardless, so its content there is copied too
-    'all sites, other site not editable' => [false, 'all', true],
+    'all sites, other site not editable' => ['duplicate', false, 'all', true],
+    // Drafts and revisions of an existing entry keep all of its sites
+    'draft, other site not editable' => ['draft', false, 'custom', true],
+    'revision, other site not editable' => ['revision', false, 'custom', true],
 ]);

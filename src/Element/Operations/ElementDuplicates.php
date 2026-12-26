@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Element\Operations;
 use CraftCms\Cms\Activity\StructuralElementActivity;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
@@ -99,7 +100,7 @@ readonly class ElementDuplicates
                 'Attempting to duplicate an element in an unsupported site.');
         }
 
-        $restrictedSiteIds = $this->restrictedSiteIds($mainClone, $supportedSites);
+        $restrictedSiteIds = $this->restrictedSiteIds($mainClone, $newAttributes, $supportedSites);
         foreach ($restrictedSiteIds as $siteId) {
             $supportedSites[$siteId]['propagate'] = false;
         }
@@ -333,16 +334,24 @@ readonly class ElementDuplicates
      * Returns the IDs of sites the current user can't edit, which the duplicate shouldn't be added to.
      *
      * A duplicate normally goes to every site its source is in, along with that site's content. In sites the user
-     * can't edit, it only goes where a new element would propagate to from its own site.
+     * can't edit, a new, independent copy only goes where a new element would propagate to from its own site. Drafts,
+     * revisions, and updates to an existing element keep every site, and nested elements follow their owner.
      *
+     * @param  array<string, mixed>  $newAttributes
      * @param  array<int, array{siteId: int, propagate: bool}>  $supportedSites
      * @return int[]
      */
-    private function restrictedSiteIds(ElementInterface $mainClone, array $supportedSites): array
+    private function restrictedSiteIds(ElementInterface $mainClone, array $newAttributes, array $supportedSites): array
     {
         $user = currentUser();
 
-        if (! $user || ! Sites::isMultiSite()) {
+        if (
+            ! $user ||
+            ! Sites::isMultiSite() ||
+            isset($newAttributes['id']) ||
+            isset($newAttributes['canonicalId']) ||
+            ($mainClone instanceof NestedElementInterface && $mainClone->getPrimaryOwnerId() !== null)
+        ) {
             return [];
         }
 
@@ -350,7 +359,7 @@ readonly class ElementDuplicates
         $restrictedSiteIds = [];
 
         foreach ($supportedSites as $siteId => $siteInfo) {
-            if ($siteId === $mainClone->siteId || $user->can('editSite:'.Sites::getSiteById($siteId)?->uid)) {
+            if ($siteId === $mainClone->siteId || $user->can('editSite:'.Sites::getSiteById($siteId, true)?->uid)) {
                 continue;
             }
 
