@@ -137,13 +137,12 @@ function renameItemAfterSavingGroupTwice(string $path): void
             ->type('role=dialog >> input[name="title"]', $title);
 
         // Saving the group's provisional draft, rather than the group itself, is what copies the item
+        $draftSaved = fn (): bool => EntryElement::find()->provisionalDrafts()->title($title)->status(null)->exists();
         $deadline = microtime(true) + 5;
-        while (
-            ! EntryElement::find()->provisionalDrafts()->title($title)->status(null)->exists() &&
-            microtime(true) < $deadline
-        ) {
+        while (! $draftSaved() && microtime(true) < $deadline) {
             $page->wait(0.2);
         }
+        expect($draftSaved())->toBeTrue();
 
         $page
             ->click('role=dialog >> role=button[name="Save"]')
