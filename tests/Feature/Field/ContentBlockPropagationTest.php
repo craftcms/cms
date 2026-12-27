@@ -254,8 +254,6 @@ it('gives an existing entry’s other sites the required values of its first con
 it('restores a content block from the remaining site when its entry is deleted for a site it still propagates to', function (string $translationMethod, PropagationMethod $propagationMethod) {
     $fixture = contentBlockPropagationFixture($this->otherSite, $translationMethod, $propagationMethod);
     addContentBlockToEntryType($fixture);
-    $fixture->section->update(['enableVersioning' => false]);
-    Sections::refreshSections();
     $entry = saveContentBlockEntry($fixture, Sites::getPrimarySite()->id, text: 'primary text', childTitle: 'Primary child');
     saveContentBlockEntry($fixture, $this->otherSite->id, $entry->id, 'other site text', 'Other site child');
     $primaryBlock = contentBlockInSite($fixture, $entry->id, Sites::getPrimarySite()->id);
@@ -273,8 +271,6 @@ it('restores a content block from the remaining site when its entry is deleted f
 it('removes a content block from only the site its entry is deleted for', function (string $translationMethod, PropagationMethod $propagationMethod) {
     $fixture = contentBlockPropagationFixture($this->otherSite, $translationMethod, $propagationMethod);
     addContentBlockToEntryType($fixture);
-    $fixture->section->update(['enableVersioning' => false]);
-    Sections::refreshSections();
     $entry = saveContentBlockEntry($fixture, Sites::getPrimarySite()->id, text: 'primary text', childTitle: 'Primary child');
     saveContentBlockEntry($fixture, $this->otherSite->id, $entry->id, 'other site text', 'Other site child');
     $primaryBlock = contentBlockInSite($fixture, $entry->id, Sites::getPrimarySite()->id);
