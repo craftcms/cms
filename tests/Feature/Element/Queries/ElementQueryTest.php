@@ -497,7 +497,7 @@ it('uses clone criteria without changing the original query', function (Closure 
     }
     $clone = clone $original;
     foreach ($changed as $attribute => $value) {
-        $clone->$attribute = $value;
+        $clone->{$attribute} = $value;
     }
 
     foreach ($cloneFirst ? [$clone, $original] : [$original, $clone] as $query) {

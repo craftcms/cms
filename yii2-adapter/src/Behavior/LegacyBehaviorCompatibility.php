@@ -228,7 +228,7 @@ class LegacyBehaviorCompatibility
         );
 
         if ($behavior !== null) {
-            $result = $behavior->$method(...$parameters);
+            $result = $behavior->{$method}(...$parameters);
             self::syncLegacyOwnerToObject($object, $behavior);
 
             return $result;
@@ -538,7 +538,7 @@ class LegacyBehaviorCompatibility
 
         foreach (self::publicWritableProperties($source) as $name => $value) {
             try {
-                $target->$name = $value;
+                $target->{$name} = $value;
             } catch (Throwable) {
                 // Read-only
             }

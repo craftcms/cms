@@ -98,7 +98,7 @@ it('treats a plugin enabled earlier in the same request as enabled', function (s
 
     expect($plugins->getPluginInfo('c-disabled')['isEnabled'])->toBeTrue();
 
-    $plugins->$operation('c-disabled');
+    $plugins->{$operation}('c-disabled');
 
     expect($plugins->isPluginEnabled('c-disabled'))->toBeFalse()
         ->and($plugins->isPluginInstalled('c-disabled'))->toBe($operation === 'disablePlugin');

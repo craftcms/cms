@@ -46,7 +46,7 @@ class AssetsHelperTest extends TestCase
         $assetQuery = Asset::find();
 
         foreach ($params as $key => $value) {
-            $assetQuery->$key = $value;
+            $assetQuery->{$key} = $value;
         }
 
         $asset = $assetQuery->firstOrFail();

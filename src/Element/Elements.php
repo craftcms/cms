@@ -344,7 +344,7 @@ class Elements
             ->provisionalDrafts(null)
             ->revisions(null);
 
-        $query->$property = $elementId;
+        $query->{$property} = $elementId;
 
         Typecast::configure($query, $criteria);
 

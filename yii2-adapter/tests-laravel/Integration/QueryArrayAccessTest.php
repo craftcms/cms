@@ -17,7 +17,7 @@ beforeEach(function() {
 it('checks the row at the requested offset', function(bool $expected, int $n, array $queryParams = []) {
     $query = (new Query())->from(Table::SITES);
     foreach ($queryParams as $key => $value) {
-        $query->$key = $value;
+        $query->{$key} = $value;
     }
 
     expect(isset($query[$n]))->toBe($expected)

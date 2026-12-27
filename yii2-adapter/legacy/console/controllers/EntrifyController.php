@@ -768,7 +768,7 @@ class EntrifyController extends Controller
             'required' => true,
             'default' => $default,
             'validator' => function (string $value, ?string &$error = null) use ($model, $attribute): bool {
-                $model->$attribute = $value;
+                $model->{$attribute} = $value;
                 if ($model->validate($attribute)) {
                     return true;
                 }

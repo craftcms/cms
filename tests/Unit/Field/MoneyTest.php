@@ -17,7 +17,7 @@ test('construct', function (array $config, array $expected) {
     $field = new Money($config);
 
     foreach ($expected as $attr => $value) {
-        expect($field->$attr)->toBe($value);
+        expect($field->{$attr})->toBe($value);
     }
 })->with([
     [

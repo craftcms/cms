@@ -769,7 +769,7 @@ abstract class BaseField extends FieldLayoutElement
     {
         $attribute = $this->attribute();
 
-        return app(ElementAttributeRenderer::class)->attributeHtml($element->$attribute);
+        return app(ElementAttributeRenderer::class)->attributeHtml($element->{$attribute});
     }
 
     /**

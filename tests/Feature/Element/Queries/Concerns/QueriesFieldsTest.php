@@ -62,7 +62,7 @@ test('dateCreated & dateUpdated', function (string $column, mixed $param, int $e
         $column => Query::prepareDateForDb(today()->addDay()),
     ]);
 
-    expect(entryQuery()->$column($param)->count())->toBe($expectedCount);
+    expect(entryQuery()->{$column}($param)->count())->toBe($expectedCount);
 })->with([
     'dateCreated',
     'dateUpdated',
@@ -82,17 +82,17 @@ test('title, slug & uri', function (string $attribute) {
     ]);
 
     expect(entryQuery()->count())->toBe(2);
-    expect(entryQuery()->$attribute('String 1')->count())->toBe(1);
-    expect(entryQuery()->$attribute('String 2')->count())->toBe(1);
-    expect(entryQuery()->$attribute('String*')->count())->toBe(2);
+    expect(entryQuery()->{$attribute}('String 1')->count())->toBe(1);
+    expect(entryQuery()->{$attribute}('String 2')->count())->toBe(1);
+    expect(entryQuery()->{$attribute}('String*')->count())->toBe(2);
 
     $empty = EntryModel::factory()->create();
     $empty->element->siteSettings->first()->update([$attribute => '']);
     $null = EntryModel::factory()->create();
     $null->element->siteSettings->first()->update([$attribute => null]);
 
-    expect(entryQuery()->$attribute(':empty:')->ids())->toEqualCanonicalizing([$empty->id, $null->id]);
-    expect(entryQuery()->$attribute(':notempty:')->count())->toBe(2);
+    expect(entryQuery()->{$attribute}(':empty:')->ids())->toEqualCanonicalizing([$empty->id, $null->id]);
+    expect(entryQuery()->{$attribute}(':notempty:')->count())->toBe(2);
 })->with([
     'title',
     'slug',

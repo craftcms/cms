@@ -34,7 +34,7 @@ class MoneyValidator extends Validator
         $currencies = new ISOCurrencies();
         $numberFormatter = new NumberFormatter(I18N::getFormattingLocale()->id, NumberFormatter::CURRENCY);
         $moneyFormatter = new IntlMoneyFormatter($numberFormatter, $currencies);
-        $value = $model->$attribute;
+        $value = $model->{$attribute};
 
         if ($normalized = (!$value instanceof Money)) {
             $currency = !$value['currency'] instanceof Currency ? new Currency($value['currency']) : $value['currency'];
@@ -65,7 +65,7 @@ class MoneyValidator extends Validator
 
         if ($normalized) {
             // Update the value on the model to the Money object
-            $model->$attribute = $value;
+            $model->{$attribute} = $value;
         }
     }
 }

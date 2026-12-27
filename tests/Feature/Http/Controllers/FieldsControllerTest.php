@@ -57,13 +57,13 @@ beforeEach(function () {
 it('needs authentication and admin changes for the routes', function (string $method, array $route, bool $requireAdminChanges) {
     auth()->logout();
 
-    $this->$method(action($route))->assertUnauthorized();
+    $this->{$method}(action($route))->assertUnauthorized();
 
     CraftCms\Cms\User\Models\User::first()->update(['admin' => false]);
     UserPermissions::saveUserPermissions(CraftCms\Cms\User\Models\User::first()->id, ['accessCp']);
     actingAs(User::find()->one());
 
-    $this->$method(action($route))->assertForbidden();
+    $this->{$method}(action($route))->assertForbidden();
 
     CraftCms\Cms\User\Models\User::first()->update(['admin' => true]);
     actingAs(User::find()->one());
@@ -71,7 +71,7 @@ it('needs authentication and admin changes for the routes', function (string $me
     if ($requireAdminChanges) {
         Cms::config()->allowAdminChanges(false);
 
-        $this->$method(action($route))->assertForbidden();
+        $this->{$method}(action($route))->assertForbidden();
     }
 })->with([
     ['getJson', [FieldsController::class, 'index'], false],

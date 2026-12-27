@@ -376,7 +376,7 @@ class ElementRefs
         // (Attributes that exist but are null resolve to an empty string.)
         if (
             empty($attribute) ||
-            ($transform === null && ! isset($element->$attribute) && ! $element->canGetProperty($attribute))
+            ($transform === null && ! isset($element->{$attribute}) && ! $element->canGetProperty($attribute))
         ) {
             return (string) $element->getUrl();
         }
@@ -391,7 +391,7 @@ class ElementRefs
         $this->parsingRefAttributes[$key] = true;
 
         try {
-            $value = $transform !== null ? $element->transform($transform)->url : $element->$attribute;
+            $value = $transform !== null ? $element->transform($transform)->url : $element->{$attribute};
 
             // Elements returned by the attribute (e.g. `parent` or `author`) must be viewable too
             if ($user && $value instanceof ElementInterface && ! $this->canView($value, $user)) {

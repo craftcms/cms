@@ -180,7 +180,7 @@ class LinkResolver
 
         foreach (['urlSuffix', 'target', 'title', 'ariaLabel'] as $attribute) {
             if (! empty($value[$attribute]) && in_array($attribute, $this->advancedFields)) {
-                $link->$attribute = $value[$attribute];
+                $link->{$attribute} = $value[$attribute];
             }
         }
 
@@ -190,7 +190,7 @@ class LinkResolver
 
         foreach (['class', 'rel'] as $attribute) {
             if (! empty($value[$attribute]) && in_array($attribute, $this->advancedFields)) {
-                $link->$attribute = implode(' ', array_map(Html::id(...), explode(' ', (string) $value[$attribute])));
+                $link->{$attribute} = implode(' ', array_map(Html::id(...), explode(' ', (string) $value[$attribute])));
             }
         }
 

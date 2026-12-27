@@ -158,7 +158,7 @@ abstract class Component implements Arrayable, ArrayableInterface, ArrayAccess, 
             }
 
             $fields[$field] = static function (self $component, string $field): mixed {
-                $value = $component->$field;
+                $value = $component->{$field};
 
                 if (! $value instanceof DateTimeInterface) {
                     return $value;
@@ -281,7 +281,7 @@ abstract class Component implements Arrayable, ArrayableInterface, ArrayAccess, 
         $getter = $this->resolveMagicMethod('get', $name);
 
         if ($getter !== null) {
-            return $this->$getter();
+            return $this->{$getter}();
         }
 
         if ($this->resolveMagicMethod('set', $name) !== null) {
@@ -297,7 +297,7 @@ abstract class Component implements Arrayable, ArrayableInterface, ArrayAccess, 
 
         if ($setter !== null) {
             // set property
-            $this->$setter($value);
+            $this->{$setter}($value);
 
             return;
         }
@@ -332,7 +332,7 @@ abstract class Component implements Arrayable, ArrayableInterface, ArrayAccess, 
         $getter = $this->resolveMagicMethod('get', $name);
 
         if ($getter !== null) {
-            return $this->$getter() !== null;
+            return $this->{$getter}() !== null;
         }
 
         return false;
@@ -343,7 +343,7 @@ abstract class Component implements Arrayable, ArrayableInterface, ArrayAccess, 
         $setter = $this->resolveMagicMethod('set', $name);
 
         if ($setter !== null) {
-            $this->$setter(null);
+            $this->{$setter}(null);
 
             return;
         }
@@ -353,21 +353,21 @@ abstract class Component implements Arrayable, ArrayableInterface, ArrayAccess, 
 
     public function offsetExists(mixed $offset): bool
     {
-        return isset($this->$offset);
+        return isset($this->{$offset});
     }
 
     public function offsetGet(mixed $offset): mixed
     {
-        return $this->$offset;
+        return $this->{$offset};
     }
 
     public function offsetSet(mixed $offset, mixed $value): void
     {
-        $this->$offset = $value;
+        $this->{$offset} = $value;
     }
 
     public function offsetUnset(mixed $offset): void
     {
-        $this->$offset = null;
+        $this->{$offset} = null;
     }
 }

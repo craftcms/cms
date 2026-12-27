@@ -153,7 +153,7 @@ class Craft extends Yii2
 
         $generalConfig = Cms::config();
         foreach (require CRAFT_CONFIG_PATH . '/general.php' as $key => $value) {
-            $generalConfig->$key = $value;
+            $generalConfig->{$key} = $value;
         }
         Config::set('craft.general', $generalConfig);
 
@@ -509,7 +509,7 @@ class Craft extends Yii2
         }
 
         foreach ($searchProperties as $searchProperty => $value) {
-            $elementQuery->$searchProperty = $value;
+            $elementQuery->{$searchProperty} = $value;
         }
 
         $elements = $elementQuery->all();

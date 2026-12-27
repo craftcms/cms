@@ -32,7 +32,7 @@ class AppTest extends TestCase
     public function testCraftAppGetMethods(string $instance, array $map): void
     {
         $func = $map[0];
-        self::assertInstanceOf($instance, Craft::$app->$func());
+        self::assertInstanceOf($instance, Craft::$app->{$func}());
         self::assertInstanceOf($instance, Craft::$app->get($map[1]));
         // http://www.php.net/manual/en/language.variables.variable.php#example-107
         self::assertInstanceOf($instance, Craft::$app->{$map[1]});
