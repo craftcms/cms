@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\fields;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\ElementInterface;
 use craft\elements\Entry;
@@ -129,9 +130,7 @@ class RelationFieldTargetSiteTest extends TestCase
         parent::_after();
     }
 
-    /**
-     * @dataProvider eagerLoadDataProvider
-     */
+    #[DataProvider('eagerLoadDataProvider')]
     public function testNonLocalizedSourcesRelateElementsFromTheCurrentSite(bool $eagerLoad): void
     {
         Craft::$app->getSites()->setCurrentSite($this->secondSite);
@@ -147,9 +146,9 @@ class RelationFieldTargetSiteTest extends TestCase
     }
 
     /**
-     * @dataProvider eagerlyDataProvider
      * @see https://github.com/craftcms/cms/issues/22046
      */
+    #[DataProvider('eagerlyDataProvider')]
     public function testEagerlyRelatesElementsFromEachSourceElementsSite(callable $modify, array $expected): void
     {
         $sourceId = $this->_createSource();

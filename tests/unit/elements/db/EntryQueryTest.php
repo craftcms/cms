@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\elements\db;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Table;
 use craft\elements\conditions\HasUrlConditionRule;
@@ -40,7 +41,7 @@ class EntryQueryTest extends TestCase
         ];
     }
 
-    /** @dataProvider textAttributes */
+    #[DataProvider('textAttributes')]
     public function testEmptyTextAttribute(string $attribute): void
     {
         $ids = Entry::find()->limit(3)->ids();
@@ -62,7 +63,7 @@ class EntryQueryTest extends TestCase
         ];
     }
 
-    /** @dataProvider titleRuleValues */
+    #[DataProvider('titleRuleValues')]
     public function testTitleRule(string $title, string $value, string $operator = '=', ?string $nearMatch = null): void
     {
         [$id, $otherId] = Entry::find()->limit(2)->ids();
@@ -140,9 +141,9 @@ class EntryQueryTest extends TestCase
     }
 
     /**
-     * @dataProvider ownDraftsDataProvider
      * @param string[] $permissions
      */
+    #[DataProvider('ownDraftsDataProvider')]
     public function testEditableAndSavableMatchOwnDraftsOfPeerEntries(string $param, string $ability, array $permissions): void
     {
         Craft::$app->edition = CmsEdition::Pro;

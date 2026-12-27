@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\conditions\rules;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Table;
 use craft\elements\Asset;
@@ -33,9 +34,7 @@ class FileSizeConditionRuleTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider matchDataProvider
-     */
+    #[DataProvider('matchDataProvider')]
     public function testQueryAndMatchElementAgree(string $unit, string $operator, string|array $value, string $maxValue, array $expected): void
     {
         /** @var FileSizeConditionRule $rule */

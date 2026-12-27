@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\elements\db;
 
+use Codeception\Attribute\DataProvider;
 use craft\db\Table;
 use craft\elements\Asset;
 use craft\helpers\Db;
@@ -31,9 +32,7 @@ class AssetQueryTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider nestedSizeDataProvider
-     */
+    #[DataProvider('nestedSizeDataProvider')]
     public function testNestedSize(array $size, array $expected): void
     {
         $assetId = Asset::find()->filename('shinybrad.png')->ids()[0];
