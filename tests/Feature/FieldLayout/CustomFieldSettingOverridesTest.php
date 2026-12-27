@@ -93,7 +93,7 @@ function defaultValueControl(FieldInterface $field, array $overrides): array
  * @param  array<string, mixed>  $settings
  * @return array<string, mixed> The layout element’s new config
  */
-function applyOverrideLayoutElementSettings(string $fieldHandle, array $settings): array
+function applyOverrideLayoutElementSettings(?string $fieldHandle, array $settings): array
 {
     $field = Fields::getFieldByHandle('buttonVariant');
     $elementConfig = [
@@ -108,7 +108,8 @@ function applyOverrideLayoutElementSettings(string $fieldHandle, array $settings
         'elementType' => Entry::class,
         'layoutConfig' => ['tabs' => [['name' => 'Content', 'uid' => 'tab-uid', 'elements' => [$elementConfig]]]],
         'config' => $elementConfig,
-        'settings' => ['fieldId' => Fields::getFieldByHandle($fieldHandle)->id, ...$settings],
+        // A cleared field chip posts an empty field ID
+        'settings' => ['fieldId' => $fieldHandle !== null ? Fields::getFieldByHandle($fieldHandle)->id : '', ...$settings],
     ])->assertOk()->json('config');
 }
 
@@ -271,6 +272,14 @@ describe('layout element settings requests', function () {
         $config = applyOverrideLayoutElementSettings('buttonVariant', ['settingOverrides' => [$uid => ['defaultValue' => 'solid']]]);
 
         expect($config['settingOverrides'] ?? null)->toBe(['defaultValue' => 'solid']);
+    });
+
+    it('saves setting overrides when the field chip is cleared', function () {
+        $uid = Fields::getFieldByHandle('buttonVariant')->uid;
+        $config = applyOverrideLayoutElementSettings(null, ['settingOverrides' => [$uid => ['defaultValue' => 'solid']]]);
+
+        expect($config['fieldUid'])->toBe($uid)
+            ->and($config['settingOverrides'] ?? null)->toBe(['defaultValue' => 'solid']);
     });
 
     it('drops the replaced field’s setting overrides', function () {
