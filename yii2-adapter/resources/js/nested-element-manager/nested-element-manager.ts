@@ -882,6 +882,8 @@ export class NestedElementManager extends Base<NestedElementManagerSettings> {
           }
 
           deleted = true;
+          // Live Preview may show the draft
+          refreshPreviews();
         },
       });
 

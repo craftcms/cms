@@ -1,6 +1,8 @@
 import {Base} from '@craftcms/garnish';
 import jquery from 'jquery';
 import {afterEach, expect, it, vi} from 'vite-plus/test';
+import {registerPreview} from '@/modules/elements/live-preview/previews';
+import type {LivePreviewController} from '@/modules/elements/live-preview/useLivePreview';
 import {NestedElementManager} from './nested-element-manager';
 
 class Emitter extends Base {}
@@ -74,6 +76,10 @@ it('deletes a new element when its slideout closes without creating it', async (
   const {elements, settings, sendActionRequest, close} = await createInCards(
     async () => ({data: {}})
   );
+  const preview = {refresh: vi.fn(async () => {})};
+  const unregister = registerPreview(
+    preview as unknown as LivePreviewController
+  );
 
   expect(settings.confirmClose()).toBe(true);
   expect(await close()).toBe(true);
@@ -83,6 +89,9 @@ it('deletes a new element when its slideout closes without creating it', async (
     {data: {elementId: 12, draftId: 34, siteId: 1}}
   );
   await vi.waitFor(() => expect(elements.children()).toHaveLength(0));
+  // Live Preview may have shown the draft
+  expect(preview.refresh).toHaveBeenCalled();
+  unregister();
 });
 
 it('keeps a new element once it was created', async () => {

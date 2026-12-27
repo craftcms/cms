@@ -501,6 +501,7 @@ export function useNestedElementOperations(
     }
 
     draftRefresh.stop();
+    refreshPreviews();
     void refreshAfterChildSave(true);
 
     return true;

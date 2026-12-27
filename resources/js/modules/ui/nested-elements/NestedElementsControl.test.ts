@@ -489,18 +489,26 @@ describe('NestedElementsControl', () => {
 
   it('deletes a new entry whose slideout closes before it’s created', async () => {
     const {refresh, options} = await createEntry();
+    const preview = {refresh: vi.fn(async () => {})};
+    const unregister = registerPreview(
+      preview as unknown as LivePreviewController
+    );
 
     // Nothing to lose until its draft has saved
     expect(options.confirmClose()).toBe(false);
     options.onSaved({draft: true});
     expect(options.confirmClose()).toBe(true);
 
+    // Live Preview showed the draft, so it reloads without it
+    preview.refresh.mockClear();
     await expect(options.beforeClose()).resolves.toBe(true);
+    expect(preview.refresh).toHaveBeenCalled();
     expect(request.post).toHaveBeenLastCalledWith(
       expect.stringContaining('elements/delete-draft'),
       {elementId: 92, siteId: 1, fieldId: 7, ownerId: 73, draftId: 44}
     );
     await vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(2));
+    unregister();
   });
 
   it('keeps a new entry’s slideout open when deleting it fails', async () => {
