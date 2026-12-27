@@ -410,6 +410,16 @@ it('reloads a cached key after another process changes the config or the key is 
         ->and($projectConfig->get()['laterRoot']['value'])->toBe('After');
 })->with(['config changed' => false, 'key evicted' => true]);
 
+it('caches project config when its cache duration is zero', function () {
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->cacheDuration = 0;
+    Cache::forget(ProjectConfig::STORED_CACHE_KEY);
+    $projectConfig->reset();
+
+    expect($projectConfig->get('system.name'))->not->toBeNull()
+        ->and(Cache::has(ProjectConfig::STORED_CACHE_KEY))->toBeTrue();
+});
+
 it('reads the database once per request when the cache keeps nothing', function () {
     config(['cache.stores.none' => ['driver' => 'null']]);
     Cache::setDefaultDriver('none');
