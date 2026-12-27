@@ -2716,6 +2716,10 @@ class Elements extends Component
                 DateTimeHelper::pause();
 
                 if ($element->hardDelete) {
+                    // Remove drafts and revisions first. Otherwise PostgreSQL can null their elements' canonicalId after
+                    // cascading away their draft or revision rows, which violates the draftId or revisionId foreign key.
+                    Db::delete(Table::DRAFTS, ['canonicalId' => $element->id]);
+                    Db::delete(Table::REVISIONS, ['canonicalId' => $element->id]);
                     Db::delete(Table::ELEMENTS, [
                         'id' => $element->id,
                     ]);

@@ -895,6 +895,25 @@ class ElementsTest extends TestCase
         self::assertNotNull(Entry::find()->id($owner->id)->status(null)->one(), 'The canonical entry should be unaffected.');
     }
 
+    /**
+     * PostgreSQL rechecks every foreign key of a row its own transaction inserted, so hard-deleting an element in the
+     * transaction that created its draft and revision must not leave their element rows pointing at deleted
+     * `drafts` or `revisions` rows while `canonicalId` is nulled.
+     */
+    public function testHardDeleteRemovesDraftsAndRevisionsCreatedInTheSameTransaction(): void
+    {
+        $owner = $this->_createOwnerEntry();
+        $draft = Craft::$app->getDrafts()->createDraft($owner);
+        $revisionId = Craft::$app->getRevisions()->createRevision($owner, force: true);
+
+        self::assertTrue($this->elements->deleteElement($owner, true));
+
+        self::assertFalse(
+            (new Query())->from(Table::ELEMENTS)->where(['id' => [$owner->id, $draft->id, $revisionId]])->exists(),
+            'The element, its draft, and its revision should all be deleted.',
+        );
+    }
+
     public function testDeleteUpdatesUrisOfStructureChildrenItMovesUp(): void
     {
         $section = new Section([
