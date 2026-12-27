@@ -76,6 +76,12 @@ abstract class BaseCondition extends Component implements ConditionInterface
      */
     private ?array $_selectableConditionRules = null;
 
+    /**
+     * @var array|null The selectable condition rule types, once [[EVENT_REGISTER_CONDITION_RULES]] handlers have modified them.
+     * @see _selectableConditionRuleTypes()
+     */
+    private ?array $_selectableConditionRuleTypes = null;
+
     public function init(): void
     {
         parent::init();
@@ -103,26 +109,59 @@ abstract class BaseCondition extends Component implements ConditionInterface
 
     public function getSelectableConditionRules(): array
     {
-        if (!isset($this->_selectableConditionRules)) {
-            $rules = $this->selectableConditionRules();
-
-            // Fire a 'registerConditionRules' event
-            if ($this->hasEventHandlers(self::EVENT_REGISTER_CONDITION_RULES)) {
-                $event = new RegisterConditionRulesEvent([
-                    'conditionRules' => $rules,
-                ]);
-                $this->trigger(self::EVENT_REGISTER_CONDITION_RULES, $event);
-                $rules = $event->conditionRules;
-            }
-
-            $this->_selectableConditionRules = Collection::make($rules)
-                ->keyBy(fn ($type) => is_string($type) ? $type : Json::encode($type))
-                ->map(fn ($type): ConditionRuleInterface => $this->createConditionRule($type))
-                ->filter(fn (ConditionRuleInterface $rule): bool => $this->isConditionRuleSelectable($rule))
-                ->all();
-        }
+        $this->_selectableConditionRules ??= Collection::make($this->_selectableConditionRuleTypes())
+            ->keyBy(fn ($type) => is_string($type) ? $type : Json::encode($type))
+            ->map(fn ($type): ConditionRuleInterface => $this->createConditionRule($type))
+            ->filter(fn (ConditionRuleInterface $rule): bool => $this->isConditionRuleSelectable($rule))
+            ->all();
 
         return $this->_selectableConditionRules;
+    }
+
+    /**
+     * Returns the selectable rule types, as [[selectableConditionRules()]] defines them and
+     * [[EVENT_REGISTER_CONDITION_RULES]] handlers modify them.
+     *
+     * @return string[]|array{class:string}[]
+     */
+    private function _selectableConditionRuleTypes(): array
+    {
+        return $this->_selectableConditionRuleTypes ??= $this->resolveSelectableConditionRuleTypes();
+    }
+
+    /**
+     * Resolves the selectable rule types, without caching them.
+     *
+     * @return string[]|array{class:string}[]
+     * @since 5.13.0
+     */
+    protected function resolveSelectableConditionRuleTypes(): array
+    {
+        $rules = $this->selectableConditionRules();
+
+        // Fire a 'registerConditionRules' event
+        if ($this->hasEventHandlers(self::EVENT_REGISTER_CONDITION_RULES)) {
+            $event = new RegisterConditionRulesEvent([
+                'conditionRules' => $rules,
+            ]);
+            $this->trigger(self::EVENT_REGISTER_CONDITION_RULES, $event);
+            $rules = $event->conditionRules;
+        }
+
+        return array_values($rules);
+    }
+
+    /**
+     * Returns the selectable rule types that a rule must be among to be valid.
+     *
+     * Conditions can leave out types that can't apply to the rule, when resolving them all is costly.
+     *
+     * @return string[]|array{class:string}[]
+     * @since 5.13.0
+     */
+    protected function selectableConditionRuleTypesFor(ConditionRuleInterface $rule): array
+    {
+        return $this->_selectableConditionRuleTypes();
     }
 
     /**
@@ -160,6 +199,7 @@ abstract class BaseCondition extends Component implements ConditionInterface
     {
         $this->_conditionRules = Collection::make();
         $projectConfig = Craft::$app->getProjectConfig();
+        $validRules = [];
 
         foreach ($rules as $rule) {
             if (!$rule instanceof ConditionRuleInterface) {
@@ -174,14 +214,20 @@ abstract class BaseCondition extends Component implements ConditionInterface
             // Don't validate the rule when we're applying project config changes.
             // The rule type might depend on something that hasn't been added yet.
             if ($projectConfig->isApplyingExternalChanges || $this->validateConditionRule($rule)) {
-                $this->_conditionRules->add($rule);
-                $rule->setCondition($this);
+                $validRules[] = $rule;
             }
+        }
+
+        // Add the rules once they've all been validated, so none of them is rejected for conflicting with another
+        foreach ($validRules as $rule) {
+            $this->_conditionRules->add($rule);
+            $rule->setCondition($this);
         }
 
         // Clear out our cache of selectable condition rules, in case any additional rules will depend on which
         // rules are already configured.
         $this->_selectableConditionRules = null;
+        $this->_selectableConditionRuleTypes = null;
     }
 
     public function addConditionRule(ConditionRuleInterface $rule): void
@@ -195,6 +241,7 @@ abstract class BaseCondition extends Component implements ConditionInterface
 
         // Clear caches
         $this->_selectableConditionRules = null;
+        $this->_selectableConditionRuleTypes = null;
     }
 
     /**
@@ -207,6 +254,21 @@ abstract class BaseCondition extends Component implements ConditionInterface
         }
 
         $ruleClass = $rule::class;
+
+        // Creating every selectable rule can be costly, with one for each custom field in the condition's field
+        // layouts, so start with the selectable types of the rule's class. Anything else is checked against all the
+        // selectable rules.
+        foreach ($this->selectableConditionRuleTypesFor($rule) as $type) {
+            $typeClass = is_string($type) ? $type : ($type['class'] ?? null);
+            if ($typeClass !== $ruleClass) {
+                continue;
+            }
+
+            $selectableRule = $this->createConditionRule($type);
+            if ($selectableRule::class === $ruleClass && $this->isConditionRuleSelectable($selectableRule)) {
+                return true;
+            }
+        }
 
         foreach ($this->getSelectableConditionRules() as $selectableRule) {
             if ($ruleClass === $selectableRule::class) {

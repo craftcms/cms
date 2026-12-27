@@ -135,6 +135,8 @@
 - Added `craft\fields\linktypes\BaseElementLinkType::parseReference()`. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - Added `craft\fields\linktypes\BaseElementLinkType::referencedElementsCriteria()`. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - `craft\errors\ElementException` and `craft\errors\InvalidElementException` now accept a `$previous` argument. ([#22168](https://github.com/craftcms/cms/pull/22168))
+- Added `craft\base\conditions\BaseCondition::resolveSelectableConditionRuleTypes()`. ([#22028](https://github.com/craftcms/cms/pull/22028))
+- Added `craft\base\conditions\BaseCondition::selectableConditionRuleTypesFor()`. ([#22028](https://github.com/craftcms/cms/pull/22028))
 
 ### Performance
 
@@ -148,6 +150,7 @@
 - `craft\helpers\HtmlPurifier::process()` now caches HTML Purifier’s HTML definition when it’s passed a config array or no config, rather than rebuilding it on every call. HTML Purifier’s definition caches are now stored in `storage/runtime/htmlpurifier/`. ([#20847](https://github.com/craftcms/cms/issues/20847))
 - Link fields now fetch the linked elements for all elements in a query at once. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - `craft\services\UserGroups::getAllGroups()` now only queries the user groups once per request, for Craft Pro and Enterprise. ([#21993](https://github.com/craftcms/cms/pull/21993))
+- Improved the performance of setting condition rules on projects with many custom fields. ([#22028](https://github.com/craftcms/cms/pull/22028))
 
 ### System
 
@@ -176,3 +179,4 @@
 - Fixed a bug where eager-loading a field handle used by multiple field layouts only loaded the first field’s elements. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - Fixed a bug where `{% cache %}` tags didn’t include Link fields’ elements that were already fetched during the request. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - Fixed a bug where control panel resources’ source paths weren’t stored if `craft\web\AssetManager::$hashCallback` was set. ([#21992](https://github.com/craftcms/cms/pull/21992))
+- Fixed a bug where condition rules for fields missing from the condition’s field layouts could exclude elements or cause errors. ([#22028](https://github.com/craftcms/cms/pull/22028))
