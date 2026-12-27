@@ -9,6 +9,7 @@ use CraftCms\Cms\Auth\OAuth\OAuth;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\License\License;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -256,6 +257,26 @@ it('connects a provider to the current user', function () {
 
     expect(Auth::id())->toBe($user->id)
         ->and(signInProviderHasIdentity('provider-user-1', $user->id))->toBeTrue();
+});
+
+it('connects a provider without showing the licensing screen first', function () {
+    putenv('CRAFT_NO_TRIALS=true');
+    $license = Mockery::mock(License::class)->makePartial();
+    $license->shouldReceive('issues')->andReturn([['Craft Pro', 'Trial', ['type' => 'cms-edition', 'edition' => 'pro']]]);
+    app()->instance(License::class, $license);
+    configureSignInProvider();
+    session()->put(OAuth::CONNECT_SESSION_KEY, ['provider' => 'test', 'userId' => Auth::id()]);
+
+    try {
+        get(cp_url('myaccount/sign-in-providers'))->assertStatus(402);
+
+        signInProviderCallback(['id' => 'provider-user-licensing'])
+            ->assertRedirect(cp_url('myaccount/sign-in-providers'));
+    } finally {
+        putenv('CRAFT_NO_TRIALS');
+    }
+
+    expect(signInProviderHasIdentity('provider-user-licensing', Auth::id()))->toBeTrue();
 });
 
 it('does not duplicate an already connected provider identity', function () {

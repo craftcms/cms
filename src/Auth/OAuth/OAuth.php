@@ -203,13 +203,14 @@ class OAuth
     /**
      * Returns the URL that the provider sends users back to. Control panel sign-ins and connections
      * return to the control panel, so they reach Craft even when the control panel is on another domain
-     * or the site’s base URL points to a headless front end.
+     * or the site’s base URL points to a headless front end. The URL leaves out the control panel’s
+     * `site` param, since it has to match the URL registered with the provider.
      */
     public function callbackPath(ProviderDefinition $provider, bool $isCpRequest = false): string
     {
         $path = sprintf('oauth/%s/callback', $provider->handle);
 
-        return $isCpRequest ? Url::cpUrl($path) : Url::siteUrl($path);
+        return $isCpRequest ? Url::removeParam(Url::cpUrl($path), 'site') : Url::siteUrl($path);
     }
 
     public function resolveIdentity(ProviderDefinition $provider, SocialiteUser $socialiteUser): string
