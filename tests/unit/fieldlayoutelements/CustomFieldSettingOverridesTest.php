@@ -70,7 +70,10 @@ class CustomFieldSettingOverridesTest extends TestCase
 
     public static function multiFieldDataProvider(): array
     {
-        return [[Checkboxes::class], [MultiSelect::class]];
+        return [
+            [Checkboxes::class],
+            [MultiSelect::class],
+        ];
     }
 
     public function testOtherFieldTypesIgnoreOverride(): void
@@ -134,7 +137,7 @@ class CustomFieldSettingOverridesTest extends TestCase
         $field = $class === PlainText::class ? $this->plainTextField() : $this->optionsField($class);
         $layoutElement = $this->layoutElement($field, $override);
         $indicators = (new ReflectionMethod($layoutElement, 'selectorIndicators'))->invoke($layoutElement);
-        $labels = array_column(array_filter($indicators, fn (array $indicator) => $indicator['icon'] === 'pencil'), 'label');
+        $labels = array_column(array_filter($indicators, fn (array $indicator): bool => $indicator['icon'] === 'pencil'), 'label');
 
         self::assertSame($expected ? ['This field’s default value has been overridden.'] : [], $labels);
     }
@@ -253,7 +256,7 @@ class CustomFieldSettingOverridesTest extends TestCase
     private function selectOptions(string $html): array
     {
         preg_match_all('/<option value="([^"]*)"[^>]*>([^<]*)<\/option>/', $html, $matches, PREG_SET_ORDER);
-        return array_map(fn (array $match) => [$match[1], $match[2]], $matches);
+        return array_map(fn (array $match): array => [$match[1], $match[2]], $matches);
     }
 
     private function entry(bool $fresh): Entry

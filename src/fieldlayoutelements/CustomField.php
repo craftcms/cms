@@ -375,7 +375,6 @@ class CustomField extends BaseField
     /**
      * Returns the field setting overrides.
      *
-     * @return array
      * @see FieldInterface::applySettingOverrides()
      * @since 5.13.0
      */
@@ -389,7 +388,6 @@ class CustomField extends BaseField
      *
      * Empty values are removed, as they mean the setting isn’t overridden.
      *
-     * @param array|null $settingOverrides
      * @since 5.13.0
      */
     public function setSettingOverrides(?array $settingOverrides): void
@@ -516,7 +514,7 @@ class CustomField extends BaseField
             'elementEditCondition' => fn (): ?array => $this->getElementEditCondition()?->getConfig(),
         ];
 
-        if (!empty($this->_settingOverrides)) {
+        if ($this->_settingOverrides !== []) {
             $fields['settingOverrides'] = 'settingOverrides';
         }
 
@@ -637,7 +635,7 @@ class CustomField extends BaseField
             ...$this->_overriddenSettings,
         ];
 
-        if (!empty($attributes)) {
+        if ($attributes !== []) {
             array_unshift($indicators, [
                 'label' => Craft::t('app', 'This field’s {attributes} {totalAttributes, plural, =1{has} other{have}} been overridden.', [
                     'attributes' => mb_strtolower(Inflector::sentence($attributes)),

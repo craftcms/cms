@@ -386,7 +386,7 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
      */
     public function __toString(): string
     {
-        return Craft::t('site', $this->name) ?: static::class;
+        return (string) Craft::t('site', $this->name) ?: static::class;
     }
 
     public function init(): void
