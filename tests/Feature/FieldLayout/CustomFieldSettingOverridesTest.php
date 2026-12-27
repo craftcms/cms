@@ -282,9 +282,9 @@ describe('layout element settings requests', function () {
             ->and($config['settingOverrides'] ?? null)->toBe(['defaultValue' => 'solid']);
     });
 
-    it('saves setting overrides when the request omits the config and field ID', function () {
+    it('saves setting overrides when the request omits the config and field ID', function (string $type) {
         $uid = Fields::getFieldByHandle('buttonVariant')->uid;
-        $elementConfig = ['type' => CustomField::class, 'uid' => 'element-uid', 'fieldUid' => $uid];
+        $elementConfig = ['type' => $type, 'uid' => 'element-uid', 'fieldUid' => $uid];
 
         $config = postJson(action([FieldsController::class, 'applyLayoutElementSettings']), [
             'uid' => 'element-uid',
@@ -294,7 +294,10 @@ describe('layout element settings requests', function () {
         ])->assertOk()->json('config');
 
         expect($config['settingOverrides'] ?? null)->toBe(['defaultValue' => 'text']);
-    });
+    })->with([
+        'custom field' => [CustomField::class],
+        'custom field subclass' => [CustomFieldSubclass::class],
+    ]);
 
     it('drops the replaced field’s setting overrides', function () {
         // Size has a Text option too, so the override would still apply if it were kept
@@ -313,3 +316,5 @@ describe('layout element settings requests', function () {
         expect($config['settingOverrides'] ?? null)->toBe(['defaultValue' => 'solid']);
     });
 });
+
+class CustomFieldSubclass extends CustomField {}
