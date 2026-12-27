@@ -216,10 +216,6 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
     public function testDeletingEntryForSiteItStillPropagatesToRestoresContentBlockFromRemainingSite(string $translationMethod, PropagationMethod $propagationMethod): void
     {
         $this->createFixture($translationMethod, $propagationMethod);
-        $this->section->enableVersioning = false;
-        if (!Craft::$app->getEntries()->saveSection($this->section)) {
-            throw new RuntimeException('Could not save section.');
-        }
         $entryId = $this->saveEntry($this->primarySiteId, null, 'primary text', 'Primary child');
         $this->saveEntry($this->otherSiteId, $entryId, 'other site text', 'Other site child');
         $primaryBlock = $this->contentBlockInSite($entryId, $this->primarySiteId);
@@ -242,7 +238,6 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
     {
         $this->createFixture($translationMethod, $propagationMethod);
         $this->section->propagationMethod = PropagationMethod::Custom;
-        $this->section->enableVersioning = false;
         if (!Craft::$app->getEntries()->saveSection($this->section)) {
             throw new RuntimeException('Could not save section.');
         }
