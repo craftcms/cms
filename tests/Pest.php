@@ -24,6 +24,7 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use CraftCms\DependencyAwareCache\Facades\DependencyCache;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route as LaravelRoute;
@@ -164,7 +165,7 @@ function cacheRoutes(?Closure $filter = null): Router
 
     Route::setCompiledRoutes($routes->compile());
 
-    $counter = new class(app('events'), app()) extends Router
+    $counter = new class(app(Dispatcher::class), app()) extends Router
     {
         public int $created = 0;
 
