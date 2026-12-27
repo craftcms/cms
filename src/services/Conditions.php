@@ -49,6 +49,9 @@ class Conditions extends Component
             $class = ArrayHelper::remove($config, 'class');
         }
 
+        if (!is_string($class)) {
+            throw new InvalidArgumentException('Expected a condition class name.');
+        }
         if (!is_subclass_of($class, ConditionInterface::class)) {
             throw new InvalidArgumentException("Invalid condition class: $class");
         }
@@ -173,6 +176,9 @@ class Conditions extends Component
             }
         }
 
+        if (!is_string($class)) {
+            throw new InvalidArgumentException('Expected a condition rule class name.');
+        }
         if (!is_subclass_of($class, ConditionRuleInterface::class)) {
             throw new InvalidArgumentException("Invalid condition rule class: $class");
         }

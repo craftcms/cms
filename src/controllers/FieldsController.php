@@ -21,12 +21,14 @@ use craft\base\FieldLayoutProviderInterface;
 use craft\base\Iconic;
 use craft\elements\GlobalSet;
 use craft\fieldlayoutelements\CustomField;
+use craft\fields\Matrix;
 use craft\fields\MissingField;
 use craft\fields\PlainText;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Component;
 use craft\helpers\Cp;
 use craft\helpers\Html;
+use craft\helpers\Json;
 use craft\helpers\StringHelper;
 use craft\helpers\Typecast;
 use craft\helpers\UrlHelper;
@@ -34,8 +36,15 @@ use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
 use craft\web\assets\fieldsettings\FieldSettingsAsset;
 use craft\web\Controller;
+use Money\Exception\ParserException;
+use Money\Exception\UnknownCurrencyException;
 use ReflectionException;
 use ReflectionProperty;
+use TypeError;
+use ValueError;
+use yii\base\InvalidArgumentException;
+use yii\base\InvalidConfigException;
+use yii\base\UnknownPropertyException;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
@@ -401,7 +410,27 @@ JS, [
 
         $fieldsService = Craft::$app->getFields();
         $type = $this->request->getRequiredBodyParam('type');
-        $fieldId = $this->request->getBodyParam('fieldId') ?: null;
+        $types = $this->request->getBodyParam('types', []);
+        if (!is_string($type) || trim($type) === '' || !is_array($types)) {
+            throw new BadRequestHttpException('Invalid field type.');
+        }
+
+        $settings = ArrayHelper::getValue($types, Html::id($type), []);
+        if (is_string($settings)) {
+            $settings = Json::decodeIfJson($settings);
+        }
+        if (!is_array($settings)) {
+            throw new BadRequestHttpException('Invalid field settings.');
+        }
+
+        $fieldId = $this->request->getBodyParam('fieldId');
+        if (is_string($fieldId)) {
+            $fieldId = $fieldId === '' ? null : filter_var($fieldId, FILTER_VALIDATE_INT);
+        }
+        if ($fieldId !== null && !is_int($fieldId)) {
+            throw new BadRequestHttpException('Invalid field ID.');
+        }
+        $fieldId = $fieldId ?: null;
 
         if ($fieldId) {
             $oldField = Craft::$app->getFields()->getFieldById($fieldId);
@@ -414,7 +443,7 @@ JS, [
             $fieldUid = null;
         }
 
-        $field = $fieldsService->createField([
+        $config = [
             'type' => $type,
             'id' => $fieldId,
             'uid' => $fieldUid,
@@ -427,8 +456,22 @@ JS, [
             'searchable' => (bool)$this->request->getBodyParam('searchable', true),
             'translationMethod' => $this->request->getBodyParam('translationMethod', Field::TRANSLATION_METHOD_NONE),
             'translationKeyFormat' => $this->request->getBodyParam('translationKeyFormat'),
-            'settings' => $this->request->getBodyParam(sprintf('types.%s', Html::id($type))),
-        ]);
+            'settings' => $settings,
+        ];
+
+        try {
+            $field = $fieldsService->createField($config);
+        } catch (InvalidArgumentException|InvalidConfigException|ParserException|TypeError|UnknownCurrencyException|UnknownPropertyException|ValueError $e) {
+            throw new BadRequestHttpException('Invalid field settings.', previous: $e);
+        }
+
+        if ($field instanceof Matrix) {
+            foreach ($field->siteSettings as $siteSettings) {
+                if (!is_array($siteSettings) || (isset($siteSettings['uriFormat']) && !is_string($siteSettings['uriFormat']))) {
+                    throw new BadRequestHttpException('Invalid Matrix site settings.');
+                }
+            }
+        }
 
         if (!$fieldsService->saveField($field)) {
             return $this->asModelFailure($field, Craft::t('app', 'Couldn’t save field.'), 'field');

@@ -124,6 +124,25 @@ class ElementPrevNextTest extends TestCase
         self::assertNull($result);
     }
 
+    public function testNavigationRespectsOffset(): void
+    {
+        $this->_makeEntry($this->sectionA, 'Entry A3', $this->entryA1->siteId);
+        $schema = new GqlSchema([
+            'name' => 'Prev/Next Test Schema',
+            'scope' => ["sections.{$this->sectionA->uid}:read"],
+        ]);
+        Craft::$app->getGql()->setActiveSchema($schema);
+
+        $query = '{ entries { next(offset: 1) { title } prev(offset: 1) { title } } }';
+        $response = Craft::$app->getGql()->executeQuery($schema, $query);
+
+        self::assertArrayNotHasKey('errors', $response);
+        $entries = $response['data']['entries'];
+        self::assertSame(['title' => 'Entry A1'], $entries[1]['next']);
+        self::assertSame(['title' => 'Entry A2'], $entries[2]['prev']);
+        self::assertNull($entries[1]['prev']);
+    }
+
     /**
      * With no criteria, `prev`/`next` read the cached sibling from the query's own result
      * array (see craft\base\Element::_getRelativeElement()) rather than routing through the

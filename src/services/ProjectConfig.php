@@ -480,6 +480,34 @@ class ProjectConfig extends Component
     }
 
     /**
+     * Returns a callback that restores pending config changes after a database rollback.
+     *
+     * @internal
+     */
+    public function createRestorePoint(): \Closure
+    {
+        $config = clone $this->getCurrentWorkingConfig();
+        $changes = $this->_appliedChanges;
+        $saved = $this->_savedChanges;
+        $deferred = $this->_deferredEvents;
+        $timestampUpdated = $this->_timestampUpdated;
+        $updateYaml = $this->_updateYaml;
+        $locked = $this->_locked;
+
+        return function () use ($config, $changes, $saved, $deferred, $timestampUpdated, $updateYaml, $locked): void {
+            $this->_currentWorkingConfig = $config;
+            $this->_appliedChanges = $changes;
+            $this->_savedChanges = $saved;
+            $this->_deferredEvents = $deferred;
+            $this->_timestampUpdated = $timestampUpdated;
+            $this->_updateYaml = $updateYaml;
+            if (!$locked) {
+                $this->_releaseLock();
+            }
+        };
+    }
+
+    /**
      * Forgets the loaded project config, so it’s loaded again the next time it’s needed.
      *
      * Unlike [[reset()]], this doesn’t register the event handlers again. Call it only once changes have been saved.

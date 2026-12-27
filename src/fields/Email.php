@@ -94,7 +94,7 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
 
     public function serializeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
-        return $value !== null ? StringHelper::idnToUtf8Email($value) : null;
+        return is_string($value) ? StringHelper::idnToUtf8Email($value) : null;
     }
 
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
@@ -106,7 +106,7 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
             'name' => $this->handle,
             'inputmode' => 'email',
             'placeholder' => Craft::t('site', $this->placeholder),
-            'value' => $value,
+            'value' => is_string($value) ? $value : null,
         ]);
     }
 
@@ -125,7 +125,7 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
 
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
-        if (!$value) {
+        if (!is_string($value) || $value === '') {
             return '';
         }
         $value = Html::encode($value);

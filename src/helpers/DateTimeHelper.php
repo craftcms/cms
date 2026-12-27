@@ -16,6 +16,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use Exception;
+use Stringable;
 use Throwable;
 use yii\base\ErrorException;
 use yii\base\InvalidArgumentException;
@@ -139,6 +140,12 @@ class DateTimeHelper
                 return false;
             }
 
+            foreach (['date', 'time', 'timezone', 'locale'] as $key) {
+                if (isset($value[$key]) && !is_scalar($value[$key]) && !$value[$key] instanceof Stringable) {
+                    return false;
+                }
+            }
+
             // Did they specify a locale?
             $locale = Craft::$app->getFormattingLocale();
             if (!empty($value['locale']) && $value['locale'] !== $locale->id) {
@@ -153,7 +160,13 @@ class DateTimeHelper
             }
 
             // Did they specify a full timestamp ?
-            if (!empty($value['datetime'])) {
+            if (($value['datetime'] ?? null) instanceof DateTimeInterface) {
+                $dt = DateTime::createFromInterface($value['datetime']);
+            } elseif (!empty($value['datetime'])) {
+                if (!is_scalar($value['datetime']) && !$value['datetime'] instanceof Stringable) {
+                    return false;
+                }
+
                 $dt = self::_parseDateTime($value['datetime'], $timeZone);
                 if ($dt === null) {
                     return false;

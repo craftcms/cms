@@ -16,6 +16,7 @@ use craft\models\VolumeFolder;
 use craft\test\TestCase;
 use crafttests\fixtures\AssetFixture;
 use UnitTester;
+use yii\web\BadRequestHttpException;
 use yii\web\MethodNotAllowedHttpException;
 use yii\web\Response;
 
@@ -38,6 +39,84 @@ class AssetsControllerTest extends TestCase
                 'class' => AssetFixture::class,
             ],
         ];
+    }
+
+    public function testMoveAssetRejectsInvalidAssetId(): void
+    {
+        $this->expectException(BadRequestHttpException::class);
+        $this->moveAsset(['assetId' => 'x']);
+    }
+
+    public function testMoveInfoRejectsInvalidFolderId(): void
+    {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setIsCpRequest(true);
+        $request->setBodyParams(['folderIds' => ['x']]);
+        try {
+            $this->expectException(BadRequestHttpException::class);
+            (new AssetsController('assets', Craft::$app))->actionMoveInfo();
+        } finally {
+            $request->setIsCpRequest(null);
+        }
+    }
+
+    public function testEditImageRejectsZeroSize(): void
+    {
+        $asset = Asset::find()->filename('shinybrad.png')->one();
+        Craft::$app->getRequest()->setQueryParams(['assetId' => $asset->id, 'size' => 0]);
+
+        $this->expectException(BadRequestHttpException::class);
+        (new AssetsController('assets', Craft::$app))->actionEditImage();
+    }
+
+    /** @dataProvider invalidEditProvider */
+    public function testSaveImageRejectsInvalidEdits(string $filename, array $params): void
+    {
+        if ($filename === 'drawing.svg') {
+            $folder = Craft::$app->getAssets()->getFolderById(1000);
+            $asset = $this->createAsset($folder, $filename, '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><circle cx="50" cy="50" r="40"/></svg>');
+        } else {
+            $asset = Asset::find()->filename($filename)->one();
+        }
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->getHeaders()->set('Accept', 'application/json');
+        $request->setBodyParams($params + [
+            'assetId' => $asset->id,
+            'viewportRotation' => 0,
+            'imageRotation' => 0,
+            'replace' => false,
+            'cropData' => ['offsetX' => 0, 'offsetY' => 0, 'width' => 50, 'height' => 100],
+            'imageDimensions' => ['width' => 100, 'height' => 100],
+        ]);
+        $controller = new AssetsController('assets', Craft::$app);
+        $controller->on(AssetsController::EVENT_BEFORE_SAVE_IMAGE, static function (): void {
+        });
+        $this->expectException(BadRequestHttpException::class);
+        $controller->actionSaveImage();
+    }
+
+    public static function invalidEditProvider(): array
+    {
+        return [
+            'SVG' => ['drawing.svg', []],
+            'flip' => ['shinybrad.png', ['flipData' => 'x']],
+            'zoom' => ['shinybrad.png', ['zoom' => 'x']],
+        ];
+    }
+
+    public function testUpdateFocalPositionRejectsMissingCoordinate(): void
+    {
+        $asset = Asset::find()->filename('shinybrad.png')->one();
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->getHeaders()->set('Accept', 'application/json');
+        $request->setBodyParams(['assetUid' => $asset->uid, 'focal' => ['x' => 0.25], 'focalEnabled' => true]);
+
+        $this->expectException(BadRequestHttpException::class);
+        (new AssetsController('assets', Craft::$app))->actionUpdateFocalPosition();
     }
 
     public function testMoveAssetReplacesConflictingAssetInAnotherVolume(): void
@@ -239,7 +318,7 @@ class AssetsControllerTest extends TestCase
 
     private function createAsset(VolumeFolder $folder, string $filename, string $contents): Asset
     {
-        $tempPath = Craft::$app->getPath()->getTempPath() . DIRECTORY_SEPARATOR . uniqid() . '.txt';
+        $tempPath = Craft::$app->getPath()->getTempPath() . DIRECTORY_SEPARATOR . uniqid() . '.' . pathinfo($filename, PATHINFO_EXTENSION);
         file_put_contents($tempPath, $contents);
 
         $asset = new Asset();

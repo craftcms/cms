@@ -45,4 +45,10 @@ class AdministrativeAreaConditionRuleTest extends TestCase
         ]);
         self::assertSame(['Surrey'], $rule->getValues());
     }
+
+    public function testBlankCountryKeepsCustomAreas(): void
+    {
+        $rule = new AdministrativeAreaConditionRule(['countryCode' => '', 'values' => ['Custom region']]);
+        self::assertStringContainsString('Custom region', $rule->getHtml());
+    }
 }

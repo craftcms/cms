@@ -58,11 +58,10 @@ class Transform extends Directive
 
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {
-        if ($arguments === []) {
+        $transform = Gql::prepareTransformArguments($arguments);
+        if ($transform === []) {
             return $value;
         }
-
-        $transform = Gql::prepareTransformArguments($arguments);
 
         if ($value instanceof Asset) {
             $value->setTransform($transform);

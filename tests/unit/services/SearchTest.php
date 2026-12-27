@@ -11,6 +11,7 @@ namespace crafttests\unit\services;
 use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
+use craft\db\Command;
 use craft\db\Query;
 use craft\db\Table;
 use craft\elements\User;
@@ -20,6 +21,9 @@ use craft\helpers\ElementHelper;
 use craft\services\Search;
 use craft\test\TestCase;
 use crafttests\fixtures\UserFixture;
+use PDOException;
+use yii\caching\TagDependency;
+use yii\db\Exception as DbException;
 
 /**
  * Unit tests for the search service
@@ -113,6 +117,68 @@ class SearchTest extends TestCase
         self::assertSame(' testindexelementattributes2 test com ', $this->_getSearchIndexValueByAttribute('email', $searchIndex));
         self::assertSame(' john ', $this->_getSearchIndexValueByAttribute('firstname', $searchIndex));
         self::assertSame(' wilkerson ', $this->_getSearchIndexValueByAttribute('lastname', $searchIndex));
+    }
+
+    public static function deadlockDataProvider(): array
+    {
+        return [
+            'transient deadlock' => [false, 1, 2],
+            'exhausted retries' => [false, 3, 3],
+            'transaction rolled back' => [true, 1, 1],
+        ];
+    }
+
+    #[DataProvider('deadlockDataProvider')]
+    public function testIndexElementAttributesRetriesAfterMySqlDeadlock(bool $inTransaction, int $failures, int $attempts): void
+    {
+        $db = Craft::$app->getDb();
+        if (!$inTransaction) {
+            $db->getTransaction()?->rollBack();
+        }
+        $user = $this->_makeUser(2);
+        $this->search->indexElementAttributes($user);
+        $cache = Craft::$app->getCache();
+        $dependency = new TagDependency(['tags' => ['element-search-query::' . User::class]]);
+        $dependency->evaluateDependency($cache);
+        $oldCommandClass = $db->commandClass;
+        $command = new class() extends Command {
+            public static int $attempts;
+            public static int $failures;
+
+            public function batchInsert($table, $columns, $rows): Command
+            {
+                if ($table === Table::SEARCHINDEX && ++self::$attempts <= self::$failures) {
+                    $error = new PDOException('SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction');
+                    throw new DbException($error->getMessage(), previous: $error);
+                }
+                return parent::batchInsert($table, $columns, $rows);
+            }
+        };
+        $command::$attempts = 0;
+        $command::$failures = $failures;
+        $db->commandClass = $command::class;
+        $error = null;
+        try {
+            $this->search->indexElementAttributes($user);
+        } catch (DbException $error) {
+        } finally {
+            $db->commandClass = $oldCommandClass;
+            $rows = $this->_searchIndexRows($user->id);
+            $db->createCommand()->delete(Table::SEARCHINDEX, ['elementId' => $user->id])->execute();
+        }
+
+        self::assertSame($attempts, $command::$attempts);
+        self::assertFalse(Craft::$app->getMutex()->isAcquired("searchindex:$user->id:$user->siteId"));
+        if (!$inTransaction) {
+            self::assertTrue($dependency->isChanged($cache));
+        }
+        if ($attempts > $failures) {
+            self::assertNull($error);
+            self::assertSame(' john ', $this->_getSearchIndexValueByAttribute('firstname', $rows));
+        } else {
+            self::assertInstanceOf(DbException::class, $error);
+            self::assertSame([], $rows);
+        }
     }
 
     public function testBeforeIndexKeywordsEventCanSkipOrModifyKeywords(): void

@@ -607,6 +607,7 @@ class Entries extends Component
         // Do everything that follows in a transaction so no DB changes will be
         // saved if an exception occurs that ends up preventing the project config
         // changes from getting saved
+        $restoreConfig = Craft::$app->getProjectConfig()->createRestorePoint();
         $transaction = Craft::$app->getDb()->beginTransaction();
 
         try {
@@ -632,6 +633,12 @@ class Entries extends Component
             $transaction->commit();
         } catch (Throwable $e) {
             $transaction->rollBack();
+            $restoreConfig();
+            $this->_sections = null;
+            $this->_sectionEntryTypes = null;
+            if ($isNewSection) {
+                $section->id = null;
+            }
             throw $e;
         }
 

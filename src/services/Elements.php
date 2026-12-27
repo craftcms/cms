@@ -964,13 +964,15 @@ class Elements extends Component
         }
 
         // Build the full list of IDs in the new sort order
-        $allIds = array_diff(array_keys($oldSortOrders), $elementIds);
+        $oldIds = array_keys($oldSortOrders);
+        $elementIds = array_intersect(array_unique($elementIds), $oldIds);
+        $allIds = array_diff($oldIds, $elementIds);
         array_splice($allIds, $offset, 0, $elementIds);
 
         // Update all the incorrect sort orders
         foreach ($allIds as $i => $id) {
             $sortOrder = $i + 1;
-            if (!isset($oldSortOrders[$id]) || $sortOrder !== $oldSortOrders[$id]) {
+            if ($sortOrder !== $oldSortOrders[$id]) {
                 Db::update(Table::ELEMENTS_OWNERS, [
                     'sortOrder' => $sortOrder,
                 ], [
@@ -1972,7 +1974,7 @@ class Elements extends Component
         }
 
         // If we are duplicating a draft as another draft, create a new draft row
-        if ($mainClone->draftId && $mainClone->draftId === $element->draftId) {
+        if (!$asUnpublishedDraft && $mainClone->draftId && $mainClone->draftId === $element->draftId) {
             /** @var ElementInterface&DraftBehavior $element */
             /** @var DraftBehavior $draftBehavior */
             $draftBehavior = $mainClone->getBehavior('draft');
@@ -2717,6 +2719,10 @@ class Elements extends Component
                 DateTimeHelper::pause();
 
                 if ($element->hardDelete) {
+                    // Remove drafts and revisions first. Otherwise PostgreSQL can null their elements' canonicalId after
+                    // cascading away their draft or revision rows, which violates the draftId or revisionId foreign key.
+                    Db::delete(Table::DRAFTS, ['canonicalId' => $element->id]);
+                    Db::delete(Table::REVISIONS, ['canonicalId' => $element->id]);
                     Db::delete(Table::ELEMENTS, [
                         'id' => $element->id,
                     ]);

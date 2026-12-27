@@ -22,6 +22,11 @@ use craft\test\TestCase;
  */
 class NumberHelperTest extends TestCase
 {
+    public function testPaddedIntegerKeepsItsPrecision(): void
+    {
+        self::assertSame(PHP_INT_MAX, Number::toIntOrFloat('0' . PHP_INT_MAX));
+    }
+
     #[DataProvider('wordDataProvider')]
     public function testWord(string $expected, int $num): void
     {

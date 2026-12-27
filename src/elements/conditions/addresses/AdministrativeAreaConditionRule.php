@@ -67,7 +67,9 @@ class AdministrativeAreaConditionRule extends BaseMultiSelectConditionRule imple
 
     protected function options(): array
     {
-        $administrativeAreas = Craft::$app->getAddresses()->getSubdivisionRepository()->getList([$this->countryCode], Craft::$app->language);
+        $administrativeAreas = $this->countryCode === ''
+            ? []
+            : Craft::$app->getAddresses()->getSubdivisionRepository()->getList([$this->countryCode], Craft::$app->language);
         // Allow custom states that are currently in the administrative areas list to remain in the list.
         foreach ($this->getValues() as $val) {
             if (!array_key_exists($val, $administrativeAreas)) {

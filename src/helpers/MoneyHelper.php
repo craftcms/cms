@@ -11,6 +11,7 @@ namespace craft\helpers;
 use Craft;
 use Money\Currencies\ISOCurrencies;
 use Money\Currency;
+use Money\Exception\ParserException;
 use Money\Formatter\DecimalMoneyFormatter;
 use Money\Formatter\IntlMoneyFormatter;
 use Money\Money;
@@ -34,6 +35,10 @@ class MoneyHelper
 
         if (!is_array($value) || $value === [] || (!array_key_exists('value', $value) || !array_key_exists('currency', $value))) {
             return false;
+        }
+
+        if (is_array($value['value']) || is_bool($value['value'])) {
+            throw new ParserException('Invalid money amount.');
         }
 
         if (isset($value['locale'])) {
