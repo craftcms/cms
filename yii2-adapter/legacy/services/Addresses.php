@@ -90,25 +90,16 @@ class Addresses extends Component implements FieldLayoutProviderInterface
      */
     public ?FormatterInterface $formatter = null;
 
-    /**
-     * @return CountryRepository
-     */
     public function getCountryRepository(): CountryRepository
     {
         return app(\CraftCms\Cms\Address\Addresses::class)->getCountryRepository();
     }
 
-    /**
-     * @return SubdivisionRepository
-     */
     public function getSubdivisionRepository(): SubdivisionRepository
     {
         return app(\CraftCms\Cms\Address\Addresses::class)->getSubdivisionRepository();
     }
 
-    /**
-     * @return AddressFormatRepository
-     */
     public function getAddressFormatRepository(): AddressFormatRepository
     {
         return app(\CraftCms\Cms\Address\Addresses::class)->getAddressFormatRepository();
@@ -117,7 +108,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
     /**
      * Returns subdivisions for a field based on its parents.
      *
-     * @return array
      * @since 4.5.0
      */
     public function defineAddressSubdivisions(array $parents, array $options = []): array
@@ -128,7 +118,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
     /**
      * Returns a list of countries to be used as options for selection.
      *
-     * @return array
      * @since 5.5.0
      */
     public function getCountryList(?string $locale = null): array
@@ -165,7 +154,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
      *
      * @param string $field One of the [[AddressField]] class constants
      * @phpstan-param AddressField::* $field
-     * @return string
      * @since 4.3.0
      */
     public function getFieldLabel(string $field, string $countryCode): string
@@ -175,41 +163,27 @@ class Addresses extends Component implements FieldLayoutProviderInterface
 
     /**
      * Formats the address model into the correct sequence and format in HTML.
-     *
-     * @return string
      */
     public function formatAddress(Address $address, array $options = [], ?FormatterInterface $formatter = null): string
     {
         return app(\CraftCms\Cms\Address\Addresses::class)->formatAddress($address, $options, $formatter);
     }
 
-    /**
-     * @return string
-     */
     public function getLocalityTypeLabel(?string $type): string
     {
         return app(\CraftCms\Cms\Address\Addresses::class)->getlocalityTypeLabel($type);
     }
 
-    /**
-     * @return string
-     */
     public function getDependentLocalityTypeLabel(?string $type): string
     {
         return app(\CraftCms\Cms\Address\Addresses::class)->getDependentLocalityTypeLabel($type);
     }
 
-    /**
-     * @return string
-     */
     public function getPostalCodeTypeLabel(?string $type): string
     {
         return app(\CraftCms\Cms\Address\Addresses::class)->getPostalCodeTypeLabel($type);
     }
 
-    /**
-     * @return string
-     */
     public function getAdministrativeAreaTypeLabel(?string $type): string
     {
         return app(\CraftCms\Cms\Address\Addresses::class)->getAdministrativeAreaTypeLabel($type);
@@ -232,7 +206,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
      * Save the address field layout
      *
      * @param bool $runValidation Whether the layout should be validated
-     * @return bool
      */
     public function saveFieldLayout(FieldLayout $layout, bool $runValidation = true): bool
     {

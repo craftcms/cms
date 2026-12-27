@@ -70,9 +70,6 @@ class AppHelperTest extends TestCase
         self::assertSame(app('mail.manager')->mailer()->getSymfonyTransport(), $result['transport']);
     }
 
-    /**
-     * @return array
-     */
     public static function configsDataProvider(): array
     {
         return [
@@ -86,9 +83,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return bool
-     */
     private function _areKeysMissing(array $configArray, array $desiredSchemaArray): bool
     {
         foreach ($desiredSchemaArray as $desiredSchemaItem) {

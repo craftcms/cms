@@ -262,9 +262,6 @@ class HtmlHelperTest extends TestCase
         self::assertStringNotContainsString('shouldn', $sanitized);
     }
 
-    /**
-     * @return array
-     */
     public static function sanitizeSvgDataProvider(): array
     {
         $xmlns = 'xmlns="http://www.w3.org/2000/svg"';
@@ -325,9 +322,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function encodeParamsDataProvider(): array
     {
         $htmlTagString = '<p>Im a paragraph. What am i, {whatIsThis}</p>';
@@ -352,9 +346,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function encodeSpacesDataProvider(): array
     {
         return [
@@ -363,9 +354,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function disableInputsDataProvider(): array
     {
         return [
@@ -409,9 +397,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseTagDataProvider(): array
     {
         return [
@@ -445,9 +430,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function appendToTagDataProvider(): array
     {
         return [
@@ -459,9 +441,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function prependToTagDataProvider(): array
     {
         return [
@@ -473,9 +452,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseTagAttributesDataProvider(): array
     {
         return [
@@ -513,9 +489,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function modifyTagAttributesDataProvider(): array
     {
         return [
@@ -541,9 +514,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeTagAttributesDataProvider(): array
     {
         return [
@@ -594,9 +564,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function idDataProvider(): array
     {
         return [
@@ -612,9 +579,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function namespaceInputNameDataProvider(): array
     {
         return [
@@ -624,9 +588,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function namespaceIdDataProvider(): array
     {
         return [
@@ -641,9 +602,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function namespaceInputsDataProvider(): array
     {
         return [
@@ -656,9 +614,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function namespaceAttributesDataProvider(): array
     {
         return [
@@ -699,9 +654,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function widontDataProvider(): array
     {
         return [
@@ -711,9 +663,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function encodeInvalidTagsDataProvider(): array
     {
         return [
@@ -726,9 +675,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function decodeDoublesDataProvider(): array
     {
         return [

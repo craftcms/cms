@@ -39,9 +39,6 @@ class UrlHelperTest extends TestCase
         self::assertSame($expected, UrlHelper::rootRelativeUrl($url));
     }
 
-    /**
-     * @return array
-     */
     public static function isFullUrlDataProvider(): array
     {
         return [
@@ -59,9 +56,6 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function encodeParamsDataProvider(): array
     {
         return [
@@ -73,9 +67,6 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function rootRelativeUrlDataProvider(): array
     {
         return [

@@ -29,8 +29,6 @@ class Localization
 
     /**
      * Normalizes a language into the correct format (e.g. `en-US`).
-     *
-     * @return string
      */
     public static function normalizeLanguage(string $language): string
     {

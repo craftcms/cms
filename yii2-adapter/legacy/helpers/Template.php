@@ -94,7 +94,6 @@ class Template extends BaseTemplate
     /**
      * Attempts to resolve a compiled template file path and line number to its source template path and line number.
      *
-     * @return array|false
      * @deprecated 6.0.0 use {@see TwigExceptionMapper::resolveTemplatePathAndLine()} instead.
      */
     public static function resolveTemplatePathAndLine(string $path, ?int $line): array|false

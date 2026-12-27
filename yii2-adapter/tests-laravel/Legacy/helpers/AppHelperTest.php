@@ -235,9 +235,6 @@ class AppHelperTest extends TestCase
         self::assertSame($expected, App::normalizeVersion($version));
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeVersionDataProvider(): array
     {
         return [
@@ -267,9 +264,6 @@ class AppHelperTest extends TestCase
         self::assertSame($expected, App::humanizeClass($class));
     }
 
-    /**
-     * @return array
-     */
     public static function humanizeClassDataProvider(): array
     {
         return [

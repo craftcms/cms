@@ -414,9 +414,6 @@ class ArrayHelperTest extends TestCase
         self::assertSame($expected, ArrayHelper::getValue($array, $key));
     }
 
-    /**
-     * @return array
-     */
     public static function toArrayDataProvider(): array
     {
         $stdClass2 = new stdClass();
@@ -435,9 +432,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function prependDataProvider(): array
     {
         return [
@@ -446,9 +440,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function appendDataProvider(): array
     {
         return [
@@ -457,9 +448,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function prependOrAppendDataProvider(): array
     {
         return [
@@ -470,9 +458,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function containsDataProvider(): array
     {
         return [
@@ -481,9 +466,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function onlyContainsDataProvider(): array
     {
         return [
@@ -493,9 +475,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function firstValueDataProvider(): array
     {
         $std = new stdClass();
@@ -507,9 +486,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function renameDataProvider(): array
     {
         return [
@@ -520,9 +496,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function withoutDataProvider(): array
     {
         return [
@@ -532,9 +505,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function withoutValueDataProvider(): array
     {
         return [
@@ -545,9 +515,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function ensureNonAssociativeDataProvider(): array
     {
         return [
@@ -555,9 +522,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isOrderedDataProvider(): array
     {
         return [
@@ -569,9 +533,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isNumericDataProvider(): array
     {
         return [

@@ -35,7 +35,6 @@ class ElementHelper
     /**
      * Generates a new temporary slug.
      *
-     * @return string
      * @since 3.2.2
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::tempSlug()} instead.
      */
@@ -47,7 +46,6 @@ class ElementHelper
     /**
      * Returns whether the given slug is temporary.
      *
-     * @return bool
      * @since 3.2.2
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::isTempSlug()} instead.
      */
@@ -59,7 +57,6 @@ class ElementHelper
     /**
      * Returns whether a string contains a temporary slug.
      *
-     * @return bool
      * @since 5.11.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::containsTempSlug()} instead.
      */
@@ -81,7 +78,6 @@ class ElementHelper
      * the <config5:limitAutoSlugsToAscii> config setting value.
      * @param string|null $language The language to pull ASCII character mappings for, if needed
      *
-     * @return string
      * @since 3.5.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::generateSlug()} instead.
      */
@@ -95,7 +91,6 @@ class ElementHelper
      *
      * @param string|null $language The slug’s language
      *
-     * @return string
      * @since 3.5.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::normalizeSlug()} instead.
      */
@@ -119,7 +114,6 @@ class ElementHelper
     /**
      * Returns whether a given URL format has a proper {slug} tag.
      *
-     * @return bool
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::doesUriFormatHaveSlugTag()} instead.
      */
     public static function doesUriFormatHaveSlugTag(string $uriFormat): bool
@@ -162,7 +156,6 @@ class ElementHelper
     /**
      * Returns whether changes should be tracked for the given element.
      *
-     * @return bool
      * @since 3.7.4
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::shouldTrackChanges()} instead.
      */
@@ -174,7 +167,6 @@ class ElementHelper
     /**
      * Returns whether the given element is editable by the current user, taking user permissions into account.
      *
-     * @return bool
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::isElementEditable()} instead.
      */
     public static function isElementEditable(ElementInterface $element): bool
@@ -185,7 +177,6 @@ class ElementHelper
     /**
      * Returns the editable site IDs for a given element, taking user permissions into account.
      *
-     * @return array
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::editableSiteIdsForElement()} instead.
      */
     public static function editableSiteIdsForElement(ElementInterface $element): array
@@ -196,7 +187,6 @@ class ElementHelper
     /**
      * Returns the root owner of a given element.
      *
-     * @return ElementInterface
      * @since 3.2.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::rootElement()} instead.
      */
@@ -208,7 +198,6 @@ class ElementHelper
     /**
      * Returns the root element of a given element, unless the element or any of its owners are not canonical.
      *
-     * @return ElementInterface|null
      * @since 5.0.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::rootElementIfCanonical()} instead.
      */
@@ -220,7 +209,6 @@ class ElementHelper
     /**
      * Returns whether the given element (or its root element if a block element) is a draft.
      *
-     * @return bool
      * @since 3.7.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::isDraft()} instead.
      */
@@ -232,7 +220,6 @@ class ElementHelper
     /**
      * Returns whether the given element (or its root element if a block element) is a revision.
      *
-     * @return bool
      * @since 3.7.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::isRevision()} instead.
      */
@@ -244,7 +231,6 @@ class ElementHelper
     /**
      * Returns whether the given element (or its root element if a block element) is a draft or revision.
      *
-     * @return bool
      * @since 3.2.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::isDraftOrRevision()} instead.
      */
@@ -256,7 +242,6 @@ class ElementHelper
     /**
      * Returns whether the given element (or its root element if a block element) is a canonical element.
      *
-     * @return bool
      * @since 3.7.17
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::isCanonical()} instead.
      */
@@ -268,7 +253,6 @@ class ElementHelper
     /**
      * Returns whether the given element (or its root element if a block element) is a derivative of another element.
      *
-     * @return bool
      * @since 3.7.17
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::isDerivative()} instead.
      */
@@ -280,7 +264,6 @@ class ElementHelper
     /**
      * Returns whether the given derivative element is outdated compared to its canonical element.
      *
-     * @return bool
      * @since 3.7.12
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::isOutdated()} instead.
      */
@@ -295,7 +278,6 @@ class ElementHelper
      * @param ElementInterface $element The source/draft/revision element
      * @param bool $anySite Whether the source element can be retrieved in any site
      *
-     * @return ElementInterface
      * @since 3.3.0
      * @deprecated 6.0.0 use {@see ElementInterface::getCanonical()} instead.
      */
@@ -319,7 +301,6 @@ class ElementHelper
     /**
      * Returns the root level source key for a given source key/path
      *
-     * @return string
      * @since 3.7.25.1
      * @deprecated 6.0.0 This method remains on the legacy helper only.
      */
@@ -354,7 +335,6 @@ class ElementHelper
     /**
      * Returns the description of a field’s translation support.
      *
-     * @return string|null
      * @since 3.5.0
      * @deprecated 6.0.0 use {@see TranslationMethod::description()} instead.
      */
@@ -371,7 +351,6 @@ class ElementHelper
      * Returns the translation key for an element title or custom field, based on the given translation method
      * and translation key format.
      *
-     * @return string
      * @since 3.5.0
      * @deprecated 6.0.0 use {@see TranslationMethod::elementKey()} instead.
      */
@@ -393,7 +372,6 @@ class ElementHelper
     /**
      * Returns whether the attribute on the given element is empty.
      *
-     * @return bool
      * @since 4.2.6
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::isAttributeEmpty()} instead.
      */
@@ -407,7 +385,6 @@ class ElementHelper
      *
      * @param mixed $value The field value
      *
-     * @return string
      * @since 5.0.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementAttributeRenderer::attributeHtml()} instead.
      */
@@ -419,7 +396,6 @@ class ElementHelper
     /**
      * Returns the HTML for a link attribute based on provided URL.
      *
-     * @return string
      * @since 5.5.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementAttributeRenderer::linkAttributeHtml()} instead.
      */
@@ -431,7 +407,6 @@ class ElementHelper
     /**
      * Returns the HTML for URI attribute based on a value (text) and a URL it's supposed to link to.
      *
-     * @return string
      * @since 5.5.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementAttributeRenderer::uriAttributeHtml()} instead.
      */
@@ -457,7 +432,6 @@ class ElementHelper
      *
      * @param bool $withParams Whether to include the necessary query string params
      *
-     * @return string
      * @since 5.0.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::elementEditorUrl()} instead.
      */
@@ -469,7 +443,6 @@ class ElementHelper
     /**
      * Ensures the given element edit URL includes the necessary query string params.
      *
-     * @return string
      * @since 5.0.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::addElementEditorUrlParams()} instead.
      */
@@ -481,7 +454,6 @@ class ElementHelper
     /**
      * Returns the URL that users should be redirected to after editing the given element.
      *
-     * @return string
      * @since 5.2.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::postEditUrl()} instead.
      */
@@ -493,7 +465,6 @@ class ElementHelper
     /**
      * Returns a generic URL for viewing an element’s revisions.
      *
-     * @return string
      * @since 5.9.7
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::elementRevisionsUrl()} instead.
      */
@@ -505,7 +476,6 @@ class ElementHelper
     /**
      * Returns an element action’s JavaScript configuration.
      *
-     * @return array
      * @since 5.0.0
      */
     public static function actionConfig(ElementActionInterface $action): array
@@ -520,7 +490,6 @@ class ElementHelper
      *
      * @param ElementInterface[] $elements
      *
-     * @return HtmlString
      * @throws \yii\base\InvalidConfigException
      * @throws \yii\base\NotSupportedException
      * @since 5.0.0
@@ -560,7 +529,6 @@ class ElementHelper
     /**
      * Returns whether the given element is a multi-site element.
      *
-     * @return bool
      * @since 5.8.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\ElementHelper::isMultiSite()} instead.
      */
@@ -587,7 +555,6 @@ class ElementHelper
     /**
      * Removes values from a posted element query criteria, which would typically not be user-editable.
      *
-     * @return array
      * @since 5.9.9
      */
     public static function cleanseQueryCriteria(array $criteria): array

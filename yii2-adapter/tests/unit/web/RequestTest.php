@@ -423,8 +423,6 @@ class RequestTest extends TestCase
 
     /**
      * https://deviceatlas.com/blog/list-of-user-agent-strings
-     *
-     * @return array
      */
     public static function isMobileBrowserDataProvider(): array
     {
@@ -465,9 +463,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getClientOsDataProvider(): array
     {
         return [
@@ -478,9 +473,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getParamDataProvider(): array
     {
         return [
@@ -492,9 +484,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function checkRequestSpecialPathDataProvider(): array
     {
         return [
@@ -504,9 +493,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function acceptsDataProvider(): array
     {
         return [
@@ -529,7 +515,6 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @return mixed
      * @throws ReflectionException
      */
     private function _getParam(?string $name, mixed $defaultValue, array $params): mixed

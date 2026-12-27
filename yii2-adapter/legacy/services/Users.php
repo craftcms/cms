@@ -207,7 +207,6 @@ class Users extends Component
     /**
      * Returns a user by an email address, creating one if none already exists.
      *
-     * @return User
      * @throws Exception if the user couldn’t be saved for some unexpected reason
      * @since 4.0.0
      */
@@ -422,7 +421,6 @@ class Users extends Component
     /**
      * Sets a new verification code on a user, and returns their activation URL.
      *
-     * @return string
      * @throws InvalidElementException if the user doesn't validate
      */
     public function getActivationUrl(User $user): string
@@ -722,8 +720,6 @@ class Users extends Component
      * Save the user field layout
      *
      * @param bool $runValidation Whether the layout should be validated
-     *
-     * @return bool
      */
     public function saveLayout(FieldLayout $layout, bool $runValidation = true): bool
     {
@@ -733,7 +729,6 @@ class Users extends Component
     /**
      * Returns whether a user is allowed to impersonate another user.
      *
-     * @return bool
      * @since 3.2.0
      */
     public function canImpersonate(User $impersonator, User $impersonatee): bool
@@ -744,7 +739,6 @@ class Users extends Component
     /**
      * Returns whether the user can suspend the given user
      *
-     * @return bool
      * @since 3.7.32
      */
     public function canSuspend(User $suspender, User $suspendee): bool
@@ -762,7 +756,6 @@ class Users extends Component
     /**
      * Returns the maximum number of users the system can have, for the given Craft edition.
      *
-     * @return int|null
      * @since 5.5.0
      */
     final public function getMaxUsers(Edition $edition): ?int
@@ -773,7 +766,6 @@ class Users extends Component
     /**
      * Returns whether new users can be added to the system.
      *
-     * @return bool
      * @since 5.0.0
      */
     final public function canCreateUsers(): bool

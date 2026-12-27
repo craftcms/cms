@@ -220,9 +220,6 @@ class MailerTest extends TestCase
         ], $lastMessage->to);
     }
 
-    /**
-     * @return array
-     */
     public static function fromKeyCompositionDataProvider(): array
     {
         return [

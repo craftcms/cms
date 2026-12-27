@@ -89,8 +89,6 @@ class Deprecator extends Component
 
     /**
      * Returns the total number of deprecation warnings that have been logged.
-     *
-     * @return int
      */
     public function getTotalLogs(): int
     {
@@ -109,8 +107,6 @@ class Deprecator extends Component
 
     /**
      * Returns a log by its ID.
-     *
-     * @return DeprecationError|null
      */
     public function getLogById(int $logId): ?DeprecationError
     {
@@ -119,8 +115,6 @@ class Deprecator extends Component
 
     /**
      * Deletes a log by its ID.
-     *
-     * @return bool
      */
     public function deleteLogById(int $id): bool
     {
@@ -129,8 +123,6 @@ class Deprecator extends Component
 
     /**
      * Deletes all logs.
-     *
-     * @return bool
      */
     public function deleteAllLogs(): bool
     {

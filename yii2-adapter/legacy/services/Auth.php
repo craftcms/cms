@@ -51,7 +51,6 @@ class Auth extends Component
     /**
      * Get user and duration data from session
      *
-     * @return User|null
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Auth\AuthMethods::getUser()} instead.
      */
     public function getUser(?int &$sessionDuration = null): ?User
@@ -71,8 +70,6 @@ class Auth extends Component
 
     /**
      * Get html of the form for the 2FA step
-     *
-     * @return string
      */
     public function getInputHtml(): string
     {
@@ -100,7 +97,6 @@ class Auth extends Component
      * @param class-string<AuthMethodInterface> $methodClass
      * @param mixed $args,...
      *
-     * @return bool
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Auth\AuthMethods::verifyMethod} instead.
      */
     public function verify(string $methodClass, mixed ...$args): bool
@@ -113,7 +109,6 @@ class Auth extends Component
      * If a default message was passed and the authentication error value is for invalid credentials,
      * that default message will be used.
      *
-     * @return string
      * @since 5.7.11
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Auth\AuthMethods::getAuthMethodErrorMessage} instead.
      */
@@ -147,7 +142,6 @@ class Auth extends Component
     /**
      * Returns whether any authentication methods are active for the given user.
      *
-     * @return bool
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Auth\AuthMethods::hasActiveMethod} instead.
      */
     public function hasActiveMethod(?User $user = null): bool
@@ -184,7 +178,6 @@ class Auth extends Component
     /**
      * Returns whether 2FA is required for a user.
      *
-     * @return bool
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Auth\AuthMethods::is2faRequired} instead.
      */
     public function is2faRequired(User $user): bool
@@ -195,7 +188,6 @@ class Auth extends Component
     /**
      * Returns whether the given user has passkeys.
      *
-     * @return bool
      * @deprecated 6.0.0 use {@see Passkeys::hasPasskeys} instead.
      */
     public function hasPasskeys(User $user): bool
@@ -217,7 +209,6 @@ class Auth extends Component
     /**
      * Generates new passkey credential creation options for the given user.
      *
-     * @return PublicKeyCredentialOptions
      * @deprecated 6.0.0 use {@see Passkeys::getPasskeyCreationOptions} instead.
      */
     public function getPasskeyCreationOptions(User $user): PublicKeyCredentialOptions
@@ -228,7 +219,6 @@ class Auth extends Component
     /**
      * Verifies a passkey creation response and stores the passkey.
      *
-     * @return bool
      * @deprecated 6.0.0 use {@see Passkeys::verifyPasskeyCreationResponse} instead.
      */
     public function verifyPasskeyCreationResponse(string $credentials, ?string $credentialName = null): bool
@@ -239,7 +229,6 @@ class Auth extends Component
     /**
      * Returns the public key credential request options.
      *
-     * @return PublicKeyCredentialRequestOptions
      * @deprecated 6.0.0 use {@see Passkeys::getPasskeyRequestOptions} instead.
      */
     public function getPasskeyRequestOptions(): PublicKeyCredentialRequestOptions
@@ -252,7 +241,6 @@ class Auth extends Component
      *
      * @param PublicKeyCredentialRequestOptions|array|string $requestOptions The public key credential request options
      * @param string $response The authentication response data
-     * @return bool
      * @deprecated 6.0.0 use {@see Passkeys::verifyPasskey} instead.
      */
     public function verifyPasskey(

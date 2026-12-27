@@ -95,8 +95,6 @@ class Volumes extends Component
 
     /**
      * Returns all volume IDs that are viewable by the current user.
-     *
-     * @return array
      */
     public function getViewableVolumeIds(): array
     {
@@ -115,8 +113,6 @@ class Volumes extends Component
 
     /**
      * Returns the total number of volumes.
-     *
-     * @return int
      */
     public function getTotalVolumes(): int
     {
@@ -125,8 +121,6 @@ class Volumes extends Component
 
     /**
      * Returns the total number of volumes that are viewable by the current user.
-     *
-     * @return int
      */
     public function getTotalViewableVolumes(): int
     {
@@ -145,8 +139,6 @@ class Volumes extends Component
 
     /**
      * Returns a volume by its ID.
-     *
-     * @return Volume|null
      */
     public function getVolumeById(int $volumeId): ?Volume
     {
@@ -154,7 +146,6 @@ class Volumes extends Component
     }
 
     /**
-     * @return Volume
      * @since 4.0.0
      */
     public function getTemporaryVolume(): Volume
@@ -164,8 +155,6 @@ class Volumes extends Component
 
     /**
      * Get the user photo volume.
-     *
-     * @return Volume|null
      */
     public function getUserPhotoVolume(): ?Volume
     {
@@ -174,8 +163,6 @@ class Volumes extends Component
 
     /**
      * Returns a volume by its UID.
-     *
-     * @return Volume|null
      */
     public function getVolumeByUid(string $volumeUid): ?Volume
     {
@@ -184,8 +171,6 @@ class Volumes extends Component
 
     /**
      * Returns a volume by its handle.
-     *
-     * @return Volume|null
      */
     public function getVolumeByHandle(string $handle): ?Volume
     {
@@ -195,7 +180,6 @@ class Volumes extends Component
     /**
      * Returns the config for the given volume.
      *
-     * @return array
      * @since 3.5.0
      * @deprecated in 4.0.0. Use [[Volume::getConfig()]] instead.
      */
@@ -227,8 +211,6 @@ class Volumes extends Component
 
     /**
      * Reorders asset volumes.
-     *
-     * @return bool
      */
     public function reorderVolumes(array $volumeIds): bool
     {
@@ -238,7 +220,6 @@ class Volumes extends Component
     /**
      * Ensures a top level folder exists that matches the model.
      *
-     * @return VolumeFolder
      * @deprecated in 4.5.0. [[Assets::getRootFolderByVolumeId()]] should be used instead.
      */
     public function ensureTopFolder(Volume $volume): VolumeFolder
@@ -252,8 +233,6 @@ class Volumes extends Component
 
     /**
      * Deletes an asset volume by its ID.
-     *
-     * @return bool
      */
     public function deleteVolumeById(int $volumeId): bool
     {
@@ -264,8 +243,6 @@ class Volumes extends Component
      * Deletes an asset volume.
      *
      * @param Volume $volume The volume to delete
-     *
-     * @return bool
      */
     public function deleteVolume(Volume $volume): bool
     {

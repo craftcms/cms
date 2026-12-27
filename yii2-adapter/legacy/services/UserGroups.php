@@ -83,8 +83,6 @@ class UserGroups extends Component
 
     /**
      * Gets a user group by its ID.
-     *
-     * @return UserGroup|null
      */
     public function getGroupById(int $groupId): ?UserGroup
     {
@@ -93,8 +91,6 @@ class UserGroups extends Component
 
     /**
      * Gets a user group by its UID.
-     *
-     * @return UserGroup|null
      */
     public function getGroupByUid(string $uid): ?UserGroup
     {
@@ -103,8 +99,6 @@ class UserGroups extends Component
 
     /**
      * Gets a user group by its handle.
-     *
-     * @return UserGroup|null
      */
     public function getGroupByHandle(string $groupHandle): ?UserGroup
     {
@@ -114,7 +108,6 @@ class UserGroups extends Component
     /**
      * Returns the Craft Team edition’s user group.
      *
-     * @return UserGroup
      * @since 5.1.0
      */
     public function getTeamGroup(): UserGroup
@@ -149,8 +142,6 @@ class UserGroups extends Component
      *
      * @param UserGroup $group The user group to be saved
      * @param bool $runValidation Whether the user group should be validated
-     *
-     * @return bool
      */
     public function saveGroup(UserGroup $group, bool $runValidation = true): bool
     {

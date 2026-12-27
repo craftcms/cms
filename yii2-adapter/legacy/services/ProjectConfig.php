@@ -328,7 +328,6 @@ class ProjectConfig extends Component
      *
      * @param bool $fromExternalConfig whether to find config items in the external config
      *
-     * @return array
      * @since 5.0.0
      */
     public function find(callable $callback, bool $fromExternalConfig = false): array
@@ -425,7 +424,6 @@ class ProjectConfig extends Component
     /**
      * Returns whether external changes are currently being applied
      *
-     * @return bool
      * @since 4.0.0
      */
     public function getIsApplyingExternalChanges(): bool
@@ -436,7 +434,6 @@ class ProjectConfig extends Component
     /**
      * Returns whether external project config files appear to exist.
      *
-     * @return bool
      * @since 4.0.0
      */
     public function getDoesExternalConfigExist(): bool
@@ -451,8 +448,6 @@ class ProjectConfig extends Component
      * If this is null, then `true` will be returned if there are *any* pending changes in external config.
      * @param bool $force Whether to check for changes even if it doesn’t look like anything has changed since
      * the last time [[ignorePendingChanges()]] has been called.
-     *
-     * @return bool
      */
     public function areChangesPending(?string $path = null, bool $force = false): bool
     {
@@ -493,8 +488,6 @@ class ProjectConfig extends Component
 
     /**
      * Updates cached config file modified times immediately.
-     *
-     * @return bool
      */
     public function updateParsedConfigTimes(): bool
     {
@@ -514,7 +507,6 @@ class ProjectConfig extends Component
     /**
      * Returns a summary of all pending config changes.
      *
-     * @return array
      * @deprecated in 5.9.19
      */
     public function getPendingChangeSummary(): array
@@ -540,7 +532,6 @@ class ProjectConfig extends Component
     /**
      * Get the list of applied changes
      *
-     * @return array
      * @since 5.1.0
      */
     public function getAppliedChanges(): array
@@ -554,7 +545,6 @@ class ProjectConfig extends Component
      *
      * @param array $issues Passed by reference and populated with issues on error
      *
-     * @return bool
      * @deprecated in 6.0.0. Use {@see \CraftCms\Cms\ProjectConfig\ProjectConfig::getIsConfigCompatible()} instead.
      */
     public function getAreConfigSchemaVersionsCompatible(array &$issues = []): bool
@@ -809,7 +799,6 @@ class ProjectConfig extends Component
     /**
      * Returns whether we have a record of issues writing out files to the project config folder.
      *
-     * @return bool
      * @since 3.5.0
      */
     public function getHadFileWriteIssues(): bool
@@ -836,8 +825,6 @@ class ProjectConfig extends Component
 
     /**
      * Returns the cache dependency that should be used for project config caches.
-     *
-     * @return CallbackDependency
     */
     public function getCacheDependency(): CallbackDependency
     {

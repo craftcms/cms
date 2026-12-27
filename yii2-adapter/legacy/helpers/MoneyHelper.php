@@ -20,9 +20,6 @@ use Money\Money;
  */
 class MoneyHelper
 {
-    /**
-     * @return Money|false
-     */
     public static function toMoney(mixed $value): Money|false
     {
         return \CraftCms\Cms\Support\Money::toMoney($value);
@@ -30,8 +27,6 @@ class MoneyHelper
 
     /**
      * Convert money object to standard decimal string.
-     *
-     * @return string|false
      */
     public static function toDecimal(mixed $value): string|false
     {
@@ -40,8 +35,6 @@ class MoneyHelper
 
     /**
      * Convert money object to localized currency string.
-     *
-     * @return string|false
      */
     public static function toString(mixed $value, ?string $formatLocale = null): string|false
     {
@@ -50,8 +43,6 @@ class MoneyHelper
 
     /**
      * Convert money object to localized decimal string.
-     *
-     * @return string|false
      */
     public static function toNumber(mixed $value, ?string $formatLocale = null): string|false
     {
@@ -59,7 +50,6 @@ class MoneyHelper
     }
 
     /**
-     * @return string
      * @since 5.2.9
      */
     public static function normalizeString(string $value, ?Currency $fallbackCurrency = null): string

@@ -495,7 +495,6 @@ class Application extends \yii\web\Application
     /**
      * Processes install requests.
      *
-     * @return null|BaseResponse
      * @throws NotFoundHttpException
      * @throws ServiceUnavailableHttpException
      * @throws YiiExitException
@@ -549,7 +548,6 @@ class Application extends \yii\web\Application
     /**
      * Processes action requests.
      *
-     * @return BaseResponse|null
      * @throws Throwable if reasons
      */
     private function _processActionRequest(Request $request): ?BaseResponse

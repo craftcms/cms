@@ -247,7 +247,6 @@ class Entries extends Component
      * {% set total = craft.app.entries.totalSections %}
      * ```
      *
-     * @return int
      * @since 5.0.0
      */
     public function getTotalSections(): int
@@ -267,7 +266,6 @@ class Entries extends Component
      * {% set total = craft.app.entries.totalEditableSections %}
      * ```
      *
-     * @return int
      * @since 5.0.0
      */
     public function getTotalEditableSections(): int
@@ -287,7 +285,6 @@ class Entries extends Component
      * {% set section = craft.app.entries.getSectionById(1) %}
      * ```
      *
-     * @return Section|null
      * @since 5.0.0
      */
     public function getSectionById(int $sectionId): ?Section
@@ -307,7 +304,6 @@ class Entries extends Component
      * {% set section = craft.app.entries.getSectionByUid('b3a9eef3-9444-4995-84e2-6dc6b60aebd2') %}
      * ```
      *
-     * @return Section|null
      * @since 5.0.0
      */
     public function getSectionByUid(string $uid): ?Section
@@ -327,7 +323,6 @@ class Entries extends Component
      * {% set section = craft.app.entries.getSectionByHandle('news') %}
      * ```
      *
-     * @return Section|null
      * @since 5.0.0
      */
     public function getSectionByHandle(string $sectionHandle): ?Section
@@ -376,7 +371,6 @@ class Entries extends Component
      * @param Section $section The section to be saved
      * @param bool $runValidation Whether the section should be validated
      *
-     * @return bool
      * @throws SectionNotFoundException if $section->id is invalid
      * @throws Throwable if reasons
      * @since 5.0.0
@@ -462,7 +456,6 @@ class Entries extends Component
     /**
      * Returns data for the Sections index page in the control panel.
      *
-     * @return array
      * @since 5.5.0
      */
     public function getSectionTableData(
@@ -521,7 +514,6 @@ class Entries extends Component
      * $entryType = Craft::$app->entries->getEntryTypeById(1);
      * ```
      *
-     * @return EntryType|null
      * @since 5.0.0
      */
     public function getEntryTypeById(int $entryTypeId, bool $withTrashed = false): ?EntryType
@@ -532,7 +524,6 @@ class Entries extends Component
     /**
      * Returns an entry type by its UID.
      *
-     * @return EntryType|null
      * @since 5.0.0
      */
     public function getEntryTypeByUid(string $uid): ?EntryType
@@ -549,7 +540,6 @@ class Entries extends Component
      * $entryType = Craft::$app->entries->getEntryTypeByHandle('article');
      * ```
      *
-     * @return EntryType|null
      * @since 5.0.0
      */
     public function getEntryTypeByHandle(string $entryTypeHandle): ?EntryType
@@ -562,7 +552,6 @@ class Entries extends Component
      *
      * @param EntryType|int|string|array{id?:int,uid?:string,name?:string,handle?:string} $entryType
      *
-     * @return EntryType|null
      * @since 5.6.0
      */
     public function getEntryType(mixed $entryType): ?EntryType
@@ -655,7 +644,6 @@ class Entries extends Component
     /**
      * Returns data for the Entry Types index page in the control panel.
      *
-     * @return array
      * @since 5.0.0
      * @internal
      */
@@ -706,7 +694,6 @@ class Entries extends Component
     /**
      * Move entry to a different section.
      *
-     * @return bool
      * @throws Exception
      * @throws InvalidElementException
      * @throws Throwable

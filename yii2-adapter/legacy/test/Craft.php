@@ -271,7 +271,6 @@ class Craft extends Yii2
      *
      * @param bool $force Whether to force the reset. If set to true the `reset` key of the projectConfig configuration will
      * be ignored and the project config will be reset regardless.
-     * @return bool
      * @since 3.3.10
      */
     public function resetProjectConfig(bool $force = false): bool
@@ -374,17 +373,11 @@ class Craft extends Yii2
         }
     }
 
-    /**
-     * @return string
-     */
     public static function getCodeceptionName(): string
     {
         return '\craft\test\Craft';
     }
 
-    /**
-     * @return string|false
-     */
     public static function normalizePathSeparators(mixed $path): string|false
     {
         return is_string($path) ? str_replace("\\", '/', $path) : false;
@@ -393,8 +386,6 @@ class Craft extends Yii2
 
     /**
      * Creates a DB config according to the loaded .env variables.
-     *
-     * @return DbConfig
      */
     public static function createDbConfig(): DbConfig
     {
@@ -439,7 +430,6 @@ class Craft extends Yii2
     }
 
     /**
-     * @return bool
      * @throws ElementNotFoundException
      * @throws Throwable
      * @throws YiiBaseException
@@ -460,7 +450,6 @@ class Craft extends Yii2
     }
 
     /**
-     * @return bool
      * @throws Throwable
      */
     public function deleteElement(ElementInterface $element, bool $hardDelete = true, bool $failHard = true): bool
@@ -481,7 +470,6 @@ class Craft extends Yii2
     /**
      * @param class-string<ElementInterface> $elementType
      * @param bool $searchAll Whether `status(null)` and `trashed(null)` should be applied
-     * @return array
      */
     public function assertElementsExist(string $elementType, array $searchProperties = [], int $amount = 1, bool $searchAll = false): array
     {
@@ -616,9 +604,6 @@ class Craft extends Yii2
         }
     }
 
-    /**
-     * @return \CraftCms\Cms\FieldLayout\FieldLayout|null
-     */
     public function getFieldLayoutByFieldHandle(string $fieldHandle): ?FieldLayout
     {
         foreach (app(Fields::class)->getAllLayouts() as $fieldLayout) {
@@ -632,9 +617,6 @@ class Craft extends Yii2
         return null;
     }
 
-    /**
-     * @return array
-     */
     public function createEventItems(array $config = []): array
     {
         $items = [];

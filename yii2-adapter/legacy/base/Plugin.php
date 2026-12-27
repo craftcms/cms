@@ -328,8 +328,6 @@ class Plugin extends Module implements PluginInterface
 
     /**
      * Creates and returns the model used to store the plugin’s settings.
-     *
-     * @return Model|PluginSettings|null
      */
     protected function createSettingsModel(): Model|PluginSettings|null
     {
@@ -349,7 +347,6 @@ class Plugin extends Module implements PluginInterface
     /**
      * Returns the path to the SVG icon that should be used in the plugin’s nav item in the control panel.
      *
-     * @return string|null
      * @see getCpNavItem()
      */
     protected function cpNavIconPath(): ?string

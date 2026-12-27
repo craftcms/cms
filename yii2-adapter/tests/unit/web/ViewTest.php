@@ -263,9 +263,6 @@ class ViewTest extends TestCase
         }
     }
 
-    /**
-     * @return void
-     */
     public function testJsBuffer(): void
     {
         $view = Craft::$app->getView();
@@ -303,9 +300,6 @@ class ViewTest extends TestCase
         ], $view->clearJsBuffer(false, false));
     }
 
-    /**
-     * @return void
-     */
     public function testScriptBuffer(): void
     {
         $view = Craft::$app->getView();
@@ -321,9 +315,6 @@ class ViewTest extends TestCase
         ], $view->clearScriptBuffer());
     }
 
-    /**
-     * @return void
-     */
     public function testCssBuffer(): void
     {
         $view = Craft::$app->getView();
@@ -337,9 +328,6 @@ class ViewTest extends TestCase
         ], $view->clearCssBuffer());
     }
 
-    /**
-     * @return void
-     */
     public function testEventTags(): void
     {
         // https://github.com/craftcms/cms/issues/7779
@@ -411,9 +399,6 @@ TWIG;
         self::assertSame('Hello iam Template Event [after]', $output);
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeObjectTemplateDataProvider(): array
     {
         return [
@@ -439,9 +424,6 @@ TWIG;
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function resolveTemplateDataProvider(): array
     {
         return [
@@ -455,9 +437,6 @@ TWIG;
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function privateResolveTemplateDataProvider(): array
     {
         return [
@@ -478,9 +457,6 @@ TWIG;
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function renderObjectTemplateDataProvider(): array
     {
         $model = new ExampleModel();
@@ -514,9 +490,6 @@ TWIG;
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function namespaceInputsDataProvider(): array
     {
         return [
@@ -542,9 +515,6 @@ TWIG;
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function namespaceInputNameDataProvider(): array
     {
         return [
@@ -560,9 +530,6 @@ TWIG;
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function namespaceInputIdDataProvider(): array
     {
         return [
@@ -573,9 +540,6 @@ TWIG;
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getTemplateRootsDataProvider(): array
     {
         return [
@@ -598,7 +562,6 @@ TWIG;
     }
 
     /**
-     * @return string|null
      * @throws ReflectionException
      */
     private function _resolveTemplate(string $basePath, string $name, bool $publicOnly = false): ?string

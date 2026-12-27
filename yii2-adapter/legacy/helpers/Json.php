@@ -23,7 +23,6 @@ class Json extends \yii\helpers\Json
     /**
      * Returns whether a string value looks like a JSON object or array.
      *
-     * @return bool
      * @since 3.5.0
      * @deprecated in 6.0.0. Use `\CraftCms\Cms\Support\Str::isJson` instead.
      */
@@ -69,7 +68,6 @@ class Json extends \yii\helpers\Json
     /**
      * Detects and returns the indentation sequence used by the given JSON string.
      *
-     * @return string
      * @since 5.0.0
      */
     public static function detectIndent(string $json): string
@@ -100,7 +98,6 @@ class Json extends \yii\helpers\Json
     /**
      * Re-indents JSON with the given indentation string.
      *
-     * @return string
      * @since 5.7.0
      */
     public static function reindent(string $json, string $indent = '  '): string

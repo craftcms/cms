@@ -57,7 +57,6 @@ class GqlCest
     }
 
     /**
-     * @return GqlSchema|null
      * @throws Exception
      */
     public function _setSchema(int $schemaId): ?GqlSchema

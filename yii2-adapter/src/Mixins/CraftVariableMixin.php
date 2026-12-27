@@ -40,7 +40,6 @@ class CraftVariableMixin
         /**
          * Returns a new [category query](https://craftcms.com/docs/5.x/reference/element-types/categories.html#querying-categories).
          *
-         * @return CategoryQuery
          * @deprecated in 6.0.0
          */
         return function(array $criteria = []): CategoryQuery {
@@ -56,7 +55,6 @@ class CraftVariableMixin
         /**
          * Returns a new [global set query](https://craftcms.com/docs/5.x/reference/element-types/globals.html#querying-globals).
          *
-         * @return GlobalSetQuery
          * @since 3.0.4
          * @deprecated in 6.0.0
          */
@@ -73,7 +71,6 @@ class CraftVariableMixin
         /**
          * Returns a new [tag query](https://craftcms.com/docs/5.x/reference/element-types/tags.html#querying-tags).
          *
-         * @return TagQuery
          * @deprecated in 6.0.0
          */
         return function(array $criteria = []): TagQuery {
