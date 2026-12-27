@@ -150,6 +150,11 @@ class ElementSerializer extends \yii\base\Component
 
         $data ??= ['type' => $element::class, ...$element->toArray($element->attributes())];
 
+        // Public server clients are anonymous, so they don't get control panel URLs
+        if ($public) {
+            unset($data['cpEditUrl']);
+        }
+
         // MCP clients have no page to resolve a root-relative URL against, such as the URL of an asset in a volume whose
         // URL is `/uploads`
         if (is_string($data['url'] ?? null)) {

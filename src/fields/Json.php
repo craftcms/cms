@@ -162,7 +162,7 @@ JS, [
             return '';
         }
         /** @var JsonData $value */
-        return Html::tag('code', $value->getJson());
+        return Html::tag('code', Html::encode($value->getJson()));
     }
 
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
