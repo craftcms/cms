@@ -2,7 +2,20 @@
 
 ## Unreleased
 
-- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-hgh5-ppcj-x9c7)
+- `craft\elements\Entry::canChangeAuthor()` is now public.
+- Suspended users are no longer activated when they verify their email address.
+- Duplicating an element now requires permission to edit its site, and the duplicate only goes to other sites the user can edit or that a new element would propagate to.
+- The `entries/move-to-section`, `utilities/apply-new-migrations`, and `utilities/db-backup-perform-action` actions now require POST requests.
+- GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them.
+- Image transforms with an unsupported `mode` or `interlace` value are now generated with `crop` or `none` instead.
+- Option labels and Range field suffixes are no longer output as HTML in element index columns and cards.
+- Fixed [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerabilities. (GHSA-gwrf-wwf8-2r8p, GHSA-hgh5-ppcj-x9c7)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) path traversal vulnerability. (GHSA-4hch-6g6m-57xv)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) CSRF vulnerability. (GHSA-fjhh-qcmr-77vh)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-37xr-599c-vq4x)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-rj85-qqrr-j9vw, GHSA-ccmg-3v68-7jxj)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-f43q-rx7w-q44r)
+- Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-2cjh-8g4w-r6w8, GHSA-vwc4-74f2-rwv4)
 
 ## 5.12.8 - 2026-12-22
 

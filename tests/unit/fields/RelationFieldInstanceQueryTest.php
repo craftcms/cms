@@ -10,10 +10,13 @@ namespace crafttests\unit\fields;
 
 use Craft;
 use craft\db\Table;
+use craft\elements\conditions\entries\EntryCondition;
 use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\fieldlayoutelements\CustomField;
+use craft\fields\conditions\RelationalFieldConditionRule;
 use craft\fields\Entries;
+use craft\helpers\StringHelper;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
@@ -196,6 +199,51 @@ class RelationFieldInstanceQueryTest extends TestCase
 
         self::assertSame([$this->sourceIds[0], $this->sourceIds[3]], $query->ids());
         self::assertSame(1, $target->idsCalls);
+    }
+
+    /**
+     * Conditions built from a request can carry their own field layouts, whose handles haven't been validated.
+     */
+    public function testConditionLayoutHandlesStayOutOfTheSql(): void
+    {
+        $layoutElementUid = StringHelper::UUID();
+        /** @var EntryCondition $condition */
+        $condition = Craft::$app->getConditions()->createConditionFromRequest([
+            'class' => EntryCondition::class,
+            'elementType' => Entry::class,
+            'fieldLayouts' => [
+                [
+                    'tabs' => [
+                        [
+                            'name' => 'Content',
+                            'elements' => [
+                                [
+                                    'type' => CustomField::class,
+                                    'fieldUid' => $this->field->uid,
+                                    'uid' => $layoutElementUid,
+                                    'handle' => 'x`)) OR 1=1 #',
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            'conditionRules' => [
+                [
+                    'class' => RelationalFieldConditionRule::class,
+                    'fieldUid' => $this->field->uid,
+                    'layoutElementUid' => $layoutElementUid,
+                    'operator' => 'notempty',
+                ],
+            ],
+        ]);
+
+        $query = Entry::find()
+            ->id([...$this->sourceIds, $this->targetA, $this->targetB])
+            ->orderBy('elements.id');
+        $condition->modifyQuery($query);
+
+        self::assertSame($this->sourceIds, $query->ids());
     }
 
     public static function queryDataProvider(): array
