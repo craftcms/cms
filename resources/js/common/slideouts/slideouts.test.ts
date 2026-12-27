@@ -62,6 +62,7 @@ const {
   setSlideoutPageLoader,
   setSlideoutDirtyCheck,
   setSlideoutBusy,
+  setSlideoutSettle,
   slideoutPanels,
 } = await import('./store');
 const {registerPanel, stackedPanels, unregisterPanel} =
@@ -624,6 +625,31 @@ describe('discarding unsaved changes', () => {
     finish(true);
     await closingAgain;
     expect(slideoutPanels()).toHaveLength(0);
+  });
+
+  it('marks the panel closing, and settles its saves, before beforeClose runs', async () => {
+    const calls: string[] = [];
+    let finishSave!: () => void;
+    let panel!: NonNullable<Awaited<ReturnType<typeof openSlideout>>>;
+    panel = (await openSlideout('/a', {
+      beforeClose: async () => {
+        calls.push(`beforeClose closing=${panel.closing}`);
+        return false;
+      },
+    }))!;
+    setSlideoutSettle(panel.id, () => {
+      calls.push(`settle closing=${panel.closing}`);
+      return new Promise<void>((resolve) => (finishSave = resolve));
+    });
+
+    const closing = closeSlideout(panel.id);
+    await Promise.resolve();
+    expect(calls).toEqual(['settle closing=true']);
+
+    finishSave();
+    await closing;
+    expect(calls).toEqual(['settle closing=true', 'beforeClose closing=true']);
+    expect(panel.closing).toBe(false);
   });
 
   it('runs the beforeClose hooks of nested panels closed with their parent, innermost first', async () => {

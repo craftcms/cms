@@ -96,6 +96,24 @@ export function setSlideoutDirtyCheck(
 }
 
 /**
+ * Per-panel waits for the screen's own saves already on their way, registered
+ * by screens that save in the background. A user-initiated close awaits them
+ * before its `beforeClose` hook, which may delete what the screen was saving.
+ */
+const settlers = new Map<string, () => Promise<unknown> | null>();
+
+export function setSlideoutSettle(
+  id: string,
+  settle: (() => Promise<unknown> | null) | null
+): void {
+  if (settle) {
+    settlers.set(id, settle);
+  } else {
+    settlers.delete(id);
+  }
+}
+
+/**
  * Panels whose screens are saving. They stay open until the save finishes, so
  * its result isn't lost with them, except when closed with `force`.
  */
@@ -441,12 +459,20 @@ function anyBeforeClose(ids: string[]): boolean {
  * if one vetoes, which leaves that panel and the ones below it open.
  */
 async function runBeforeClose(ids: string[]): Promise<boolean> {
-  // Busy, so they can't be closed again meanwhile
+  // Busy, so they can't be closed again meanwhile, and closing, so their
+  // screens stop saving
+  const closing = ids.map(findSlideout);
   ids.forEach((id) => setSlideoutBusy(id, true));
+  closing.forEach((panel) => panel && (panel.closing = true));
 
   try {
     for (const id of [...ids].reverse()) {
       const beforeClose = findSlideout(id)?.beforeClose;
+
+      const settling = beforeClose && settlers.get(id)?.();
+      if (settling) {
+        await settling;
+      }
 
       if (beforeClose && (await beforeClose()) === false) {
         // The panels above it already let go. Removing them innermost first
@@ -461,6 +487,7 @@ async function runBeforeClose(ids: string[]): Promise<boolean> {
     return true;
   } finally {
     ids.forEach((id) => setSlideoutBusy(id, false));
+    closing.forEach((panel) => panel && (panel.closing = false));
   }
 }
 
@@ -474,6 +501,7 @@ function removePanel(id: string, {restoreFocus = true} = {}): void {
   const [panel] = panels.splice(index, 1);
   if (panel) leaving.push(panel);
   dirtyChecks.delete(id);
+  settlers.delete(id);
   busyPanels.delete(id);
   panel?.onClosed?.();
 

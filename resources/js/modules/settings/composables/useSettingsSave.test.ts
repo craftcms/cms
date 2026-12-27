@@ -172,6 +172,23 @@ describe('useSettingsSave in a slideout', () => {
     expect(request[0].data).not.toHaveProperty('redirect');
   });
 
+  it('ignores a save while its panel is closing', async () => {
+    slideout = {
+      instance: {containerId: 'slideout-1', closing: true},
+      close: vi.fn(),
+      reload: vi.fn(async () => {}),
+      saved: vi.fn(() => false),
+    };
+    const form = makeForm();
+    const {save} = run(() => useTestSettingsSave(form));
+
+    save();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(httpRequest).not.toHaveBeenCalled();
+    expect(form.processing).toBe(false);
+  });
+
   it('applies the transform to the payload', async () => {
     const form = makeForm({name: 'Widgets'});
     const {save} = run(() =>

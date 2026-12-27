@@ -28,6 +28,8 @@ export interface SlideoutInstance {
   confirmClose?: () => boolean;
   /** See {@link OpenSlideoutOptions.beforeClose}. */
   beforeClose?: () => Promise<boolean | void>;
+  /** Whether the panel is waiting on its `beforeClose` to close. */
+  closing?: boolean;
   /** Derivative owner for a nested element being edited within its owner's draft. */
   nestedOwnerId?: number;
   /** Called immediately before saving, never just for opening the editor. */

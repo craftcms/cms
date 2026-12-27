@@ -5,6 +5,7 @@ import {
   h,
   nextTick,
   provide,
+  reactive,
   shallowReactive,
 } from 'vue';
 import {router} from '@inertiajs/vue3';
@@ -164,7 +165,11 @@ function payload(
 /** Only what the composable reaches for. */
 function slideoutController() {
   return {
-    instance: {id: 'slideout-1', containerId: 'container-1'},
+    instance: reactive({
+      id: 'slideout-1',
+      containerId: 'container-1',
+      closing: false,
+    }),
     close: vi.fn(),
     reload: vi.fn().mockResolvedValue(undefined),
     saved: vi.fn().mockReturnValue(false),
@@ -1839,6 +1844,27 @@ describe('useElementEditor', () => {
 
     expect(editor.autosave.hasPendingChanges.value).toBe(false);
     expect(slideout.reload).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
+  });
+
+  it('stops autosaving while its panel is closing, and saves what changed if it stays open', async () => {
+    const slideout = slideoutController();
+    postSpy.mockResolvedValue({
+      data: {draftId: 7, ui: fieldLayout('Closing title')},
+    });
+    const {editor} = mount(
+      payload({canAutosave: true, draftId: 7, ui: fieldLayout('Original')}),
+      slideout
+    );
+
+    slideout.instance.closing = true;
+    await typeTitle('Closing title');
+    await editor.autosave.save();
+    expect(postSpy).not.toHaveBeenCalled();
+
+    slideout.instance.closing = false;
+    await vi.waitFor(() => expect(postSpy).toHaveBeenCalledOnce());
+    expect(postSpy.mock.lastCall![1]).toMatchObject({title: 'Closing title'});
     vi.unstubAllGlobals();
   });
 
