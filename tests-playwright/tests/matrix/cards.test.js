@@ -199,19 +199,40 @@ test.describe('Create, edit, discard', () => {
       .toContain('Any changes will be lost.');
     await expect(slideout).toBeVisible();
 
-    // confirming it deletes the nested entry, and cancelling or creating it
-    // again does nothing while that's pending
+    // a failed delete shows the error, and keeps the slideout, the card, and autosaving
+    const isDeleteDraft = (url) =>
+      decodeURIComponent(url.href).includes('elements/delete-draft');
+    await page.route(
+      isDeleteDraft,
+      (route) =>
+        route.fulfill({
+          status: 400,
+          contentType: 'application/json',
+          body: JSON.stringify({message: 'Couldn’t delete the draft.'}),
+        }),
+      {times: 1}
+    );
+    page.once('dialog', (dialog) => dialog.accept());
+    await slideout.getByRole('button', {name: 'Cancel'}).click();
+    await expect(page.getByText('Couldn’t delete the draft.')).toBeVisible();
+    await expect(slideout).toBeVisible();
+    await expect(matrixField.locator('.cards .card')).toHaveCount(2);
+    const autosave = page.waitForRequest((request) =>
+      decodeURIComponent(request.url()).includes('elements/save-draft')
+    );
+    await slideout.locator(textFieldLocator).pressSequentially(' again');
+    await autosave;
+
+    // confirming it again deletes the nested entry, and cancelling or creating
+    // it again does nothing while that's pending
     let deleteRequests = 0;
     let releaseDelete;
     const deleteHeld = new Promise((resolve) => (releaseDelete = resolve));
-    await page.route(
-      (url) => decodeURIComponent(url.href).includes('elements/delete-draft'),
-      async (route) => {
-        deleteRequests++;
-        await deleteHeld;
-        await route.continue();
-      }
-    );
+    await page.route(isDeleteDraft, async (route) => {
+      deleteRequests++;
+      await deleteHeld;
+      await route.continue();
+    });
     page.once('dialog', (dialog) => dialog.accept());
     await slideout.getByRole('button', {name: 'Cancel'}).click();
     await expect.poll(() => deleteRequests).toBe(1);
