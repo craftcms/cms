@@ -179,7 +179,7 @@ class ElementsControllerTest extends TestCase
             ->siteId($siteId)
             ->status(null)
             ->collect()
-            ->map(fn (Entry $entry) => $entry->getFieldValue('text'))
+            ->map(fn (Entry $entry): mixed => $entry->getFieldValue('text'))
             ->all();
         self::assertSame(['a1 draft'], $itemTitles($draftGroupDraft->id));
         self::assertSame(['a1'], $itemTitles($group->id));
@@ -343,7 +343,7 @@ class ElementsControllerTest extends TestCase
         $fieldLayout = new FieldLayout(['type' => Entry::class]);
         $tab = new FieldLayoutTab(['name' => 'Content']);
         $tab->setLayout($fieldLayout);
-        $tab->setElements(array_map(fn (FieldInterface $field) => new CustomField($field), $fields));
+        $tab->setElements(array_map(fn (FieldInterface $field): CustomField => new CustomField($field), $fields));
         $fieldLayout->setTabs([$tab]);
         return $fieldLayout;
     }
