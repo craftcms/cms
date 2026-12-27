@@ -626,6 +626,67 @@ describe('discarding unsaved changes', () => {
     expect(slideoutPanels()).toHaveLength(0);
   });
 
+  it('runs the beforeClose hooks of nested panels closed with their parent, innermost first', async () => {
+    const calls: string[] = [];
+    const first = (await openSlideout('/a', {
+      beforeClose: async () => {
+        calls.push('first');
+        return false;
+      },
+    }))!;
+    await openSlideout('/b', {
+      opener: openerInPanel(first.id),
+      beforeClose: async () => {
+        calls.push('nested');
+      },
+    });
+
+    await closeSlideout(first.id);
+
+    expect(calls).toEqual(['nested', 'first']);
+    // The parent vetoed, so only the nested panel, whose hook let go, closed
+    expect(slideoutPanels().map((p) => p.id)).toEqual([first.id]);
+  });
+
+  it('runs beforeClose before replacing a panel, and keeps it when the hook vetoes', async () => {
+    let result = false;
+    const beforeClose = vi.fn(async () => result);
+    await openSlideout('/a', {
+      opener: document.createElement('button'),
+      beforeClose,
+    });
+
+    const second = await openSlideout('/b', {
+      opener: document.createElement('button'),
+    });
+
+    expect(beforeClose).toHaveBeenCalledOnce();
+    expect(second).toBeNull();
+    expect(slideoutPanels().map((p) => p.href)).toEqual(['/a']);
+
+    result = true;
+    await openSlideout('/b', {opener: document.createElement('button')});
+
+    expect(beforeClose).toHaveBeenCalledTimes(2);
+    expect(slideoutPanels().map((p) => p.href)).toEqual(['/b']);
+  });
+
+  it('honors confirmClose and beforeClose on locally-built panels', async () => {
+    confirmSpy.mockResolvedValue(true);
+    const beforeClose = vi.fn(async () => false);
+    const panel = (await openSlideoutWith(
+      defineComponent({render: () => null}),
+      {},
+      {confirmClose: () => true, beforeClose}
+    ))!;
+
+    await closeSlideout(panel.id);
+
+    expect(confirmSpy).toHaveBeenCalledOnce();
+    expect(beforeClose).toHaveBeenCalledOnce();
+    expect(slideoutPanels().map((p) => p.id)).toEqual([panel.id]);
+  });
+
   it('prompts before a dirty panel is replaced', async () => {
     // The silent-loss case: double-clicking a second row on an index replaces
     // whatever is open, with no close button involved.

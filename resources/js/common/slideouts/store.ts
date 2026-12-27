@@ -235,6 +235,8 @@ export async function openSlideoutWith(
     returnFocus: options.returnFocus,
     onSaved: options.onSaved ?? null,
     onClosed: options.onClosed ?? null,
+    confirmClose: options.confirmClose,
+    beforeClose: options.beforeClose,
     nestedOwnerId: options.nestedOwnerId,
     width: options.width ?? null,
   });
@@ -326,9 +328,13 @@ function discardPanels(
     return false;
   }
 
-  if (!force && anyDirty(ids)) {
-    return confirmDiscard().then(
-      (confirmed) => confirmed && discardPanels(ids, {force: true})
+  if (!force && (anyDirty(ids) || anyBeforeClose(ids))) {
+    const confirmed = anyDirty(ids) ? confirmDiscard() : Promise.resolve(true);
+    return confirmed.then(
+      async (confirmed) =>
+        confirmed &&
+        (await runBeforeClose(ids)) &&
+        discardPanels(ids, {force: true})
     );
   }
 
@@ -400,37 +406,61 @@ export function closeSlideout(
   if (!force && anyDirty(closing)) {
     return confirmDiscard().then((confirmed) => {
       if (confirmed) {
-        return finishClosing(id);
+        return finishClosing(id, closing);
       }
     });
   }
 
   if (!force) {
-    return finishClosing(id);
+    return finishClosing(id, closing);
   }
 
   void discardPanels(panelsAbove(id), {force: true});
   removePanel(id);
 }
 
-/** Closes a panel the user chose to close, once its `beforeClose` lets it. */
-function finishClosing(id: string): void | Promise<void> {
-  const beforeClose = findSlideout(id)?.beforeClose;
-
-  if (!beforeClose) {
+/** Closes panels the user chose to close, once their `beforeClose` hooks let them. */
+function finishClosing(id: string, closing: string[]): void | Promise<void> {
+  if (!anyBeforeClose(closing)) {
     return closeSlideout(id, {force: true});
   }
 
-  // Busy, so it can't be closed again meanwhile
-  setSlideoutBusy(id, true);
+  return runBeforeClose(closing).then((closed) => {
+    if (closed) {
+      void closeSlideout(id, {force: true});
+    }
+  });
+}
 
-  return beforeClose()
-    .finally(() => setSlideoutBusy(id, false))
-    .then((result) => {
-      if (result !== false) {
-        void closeSlideout(id, {force: true});
+function anyBeforeClose(ids: string[]): boolean {
+  return ids.some((id) => findSlideout(id)?.beforeClose);
+}
+
+/**
+ * Runs the panels' `beforeClose` hooks, innermost first. Resolves with false
+ * if one vetoes, which leaves that panel and the ones below it open.
+ */
+async function runBeforeClose(ids: string[]): Promise<boolean> {
+  // Busy, so they can't be closed again meanwhile
+  ids.forEach((id) => setSlideoutBusy(id, true));
+
+  try {
+    for (const id of [...ids].reverse()) {
+      const beforeClose = findSlideout(id)?.beforeClose;
+
+      if (beforeClose && (await beforeClose()) === false) {
+        // The panels above it already let go
+        for (const above of panelsAbove(id).reverse()) {
+          removePanel(above, {restoreFocus: false});
+        }
+        return false;
       }
-    });
+    }
+
+    return true;
+  } finally {
+    ids.forEach((id) => setSlideoutBusy(id, false));
+  }
 }
 
 function removePanel(id: string, {restoreFocus = true} = {}): void {
