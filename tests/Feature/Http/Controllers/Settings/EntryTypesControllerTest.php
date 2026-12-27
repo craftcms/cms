@@ -5,11 +5,13 @@ declare(strict_types=1);
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Entry\EntryTypes;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Http\Controllers\Settings\EntryTypesController;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Site\Sites;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Facades\UserPermissions;
 use CraftCms\Cms\Support\Str;
@@ -274,6 +276,29 @@ it('refreshes fields that depend on the entry type settings', function () {
         ->toContain(['slugTranslationKeyFormat']);
 });
 
+it('keeps custom field suggestions when the title translation method changes', function () {
+    Site::factory()->create();
+    app(Sites::class)->refreshSites();
+    $field = Field::factory()->create(['handle' => 'subtitle']);
+    Fields::refreshFields();
+    $entryType = EntryType::factory()->withField($field)->create();
+    $ui = get(action([EntryTypesController::class, 'edit'], [$entryType->id]))
+        ->assertOk()->inertiaProps('ui');
+    $title = collect(flattenUiNodes($ui['nodes']))->firstWhere('control.path', ['titleFormat']);
+    expect(data_get($title, 'control.props.textExpanderTriggers.0.options.*.value'))->toContain('{subtitle}');
+
+    $response = postJson(action([EntryTypesController::class, 'renderUi']), [
+        'values' => [...$ui['values'], 'titleTranslationMethod' => 'custom'],
+        'scope' => [],
+    ])->assertOk();
+
+    $nodes = collect(flattenUiNodes($response->json('ui.nodes')));
+    foreach (['titleFormat', 'titleTranslationKeyFormat', 'uiLabelFormat'] as $path) {
+        $node = $nodes->firstWhere('control.path', [$path]);
+        expect(data_get($node, 'control.props.textExpanderTriggers.0.options.*.value'))->toContain('{subtitle}');
+    }
+});
+
 it('refreshes a single-site UI without translation controls', function () {
     postJson(action([EntryTypesController::class, 'renderUi']), [
         'values' => [
@@ -358,6 +383,17 @@ it('can save an entry type', function () {
     expect($entryType->getFieldLayout()->getGeneratedFields()[0])
         ->toMatchArray(['name' => 'Summary', 'handle' => 'summary', 'template' => '{title}']);
     $response->assertRedirect($entryType->getCpEditUrl());
+});
+
+it('restores the default UI label format when the format is cleared', function () {
+    $entryType = EntryType::factory()->create(['handle' => 'article', 'uiLabelFormat' => '{slug}']);
+
+    postJson(action([EntryTypesController::class, 'store']), [
+        'entryTypeId' => $entryType->id,
+        'uiLabelFormat' => '',
+    ])->assertOk();
+
+    expect($entryType->refresh()->uiLabelFormat)->toBe('{title}');
 });
 
 test('values are validated', function (string $attribute, string $value = '') {

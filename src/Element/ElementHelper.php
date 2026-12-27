@@ -422,6 +422,20 @@ class ElementHelper
     }
 
     /**
+     * @internal
+     */
+    public static function isSavedNamedDraft(ElementInterface $element): bool
+    {
+        if (! $element->getIsDraft() || $element->isProvisionalDraft || ! $element->draftId) {
+            return false;
+        }
+
+        return (bool) DB::table(Table::DRAFTS)
+            ->where('id', $element->draftId)
+            ->value('saved');
+    }
+
+    /**
      * Returns whether the given element, or its root element if it is nested, is a revision.
      */
     public static function isRevision(ElementInterface $element): bool

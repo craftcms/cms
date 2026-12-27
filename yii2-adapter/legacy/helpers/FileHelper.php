@@ -9,6 +9,7 @@
 namespace craft\helpers;
 
 use Craft;
+use craft\config\GeneralConfig;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\File;
 use FilesystemIterator;
@@ -103,7 +104,7 @@ class FileHelper extends \yii\helpers\FileHelper
     public static function copyDirectory($src, $dst, $options = []): void
     {
         if (!isset($options['fileMode'])) {
-            $options['fileMode'] = \craft\config\GeneralConfig::current()->defaultFileMode;
+            $options['fileMode'] = GeneralConfig::current()->defaultFileMode;
         }
 
         if (!isset($options['dirMode'])) {

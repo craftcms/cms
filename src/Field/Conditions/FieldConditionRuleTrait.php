@@ -59,7 +59,7 @@ trait FieldConditionRuleTrait
 
     public function getFieldUid(): string
     {
-        return $this->_fieldUid;
+        return $this->_fieldUid ?? throw new RuntimeException('No field UUID set on the field condition rule yet.');
     }
 
     public function setFieldUid(string $uid): void
@@ -81,25 +81,22 @@ trait FieldConditionRuleTrait
      */
     protected function fieldInstances(): array
     {
-        if (isset($this->_fieldInstances)) {
+        if (! empty($this->_fieldInstances)) {
             return $this->_fieldInstances;
         }
 
-        if (! isset($this->_fieldUid)) {
-            throw new RuntimeException('No field UUID set on the field condition rule yet.');
-        }
+        $fieldUid = $this->getFieldUid();
 
         // Loop through all the layout's fields, and look for the selected field instance
         // and any other instances with the same label and handle
-        $fieldInstances = [];
-        $fieldInstancesLabel = null;
+        $this->_fieldInstances = [];
 
         /** @var list<array{field: FieldInterface, label: string}> $potentialInstances */
         $potentialInstances = [];
         $selectedInstance = null;
         $selectedInstanceLabel = null;
 
-        foreach ($this->getCondition()->getCustomFieldsByUid()[$this->_fieldUid] ?? [] as ['field' => $field, 'label' => $label]) {
+        foreach ($this->getCondition()->getCustomFieldsByUid()[$fieldUid] ?? [] as ['field' => $field, 'label' => $label]) {
             // skip if it doesn't have a label
             if ($label === null) {
                 continue;
@@ -116,8 +113,8 @@ trait FieldConditionRuleTrait
                 (isset($this->_layoutElementUid) && $field->layoutElement->uid === $this->_layoutElementUid) ||
                 (! isset($this->_layoutElementUid) && ! isset($field->layoutElement->handle))
             ) {
-                $fieldInstances[] = $field;
-                $fieldInstancesLabel ??= $label;
+                $this->_fieldInstances[] = $field;
+                $this->_fieldInstancesLabel ??= $label;
 
                 if (isset($this->_layoutElementUid)) {
                     $selectedInstance = $field;
@@ -128,7 +125,7 @@ trait FieldConditionRuleTrait
             }
         }
 
-        if (empty($fieldInstances)) {
+        if (empty($this->_fieldInstances)) {
             if (! isset($this->_layoutElementUid)) {
                 throw new RuntimeException("Field $this->_fieldUid is not included in the available field layouts.");
             }
@@ -139,21 +136,18 @@ trait FieldConditionRuleTrait
 
             // Just go with the first one
             ['field' => $selectedInstance, 'label' => $selectedInstanceLabel] = array_shift($potentialInstances);
-            $fieldInstances[] = $selectedInstance;
-            $fieldInstancesLabel = $selectedInstanceLabel;
+            $this->_fieldInstances[] = $selectedInstance;
+            $this->_fieldInstancesLabel = $selectedInstanceLabel;
         }
 
         // Add any potential fields to the mix if they have a matching label and handle
         foreach ($potentialInstances as ['field' => $field, 'label' => $label]) {
             if ($field->handle === $selectedInstance->handle && $label === $selectedInstanceLabel) {
-                $fieldInstances[] = $field;
+                $this->_fieldInstances[] = $field;
             }
         }
 
-        // Only cache the instances once they're found, so a missing field keeps throwing an exception
-        $this->_fieldInstancesLabel = $fieldInstancesLabel;
-
-        return $this->_fieldInstances = $fieldInstances;
+        return $this->_fieldInstances;
     }
 
     private function isExpectedType(FieldInterface $field): bool

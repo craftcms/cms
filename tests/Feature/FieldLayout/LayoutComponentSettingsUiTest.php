@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Entry\Conditions\EntryCondition;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Field\Conditions\TextFieldConditionRule;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\FieldLayoutComponent;
 use CraftCms\Cms\FieldLayout\FieldLayoutTab;
@@ -14,6 +17,7 @@ use CraftCms\Cms\FieldLayout\LayoutElements\Markdown;
 use CraftCms\Cms\FieldLayout\LayoutElements\Template;
 use CraftCms\Cms\FieldLayout\LayoutElements\Tip;
 use CraftCms\Cms\Support\Json;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
@@ -113,6 +117,29 @@ it('treats a classless condition config as no condition', function () {
     );
 
     expect($payload->nodes)->not->toBeEmpty();
+});
+
+it('reopens a saved visibility condition after its last field was deleted', function () {
+    $uid = (string) Str::uuid();
+    $component = attachedTo(new HorizontalRule(['uid' => 'hr-uid']));
+    $component->setElementCondition([
+        'class' => EntryCondition::class,
+        'elementType' => Entry::class,
+        'conditionRules' => [[
+            'uid' => $uid,
+            'class' => TextFieldConditionRule::class,
+            'fieldUid' => (string) Str::uuid(),
+        ]],
+    ]);
+
+    $payload = app(UiResolver::class)->resolve($component->settingsUi(settingsContext()), settingsContext());
+    $builder = $payload->nodes[0]->children[1]->control->props['builder'];
+
+    expect($builder['rules'][$uid]['label'])->toBe('Missing');
+
+    $entry = EntryModel::factory()->createElement();
+    expect($component->showInForm($entry))->toBeTrue();
+    expect($component->showInForm($entry))->toBeTrue();
 });
 
 it('builds visibility condition controls at the expected paths', function () {

@@ -12,9 +12,13 @@ use CraftCms\Cms\Condition\Contracts\ConditionInterface;
 use CraftCms\Cms\Condition\Contracts\ConditionRuleInterface;
 use CraftCms\Cms\Condition\Enums\GroupOperator;
 use CraftCms\Cms\Condition\Events\ConditionRulesResolving;
+use CraftCms\Cms\Element\Conditions\ElementCondition;
+use CraftCms\Cms\Field\Conditions\Contracts\FieldConditionRuleInterface;
+use CraftCms\Cms\Field\Conditions\GeneratedFieldConditionRule;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Conditions;
 use CraftCms\Cms\Support\Json;
+use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -205,6 +209,23 @@ abstract class BaseCondition extends Component implements ConditionInterface, Pr
         $this->conditionRules = $rules;
     }
 
+    private bool $loadingBuilderRules = false;
+
+    /**
+     * @internal
+     *
+     * @param  array<mixed>  $rules
+     */
+    public function setBuilderRules(array $rules): void
+    {
+        $this->loadingBuilderRules = true;
+        try {
+            $this->setConditionRules($rules);
+        } finally {
+            $this->loadingBuilderRules = false;
+        }
+    }
+
     /** @param ConditionGroupInterface|array{operator: string, rules: array{class: string}|array{type: string}}|array<ConditionRuleInterface|array{class: string}|array{type: string}|string> $rules */
     protected function normalizeConditionRules(ConditionGroupInterface|array $rules): ConditionGroupInterface
     {
@@ -229,6 +250,7 @@ abstract class BaseCondition extends Component implements ConditionInterface, Pr
                 continue;
             }
 
+            $fieldUid = is_array($rule) ? ($rule['fieldUid'] ?? null) : null;
             if (! $rule instanceof ConditionRuleInterface) {
                 try {
                     $rule = $this->createConditionRule($rule);
@@ -239,7 +261,11 @@ abstract class BaseCondition extends Component implements ConditionInterface, Pr
                 }
             }
 
-            if (! $projectConfig->isApplyingExternalChanges && ! $this->validateConditionRule($rule)) {
+            if (
+                ! $projectConfig->isApplyingExternalChanges &&
+                ! $this->validateConfiguredRule($rule) &&
+                ! $this->isMissingBuilderField($rule, $fieldUid)
+            ) {
                 throw new InvalidArgumentException('Invalid condition rule');
             }
 
@@ -250,6 +276,33 @@ abstract class BaseCondition extends Component implements ConditionInterface, Pr
         $this->resetSelectableConditionRules();
 
         return $group;
+    }
+
+    private function isMissingBuilderField(ConditionRuleInterface $rule, mixed $fieldUid): bool
+    {
+        if (! $this->loadingBuilderRules || ! $this instanceof ElementCondition) {
+            return false;
+        }
+
+        if (! Str::isUuid($fieldUid) || ! $this->isConditionRuleSelectable($rule)) {
+            return false;
+        }
+
+        if ($rule instanceof FieldConditionRuleInterface) {
+            return ! isset($this->getCustomFieldsByUid()[$rule->getFieldUid()]);
+        }
+
+        if ($rule instanceof GeneratedFieldConditionRule) {
+            return array_all($this->getFieldLayouts(), fn ($layout): bool => ! in_array($rule->fieldUid, array_column($layout->getGeneratedFields(), 'uid'), true));
+        }
+
+        return false;
+    }
+
+    /** @internal */
+    protected function validateConfiguredRule(ConditionRuleInterface $rule): bool
+    {
+        return $this->validateConditionRule($rule);
     }
 
     public function addConditionRule(ConditionRuleInterface $rule): void
@@ -280,24 +333,33 @@ abstract class BaseCondition extends Component implements ConditionInterface, Pr
             return false;
         }
 
-        $ruleClass = $rule::class;
-
         // Creating every selectable rule can be costly, with one for each custom field in the condition's field
         // layouts, so start with the selectable types of the rule's class. Anything else is checked against all the
         // selectable rules.
         foreach ($this->selectableConditionRuleTypesFor($rule) as $type) {
             $typeClass = is_string($type) ? $type : ($type['class'] ?? null);
-            if ($typeClass !== $ruleClass) {
+            if ($typeClass !== $rule::class) {
                 continue;
             }
 
             $selectableRule = $this->createConditionRule($type);
-            if ($selectableRule::class === $ruleClass && $this->isConditionRuleSelectable($selectableRule)) {
+            if ($selectableRule::class === $rule::class && $this->isConditionRuleSelectable($selectableRule)) {
                 return true;
             }
         }
 
-        return array_any($this->getSelectableConditionRules(), fn ($selectableRule): bool => $ruleClass === $selectableRule::class);
+        return array_any($this->getSelectableConditionRules(), fn ($selectableRule): bool => $rule::class === $selectableRule::class);
+    }
+
+    /** @internal */
+    protected function hasConditionRuleType(ConditionRuleInterface $rule): bool
+    {
+        $typeClasses = array_map(
+            fn (string|array $type): string => is_string($type) ? $type : ($type['class'] ?? ''),
+            $this->selectableConditionRuleTypesFor($rule),
+        );
+
+        return in_array($rule::class, $typeClasses, true);
     }
 
     #[Override]

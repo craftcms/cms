@@ -250,3 +250,48 @@ it('gives an existing entry’s other sites the required values of its first con
     'propagating required values' => [true, 'other site text'],
     'not propagating required values' => [false, null],
 ]);
+
+it('restores a content block from the remaining site when its entry is deleted for a site it still propagates to', function (string $translationMethod, PropagationMethod $propagationMethod) {
+    $fixture = contentBlockPropagationFixture($this->otherSite, $translationMethod, $propagationMethod);
+    addContentBlockToEntryType($fixture);
+    $fixture->section->update(['enableVersioning' => false]);
+    Sections::refreshSections();
+    $entry = saveContentBlockEntry($fixture, Sites::getPrimarySite()->id, text: 'primary text', childTitle: 'Primary child');
+    saveContentBlockEntry($fixture, $this->otherSite->id, $entry->id, 'other site text', 'Other site child');
+    $primaryBlock = contentBlockInSite($fixture, $entry->id, Sites::getPrimarySite()->id);
+
+    Elements::deleteElementForSite(EntryElement::find()->id($entry->id)->siteId($this->otherSite->id)->status(null)->one());
+
+    $otherSiteBlock = contentBlockInSite($fixture, $entry->id, $this->otherSite->id);
+
+    expect(contentBlockInSite($fixture, $entry->id, Sites::getPrimarySite()->id))->toBe($primaryBlock)
+        ->and($otherSiteBlock['blockId'])->toBe($primaryBlock['blockId'])
+        ->and($otherSiteBlock['text'])->toBe($primaryBlock['text'])
+        ->and($otherSiteBlock['childTitles'])->toBe($primaryBlock['childTitles']);
+})->with('content block propagation settings');
+
+it('removes a content block from only the site its entry is deleted for', function (string $translationMethod, PropagationMethod $propagationMethod) {
+    $fixture = contentBlockPropagationFixture($this->otherSite, $translationMethod, $propagationMethod);
+    addContentBlockToEntryType($fixture);
+    $fixture->section->update(['enableVersioning' => false]);
+    Sections::refreshSections();
+    $entry = saveContentBlockEntry($fixture, Sites::getPrimarySite()->id, text: 'primary text', childTitle: 'Primary child');
+    saveContentBlockEntry($fixture, $this->otherSite->id, $entry->id, 'other site text', 'Other site child');
+    $primaryBlock = contentBlockInSite($fixture, $entry->id, Sites::getPrimarySite()->id);
+    $fixture->section->update(['propagationMethod' => PropagationMethod::Custom]);
+    Sections::refreshSections();
+
+    Elements::deleteElementForSite(EntryElement::find()->id($entry->id)->siteId($this->otherSite->id)->status(null)->one());
+
+    expect(EntryElement::find()->id($entry->id)->siteId($this->otherSite->id)->status(null)->one())->toBeNull()
+        ->and(contentBlockInSite($fixture, $entry->id, Sites::getPrimarySite()->id))->toBe($primaryBlock)
+        ->and(ContentBlockElement::find()->id($primaryBlock['blockId'])->site('*')->status(null)->pluck('elements_sites.siteId')->all())
+        ->toBe([Sites::getPrimarySite()->id]);
+})->with('content block propagation settings');
+
+dataset('content block propagation settings', [
+    'field translated for each site, entries not propagated' => ['site', PropagationMethod::None],
+    'field not translated, entries propagated to all sites' => ['none', PropagationMethod::All],
+    'field translated for each site, entries propagated to all sites' => ['site', PropagationMethod::All],
+    'field not translated, entries not propagated' => ['none', PropagationMethod::None],
+]);
