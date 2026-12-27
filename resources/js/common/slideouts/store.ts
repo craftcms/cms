@@ -468,13 +468,17 @@ async function runBeforeClose(ids: string[]): Promise<boolean> {
   let closed = false;
 
   try {
+    // Every closing screen's saves, including an owner's, which can write its
+    // nested elements, land before any hook deletes one
+    const settling = ids
+      .map((id) => settlers.get(id)?.())
+      .filter((saving) => saving);
+    if (settling.length) {
+      await Promise.all(settling);
+    }
+
     for (const id of [...ids].reverse()) {
       const beforeClose = findSlideout(id)?.beforeClose;
-
-      const settling = beforeClose && settlers.get(id)?.();
-      if (settling) {
-        await settling;
-      }
 
       if (beforeClose && (await beforeClose()) === false) {
         // The panels above it already let go. Removing them innermost first

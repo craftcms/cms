@@ -652,6 +652,31 @@ describe('discarding unsaved changes', () => {
     expect(panel.closing).toBe(false);
   });
 
+  it('settles every closing panel’s saves before any beforeClose runs', async () => {
+    const calls: string[] = [];
+    let finishOwnerSave!: () => void;
+    const owner = (await openSlideout('/a'))!;
+    setSlideoutSettle(owner.id, () => {
+      calls.push('owner settle');
+      return new Promise<void>((resolve) => (finishOwnerSave = resolve));
+    });
+    await openSlideout('/b', {
+      opener: openerInPanel(owner.id),
+      beforeClose: async () => {
+        calls.push('nested beforeClose');
+      },
+    });
+
+    const closing = closeSlideout(owner.id);
+    await Promise.resolve();
+    expect(calls).toEqual(['owner settle']);
+
+    finishOwnerSave();
+    await closing;
+    expect(calls).toEqual(['owner settle', 'nested beforeClose']);
+    expect(slideoutPanels()).toHaveLength(0);
+  });
+
   it('keeps a closed panel marked closing through its teardown', async () => {
     let closingWhenClosed: boolean | undefined;
     const panel = (await openSlideout('/a', {
