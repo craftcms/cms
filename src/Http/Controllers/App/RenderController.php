@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http\Controllers\App;
 
-use CraftCms\Cms\Asset\Data\Volume;
-use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Component\Contracts\Chippable;
 use CraftCms\Cms\Component\Contracts\Iconic;
 use CraftCms\Cms\Cp\Html\ElementHtml;
@@ -38,7 +36,6 @@ readonly class RenderController
         private Drafts $drafts,
         private ElementHtml $elementHtml,
         private MenuHtml $menuHtml,
-        private Volumes $volumes,
     ) {}
 
     public function elements(Request $request): JsonResponse
@@ -155,7 +152,7 @@ readonly class RenderController
             'components.*.id' => ['required'],
             'components.*.instances' => ['required', 'array'],
             'withMenuItems' => ['nullable', 'boolean'],
-            'menuId' => ['nullable'],
+            'menuId' => [Rule::requiredIf($request->boolean('withMenuItems')), 'nullable', 'string'],
         ]);
 
         $components = $validated['components'];
@@ -170,15 +167,11 @@ readonly class RenderController
             $componentType = $componentInfo['type'];
             $id = $componentInfo['id'];
 
-            $component = null;
-            if (is_a($componentType, Chippable::class, true) && is_callable([$componentType, 'get'])) {
-                $component = $componentType::get($id);
-            } elseif (is_a($componentType, Volume::class, true)) {
-                $component = $this->volumes->getVolumeById((int) $id);
-            } else {
+            if (! is_a($componentType, Chippable::class, true) || ! is_callable([$componentType, 'get'])) {
                 abort(400, 'Invalid component type');
             }
 
+            $component = $componentType::get($id);
             if ($component) {
                 foreach ($componentInfo['instances'] as $config) {
                     $instance = $component;
