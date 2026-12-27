@@ -35,7 +35,7 @@ class SecFetchSiteFilterTest extends TestCase
     {
         parent::setUp();
 
-        $controller = $this->createMock(Controller::class);
+        $controller = $this->createStub(Controller::class);
         $this->action = new Action('test-action', $controller);
         $this->filter = new SecFetchSiteFilter();
         $this->request = Craft::$app->getRequest();

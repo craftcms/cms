@@ -11,6 +11,7 @@ use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Elements as ElementService;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Queue\BatchedJob;
 use CraftCms\Cms\Structure\Enums\Mode;
 use CraftCms\Cms\Structure\Models\StructureElement;
@@ -114,6 +115,10 @@ class ApplyNewPropagationMethod extends BatchedJob
 
         if (! empty($this->criteria)) {
             Typecast::configure($query, $this->criteria);
+        }
+
+        if ($item instanceof Entry && $item->sectionId) {
+            $query->andWith('authors');
         }
 
         $otherSiteElements = $query->all();

@@ -41,6 +41,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Path as PathFacade;
 use CraftCms\Cms\Support\Path as LaravelPath;
 use CraftCms\Cms\User\Users;
+use CraftCms\Cms\View\TemplateGlobals;
 use CraftCms\Yii2Adapter\DeprecatedConcepts;
 use CraftCms\Yii2Adapter\Filesystem\LegacyFilesystems;
 use DateTime;
@@ -238,7 +239,7 @@ class Craft extends Yii2
     {
         parent::_after($test);
 
-        app()->forgetInstance(\CraftCms\Cms\View\TemplateGlobals::class);
+        app()->forgetInstance(TemplateGlobals::class);
 
         app()->forgetInstance(\CraftCms\Cms\Element\Elements::class);
         app()->forgetInstance(EntryTypes::class);

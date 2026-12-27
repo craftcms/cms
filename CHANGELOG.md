@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Improved the performance of control panel and site requests. ([#22030](https://github.com/craftcms/cms/pull/22030))
+- Improved the performance of Plain Text, Markdown, and Table fields with long text values. ([#22055](https://github.com/craftcms/cms/issues/22055), [#22170](https://github.com/craftcms/cms/pull/22170))
 - Updated web-auth/webauthn-lib to 5.4. ([#22044](https://github.com/craftcms/cms/pull/22044))
 - Deprecated `CraftCms\Cms\Http\Responses\CpScreenResponse::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22062](https://github.com/craftcms/cms/pull/22062))
 - Deprecated `craft\web\CpScreenResponseBehavior::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22067](https://github.com/craftcms/cms/pull/22067))
@@ -11,6 +12,7 @@
 - Fixed a bug where deleting an asset folder could delete files in other folders with similar names. ([#22127](https://github.com/craftcms/cms/pull/22127))
 - Fixed an error that occurred when upgrading from Craft 5.9 before sections had a Min Authors setting. ([#22123](https://github.com/craftcms/cms/pull/22123))
 - Fixed a bug where the control panel never ran waiting queue jobs. ([#22049](https://github.com/craftcms/cms/issues/22049), [#22068](https://github.com/craftcms/cms/pull/22068))
+- Fixed a bug where control panel links to plugin actions that redirect ran the action twice. ([#22177](https://github.com/craftcms/cms/issues/22177), [#22178](https://github.com/craftcms/cms/pull/22178))
 - Fixed a bug where the link in account locked emails opened the control panel’s sign-in form rather than its reset password form. ([#22068](https://github.com/craftcms/cms/pull/22068))
 - Fixed a bug where signing in to the control panel without JavaScript could redirect users to the site’s two-step verification page. ([#22140](https://github.com/craftcms/cms/pull/22140))
 - Fixed a bug where front-end action URLs could omit the current site’s base path. ([#22145](https://github.com/craftcms/cms/pull/22145))
@@ -39,6 +41,7 @@
 - Fixed a bug where exporting the Users index’s “Inactive” or “Credentialed” source exported all users. ([#22086](https://github.com/craftcms/cms/pull/22086))
 - Fixed a bug where user action menus offered “Copy activation URL…” for accounts that already had a password. ([#22155](https://github.com/craftcms/cms/pull/22155))
 - Fixed a bug where moving a disabled, pending, or expired entry in a structure didn’t update its URI in other sites. ([#22081](https://github.com/craftcms/cms/pull/22081))
+- Fixed a bug where changing a section’s propagation method could leave entries without authors in some sites. ([#22173](https://github.com/craftcms/cms/pull/22173))
 - Fixed a bug where changing a structure section’s propagation method could cause child entries to lose their parent’s URI. ([#22119](https://github.com/craftcms/cms/pull/22119))
 - Fixed a bug where queued search index updates skipped archived elements. ([#22153](https://github.com/craftcms/cms/pull/22153))
 - Fixed a bug where unsaved drafts could be submitted for review. ([#22160](https://github.com/craftcms/cms/pull/22160))

@@ -12,6 +12,7 @@ use Closure;
 use Craft;
 use craft\behaviors\SessionBehavior;
 use craft\config\DbConfig;
+use craft\config\GeneralConfig;
 use craft\db\Command;
 use craft\db\Connection;
 use craft\db\mysql\Schema as MysqlSchema;
@@ -19,6 +20,8 @@ use craft\db\pgsql\Schema as PgsqlSchema;
 use craft\db\Query;
 use craft\db\sqlite\Schema as SqliteSchema;
 use craft\db\Table;
+use craft\filters\ConditionalFilterTrait;
+use craft\filters\SiteFilterTrait;
 use craft\mail\Mailer;
 use craft\mail\Message;
 use craft\models\MailSettings;
@@ -46,9 +49,18 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Yii2Adapter\Cache;
 use CraftCms\Yii2Adapter\LooseEnds\LegacyUsage;
 use InvalidArgumentException;
+use yii\base\Action;
+use yii\base\ActionFilter;
+use yii\base\Controller;
 use yii\base\Event;
 use yii\base\Exception;
+use yii\base\Module;
 use yii\db\Exception as DbException;
+use yii\filters\AccessControl;
+use yii\filters\AccessRule;
+use yii\filters\auth\AuthMethod;
+use yii\filters\auth\CompositeAuth;
+use yii\filters\VerbFilter;
 use yii\mutex\FileMutex;
 use yii\mutex\MysqlMutex;
 use yii\mutex\PgsqlMutex;
@@ -639,7 +651,7 @@ class App
      */
     public static function assetManagerConfig(): array
     {
-        $generalConfig = \craft\config\GeneralConfig::current();
+        $generalConfig = GeneralConfig::current();
 
         return [
             'class' => AssetManager::class,
@@ -842,7 +854,7 @@ class App
      */
     public static function mutexConfig(): array
     {
-        $generalConfig = \craft\config\GeneralConfig::current();
+        $generalConfig = GeneralConfig::current();
 
         return [
             'class' => FileMutex::class,
@@ -937,7 +949,7 @@ class App
      */
     public static function webRequestConfig(): array
     {
-        $generalConfig = \craft\config\GeneralConfig::current();
+        $generalConfig = GeneralConfig::current();
 
         $config = [
             'class' => WebRequest::class,
@@ -1139,7 +1151,7 @@ class App
      * @param callable(string):(\yii\base\Action|null) $create The controller’s parent `createAction()` method
      * @internal
      */
-    public static function createAction(\yii\base\Controller $controller, string $id, callable $create): ?\yii\base\Action
+    public static function createAction(Controller $controller, string $id, callable $create): ?Action
     {
         if ($id === '') {
             $id = $controller->defaultAction;
@@ -1192,7 +1204,7 @@ class App
      * with their own action ID or activation logic count as different, unless they're Craft's conditional filters and
      * neither ID activates them.
      */
-    private static function actionFiltersMatchAlike(\yii\base\Controller $controller, string $id1, string $id2): bool
+    private static function actionFiltersMatchAlike(Controller $controller, string $id1, string $id2): bool
     {
         $owners = [$controller];
         for ($module = $controller->module; $module !== null; $module = $module->module) {
@@ -1226,7 +1238,7 @@ class App
             }
             foreach ($behaviors as $behavior) {
                 // VerbFilter isn't an ActionFilter, but it looks up the action ID too
-                if ($behavior instanceof \yii\filters\VerbFilter) {
+                if ($behavior instanceof VerbFilter) {
                     // Compare the verbs the way VerbFilter checks them: uppercased, in any order
                     $verbs = function (string $id) use ($behavior): ?array {
                         $verbs = $behavior->actions[$id] ?? $behavior->actions['*'] ?? null;
@@ -1243,32 +1255,32 @@ class App
                     continue;
                 }
 
-                if (!$behavior instanceof \yii\base\ActionFilter) {
+                if (!$behavior instanceof ActionFilter) {
                     continue;
                 }
 
                 // A custom getActionId() changes the IDs that only/except see
-                if ((new \ReflectionMethod($behavior, 'getActionId'))->getDeclaringClass()->name !== \yii\base\ActionFilter::class) {
+                if ((new \ReflectionMethod($behavior, 'getActionId'))->getDeclaringClass()->name !== ActionFilter::class) {
                     return false;
                 }
 
                 // A custom isActive() may ignore only/except. Craft's conditional filters check them first, through
                 // the parent's isActive(), so they're only safe when the parent is ActionFilter's.
                 $isActive = new \ReflectionMethod($behavior, 'isActive');
-                $customIsActive = $isActive->getDeclaringClass()->name !== \yii\base\ActionFilter::class;
+                $customIsActive = $isActive->getDeclaringClass()->name !== ActionFilter::class;
                 if ($customIsActive && (
                     !in_array($isActive->getFileName(), [
-                        (new \ReflectionClass(\craft\filters\ConditionalFilterTrait::class))->getFileName(),
-                        (new \ReflectionClass(\craft\filters\SiteFilterTrait::class))->getFileName(),
+                        (new \ReflectionClass(ConditionalFilterTrait::class))->getFileName(),
+                        (new \ReflectionClass(SiteFilterTrait::class))->getFileName(),
                     ], true) ||
-                    (new \ReflectionMethod(get_parent_class($isActive->class), 'isActive'))->getDeclaringClass()->name !== \yii\base\ActionFilter::class
+                    (new \ReflectionMethod(get_parent_class($isActive->class), 'isActive'))->getDeclaringClass()->name !== ActionFilter::class
                 )) {
                     return false;
                 }
 
                 // Mirror ActionFilter::getActionId() and its wildcard matching
                 $matchesAny = function (array $patterns, string $id) use ($controller, $owner): bool {
-                    if ($owner instanceof \yii\base\Module) {
+                    if ($owner instanceof Module) {
                         $mid = $owner->getUniqueId();
                         $id = $controller->getUniqueId() . "/$id";
                         if ($mid !== '') {
@@ -1299,19 +1311,19 @@ class App
 
                 // Auth methods skip authentication for the actions in `optional`, and composite ones check each of
                 // their auth methods' own selectors
-                if ($behavior instanceof \yii\filters\auth\AuthMethod && (
-                    ($behavior instanceof \yii\filters\auth\CompositeAuth && !empty($behavior->authMethods)) ||
-                    (new \ReflectionMethod($behavior, 'isOptional'))->getDeclaringClass()->name !== \yii\filters\auth\AuthMethod::class ||
+                if ($behavior instanceof AuthMethod && (
+                    ($behavior instanceof CompositeAuth && !empty($behavior->authMethods)) ||
+                    (new \ReflectionMethod($behavior, 'isOptional'))->getDeclaringClass()->name !== AuthMethod::class ||
                     $matchesAny($behavior->optional, $id1) !== $matchesAny($behavior->optional, $id2)
                 )) {
                     return false;
                 }
 
                 // Access rules match the action ID too
-                if ($behavior instanceof \yii\filters\AccessControl) {
+                if ($behavior instanceof AccessControl) {
                     foreach ($behavior->rules as $rule) {
                         // Custom rule objects, custom rule classes, and match callbacks may check the action ID
-                        if (!$rule instanceof \yii\filters\AccessRule || $rule::class !== \yii\filters\AccessRule::class || isset($rule->matchCallback)) {
+                        if (!$rule instanceof AccessRule || $rule::class !== AccessRule::class || isset($rule->matchCallback)) {
                             return false;
                         }
                         if (in_array($id1, $rule->actions ?? [], true) !== in_array($id2, $rule->actions ?? [], true)) {

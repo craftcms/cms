@@ -10,6 +10,7 @@ namespace craft\utilities;
 
 use craft\base\Utility;
 use craft\events\RegisterCacheOptionsEvent;
+use CraftCms\Cms\Ui\Ui;
 use yii\base\Event;
 
 /**
@@ -63,7 +64,7 @@ class ClearCaches extends Utility
         return \CraftCms\Cms\Utility\Utilities\ClearCaches::icon();
     }
 
-    public static function ui(): ?\CraftCms\Cms\Ui\Ui
+    public static function ui(): ?Ui
     {
         return \CraftCms\Cms\Utility\Utilities\ClearCaches::ui();
     }

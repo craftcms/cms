@@ -4,13 +4,24 @@ declare(strict_types=1);
 
 namespace CraftCms\Yii2Adapter\Tests\Legacy;
 
+use craft\base\conditions\BaseSelectConditionRule;
+use craft\elements\conditions\addresses\AdministrativeAreaConditionRule;
+use craft\elements\conditions\assets\FileSizeConditionRule;
+use craft\elements\conditions\DateCreatedConditionRule;
+use craft\elements\conditions\entries\AuthorConditionRule;
+use craft\elements\conditions\HasUrlConditionRule;
+use craft\elements\conditions\IdConditionRule;
+use craft\elements\conditions\RelatedToConditionRule;
+use craft\elements\conditions\StatusConditionRule;
 use craft\elements\conditions\TitleConditionRule;
+use CraftCms\Cms\Condition\ConditionBuilder;
 use CraftCms\Cms\Condition\ConditionRuleRenderer;
 use CraftCms\Cms\Condition\Conditions;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use CraftCms\Cms\Support\Facades\InputNamespace;
+use Symfony\Component\DomCrawler\Crawler;
 
 class LegacyTitleInputRule extends TitleConditionRule
 {
@@ -77,7 +88,7 @@ it('supports direct legacy builders and restores canonical rule configs', functi
 });
 
 it('bridges plugins extending the legacy base rule without invoking modern value fields', function() {
-    $rule = new class() extends \craft\base\conditions\BaseSelectConditionRule {
+    $rule = new class() extends BaseSelectConditionRule {
         public function getLabel(): string
         {
             return 'Plugin rule';
@@ -101,25 +112,25 @@ it('preserves the submitted input names for legacy rule families', function(stri
     $rule = new $class($config);
     $rule->condition = new ElementCondition(Entry::class);
 
-    $crawler = new \Symfony\Component\DomCrawler\Crawler(app(ConditionRuleRenderer::class)->render($rule));
+    $crawler = new Crawler(app(ConditionRuleRenderer::class)->render($rule));
 
     expect($crawler->filter('[name]')->extract(['name']))->toContain(...$names);
 })->with([
     'text' => [TitleConditionRule::class, ['value' => 'example'], ['operator', 'value']],
-    'number range' => [\craft\elements\conditions\IdConditionRule::class, ['operator' => 'between', 'value' => '10', 'maxValue' => '20'], ['value', 'maxValue']],
-    'lightswitch' => [\craft\elements\conditions\HasUrlConditionRule::class, [], ['value']],
-    'membership' => [\craft\elements\conditions\StatusConditionRule::class, [], ['values[]']],
-    'date range' => [\craft\elements\conditions\DateCreatedConditionRule::class, ['rangeType' => 'range'], ['startDate[date]', 'endDate[date]']],
-    'author' => [\craft\elements\conditions\entries\AuthorConditionRule::class, [], ['elementIds']],
-    'related element' => [\craft\elements\conditions\RelatedToConditionRule::class, [], ['elementType', 'elementIds']],
-    'file size' => [\craft\elements\conditions\assets\FileSizeConditionRule::class, [], ['value', 'unit']],
-    'administrative area' => [\craft\elements\conditions\addresses\AdministrativeAreaConditionRule::class, ['countryCode' => 'US'], ['countryCode', 'values[]']],
+    'number range' => [IdConditionRule::class, ['operator' => 'between', 'value' => '10', 'maxValue' => '20'], ['value', 'maxValue']],
+    'lightswitch' => [HasUrlConditionRule::class, [], ['value']],
+    'membership' => [StatusConditionRule::class, [], ['values[]']],
+    'date range' => [DateCreatedConditionRule::class, ['rangeType' => 'range'], ['startDate[date]', 'endDate[date]']],
+    'author' => [AuthorConditionRule::class, [], ['elementIds']],
+    'related element' => [RelatedToConditionRule::class, [], ['elementType', 'elementIds']],
+    'file size' => [FileSizeConditionRule::class, [], ['value', 'unit']],
+    'administrative area' => [AdministrativeAreaConditionRule::class, ['countryCode' => 'US'], ['countryCode', 'values[]']],
 ]);
 
 it('scopes legacy plugin inputs and refreshes through the condition UI', function() {
     $rule = new LegacyTitleInputRule();
     $rule->condition = new ElementCondition(Entry::class);
-    $payload = app(\CraftCms\Cms\Condition\ConditionBuilder::class)->resolveRule($rule);
+    $payload = app(ConditionBuilder::class)->resolveRule($rule);
     $control = $payload->ui->nodes[0]->control;
 
     expect($control->props['fragment']['html'])->toContain("name=\"_conditionRules[{$rule->uid}][value]\"")
