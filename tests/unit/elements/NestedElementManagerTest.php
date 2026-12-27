@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\elements;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
@@ -727,5 +728,47 @@ GQL);
         } finally {
             $layoutElement->required = false;
         }
+    }
+
+    // Fixed #22192: restoreNestedElements() queried every site with the owner in the restored site,
+    // and the Matrix query factory scopes the query to its owner's site, so a non-propagating
+    // field only got back the restored site's nested elements.
+    #[DataProvider('restoringOwnerRestoresEachSitesNestedElementsDataProvider')]
+    public function testRestoringOwnerRestoresEachSitesNestedElements(bool $archived): void
+    {
+        $owner = $this->_makeOwner([
+            'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Site 1 block']],
+        ], ['siteId' => 1]);
+
+        $ownerInSite2 = Entry::find()->id($owner->id)->siteId(1000)->status(null)->one();
+        $ownerInSite2->setFieldValue('nemMatrix', [
+            'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Site 2 block']],
+        ]);
+        if (!$this->elements->saveElement($ownerInSite2)) {
+            throw new InvalidElementException($ownerInSite2);
+        }
+
+        Craft::$app->getDb()->createCommand()
+            ->update(Table::ELEMENTS, ['archived' => $archived], ['id' => $owner->id])
+            ->execute();
+
+        $this->elements->deleteElement(Entry::find()->id($owner->id)->siteId(1)->status(null)->archived($archived)->one());
+        $trashedOwner = Entry::find()->id($owner->id)->siteId(1000)->status(null)->archived($archived)->trashed()->one();
+        self::assertTrue($this->elements->restoreElement($trashedOwner));
+
+        foreach ([1 => 'Site 1 block', 1000 => 'Site 2 block'] as $siteId => $text) {
+            $siteOwner = Entry::find()->id($owner->id)->siteId($siteId)->status(null)->archived($archived)->one();
+            $nested = $this->_nestedEntries($siteOwner);
+            self::assertCount(1, $nested, "Site $siteId didn't get its nested elements back");
+            self::assertSame($text, $nested[0]->getFieldValue('nemText'));
+        }
+    }
+
+    public static function restoringOwnerRestoresEachSitesNestedElementsDataProvider(): array
+    {
+        return [
+            'live owner' => [false],
+            'archived owner' => [true],
+        ];
     }
 }
