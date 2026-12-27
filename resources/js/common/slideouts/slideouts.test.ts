@@ -634,8 +634,10 @@ describe('discarding unsaved changes', () => {
         return false;
       },
     }))!;
+    const opener = openerInPanel(first.id);
+    const focus = vi.spyOn(opener, 'focus');
     await openSlideout('/b', {
-      opener: openerInPanel(first.id),
+      opener,
       beforeClose: async () => {
         calls.push('nested');
       },
@@ -644,8 +646,10 @@ describe('discarding unsaved changes', () => {
     await closeSlideout(first.id);
 
     expect(calls).toEqual(['nested', 'first']);
-    // The parent vetoed, so only the nested panel, whose hook let go, closed
+    // The parent vetoed, so only the nested panel, whose hook let go, closed,
+    // and focus went back to the parent
     expect(slideoutPanels().map((p) => p.id)).toEqual([first.id]);
+    expect(focus).toHaveBeenCalled();
   });
 
   it('runs beforeClose before replacing a panel, and keeps it when the hook vetoes', async () => {

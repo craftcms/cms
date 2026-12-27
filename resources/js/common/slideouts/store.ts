@@ -449,9 +449,10 @@ async function runBeforeClose(ids: string[]): Promise<boolean> {
       const beforeClose = findSlideout(id)?.beforeClose;
 
       if (beforeClose && (await beforeClose()) === false) {
-        // The panels above it already let go
+        // The panels above it already let go. Removing them innermost first
+        // leaves focus with the opener of the lowest, in the surviving panel.
         for (const above of panelsAbove(id).reverse()) {
-          removePanel(above, {restoreFocus: false});
+          removePanel(above);
         }
         return false;
       }
