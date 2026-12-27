@@ -9,8 +9,8 @@ use craft\mcp\attributes\RequiresAdminChanges;
 use craft\models\SiteGroup;
 use craft\services\Sites as SiteGroupService;
 use Illuminate\Support\Arr;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 5.12.0

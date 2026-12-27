@@ -16,11 +16,11 @@ use craft\mcp\attributes\RequiresPermission;
 use craft\mcp\events\DiscoveringCapability;
 use craft\services\Mcp as McpService;
 use LogicException;
-use Mcp\Capability\Discovery\Discoverer;
-use Mcp\Capability\Discovery\DiscovererInterface;
-use Mcp\Capability\Discovery\DiscoveryState;
-use Mcp\Capability\Registry\ElementReference;
-use Mcp\Capability\Registry\ToolReference;
+use Mcp\Server\Capability\Discovery\Discoverer;
+use Mcp\Server\Capability\Discovery\DiscovererInterface;
+use Mcp\Server\Capability\Discovery\DiscoveryState;
+use Mcp\Server\Capability\Registry\ElementReference;
+use Mcp\Server\Capability\Registry\ToolReference;
 use ReflectionFunction;
 use ReflectionMethod;
 

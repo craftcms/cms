@@ -18,7 +18,7 @@ use craft\models\Volume;
 use craft\services\Config;
 use craft\services\Elements;
 use craft\services\Volumes;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\TestCase;
 use yii\console\Application;
 

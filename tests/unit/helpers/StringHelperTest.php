@@ -3402,6 +3402,8 @@ class StringHelperTest extends TestCase
         return [
             ['Baby you light my 🔥! 😃', 'Baby you light my :fire:! :smiley:'],
             ['Test — em – en - dashes 🤞', 'Test — em – en - dashes :hand_with_index_and_middle_fingers_crossed:'],
+            'colon-shared-with-non-shortcode' => ['10:30🔥', '10:30:fire:'],
+            'no-shortcodes' => ['<a href="https://example.com">10:30:45</a> \\:fire\\:', '<a href="https://example.com">10:30:45</a> \\:fire\\:'],
         ];
     }
 
@@ -3409,6 +3411,8 @@ class StringHelperTest extends TestCase
     {
         return [
             ['\\:100\\: \\:1234\\: 🔥', ':100: :1234: 🔥'],
+            'colon-shared-with-non-shortcode' => ['10:30\\:fire\\:', '10:30:fire:'],
+            'no-shortcodes' => ['<a href="https://example.com">10:30:45</a> \\:fire\\:', '<a href="https://example.com">10:30:45</a> \\:fire\\:'],
         ];
     }
 
@@ -3416,6 +3420,8 @@ class StringHelperTest extends TestCase
     {
         return [
             [':100: :1234: 🔥', '\\:100\\: \\:1234\\: 🔥'],
+            'colon-shared-with-non-shortcode' => ['10\\:30:fire:', '10\\:30\\:fire\\:'],
+            'no-shortcodes' => ['<a href="https://example.com">10\\:30\\:45</a> :fire:', '<a href="https://example.com">10\\:30\\:45</a> :fire:'],
         ];
     }
 

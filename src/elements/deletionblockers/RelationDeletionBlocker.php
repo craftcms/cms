@@ -15,12 +15,13 @@ use craft\helpers\ArrayHelper;
 use craft\helpers\Cp;
 use craft\helpers\Html;
 use craft\helpers\StringHelper;
+use craft\queue\jobs\ReplaceRelations;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.10.0
  */
-class RelationDeletionBlocker extends BaseDeletionBlocker
+class RelationDeletionBlocker extends BaseDeletionBlocker implements ReplaceableDeletionBlockerInterface
 {
     public array $elementIndexSettings = [];
     protected int $relationCount;
@@ -54,6 +55,14 @@ class RelationDeletionBlocker extends BaseDeletionBlocker
     public function isActive(): bool
     {
         return $this->relationCount !== 0;
+    }
+
+    /**
+     * @since 5.13.0
+     */
+    public function getReplacementJobs(ElementInterface $replacement): array
+    {
+        return [ReplaceRelations::create($this->sourceElementType, $this->elements->first()::class, $this->elements->ids()->all(), $replacement->id)];
     }
 
     public function getSummary(): string

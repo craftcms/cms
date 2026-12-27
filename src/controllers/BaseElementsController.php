@@ -56,7 +56,7 @@ abstract class BaseElementsController extends Controller
                 throw new InvalidTypeException($class, ElementInterface::class);
             }
         } catch (InvalidTypeException $e) {
-            throw new BadRequestHttpException($e->getMessage());
+            throw new BadRequestHttpException($e->getMessage(), previous: $e);
         }
 
         return $class;

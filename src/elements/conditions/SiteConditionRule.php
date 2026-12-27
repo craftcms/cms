@@ -36,8 +36,24 @@ class SiteConditionRule extends BaseMultiSelectConditionRule implements ElementC
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        $sites = Craft::$app->getSites();
-        $query->siteId($this->paramValue(fn ($uid) => $sites->getSiteByUid($uid, true)->id ?? null));
+        if (!$this->getValues()) {
+            return;
+        }
+
+        $sites = Craft::$app->getSites()->getAllSites($this->operator === self::OPERATOR_IN ? true : null);
+        $siteIds = [];
+        foreach ($sites as $site) {
+            if ($this->matchValue($site->uid)) {
+                $siteIds[] = $site->id;
+            }
+        }
+
+        if ($siteIds === []) {
+            $query->andWhere(['in', 'elements.id', []]);
+            return;
+        }
+
+        $query->siteId($siteIds);
     }
 
     public function matchElement(ElementInterface $element): bool

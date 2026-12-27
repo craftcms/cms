@@ -117,6 +117,21 @@ class AssetElementTest extends TestCase
         self::assertSame('Alt text', $asset->alt);
     }
 
+    public function testSetAttributesFromRequestIgnoresFolderAndVolume(): void
+    {
+        $asset = new Asset(['filename' => 'Test.txt', 'volumeId' => 1, 'folderId' => 1]);
+        $asset->setScenario(Asset::SCENARIO_LIVE);
+        $asset->setAttributesFromRequest([
+            'folderId' => 2,
+            'volumeId' => 2,
+            'alt' => 'Alt text',
+        ]);
+
+        self::assertSame(1, $asset->folderId);
+        self::assertSame(1, $asset->getVolumeId());
+        self::assertSame('Alt text', $asset->alt);
+    }
+
     /**
      * @see https://github.com/craftcms/cms/issues/19950
      */

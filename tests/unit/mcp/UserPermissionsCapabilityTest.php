@@ -12,7 +12,7 @@ use craft\services\UserPermissions as UserPermissionService;
 use craft\test\TestCase;
 use crafttests\fixtures\UserFixture;
 use crafttests\fixtures\UserGroupsFixture;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 use yii\base\Event;
 
 /** Group permission tools must not lose stored permissions whose provider isn’t registered, as over stdio. */

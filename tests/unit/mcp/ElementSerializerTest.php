@@ -19,7 +19,7 @@ use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\Site;
 use craft\services\Config;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\TestCase;
 use yii\console\Application;
 

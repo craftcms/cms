@@ -9,9 +9,9 @@ use craft\elements\Address;
 use craft\elements\Asset;
 use craft\elements\Entry;
 use craft\elements\User;
-use Mcp\Capability\Formatter\ToolResultFormatter;
 use Mcp\Schema\Content\ResourceLink;
 use Mcp\Schema\Result\CallToolResult;
+use Mcp\Server\Capability\Formatter\ToolResultFormatter;
 
 /**
  * @since 5.12.0

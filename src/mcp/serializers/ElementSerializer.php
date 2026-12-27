@@ -19,8 +19,8 @@ use craft\mcp\events\ElementSerializing;
 use craft\mcp\McpActor;
 use craft\mcp\McpOutputContext;
 use Illuminate\Support\Arr;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Request\CallToolRequest;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 
 /**

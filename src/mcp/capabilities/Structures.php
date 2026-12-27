@@ -15,10 +15,10 @@ use craft\mcp\serializers\ElementSerializer;
 use craft\services\Elements;
 use craft\services\Structures as StructureService;
 use Illuminate\Support\Arr;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 5.12.0

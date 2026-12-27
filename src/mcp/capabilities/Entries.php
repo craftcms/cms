@@ -13,12 +13,12 @@ use craft\mcp\elements\ElementAdapterRegistry;
 use craft\mcp\McpActor;
 use craft\mcp\serializers\ElementSerializer;
 use craft\services\Elements;
-use Mcp\Capability\Attribute\McpResourceTemplate;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ResourceReadException;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpResourceTemplate;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ResourceReadException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * Entry-specific MCP capabilities. Entries are listed and managed through the `elements_*` tools.

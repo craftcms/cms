@@ -18,6 +18,7 @@ use craft\elements\User;
 use craft\fields\Addresses;
 use craft\fields\Assets;
 use craft\fields\Entries;
+use craft\fields\Link;
 use craft\fields\Matrix;
 use craft\fields\PlainText;
 use craft\fields\Users;
@@ -109,6 +110,16 @@ class ExtractEagerLoadingParameterTest extends TestCase
                     ]),
                     $this->make(Assets::class, [
                         'handle' => 'image',
+                        'context' => 'global',
+                        'getEagerLoadingGqlConditions' => [],
+                    ]),
+                    $this->make(Link::class, [
+                        'handle' => 'linkField',
+                        'context' => 'global',
+                        'getEagerLoadingGqlConditions' => [],
+                    ]),
+                    $this->make(Entries::class, [
+                        'handle' => 'entry',
                         'context' => 'global',
                         'getEagerLoadingGqlConditions' => [],
                     ]),
@@ -235,6 +246,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
             'override' => ['drafts' => $overriddenField],
             'rename' => ['relatedItems' => $renamedField],
             'collision' => ['blocks' => $this->make(PlainText::class, ['id' => 103, 'handle' => 'blocks', 'context' => 'global'])],
+            'link' => ['website' => $this->make(Link::class, ['id' => 106, 'handle' => 'website', 'context' => 'global'])],
             'secret' => [
                 'drafts' => $this->make(Entries::class, ['id' => 104, 'handle' => 'drafts', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['sectionId' => [9]]]),
                 'authors' => $this->make(Entries::class, ['id' => 105, 'handle' => 'authors', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['sectionId' => [9]]]),
@@ -602,6 +614,15 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 [],
                 [],
             ],
+            'Link field in a root fragment' => [
+                '{ entry { ... on link_Entry { website { url } }}}',
+                [],
+                [],
+            ],
+            'Link field in a Matrix fragment' => [
+                '{ entry { blocks { ... on link_Entry { website { url } }}}}',
+                [],
+            ],
             'aliased drafts attribute beside a custom field elsewhere' => [
                 '{ entry { revisions: drafts { id } }}',
                 [],
@@ -862,6 +883,12 @@ GQL;
                     new EagerLoadPlan(['handle' => 'assetField', 'alias' => 'assetField', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []]),
                     new EagerLoadPlan(['handle' => 'assetField', 'count' => true, 'alias' => 'assetField', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []]),
                 ]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { linkField { url entry { title } } aliased: linkField { label } } }',
+                [],
+                ['with' => []],
                 '[EntryInterface]',
             ],
             [

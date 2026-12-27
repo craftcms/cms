@@ -168,7 +168,7 @@ class Template
             if ($ignoreStrictCheck || !$env->isStrictVariables()) {
                 return null;
             }
-            throw new RuntimeError($e->getMessage(), -1, $source);
+            throw new RuntimeError($e->getMessage(), -1, $source, $e);
         }
     }
 

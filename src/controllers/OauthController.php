@@ -140,8 +140,10 @@ class OauthController extends Controller
         if ($this->isReservedClientName($name)) {
             return $this->error('invalid_client_metadata', 'The client name is reserved.');
         }
-        if (isset($data['token_endpoint_auth_method']) && $data['token_endpoint_auth_method'] !== 'none') {
-            return $this->error('invalid_client_metadata', 'Only public clients are supported.');
+        $authMethod = $data['token_endpoint_auth_method'] ?? 'none';
+        $authMethods = Craft::$app->getOAuth()->getTokenEndpointAuthMethods();
+        if (!in_array($authMethod, $authMethods, true)) {
+            return $this->error('invalid_client_metadata', sprintf('The token endpoint authentication method must be %s.', implode(', ', $authMethods)));
         }
         if (isset($data['grant_types']) && (
             !is_array($data['grant_types']) ||
@@ -160,10 +162,13 @@ class OauthController extends Controller
         }
 
         $id = StringHelper::UUID();
+        // Confidential clients get a secret. Like Passport, only its hash is stored. They still need PKCE.
+        $secret = $authMethod === 'none' ? null : Craft::$app->getSecurity()->generateRandomString(40);
         $now = Db::prepareDateForDb(new DateTime());
         Craft::$app->getDb()->createCommand()->insert(Table::OAUTH_CLIENTS, [
             'id' => $id,
             'name' => $name,
+            'secret' => $secret !== null ? password_hash($secret, PASSWORD_DEFAULT) : null,
             'redirect_uris' => json_encode($uris, JSON_THROW_ON_ERROR),
             'grant_types' => json_encode(['authorization_code', 'refresh_token'], JSON_THROW_ON_ERROR),
             'scopes' => json_encode(array_keys($definition->scopes), JSON_THROW_ON_ERROR),
@@ -174,15 +179,20 @@ class OauthController extends Controller
         ])->execute();
 
         $this->response->setStatusCode(201);
-        return $this->asJson([
+        $response = [
             'client_id' => $id,
             'client_name' => $name,
             'grant_types' => ['authorization_code', 'refresh_token'],
             'response_types' => ['code'],
             'redirect_uris' => $uris,
             'scope' => implode(' ', array_keys($definition->scopes)),
-            'token_endpoint_auth_method' => 'none',
-        ]);
+            'token_endpoint_auth_method' => $authMethod,
+        ];
+        if ($secret !== null) {
+            $response['client_secret'] = $secret;
+            $response['client_secret_expires_at'] = 0;
+        }
+        return $this->asJson($response);
     }
 
     public function actionAuthorize(string $resource): Response
@@ -196,6 +206,12 @@ class OauthController extends Controller
             $request = $this->psrRequest();
             if (($request->getQueryParams()['code_challenge_method'] ?? null) !== 'S256') {
                 throw OAuthServerException::invalidRequest('code_challenge_method', 'Only S256 PKCE is supported.');
+            }
+            // League only requires a challenge from public clients, but confidential clients need one too.
+            // League trims it, and treats a blank one as missing.
+            $challenge = $request->getQueryParams()['code_challenge'] ?? null;
+            if (!is_string($challenge) || trim($challenge) === '') {
+                throw OAuthServerException::invalidRequest('code_challenge', 'Only S256 PKCE is supported.');
             }
             $authorization = $oauth->server($resource)->validateAuthorizationRequest($request);
             if (!$authorization->getScopes()) {
@@ -315,6 +331,18 @@ class OauthController extends Controller
     {
         $this->requirePostRequest();
         try {
+            // Check confidential clients’ secrets before taking the lock, so slow hash checks for wrong secrets can’t
+            // hold up other clients’ token requests.
+            [$authUser, $authPassword] = $this->request->getAuthCredentials();
+            $clientId = $this->tokenRequestParam('client_id', $authUser);
+            $secret = $this->tokenRequestParam('client_secret', $authPassword);
+            if ($clientId !== null && $secret !== null) {
+                $client = (new Repositories(Craft::$app->getOAuth()->getResource($resource)))->getClientEntity($clientId);
+                if ($client instanceof Client && $client->isConfidential() && !$client->verifySecret($secret)) {
+                    throw OAuthServerException::invalidClient($this->psrRequest());
+                }
+            }
+
             // Serialize issuance so an authorization code or rotating refresh token cannot be redeemed twice concurrently.
             $mutex = Craft::$app->getMutex();
             $lock = 'oauth-token-' . $resource;
@@ -477,6 +505,23 @@ class OauthController extends Controller
             }
         }
         return false;
+    }
+
+    /**
+     * Returns a token request’s body param, falling back to an HTTP basic auth credential, as League’s grants read
+     * them: trimmed, with blank values treated as missing. Returns `null` for non-scalar values, which League rejects.
+     */
+    private function tokenRequestParam(string $name, ?string $default): ?string
+    {
+        $value = $this->request->getBodyParam($name);
+        if ($value !== null && !is_scalar($value)) {
+            return null;
+        }
+        $value = trim((string)$value);
+        if ($value === '') {
+            $value = trim((string)$default);
+        }
+        return $value !== '' ? $value : null;
     }
 
     private function psrRequest(): ServerRequestInterface

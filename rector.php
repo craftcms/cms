@@ -15,6 +15,7 @@ use Rector\CodingStyle\Rector\FuncCall\StrictArraySearchRector;
 use Rector\CodingStyle\Rector\String_\UseClassKeywordForClassNameResolutionRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\Class_\RemoveParentDelegatingClassMethodRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodParameterRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector;
 use Rector\DeadCode\Rector\MethodCall\RemoveNullArgOnNullDefaultParamRector;
 use Rector\DeadCode\Rector\MethodCall\RemoveNullNamedArgOnNullDefaultParamRector;
@@ -118,6 +119,16 @@ return RectorConfig::configure()
         AssertEqualsToSameRector::class => [
             __DIR__ . '/tests/unit/services/GcTest.php',
             __DIR__ . '/tests/unit/web/UserTest.php',
+        ],
+
+        // the anonymous adapter mirrors the private helpers that adapters written before 5.13 copied from EntryAdapter
+        RemoveUnusedPrivateMethodParameterRector::class => [
+            __DIR__ . '/tests/unit/mcp/EntryAdapterTest.php',
+        ],
+
+        // the keys are mcp/sdk 0.9 class names, which only exist as the aliases this file registers
+        \Rector\Php55\Rector\String_\StringClassNameToClassConstantRector::class => [
+            __DIR__ . '/src/mcp/legacy-sdk-aliases.php',
         ],
 
         // the parent method has no return type
@@ -284,8 +295,11 @@ return RectorConfig::configure()
         ],
 
         // the constructor sets the properties by a dynamic name
+        // the tests set the properties in _before(), which PHPStan doesn't allow for readonly properties
         ReadOnlyPropertyRector::class => [
             __DIR__ . '/src/models/FsListing.php',
+            __DIR__ . '/tests/unit/elements/DeletionBlockersTest.php',
+            __DIR__ . '/tests/unit/mcp/ChangeWarningsTest.php',
         ],
 
         // never on public methods would break plugin classes that override them
