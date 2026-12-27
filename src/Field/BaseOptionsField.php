@@ -168,6 +168,13 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
      */
     public bool $customOptions = false;
 
+    /**
+     * @var string|null The default value a field layout overrides this field instance’s default with
+     *
+     * @see applySettingOverrides()
+     */
+    private ?string $defaultValueOverride = null;
+
     public function __construct($config = [])
     {
         // Normalize the options
@@ -446,6 +453,80 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
     public function getDefaultValue(): array|string|null
     {
         return $this->defaultValue();
+    }
+
+    #[Override]
+    public function settingOverridesUi(array $overrides, UiContext $context = new UiContext): ?Ui
+    {
+        // “Use field default” can only be an option when one value can be selected
+        if (static::$multi) {
+            return null;
+        }
+
+        $fieldDefaultLabel = null;
+        $options = [];
+        $group = null;
+
+        foreach ($this->options() as $option) {
+            if (isset($option['optgroup'])) {
+                $group = t($option['optgroup'], category: 'site');
+
+                continue;
+            }
+
+            $value = (string) $option['value'];
+            $label = match (true) {
+                (string) ($option['label'] ?? '') !== '' => t($option['label'], category: 'site'),
+                $value !== '' => $value,
+                default => t('None'),
+            };
+            $options[] = Arr::whereNotNull([
+                'label' => $label,
+                'value' => $value === '' ? '__blank__' : $value,
+                'group' => $group,
+            ]);
+
+            if (! empty($option['default'])) {
+                $fieldDefaultLabel ??= $label;
+            }
+        }
+
+        array_unshift($options, [
+            'label' => $fieldDefaultLabel !== null
+                ? t('Use field default ({label})', ['label' => $fieldDefaultLabel])
+                : t('Use field default'),
+            'value' => '',
+        ]);
+
+        return Ui::make([
+            UiField::make(t('Default Value'))
+                ->control(Choice::make('defaultValue')
+                    ->options($options)
+                    ->value($overrides['defaultValue'] ?? '')),
+        ]);
+    }
+
+    #[Override]
+    public function applySettingOverrides(array $overrides): array
+    {
+        $this->defaultValueOverride = null;
+
+        if (static::$multi || ! isset($overrides['defaultValue'])) {
+            return [];
+        }
+
+        // Ignore options that have been removed from the field since
+        $value = $overrides['defaultValue'] === '__blank__' ? '' : (string) $overrides['defaultValue'];
+
+        foreach ($this->options() as $option) {
+            if (isset($option['value']) && (string) $option['value'] === $value) {
+                $this->defaultValueOverride = $value;
+
+                return [t('Default Value')];
+            }
+        }
+
+        return [];
     }
 
     #[Override]
@@ -879,6 +960,10 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
             }
 
             return $defaultValues;
+        }
+
+        if (isset($this->defaultValueOverride)) {
+            return $this->defaultValueOverride;
         }
 
         foreach ($this->options() as $option) {

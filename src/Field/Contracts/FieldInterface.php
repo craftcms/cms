@@ -23,6 +23,8 @@ use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Ui\Contracts\Control;
+use CraftCms\Cms\Ui\Ui;
+use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Validation\Contracts\Validatable;
 use DateTimeInterface;
 use GraphQL\Type\Definition\FieldDefinition;
@@ -257,6 +259,29 @@ interface FieldInterface extends Chippable, ConfigurableComponentInterface, CpEd
      * Returns whether the field should use a `<fieldset>` + `<legend>` instead of a `<div>` + `<label>`.
      */
     public function useFieldset(): bool;
+
+    /**
+     * Returns the UI that lets field layouts override this field’s settings.
+     *
+     * The UI is shown in the field layout element’s settings, and its values are saved with the field layout and
+     * passed to {@see applySettingOverrides()}. Give each control the path of the setting it overrides, such as
+     * `defaultValue`. An empty value means the setting isn’t overridden.
+     *
+     * @param  array<string, mixed>  $overrides  The field layout element’s current setting overrides
+     * @return Ui|null The UI, or `null` if the field doesn’t support setting overrides
+     */
+    public function settingOverridesUi(array $overrides, UiContext $context = new UiContext): ?Ui;
+
+    /**
+     * Applies a field layout’s setting overrides to this field instance.
+     *
+     * Overrides the field doesn’t support or can no longer apply, such as a default value that isn’t one of the
+     * field’s options anymore, should be ignored.
+     *
+     * @param  array<string, mixed>  $overrides  The setting overrides, indexed by the control paths from {@see settingOverridesUi()}
+     * @return list<string> The labels of the settings that were overridden
+     */
+    public function applySettingOverrides(array $overrides): array;
 
     /**
      * Returns the action menu items contributed by the field when it is used by a custom field layout component.

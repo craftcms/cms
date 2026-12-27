@@ -25,12 +25,14 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Ui\Contracts\Control;
+use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Controls\FieldSelect;
 use CraftCms\Cms\Ui\Controls\Handle;
 use CraftCms\Cms\Ui\Controls\Missing as MissingControl;
 use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Nodes\Group;
+use CraftCms\Cms\Ui\Nodes\Scope;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Elements\User;
@@ -99,6 +101,17 @@ class CustomField extends BaseField
     private ?string $_originalTip = null;
 
     private ?string $_originalWarning = null;
+
+    /**
+     * @var array<string, mixed>
+     *
+     * @see getSettingOverrides()
+     * @see setSettingOverrides()
+     */
+    private array $_settingOverrides = [];
+
+    /** @var list<string> The labels of the settings that were overridden on the field */
+    private array $_overriddenSettings = [];
 
     /**
      * @var UserCondition|class-string<UserCondition>|array|null
@@ -513,8 +526,40 @@ class CustomField extends BaseField
         $this->_field->instructions = $this->instructions ?? $this->_field->instructions;
         $this->_field->tip = $this->tip ?? $this->_field->tip;
         $this->_field->warning = $this->warning ?? $this->_field->warning;
+        $this->_overriddenSettings = $this->_field->applySettingOverrides($this->_settingOverrides);
 
         $this->getLayout()?->reset();
+    }
+
+    /**
+     * Returns the field setting overrides.
+     *
+     * @return array<string, mixed>
+     *
+     * @see FieldInterface::applySettingOverrides()
+     */
+    public function getSettingOverrides(): array
+    {
+        return $this->_settingOverrides;
+    }
+
+    /**
+     * Sets the field setting overrides.
+     *
+     * Empty values are removed, as they mean the setting isn’t overridden.
+     *
+     * @param  array<string, mixed>|null  $settingOverrides
+     */
+    public function setSettingOverrides(?array $settingOverrides): void
+    {
+        $this->_settingOverrides = array_filter(
+            $settingOverrides ?? [],
+            fn (mixed $value): bool => ! in_array($value, [null, '', []], true),
+        );
+
+        if ($this->_field !== null) {
+            $this->_overriddenSettings = $this->_field->applySettingOverrides($this->_settingOverrides);
+        }
     }
 
     /**
@@ -648,6 +693,7 @@ class CustomField extends BaseField
             ...($this->oldFieldUid !== null ? ['oldFieldUid' => 'oldFieldUid'] : []),
             'editCondition' => fn (): ?array => $this->getEditCondition()?->getConfig(),
             'elementEditCondition' => fn (): ?array => $this->getElementEditCondition()?->getConfig(),
+            ...($this->_settingOverrides !== [] ? ['settingOverrides' => 'settingOverrides'] : []),
         ];
     }
 
@@ -695,6 +741,7 @@ class CustomField extends BaseField
                         ->required(),
                     ...$this->instructionsSettingsNodes($context),
                     ...$this->noticeSettingsNodes($context),
+                    ...$this->settingOverridesNodes($field, $context),
                 ])->dependsOn('fieldId'),
             ]))),
             // Group::make('custom-field-settings', array_values(array_filter([
@@ -715,6 +762,16 @@ class CustomField extends BaseField
             //     ])->dependsOn('fieldId'),
             // ]))),
         ];
+    }
+
+    /** @return list<Node> */
+    private function settingOverridesNodes(FieldInterface $field, UiContext $context): array
+    {
+        $ui = $field->settingOverridesUi($this->_settingOverrides, $context);
+
+        // Scoped to the field's UID, so the values don't carry over when the field is replaced.
+        // FieldsController unwraps them when applying the settings.
+        return $ui === null ? [] : [Scope::make(['settingOverrides', $field->uid], $ui->nodes())];
     }
 
     /** @return array{class?: list<string>, id?: string, data: array{base-input-name: string, error-key: string, type?: class-string<FieldInterface>}} */
@@ -784,12 +841,22 @@ class CustomField extends BaseField
     {
         $indicators = parent::selectorIndicators();
 
-        if (isset($this->label) || isset($this->instructions) || isset($this->handle)) {
-            $attributes = array_values(array_filter([
+        try {
+            // Make sure setField() has had a chance to apply the setting overrides
+            $this->getField();
+        } catch (FieldNotFoundException) {
+        }
+
+        $attributes = [
+            ...array_filter([
                 isset($this->label) ? t('Name') : null,
                 isset($this->instructions) ? t('Instructions') : null,
                 isset($this->handle) ? t('Handle') : null,
-            ]));
+            ]),
+            ...$this->_overriddenSettings,
+        ];
+
+        if ($attributes !== []) {
             array_unshift($indicators, [
                 'label' => t('This field’s {attributes} {totalAttributes, plural, =1{has} other{have}} been overridden.', [
                     'attributes' => mb_strtolower(collect($attributes)->sentence()),

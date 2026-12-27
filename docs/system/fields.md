@@ -52,7 +52,7 @@ Translation Method
 :   How Craft handles the field’s value for elements that exist in multiple [sites](sites.md). See [Translation Methods](#translation-methods) below for more information.
 
 ::: tip
-A field’s _name_, _handle_, _instructions_, _tip_, and _warning_ can be overridden when adding it to a [layout](#field-layouts).
+A field’s _name_, _handle_, _instructions_, _tip_, and _warning_ can be overridden when adding it to a [layout](#field-layouts). Some field types’ default values can be overridden, too.
 
 [Multi-instance](#multi-instance-fields) fields are distinguished by those overridden names and handles; every field in a layout must have a unique handle.
 :::
@@ -193,6 +193,7 @@ Field instance settings let you control how and when they’re displayed:
 - **Handle** – Override the field’s handle.
 - **Instructions** – Override the field’s default instructions.
 - **Tip** + **Warning** – Override the field’s default tip or warning. Leave these blank to use the global field’s **Default Tip** and **Default Warning**, which are shown as placeholders.
+- **Default Value** – Choose a different default option for [Dropdown](../reference/field-types/dropdown.md), [Radio Buttons](../reference/field-types/radio-buttons.md), and [Button Group](../reference/field-types/button-group.md) fields. It’s preselected for new elements that use this layout. Choose **Use field default** to use the global field’s default option, which is also used if the chosen option is removed from the field.
 - **Visibility Conditions** – Add element and/or user [conditions](#conditions) to control when the field will appear in the form. (Hidden fields are implicitly read-only.)
 - **Editability Conditions** – Add element and/or user [conditions](#conditions) to control when the field will be editable.
 

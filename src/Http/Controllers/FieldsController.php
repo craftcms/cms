@@ -819,6 +819,13 @@ class FieldsController
 
         if (is_array($settings) && $settings !== []) {
             $componentConfig = array_merge($componentConfig, $settings);
+
+            // Custom fields' setting override controls are scoped to their field's UID, so a replaced field's
+            // overrides don't carry over to the new one
+            if (! empty($settings['fieldId'])) {
+                $fieldUid = $this->fieldsService->getFieldById((int) $settings['fieldId'])?->uid;
+                $componentConfig['settingOverrides'] = $settings['settingOverrides'][$fieldUid] ?? [];
+            }
         }
 
         $isTab = false;
