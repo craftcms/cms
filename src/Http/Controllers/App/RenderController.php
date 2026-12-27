@@ -13,6 +13,7 @@ use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Queries\Contracts\NestedElementQueryInterface;
 use CraftCms\Cms\Element\Validation\Rules\ElementTypeRule;
+use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Data\MarkdownData;
 use CraftCms\Cms\Field\Markdown as MarkdownField;
 use CraftCms\Cms\Markdown\Markdown as MarkdownService;
@@ -171,7 +172,9 @@ readonly class RenderController
                 abort(400, 'Invalid component type');
             }
 
-            $component = $componentType::get($id);
+            $component = is_a($componentType, FieldInterface::class, true)
+                ? Fields::getFieldById((int) $id)
+                : $componentType::get($id);
             if ($component) {
                 foreach ($componentInfo['instances'] as $config) {
                     $instance = $component;

@@ -307,9 +307,10 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
 
     public static function get(int|string $id): ?static
     {
+        /** @var ?static $field */
         $field = Fields::getFieldById($id);
 
-        return $field instanceof static ? $field : null;
+        return $field;
     }
 
     public static function icon(): string
