@@ -38,6 +38,8 @@ Craft.CpScreenSlideout = Craft.Slideout.extend(
 
     cancelToken: null,
     ignoreFailedRequest: false,
+    /** Whether onBeforeClose is running */
+    closing: false,
     fieldsWithErrors: null,
 
     /**
@@ -578,6 +580,9 @@ Craft.CpScreenSlideout = Craft.Slideout.extend(
 
     handleSubmit: function (ev) {
       ev.preventDefault();
+      if (this.closing) {
+        return;
+      }
       // give other submit handlers a chance to modify things
       setTimeout(() => {
         if (!ev.cancel) {
@@ -808,7 +813,7 @@ Craft.CpScreenSlideout = Craft.Slideout.extend(
     },
 
     closeMeMaybe: async function () {
-      if (!this.isOpen) {
+      if (!this.isOpen || this.closing) {
         return;
       }
 
@@ -825,7 +830,15 @@ Craft.CpScreenSlideout = Craft.Slideout.extend(
       }
 
       // stay open while onBeforeClose runs, and if it returns false
-      if ((await this.settings.onBeforeClose()) !== false) {
+      this.closing = true;
+      let result;
+      try {
+        result = await this.settings.onBeforeClose();
+      } finally {
+        this.closing = false;
+      }
+
+      if (result !== false) {
         this.close();
       }
     },

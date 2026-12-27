@@ -199,10 +199,28 @@ test.describe('Create, edit, discard', () => {
       .toContain('Any changes will be lost.');
     await expect(slideout).toBeVisible();
 
-    // confirming it deletes the nested entry
+    // confirming it deletes the nested entry, and cancelling or creating it
+    // again does nothing while that's pending
+    let deleteRequests = 0;
+    let releaseDelete;
+    const deleteHeld = new Promise((resolve) => (releaseDelete = resolve));
+    await page.route(
+      (url) => decodeURIComponent(url.href).includes('elements/delete-draft'),
+      async (route) => {
+        deleteRequests++;
+        await deleteHeld;
+        await route.continue();
+      }
+    );
     page.once('dialog', (dialog) => dialog.accept());
     await slideout.getByRole('button', {name: 'Cancel'}).click();
+    await expect.poll(() => deleteRequests).toBe(1);
+    await slideout.getByRole('button', {name: 'Cancel'}).click();
+    await slideout.getByRole('button', {name: 'Create entry'}).click();
+    releaseDelete();
+    await expect(slideout).toBeHidden();
     await expect(matrixField.locator('.cards .card')).toHaveCount(1);
+    expect(deleteRequests).toBe(1);
 
     // and it isn't saved with the root entry
     await craftEntry.saveRootEntryAndContinueEditing(page);

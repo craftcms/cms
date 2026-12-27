@@ -603,8 +603,9 @@ Craft.NestedElementManager = Garnish.Base.extend(
           // closing the slideout without creating the element deletes it
           confirmClose: () => !!showingElement,
           onBeforeClose: async () => {
-            // wait for any autosave in progress before deleting the draft
+            // stop autosaving, and finish any queued saves before deleting the draft
             await slideout.elementEditor?.pause();
+            await slideout.elementEditor?.queue?.push(async () => {});
 
             try {
               await Craft.sendActionRequest('POST', 'elements/delete-draft', {
