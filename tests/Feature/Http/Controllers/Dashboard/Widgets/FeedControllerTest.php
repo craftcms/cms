@@ -15,7 +15,7 @@ it('requires login', function () {
         ->assertUnauthorized();
 });
 
-it('caches feed data for the current user and URL', function (int $cacheDuration) {
+it('caches feed data for the current user and URL', function (int $cacheDuration, ?string $afterTwoDays) {
     Cms::config()->cacheDuration = $cacheDuration;
     $user = User::find()->one();
     actingAs($user);
@@ -29,9 +29,13 @@ it('caches feed data for the current user and URL', function (int $cacheDuration
     ])->assertOk();
 
     expect(Cache::get($key))->toBe('just some data');
+
+    $this->travel(2)->days();
+
+    expect(Cache::get($key))->toBe($afterTwoDays);
 })->with([
-    'a cache duration' => 86400,
-    'no cache expiry' => 0,
+    'one day' => [86400, null],
+    'no cache expiry' => [0, 'just some data'],
 ]);
 
 it('requires a valid url', function () {
