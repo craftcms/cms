@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\FieldInterface;
 use craft\elements\Entry;
@@ -197,10 +198,15 @@ class NestedEntryOutdatedDraftMultiSiteTest extends TestCase
     }
 
     /**
+     * The draft is reordered from each site in turn, so one case fails without the fix whichever site is merged first.
+     *
      * @see https://github.com/craftcms/cms/issues/22188
      */
-    public function testApplyingOutdatedDraftKeepsReorderMadeInOtherSiteOfSharedBlocks(): void
+    #[DataProvider('reorderSiteDataProvider')]
+    public function testApplyingOutdatedDraftKeepsItsReorderOfSharedBlocks(bool $fromOtherSite): void
     {
+        $reorderSiteId = $fromOtherSite ? $this->_otherSiteId() : $this->_primarySiteId();
+
         $page = new Entry();
         $page->sectionId = $this->section->id;
         $page->typeId = $this->pageEntryType->id;
@@ -208,11 +214,11 @@ class NestedEntryOutdatedDraftMultiSiteTest extends TestCase
         $page->title = 'Home';
         $page->setFieldValue('sharedBlocks', $this->_newBlocks(['A', 'B']));
         $this->_save($page);
-        [$a, $b] = $this->_blocks($page, $this->_otherSiteId(), $this->sharedMatrixField);
+        [$a, $b] = $this->_blocks($page, $reorderSiteId, $this->sharedMatrixField);
 
-        // Reorder the blocks from the other site, so the field is only modified for that site
+        // Reorder the blocks from one site, so the field is only modified for that site
         /** @var Entry $draft */
-        $draft = $this->drafts->createDraft($this->_page($page->id, $this->_otherSiteId()), 1, 'Draft');
+        $draft = $this->drafts->createDraft($this->_page($page->id, $reorderSiteId), 1, 'Draft');
         $draft->setFieldValue('sharedBlocks', [
             'sortOrder' => [$b->id, $a->id],
             'entries' => [
@@ -231,6 +237,14 @@ class NestedEntryOutdatedDraftMultiSiteTest extends TestCase
         self::assertSame('Home 2', $page->title);
         self::assertSame(['B', 'A'], $this->_titles($page, $this->_primarySiteId(), $this->sharedMatrixField));
         self::assertSame(['B', 'A'], $this->_titles($page, $this->_otherSiteId(), $this->sharedMatrixField));
+    }
+
+    public static function reorderSiteDataProvider(): array
+    {
+        return [
+            'primary site' => [false],
+            'other site' => [true],
+        ];
     }
 
     /**
