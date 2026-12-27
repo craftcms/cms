@@ -1548,9 +1548,26 @@ JS, [
     public function restoreNestedElements(ElementInterface $owner): void
     {
         $elementsService = Craft::$app->getElements();
+        $siteOwners = $owner::find()
+            ->id($owner->id)
+            ->siteId(['not', $owner->siteId])
+            ->drafts(null)
+            ->provisionalDrafts(null)
+            ->revisions(null)
+            ->trashed(null)
+            ->status(null)
+            ->archived($owner->archived)
+            ->indexBy('siteId')
+            ->all();
 
         foreach (ElementHelper::supportedSitesForElement($owner) as $siteInfo) {
-            $query = $this->nestedElementQuery($owner)
+            // The query factory may scope the query to the owner's site, so load the owner in this site
+            $siteOwner = $siteInfo['siteId'] === $owner->siteId ? $owner : ($siteOwners[$siteInfo['siteId']] ?? null);
+            if (!$siteOwner) {
+                continue;
+            }
+
+            $query = $this->nestedElementQuery($siteOwner)
                 ->status(null)
                 ->siteId($siteInfo['siteId'])
                 ->trashed()
