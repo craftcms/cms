@@ -849,6 +849,11 @@ export class NestedElementManager extends Base<NestedElementManagerSettings> {
         data: createAttributes,
       });
 
+      // resolves to the element's card in cards mode
+      let showingElement: Promise<any> | null = null;
+      let created = false;
+      let deleted = false;
+
       const slideout = Craft.createElementEditor(this.elementType, {
         siteId: data.element.siteId,
         elementId: data.element.id,
@@ -856,36 +861,70 @@ export class NestedElementManager extends Base<NestedElementManagerSettings> {
         params: {
           fresh: 1,
         },
-      });
-
-      let shownElement = false;
-
-      const showElement = async (element: any) => {
-        if (!shownElement) {
-          shownElement = true;
-
-          if (this.settings.mode === 'cards') {
-            await this.addElementCard(element);
-          } else {
-            this.elementIndex.clearSearch();
-            this.elementIndex.updateElements();
+        // closing the slideout without creating the element deletes it
+        confirmClose: () => !!showingElement && !created,
+        beforeClose: async () => {
+          if (created) {
+            return;
           }
 
-          await this.markAsDirty();
+          try {
+            await Craft.sendActionRequest('POST', 'elements/delete-draft', {
+              data: {
+                elementId: data.element.id,
+                draftId: data.element.draftId,
+                siteId: data.element.siteId,
+              },
+            });
+          } catch (e: any) {
+            Craft.cp.displayError(e?.response?.data?.message);
+            return false;
+          }
+
+          deleted = true;
+        },
+      });
+
+      const showElement = (element: any): Promise<any> => {
+        if (!showingElement) {
+          showingElement = (async () => {
+            let $card;
+            if (this.settings.mode === 'cards') {
+              $card = await this.addElementCard(element);
+            } else {
+              this.elementIndex.clearSearch();
+              this.elementIndex.updateElements();
+            }
+
+            await this.markAsDirty();
+            return $card;
+          })();
         }
+        return showingElement;
       };
 
       slideout.on('load', () => {
-        slideout.elementEditor.once('afterSaveDraft', () => {
+        // the first autosave
+        slideout.elementEditor.once('update', () => {
           void showElement(data.element);
         });
       });
 
       slideout.on('submit', async () => {
+        created = true;
         await showElement(data.element);
       });
 
-      slideout.on('close', () => {
+      slideout.on('close', async () => {
+        if (deleted && showingElement) {
+          const $card = await showingElement;
+          if ($card) {
+            this.removeElementCard($card);
+          } else if (this.settings.mode !== 'cards') {
+            this.elementIndex.updateElements();
+          }
+        }
+
         if (this.$createBtn) {
           this.$createBtn.filter(':visible:first').focus();
         }
@@ -1000,6 +1039,19 @@ export class NestedElementManager extends Base<NestedElementManagerSettings> {
       throw e;
     }
 
+    this.removeElementCard($element);
+
+    if (this.$createBtn && this.canCreate()) {
+      this.$createBtn.filter(':visible:first').focus();
+    }
+
+    if (!(await this.markAsDirty())) {
+      // save the element anyway in case any conditional fields should be shown/hidden
+      this.elementEditor?.checkForm(true);
+    }
+  }
+
+  removeElementCard($element: any): void {
     if (this.settings.sortable) {
       this.elementSort?.removeItems($element[0]);
     }
@@ -1013,14 +1065,6 @@ export class NestedElementManager extends Base<NestedElementManagerSettings> {
 
     if (this.$createBtn) {
       this.updateCreateBtn();
-      if (this.canCreate()) {
-        this.$createBtn.filter(':visible:first').focus();
-      }
-    }
-
-    if (!(await this.markAsDirty())) {
-      // save the element anyway in case any conditional fields should be shown/hidden
-      this.elementEditor?.checkForm(true);
     }
   }
 
