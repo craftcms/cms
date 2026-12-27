@@ -107,7 +107,7 @@ class AppControllerTest extends TestCase
         Craft::$app->getFields()->saveField($field);
 
         $data = $this->renderComponents(Number::class, $field->id);
-        self::assertStringContainsString('data-type="' . PlainText::class . '"', $data['components'][Number::class][$field->id][0]);
+        self::assertStringContainsString('data-type="' . PlainText::class . '"', (string) $data['components'][Number::class][$field->id][0]);
     }
 
     public function testRenderComponentsRequiresMenuIdForMenuItems(): void
