@@ -325,10 +325,10 @@ class ColorData implements Serializable, Stringable
      * @see https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio
      */
     #[AllowedInSandbox]
-    public function getContrastRatio(ColorData|string $color): float
+    public function getContrastRatio(self|string $color): float
     {
         if (is_string($color)) {
-            $color = new ColorData(ColorRule::normalizeColor($color));
+            $color = new self(ColorRule::normalizeColor($color));
         }
 
         $luminances = [$this->_relativeLuminance(), $color->_relativeLuminance()];

@@ -166,7 +166,7 @@ class Connection extends DatabaseConnection
      */
     public function getIsMysql(): bool
     {
-        return $this->getDriverName() === Connection::DRIVER_MYSQL;
+        return $this->getDriverName() === self::DRIVER_MYSQL;
     }
 
     /**
@@ -190,7 +190,7 @@ class Connection extends DatabaseConnection
      */
     public function getIsPgsql(): bool
     {
-        return $this->getDriverName() === Connection::DRIVER_PGSQL;
+        return $this->getDriverName() === self::DRIVER_PGSQL;
     }
 
     /**

@@ -240,7 +240,7 @@ class Craft extends Yii
 
         $data = (new VarCloner())->cloneVar($var)->withMaxDepth($depth);
 
-        return Craft::$app->getDumper()->dump($data, $return ? true : null);
+        return self::$app->getDumper()->dump($data, $return ? true : null);
     }
 
     /**

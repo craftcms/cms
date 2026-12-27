@@ -1395,10 +1395,10 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         ];
 
         $sourceKey = "section:$section->uid";
-        $sourceExists = ElementSources::sourceExists(Entry::class, $sourceKey);
+        $sourceExists = ElementSources::sourceExists(self::class, $sourceKey);
         // A page with one source has nothing to choose between, and the page
         // and the source are the same place, so a crumb for each would repeat.
-        $onlySource = $sourceExists && ElementSources::getSources(Entry::class, page: $page, siteId: $this->siteId)
+        $onlySource = $sourceExists && ElementSources::getSources(self::class, page: $page, siteId: $this->siteId)
             ->reject(fn (array $source): bool => $source['type'] === ElementSourcesService::TYPE_HEADING)
             ->count() === 1;
 
@@ -1421,7 +1421,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             }
 
             // Filter out any sections that don’t have an enabled source / don’t belong in this page
-            $sources = ElementSources::getSources(Entry::class, page: $page)->all();
+            $sources = ElementSources::getSources(self::class, page: $page)->all();
             $sourceKeys = array_flip(array_filter(array_map(fn (array $source) => $source['key'] ?? null, $sources)));
             $sectionOptions = $sections
                 ->filter(fn (Section $s): bool => isset($sourceKeys["section:$s->uid"]))
