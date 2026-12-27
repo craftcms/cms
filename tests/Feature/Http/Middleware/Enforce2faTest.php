@@ -200,6 +200,7 @@ test('only exempts the routes needed to sign in, set up 2fa, or log out', functi
             '{actionTrigger}/users/verify-email',
             '{cpTrigger}/login',
             '{cpTrigger}/logout',
+            '{cpTrigger}/oauth/{provider}/callback',
             '{cpTrigger}/oauth/{provider}/redirect',
             '{cpTrigger}/set-password',
             '{cpTrigger}/verify-email',

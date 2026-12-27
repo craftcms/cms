@@ -259,7 +259,7 @@ describe('button rendering', function () {
             ->toContain('/admin/oauth/test/redirect')
             ->not->toContain('/actions/auth/oauth/test')
             ->and($manager->callbackPath($provider, true))
-            ->toContain('/oauth/test/callback?context=cp')
+            ->toEndWith('/admin/oauth/test/callback')
             ->and($manager->getLoginButtons(true)[0]->toHtml())
             ->toContain('Continue with Test OAuth')
             ->toContain('/admin/oauth/test/redirect');

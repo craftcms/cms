@@ -62,9 +62,9 @@ function oauthControllerRedirectUrl(bool $isCpRequest = false, string $provider 
 
 function oauthControllerCallbackUrl(bool $isCpRequest = false, string $provider = 'test'): string
 {
-    $url = "oauth/$provider/callback";
-
-    return $isCpRequest ? "$url?context=cp" : $url;
+    return $isCpRequest
+        ? cp_url("oauth/$provider/callback")
+        : "oauth/$provider/callback";
 }
 
 function oauthControllerLoginUrl(bool $isCpRequest): string
@@ -164,18 +164,13 @@ describe('callback flow', function () {
             ->and(oauthControllerHasLinkedIdentity('test', 'provider-user-pending-2fa', $user->id))->toBeTrue();
     })->with(['site' => false, 'CP' => true]);
 
-    test('callback rejects identity connections without control panel maintenance access', function (bool $abandonedCpSignIn) {
+    test('callback rejects identity connections without control panel maintenance access', function () {
         $user = UserModel::factory()
             ->active()
             ->withPermissions(['accessCp'])
             ->createElement();
         actingAs($user);
-        configureOAuthControllerProvider(handles: ['test', 'other']);
-
-        if ($abandonedCpSignIn) {
-            get(oauthControllerRedirectUrl(true, 'other'));
-        }
-
+        configureOAuthControllerProvider();
         FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
             'id' => 'provider-connect-maintenance',
             'email' => $user->email,
@@ -194,10 +189,7 @@ describe('callback flow', function () {
 
         expect(oauthControllerHasLinkedIdentity('test', 'provider-connect-maintenance', $user->id))->toBeFalse()
             ->and(Auth::id())->toBe($user->id);
-    })->with([
-        'connection only' => false,
-        'after an abandoned cp sign-in with another provider' => true,
-    ]);
+    });
 
     test('site callbacks ignore an abandoned identity connection', function (string $provider) {
         $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
@@ -530,22 +522,19 @@ describe('callback flow', function () {
         'site' => [false, true, false],
     ]);
 
-    test('callback only honors a cp context that this session started with the provider', function (array $signIns, bool $isCpRequest) {
-        configureOAuthControllerProvider(handles: ['test', 'other']);
+    test('site callback ignores a context param, so failures don’t reveal the control panel’s URL', function (bool $startedFromCp) {
+        configureOAuthControllerProvider();
         FakeOAuthProvider::$exception = new InvalidStateException;
 
-        foreach ($signIns as [$fromCp, $provider]) {
-            get(oauthControllerRedirectUrl($fromCp, $provider));
+        if ($startedFromCp) {
+            get(oauthControllerRedirectUrl(true));
         }
 
-        get(oauthControllerCallbackUrl(true))
-            ->assertRedirect(oauthControllerLoginUrl($isCpRequest));
+        get('oauth/test/callback?context=cp')
+            ->assertRedirect(oauthControllerLoginUrl(false));
     })->with([
-        'no sign-in' => [[], false],
-        'cp sign-in with another provider' => [[[true, 'other']], false],
-        'site sign-in after a cp sign-in' => [[[true, 'test'], [false, 'test']], false],
-        'cp sign-in' => [[[true, 'test']], true],
-        'cp sign-in, then a sign-in with another provider' => [[[true, 'test'], [false, 'other']], true],
+        'no sign-in' => false,
+        'after a cp sign-in' => true,
     ]);
 
     test('callback skips the existing 2fa flow and completes login directly', function () {
