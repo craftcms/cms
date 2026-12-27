@@ -268,7 +268,7 @@ it('connects a provider without showing the licensing screen first', function ()
     session()->put(OAuth::CONNECT_SESSION_KEY, ['provider' => 'test', 'userId' => Auth::id()]);
 
     try {
-        get(cp_url('myaccount/sign-in-providers'))->assertStatus(402);
+        get(cp_url('myaccount/sign-in-providers'))->assertPaymentRequired();
 
         signInProviderCallback(['id' => 'provider-user-licensing'])
             ->assertRedirect(cp_url('myaccount/sign-in-providers'));
