@@ -60,8 +60,6 @@ class OAuth
 {
     public const string CONNECT_SESSION_KEY = 'craft.oauth.connect';
 
-    private const string CP_CONTEXT_VALUE = 'cp';
-
     public const array DRIVER_ICONS = [
         'apple' => 'apple',
         'azure' => 'microsoft',
@@ -174,7 +172,7 @@ class OAuth
 
     public function buildProvider(ProviderDefinition $provider, ?bool $isCpRequest = null): SocialiteProvider
     {
-        $isCpRequest ??= $this->isCpRequest();
+        $isCpRequest ??= request()->isCpRequest();
 
         $driver = $provider->providerClass !== null
             ? $this->buildProviderInstance($provider->providerClass, $provider, $isCpRequest)
@@ -202,12 +200,16 @@ class OAuth
         return $isCpRequest ? Url::cpUrl($path) : Url::siteUrl($path);
     }
 
+    /**
+     * Returns the URL that the provider sends users back to. Control panel sign-ins and connections
+     * return to the control panel, so they reach Craft even when the control panel is on another domain
+     * or the site’s base URL points to a headless front end.
+     */
     public function callbackPath(ProviderDefinition $provider, bool $isCpRequest = false): string
     {
-        return Url::siteUrl(
-            sprintf('oauth/%s/callback', $provider->handle),
-            $isCpRequest ? ['context' => self::CP_CONTEXT_VALUE] : [],
-        );
+        $path = sprintf('oauth/%s/callback', $provider->handle);
+
+        return $isCpRequest ? Url::cpUrl($path) : Url::siteUrl($path);
     }
 
     public function resolveIdentity(ProviderDefinition $provider, SocialiteUser $socialiteUser): string
@@ -710,15 +712,5 @@ class OAuth
         }
 
         return $strategy;
-    }
-
-    private function isCpRequest(): bool
-    {
-        $request = request();
-        if ($request->isCpRequest()) {
-            return true;
-        }
-
-        return $request->query('context') === self::CP_CONTEXT_VALUE;
     }
 }

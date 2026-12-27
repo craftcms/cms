@@ -30,25 +30,11 @@ use function CraftCms\Cms\t;
  */
 readonly class OAuthController extends AuthenticationController
 {
-    private const string CP_CONTEXT_VALUE = 'cp';
-
-    private const string CP_CONTEXT_SESSION_KEY = 'craft.oauth.cpContext';
-
     public function redirect(Request $request, Redirector $redirector, string $provider, OAuth $oauthManager): Response
     {
         abort_if(! $definition = $oauthManager->getProviderDefinition($provider), 404);
 
         $isCpRequest = $request->isCpRequest();
-
-        $cpContexts = $this->cpContexts($request);
-
-        if ($isCpRequest) {
-            $cpContexts[$definition->handle] = true;
-        } else {
-            unset($cpContexts[$definition->handle]);
-        }
-
-        $request->session()->put(self::CP_CONTEXT_SESSION_KEY, $cpContexts);
 
         $redirector->setIntendedUrl(URL::returnUrl(
             $this->defaultReturnUrl($isCpRequest),
@@ -65,7 +51,7 @@ readonly class OAuthController extends AuthenticationController
     {
         abort_if(! $definition = $oauthManager->getProviderDefinition($provider), 404);
 
-        $isCpRequest = $this->isCpRequest($request, $definition);
+        $isCpRequest = $request->isCpRequest();
 
         try {
             $socialiteUser = $oauthManager->buildProvider($definition, $isCpRequest)->user();
@@ -284,38 +270,6 @@ readonly class OAuthController extends AuthenticationController
         return redirect($this->loginUrl($isCpRequest))->with(array_filter([
             'errorCode' => $authError?->value,
         ]));
-    }
-
-    /**
-     * Anyone can add `context=cp` to a callback URL, and failed control panel
-     * sign-ins redirect to the control panel's login page, which would reveal
-     * `cpTrigger`. So the param only counts when this session started the
-     * sign-in or identity connection from the control panel. A control panel
-     * sign-in already needs the session to carry over from `redirect()`, even
-     * across domains: Socialite checks its state there, and the login has to
-     * reach the control panel. Each provider keeps its own record, so starting
-     * a sign-in with one provider doesn't affect another's.
-     */
-    private function isCpRequest(Request $request, ProviderDefinition $definition): bool
-    {
-        $cpContexts = $this->cpContexts($request);
-        $startedFromCp = isset($cpContexts[$definition->handle])
-            || $request->session()->get(OAuth::CONNECT_SESSION_KEY.'.provider') === $definition->handle;
-
-        unset($cpContexts[$definition->handle]);
-        $request->session()->put(self::CP_CONTEXT_SESSION_KEY, $cpContexts);
-
-        return $startedFromCp && $request->query('context') === self::CP_CONTEXT_VALUE;
-    }
-
-    /**
-     * @return array<string, true>
-     */
-    private function cpContexts(Request $request): array
-    {
-        $cpContexts = $request->session()->get(self::CP_CONTEXT_SESSION_KEY);
-
-        return is_array($cpContexts) ? $cpContexts : [];
     }
 
     private function defaultReturnUrl(bool $isCpRequest): string

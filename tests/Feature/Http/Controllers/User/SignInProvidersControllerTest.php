@@ -71,7 +71,7 @@ function signInProviderCallback(array $attributes = [])
 {
     FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser($attributes);
 
-    return get('oauth/test/callback?context=cp');
+    return get(cp_url('oauth/test/callback'));
 }
 
 function signInProviderHasIdentity(string $identity, ?int $userId = null): bool
