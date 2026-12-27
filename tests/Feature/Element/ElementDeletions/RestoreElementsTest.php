@@ -294,7 +294,7 @@ it('indexes the content block each site restores', function (bool $archived) {
     'archived owner' => true,
 ]);
 
-it('restores each site’s nested entries when a Matrix field keeps them per site', function () {
+it('restores each site’s nested entries when a Matrix field keeps them per site', function (bool $archived) {
     $blockType = EntryType::factory()->create(['hasTitleField' => true]);
     $field = Field::factory()->create([
         'handle' => 'blocks',
@@ -324,14 +324,19 @@ it('restores each site’s nested entries when a Matrix field keeps them per sit
         expect(app(Elements::class)->saveElement($siteOwner))->toBeTrue();
     }
 
-    expect(app(Elements::class)->deleteElement($owner))->toBeTrue()
-        ->and(app(Elements::class)->restoreElement(EntryElement::find()->id($owner->id)->status(null)->trashed()->one()))->toBeTrue();
+    DB::table(Table::ELEMENTS)->where('id', $owner->id)->update(['archived' => $archived]);
+
+    expect(app(Elements::class)->deleteElement(EntryElement::find()->id($owner->id)->status(null)->archived($archived)->one()))->toBeTrue()
+        ->and(app(Elements::class)->restoreElement(EntryElement::find()->id($owner->id)->siteId($secondSite->id)->status(null)->archived($archived)->trashed()->one()))->toBeTrue();
 
     foreach ($titlesBySite as $siteId => $title) {
-        expect(EntryElement::find()->id($owner->id)->siteId($siteId)->status(null)->one()
+        expect(EntryElement::find()->id($owner->id)->siteId($siteId)->status(null)->archived($archived)->one()
             ->getFieldValue('blocks')->status(null)->pluck('title')->all())->toBe([$title]);
     }
-});
+})->with([
+    'live owner' => false,
+    'archived owner' => true,
+]);
 
 it('indexes a restored element rather than its placeholder', function () {
     ['owner' => $owner, 'field' => $blockField] = createContentBlockOwner('Alpha');
