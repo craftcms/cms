@@ -52,7 +52,7 @@ Translation Method
 :   How Craft handles the field’s value for elements that exist in multiple [sites](sites.md). See [Translation Methods](#translation-methods) below for more information.
 
 ::: tip
-A field’s _name_, _handle_, _instructions_, _tip_, and _warning_ can be overridden when adding it to a [layout](#field-layouts).
+A field’s _name_, _handle_, _instructions_, _tip_, and _warning_ can be overridden when adding it to a [layout](#field-layouts). Some field types’ default values can be overridden, too.
 
 [Multi-instance](#multi-instance-fields) fields are distinguished by those overridden names and handles; every field in a layout must have a unique handle.
 :::
@@ -175,6 +175,7 @@ The field’s settings let you control how and when it’s displayed:
 - **Handle** – Override the field’s handle.
 - **Instructions** – Override the field’s default instructions.
 - **Tip** + **Warning** – Override the field’s default tip or warning. Leave these blank to use the global field’s **Default Tip** and **Default Warning**, which are shown as placeholders.
+- **Default Value** <Since ver="5.13.0" feature="Default value overrides in field layouts" /> – Choose a different default option for [Dropdown](../reference/field-types/dropdown.md), [Radio Buttons](../reference/field-types/radio-buttons.md), and [Button Group](../reference/field-types/button-group.md) fields. It’s preselected for new elements that use this layout. Choose **Use field default** to use the global field’s default option, which is also used if the chosen option is removed from the field.
 - **Current User Condition** – Set rules for determining which users can see the field and change its value.
 - **Element Condition** – Set rules (based on the current element) that determine when the field should be displayed in an editor.
 - **Required** – When a field is marked as **Required**, the element only validates when a value is present in the field. This may have different effects on different field types.

@@ -617,6 +617,16 @@ JS, [
         return false;
     }
 
+    public function getSettingOverridesHtml(array $overrides): ?string
+    {
+        return null;
+    }
+
+    public function applySettingOverrides(array $overrides): array
+    {
+        return [];
+    }
+
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         return $value;

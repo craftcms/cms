@@ -140,6 +140,12 @@ abstract class BaseOptionsField extends Field implements
      */
     public bool $customOptions = false;
 
+    /**
+     * @var string|null The default value a field layout overrides this field instance’s default with
+     * @see applySettingOverrides()
+     */
+    private ?string $defaultValueOverride = null;
+
     public function __construct($config = [])
     {
         // Normalize the options
@@ -339,6 +345,71 @@ abstract class BaseOptionsField extends Field implements
     public function getDefaultValue(): array|string|null
     {
         return $this->defaultValue();
+    }
+
+    public function getSettingOverridesHtml(array $overrides): ?string
+    {
+        // “Use field default” can only be an option when one value can be selected
+        if (static::$multi) {
+            return null;
+        }
+
+        $fieldDefaultLabel = null;
+        $options = [];
+
+        foreach ($this->options() as $option) {
+            if (isset($option['optgroup'])) {
+                $options[] = ['optgroup' => Craft::t('site', $option['optgroup'])];
+                continue;
+            }
+
+            $value = (string)$option['value'];
+            $label = match (true) {
+                (string)($option['label'] ?? '') !== '' => Craft::t('site', $option['label']),
+                $value !== '' => $value,
+                default => Craft::t('app', 'None'),
+            };
+            $options[] = ['label' => $label, 'value' => $value === '' ? '__blank__' : $value];
+
+            if (!empty($option['default'])) {
+                $fieldDefaultLabel ??= $label;
+            }
+        }
+
+        array_unshift($options, [
+            'label' => $fieldDefaultLabel !== null
+                ? Craft::t('app', 'Use field default ({label})', ['label' => $fieldDefaultLabel])
+                : Craft::t('app', 'Use field default'),
+            'value' => '',
+        ]);
+
+        return Cp::selectFieldHtml([
+            'label' => Craft::t('app', 'Default Value'),
+            'id' => 'default-value',
+            'name' => 'defaultValue',
+            'options' => $options,
+            'value' => $overrides['defaultValue'] ?? '',
+        ]);
+    }
+
+    public function applySettingOverrides(array $overrides): array
+    {
+        $this->defaultValueOverride = null;
+
+        if (static::$multi || !isset($overrides['defaultValue'])) {
+            return [];
+        }
+
+        // Ignore options that have been removed from the field since
+        $value = $overrides['defaultValue'] === '__blank__' ? '' : (string)$overrides['defaultValue'];
+        foreach ($this->options() as $option) {
+            if (isset($option['value']) && (string)$option['value'] === $value) {
+                $this->defaultValueOverride = $value;
+                return [Craft::t('app', 'Default Value')];
+            }
+        }
+
+        return [];
     }
 
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
@@ -758,6 +829,10 @@ abstract class BaseOptionsField extends Field implements
             }
 
             return $defaultValues;
+        }
+
+        if (isset($this->defaultValueOverride)) {
+            return $this->defaultValueOverride;
         }
 
         foreach ($this->options() as $option) {
