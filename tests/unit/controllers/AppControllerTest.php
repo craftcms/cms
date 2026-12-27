@@ -101,12 +101,13 @@ class AppControllerTest extends TestCase
         ];
     }
 
-    public function testRenderComponentsSkipsOldFieldType(): void
+    public function testRenderComponentsRefreshesFieldAfterTypeChange(): void
     {
         $field = new PlainText(['name' => 'Summary', 'handle' => 'summary']);
         Craft::$app->getFields()->saveField($field);
 
-        self::assertSame([], $this->renderComponents(Number::class, $field->id)['components']);
+        $data = $this->renderComponents(Number::class, $field->id);
+        self::assertStringContainsString('data-type="' . PlainText::class . '"', $data['components'][Number::class][$field->id][0]);
     }
 
     public function testRenderComponentsRequiresMenuIdForMenuItems(): void

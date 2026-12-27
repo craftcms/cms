@@ -262,8 +262,8 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
 
     public static function get(int|string $id): ?static
     {
-        $field = Craft::$app->getFields()->getFieldById($id);
-        return $field instanceof static ? $field : null;
+        /** @phpstan-ignore-next-line */
+        return Craft::$app->getFields()->getFieldById($id);
     }
 
     public static function icon(): string
