@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Query;
 use craft\db\Table;
@@ -123,9 +124,7 @@ class AssetManagerTest extends TestCase
         self::assertEqualsCanonicalizing($expected, $this->_storedPaths());
     }
 
-    /**
-     * @dataProvider hashCallbackDataProvider
-     */
+    #[DataProvider('hashCallbackDataProvider')]
     public function testStoresSourcePathsWithHashCallback(string $hash): void
     {
         $config = ['hashCallback' => fn (string $path): string => $hash];

@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\fields;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\ElementInterface;
 use craft\base\Field;
@@ -89,9 +90,7 @@ TXT;
         self::assertSame('', $this->link($owners[3])->getUrl());
     }
 
-    /**
-     * @dataProvider linkReadersProvider
-     */
+    #[DataProvider('linkReadersProvider')]
     public function testReadingALinkLoadsTheLinkedElementsOfTheOtherQueriedElements(callable $read): void
     {
         $targets = [$this->createEntry(), $this->createEntry()];
