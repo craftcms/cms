@@ -248,6 +248,58 @@ test.describe('Create, edit, discard', () => {
     await expect(matrixField.locator('.cards .card')).toHaveCount(1);
     await expect(matrixField).not.toContainText('card 2');
   });
+
+  test('Check that cancelling while Create entry is saving keeps the new nested entry', async ({
+    page,
+    craftEntry,
+  }) => {
+    const slideout = page.locator(slideoutLocator);
+    const matrixField = page.locator(matrixFieldLocator);
+
+    await craftEntry.editFirstEntryInElementIndexTable(page);
+    await page.locator('#slug').pressSequentially('test', {delay: 100});
+    await page.locator('#content-notice .discard-changes-btn').waitFor();
+    const cards = await matrixField.locator('.cards .card').count();
+
+    await page.getByRole('button', {name: 'New entry'}).click();
+    await slideout.locator(textFieldLocator).waitFor();
+    await craftEntry.fillField(page, slideout, textFieldLocator, 'card 3');
+    await expect(matrixField.locator('.cards .card')).toHaveCount(cards + 1);
+
+    // hold the save, and cancel while it's pending
+    let deleteRequests = 0;
+    let releaseSave;
+    const saveHeld = new Promise((resolve) => (releaseSave = resolve));
+    let saveStarted = false;
+    await page.route(
+      (url) => decodeURIComponent(url.href).includes('elements/delete-draft'),
+      async (route) => {
+        deleteRequests++;
+        await route.continue();
+      }
+    );
+    await page.route(
+      () => true,
+      async (route) => {
+        if (route.request().postData()?.includes('apply-draft')) {
+          saveStarted = true;
+          await saveHeld;
+        }
+        await route.fallback();
+      }
+    );
+    await slideout.getByRole('button', {name: 'Create entry'}).click();
+    await expect.poll(() => saveStarted).toBe(true);
+    page.once('dialog', (dialog) => dialog.accept());
+    await slideout.getByRole('button', {name: 'Cancel'}).click();
+    releaseSave();
+
+    // the save closes the slideout and keeps the entry
+    await expect(slideout).toBeHidden();
+    expect(deleteRequests).toBe(0);
+    await craftEntry.saveRootEntryAndContinueEditing(page);
+    await expect(matrixField).toContainText('card 3');
+  });
 });
 
 test.describe('Static field', () => {
