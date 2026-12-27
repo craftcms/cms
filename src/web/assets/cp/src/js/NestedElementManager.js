@@ -591,7 +591,7 @@ Craft.NestedElementManager = Garnish.Base.extend(
 
         // resolves to the element's card in cards mode
         let showingElement = null;
-        let created = false;
+        let deleted = false;
 
         const slideout = Craft.createElementEditor(this.elementType, {
           siteId: data.element.siteId,
@@ -602,6 +602,26 @@ Craft.NestedElementManager = Garnish.Base.extend(
           },
           // closing the slideout without creating the element deletes it
           confirmClose: () => !!showingElement,
+          onBeforeClose: async () => {
+            // wait for any autosave in progress before deleting the draft
+            await slideout.elementEditor?.pause();
+
+            try {
+              await Craft.sendActionRequest('POST', 'elements/delete-draft', {
+                data: {
+                  elementId: data.element.id,
+                  draftId: data.element.draftId,
+                  siteId: data.element.siteId,
+                },
+              });
+            } catch (e) {
+              slideout.elementEditor?.resume();
+              Craft.cp.displayError(e?.response?.data?.message);
+              return false;
+            }
+
+            deleted = true;
+          },
         });
 
         const showElement = (element) => {
@@ -629,34 +649,16 @@ Craft.NestedElementManager = Garnish.Base.extend(
         });
 
         slideout.on('submit', async () => {
-          created = true;
           await showElement(data.element);
         });
 
         slideout.on('close', async () => {
-          if (!created) {
-            // wait for any autosave in progress before deleting the draft
-            await slideout.elementEditor?.pause();
-
-            try {
-              await Craft.sendActionRequest('POST', 'elements/delete-draft', {
-                data: {
-                  elementId: data.element.id,
-                  draftId: data.element.draftId,
-                  siteId: data.element.siteId,
-                },
-              });
-            } catch (e) {
-              Craft.cp.displayError(e?.response?.data?.message);
-            }
-
-            if (showingElement) {
-              const $card = await showingElement;
-              if ($card) {
-                this.removeElementCard($card);
-              } else if (this.settings.mode !== 'cards') {
-                this.elementIndex.updateElements();
-              }
+          if (deleted && showingElement) {
+            const $card = await showingElement;
+            if ($card) {
+              this.removeElementCard($card);
+            } else if (this.settings.mode !== 'cards') {
+              this.elementIndex.updateElements();
             }
           }
 

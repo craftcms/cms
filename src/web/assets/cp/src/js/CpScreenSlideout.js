@@ -807,20 +807,25 @@ Craft.CpScreenSlideout = Craft.Slideout.extend(
       return initialValue !== serializer();
     },
 
-    closeMeMaybe: function () {
+    closeMeMaybe: async function () {
       if (!this.isOpen) {
         return;
       }
 
       if (
-        (!this.isDirty() && !this.settings.confirmClose()) ||
-        confirm(
+        (this.isDirty() || this.settings.confirmClose()) &&
+        !confirm(
           Craft.t(
             'app',
             'Are you sure you want to close this screen? Any changes will be lost.'
           )
         )
       ) {
+        return;
+      }
+
+      // stay open while onBeforeClose runs, and if it returns false
+      if ((await this.settings.onBeforeClose()) !== false) {
         this.close();
       }
     },
@@ -849,6 +854,7 @@ Craft.CpScreenSlideout = Craft.Slideout.extend(
       closeOnShadeClick: false,
       closeOnSubmit: true,
       confirmClose: () => false,
+      onBeforeClose: async () => {},
       onLoad: () => {},
       onSubmit: () => {},
     },
