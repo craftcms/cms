@@ -37,6 +37,10 @@ class UserTest extends TestCase
 
     public WebUser $user;
 
+    private mixed $originalRememberUsernameDuration;
+
+    private mixed $originalElevatedSessionDuration;
+
     public function testSendUsernameCookie(): void
     {
         DateTimeHelper::pause();
@@ -123,11 +127,8 @@ class UserTest extends TestCase
         // Session must return null
         $this->_sessionGetStub(null);
 
-        $generalConfig = Craft::$app->getConfig()->getGeneral();
-        $oldValue = $generalConfig->elevatedSessionDuration;
-        $generalConfig->elevatedSessionDuration = 0;
+        $this->config->getGeneral()->elevatedSessionDuration = 0;
         self::assertFalse($this->user->getElevatedSessionTimeout());
-        $generalConfig->elevatedSessionDuration = $oldValue;
 
         Session::reset();
     }
@@ -219,6 +220,18 @@ class UserTest extends TestCase
         $this->userElement = $this->_getUser();
         $this->config = Craft::$app->getConfig();
         $this->user = Craft::$app->getUser();
+        $general = $this->config->getGeneral();
+        $this->originalRememberUsernameDuration = $general->rememberUsernameDuration;
+        $this->originalElevatedSessionDuration = $general->elevatedSessionDuration;
+    }
+
+    protected function _after(): void
+    {
+        // Later tests share the general config
+        $general = $this->config->getGeneral();
+        $general->rememberUsernameDuration = $this->originalRememberUsernameDuration;
+        $general->elevatedSessionDuration = $this->originalElevatedSessionDuration;
+        parent::_after();
     }
 
     /**
