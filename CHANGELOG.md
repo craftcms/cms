@@ -54,6 +54,7 @@
 - Fixed an error that occurred on PHP 8.5 when loading Number fields with settings outside PHP’s integer range. ([#22108](https://github.com/craftcms/cms/pull/22108))
 - Fixed a bug where the user deletion dialog could list unrelated entries when none of the selected users could be deleted. ([#22156](https://github.com/craftcms/cms/pull/22156))
 - Fixed an error that occurred when an Administrative Area condition rule had a blank country code. ([#22130](https://github.com/craftcms/cms/pull/22130))
+- Fixed a bug where restoring a deleted entry only restored one site’s nested entries in Matrix fields that kept them per site. ([#22192](https://github.com/craftcms/cms/issues/22192))
 
 ## 5.12.8 - 2026-12-22
 
