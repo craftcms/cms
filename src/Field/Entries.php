@@ -203,7 +203,7 @@ class Entries extends BaseRelationField
         $allowedEntities = Gql::extractAllowedEntitiesFromSchema();
         $sectionUids = array_flip($allowedEntities['sections'] ?? []);
 
-        if (empty($sectionUids)) {
+        if ($sectionUids === []) {
             return null;
         }
 

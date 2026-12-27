@@ -254,7 +254,7 @@ class Template
         $globals = Twig::get()->getGlobals();
         $handles = array_diff($handles, array_keys($globals));
 
-        if (empty($handles)) {
+        if ($handles === []) {
             return;
         }
 

@@ -440,7 +440,7 @@ class DeprecatedConcepts
                     ];
                 }
 
-                if (!empty($newItems)) {
+                if ($newItems !== []) {
                     // Insert after the last "content/" item, whether that's at the top level or within a group
                     // (top-level items have a `url`; group members are passed through with an `href`)
                     $insertAfterContent = function(array &$items) use ($newItems): bool {

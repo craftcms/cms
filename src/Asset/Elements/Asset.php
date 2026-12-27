@@ -560,7 +560,7 @@ class Asset extends Element
         $currentSites = [];
         $sourceIds = array_filter([$this->id, $this->duplicateOf->id ?? null]);
 
-        if (! empty($sourceIds)) {
+        if ($sourceIds !== []) {
             $currentSites = array_flip(self::find()
                 ->status(null)
                 ->id($sourceIds)
@@ -1964,7 +1964,7 @@ class Asset extends Element
     {
         $urls = array_filter($this->getUrlsBySize($sizes, $transform));
 
-        if (empty($urls)) {
+        if ($urls === []) {
             return false;
         }
 

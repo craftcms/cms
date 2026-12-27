@@ -359,7 +359,7 @@ abstract class Controller extends \yii\web\Controller
 
         $this->setFailFlash($message);
 
-        if (!empty($routeParams)) {
+        if ($routeParams !== []) {
             Craft::$app->getUrlManager()->setRouteParams($routeParams);
         }
 

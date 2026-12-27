@@ -91,7 +91,7 @@ trait QueriesAuthors
             ) {
                 $authorIdOperator = 'whereNotExists';
                 array_shift($authorIdCheck);
-                if (empty($authorIdCheck)) {
+                if ($authorIdCheck === []) {
                     continue;
                 }
             } else {
@@ -131,7 +131,7 @@ trait QueriesAuthors
             ) {
                 $groupIdOperator = 'whereNotExists';
                 array_shift($groupIdCheck);
-                if (empty($groupIdCheck)) {
+                if ($groupIdCheck === []) {
                     continue;
                 }
             } else {

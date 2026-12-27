@@ -688,7 +688,7 @@ class EntryTypes
 
         if ($searchTerm !== null && $searchTerm !== '') {
             $searchParams = $this->getSearchParams($searchTerm);
-            if (! empty($searchParams)) {
+            if ($searchParams !== []) {
                 $query->where(function (Builder $query) use ($searchParams): void {
                     foreach ($searchParams as $param) {
                         $query->orWhere($param[0], $param[1], $param[2]);

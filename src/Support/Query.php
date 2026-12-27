@@ -293,11 +293,11 @@ readonly class Query
                 $query->where($caseColumn, $operator, $value, boolean: $boolean);
             }
 
-            if (! empty($inVals)) {
+            if ($inVals !== []) {
                 $query->whereIn($caseColumn, $inVals, boolean: $boolean);
             }
 
-            if (! empty($notInVals)) {
+            if ($notInVals !== []) {
                 $query->where(function (Builder $query) use ($notInVals, $caseColumn, $parsedColumnType, $column): void {
                     $query->whereNotIn($caseColumn, $notInVals);
 
@@ -627,7 +627,7 @@ readonly class Query
 
         foreach ($value as $item) {
             if (
-                empty($normalized) &&
+                $normalized === [] &&
                 is_string($item) &&
                 in_array(strtolower($item), [QueryParam::OR, QueryParam::AND, QueryParam::NOT], true)
             ) {

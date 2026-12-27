@@ -48,14 +48,14 @@ class Entry extends BaseElementLinkType
     public function __construct(array $config = [])
     {
         // Default showUnpermittedSections to true for existing Entries link types
-        if (! empty($config) && ! isset($config['showUnpermittedSections'])) {
+        if ($config !== [] && ! isset($config['showUnpermittedSections'])) {
             $config['showUnpermittedSections'] = true;
         }
 
         parent::__construct($config);
 
         // Add the “Viewable” rule by default
-        if (empty($config) && is_null($this->getSelectionCondition())) {
+        if ($config === [] && is_null($this->getSelectionCondition())) {
             $condition = $this->createSelectionCondition();
             $condition->getConditionRules()->addRule(new ViewableConditionRule(['value' => true]));
             $this->setSelectionCondition($condition);

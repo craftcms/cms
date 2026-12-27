@@ -1419,7 +1419,7 @@ class Fields
     /** @param array<string, array{string, string}> $replacedFields */
     private function updateFieldConditionRules(FieldLayout $layout, array $replacedFields): void
     {
-        if (empty($replacedFields)) {
+        if ($replacedFields === []) {
             return;
         }
 
@@ -1694,7 +1694,7 @@ class Fields
 
         if ($searchTerm !== null && $searchTerm !== '') {
             $searchParams = $this->_getSearchParams($searchTerm);
-            if (! empty($searchParams)) {
+            if ($searchParams !== []) {
                 $query->where(function (Builder $query) use ($searchParams): void {
                     foreach ($searchParams as $param) {
                         $query->orWhere($param[0], $param[1], $param[2]);

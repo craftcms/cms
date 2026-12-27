@@ -1018,7 +1018,7 @@ class NestedElementManager extends Component
                     $preexistingOtherSiteIds = [];
                 }
 
-                if (! empty($otherSiteIds)) {
+                if ($otherSiteIds !== []) {
                     $ownerQuery = $owner::find()
                         ->drafts($owner->getIsDraft())
                         ->provisionalDrafts($owner->isProvisionalDraft)
@@ -1058,7 +1058,7 @@ class NestedElementManager extends Component
                         $sourceSupportedSiteIds = $this->getSupportedSiteIds($localizedOwner);
 
                         if (
-                            ! empty($preexistingOtherSiteIds) &&
+                            $preexistingOtherSiteIds !== [] &&
                             ! empty($sharedPreexistingOtherSiteIds = array_intersect($preexistingOtherSiteIds, $sourceSupportedSiteIds)) &&
                             $preexistingLocalizedOwner = (clone $ownerQuery)
                                 ->siteId($sharedPreexistingOtherSiteIds)
@@ -1305,7 +1305,7 @@ class NestedElementManager extends Component
             $fieldSiteIds = $this->getSupportedSiteIds($target);
             $otherSiteIds = array_diff($targetSiteIds, $fieldSiteIds);
 
-            if (! empty($otherSiteIds)) {
+            if ($otherSiteIds !== []) {
                 $otherSources = $target::find()
                     ->drafts($source->getIsDraft())
                     ->provisionalDrafts($source->isProvisionalDraft)
@@ -1447,7 +1447,7 @@ class NestedElementManager extends Component
 
         DB::table(Table::ELEMENTS_OWNERS)->insert($ownershipData);
 
-        if (! empty($map)) {
+        if ($map !== []) {
             event(new NestedElementRevisionsCreated(
                 manager: $this,
                 source: $canonical,

@@ -98,7 +98,7 @@ class Arr extends \Illuminate\Support\Arr
         }
 
         if (is_object($object)) {
-            if (! empty($properties)) {
+            if ($properties !== []) {
                 $className = $object::class;
                 if (! empty($properties[$className])) {
                     $result = [];
@@ -151,7 +151,7 @@ class Arr extends \Illuminate\Support\Arr
     {
         $result = array_shift($arrays);
 
-        while (! empty($arrays)) {
+        while ($arrays !== []) {
             foreach (array_shift($arrays) as $key => $value) {
                 if (is_int($key) && array_key_exists($key, $result)) {
                     $result[] = $value;

@@ -104,7 +104,7 @@ class ElementRelationParamFilter
                 }
             }
 
-            if (! empty($orElements)) {
+            if ($orElements !== []) {
                 $relatedToParam[] = self::normalizeRelatedToCriteria($orElements, $siteId);
             }
         }
@@ -214,7 +214,7 @@ class ElementRelationParamFilter
     {
         $glue = array_shift($relatedToParam);
 
-        if (empty($relatedToParam)) {
+        if ($relatedToParam === []) {
             return false;
         }
 
@@ -291,7 +291,7 @@ class ElementRelationParamFilter
             break;
         }
 
-        if (empty($relElementIds)) {
+        if ($relElementIds === []) {
             return false;
         }
 
@@ -391,18 +391,18 @@ class ElementRelationParamFilter
                             }
                         }
 
-                        if (empty($nestedFieldIds) && empty($nestedReferenceFieldIds)) {
+                        if ($nestedFieldIds === [] && $nestedReferenceFieldIds === []) {
                             continue;
                         }
                     }
 
                     $nestedTables = [];
 
-                    if (! isset($fieldHandleParts[1]) || ! empty($nestedFieldIds)) {
+                    if (! isset($fieldHandleParts[1]) || $nestedFieldIds !== []) {
                         $nestedTables[] = [Table::RELATIONS, $nestedFieldIds];
                     }
 
-                    if (! empty($nestedReferenceFieldIds)) {
+                    if ($nestedReferenceFieldIds !== []) {
                         $nestedTables[] = [Table::FIELDREFERENCES, $nestedReferenceFieldIds];
                     }
 
@@ -479,11 +479,11 @@ class ElementRelationParamFilter
         // Matrix fields.) Field references are only checked for reference-tracking fields, or all fields (`*`).
         $tables = [];
 
-        if (empty($relCriteria['field']) || $allFields || ! empty($relationFieldIds)) {
+        if (empty($relCriteria['field']) || $allFields || $relationFieldIds !== []) {
             $tables[] = [Table::RELATIONS, $relationFieldIds];
         }
 
-        if ($allFields || ! empty($referenceFieldIds)) {
+        if ($allFields || $referenceFieldIds !== []) {
             $tables[] = [Table::FIELDREFERENCES, $referenceFieldIds];
         }
 

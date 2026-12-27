@@ -944,7 +944,7 @@ class Category extends Element
                 }
             }
 
-            if (!empty($newRelationValues)) {
+            if ($newRelationValues !== []) {
                 DB::table(Table::RELATIONS)
                     ->insert($newRelationValues);
             }

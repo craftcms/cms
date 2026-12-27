@@ -725,7 +725,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
 
         $parentItems = parent::fieldLayoutActionMenuItems($context);
 
-        if (! empty($items) && ! empty($parentItems)) {
+        if ($items !== [] && $parentItems !== []) {
             return [
                 ...$items,
                 ['type' => 'hr'],
@@ -844,7 +844,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 }
             }
 
-            if (! empty($invalidAddressIds)) {
+            if ($invalidAddressIds !== []) {
                 // Just in case the addresses weren't already cached
                 $value->setResultOverride($addresses);
                 $element->addInvalidNestedElementIds($invalidAddressIds);

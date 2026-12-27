@@ -75,7 +75,7 @@ class HardDeleteElements extends GarbageCollectionAction
                 ->delete();
         }
 
-        if (empty($nestedElementTypes)) {
+        if ($nestedElementTypes === []) {
             return;
         }
 

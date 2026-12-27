@@ -513,7 +513,7 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
             return;
         }
 
-        if (empty($this->columns) || $this->hasMissingCellTypes()) {
+        if ($this->columns === [] || $this->hasMissingCellTypes()) {
             return;
         }
 
@@ -562,7 +562,7 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
     /** @return list<TableRowData>|null */
     private function _normalizeValueInternal(mixed $value, ?ElementInterface $element, bool $fromRequest): ?array
     {
-        if (empty($this->columns)) {
+        if ($this->columns === []) {
             return null;
         }
 
@@ -721,7 +721,7 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
     #[Override]
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
-        if (! is_array($value) || empty($this->columns)) {
+        if (! is_array($value) || $this->columns === []) {
             return null;
         }
 
@@ -761,7 +761,7 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
     #[Override]
     public function serializeValueForDb(mixed $value, ElementInterface $element): mixed
     {
-        if (! is_array($value) || empty($this->columns)) {
+        if (! is_array($value) || $this->columns === []) {
             return null;
         }
 
@@ -806,7 +806,7 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
     #[Override]
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
-        if (! is_array($value) || empty($this->columns)) {
+        if (! is_array($value) || $this->columns === []) {
             return '';
         }
 

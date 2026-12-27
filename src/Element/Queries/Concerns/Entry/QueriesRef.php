@@ -48,7 +48,7 @@ trait QueriesRef
             foreach ($refs as $ref) {
                 $parts = array_filter(explode('/', (string) $ref), static fn (string $part): bool => $part !== '');
 
-                if (empty($parts)) {
+                if ($parts === []) {
                     continue;
                 }
 

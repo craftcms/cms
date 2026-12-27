@@ -129,7 +129,7 @@ class MigrationManager extends Component
 
         $migrationNames = $this->getNewMigrations();
 
-        if (empty($migrationNames)) {
+        if ($migrationNames === []) {
             Log::info('No new migration found. Your system is up to date.', [__METHOD__]);
             return;
         }
@@ -181,7 +181,7 @@ class MigrationManager extends Component
 
         $migrationNames = array_keys($this->getMigrationHistory($limit));
 
-        if (empty($migrationNames)) {
+        if ($migrationNames === []) {
             Log::info('No migration has been done before.', [__METHOD__]);
             return;
         }

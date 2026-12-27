@@ -670,11 +670,11 @@ class Db
             $condition[] = [$operator, $caseColumn, $val];
         }
 
-        if (!empty($inVals)) {
+        if ($inVals !== []) {
             $condition[] = self::_inCondition($caseColumn, $inVals);
         }
 
-        if (!empty($notInVals)) {
+        if ($notInVals !== []) {
             $c = ['not', self::_inCondition($caseColumn, $notInVals)];
 
             if ($columnType === Schema::TYPE_JSON) {

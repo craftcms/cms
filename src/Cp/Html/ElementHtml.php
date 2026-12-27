@@ -784,7 +784,7 @@ readonly class ElementHtml
             $element->isProvisionalDraft || $element->hasProvisionalChanges ? $this->statusHtml->editedStatusLabelHtml() : null,
         ]);
 
-        if (! empty($labels)) {
+        if ($labels !== []) {
             $bodyContent .= Html::ul()
                 ->items(...array_map(fn ($label): Li => Html::li($label)->encode(false), $labels))
                 ->class('flex gap-xs')

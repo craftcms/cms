@@ -223,7 +223,7 @@ class SelectOptions
     public static function getEnvOptions(?array $allowedValues = null): array
     {
         if ($allowedValues !== null) {
-            if (empty($allowedValues)) {
+            if ($allowedValues === []) {
                 return [];
             }
 
@@ -247,7 +247,7 @@ class SelectOptions
                 $options[] = array_filter([
                     'label' => "$$var",
                     'value' => "$$var",
-                    'data' => ! empty($data) ? $data : null,
+                    'data' => $data !== [] ? $data : null,
                 ]);
             }
         }
@@ -390,7 +390,7 @@ class SelectOptions
                 $hints[] = $name;
                 $option['data']['hintLang'] = $locale->id;
             }
-            if (! empty($hints)) {
+            if ($hints !== []) {
                 $option['data']['hint'] = implode(', ', $hints);
             }
 
@@ -481,7 +481,7 @@ class SelectOptions
             $options[] = array_filter([
                 'value' => $timezoneId,
                 'label' => $label,
-                'data' => ! empty($data) ? $data : null,
+                'data' => $data !== [] ? $data : null,
             ]);
         }
 

@@ -35,7 +35,7 @@ class Address extends ElementResolver
                     fn (string $uid) => UserGroups::getGroupByUid($uid)?->id,
                     $pairs['usergroups'],
                 ));
-                if (! empty($groupIds)) {
+                if ($groupIds !== []) {
                     $conditions[] = function (Builder $query) use ($groupIds): void {
                         $query->whereExists(
                             DB::table(Table::USERGROUPS_USERS, 'ugu')
@@ -46,7 +46,7 @@ class Address extends ElementResolver
                 }
             }
 
-            if (empty($conditions)) {
+            if ($conditions === []) {
                 return ElementCollection::empty();
             }
 

@@ -339,7 +339,7 @@ class ResaveController extends Controller
             return false;
         }
 
-        if (!empty($this->withFields)) {
+        if ($this->withFields !== []) {
             $fieldsService = app(Fields::class);
 
             foreach ($this->withFields as $i => $field) {
@@ -356,7 +356,7 @@ class ResaveController extends Controller
         }
 
         if ($this->toDefault) {
-            if (empty($this->withFields) && !isset($this->set)) {
+            if ($this->withFields === [] && !isset($this->set)) {
                 $this->stderr('--with-fields or --set is required when using --to-default.' . PHP_EOL, Console::FG_RED);
                 return false;
             }
@@ -400,7 +400,7 @@ class ResaveController extends Controller
             $criteria['group'] = explode(',', $this->group);
         }
 
-        if (!empty($this->withFields)) {
+        if ($this->withFields !== []) {
             $handles = Collection::make(Craft::$app->getCategories()->getAllGroups())
                 ->filter(fn (CategoryGroup $group) => $this->hasTheFields($group->getFieldLayout()))
                 ->map(fn (CategoryGroup $group) => $group->handle)
@@ -437,7 +437,7 @@ class ResaveController extends Controller
             $criteria['group'] = explode(',', $this->group);
         }
 
-        if (!empty($this->withFields)) {
+        if ($this->withFields !== []) {
             $handles = Collection::make(Craft::$app->getTags()->getAllTagGroups())
                 ->filter(fn (TagGroup $group) => $this->hasTheFields($group->getFieldLayout()))
                 ->map(fn (TagGroup $group) => $group->handle)

@@ -135,11 +135,11 @@ class Search
             ->where('elementId', $element->id)
             ->where('siteId', $element->siteId)
             ->unless(
-                empty($ignoreFields),
+                $ignoreFields === [],
                 fn (Builder $query) => $query->whereNotIn('layoutElementUid', array_keys($ignoreFields)),
             )
             ->unless(
-                empty($ignoreFieldIds),
+                $ignoreFieldIds === [],
                 fn (Builder $query) => $query->whereNot(fn (Builder $query) => $query
                     ->where('layoutElementUid', '0')
                     ->whereIn('fieldId', array_map(fn (int $fieldId): string => (string) $fieldId, $ignoreFieldIds))),
@@ -206,7 +206,7 @@ class Search
         $jobId = $this->pendingIndexJobId($element->id, $element->siteId);
 
         if ($jobId) {
-            if (empty($fieldHandles)) {
+            if ($fieldHandles === []) {
                 return;
             }
 
@@ -630,7 +630,7 @@ class Search
     {
         $where = [];
 
-        if (! empty($terms)) {
+        if ($terms !== []) {
             $condition = $this->processTokens($terms, true, $siteId, $customFields);
 
             if ($condition === false) {
@@ -685,7 +685,7 @@ class Search
             }
         }
 
-        if (! empty($words)) {
+        if ($words !== []) {
             $where[] = $this->sqlFullText($words, true, $glue);
         }
 
@@ -715,7 +715,7 @@ class Search
         if ($term->attribute !== null) {
             $fields = $this->getFieldsFromAttribute($term->attribute, $customFields);
 
-            if (! empty($fields)) {
+            if ($fields !== []) {
                 $subSelect = $this->sqlFieldInstances($fields);
             } else {
                 $subSelect = $this->sqlWhere('attribute', '=', strtolower($term->attribute));
@@ -973,7 +973,7 @@ class Search
      */
     private function combineSqlConditions(array $conditions, string $glue): ?array
     {
-        if (empty($conditions)) {
+        if ($conditions === []) {
             return null;
         }
 

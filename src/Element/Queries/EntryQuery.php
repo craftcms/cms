@@ -361,7 +361,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                 });
             }
 
-            if (! empty($fullyAuthorizedSectionIds)) {
+            if ($fullyAuthorizedSectionIds !== []) {
                 if (count($fullyAuthorizedSectionIds) === count($sections)) {
                     // They have access to everything
                     if (! $value) {
@@ -377,7 +377,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             }
 
             // They don't have access to anything
-            if (empty($partialAccessSections) && empty($fullyAuthorizedSectionIds) && $value) {
+            if ($partialAccessSections === [] && $fullyAuthorizedSectionIds === [] && $value) {
                 $outerQuery->whereRaw('0 = 1');
 
                 return;
