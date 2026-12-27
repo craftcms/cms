@@ -9,6 +9,7 @@
 - Fixed an error that occurred when an asset had a focal point and its replacement file didn’t support focal points. ([#22076](https://github.com/craftcms/cms/pull/22076))
 - Fixed a bug where Craft could incorrectly report that an asset folder named `0` already existed. ([#22106](https://github.com/craftcms/cms/pull/22106))
 - Fixed an error that occurred when saving a nested element whose owner hadn’t been saved yet. ([#22042](https://github.com/craftcms/cms/issues/22042), [#22057](https://github.com/craftcms/cms/pull/22057))
+- Fixed a bug where changing a nested entry within another nested entry in a draft could add it to the live entry. ([#22189](https://github.com/craftcms/cms/issues/22189), [#22204](https://github.com/craftcms/cms/pull/22204))
 - Fixed a bug where reordering entries in a Matrix field could leave gaps in their sort order if another user had deleted an entry. ([#22097](https://github.com/craftcms/cms/pull/22097))
 - Fixed a PostgreSQL error that could occur when hard-deleting an element whose drafts or revisions were created in the same database transaction.
 - Fixed a bug where reordering routes with an unknown UID added an incomplete route to the project config. ([#22132](https://github.com/craftcms/cms/pull/22132))
@@ -56,6 +57,7 @@
 - Fixed a bug where the user deletion dialog could list unrelated entries when none of the selected users could be deleted. ([#22156](https://github.com/craftcms/cms/pull/22156))
 - Fixed an error that occurred when an Administrative Area condition rule had a blank country code. ([#22130](https://github.com/craftcms/cms/pull/22130))
 - Fixed a bug where restoring a deleted entry only restored one site’s nested entries in Matrix fields that kept them per site. ([#22192](https://github.com/craftcms/cms/issues/22192))
+- Fixed a bug where changes to entries nested within other nested entries could be lost. ([#22190](https://github.com/craftcms/cms/issues/22190))
 
 ## 5.12.8 - 2026-12-22
 

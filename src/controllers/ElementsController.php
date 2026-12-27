@@ -1558,18 +1558,13 @@ JS, [
         $transaction = $db->beginTransaction();
 
         try {
-            // Remove existing ownership data for the element within the canonical owner,
+            // Remove existing ownership data for the element within the canonical owner and its current primary owner
+            // (which is the canonical owner's own canonical element, if the owner is a derivative of a derivative),
             // and for its canonical element within the derivative
             Db::delete(Table::ELEMENTS_OWNERS, [
                 'or',
-                ['elementId' => $element->id, 'ownerId' => $owner->getCanonicalId()],
+                ['elementId' => $element->id, 'ownerId' => array_unique([$owner->getCanonicalId(), $element->getPrimaryOwnerId()])],
                 ['elementId' => $element->getCanonicalId(), 'ownerId' => $owner->id],
-            ]);
-
-            // Remove existing ownership data for the element within the canonical owner
-            Db::delete(Table::ELEMENTS_OWNERS, [
-                'elementId' => $element->id,
-                'ownerId' => $owner->getCanonicalId(),
             ]);
 
             // Remove the draft data, but preserve the canonicalId
