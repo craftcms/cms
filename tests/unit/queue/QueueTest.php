@@ -20,13 +20,39 @@ class QueueTest extends TestCase
     public function testContentLengthIncludesQueueRunnerScript(): void
     {
         Craft::$app->getConfig()->getGeneral()->sendContentLengthHeader = true;
+
+        $response = $this->sendTemplateResponse('index');
+
+        self::assertStringStartsWith('<h1>Hello</h1>', $response->content);
+        self::assertStringContainsString('XMLHttpRequest', (string) $response->content);
+        self::assertSame((string)strlen($response->content), $response->getHeaders()->get('content-length'));
+    }
+
+    /**
+     * The queue runner script isn't added to templates that set a non-HTML content type.
+     *
+     * @see https://github.com/craftcms/cms/issues/22050
+     */
+    public function testQueueRunnerScriptSkipsJsonTemplates(): void
+    {
+        $response = $this->sendTemplateResponse('queue-runner-json');
+
+        self::assertSame('application/json', $response->getHeaders()->get('content-type'));
+        self::assertSame('{"ok": true}', $response->content);
+    }
+
+    /**
+     * Renders a site template with a job waiting, following Response::send() up to sending the headers.
+     */
+    private function sendTemplateResponse(string $template): Response
+    {
         Craft::$app->getConfig()->getGeneral()->runQueueAutomatically = true;
         Craft::$app->getRequest()->setIsCpRequest(false);
 
         $response = new Response();
         $response->attachBehavior(TemplateResponseBehavior::NAME, [
             'class' => TemplateResponseBehavior::class,
-            'template' => 'index',
+            'template' => $template,
             'templateMode' => 'site',
         ]);
         $response->formatters[TemplateResponseFormatter::FORMAT] = TemplateResponseFormatter::class;
@@ -35,13 +61,10 @@ class QueueTest extends TestCase
 
         Craft::$app->getQueue()->push(new ResaveElements(['elementType' => Entry::class]));
 
-        // Same steps as Response::send(), up to sending the headers
         $response->trigger(Response::EVENT_BEFORE_SEND);
         $this->invokeMethod($response, 'prepare');
         $response->trigger(Response::EVENT_AFTER_PREPARE);
 
-        self::assertStringStartsWith('<h1>Hello</h1>', $response->content);
-        self::assertStringContainsString('XMLHttpRequest', (string) $response->content);
-        self::assertSame((string)strlen($response->content), $response->getHeaders()->get('content-length'));
+        return $response;
     }
 }
