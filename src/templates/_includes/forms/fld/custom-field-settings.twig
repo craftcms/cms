@@ -120,6 +120,9 @@
     <div id="setting-overrides">
       {{ settingOverridesHtml|raw }}
     </div>
+  {% endif %}
+  {% if originalField %}
+    {# Clears the setting overrides when the field is replaced, even if the current field no longer shows them #}
     {{ hiddenInput('settingOverrides[]', '', {
       id: 'setting-overrides-reset',
       disabled: true,
