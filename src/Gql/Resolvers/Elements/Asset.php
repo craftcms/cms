@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Gql\Resolvers\Elements;
 
-use BadMethodCallException;
 use CraftCms\Cms\Asset\Elements\Asset as AssetElement;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\Queries\AssetQuery;
@@ -34,15 +33,7 @@ class Asset extends ElementResolver
             return $query;
         }
 
-        foreach ($arguments as $key => $value) {
-            try {
-                $query->$key($value);
-            } catch (BadMethodCallException $e) {
-                if ($value !== null) {
-                    throw $e;
-                }
-            }
-        }
+        static::applyArguments($query, $arguments);
 
         $pairs = GqlHelper::extractAllowedEntitiesFromSchema();
 

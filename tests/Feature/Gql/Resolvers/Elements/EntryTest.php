@@ -13,8 +13,10 @@ use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
+use CraftCms\Cms\Gql\ArgumentManager;
 use CraftCms\Cms\Gql\Arguments\Elements\Entry as EntryArguments;
 use CraftCms\Cms\Gql\Data\GqlSchema;
+use CraftCms\Cms\Gql\Exceptions\GqlException;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Gql\Resolvers\Elements\Entry;
 use CraftCms\Cms\Section\Models\Section;
@@ -237,6 +239,38 @@ it('only matches relatedToEntries criteria against entries the schema can read',
     'target section readable' => [true, true],
     'target section outside the schema' => [false, false],
 ]);
+
+it('doesn’t let relatedToEntries criteria call query builder methods', function (string $key) {
+    $articles = createResolverEntryFixture('articles');
+    EntryModel::factory()->forSection($articles['section'])->forEntryType($articles['entryType'])->createElement();
+
+    // The field isn't in the entry type's field layout, so the schema doesn't define it and GraphQL doesn't
+    // validate its arguments
+    $field = Field::factory()->create(['type' => Entries::class]);
+
+    $gql = app(Gql::class);
+    $gql->setActiveSchema(new GqlSchema(['scope' => ["sections.{$articles['section']->uid}:read"]]));
+
+    $result = $gql->executeQuery($gql->getActiveSchema(), "{ entries(section: \"articles\") { {$field->handle}(relatedToEntries: { a: { {$key}: \"not valid SQL (\" } }) { id } } }");
+
+    expect($result['errors'] ?? null)->toBeNull();
+
+    // The handler only passes the criteria that the relation's input type defines to the resolver
+    $arguments = (new ArgumentManager)->prepareArguments(['relatedToEntries' => [[$key => 'not valid SQL (', 'section' => 'articles']]]);
+
+    expect($arguments['relatedTo'])->toEqual(['and', ['element' => EntryElement::find()->sectionId($articles['section']->id)->ids()]]);
+})->with(['whereRaw', 'orderByRaw', 'orWhere']);
+
+it('only lets resolver arguments set query params', function (string $key) {
+    $articles = createResolverEntryFixture('articles');
+    $entry = EntryModel::factory()->forSection($articles['section'])->forEntryType($articles['entryType'])->createElement();
+
+    app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => ["sections.{$articles['section']->uid}:read"]]));
+
+    // Builder methods would get the entry's ID, so a `delete()` that got through would delete it
+    expect(fn () => Entry::prepareRootQuery([$key => $entry->id]))->toThrow(GqlException::class)
+        ->and(EntryElement::find()->id($entry->id)->status(null)->exists())->toBeTrue();
+})->with(['whereRaw', 'WhereRaw', 'orderByRaw', 'delete', 'pluck']);
 
 it('resolves the deprecated sourceId and sourceUid fields to the canonical entry', function () {
     $fixture = createResolverEntryFixture();

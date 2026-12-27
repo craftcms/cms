@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Gql\Resolvers\Elements;
 
-use BadMethodCallException;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
@@ -101,15 +100,7 @@ class Entry extends ElementResolver
             return $query;
         }
 
-        foreach ($arguments as $key => $value) {
-            try {
-                $query->$key($value);
-            } catch (BadMethodCallException $e) {
-                if ($value !== null) {
-                    throw $e;
-                }
-            }
-        }
+        static::applyArguments($query, $arguments);
 
         // Limit authenticated queries to entries the user can view. Nested entries (except at the root level) are
         // left alone, as their visibility is determined by their owners.

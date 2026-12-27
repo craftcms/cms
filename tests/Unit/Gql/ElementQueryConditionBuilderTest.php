@@ -13,7 +13,6 @@ use GraphQL\Type\Definition\FieldDefinition;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
-use GraphQL\Type\Schema;
 
 it('decodes standard GraphQL values in eager-loading conditions', function () {
     Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect());
@@ -37,13 +36,13 @@ GRAPHQL);
     expect($operation)->toBeInstanceOf(OperationDefinitionNode::class);
 
     $fieldNode = $operation->selectionSet->selections[0];
-    $returnType = new ObjectType(['name' => 'EntryInterface', 'fields' => []]);
+    $returnType = gqlTypeWithAnyField('EntryInterface');
     $resolveInfo = new ResolveInfo(
         new FieldDefinition(['name' => 'entries', 'type' => Type::listOf($returnType)]),
         new ArrayObject([$fieldNode]),
         new ObjectType(['name' => 'Query', 'fields' => []]),
         ['entries'],
-        new Schema([]),
+        gqlSchemaWithAnyField(),
         [],
         null,
         $operation,
@@ -76,13 +75,13 @@ it('doesn’t build eager-loading plans for Link fields', function () {
 
     $document = Parser::parse('{ entries { linkField { url entry { title } } aliased: linkField { label } } }');
     $operation = $document->definitions[0];
-    $returnType = new ObjectType(['name' => 'EntryInterface', 'fields' => []]);
+    $returnType = gqlTypeWithAnyField('EntryInterface');
     $resolveInfo = new ResolveInfo(
         new FieldDefinition(['name' => 'entries', 'type' => Type::listOf($returnType)]),
         new ArrayObject([$operation->selectionSet->selections[0]]),
         new ObjectType(['name' => 'Query', 'fields' => []]),
         ['entries'],
-        new Schema([]),
+        gqlSchemaWithAnyField(),
         [],
         null,
         $operation,

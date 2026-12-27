@@ -6,6 +6,9 @@ use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Support\Facades\Gql as GqlFacade;
+use GraphQL\Type\Definition\FieldDefinition;
+use GraphQL\Type\Definition\ObjectType;
+use GraphQL\Type\Schema;
 use Illuminate\Testing\TestResponse;
 
 use function Pest\Laravel\postJson;
@@ -36,4 +39,27 @@ function gqlActivateFullAccessSchema(?string $name = null): void
         'name' => $name ?? 'GraphQL '.bin2hex(random_bytes(4)),
         'scope' => GqlHelper::createFullAccessSchema()->scope,
     ]));
+}
+
+/**
+ * Returns a GraphQL object type that defines every field, for traversing queries without building a schema.
+ */
+function gqlTypeWithAnyField(string $name): ObjectType
+{
+    return new class(['name' => $name, 'fields' => []]) extends ObjectType
+    {
+        #[Override]
+        public function findField(string $name): ?FieldDefinition
+        {
+            return new FieldDefinition(['name' => $name, 'type' => fn (): ObjectType => gqlTypeWithAnyField('AnyField')]);
+        }
+    };
+}
+
+/**
+ * Returns a GraphQL schema whose types define every field.
+ */
+function gqlSchemaWithAnyField(): Schema
+{
+    return new Schema(['typeLoader' => fn (string $name): ObjectType => gqlTypeWithAnyField($name)]);
 }
