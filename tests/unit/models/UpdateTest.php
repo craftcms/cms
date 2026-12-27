@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\models;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\Json;
 use craft\models\Update;
 use craft\models\UpdateRelease;
@@ -53,9 +54,7 @@ class UpdateTest extends TestCase
         self::assertSame('5.99.0', $update->releases[0]->version);
     }
 
-    /**
-     * @dataProvider releaseConfigProvider
-     */
+    #[DataProvider('releaseConfigProvider')]
     public function testReleaseBehaviorsAndEventHandlersAreRemoved(mixed $releases): void
     {
         $updates = new Updates([

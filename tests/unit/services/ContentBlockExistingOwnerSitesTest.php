@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\Field;
 use craft\base\FieldInterface;
@@ -67,9 +68,7 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
         parent::_after();
     }
 
-    /**
-     * @dataProvider newEntryDataProvider
-     */
+    #[DataProvider('newEntryDataProvider')]
     public function testNewEntryCopiesEveryContentBlockValue(string $translationMethod, PropagationMethod $propagationMethod, bool $sharesChildren): void
     {
         $this->createFixture($translationMethod, $propagationMethod);
@@ -95,9 +94,7 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider existingEntryDataProvider
-     */
+    #[DataProvider('existingEntryDataProvider')]
     public function testFirstContentBlockOfExistingEntryOnlyPropagatesSharedValues(string $translationMethod, PropagationMethod $propagationMethod, ?string $expectedText, array $expectedChildTitles, bool $sharesChildren): void
     {
         $this->createFixture($translationMethod, $propagationMethod);
@@ -128,9 +125,7 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider existingContentBlockDataProvider
-     */
+    #[DataProvider('existingContentBlockDataProvider')]
     public function testExistingContentBlockOnlyPropagatesSharedValues(string $translationMethod, PropagationMethod $propagationMethod, string $expectedText, array $expectedChildTitles): void
     {
         $this->createFixture($translationMethod, $propagationMethod);
@@ -185,9 +180,7 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
         self::assertNotSame($otherSiteBlock['childIds'], $newSiteBlock['childIds']);
     }
 
-    /**
-     * @dataProvider propagateRequiredDataProvider
-     */
+    #[DataProvider('propagateRequiredDataProvider')]
     public function testFirstContentBlockOfExistingEntryPropagatesRequiredValuesWhenAsked(bool $propagateRequired, ?string $expectedText): void
     {
         $this->createFixture(Field::TRANSLATION_METHOD_SITE, PropagationMethod::None, true);
@@ -210,9 +203,8 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
     /**
      * Deleting an entry for a site its section still propagates to brings the entry back there with the content of
      * the site it’s resaved from, the way its own fields come back, so its content block should come back the same way.
-     *
-     * @dataProvider deleteForSiteDataProvider
      */
+    #[DataProvider('deleteForSiteDataProvider')]
     public function testDeletingEntryForSiteItStillPropagatesToRestoresContentBlockFromRemainingSite(string $translationMethod, PropagationMethod $propagationMethod): void
     {
         $this->createFixture($translationMethod, $propagationMethod);
@@ -231,9 +223,8 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
 
     /**
      * Deleting an entry for a site its section lets entries leave removes its content block from that site only.
-     *
-     * @dataProvider deleteForSiteDataProvider
      */
+    #[DataProvider('deleteForSiteDataProvider')]
     public function testDeletingEntryForSiteRemovesContentBlockFromThatSiteOnly(string $translationMethod, PropagationMethod $propagationMethod): void
     {
         $this->createFixture($translationMethod, $propagationMethod);
