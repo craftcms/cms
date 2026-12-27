@@ -225,7 +225,7 @@ class ElementQueryMixin
      */
     public function joinElementTable(): Closure
     {
-        return function(string $table) {
+        return function(string $table): never {
             LegacyUsage::record(
                 'ElementQuery-joinElementTable',
                 'Calling ->joinElementTable on an ElementQuery is deprecated. Declare the table with the `$table` property on the element query class instead.',
