@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\gql\resolvers\elements\Asset as AssetResolver;
 use craft\gql\resolvers\elements\Category as CategoryResolver;
@@ -122,8 +123,8 @@ class PrepareQueryTest extends TestCase
      * @param array $preparationArguments The arguments to pass to the `prepareQuery` method
      * @param callable $testFunction The test function to determine the result.
      * @param callable|null $testLoader The callable that will set up the test conditions
-     * @dataProvider relationalFieldQueryPreparationProvider
      */
+    #[DataProvider('relationalFieldQueryPreparationProvider')]
     public function testRelationalFieldQueryPreparation(string $resolverClass, array $preparationArguments, callable $testFunction, callable $testLoader = null): void
     {
         // Set up the test

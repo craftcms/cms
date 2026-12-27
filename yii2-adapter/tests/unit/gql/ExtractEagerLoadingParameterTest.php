@@ -9,6 +9,7 @@
 namespace crafttests\unit\gql;
 
 use ArrayObject;
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\db\EagerLoadPlan;
 use craft\gql\ArgumentManager;
@@ -114,8 +115,8 @@ class ExtractEagerLoadingParameterTest extends TestCase
      * @param array $expectedParameters The expected eager-loading parameters.
      * @param string $returnType The return type of the GQL query
      * @throws SyntaxError
-     * @dataProvider eagerLoadingParameterExtractionProvider
      */
+    #[DataProvider('eagerLoadingParameterExtractionProvider')]
     public function testEagerLoadingParameterExtraction(string $query, array $variables, array $expectedParameters, string $returnType): void
     {
         $documentNode = Parser::parse(new Source($query ?: '', 'GraphQL'));

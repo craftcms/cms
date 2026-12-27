@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\App;
 use craft\mail\transportadapters\Sendmail;
 use craft\models\MailSettings;
@@ -24,10 +25,10 @@ use yii\base\Component;
 class AppHelperTest extends TestCase
 {
     /**
-     * @dataProvider configsDataProvider
      * @param string $method
      * @param array $desiredConfig
      */
+    #[DataProvider('configsDataProvider')]
     public function testConfigIndexes(string $method, array $desiredConfig): void
     {
         $config = App::$method();
