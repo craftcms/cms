@@ -829,7 +829,7 @@ class AppController extends Controller
 
         $components = $this->request->getRequiredBodyParam('components');
         $withMenuItems = (bool)$this->request->getBodyParam('withMenuItems');
-        $menuId = $this->request->getBodyParam('menuId');
+        $menuId = $withMenuItems ? $this->request->getRequiredBodyParam('menuId') : null;
 
         $componentHtml = [];
         $menuItemHtml = [];
