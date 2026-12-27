@@ -112,7 +112,9 @@ export function setSlideoutBusy(id: string, busy: boolean): void {
 function anyDirty(ids: string[]): boolean {
   return ids.some((id) => {
     try {
-      return dirtyChecks.get(id)?.() ?? false;
+      return Boolean(
+        findSlideout(id)?.confirmClose?.() || dirtyChecks.get(id)?.()
+      );
     } catch {
       // A broken predicate must not wedge the panel shut.
       return false;
@@ -174,6 +176,8 @@ export async function openSlideout(
     returnFocus: options.returnFocus,
     onSaved: options.onSaved ?? null,
     onClosed: options.onClosed ?? null,
+    confirmClose: options.confirmClose,
+    beforeClose: options.beforeClose,
     nestedOwnerId: options.nestedOwnerId,
     prepareNestedOwner: options.prepareNestedOwner,
     width: options.width ?? null,
@@ -396,13 +400,37 @@ export function closeSlideout(
   if (!force && anyDirty(closing)) {
     return confirmDiscard().then((confirmed) => {
       if (confirmed) {
-        void closeSlideout(id, {force: true});
+        return finishClosing(id);
       }
     });
   }
 
+  if (!force) {
+    return finishClosing(id);
+  }
+
   void discardPanels(panelsAbove(id), {force: true});
   removePanel(id);
+}
+
+/** Closes a panel the user chose to close, once its `beforeClose` lets it. */
+function finishClosing(id: string): void | Promise<void> {
+  const beforeClose = findSlideout(id)?.beforeClose;
+
+  if (!beforeClose) {
+    return closeSlideout(id, {force: true});
+  }
+
+  // Busy, so it can't be closed again meanwhile
+  setSlideoutBusy(id, true);
+
+  return beforeClose()
+    .finally(() => setSlideoutBusy(id, false))
+    .then((result) => {
+      if (result !== false) {
+        void closeSlideout(id, {force: true});
+      }
+    });
 }
 
 function removePanel(id: string, {restoreFocus = true} = {}): void {

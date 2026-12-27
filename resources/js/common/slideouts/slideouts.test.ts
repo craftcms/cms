@@ -585,6 +585,47 @@ describe('discarding unsaved changes', () => {
     expect(slideoutPanels().map((p) => p.id)).toEqual([panel.id]);
   });
 
+  it('prompts before closing a clean panel when its opener asks to confirm', async () => {
+    confirmSpy.mockResolvedValue(false);
+    let confirmClose = true;
+    const panel = (await openSlideout('/a', {
+      confirmClose: () => confirmClose,
+    }))!;
+
+    await closeSlideout(panel.id);
+
+    expect(confirmSpy).toHaveBeenCalledOnce();
+    expect(slideoutPanels().map((p) => p.id)).toEqual([panel.id]);
+
+    confirmClose = false;
+    await closeSlideout(panel.id);
+
+    expect(confirmSpy).toHaveBeenCalledOnce();
+    expect(slideoutPanels()).toHaveLength(0);
+  });
+
+  it('stays open while beforeClose runs, and when it resolves with false', async () => {
+    let finish!: (result: boolean) => void;
+    const beforeClose = vi.fn(
+      () => new Promise<boolean>((resolve) => (finish = resolve))
+    );
+    const panel = (await openSlideout('/a', {beforeClose}))!;
+
+    const closing = closeSlideout(panel.id);
+    void closeSlideout(panel.id);
+    expect(beforeClose).toHaveBeenCalledOnce();
+    expect(slideoutPanels().map((p) => p.id)).toEqual([panel.id]);
+
+    finish(false);
+    await closing;
+    expect(slideoutPanels().map((p) => p.id)).toEqual([panel.id]);
+
+    const closingAgain = closeSlideout(panel.id);
+    finish(true);
+    await closingAgain;
+    expect(slideoutPanels()).toHaveLength(0);
+  });
+
   it('prompts before a dirty panel is replaced', async () => {
     // The silent-loss case: double-clicking a second row on an index replaces
     // whatever is open, with no close button involved.

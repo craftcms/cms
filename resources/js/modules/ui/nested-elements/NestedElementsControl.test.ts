@@ -475,6 +475,55 @@ describe('NestedElementsControl', () => {
     }
   );
 
+  async function createEntry() {
+    request.post.mockResolvedValue({
+      data: {element: {id: 92, siteId: 1, draftId: 44}},
+    });
+    const {refresh} = mount({manager: {canCreate: true}});
+    await nextTick();
+    root.querySelector<HTMLElement>('[data-create-element]')!.click();
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+
+    return {refresh, options: slideout.mock.lastCall![1]};
+  }
+
+  it('deletes a new entry whose slideout closes before it’s created', async () => {
+    const {refresh, options} = await createEntry();
+
+    // Nothing to lose until its draft has saved
+    expect(options.confirmClose()).toBe(false);
+    options.onSaved({draft: true});
+    expect(options.confirmClose()).toBe(true);
+
+    await expect(options.beforeClose()).resolves.toBe(true);
+    expect(request.post).toHaveBeenLastCalledWith(
+      expect.stringContaining('elements/delete-draft'),
+      {elementId: 92, siteId: 1, fieldId: 7, ownerId: 73, draftId: 44}
+    );
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(2));
+  });
+
+  it('keeps a new entry’s slideout open when deleting it fails', async () => {
+    const {options} = await createEntry();
+    request.post.mockRejectedValueOnce(new Error('Nope'));
+
+    await expect(options.beforeClose()).resolves.toBe(false);
+  });
+
+  it('keeps a new entry once it’s created', async () => {
+    const {options} = await createEntry();
+
+    options.onSaved({draft: true});
+    options.onSaved();
+    expect(options.confirmClose()).toBe(false);
+
+    await expect(options.beforeClose()).resolves.toBe(true);
+    expect(request.post).not.toHaveBeenCalledWith(
+      expect.stringContaining('elements/delete-draft'),
+      expect.anything()
+    );
+  });
+
   it('restores focus by position when a saved child has a new identity', async () => {
     const refresh = vi.fn(async () => {
       control.props.cards = [
