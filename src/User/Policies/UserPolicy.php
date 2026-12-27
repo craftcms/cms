@@ -235,10 +235,6 @@ class UserPolicy extends ElementPolicy
             return false;
         }
 
-        if ($target->getHasSsoIdentity()) {
-            return false;
-        }
-
-        return true;
+        return ! $target->getHasSsoIdentity();
     }
 }

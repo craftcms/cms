@@ -856,11 +856,7 @@ class FieldLayout extends Component
             $filter($layoutElement)
         ));
 
-        if (! $element) {
-            return false;
-        }
-
-        return true;
+        return $element !== null;
     }
 
     /**

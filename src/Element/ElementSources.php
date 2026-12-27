@@ -460,11 +460,7 @@ class ElementSources
                 return false;
             }
 
-            if (! $this->showCustomSource($source)) {
-                return false;
-            }
-
-            return true;
+            return $this->showCustomSource($source);
         }));
 
         // Numeric page names, such as “2026”, are integer array keys.

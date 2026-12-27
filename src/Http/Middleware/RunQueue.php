@@ -66,11 +66,7 @@ readonly class RunQueue
             return false;
         }
 
-        if ($this->queue->size() === 0) {
-            return false;
-        }
-
-        return true;
+        return $this->queue->size() !== 0;
     }
 
     private function injectQueueRunner(Response $response): Response

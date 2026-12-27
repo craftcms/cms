@@ -130,11 +130,7 @@ class Updates
             return true;
         }
 
-        if ($includeContent && ! empty($this->migrator->track('content')->getPendingMigrations())) {
-            return true;
-        }
-
-        return false;
+        return $includeContent && ! empty($this->migrator->track('content')->getPendingMigrations());
     }
 
     /**

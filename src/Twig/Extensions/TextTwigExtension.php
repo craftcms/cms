@@ -201,10 +201,6 @@ class TextTwigExtension extends AbstractExtension
             return false;
         }
 
-        if (preg_match('/(?<!\\\)\//', $match[1])) {
-            return false;
-        }
-
-        return true;
+        return ! preg_match('/(?<!\\\)\//', $match[1]);
     }
 }
