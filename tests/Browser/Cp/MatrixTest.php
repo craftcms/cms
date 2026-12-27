@@ -222,6 +222,7 @@ it('keeps a doubly nested entry changed in a saved draft out of the live entry',
     $saveDraft();
 
     expect($liveItemTitles())->toBe(['a1']);
+    assertNoJavaScriptErrors($browser);
 });
 
 describe('with the workbench content', function () {
