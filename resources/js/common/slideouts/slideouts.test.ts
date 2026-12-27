@@ -652,6 +652,19 @@ describe('discarding unsaved changes', () => {
     expect(panel.closing).toBe(false);
   });
 
+  it('keeps a closed panel marked closing through its teardown', async () => {
+    let closingWhenClosed: boolean | undefined;
+    const panel = (await openSlideout('/a', {
+      beforeClose: async () => {},
+      onClosed: () => (closingWhenClosed = panel.closing),
+    }))!;
+
+    await closeSlideout(panel.id);
+
+    expect(slideoutPanels()).toHaveLength(0);
+    expect(closingWhenClosed).toBe(true);
+  });
+
   it('runs the beforeClose hooks of nested panels closed with their parent, innermost first', async () => {
     const calls: string[] = [];
     const first = (await openSlideout('/a', {

@@ -465,6 +465,8 @@ async function runBeforeClose(ids: string[]): Promise<boolean> {
   ids.forEach((id) => setSlideoutBusy(id, true));
   closing.forEach((panel) => panel && (panel.closing = true));
 
+  let closed = false;
+
   try {
     for (const id of [...ids].reverse()) {
       const beforeClose = findSlideout(id)?.beforeClose;
@@ -484,10 +486,17 @@ async function runBeforeClose(ids: string[]): Promise<boolean> {
       }
     }
 
+    closed = true;
     return true;
   } finally {
     ids.forEach((id) => setSlideoutBusy(id, false));
-    closing.forEach((panel) => panel && (panel.closing = false));
+    // Departing panels stay closing until they're gone, so their screens
+    // don't save what the user just discarded
+    if (!closed) {
+      closing.forEach(
+        (panel) => panel && findSlideout(panel.id) && (panel.closing = false)
+      );
+    }
   }
 }
 
