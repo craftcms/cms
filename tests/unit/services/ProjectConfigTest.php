@@ -14,6 +14,7 @@ use Craft;
 use craft\db\Table;
 use craft\elements\Category;
 use craft\events\ConfigEvent;
+use craft\fieldlayoutelements\CustomField;
 use craft\helpers\Db;
 use craft\helpers\FileHelper;
 use craft\helpers\Json;
@@ -455,7 +456,7 @@ class ProjectConfigTest extends TestCase
                             'cccccccc-cccc-4ccc-8ccc-cccccccccccc' => [
                                 'tabs' => [[
                                     'name' => 'Content',
-                                    'elements' => [['type' => 'craft\\fieldlayoutelements\\CustomField']],
+                                    'elements' => [['type' => CustomField::class]],
                                 ]],
                             ],
                         ],
