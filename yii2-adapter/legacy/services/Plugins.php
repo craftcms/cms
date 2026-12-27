@@ -469,8 +469,6 @@ class Plugins extends Component
     }
 
     /**
-     * Normalizes a plugin license key.
-     *
      * @param string|null $licenseKey
      *
      * @return string|null

@@ -12,8 +12,6 @@ use craft\db\Query;
 use yii\base\Component as YiiComponent;
 
 /**
- * Trait ClonefixTrait.
- *
  * This provides an improved `__clone()` method over [[\yii\base\Component::__clone()]],
  * which rushes a fix for https://github.com/yiisoft/yii2/issues/16247.
  *

@@ -13,8 +13,6 @@ use CraftCms\Cms\Auth\Enums\AuthError;
 use CraftCms\Cms\User\Elements\User as UserElement;
 
 /**
- * Class User
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.1.7
  * @deprecated 6.0.0

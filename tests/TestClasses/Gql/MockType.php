@@ -8,9 +8,6 @@ use CraftCms\Cms\Gql\Contracts\SingularTypeInterface;
 use CraftCms\Cms\Gql\GqlEntityRegistry;
 use GraphQL\Type\Definition\ScalarType;
 
-/**
- * Class MockType
- */
 class MockType extends ScalarType implements SingularTypeInterface
 {
     #[\Override]

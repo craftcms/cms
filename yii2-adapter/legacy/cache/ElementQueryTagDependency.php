@@ -25,8 +25,6 @@ class ElementQueryTagDependency extends TagDependency
     public ?ElementQueryInterface $elementQuery = null;
 
     /**
-     * Constructor
-     *
      * @param ElementQueryInterface $elementQuery
      * @param array $config
      */

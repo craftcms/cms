@@ -107,8 +107,6 @@ class Drafts extends Component
     }
 
     /**
-     * Saves an element as a draft.
-     *
      * @param ElementInterface $element
      * @param int|null $creatorId
      * @param string|null $name

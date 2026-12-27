@@ -193,8 +193,6 @@ class Tags extends Component
     }
 
     /**
-     * Saves a tag group.
-     *
      * @param TagGroup $tagGroup The tag group to be saved
      * @param bool $runValidation Whether the tag group should be validated
      * @return bool Whether the tag group was saved successfully
@@ -335,8 +333,6 @@ class Tags extends Component
     }
 
     /**
-     * Deletes a tag group.
-     *
      * @param TagGroup $tagGroup The tag group
      * @return bool Whether the tag group was deleted successfully
      * @throws Throwable if reasons

@@ -165,8 +165,6 @@ class Volumes extends Component
     }
 
     /**
-     * Get the user photo volume.
-     *
      * @return Volume|null
      */
     public function getUserPhotoVolume(): ?Volume

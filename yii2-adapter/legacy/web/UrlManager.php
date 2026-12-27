@@ -88,8 +88,6 @@ class UrlManager extends \yii\web\UrlManager
     private array $_routeParams = [];
 
     /**
-     * Constructor.
-     *
      * @param array $config
      */
     public function __construct(array $config = [])

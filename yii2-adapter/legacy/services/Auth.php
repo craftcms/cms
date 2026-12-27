@@ -311,8 +311,6 @@ class Auth extends Component
     }
 
     /**
-     * Deletes a passkey.
-     *
      * @param User $user
      * @param string $uid
      * @deprecated 6.0.0 use {@see Passkeys::deletePasskey} instead.

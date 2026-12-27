@@ -19,8 +19,6 @@ use LogicException;
 use yii\db\QueryInterface;
 
 /**
- * Class Template
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  * @deprecated 6.0.0 use {@see BaseTemplate} instead.

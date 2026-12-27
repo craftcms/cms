@@ -12,8 +12,6 @@ use CraftCms\Cms\Support\Str;
 use InvalidArgumentException;
 
 /**
- * Class Json
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  * @deprecated in 6.0.0. Use `\CraftCms\Cms\Support\Json` instead.

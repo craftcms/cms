@@ -36,8 +36,6 @@ use yii\db\QueryInterface;
 use yii\db\Schema;
 
 /**
- * Class Db
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  * @deprecated 6.0.0 Use {@see \CraftCms\Cms\Support\Query} or {@see DbFacade} instead.

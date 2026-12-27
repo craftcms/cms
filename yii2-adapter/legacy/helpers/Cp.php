@@ -48,8 +48,6 @@ use Illuminate\Support\Facades\Event;
 use function CraftCms\Cms\template;
 
 /**
- * Class Cp
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  *
  * @since 3.0.0
@@ -389,9 +387,6 @@ class Cp
     }
 
     /**
-     * Normalizes menu items.
-     *
-     *
      * @since 5.0.0
      */
     public static function normalizeMenuItems(array|Collection $items): array

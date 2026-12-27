@@ -84,8 +84,6 @@ use yii\db\Exception;
 use yii\mutex\Mutex;
 
 /**
- * Class TestSetup.
- *
  * TestSetup performs various setup tasks required for craft\test\Craft.
  * It is not intended for use within public tests.
  * Use the various features of `craft\test\Craft` instead.

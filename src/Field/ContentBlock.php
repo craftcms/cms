@@ -319,8 +319,6 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
     }
 
     /**
-     * Sets the field layout.
-     *
      * @param  FieldLayout|array<string, mixed>|string  $layout
      */
     public function setFieldLayout(FieldLayout|array|string $layout): void
@@ -346,8 +344,6 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
     }
 
     /**
-     * Sets the field layouts.
-     *
      * @param  array<string, array<string, mixed>>  $layouts
      */
     public function setFieldLayouts(array $layouts): void

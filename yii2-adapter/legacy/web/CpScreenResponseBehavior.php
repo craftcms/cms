@@ -396,8 +396,6 @@ class CpScreenResponseBehavior extends Behavior
     }
 
     /**
-     * Adds a tab.
-     *
      * @param string $id
      * @param string $label
      * @param string $url

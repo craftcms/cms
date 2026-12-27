@@ -139,8 +139,6 @@ class Deprecator extends Component
     }
 
     /**
-     * Deletes all logs.
-     *
      * @return bool
      */
     public function deleteAllLogs(): bool

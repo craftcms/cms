@@ -303,8 +303,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * Populate a User
-     *
      * @param User $user
      * @param array $data
      *
@@ -330,8 +328,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * Normalize a callback
-     *
      * @param mixed $callback
      * @param string|null $defaultClass
      * @return callable|null

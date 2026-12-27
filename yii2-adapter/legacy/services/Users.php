@@ -555,8 +555,6 @@ class Users extends Component
     }
 
     /**
-     * Deactivates a user.
-     *
      * @param User $user The user.
      *
      * @throws Throwable if reasons
@@ -594,8 +592,6 @@ class Users extends Component
     }
 
     /**
-     * Suspends a user.
-     *
      * @param User $user The user.
      *
      * @throws InvalidElementException
@@ -606,8 +602,6 @@ class Users extends Component
     }
 
     /**
-     * Unsuspends a user.
-     *
      * @param User $user The user.
      *
      * @throws InvalidElementException

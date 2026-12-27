@@ -262,8 +262,6 @@ class Str extends \Illuminate\Support\Str
     }
 
     /**
-     * Escapes shortcodes.
-     *
      * @since 4.5.0
      */
     public static function escapeShortcodes(string $str): string

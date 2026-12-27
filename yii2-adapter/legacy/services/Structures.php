@@ -181,8 +181,6 @@ class Structures extends Component
     }
 
     /**
-     * Saves a structure
-     *
      * @param Structure $structure
      *
      * @return bool Whether the structure was saved successfully

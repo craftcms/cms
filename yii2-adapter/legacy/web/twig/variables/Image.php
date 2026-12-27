@@ -27,9 +27,6 @@ class Image
 
     protected ?array $size = null;
 
-    /**
-     * Constructor
-     */
     public function __construct(string $path, string $url = '')
     {
         $this->path = $path;
