@@ -641,9 +641,9 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
                 /** @var OptionData $option */
                 if (! $this->isValueEmpty($option, $element)) {
                     // Custom values have no label
-                    $labels[] = $option->label
+                    $labels[] = Html::encode($option->label
                         ? t((string) $option->label, category: 'site')
-                        : (string) $option->value;
+                        : (string) $option->value);
                 }
             }
 
@@ -664,10 +664,10 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
                 $parts[] = Html::tag('craft-indicator', '', ['fill' => $value->color]);
             }
             // Custom values have no label
-            $parts[] = Html::tag('div', $value->label
+            $parts[] = Html::tag('div', Html::encode($value->label
                 ? t((string) $value->label, category: 'site')
                 : (string) $value->value
-            );
+            ));
 
             return Html::beginTag('div', ['class' => ['flex', 'flex-inline', 'items-center', 'gap-sm']])
                 .implode('', $parts)
