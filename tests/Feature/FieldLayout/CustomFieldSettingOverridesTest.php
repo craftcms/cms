@@ -282,6 +282,20 @@ describe('layout element settings requests', function () {
             ->and($config['settingOverrides'] ?? null)->toBe(['defaultValue' => 'solid']);
     });
 
+    it('saves setting overrides when the request omits the config and field ID', function () {
+        $uid = Fields::getFieldByHandle('buttonVariant')->uid;
+        $elementConfig = ['type' => CustomField::class, 'uid' => 'element-uid', 'fieldUid' => $uid];
+
+        $config = postJson(action([FieldsController::class, 'applyLayoutElementSettings']), [
+            'uid' => 'element-uid',
+            'elementType' => Entry::class,
+            'layoutConfig' => ['tabs' => [['name' => 'Content', 'uid' => 'tab-uid', 'elements' => [$elementConfig]]]],
+            'settings' => ['settingOverrides' => [$uid => ['defaultValue' => 'text']]],
+        ])->assertOk()->json('config');
+
+        expect($config['settingOverrides'] ?? null)->toBe(['defaultValue' => 'text']);
+    });
+
     it('drops the replaced field’s setting overrides', function () {
         // Size has a Text option too, so the override would still apply if it were kept
         $config = applyOverrideLayoutElementSettings('size', [
