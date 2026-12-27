@@ -9,12 +9,15 @@
 namespace crafttests\unit\controllers;
 
 use Craft;
+use craft\base\FieldInterface;
 use craft\controllers\ElementsController;
 use craft\elements\Address;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\Addresses;
+use craft\fields\Matrix;
+use craft\fields\PlainText;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
@@ -34,6 +37,11 @@ use yii\web\Response;
 class ElementsControllerTest extends TestCase
 {
     private Addresses $addressesField;
+    private PlainText $textField;
+    private EntryType $itemEntryType;
+    private Matrix $itemsField;
+    private EntryType $groupEntryType;
+    private Matrix $groupsField;
     private EntryType $entryType;
     private Section $section;
     private ?string $originalRequestMethod = null;
@@ -81,9 +89,7 @@ class ElementsControllerTest extends TestCase
         $entryDraft = $draftsService->createDraft($entry, $userId, provisional: true);
         $addressDraft = $draftsService->createDraft($address, $userId, provisional: true);
 
-        $_SERVER['REQUEST_METHOD'] = 'POST';
-        $request = Craft::$app->getRequest();
-        $request->setBodyParams([
+        $response = $this->_saveNestedElementForDerivative([
             'elementId' => $address->id,
             'draftId' => $addressDraft->draftId,
             'provisional' => true,
@@ -91,14 +97,6 @@ class ElementsControllerTest extends TestCase
             'newOwnerId' => $entryDraft->id,
             'addressLine1' => 'Changed',
         ]);
-        $request->getHeaders()->set('Accept', 'application/json');
-
-        $controller = new ElementsController('elements', Craft::$app);
-        $controller->enableCsrfValidation = false;
-        self::assertTrue($controller->beforeAction($controller->createAction('save-nested-element-for-derivative')));
-        $response = $controller->actionSaveNestedElementForDerivative();
-        $this->assertInstanceOf(Response::class, $response);
-
         self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
 
         // The address is now owned by the entry draft, and the canonical entry’s address is untouched
@@ -108,6 +106,83 @@ class ElementsControllerTest extends TestCase
         self::assertSame($entryDraft->id, $draftAddress->getPrimaryOwnerId());
         self::assertSame($address->id, $draftAddress->getCanonicalId());
         self::assertSame('Original', Address::find()->id($address->id)->status(null)->one()->addressLine1);
+    }
+
+    /**
+     * @see https://github.com/craftcms/cms/issues/22189
+     */
+    public function testSaveDoublyNestedEntryForDerivativeKeepsItOutOfLiveOwner(): void
+    {
+        $elementsService = Craft::$app->getElements();
+        $draftsService = Craft::$app->getDrafts();
+        $siteId = (int)Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
+        $userId = Craft::$app->getUser()->getId();
+
+        // An entry with a group, which has an item
+        $entry = new Entry([
+            'sectionId' => $this->section->id,
+            'typeId' => $this->entryType->id,
+            'siteId' => $siteId,
+            'title' => 'Test Entry',
+        ]);
+        $entry->setFieldValue('groups', [
+            'new1' => [
+                'type' => 'group',
+                'title' => 'A',
+                'fields' => [
+                    'items' => [
+                        'new1' => ['type' => 'item', 'fields' => ['text' => 'a1']],
+                    ],
+                ],
+            ],
+        ]);
+        self::assertTrue($elementsService->saveElement($entry), implode(', ', $entry->getFirstErrors()));
+        $group = Entry::find()->ownerId($entry->id)->fieldId($this->groupsField->id)->siteId($siteId)->one();
+        $item = Entry::find()->ownerId($group->id)->fieldId($this->itemsField->id)->siteId($siteId)->one();
+
+        // A saved draft of the entry
+        $entryDraft = $draftsService->createDraft($entry, $userId);
+
+        // Change the group in the draft, as its slideout does
+        $groupDraft = $draftsService->createDraft($this->_nestedEntry($group->id, $entryDraft->id, $siteId), $userId, provisional: true);
+        $response = $this->_saveNestedElementForDerivative([
+            'elementId' => $group->id,
+            'draftId' => $groupDraft->draftId,
+            'provisional' => true,
+            'ownerId' => $entryDraft->id,
+            'siteId' => $siteId,
+            'newOwnerId' => $entryDraft->id,
+            'fields' => ['text' => 'Changed'],
+        ]);
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        $draftGroup = Entry::find()->ownerId($entryDraft->id)->fieldId($this->groupsField->id)->siteId($siteId)->one();
+        self::assertSame($group->id, $draftGroup->getCanonicalId());
+
+        // Open the draft’s group again, and change its item
+        $draftGroupDraft = $draftsService->createDraft($this->_nestedEntry($draftGroup->id, $entryDraft->id, $siteId), $userId, provisional: true);
+        $itemDraft = $draftsService->createDraft($this->_nestedEntry($item->id, $draftGroupDraft->id, $siteId), $userId, provisional: true);
+        $response = $this->_saveNestedElementForDerivative([
+            'elementId' => $item->id,
+            'draftId' => $itemDraft->draftId,
+            'provisional' => true,
+            'ownerId' => $draftGroupDraft->id,
+            'siteId' => $siteId,
+            'newOwnerId' => $draftGroupDraft->id,
+            'fields' => ['text' => 'a1 draft'],
+        ]);
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+
+        // The changed item belongs to the group’s provisional draft, and the live group still only has the original
+        $itemTitles = fn (int $ownerId) => Entry::find()
+            ->ownerId($ownerId)
+            ->fieldId($this->itemsField->id)
+            ->siteId($siteId)
+            ->status(null)
+            ->collect()
+            ->map(fn (Entry $entry): mixed => $entry->getFieldValue('text'))
+            ->all();
+        self::assertSame(['a1 draft'], $itemTitles($draftGroupDraft->id));
+        self::assertSame(['a1'], $itemTitles($group->id));
     }
 
     public function testSaveOmitsNewInvalidNestedElementsFromInvalidNestedElementIds(): void
@@ -145,6 +220,31 @@ class ElementsControllerTest extends TestCase
         self::assertSame([], $response->data['invalidNestedElementIds']);
     }
 
+    /**
+     * Returns a nested entry as it's loaded within the given owner.
+     */
+    private function _nestedEntry(int $id, int $ownerId, int $siteId): Entry
+    {
+        $entry = Entry::find()->id($id)->ownerId($ownerId)->siteId($siteId)->status(null)->drafts(null)->one();
+        self::assertNotNull($entry);
+        return $entry;
+    }
+
+    private function _saveNestedElementForDerivative(array $bodyParams): Response
+    {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams($bodyParams);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $controller = new ElementsController('elements', Craft::$app);
+        $controller->enableCsrfValidation = false;
+        self::assertTrue($controller->beforeAction($controller->createAction('save-nested-element-for-derivative')));
+        $response = $controller->actionSaveNestedElementForDerivative();
+        self::assertInstanceOf(Response::class, $response);
+        return $response;
+    }
+
     protected function _before(): void
     {
         parent::_before();
@@ -160,17 +260,40 @@ class ElementsControllerTest extends TestCase
             throw new RuntimeException('Could not save Addresses field.');
         }
 
-        $fieldLayout = new FieldLayout(['type' => Entry::class]);
-        $tab = new FieldLayoutTab(['name' => 'Content']);
-        $tab->setLayout($fieldLayout);
-        $tab->setElements([new CustomField($this->addressesField)]);
-        $fieldLayout->setTabs([$tab]);
+        $this->textField = new PlainText(['name' => 'Text', 'handle' => 'text']);
+        if (!Craft::$app->getFields()->saveField($this->textField)) {
+            throw new RuntimeException('Could not save Text field.');
+        }
+
+        $this->itemEntryType = new EntryType(['name' => 'Item', 'handle' => 'item']);
+        $this->itemEntryType->setFieldLayout($this->_fieldLayout($this->textField));
+        if (!Craft::$app->getEntries()->saveEntryType($this->itemEntryType)) {
+            throw new RuntimeException('Could not save Item entry type.');
+        }
+
+        $this->itemsField = new Matrix(['name' => 'Items', 'handle' => 'items']);
+        $this->itemsField->setEntryTypes([$this->itemEntryType]);
+        if (!Craft::$app->getFields()->saveField($this->itemsField)) {
+            throw new RuntimeException('Could not save Items field.');
+        }
+
+        $this->groupEntryType = new EntryType(['name' => 'Group', 'handle' => 'group']);
+        $this->groupEntryType->setFieldLayout($this->_fieldLayout($this->textField, $this->itemsField));
+        if (!Craft::$app->getEntries()->saveEntryType($this->groupEntryType)) {
+            throw new RuntimeException('Could not save Group entry type.');
+        }
+
+        $this->groupsField = new Matrix(['name' => 'Groups', 'handle' => 'groups']);
+        $this->groupsField->setEntryTypes([$this->groupEntryType]);
+        if (!Craft::$app->getFields()->saveField($this->groupsField)) {
+            throw new RuntimeException('Could not save Groups field.');
+        }
 
         $this->entryType = new EntryType([
             'name' => 'Test Addresses Owner',
             'handle' => 'testAddressesOwner',
         ]);
-        $this->entryType->setFieldLayout($fieldLayout);
+        $this->entryType->setFieldLayout($this->_fieldLayout($this->addressesField, $this->groupsField));
         if (!Craft::$app->getEntries()->saveEntryType($this->entryType)) {
             throw new RuntimeException('Could not save entry type.');
         }
@@ -199,6 +322,11 @@ class ElementsControllerTest extends TestCase
         Craft::$app->getEntries()->deleteSection($this->section);
         Craft::$app->getEntries()->deleteEntryType($this->entryType);
         Craft::$app->getFields()->deleteField($this->addressesField);
+        Craft::$app->getFields()->deleteField($this->groupsField);
+        Craft::$app->getEntries()->deleteEntryType($this->groupEntryType);
+        Craft::$app->getFields()->deleteField($this->itemsField);
+        Craft::$app->getEntries()->deleteEntryType($this->itemEntryType);
+        Craft::$app->getFields()->deleteField($this->textField);
         Craft::$app->getUser()->logout(false);
 
         if ($this->originalRequestMethod === null) {
@@ -208,5 +336,15 @@ class ElementsControllerTest extends TestCase
         }
 
         parent::_after();
+    }
+
+    private function _fieldLayout(FieldInterface ...$fields): FieldLayout
+    {
+        $fieldLayout = new FieldLayout(['type' => Entry::class]);
+        $tab = new FieldLayoutTab(['name' => 'Content']);
+        $tab->setLayout($fieldLayout);
+        $tab->setElements(array_map(fn (FieldInterface $field): CustomField => new CustomField($field), $fields));
+        $fieldLayout->setTabs([$tab]);
+        return $fieldLayout;
     }
 }
