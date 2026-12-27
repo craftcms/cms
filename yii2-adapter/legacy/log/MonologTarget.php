@@ -2,6 +2,7 @@
 
 namespace craft\log;
 
+use craft\config\GeneralConfig;
 use craft\helpers\App;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\Arr;
@@ -200,7 +201,7 @@ class MonologTarget extends PsrTarget
                 Env::parse(sprintf('@storage/logs/%s.log', $this->name)),
                 $this->maxFiles,
                 $this->level,
-                filePermission: \craft\config\GeneralConfig::current()->defaultFileMode,
+                filePermission: GeneralConfig::current()->defaultFileMode,
             ))->setFormatter($this->formatter));
         }
 
@@ -354,6 +355,6 @@ class MonologTarget extends PsrTarget
             throw new InvalidConfigException("The property “{$property}” may not be set after logger is initialized.");
         }
 
-        $this->$property = $value;
+        $this->{$property} = $value;
     }
 }

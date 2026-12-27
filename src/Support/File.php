@@ -65,9 +65,9 @@ class File extends \Illuminate\Support\Facades\File
         $parts = [];
 
         foreach (explode($ds, $path) as $part) {
-            if ($part === '..' && ! empty($parts) && end($parts) !== '..') {
+            if ($part === '..' && $parts !== [] && end($parts) !== '..') {
                 array_pop($parts);
-            } elseif ($part === '.' || ($part === '' && ! empty($parts))) {
+            } elseif ($part === '.' || ($part === '' && $parts !== [])) {
                 continue;
             } else {
                 $parts[] = $part;
@@ -178,7 +178,7 @@ class File extends \Illuminate\Support\Facades\File
             return false;
         }
 
-        if (empty($except)) {
+        if ($except === []) {
             return app(Filesystem::class)->cleanDirectory($directory);
         }
 
@@ -589,11 +589,11 @@ class File extends \Illuminate\Support\Facades\File
             $finder->depth('== 0');
         }
 
-        if (! empty($only)) {
+        if ($only !== []) {
             $finder->name($only);
         }
 
-        if (! empty($except)) {
+        if ($except !== []) {
             $finder->notName($except);
         }
 

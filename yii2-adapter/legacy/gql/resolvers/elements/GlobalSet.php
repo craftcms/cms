@@ -29,7 +29,7 @@ class GlobalSet extends ElementResolver
 
         foreach ($arguments as $key => $value) {
             try {
-                $query->$key($value);
+                $query->{$key}($value);
             } catch (UnknownMethodException $e) {
                 if ($value !== null) {
                     throw $e;

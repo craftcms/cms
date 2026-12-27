@@ -187,7 +187,7 @@ readonly class RenderController
                         array_intersect_key($config['overrides'], array_flip(['name', 'handle', 'description'])),
                         is_string(...),
                     ) : [];
-                    if (! empty($overrides)) {
+                    if ($overrides !== []) {
                         $instance = clone $component;
                         Typecast::configure($instance, $overrides);
                     }

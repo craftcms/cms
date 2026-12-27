@@ -8,6 +8,7 @@
 
 namespace crafttests\unit;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\mail\Mailer;
@@ -26,13 +27,13 @@ use yii\base\InvalidConfigException;
 class AppTest extends TestCase
 {
     /**
-     * @dataProvider craftAppGetMethodsDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('craftAppGetMethodsDataProvider')]
     public function testCraftAppGetMethods(string $instance, array $map): void
     {
         $func = $map[0];
-        self::assertInstanceOf($instance, Craft::$app->$func());
+        self::assertInstanceOf($instance, Craft::$app->{$func}());
         self::assertInstanceOf($instance, Craft::$app->get($map[1]));
         // http://www.php.net/manual/en/language.variables.variable.php#example-107
         self::assertInstanceOf($instance, Craft::$app->{$map[1]});

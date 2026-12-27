@@ -422,6 +422,20 @@ class ElementHelper
     }
 
     /**
+     * @internal
+     */
+    public static function isSavedNamedDraft(ElementInterface $element): bool
+    {
+        if (! $element->getIsDraft() || $element->isProvisionalDraft || ! $element->draftId) {
+            return false;
+        }
+
+        return (bool) DB::table(Table::DRAFTS)
+            ->where('id', $element->draftId)
+            ->value('saved');
+    }
+
+    /**
      * Returns whether the given element, or its root element if it is nested, is a revision.
      */
     public static function isRevision(ElementInterface $element): bool
@@ -691,7 +705,7 @@ class ElementHelper
             if (
                 isset($words[$attribute]) &&
                 Typecast::isDateTimeProperty($element::class, $attribute) &&
-                ($value = $element->$attribute ?? null) instanceof DateTimeInterface
+                ($value = $element->{$attribute} ?? null) instanceof DateTimeInterface
             ) {
                 $variables[$attribute] = Date::instance($value)->settings(['toStringFormat' => $formatDatetime]);
             }
@@ -722,7 +736,7 @@ class ElementHelper
         $fieldLayout = $element->getFieldLayout();
 
         if (! $fieldLayout) {
-            return empty($element->$attribute);
+            return empty($element->{$attribute});
         }
 
         foreach ($fieldLayout->getTabs() as $tab) {
@@ -745,7 +759,7 @@ class ElementHelper
             }
         }
 
-        return empty($element->$attribute);
+        return empty($element->{$attribute});
     }
 
     /**
@@ -1130,7 +1144,7 @@ class ElementHelper
                     $processedAnyFields = true;
                 }
             }
-        } while ($processedAnyFields && ! empty($values));
+        } while ($processedAnyFields && $values !== []);
 
         return array_map(strval(...), array_keys($values));
     }

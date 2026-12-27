@@ -46,6 +46,7 @@ use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\ProjectConfig as ProjectConfigFacade;
+use CraftCms\Cms\Support\Facades\Updates;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Json as JsonHelper;
 use CraftCms\Cms\Support\MemoizableArray;
@@ -530,7 +531,7 @@ class Fields
      */
     public function getFieldById(int $fieldId): ?FieldInterface
     {
-        return $this->_fields(false)->firstWhere('id', $fieldId);
+        return $this->_fields(false)->findBy('id', $fieldId);
     }
 
     /**
@@ -541,7 +542,7 @@ class Fields
      */
     public function getFieldByUid(string $fieldUid): ?FieldInterface
     {
-        return $this->_fields(false)->firstWhere('uid', $fieldUid, true);
+        return $this->_fields(false)->findBy('uid', $fieldUid);
     }
 
     /**
@@ -596,7 +597,7 @@ class Fields
             }
 
             if (property_exists($field, $value)) {
-                return [$value => $field->$value];
+                return [$value => $field->{$value}];
             }
 
             if (method_exists($field, 'get'.ucfirst($value))) {
@@ -1154,7 +1155,7 @@ class Fields
      */
     public function getLayoutById(int $layoutId, bool $withTrashed = false): ?FieldLayout
     {
-        $layout = $this->_layouts()->firstWhere('id', $layoutId);
+        $layout = $this->_layouts()->findBy('id', $layoutId);
 
         if ($layout === null && $withTrashed) {
             $config = $this->_createLayoutQuery(true)->where('id', $layoutId)->first();
@@ -1270,7 +1271,8 @@ class Fields
      */
     public function createLayoutElement(array $config): FieldLayoutElement
     {
-        $type = Arr::pull($config, 'type');
+        $type = $config['type'] ?? null;
+        unset($config['type']);
 
         if (! $type) {
             throw new InvalidArgumentException("Invalid field layout element class: $type");
@@ -1417,7 +1419,7 @@ class Fields
     /** @param array<string, array{string, string}> $replacedFields */
     private function updateFieldConditionRules(FieldLayout $layout, array $replacedFields): void
     {
-        if (empty($replacedFields)) {
+        if ($replacedFields === []) {
             return;
         }
 
@@ -1692,7 +1694,7 @@ class Fields
 
         if ($searchTerm !== null && $searchTerm !== '') {
             $searchParams = $this->_getSearchParams($searchTerm);
-            if (! empty($searchParams)) {
+            if ($searchParams !== []) {
                 $query->where(function (Builder $query) use ($searchParams): void {
                     foreach ($searchParams as $param) {
                         $query->orWhere($param[0], $param[1], $param[2]);
@@ -1809,7 +1811,8 @@ class Fields
      */
     private function hasTipAndWarningColumns(): bool
     {
-        return DB::getReadSchemaBuilder()->hasColumn(Table::FIELDS, 'tip');
+        return (Cms::isInstalled() && ! Updates::isCraftUpdatePending())
+            || DB::getReadSchemaBuilder()->hasColumn(Table::FIELDS, 'tip');
     }
 
     private function _createLayoutQuery(bool $withTrashed = false): Builder

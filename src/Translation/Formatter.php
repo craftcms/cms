@@ -268,12 +268,12 @@ class Formatter
         if ($interval->s > 0) {
             $parts[] = t('{delta, plural, =1{1 second} other{# seconds}}', ['delta' => $interval->s], locale: $this->textLocale);
         }
-        if ($interval->s === 0 && empty($parts)) {
+        if ($interval->s === 0 && $parts === []) {
             $parts[] = t('{delta, plural, =1{1 second} other{# seconds}}', ['delta' => $interval->s], locale: $this->textLocale);
             $isNegative = false;
         }
 
-        if (empty($parts)) {
+        if ($parts === []) {
             return '';
         }
 

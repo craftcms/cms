@@ -71,7 +71,7 @@
     "tpetry/laravel-query-expressions": "^1.5",
     "twig/twig": "~3.32.1",
     "voku/portable-ascii": "^2.0",
-    "web-auth/webauthn-lib": "~5.3.18",
+    "web-auth/webauthn-lib": "~5.4.0",
     "webonyx/graphql-php": "~15.54.6",
     "yiisoft/arrays": "^3.2",
     "yiisoft/html": "^4.1",
@@ -105,7 +105,7 @@
   },
   "conflict": {
     "spomky-labs/cbor-php": "<3.4.3",
-    "spomky-labs/pki-framework": "<1.6.4",
+    "spomky-labs/pki-framework": "<1.6.5",
     "web-auth/cose-lib": "<4.9.0"
   },
   "repositories": [

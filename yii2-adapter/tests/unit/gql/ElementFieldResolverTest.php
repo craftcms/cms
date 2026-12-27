@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\Category as CategoryElement;
 use craft\elements\GlobalSet as GlobalSetElement;
@@ -70,12 +71,12 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on entries.
      *
-     * @dataProvider entryFieldTestDataProvider
      * @param string $gqlTypeClass The Gql type class
      * @phpstan-param class-string $gqlTypeClass
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
+    #[DataProvider('entryFieldTestDataProvider')]
     public function testEntryFieldResolving(string $gqlTypeClass, string $propertyName, mixed $result): void
     {
         $sectionHandle = Str::uuid()->toString();
@@ -86,7 +87,7 @@ class ElementFieldResolverTest extends TestCase
                 'postDate' => new DateTime(),
                 '__get' => fn ($property) =>
                     // Assume fields 'plainTextField' and 'typeface'
-                    in_array($property, ['plainTextField', 'typeface'], false) ? 'ok' : $this->$property,
+                    in_array($property, ['plainTextField', 'typeface'], false) ? 'ok' : $this->{$property},
                 'getSection' => fn () => new Section(['handle' => $sectionHandle]),
                 'getType' => fn () => new EntryType(['handle' => $typeHandle]),
             ]
@@ -98,19 +99,19 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on assets.
      *
-     * @dataProvider assetFieldTestDataProvider
      * @param string $gqlTypeClass The Gql type class
      * @phpstan-param class-string $gqlTypeClass
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
+    #[DataProvider('assetFieldTestDataProvider')]
     public function testAssetFieldResolving(string $gqlTypeClass, string $propertyName, mixed $result): void
     {
         $mockElement = $this->make(
             AssetElement::class, [
                 '__get' => fn ($property) =>
                     // Assume a content field named 'plainTextField'
-                    in_array($property, ['imageDescription', 'volumeAndMass'], false) ? 'ok' : $this->$property,
+                    in_array($property, ['imageDescription', 'volumeAndMass'], false) ? 'ok' : $this->{$property},
             ]
         );
 
@@ -120,19 +121,19 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on global sets.
      *
-     * @dataProvider globalSetFieldTestDataProvider
      * @param string $gqlTypeClass The Gql type class
      * @phpstan-param class-string $gqlTypeClass
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
+    #[DataProvider('globalSetFieldTestDataProvider')]
     public function testGlobalSetFieldResolving(string $gqlTypeClass, string $propertyName, mixed $result): void
     {
         $mockElement = $this->make(
             GlobalSetElement::class, [
                 '__get' => fn ($property) =>
                     // Assume a content field named 'plainTextField'
-                    $property == 'plainTextField' ? 'ok' : $this->$property,
+                    $property == 'plainTextField' ? 'ok' : $this->{$property},
                 'handle' => 'aHandle',
             ]
         );
@@ -143,12 +144,12 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on categories
      *
-     * @dataProvider categoryFieldTestDataProvider
      * @param string $gqlTypeClass The Gql type class
      * @phpstan-param class-string $gqlTypeClass
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
+    #[DataProvider('categoryFieldTestDataProvider')]
     public function testCategoryFieldResolving(string $gqlTypeClass, string $propertyName, mixed $result): void
     {
         $groupHandle = Str::uuid()->toString();
@@ -157,7 +158,7 @@ class ElementFieldResolverTest extends TestCase
             CategoryElement::class, [
                 '__get' => fn ($property) =>
                     // Assume a content field named 'plainTextField'
-                    $property == 'plainTextField' ? 'ok' : $this->$property,
+                    $property == 'plainTextField' ? 'ok' : $this->{$property},
                 'getGroup' => fn () => $this->make(CategoryGroup::class, ['handle' => $groupHandle]),
             ]
         );
@@ -168,12 +169,12 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on tags
      *
-     * @dataProvider tagFieldTestDataProvider
      * @param string $gqlTypeClass The Gql type class
      * @phpstan-param class-string $gqlTypeClass
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
+    #[DataProvider('tagFieldTestDataProvider')]
     public function testTagFieldResolving(string $gqlTypeClass, string $propertyName, mixed $result): void
     {
         $groupHandle = Str::uuid()->toString();
@@ -182,7 +183,7 @@ class ElementFieldResolverTest extends TestCase
             CategoryElement::class, [
                 '__get' => fn ($property) =>
                     // Assume a content field named 'plainTextField'
-                    $property == 'plainTextField' ? 'ok' : $this->$property,
+                    $property == 'plainTextField' ? 'ok' : $this->{$property},
                 'getGroup' => fn () => $this->make(CategoryGroup::class, ['handle' => $groupHandle]),
             ]
         );
@@ -193,12 +194,12 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on Matrix entries.
      *
-     * @dataProvider matrixEntryFieldTestDataProvider
      * @param string $gqlTypeClass The Gql type class
      * @phpstan-param class-string $gqlTypeClass
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
+    #[DataProvider('matrixEntryFieldTestDataProvider')]
     public function testMatrixEntryFieldResolving(string $gqlTypeClass, string $propertyName, mixed $result): void
     {
         $typeHandle = Str::uuid()->toString();
@@ -211,7 +212,7 @@ class ElementFieldResolverTest extends TestCase
                         'firstSubfield' => 'ok',
                     'ownerId' => 80,
                     'typeId' => 99,
-                    default => $this->$property,
+                    default => $this->{$property},
                     },
                 'fieldId' => 1000,
                 'ownerId' => 80,
@@ -227,19 +228,19 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on users.
      *
-     * @dataProvider userFieldTestDataProvider
      * @param string $gqlTypeClass The Gql type class
      * @phpstan-param class-string $gqlTypeClass
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
+    #[DataProvider('userFieldTestDataProvider')]
     public function testUserFieldResolving(string $gqlTypeClass, string $propertyName, mixed $result): void
     {
         $mockElement = $this->make(
             UserElement::class, [
                 '__get' => fn ($property) =>
                     // Assume a content field named 'plainTextField'
-                    $property == 'shortBio' ? 'ok' : $this->$property,
+                    $property == 'shortBio' ? 'ok' : $this->{$property},
                 'username' => 'admin',
                 'getPreferences' => fn () => [
                     'aPreference' => 'value',
@@ -258,9 +259,8 @@ class ElementFieldResolverTest extends TestCase
 
     /**
      * Test whether url transform properties are correctly passed on when transforming
-     *
-     * @dataProvider assetTransformDataProvider
      */
+    #[DataProvider('assetTransformDataProvider')]
     public function testAssetUrlTransform(array $fieldArguments, mixed $expectedArguments): void
     {
         $this->markTestSkipped('This test uses too much mocking of legacy services and does not work currently.');
@@ -317,8 +317,8 @@ class ElementFieldResolverTest extends TestCase
         if (is_callable($result)) {
             self::assertEquals($result($element), $resolve());
         } elseif ($result === true) {
-            self::assertEquals($element->$propertyName, $resolve());
-            self::assertNotNull($element->$propertyName);
+            self::assertEquals($element->{$propertyName}, $resolve());
+            self::assertNotNull($element->{$propertyName});
         } else {
             $this->tester->expectThrowable(GqlException::class, $resolve);
         }

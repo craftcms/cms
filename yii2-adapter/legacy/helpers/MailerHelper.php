@@ -202,7 +202,7 @@ class MailerHelper
     private static function _emailList(mixed $emails): string
     {
         $normalized = static::normalizeEmails($emails);
-        if (empty($normalized)) {
+        if ($normalized === []) {
             return '';
         }
         $list = [];

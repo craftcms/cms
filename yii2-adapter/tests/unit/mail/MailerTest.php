@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\mail;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\config\GeneralConfig as LegacyGeneralConfig;
 use craft\mail\Message;
@@ -47,11 +48,11 @@ class MailerTest extends TestCase
     /**
      * Tests mail from key composition
      *
-     * @dataProvider fromKeyCompositionDataProvider
      * @param string $key
      * @param array $variables
      * @throws InvalidConfigException
      */
+    #[DataProvider('fromKeyCompositionDataProvider')]
     public function testFromKeyComposition(string $key, array $variables = []): void
     {
         $res = $this->mailer->composeFromKey($key, $variables);

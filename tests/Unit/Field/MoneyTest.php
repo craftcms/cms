@@ -17,7 +17,7 @@ test('construct', function (array $config, array $expected) {
     $field = new Money($config);
 
     foreach ($expected as $attr => $value) {
-        expect($field->$attr)->toBe($value);
+        expect($field->{$attr})->toBe($value);
     }
 })->with([
     [
@@ -129,6 +129,8 @@ test('conditions compare exact amounts in the currency units', function (?string
     expect(new ReflectionMethod($rule, 'matchFieldValue')->invoke($rule, $money))->toBe($expected);
 })->with([
     ['100', '=', '1', '', true, 'USD'],
+    ['100', '=', 'x', '', false, 'USD'],
+    ['100', 'between', '0', 'x', false, 'USD'],
     ['100', '!=', '1', '', false, 'USD'],
     ['9007199254740993', '=', '90071992547409.93', '', true, 'USD'],
     ['9007199254740993', '=', '90071992547409.92', '', false, 'USD'],

@@ -144,7 +144,7 @@ class Migrator extends \Illuminate\Database\Migrations\Migrator
      */
     private function migrationFiles(array $paths): array
     {
-        if (empty($paths)) {
+        if ($paths === []) {
             $paths = $this->paths;
         }
 

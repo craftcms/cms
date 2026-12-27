@@ -125,7 +125,7 @@ trait HasControlPanelUI
                     : t('Save and continue editing'),
                 'redirect' => '{cpEditUrl}',
                 'params' => array_filter([
-                    'redirectParams' => ! empty($redirectParams) ? Json::encode($redirectParams) : null,
+                    'redirectParams' => $redirectParams !== [] ? Json::encode($redirectParams) : null,
                 ]),
                 'shortcut' => true,
                 'retainScroll' => true,
@@ -171,7 +171,7 @@ trait HasControlPanelUI
                     'params' => [
                         'asUnpublishedDraft' => true,
                         'deleteProvisionalDraft' => true,
-                        'redirectParams' => ! empty($redirectParams) ? Json::encode($redirectParams) : null,
+                        'redirectParams' => $redirectParams !== [] ? Json::encode($redirectParams) : null,
                     ],
                 ];
             }

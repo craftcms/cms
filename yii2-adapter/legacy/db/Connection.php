@@ -29,6 +29,7 @@ use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Yii2Adapter\DatabaseConnection;
 use CraftCms\Yii2Adapter\LaravelTransaction;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event as EventFacade;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -165,7 +166,7 @@ class Connection extends DatabaseConnection
      */
     public function getIsMysql(): bool
     {
-        return $this->getDriverName() === Connection::DRIVER_MYSQL;
+        return $this->getDriverName() === self::DRIVER_MYSQL;
     }
 
     /**
@@ -189,7 +190,7 @@ class Connection extends DatabaseConnection
      */
     public function getIsPgsql(): bool
     {
-        return $this->getDriverName() === Connection::DRIVER_PGSQL;
+        return $this->getDriverName() === self::DRIVER_PGSQL;
     }
 
     /**
@@ -524,7 +525,7 @@ class Connection extends DatabaseConnection
      */
     public function getTransaction(): ?Transaction
     {
-        if (\Illuminate\Support\Facades\DB::transactionLevel() > 0) {
+        if (DB::transactionLevel() > 0) {
             return new LaravelTransaction(['db' => $this]);
         }
 
@@ -533,7 +534,7 @@ class Connection extends DatabaseConnection
 
     public function transaction(callable $callback, $isolationLevel = null)
     {
-        return \Illuminate\Support\Facades\DB::transaction($callback);
+        return DB::transaction($callback);
     }
 
     public function beginTransaction($isolationLevel = null)

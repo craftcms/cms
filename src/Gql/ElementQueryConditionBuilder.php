@@ -40,6 +40,7 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
+use GraphQL\Error\UserError;
 use GraphQL\Language\AST\ArgumentNode;
 use GraphQL\Language\AST\FieldNode;
 use GraphQL\Language\AST\FragmentDefinitionNode;
@@ -448,11 +449,16 @@ class ElementQueryConditionBuilder extends Component
      */
     private function _prepareTransformArguments(array $arguments): array
     {
-        if (empty($arguments)) {
+        if ($arguments === []) {
             return [];
         }
 
-        $transform = GqlHelper::prepareTransformArguments($arguments);
+        try {
+            $transform = GqlHelper::prepareTransformArguments($arguments);
+        } catch (UserError) {
+            // Let the field resolver report the error without failing the parent query.
+            return [];
+        }
 
         return empty($transform) ? [] : [$transform];
     }
@@ -481,17 +487,17 @@ class ElementQueryConditionBuilder extends Component
             }
 
             $query = $field::elementType()::find();
-            $query->$param($arguments[$param]);
+            $query->{$param}($arguments[$param]);
             unset($arguments[$param]);
             $predicates = array_map(
                 QueryParam::parse(...),
-                array_filter([$query->$idParam, $arguments[$idParam] ?? null], fn (mixed $predicate): bool => $predicate !== null),
+                array_filter([$query->{$idParam}, $arguments[$idParam] ?? null], fn (mixed $predicate): bool => $predicate !== null),
             );
             unset($conditions[$idParam]);
 
             if ($field instanceof UserField) {
                 // An empty list wouldn't limit which groups users belong to
-                if (empty($allowedIds)) {
+                if ($allowedIds === []) {
                     $arguments['id'] = ['and', 1, 2];
 
                     continue;
@@ -528,7 +534,7 @@ class ElementQueryConditionBuilder extends Component
                 };
             }
 
-            if (empty($ids)) {
+            if ($ids === []) {
                 $arguments['id'] = ['and', 1, 2];
             } else {
                 $arguments[$idParam] = array_values($ids);
@@ -659,28 +665,16 @@ class ElementQueryConditionBuilder extends Component
                     // Any arguments?
                     $arguments = $this->_extractArguments($subNode->arguments);
 
-                    $transformEagerLoadArguments = [];
-
-                    // If it's a place where we can have transforms defined, grab the possible values from directive as well
-                    if ($isAssetField) {
-                        $transformEagerLoadArguments = $this->_extractTransformDirectiveArguments($subNode);
-                    }
-
-                    if ($transformableAssetProperty) {
-                        $transformEagerLoadArguments = array_merge_recursive($this->_extractTransformDirectiveArguments($subNode), $arguments);
-
-                        // Also, these can't have any arguments.
-                        $arguments = [];
-                    }
-
-                    // If we've found any eager-loadable transforms, massage the data.
-                    if (! empty($transformEagerLoadArguments)) {
-                        $transformEagerLoadArguments = $this->_prepareTransformArguments($transformEagerLoadArguments);
-                        // If the property is transformable, then merge into the _parent_ plan.
+                    if ($possibleTransforms) {
+                        $transforms = $this->_prepareTransformArguments($this->_extractTransformDirectiveArguments($subNode));
                         if ($transformableAssetProperty) {
-                            $parentPlan->criteria['withTransforms'] = array_merge_recursive($parentPlan->criteria['withTransforms'] ?? [], $transformEagerLoadArguments);
-                        } else {
-                            $plan->criteria['withTransforms'] = array_merge_recursive($plan->criteria['withTransforms'] ?? [], $transformEagerLoadArguments);
+                            $transforms = array_merge($this->_prepareTransformArguments($arguments), $transforms);
+                            $arguments = [];
+                        }
+
+                        if ($transforms) {
+                            $target = $transformableAssetProperty ? $parentPlan : $plan;
+                            $target->criteria['withTransforms'] = array_merge($target->criteria['withTransforms'] ?? [], $transforms);
                         }
                     }
 
@@ -1049,7 +1043,7 @@ class ElementQueryConditionBuilder extends Component
                     $allowed = array_intersect($arguments[$argumentName], $argumentValue);
 
                     // If they wanted to filter by values that were not allowed by schema, make it impossible
-                    if (empty($allowed)) {
+                    if ($allowed === []) {
                         $arguments = ['id' => ['and', 1, 2]];
                         break;
                     }

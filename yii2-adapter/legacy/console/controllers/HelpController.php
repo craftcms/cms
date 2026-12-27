@@ -218,7 +218,7 @@ class HelpController extends BaseHelpController
         $commandsInfo = [];
         foreach ($commandNames as $commandName) {
             $commandInfo = $this->commandInfo($commandName);
-            if (!empty($commandInfo)) {
+            if ($commandInfo !== []) {
                 $commandsInfo[] = $commandInfo;
             }
         }

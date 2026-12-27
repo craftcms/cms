@@ -78,7 +78,7 @@ abstract class ViewComponent implements Htmlable, Stringable
                 ));
             }
 
-            $this->$method($value);
+            $this->{$method}($value);
         }
 
         return $this;

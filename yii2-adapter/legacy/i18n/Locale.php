@@ -119,12 +119,12 @@ class Locale extends BaseObject
 
     public function __call($name, $params)
     {
-        return $this->newLocale->$name(...$params);
+        return $this->newLocale->{$name}(...$params);
     }
 
     public function __get($name)
     {
-        return $this->newLocale->$name;
+        return $this->newLocale->{$name};
     }
 
     public function __toString(): string

@@ -9,6 +9,7 @@
 namespace craft\utilities;
 
 use craft\base\Utility;
+use CraftCms\Cms\Ui\Ui;
 
 /**
  * SystemReport represents a SystemReport dashboard widget.
@@ -34,7 +35,7 @@ class SystemReport extends Utility
         return \CraftCms\Cms\Utility\Utilities\SystemReport::icon();
     }
 
-    public static function ui(): ?\CraftCms\Cms\Ui\Ui
+    public static function ui(): ?Ui
     {
         return \CraftCms\Cms\Utility\Utilities\SystemReport::ui();
     }

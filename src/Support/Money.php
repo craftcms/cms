@@ -27,7 +27,7 @@ class Money
             return $value;
         }
 
-        if (! is_array($value) || empty($value) || (! array_key_exists('value', $value) || ! array_key_exists('currency', $value))) {
+        if (! is_array($value) || $value === [] || (! array_key_exists('value', $value) || ! array_key_exists('currency', $value))) {
             return false;
         }
 

@@ -167,9 +167,9 @@ class EntryTypesController
                     'action' => [
                         'type' => 'http',
                         'method' => 'DELETE',
-                        'url' => action([EntryTypesController::class, 'destroy'], [$entryTypeData->id]),
+                        'url' => action([self::class, 'destroy'], [$entryTypeData->id]),
                         'body' => [
-                            'redirect' => Crypt::encrypt(action([EntryTypesController::class, 'index'])),
+                            'redirect' => Crypt::encrypt(action([self::class, 'index'])),
                         ],
                         'confirm' => t('Are you sure you want to delete “{name}” and all entries of that type?', [
                             'name' => $entryTypeData->getUiLabel(),
@@ -208,9 +208,12 @@ class EntryTypesController
             'scope' => ['present', 'array', 'size:0'],
         ]);
 
+        $entryType = new EntryType;
+        $entryType->getFieldLayout()->setTabs($data['values']['fieldLayout']['tabs'] ?? []);
+
         return new JsonResponse([
             'ui' => new EntryTypeEditViewModel(
-                new EntryType,
+                $entryType,
                 brandNew: ! isset($data['values']['entryTypeId']),
                 values: $data['values'],
             )->ui(),
@@ -247,7 +250,7 @@ class EntryTypesController
         $entryType->icon = $request->input('icon', $entryType->icon);
         $color = $request->input('color', $entryType->color?->value);
         $entryType->color = $color && $color !== '__blank__' ? Color::from($color) : null;
-        $entryType->uiLabelFormat = $request->input('uiLabelFormat', $entryType->uiLabelFormat);
+        $entryType->uiLabelFormat = $request->input('uiLabelFormat', $entryType->uiLabelFormat) ?? '{title}';
         $entryType->titleTranslationMethod = $request->enum('titleTranslationMethod', TranslationMethod::class, $entryType->titleTranslationMethod);
         $entryType->titleTranslationKeyFormat = $request->input('titleTranslationKeyFormat', $entryType->titleTranslationKeyFormat);
         $entryType->titleFormat = $request->input('titleFormat', $entryType->titleFormat);
@@ -315,7 +318,7 @@ class EntryTypesController
 
         return $this->asSuccess(t('“{name}” deleted.', [
             'name' => $entryTypeData->getUiLabel(),
-        ]), redirect: action([EntryTypesController::class, 'index']));
+        ]), redirect: action([self::class, 'index']));
     }
 
     public function renderSelect(Request $request, HtmlStack $HtmlStack): JsonResponse

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Element\Revisions;
@@ -18,6 +19,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
 
 use function Pest\Laravel\actingAs;
@@ -323,4 +325,65 @@ it('attributes owner timestamp bumps to the user who saved the nested element', 
     $owner = EntryElement::find()->id($owner->id)->status(null)->one();
     expect($owner->dateUpdated->getTimestamp())->toBe($touchedTimestamp)
         ->and($elementWrites->isTouchedByUser($owner, $author->id))->toBeFalse();
+});
+
+it('saves a nested element whose owner hasn’t been saved yet', function () {
+    // e.g. an address Commerce copies onto a new cart (https://github.com/craftcms/cms/issues/22042)
+    $address = new Address(['title' => 'Home', 'countryCode' => 'US']);
+    $address->setOwner(new UserElement);
+
+    expect(Elements::saveElement($address))->toBeTrue();
+});
+
+it('touches saved ancestors above an owner that hasn’t been saved yet', function () {
+    $innerBlockEntryType = EntryTypeModel::factory()->create(['handle' => 'unsavedInnerBlock', 'hasTitleField' => true]);
+    EntryTypes::refreshEntryTypes();
+
+    $innerMatrixField = Field::factory()->create([
+        'handle' => 'unsavedInnerMatrix',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$innerBlockEntryType->id]],
+    ]);
+    Fields::refreshFields();
+
+    $outerBlockEntryType = EntryTypeModel::factory()->withField($innerMatrixField)->create(['handle' => 'unsavedOuterBlock', 'hasTitleField' => true]);
+    EntryTypes::refreshEntryTypes();
+
+    $outerMatrixField = Field::factory()->create([
+        'handle' => 'unsavedOuterMatrix',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$outerBlockEntryType->id]],
+    ]);
+    Fields::refreshFields();
+
+    $pageEntryType = EntryTypeModel::factory()->withField($outerMatrixField)->create(['handle' => 'unsavedPage']);
+    EntryTypes::refreshEntryTypes();
+    $section = Section::factory()->withEntryTypes($pageEntryType)->create();
+    Sections::refreshSections();
+
+    $pageModel = EntryModel::factory()->forSection($section)->forEntryType($pageEntryType)->create();
+    $page = EntryElement::find()->id($pageModel->id)->status(null)->one();
+    $originalDateUpdated = $page->dateUpdated->getTimestamp();
+
+    $this->travel(1)->seconds();
+
+    $outerBlock = new EntryElement([
+        'fieldId' => $outerMatrixField->id,
+        'typeId' => $outerBlockEntryType->id,
+        'siteId' => $page->siteId,
+    ]);
+    $outerBlock->setOwner($page);
+
+    $innerBlock = new EntryElement([
+        'fieldId' => $innerMatrixField->id,
+        'typeId' => $innerBlockEntryType->id,
+        'siteId' => $page->siteId,
+        'title' => 'Inner block',
+    ]);
+    $innerBlock->setOwner($outerBlock);
+    $innerBlock->saveOwnership = false;
+    expect(Elements::saveElement($innerBlock))->toBeTrue();
+
+    $page = EntryElement::find()->id($page->id)->status(null)->one();
+    expect($page->dateUpdated->getTimestamp())->toBeGreaterThan($originalDateUpdated);
 });

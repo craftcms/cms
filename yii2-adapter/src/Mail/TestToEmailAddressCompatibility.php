@@ -18,7 +18,7 @@ class TestToEmailAddressCompatibility
     {
         $testRecipients = $this->testRecipients();
 
-        if (!empty($testRecipients)) {
+        if ($testRecipients !== []) {
             if (count($testRecipients) === 1) {
                 $address = array_key_first($testRecipients);
 
@@ -31,7 +31,7 @@ class TestToEmailAddressCompatibility
         Event::listen(MessageSending::class, function(MessageSending $event) {
             $testRecipients = $this->testRecipients();
 
-            if (empty($testRecipients)) {
+            if ($testRecipients === []) {
                 return;
             }
 

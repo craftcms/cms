@@ -19,6 +19,7 @@ use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Markdown;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Query;
+use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\Translation\Locale;
 use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\Ui\Controls\Choice;
@@ -285,14 +286,11 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
             $value = I18N::normalizeNumber($value['value'], $value['locale']);
         }
 
-        if (is_int($value) || is_float($value) || (is_string($value) && $value !== '')) {
-            $float = (float) $value;
-            $int = (int) $float;
-
-            return $int == $float ? $int : $float;
+        if (is_string($value) && $value !== '' && ! is_numeric($value)) {
+            $value = (float) $value;
         }
 
-        return null;
+        return is_numeric($value) ? Typecast::toIntOrFloat($value) : null;
     }
 
     #[Override]

@@ -351,7 +351,7 @@ it('discovers plugin capabilities in settings and requires approval before servi
         ->assertJsonPath('error.code', -32602);
     $publicRoute = Route::current();
 
-    $settings->$property = [$identity];
+    $settings->{$property} = [$identity];
     post(route('craft.cp.settings.mcp.store'), $settings->toArray())
         ->assertRedirect()
         ->assertSessionHasNoErrors();
@@ -363,7 +363,7 @@ it('discovers plugin capabilities in settings and requires approval before servi
         ->assertJsonMissingPath('error')
         ->assertJsonPath($resultPath, $expected);
 
-    $settings->$property = [];
+    $settings->{$property} = [];
     post(route('craft.cp.settings.mcp.store'), $settings->toArray())
         ->assertRedirect()
         ->assertSessionHasNoErrors();

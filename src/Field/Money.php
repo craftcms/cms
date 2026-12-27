@@ -186,7 +186,7 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
     private function isRejectedAmount(string $name): bool
     {
         return in_array($name, $this->invalidAmounts, true)
-            && get_class_vars(static::class)[$name] === $this->$name;
+            && get_class_vars(static::class)[$name] === $this->{$name};
     }
 
     #[Override]
@@ -242,7 +242,7 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
      */
     private function amountSettingControl(string $name): MoneyControl
     {
-        $amount = $this->$name;
+        $amount = $this->{$name};
 
         return MoneyControl::make($name)
             ->currency($this->currency)

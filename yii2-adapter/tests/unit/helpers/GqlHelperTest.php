@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\errors\GqlException;
 use craft\helpers\Gql;
@@ -23,7 +24,6 @@ class GqlHelperTest extends TestCase
     /**
      * Test Schema helper methods.
      *
-     * @dataProvider schemaPermissionDataProvider
      * @param array $permissionSet list of permissions the active schema should have
      * @param string $permission A single permission to check
      * @param string $scope Permission check against this scope must return true
@@ -32,6 +32,7 @@ class GqlHelperTest extends TestCase
      * @throws GqlException
      * @throws Exception
      */
+    #[DataProvider('schemaPermissionDataProvider')]
     public function testSchemaHelper(array $permissionSet, string $permission, string $scope, string $failingScope, bool $failAll = false): void
     {
         $this->_setSchemaWithPermissions($permissionSet);
@@ -51,9 +52,9 @@ class GqlHelperTest extends TestCase
     /**
      * Test permission extraction from schema.
      *
-     * @dataProvider schemaPermissionDataProviderForExtraction
      * @param array $permissionSet list of permissions the schemas should have
      */
+    #[DataProvider('schemaPermissionDataProviderForExtraction')]
     public function testSchemaPermissionExtraction(array $permissionSet, array $expectedPairs): void
     {
         $this->_setSchemaWithPermissions($permissionSet);
@@ -121,9 +122,8 @@ class GqlHelperTest extends TestCase
 
     /**
      * Test if entity actions are extracted correctly
-     *
-     * @dataProvider actionExtractionDataProvider
      */
+    #[DataProvider('actionExtractionDataProvider')]
     public function testEntityActionExtraction(array $scope, string $entity, array $result): void
     {
         $this->_setSchemaWithPermissions($scope);
@@ -133,9 +133,8 @@ class GqlHelperTest extends TestCase
 
     /**
      * Test GQL types correctly wrapped in NonNull type.
-     *
-     * @dataProvider wrapInNonNullProvider
      */
+    #[DataProvider('wrapInNonNullProvider')]
     public function testWrapInNonNull(mixed $input, mixed $expected): void
     {
         self::assertEquals($expected, GqlHelper::wrapInNonNull($input));
@@ -306,9 +305,7 @@ class GqlHelperTest extends TestCase
         $gqlService->setActiveSchema($schema);
     }
 
-    /**
-     * @dataProvider isIntrospectionQueryDataProvider
-     */
+    #[DataProvider('isIntrospectionQueryDataProvider')]
     public function testIsIntrospectionQuery(bool $expected, string $query): void
     {
         self::assertEquals($expected, Gql::isIntrospectionQuery($query));

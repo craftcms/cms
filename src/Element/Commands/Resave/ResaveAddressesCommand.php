@@ -50,7 +50,7 @@ class ResaveAddressesCommand extends ResaveCommand
 
         $withFields = $this->resolvedWithFields;
 
-        if (! empty($withFields)) {
+        if ($withFields !== []) {
             $fieldLayout = $addresses->getFieldLayout();
 
             if (! $this->hasTheFields($fieldLayout)) {

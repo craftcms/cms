@@ -11,6 +11,7 @@ namespace craft\utilities;
 use craft\base\Utility;
 use craft\events\ListVolumesEvent;
 use CraftCms\Cms\Asset\Data\Volume;
+use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Utility\Events\AssetIndexVolumesResolving;
 use Illuminate\Support\Facades\Event as EventFacade;
 use yii\base\Event;
@@ -64,7 +65,7 @@ class AssetIndexes extends Utility
         return \CraftCms\Cms\Utility\Utilities\AssetIndexes::volumes();
     }
 
-    public static function ui(): ?\CraftCms\Cms\Ui\Ui
+    public static function ui(): ?Ui
     {
         return \CraftCms\Cms\Utility\Utilities\AssetIndexes::ui();
     }

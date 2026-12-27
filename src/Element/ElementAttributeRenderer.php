@@ -414,7 +414,7 @@ readonly class ElementAttributeRenderer
             return '';
         }
 
-        return $this->attributeHtml($element->$attribute);
+        return $this->attributeHtml($element->{$attribute});
     }
 
     private function renderContentBlockAttribute(ElementInterface $element, string $attribute): string|Stringable

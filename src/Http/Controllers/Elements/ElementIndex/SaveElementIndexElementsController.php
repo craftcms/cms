@@ -114,7 +114,7 @@ class SaveElementIndexElementsController
             };
             $errors = $this->validateElements($elements, $namespace, $data, $guardedIds);
 
-            if (! empty($errors)) {
+            if ($errors !== []) {
                 if ($embedded) {
                     DB::rollBack();
                 }

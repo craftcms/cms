@@ -574,9 +574,9 @@ class Yii2ServiceProvider extends ServiceProvider
 
         foreach ($names as $name) {
             if ($legacyVariable->hasMethod($name)) {
-                CraftVariable::macro($name, fn(mixed ...$args) => $legacyVariable->$name(...$args));
+                CraftVariable::macro($name, fn(mixed ...$args) => $legacyVariable->{$name}(...$args));
             } else {
-                CraftVariable::macro($name, fn() => $legacyVariable->$name);
+                CraftVariable::macro($name, fn() => $legacyVariable->{$name});
             }
         }
     }

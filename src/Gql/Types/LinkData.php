@@ -35,7 +35,7 @@ class LinkData extends ObjectType
             'elementId' => $source->getElement()?->id,
             'elementSiteId' => $source->getElement()?->siteId,
             'elementTitle' => $source->getElement() ? (string) $source->getElement() : null,
-            default => $source->$fieldName,
+            default => $source->{$fieldName},
         };
     }
 }

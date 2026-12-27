@@ -467,7 +467,7 @@ class Categories extends Component
                 // Are there any sites left?
                 if (!empty($siteData)) {
                     // Drop the old category URIs for any site settings that don't have URLs
-                    if (!empty($sitesNowWithoutUrls)) {
+                    if ($sitesNowWithoutUrls !== []) {
                         DB::table(Table::ELEMENTS_SITES)
                             ->whereIn('elementId', $categoryIds)
                             ->whereIn('siteId', $sitesNowWithoutUrls)
@@ -475,7 +475,7 @@ class Categories extends Component
                                 'uri' => null,
                                 'dateUpdated' => now(),
                             ]);
-                    } elseif (!empty($sitesWithNewUriFormats)) {
+                    } elseif ($sitesWithNewUriFormats !== []) {
                         foreach ($categoryIds as $categoryId) {
                             maxPowerCaptain();
 

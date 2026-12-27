@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\test\mockclasses\models\ExampleModel;
 use craft\test\TestCase;
 use craft\validators\ArrayValidator;
@@ -30,14 +31,13 @@ class ArrayValidatorTest extends TestCase
     /**
      * Test that if messages aren't provided when creating the array validator (i.e. not setting the $tooMany message),
      * they will be provided automatically.
-     *
-     * @dataProvider paramsToTestOnEmptyDataProvider
      */
+    #[DataProvider('paramsToTestOnEmptyDataProvider')]
     public function testMessagingOnEmptyInputArray(ArrayValidator $validator, string $variableName): void
     {
-        self::assertGreaterThan(2, strlen($validator->$variableName));
+        self::assertGreaterThan(2, strlen($validator->{$variableName}));
 
-        self::assertIsString($validator->$variableName);
+        self::assertIsString($validator->{$variableName});
     }
 
     public function testCountArrayInputValue(): void
@@ -51,9 +51,7 @@ class ArrayValidatorTest extends TestCase
         self::assertNull($newValidator->count);
     }
 
-    /**
-     * @dataProvider arrayValidatorValuesDataProvider
-     */
+    #[DataProvider('arrayValidatorValuesDataProvider')]
     public function testValidation(mixed $inputValue, bool $mustValidate): void
     {
         $this->arrayValidator->count = null;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\FieldLayout;
 
 use CraftCms\Cms\Component\Component;
+use CraftCms\Cms\Condition\ConditionBuilder as ConditionBuilderService;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -219,7 +220,9 @@ abstract class FieldLayoutComponent extends Component
             return null;
         }
 
-        if (! $condition instanceof ConditionInterface) {
+        if (is_array($condition) && is_array($condition['conditionRules'] ?? null)) {
+            $condition = app(ConditionBuilderService::class)->createCondition($condition, []);
+        } elseif (! $condition instanceof ConditionInterface) {
             $condition = Conditions::createCondition($condition);
         }
 

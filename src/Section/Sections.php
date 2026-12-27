@@ -49,7 +49,6 @@ use CraftCms\Cms\Update\Updates;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\Workflow\Workflows;
 use Exception;
-use Illuminate\Auth\AuthenticationException;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
@@ -58,6 +57,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\LazyCollection;
 use RuntimeException;
 use Throwable;
 
@@ -221,7 +221,10 @@ class Sections
             ->whereNull('sections.dateDeleted')
             ->orderBy('sections.name');
 
-        if (DB::getReadSchemaBuilder()->hasColumn(Table::SECTIONS, 'minAuthors')) {
+        if (
+            (Cms::isInstalled() && ! app(Updates::class)->isCraftUpdatePending()) ||
+            DB::getReadSchemaBuilder()->hasColumn(Table::SECTIONS, 'minAuthors')
+        ) {
             $query->addSelect('sections.minAuthors');
         }
 
@@ -263,31 +266,38 @@ class Sections
      */
     public function getEditableSections(): Collection
     {
+        return $this->editableSections()->collect();
+    }
+
+    /** @internal */
+    public function hasEditableSections(): bool
+    {
+        return $this->editableSections()->isNotEmpty();
+    }
+
+    /** @return LazyCollection<int, Section> */
+    private function editableSections(): LazyCollection
+    {
         if (app()->runningInConsole()) {
-            return $this->getAllSections();
+            return $this->getAllSections()->lazy();
         }
 
         $user = currentUser();
 
         if (! $user) {
-            return collect();
+            return LazyCollection::empty();
         }
 
-        return $this->getAllSections()->filter(
+        return $this->getAllSections()->lazy()->filter(
             fn (Section $section) => $user->can("viewEntries:$section->uid"),
         );
     }
 
     /**
-     * Returns all sections the given user is able to publish.
+     * Returns the sections where the current user can create entries.
      *
-     * Returned as plain arrays rather than a Collection: array shapes are
-     * covariant under static analysis, so branch-narrowed member types stay
-     * assignable — Collection's TValue is invariant and rejects them.
-     *
-     * @throws AuthenticationException
+     * @return Collection<int, Section>
      */
-    /** @return Collection<int, Section> */
     public function getPublishableSections(): Collection
     {
         $currentUser = currentUser();
@@ -296,11 +306,7 @@ class Sections
             return Collection::empty();
         }
 
-        if ($this->getEditableSections()->isEmpty()) {
-            return Collection::empty();
-        }
-
-        return collect($this->getEditableSections())
+        return $this->getEditableSections()
             ->filter(fn (Section $section): bool => $section->type !== SectionType::Single && $currentUser->can("createEntries:$section->uid"));
     }
 
@@ -409,7 +415,7 @@ class Sections
 
         $sectionEntryTypeIds = array_map(fn ($entryType) => $entryType->id, $section->getEntryTypes());
 
-        return ! empty($entryTypeIds) && empty(array_diff($entryTypeIds, $sectionEntryTypeIds));
+        return $entryTypeIds !== [] && array_diff($entryTypeIds, $sectionEntryTypeIds) === [];
     }
 
     /**
@@ -426,7 +432,7 @@ class Sections
      */
     public function getSectionById(int $sectionId): ?Section
     {
-        return $this->_sections()->firstWhere('id', $sectionId);
+        return $this->_sections()->findBy('id', $sectionId);
     }
 
     /**
@@ -564,7 +570,9 @@ class Sections
         // Do everything that follows in a transaction so no DB changes will be
         // saved if an exception occurs that ends up preventing the project config
         // changes from getting saved
+        $restoreConfig = $this->projectConfig->createRestorePoint();
         DB::beginTransaction();
+        $level = DB::transactionLevel();
 
         try {
             // Save the section config
@@ -588,7 +596,16 @@ class Sections
 
             DB::commit();
         } catch (Throwable $e) {
+            if (DB::transactionLevel() < $level) {
+                throw $e;
+            }
+
             DB::rollBack();
+            $restoreConfig();
+            EntryTypes::refreshEntryTypes();
+            if ($isNewSection) {
+                $section->id = null;
+            }
             throw $e;
         }
 
@@ -1234,7 +1251,7 @@ class Sections
 
         /** @var Collection<int, Section> $sections */
         $sections = $results
-            ->map(fn (object $result): mixed => $this->_sections()->firstWhere('id', $result->id))
+            ->map(fn (object $result): ?Section => $this->getSectionById((int) $result->id))
             ->filter()
             ->values();
 
@@ -1288,7 +1305,7 @@ class Sections
 
         if ($searchTerm !== null && $searchTerm !== '') {
             $searchParams = $this->_getSearchParams($searchTerm);
-            if (! empty($searchParams)) {
+            if ($searchParams !== []) {
                 $query->where(function (Builder $query) use ($searchParams): void {
                     foreach ($searchParams as $param) {
                         $query->orWhere($param[0], $param[1], $param[2]);

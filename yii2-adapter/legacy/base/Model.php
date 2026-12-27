@@ -316,12 +316,12 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
         // Have all DateTime attributes converted to ISO-8601 strings
         foreach ($datetimeAttributes as $attribute) {
             $fields[$attribute] = function ($model, $attribute) {
-                $date = $model->$attribute;
+                $date = $model->{$attribute};
                 if ($date) {
                     return DateTimeHelper::toIso8601($date, true);
                 }
 
-                return $model->$attribute;
+                return $model->{$attribute};
             };
         }
 
