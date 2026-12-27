@@ -42,7 +42,7 @@ trait QueriesTagGroups
 
     protected function initQueriesTagGroups(): void
     {
-        $this->beforeQuery(function(TagQuery $tagQuery) {
+        $this->beforeQuery(function(TagQuery $tagQuery): void {
             $this->normalizeGroupId($tagQuery);
             static::applyGroupId($tagQuery, $tagQuery->groupId);
         });

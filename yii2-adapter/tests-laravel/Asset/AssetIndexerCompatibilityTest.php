@@ -13,7 +13,7 @@ use CraftCms\Yii2Adapter\Tests\DatabaseTestCase;
 
 uses(DatabaseTestCase::class);
 
-it('ignores legacy cache flags without shifting session options', function() {
+it('ignores legacy cache flags without shifting session options', function(): void {
     $indexer = new AssetIndexer();
     $created = $indexer->createIndexingSession([], true, false, true);
     $started = $indexer->startIndexingSession([], true, false);
@@ -23,7 +23,7 @@ it('ignores legacy cache flags without shifting session options', function() {
         ->and($started->fresh()->listEmptyFolders)->toBeFalse();
 });
 
-it('preserves createIfMissing when legacy image caching is requested', function(string $method) {
+it('preserves createIfMissing when legacy image caching is requested', function(string $method): void {
     config()->set('filesystems.disks.legacy-index-test', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/legacy-index-test'),

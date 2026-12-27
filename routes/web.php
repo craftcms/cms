@@ -54,11 +54,11 @@ if (Edition::get()->registersFrontendUserRoutes()) {
 }
 
 if (OAuth::isAvailable()) {
-    Route::allowDuringMaintenance()->allowDuring2faSetup()->middleware([RequireEdition::class.':'.Edition::Pro->value])->group(function () use ($routes) {
+    Route::allowDuringMaintenance()->allowDuring2faSetup()->middleware([RequireEdition::class.':'.Edition::Pro->value])->group(function () use ($routes): void {
         Route::get('oauth/{provider}/redirect', [OAuthController::class, 'redirect'])->name('oauth.redirect');
         Route::get('oauth/{provider}/callback', [OAuthController::class, 'callback'])->name('oauth.callback');
 
-        Route::prefix($routes->cpTriggerRoutePrefix())->middleware('craft.cp')->group(function () {
+        Route::prefix($routes->cpTriggerRoutePrefix())->middleware('craft.cp')->group(function (): void {
             Route::get('oauth/{provider}/redirect', [OAuthController::class, 'redirect']);
         });
     });

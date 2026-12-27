@@ -41,8 +41,8 @@ class MigrateSessionsTableCommand extends Command
 
         $this->components->task(
             'Creating new sessions table',
-            function() {
-                Schema::create('sessions', function(Blueprint $table) {
+            function(): void {
+                Schema::create('sessions', function(Blueprint $table): void {
                     $table->string('id')->primary();
                     $table->foreignId('user_id')->nullable()->index();
                     $table->string('ip_address', 45)->nullable();

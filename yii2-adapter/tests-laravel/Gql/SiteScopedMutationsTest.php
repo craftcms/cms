@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 
 uses(DatabaseTestCase::class);
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->artisan('craft:add-categories-support --force --no-interaction')->assertSuccessful();
     $this->artisan('craft:add-tags-support --force --no-interaction')->assertSuccessful();
 
@@ -37,7 +37,7 @@ beforeEach(function() {
     Sites::refreshSites();
 });
 
-afterEach(function() {
+afterEach(function(): void {
     DeprecatedConcepts::resetSupport();
 });
 
@@ -82,7 +82,7 @@ function siteScopedLegacySiteCount(int $elementId): int
         ->count();
 }
 
-it('refuses to delete an element that exists in sites outside the schema', function(string $type) {
+it('refuses to delete an element that exists in sites outside the schema', function(string $type): void {
     $element = siteScopedLegacyElement($type);
     $resource = $type === 'category' ? "categorygroups.{$element->getGroup()->uid}" : "taggroups.{$element->getGroup()->uid}";
 

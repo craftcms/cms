@@ -200,7 +200,7 @@ class Routes extends Component
             self::EVENT_BEFORE_DELETE_ROUTE => RouteDeleting::class,
             self::EVENT_AFTER_DELETE_ROUTE => RouteDeleted::class,
         ] as $old => $new) {
-            Event::listen($new, function (\CraftCms\Cms\Route\Events\RouteEvent $event) use ($old) {
+            Event::listen($new, function (\CraftCms\Cms\Route\Events\RouteEvent $event) use ($old): void {
                 if (Craft::$app->getRoutes()->hasEventHandlers($old)) {
                     Craft::$app->getRoutes()->trigger($old, new RouteEvent([
                         'uriParts' => $event->route->uriParts,

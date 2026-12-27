@@ -50,7 +50,7 @@ class ArgumentHandlerTest extends TestCase
         $gql->flushCaches();
         Cms::config()->gql->enableCaching = false;
 
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function (RegisterGqlQueriesEvent $event) {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function (RegisterGqlQueriesEvent $event): void {
             $event->queries['integrationQuery'] = [
                 'type' => Type::string(),
                 'args' => [

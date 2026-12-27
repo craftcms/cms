@@ -307,7 +307,7 @@ class Volumes extends Component
 
     public static function registerEvents(): void
     {
-        EventFacade::listen(VolumeSaving::class, function (VolumeSaving $event) {
+        EventFacade::listen(VolumeSaving::class, function (VolumeSaving $event): void {
             if (!Craft::$app->getVolumes()->hasEventHandlers(self::EVENT_BEFORE_SAVE_VOLUME)) {
                 return;
             }
@@ -318,7 +318,7 @@ class Volumes extends Component
             ]));
         });
 
-        EventFacade::listen(VolumeSaved::class, function (VolumeSaved $event) {
+        EventFacade::listen(VolumeSaved::class, function (VolumeSaved $event): void {
             if (!Craft::$app->getVolumes()->hasEventHandlers(self::EVENT_AFTER_SAVE_VOLUME)) {
                 return;
             }
@@ -329,7 +329,7 @@ class Volumes extends Component
             ]));
         });
 
-        EventFacade::listen(VolumeDeleting::class, function (VolumeDeleting $event) {
+        EventFacade::listen(VolumeDeleting::class, function (VolumeDeleting $event): void {
             if (!Craft::$app->getVolumes()->hasEventHandlers(self::EVENT_BEFORE_DELETE_VOLUME)) {
                 return;
             }
@@ -339,7 +339,7 @@ class Volumes extends Component
             ]));
         });
 
-        EventFacade::listen(VolumeDeletionApplied::class, function (VolumeDeletionApplied $event) {
+        EventFacade::listen(VolumeDeletionApplied::class, function (VolumeDeletionApplied $event): void {
             if (!Craft::$app->getVolumes()->hasEventHandlers(self::EVENT_BEFORE_APPLY_VOLUME_DELETE)) {
                 return;
             }
@@ -349,7 +349,7 @@ class Volumes extends Component
             ]));
         });
 
-        EventFacade::listen(VolumeDeleted::class, function (VolumeDeleted $event) {
+        EventFacade::listen(VolumeDeleted::class, function (VolumeDeleted $event): void {
             if (!Craft::$app->getVolumes()->hasEventHandlers(self::EVENT_AFTER_DELETE_VOLUME)) {
                 return;
             }

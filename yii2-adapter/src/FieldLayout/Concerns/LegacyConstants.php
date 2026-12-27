@@ -106,7 +106,7 @@ trait LegacyConstants
         );
 
         // ensure we have value set too (not just the label)
-        array_walk($attributes, function(&$attribute, $key) {
+        array_walk($attributes, function(&$attribute, $key): void {
             $attribute['value'] = $key;
         });
 
@@ -131,7 +131,7 @@ trait LegacyConstants
 
     public static function registerEvents(): void
     {
-        Event::listen(function(FieldLayoutUiResolving $event) {
+        Event::listen(function(FieldLayoutUiResolving $event): void {
             if (!YiiEvent::hasHandlers(FieldLayout::class, FieldLayout::EVENT_CREATE_FORM)) {
                 return;
             }
@@ -176,7 +176,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(FieldLayoutCustomFieldsResolving $event) {
+        Event::listen(function(FieldLayoutCustomFieldsResolving $event): void {
             if (YiiEvent::hasHandlers(FieldLayout::class, FieldLayout::EVENT_DEFINE_CUSTOM_FIELDS)) {
                 $yiiEvent = new DefineFieldLayoutCustomFieldsEvent(['fields' => $event->fields]);
                 $yiiEvent->sender = $event->fieldLayout;
@@ -200,7 +200,7 @@ trait LegacyConstants
             return $yiiEvent->fields;
         });
 
-        Event::listen(function(FieldLayoutUIElementsResolving $event) {
+        Event::listen(function(FieldLayoutUIElementsResolving $event): void {
             if (YiiEvent::hasHandlers(FieldLayout::class, FieldLayout::EVENT_DEFINE_UI_ELEMENTS)) {
                 $yiiEvent = new DefineFieldLayoutElementsEvent(['elements' => $event->elements]);
                 $yiiEvent->sender = $event->fieldLayout;

@@ -204,7 +204,7 @@ class ImageTransformer extends Component implements EagerImageTransformerInterfa
 
     public static function registerEvents(): void
     {
-        EventFacade::listen(ImageTransforming::class, function (ImageTransforming $event) {
+        EventFacade::listen(ImageTransforming::class, function (ImageTransforming $event): void {
             $legacyTransformer = Craft::$app->getImageTransforms()->getImageTransformer(self::class);
 
             if (!$legacyTransformer->hasEventHandlers(self::EVENT_TRANSFORM_IMAGE)) {
@@ -222,7 +222,7 @@ class ImageTransformer extends Component implements EagerImageTransformerInterfa
             $event->tempPath = $legacyEvent->tempPath;
         });
 
-        EventFacade::listen(DeletingTransformedImage::class, function (DeletingTransformedImage $event) {
+        EventFacade::listen(DeletingTransformedImage::class, function (DeletingTransformedImage $event): void {
             $legacyTransformer = Craft::$app->getImageTransforms()->getImageTransformer(self::class);
 
             if (!$legacyTransformer->hasEventHandlers(self::EVENT_DELETE_TRANSFORMED_IMAGE)) {

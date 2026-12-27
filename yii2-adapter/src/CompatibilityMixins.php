@@ -96,7 +96,7 @@ readonly class CompatibilityMixins
         ImageTransformIndex::mixin(new ValidateMixin());
         ImageTransformIndex::mixin(new ImageTransformIndexMixin());
 
-        app()->booted(function() {
+        app()->booted(function(): void {
             LegacyBehaviorCompatibility::registerDefinedBehaviorMethodsFromRegisteredEvents();
         });
     }

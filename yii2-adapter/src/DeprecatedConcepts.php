@@ -165,7 +165,7 @@ class DeprecatedConcepts
             app(FieldTypes::class)->register(TagsField::class);
         }
 
-        Event::listen(RunningGarbageCollection::class, function(RunningGarbageCollection $event) {
+        Event::listen(RunningGarbageCollection::class, function(RunningGarbageCollection $event): void {
             $event->garbageCollection->runActions(array_filter([
                 [HardDelete::class, [
                     'tables' => array_filter([
@@ -182,7 +182,7 @@ class DeprecatedConcepts
             ]));
         });
 
-        Event::listen(SiteSaved::class, function(SiteSaved $event) {
+        Event::listen(SiteSaved::class, function(SiteSaved $event): void {
             if (!$event->isNew || !$event->oldPrimarySiteId) {
                 return;
             }
@@ -221,7 +221,7 @@ class DeprecatedConcepts
             }
         });
 
-        Event::listen(ProjectConfigRebuilt::class, function(ProjectConfigRebuilt $event) {
+        Event::listen(ProjectConfigRebuilt::class, function(ProjectConfigRebuilt $event): void {
             if (DeprecatedConcepts::supportsCategories()) {
                 $event->config[LegacyProjectConfig::PATH_CATEGORY_GROUPS] = $this->_getCategoryGroupData();
             }
@@ -269,7 +269,7 @@ class DeprecatedConcepts
         YiiEvent::on(
             Elements::class,
             Elements::EVENT_REGISTER_ELEMENT_TYPES,
-            function(RegisterComponentTypesEvent $event) {
+            function(RegisterComponentTypesEvent $event): void {
                 if (DeprecatedConcepts::supportsCategories()) {
                     $event->types[] = Category::class;
                 }
@@ -285,7 +285,7 @@ class DeprecatedConcepts
         YiiEvent::on(
             self::legacyArgumentManagerClass(),
             ArgumentManager::EVENT_DEFINE_GQL_ARGUMENT_HANDLERS,
-            function(RegisterGqlArgumentHandlersEvent $event) {
+            function(RegisterGqlArgumentHandlersEvent $event): void {
                 if (DeprecatedConcepts::supportsCategories()) {
                     $event->handlers['relatedToCategories'] = RelatedCategories::class;
                 }
@@ -299,7 +299,7 @@ class DeprecatedConcepts
             /** @phpstan-ignore-next-line */
             ElementArguments::class,
             ElementArguments::EVENT_DEFINE_ARGUMENTS,
-            function(DefineGqlArgumentsEvent $event) {
+            function(DefineGqlArgumentsEvent $event): void {
                 if (DeprecatedConcepts::supportsCategories()) {
                     $event->arguments['relatedToCategories'] = [
                         'name' => 'relatedToCategories',
@@ -322,7 +322,7 @@ class DeprecatedConcepts
         YiiEvent::on(
             Gql::class,
             Gql::EVENT_REGISTER_GQL_SCHEMA_COMPONENTS,
-            function(RegisterGqlSchemaComponentsEvent $event) {
+            function(RegisterGqlSchemaComponentsEvent $event): void {
                 if (DeprecatedConcepts::supportsCategories()) {
                     $label = t('Categories');
                     [$event->queries[$label], $event->mutations[$label]] = self::categorySchemaComponents();
@@ -343,7 +343,7 @@ class DeprecatedConcepts
         YiiEvent::on(
             Gql::class,
             Gql::EVENT_REGISTER_GQL_QUERIES,
-            function(RegisterGqlQueriesEvent $event) {
+            function(RegisterGqlQueriesEvent $event): void {
                 if (DeprecatedConcepts::supportsCategories()) {
                     $event->queries = array_merge($event->queries, CategoryQuery::getQueries());
                     $event->queries = array_merge($event->queries, SettingsQuery::createQueries('categorygroups', 'categoryGroups', 'categoryGroup', CategoryGroupType::getType(), 'category groups', fn() => Craft::$app->getCategories()->getAllGroups()));
@@ -361,7 +361,7 @@ class DeprecatedConcepts
         YiiEvent::on(
             Gql::class,
             Gql::EVENT_REGISTER_GQL_MUTATIONS,
-            function(RegisterGqlMutationsEvent $event) {
+            function(RegisterGqlMutationsEvent $event): void {
                 if (DeprecatedConcepts::supportsCategories()) {
                     $event->mutations = array_merge($event->mutations, CategoryMutation::getMutations());
                 }
@@ -377,7 +377,7 @@ class DeprecatedConcepts
         YiiEvent::on(
             Gql::class,
             Gql::EVENT_REGISTER_GQL_TYPES,
-            function(RegisterGqlTypesEvent $event) {
+            function(RegisterGqlTypesEvent $event): void {
                 if (DeprecatedConcepts::supportsCategories()) {
                     $event->types[] = CategoryInterface::class;
                 }
@@ -393,7 +393,7 @@ class DeprecatedConcepts
         YiiEvent::on(
             self::legacyElementQueryConditionBuilderClass(),
             ElementQueryConditionBuilder::EVENT_REGISTER_GQL_EAGERLOADABLE_FIELDS,
-            function(RegisterGqlEagerLoadableFields $event) {
+            function(RegisterGqlEagerLoadableFields $event): void {
                 if (DeprecatedConcepts::supportsCategories()) {
                     $event->fieldList[ElementQueryConditionBuilder::LOCALIZED_NODENAME][] = CategoriesField::class;
                 }
@@ -403,7 +403,7 @@ class DeprecatedConcepts
         YiiEvent::on(
             UserPermissions::class,
             UserPermissions::EVENT_REGISTER_PERMISSIONS,
-            function(RegisterUserPermissionsEvent $event) {
+            function(RegisterUserPermissionsEvent $event): void {
                 if (DeprecatedConcepts::supportsCategories()) {
                     self::categoryPermissions($event->permissions);
                 }
@@ -416,7 +416,7 @@ class DeprecatedConcepts
         YiiEvent::on(
             CpVariable::class,
             CpVariable::EVENT_REGISTER_CP_NAV_ITEMS,
-            function(RegisterCpNavItemsEvent $event) {
+            function(RegisterCpNavItemsEvent $event): void {
                 $newItems = [];
 
                 if (
@@ -479,7 +479,7 @@ class DeprecatedConcepts
         YiiEvent::on(
             CpVariable::class,
             Cms::config()->allowAdminChanges ? CpVariable::EVENT_REGISTER_CP_SETTINGS : CpVariable::EVENT_REGISTER_READ_ONLY_CP_SETTINGS,
-            function(RegisterCpSettingsEvent $event) {
+            function(RegisterCpSettingsEvent $event): void {
                 $label = t('Deprecated');
                 if (DeprecatedConcepts::supportsGlobalSets()) {
                     $event->settings[$label]['globals'] = [
@@ -502,7 +502,7 @@ class DeprecatedConcepts
             },
         );
 
-        Event::listen(CpDataResolving::class, function(CpDataResolving $event) {
+        Event::listen(CpDataResolving::class, function(CpDataResolving $event): void {
             $upToDate = Cms::isInstalled() && !app(Updates::class)->areMigrationsPending();
 
             if ($upToDate && DeprecatedConcepts::supportsCategories()) {
@@ -520,7 +520,7 @@ class DeprecatedConcepts
         YiiEvent::on(
             UrlManager::class,
             UrlManager::EVENT_REGISTER_CP_URL_RULES,
-            function(RegisterUrlRulesEvent $event) {
+            function(RegisterUrlRulesEvent $event): void {
                 if (DeprecatedConcepts::supportsCategories()) {
                     $event->rules += [
                         'categories' => 'categories/category-index',
@@ -553,7 +553,7 @@ class DeprecatedConcepts
             },
         );
 
-        YiiEvent::on(View::class, View::EVENT_REGISTER_CP_TEMPLATE_ROOTS, function(RegisterTemplateRootsEvent $event) {
+        YiiEvent::on(View::class, View::EVENT_REGISTER_CP_TEMPLATE_ROOTS, function(RegisterTemplateRootsEvent $event): void {
             $event->roots['yii2-adapter'] = dirname(__DIR__) . '/resources/templates';
         });
 

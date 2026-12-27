@@ -599,7 +599,7 @@ class ResaveController extends Controller
         $elementsService = Craft::$app->getElements();
         $fail = false;
 
-        $beforeCallback = function (MultiElementActionEvent $e) use ($query, $count, $to) {
+        $beforeCallback = function (MultiElementActionEvent $e) use ($query, $count, $to): void {
             if ($e->query === $query) {
                 $label = isset($this->propagateTo) ? 'Propagating' : 'Resaving';
                 $element = $e->element;
@@ -673,7 +673,7 @@ class ResaveController extends Controller
             }
         };
 
-        $afterCallback = function (MultiElementActionEvent $e) use ($query, &$fail) {
+        $afterCallback = function (MultiElementActionEvent $e) use ($query, &$fail): void {
             if ($e->query === $query) {
                 $element = $e->element;
                 if ($e->exception) {

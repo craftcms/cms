@@ -219,7 +219,7 @@ class ViewTest extends TestCase
 
     public function testTemplateModeException(): void
     {
-        $this->tester->expectThrowable(ValueError::class, function () {
+        $this->tester->expectThrowable(ValueError::class, function (): void {
             $this->view->setTemplateMode('i dont exist');
         });
     }
@@ -401,10 +401,10 @@ TWIG;
         $beginTriggered = false;
         $endTriggered = false;
 
-        $beginHandler = function () use (&$beginTriggered) {
+        $beginHandler = function () use (&$beginTriggered): void {
             $beginTriggered = true;
         };
-        $endHandler = function () use (&$endTriggered) {
+        $endHandler = function () use (&$endTriggered): void {
             $endTriggered = true;
         };
 
@@ -424,11 +424,11 @@ TWIG;
 
     public function testRenderPageTemplateBeforeAndAfterEvents(): void
     {
-        $beforeHandler = function ($event) {
+        $beforeHandler = function ($event): void {
             $event->template = 'withvar.twig';
             $event->variables = ['name' => 'Template Event'];
         };
-        $afterHandler = function ($event) {
+        $afterHandler = function ($event): void {
             $event->output .= ' [after]';
         };
 

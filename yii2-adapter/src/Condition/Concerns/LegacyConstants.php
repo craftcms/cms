@@ -48,7 +48,7 @@ trait LegacyConstants
 
     public static function registerEvents(): void
     {
-        Event::listen(function(ConditionRulesResolving $event) {
+        Event::listen(function(ConditionRulesResolving $event): void {
             $map = [
                 AdminConditionRule::class => \craft\elements\conditions\users\AdminConditionRule::class,
                 \CraftCms\Cms\User\Conditions\AffiliatedSiteConditionRule::class => AffiliatedSiteConditionRule::class,

@@ -137,7 +137,7 @@ class LogTarget extends \yii\debug\LogTarget
 
                 return $basename === 'index.data' || array_key_exists($tag, $manifest);
             })
-            ->each(function (string $path) {
+            ->each(function (string $path): void {
                 $this->module->disk->delete($path);
             });
     }

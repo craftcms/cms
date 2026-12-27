@@ -326,7 +326,7 @@ class Yii2ServiceProvider extends ServiceProvider
             return null;
         });
 
-        Event::listen(Redirecting::class, function(Redirecting $event) {
+        Event::listen(Redirecting::class, function(Redirecting $event): void {
             if (!class_exists(Craft::class) || !Craft::$app) {
                 return;
             }
@@ -440,7 +440,7 @@ class Yii2ServiceProvider extends ServiceProvider
          */
         Event::listen(FieldCachesInvalidated::class, fn() => Craft::populateCustomFieldBehavior());
 
-        $this->app->booted(function() {
+        $this->app->booted(function(): void {
             // The checks would stop the commands that fix these tables from running when allowAdminChanges is disabled.
             if ($this->app->runningConsoleCommand(
                 'craft:migrate:migration-table',
@@ -511,7 +511,7 @@ class Yii2ServiceProvider extends ServiceProvider
                 'info' => t('Contents of {path}', [
                     'path' => sprintf('`%s/`', File::relativePath($path, Aliases::get('@root'))),
                 ]),
-                'action' => function() use ($path) {
+                'action' => function() use ($path): void {
                     // Keep the directory itself, which requests that are purifying may be using
                     File::cleanDirectory($path);
 
@@ -527,7 +527,7 @@ class Yii2ServiceProvider extends ServiceProvider
 
     private function registerCraftVariableCompatibility(): void
     {
-        $this->app->afterResolving(CraftVariable::class, function() {
+        $this->app->afterResolving(CraftVariable::class, function(): void {
             $legacyVariable = new LegacyCraftVariable();
 
             foreach ($legacyVariable->getBehaviors() as $behavior) {

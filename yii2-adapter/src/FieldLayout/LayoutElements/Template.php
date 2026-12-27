@@ -128,7 +128,7 @@ class Template extends BaseUiElement
     private static function twig(): Environment
     {
         if (!isset(self::$twig)) {
-            TemplateMode::with(TemplateMode::Site, function() {
+            TemplateMode::with(TemplateMode::Site, function(): void {
                 self::$twig = Twig::create();
                 self::$twig->addExtension(new CpExtension());
             });

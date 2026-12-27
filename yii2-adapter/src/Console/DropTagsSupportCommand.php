@@ -42,14 +42,14 @@ class DropTagsSupportCommand extends Command
 
         $this->components->task(
             "Dropping <fg=cyan>$tagsTable</> table",
-            function() use ($tagsTable) {
+            function() use ($tagsTable): void {
                 Schema::dropIfExists($tagsTable);
             },
         );
 
         $this->components->task(
             "Dropping <fg=cyan>$tagGroupsTable</> table",
-            function() use ($tagGroupsTable) {
+            function() use ($tagGroupsTable): void {
                 Schema::dropIfExists($tagGroupsTable);
             },
         );

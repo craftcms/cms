@@ -8,7 +8,7 @@ use CraftCms\Yii2Adapter\Tests\TestCase;
 
 uses(TestCase::class);
 
-it('gives each generic class every template type in phpType()', function(string $fieldClass) {
+it('gives each generic class every template type in phpType()', function(string $fieldClass): void {
     preg_match_all('/\\\\([A-Za-z_][\\w\\\\]*)(?:<([^<>]+)>)?/', $fieldClass::phpType(), $types, PREG_SET_ORDER);
 
     expect($types)->not->toBeEmpty();

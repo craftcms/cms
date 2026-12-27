@@ -38,7 +38,7 @@ class AssetFactory extends Factory
     #[Override]
     public function configure(): self
     {
-        return $this->afterCreating(function (Asset $asset) {
+        return $this->afterCreating(function (Asset $asset): void {
             // For some reason the element factory doesn't get saved properly
             if ($asset->id === 0) {
                 $asset->update([

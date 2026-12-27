@@ -42,7 +42,7 @@ trait QueriesCategoryGroups
 
     protected function initQueriesGroups(): void
     {
-        $this->beforeQuery(function(CategoryQuery $categoryQuery) {
+        $this->beforeQuery(function(CategoryQuery $categoryQuery): void {
             $this->normalizeGroupId($categoryQuery);
 
             if ($categoryQuery->groupId === []) {
