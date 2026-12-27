@@ -60,7 +60,145 @@ function nestedEntryTitles(EntryElement $owner): array
     return EntryElement::find()->ownerId($owner->id)->field('blocks')->status(null)->orderBy('sortOrder')->collect()->pluck('title')->all();
 }
 
+/**
+ * Creates a “Home” page with a cards-view “Groups” Matrix field, holding a “Group” entry titled “A”, whose own
+ * cards-view “Items” Matrix field holds an “Item” entry titled “a1”.
+ */
+function createPageWithNestedMatrix(): EntryElement
+{
+    $titleLayout = fn () => FieldLayout::factory()->withContentTab([new EntryTitleField]);
+    $cardsField = function (string $name, string $handle, EntryType $entryType): Field {
+        $field = Field::factory()->create([
+            'name' => $name,
+            'handle' => $handle,
+            'type' => Matrix::class,
+            'settings' => ['entryTypes' => [$entryType->id], 'viewMode' => Matrix::VIEW_MODE_CARDS],
+        ]);
+        Fields::refreshFields();
+
+        return $field;
+    };
+
+    $itemType = EntryType::factory()->withFieldLayout($titleLayout())->create(['name' => 'Item', 'handle' => 'item']);
+    $items = $cardsField('Items', 'items', $itemType);
+
+    $groupType = EntryType::factory()
+        ->withFieldLayout(FieldLayout::factory()->withContentTab([
+            new EntryTitleField,
+            new CustomField(config: ['fieldUid' => $items->uid]),
+        ]))
+        ->create(['name' => 'Group', 'handle' => 'group']);
+    $groups = $cardsField('Groups', 'groups', $groupType);
+
+    $pageType = EntryType::factory()
+        ->withFieldLayout(FieldLayout::factory()->withContentTab([
+            new EntryTitleField,
+            new CustomField(config: ['fieldUid' => $groups->uid]),
+        ]))
+        ->create(['name' => 'Page', 'handle' => 'page']);
+    EntryTypes::refreshEntryTypes();
+
+    $section = Section::factory()->withEntryTypes($pageType)->create([
+        'name' => 'Pages',
+        'handle' => 'pages',
+        'enableVersioning' => true,
+    ]);
+
+    $page = Entry::factory()->forSection($section)->forEntryType($pageType)->createElement(['title' => 'Home']);
+    $page->setFieldValue('groups', [
+        'new1' => [
+            'type' => 'group',
+            'title' => 'A',
+            'fields' => [
+                'items' => [
+                    'new1' => ['type' => 'item', 'title' => 'a1'],
+                ],
+            ],
+        ],
+    ]);
+    expect(Elements::saveElement($page))->toBeTrue();
+
+    return $page;
+}
+
+/**
+ * Saves the slideout of the page's group twice, opening it afresh each time and letting it autosave first, which gives
+ * the group's derivative its own copy of the item. Then renames the item from within the group's slideout, and saves
+ * both slideouts.
+ * (https://github.com/craftcms/cms/issues/22190)
+ */
+function renameItemAfterSavingGroupTwice(string $path): void
+{
+    $group = '#main >> role=group[name="Groups"] >> role=button[name=/^Edit /]';
+
+    foreach (['A edited', 'A edited again'] as $title) {
+        $page = visitCp($path)
+            ->click($group)
+            ->type('role=dialog >> input[name="title"]', $title);
+
+        // Saving the group's provisional draft, rather than the group itself, is what copies the item
+        $draftSaved = fn (): bool => EntryElement::find()->provisionalDrafts()->title($title)->status(null)->exists();
+        $deadline = microtime(true) + 5;
+        while (! $draftSaved() && microtime(true) < $deadline) {
+            $page->wait(0.2);
+        }
+        expect($draftSaved())->toBeTrue();
+
+        $page
+            ->click('role=dialog >> role=button[name="Save"]')
+            ->assertMissing('role=dialog');
+    }
+
+    visitCp($path)
+        ->click($group)
+        ->click('#slideout-1 >> role=group[name="Items"] >> role=button[name=/^Edit /]')
+        ->assertValue('#slideout-2 >> input[name="title"]', 'a1')
+        ->type('#slideout-2 >> input[name="title"]', 'a1 changed')
+        ->click('#slideout-2 >> role=button[name="Save"]')
+        ->assertSeeIn('#slideout-1 >> role=group[name="Items"]', 'a1 changed')
+        ->click('#slideout-1 >> role=button[name="Save"]')
+        ->assertMissing('role=dialog');
+}
+
+/**
+ * @return array{string|null, list<string>}
+ */
+function liveGroupAndItemTitles(EntryElement $page): array
+{
+    $group = EntryElement::find()->ownerId($page->id)->field('groups')->status(null)->one();
+
+    return [
+        $group?->title,
+        EntryElement::find()->ownerId($group?->id)->field('items')->status(null)->collect()->pluck('title')->all(),
+    ];
+}
+
 beforeEach(fn () => actingAs(User::first()));
+
+it('keeps a change to a nested entry’s own nested entry after the nested entry’s slideout was saved twice', function () {
+    $page = createPageWithNestedMatrix();
+
+    renameItemAfterSavingGroupTwice("content/entries/pages/$page->id");
+
+    visitCp("content/entries/pages/$page->id")
+        ->click('#main >> role=button[name="Save"]')
+        ->assertSee('Entry saved.');
+
+    expect(liveGroupAndItemTitles($page))->toBe(['A edited again', ['a1 changed']]);
+});
+
+it('applies a change to a nested entry’s own nested entry from a draft after the nested entry’s slideout was saved twice', function () {
+    $page = createPageWithNestedMatrix();
+    $draft = app(Drafts::class)->createDraft($page, auth()->id());
+
+    renameItemAfterSavingGroupTwice("content/entries/pages/$page->id?draftId=$draft->draftId");
+
+    visitCp("content/entries/pages/$page->id?draftId=$draft->draftId")
+        ->click('#main >> role=button[name="Apply draft"]')
+        ->assertSee('Draft applied.');
+
+    expect(liveGroupAndItemTitles($page))->toBe(['A edited again', ['a1 changed']]);
+});
 
 it('adds nested entries inline in blocks view', function () {
     $page = createPageWithMatrix(Matrix::VIEW_MODE_BLOCKS);
