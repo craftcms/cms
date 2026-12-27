@@ -60,7 +60,7 @@ class UpdaterControllerTest extends TestCase
         }
     }
 
-    /** @dataProvider missingComposerActionDataProvider */
+    #[DataProvider('missingComposerActionDataProvider')]
     public function testMissingComposerActionsReturnExplanation(string $actionId): void
     {
         $this->disableComposer();

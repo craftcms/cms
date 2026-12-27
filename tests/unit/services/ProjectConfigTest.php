@@ -540,9 +540,7 @@ class ProjectConfigTest extends TestCase
         self::assertSame(3, $cache->reads);
     }
 
-    /**
-     * @dataProvider staleCacheProvider
-     */
+    #[DataProvider('staleCacheProvider')]
     public function testReloadingStaleCachedKeys(bool $configChanged): void
     {
         $this->_useCache(new ArrayCache());
