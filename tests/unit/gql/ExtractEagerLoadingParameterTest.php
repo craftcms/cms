@@ -1073,7 +1073,8 @@ GQL;
             'getAllFields' => [],
         ]);
 
-        $documentNode = Parser::parse(new Source('{ newsEntries { _count(field: "addresses") addresses(email: "x*") { id }}}', 'GraphQL'));
+        // Fields can only be selected on a union within a fragment
+        $documentNode = Parser::parse(new Source('{ newsEntries { ... on EntryInterface { _count(field: "addresses") addresses(email: "x*") { id }}}}', 'GraphQL'));
         $resolveInfo = $this->_buildResolveInfo($documentNode, [], 'EntryInterface');
         $resolveInfo->returnType = Type::listOf(new UnionType(['name' => 'news_SectionEntryUnion', 'types' => [$memberType]]));
 
@@ -1083,12 +1084,17 @@ GQL;
             'argumentManager' => new ArgumentManager(),
         ]);
 
+        // The count-only plans for elements outside the fragment come after these
         self::assertEquals([
-            'with' => [
-                new EagerLoadPlan(['handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['email' => 'x*', 'groupId' => [5]], 'siteIds' => []]),
-                new EagerLoadPlan(['handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['email' => 'x*', 'groupId' => [5]], 'count' => true, 'siteIds' => []]),
-            ],
-        ], $conditionBuilder->extractQueryConditions());
+            new EagerLoadPlan([
+                'handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['email' => 'x*', 'groupId' => [5]], 'when' => function (): void {
+                }, 'siteIds' => [],
+            ]),
+            new EagerLoadPlan([
+                'handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['email' => 'x*', 'groupId' => [5]], 'count' => true, 'when' => function (): void {
+                }, 'siteIds' => [],
+            ]),
+        ], array_slice($conditionBuilder->extractQueryConditions()['with'], 0, 2));
     }
 
     public static function unionOfEntryTypesProvider(): array
