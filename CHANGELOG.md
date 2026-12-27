@@ -5,7 +5,7 @@
 - Duplicating an element now requires permission to edit its site, and the duplicate only goes to other sites the user can edit or that a new element would propagate to.
 - `craft\elements\Entry::canChangeAuthor()` is now public.
 - The `entries/move-to-section`, `utilities/apply-new-migrations`, and `utilities/db-backup-perform-action` actions now require POST requests.
-- - The `ul()` and `ol()` Twig functions’ `item` option must now be an arrow function in sandboxed templates.
+- The `ul()` and `ol()` Twig functions’ `item` option must now be an arrow function in sandboxed templates.
 - GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them.
 - Image transforms with an unsupported `mode` or `interlace` value are now generated with `crop` or `none` instead.
 - Option labels and Range field suffixes are no longer output as HTML in element index columns and cards.
