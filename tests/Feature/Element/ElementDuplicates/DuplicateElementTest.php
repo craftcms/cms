@@ -5,6 +5,8 @@ declare(strict_types=1);
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\Elements;
+use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Events\ElementLifecyclePropagated;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
@@ -12,7 +14,10 @@ use CraftCms\Cms\Element\Operations\ElementDeletions;
 use CraftCms\Cms\Element\Operations\ElementDuplicates;
 use CraftCms\Cms\Element\Operations\ElementUris;
 use CraftCms\Cms\Element\Operations\ElementWrites;
+use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Models\Entry;
+use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
+use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
@@ -26,6 +31,7 @@ use CraftCms\Cms\Structure\Enums\Mode;
 use CraftCms\Cms\Structure\Models\Structure as StructureModel;
 use CraftCms\Cms\Structure\Models\StructureElement;
 use CraftCms\Cms\Structure\Structures;
+use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields as FieldsFacade;
 use CraftCms\Cms\Tests\TestClasses\Element\TestDuplicateElementActionElement;
 use CraftCms\Cms\User\Elements\User;
@@ -528,3 +534,107 @@ function elementWritesForMissingSitePropagation(array &$saveCalls, array &$propa
 
     return $writes;
 }
+
+test('only copies content from other sites the user can edit, unless the copy propagates there', function (string $operation, bool $canEditOtherSite, string $propagationMethod, bool $copied) {
+    $primary = app(Sites::class)->getPrimarySite();
+    $other = Site::factory()->create();
+    $third = Site::factory()->create();
+    $section = Section::factory()->withSites($other, $third)->create(['type' => SectionType::Channel]);
+    $elements = app(Elements::class);
+    $entry = Entry::factory()->forSection($section)->title('Primary title')->createElement();
+    foreach ([$other, $third] as $site) {
+        $siteEntry = $elements->propagateElement($entry, $site->id);
+        $siteEntry->title = "$site->handle title";
+        $elements->saveElement($siteEntry, propagate: false);
+    }
+    DB::table(Table::SECTIONS)->where('id', $section->id)->update(['propagationMethod' => $propagationMethod]);
+    app(Sections::class)->refreshSections();
+
+    $user = UserModel::factory()->withPermissions(array_filter([
+        'accessCp',
+        "editSite:$primary->uid",
+        "editSite:$third->uid",
+        $canEditOtherSite ? "editSite:$other->uid" : null,
+    ]))->createElement();
+    actingAs($user);
+
+    $copyId = match ($operation) {
+        'duplicate' => $elements->duplicateElement($entry)->id,
+        'unpublished draft' => $elements->duplicateElement($entry, asUnpublishedDraft: true)->id,
+        'draft' => app(Drafts::class)->createDraft($entry, $user->id)->id,
+        'revision' => app(Revisions::class)->createRevision($entry, $user->id, force: true),
+        // Saving an explicit draft as a new draft, as DuplicateElementController does
+        'new draft from draft' => $elements->duplicateElement($draft = app(Drafts::class)->createDraft($entry, $user->id), [
+            'isProvisionalDraft' => false,
+            'draftId' => $draft->draftId,
+        ])->id,
+    };
+    $titles = DB::table(Table::ELEMENTS_SITES)
+        ->where('elementId', $copyId)
+        ->pluck('title', 'siteId');
+
+    // The third site is editable, so the copy always reaches it, which also exercises propagation to the other site
+    expect($titles[$third->id] ?? null)->toBe("$third->handle title")
+        ->and($titles[$other->id] ?? null)->toBe($copied ? "$other->handle title" : null);
+})->with([
+    'custom propagation, other site not editable' => ['duplicate', false, 'custom', false],
+    'custom propagation, other site editable' => ['duplicate', true, 'custom', true],
+    // The duplicate is saved to the other site regardless, so its content there is copied too
+    'all sites, other site not editable' => ['duplicate', false, 'all', true],
+    // The index's Duplicate action saves the copy as an unpublished draft, which is a new element too
+    'unpublished draft, other site not editable' => ['unpublished draft', false, 'custom', false],
+    // Drafts and revisions of an existing entry keep all of its sites
+    'draft, other site not editable' => ['draft', false, 'custom', true],
+    'revision, other site not editable' => ['revision', false, 'custom', true],
+    'new draft from a draft, other site not editable' => ['new draft from draft', false, 'custom', true],
+]);
+
+test('only copies nested entries to sites the owner copy is in', function () {
+    $primary = app(Sites::class)->getPrimarySite();
+    $other = Site::factory()->create();
+    $third = Site::factory()->create();
+    app(Sites::class)->refreshSites();
+
+    $blockEntryType = EntryTypeModel::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
+    $matrixField = Field::factory()->create([
+        'handle' => 'blocks',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$blockEntryType->id], 'propagationMethod' => PropagationMethod::All->value],
+    ]);
+    FieldsFacade::refreshFields();
+    $pageEntryType = EntryTypeModel::factory()->withField($matrixField)->create(['hasTitleField' => true]);
+    EntryTypes::refreshEntryTypes();
+    $section = Section::factory()
+        ->withEntryTypes($pageEntryType)
+        ->withSites($other, $third)
+        ->create(['type' => SectionType::Channel, 'propagationMethod' => PropagationMethod::All]);
+
+    $elements = app(Elements::class);
+    $entry = Entry::factory()->forSection($section)->forEntryType($pageEntryType)->createElement(['title' => 'Owner']);
+    $entry->setFieldValue('blocks', [
+        'new1' => ['type' => 'block', 'title' => 'Block'],
+    ]);
+    expect($elements->saveElement($entry))->toBeTrue();
+    DB::table(Table::SECTIONS)->where('id', $section->id)->update(['propagationMethod' => PropagationMethod::Custom->value]);
+    app(Sections::class)->refreshSections();
+
+    actingAs(UserModel::factory()->withPermissions([
+        'accessCp',
+        "editSite:$primary->uid",
+        "editSite:$third->uid",
+    ])->createElement());
+
+    $copy = $elements->duplicateElement($elements->getElementById($entry->id, siteId: $primary->id));
+    $siteIds = fn (array $elementIds): array => DB::table(Table::ELEMENTS_SITES)
+        ->whereIn('elementId', $elementIds)
+        ->distinct()
+        ->orderBy('siteId')
+        ->pluck('siteId')
+        ->map(fn ($siteId) => (int) $siteId)
+        ->all();
+    $nestedIds = DB::table(Table::ELEMENTS_OWNERS)->where('ownerId', $copy->id)->pluck('elementId')->all();
+
+    expect($nestedIds)->not->toBeEmpty()
+        ->and($siteIds([$copy->id]))->toBe([$primary->id, $third->id])
+        ->and($siteIds($nestedIds))->toBe([$primary->id, $third->id]);
+});

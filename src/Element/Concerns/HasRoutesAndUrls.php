@@ -97,7 +97,7 @@ trait HasRoutesAndUrls
         $handled = $beforeEvent->handled;
 
         // If ElementUrlResolving::$url is set to null, only respect that if $handled is true
-        if ($url === null && ! $handled && isset($this->uri)) {
+        if ($url === null && ! $handled && isset($this->uri) && $this->uri !== '') {
             $path = $this->getIsHomepage() ? '' : $this->uri;
             $url = Url::siteUrl($path, null, null, $this->siteId);
         }

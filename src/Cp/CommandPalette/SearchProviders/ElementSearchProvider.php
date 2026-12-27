@@ -67,7 +67,7 @@ readonly class ElementSearchProvider implements SearchProvider
         }
 
         return match ($this->elementType) {
-            Entry::class => Sections::getTotalEditableSections() > 0,
+            Entry::class => Sections::hasEditableSections(),
             Asset::class => Volumes::getTotalViewableVolumes() > 0,
             User::class => Edition::get() !== Edition::Solo && $user->can('viewUsers'),
             default => true,

@@ -8,6 +8,7 @@ use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
 use CraftCms\Cms\Http\Controllers\Assets\ImageEditorController;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
@@ -62,6 +63,23 @@ describe('show', function () {
 });
 
 describe('editImage', function () {
+    it('rejects non-positive preview sizes', function (int $size) {
+        $asset = AssetModel::factory()->createElement([
+            'volumeId' => $this->volume->id,
+            'folderId' => $this->folder->id,
+            'filename' => 'preview.png',
+            'kind' => 'image',
+            'width' => 100,
+            'height' => 100,
+        ]);
+        Storage::disk('test-disk')->put($asset->getPath(), UploadedFile::fake()->image('preview.png')->get());
+
+        getJson(action([ImageEditorController::class, 'editImage'], [
+            'assetId' => $asset->id,
+            'size' => $size,
+        ]))->assertJsonValidationErrors('size');
+    })->with([0, -5]);
+
     it('requires authentication', function () {
         auth()->logout();
 
@@ -82,6 +100,42 @@ describe('editImage', function () {
 });
 
 describe('save', function () {
+    it('rejects invalid edits', function (string $filename, array $input, ?string $error) {
+        $asset = AssetModel::factory()->createElement([
+            'volumeId' => $this->volume->id,
+            'folderId' => $this->folder->id,
+            'filename' => $filename,
+            'kind' => 'image',
+            'width' => 100,
+            'height' => 100,
+        ]);
+        Storage::disk('test-disk')->put($asset->getPath(), $filename === 'drawing.svg'
+            ? '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><circle cx="50" cy="50" r="40"/></svg>'
+            : UploadedFile::fake()->image($filename, 100, 100)->get());
+
+        $response = postJson(action([ImageEditorController::class, 'save']), [
+            'assetId' => $asset->id,
+            'viewportRotation' => 0,
+            'imageRotation' => 0,
+            'replace' => false,
+            'cropData' => ['offsetX' => 0, 'offsetY' => 0, 'width' => 50, 'height' => 100],
+            'imageDimensions' => ['width' => 100, 'height' => 100],
+            ...$input,
+        ]);
+
+        if ($error === null) {
+            $response->assertBadRequest()->assertJsonPath('message', 'Unsupported file format');
+        } else {
+            $response->assertJsonValidationErrors($error);
+        }
+    })->with([
+        'SVG' => ['drawing.svg', [], null],
+        'flip' => ['image.png', ['flipData' => 'x'], 'flipData'],
+        'null zoom' => ['image.png', ['zoom' => null], 'zoom'],
+        'blank zoom' => ['image.png', ['zoom' => ''], 'zoom'],
+        'text zoom' => ['image.png', ['zoom' => 'x'], 'zoom'],
+    ]);
+
     it('requires authentication', function () {
         auth()->logout();
 
@@ -129,6 +183,21 @@ describe('save', function () {
 });
 
 describe('updateFocalPoint', function () {
+    it('rejects malformed focal points', function (array|string $focal) {
+        $asset = AssetModel::factory()->createElement([
+            'volumeId' => $this->volume->id,
+            'folderId' => $this->folder->id,
+            'filename' => 'focal.jpg',
+            'kind' => 'image',
+        ]);
+
+        postJson(action([ImageEditorController::class, 'updateFocalPoint']), [
+            'assetUid' => $asset->uid,
+            'focal' => $focal,
+            'focalEnabled' => true,
+        ])->assertBadRequest();
+    })->with([[['x' => 0.25]], ['invalid']]);
+
     it('requires authentication', function () {
         auth()->logout();
 
