@@ -418,18 +418,32 @@ class ExtractEagerLoadingParameterTest extends TestCase
     /**
      * Test that fields the type they’re selected on doesn’t define are eager-loaded with the conditions the schema
      * enforces, but without their arguments, as GraphQL doesn’t validate them, and that `_count` doesn’t use them either.
+     * Nor does GraphQL validate the fields within them, until a fragment names a type again.
      */
     public function testUndefinedFieldsAreEagerLoadedWithoutArguments(): void
     {
         $query = <<<'GQL'
 {
   entries {
-    entryField(status: null, relatedToEntries: [{andWhere: "1=1"}]) { title }
+    entryField(status: null, relatedToEntries: [{andWhere: "1=1"}]) {
+      title
+      entryField(limit: 3, relatedToEntries: [{andWhere: "1=1"}]) { title }
+      ... on articles_articles_Entry {
+        assetField(limit: 4) { title }
+      }
+      ...nestedAssets
+    }
     _count(field: "entryField")
     ... on articles_articles_Entry {
       assetField(limit: 2) { title }
       entryField(trashed: true) { title }
     }
+  }
+}
+
+fragment nestedAssets on articles_articles_Entry {
+  assetField(limit: 5) {
+    entryField(limit: 6) { title }
   }
 }
 GQL;
@@ -439,6 +453,8 @@ GQL;
             'resolveInfo' => $this->_buildResolveInfo($documentNode, [], '[EntryInterface]', [
                 'EntryInterface' => ['title', '_count'],
                 'articles_articles_Entry' => ['title', '_count', 'assetField'],
+                // The type of `assetField`
+                'Field' => ['title'],
             ]),
             'argumentManager' => new ArgumentManager(),
         ]);
@@ -452,6 +468,17 @@ GQL;
             ['entryField', true, $schemaCriteria],
             ['entryField', true, $schemaCriteria],
         ], array_map(fn (EagerLoadPlan $plan): array => [$plan->handle, $plan->count, $plan->criteria], $plans));
+
+        $summarize = function (array $plans) use (&$summarize): array {
+            return array_map(fn (EagerLoadPlan $plan): array => [$plan->handle, $plan->criteria, $summarize($plan->nested)], $plans);
+        };
+        self::assertEquals([
+            ['entryField', $schemaCriteria, []],
+            ['assetField', ['limit' => 4, 'volumeId' => [5, 7]], []],
+            ['assetField', ['limit' => 5, 'volumeId' => [5, 7]], [
+                ['entryField', $schemaCriteria, []],
+            ]],
+        ], $summarize($plans[0]->nested));
     }
 
     public static function userRelationFieldGroupArgumentsProvider(): array
