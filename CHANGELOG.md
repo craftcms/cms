@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Improved the performance of control panel and site requests. ([#22030](https://github.com/craftcms/cms/pull/22030))
+- Improved the performance of requests when routes are cached. ([#22054](https://github.com/craftcms/cms/issues/22054))
 - Improved the performance of Plain Text, Markdown, and Table fields with long text values. ([#22055](https://github.com/craftcms/cms/issues/22055), [#22170](https://github.com/craftcms/cms/pull/22170))
 - Updated web-auth/webauthn-lib to 5.4. ([#22044](https://github.com/craftcms/cms/pull/22044))
 - Deprecated `CraftCms\Cms\Http\Responses\CpScreenResponse::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22062](https://github.com/craftcms/cms/pull/22062))

@@ -109,3 +109,24 @@ it('only re-registers its routes when the endpoints change', function () {
 
     expect(Route::getRoutes()->getByName('craft.mcp.server'))->toBe($route);
 });
+
+it('creates only the cached routes that could take its paths', function (?string $taken) {
+    enableMcp();
+
+    if ($taken !== null) {
+        Route::post($taken, fn () => 'custom');
+    }
+
+    $counter = cacheRoutes(fn (LaravelRoute $route): bool => ! str_starts_with((string) $route->getName(), 'craft.mcp.'));
+    app(RouteRegistrar::class)->register();
+    app(RouteRegistrar::class)->refresh();
+
+    // Of more than 500 cached routes
+    expect($counter->created)->toBeLessThan(5)
+        ->and(Route::getRoutes()->getByName('craft.mcp.server') === null)->toBe($taken === 'mcp')
+        ->and(Route::getRoutes()->getByName('craft.mcp.oauth.register') === null)->toBe($taken === 'mcp/auth/oauth/register');
+})->with([
+    'free endpoints' => [null],
+    'endpoint taken by a cached route' => ['mcp'],
+    'OAuth path taken by a cached route' => ['mcp/auth/oauth/register'],
+]);
