@@ -18,6 +18,7 @@
 - Fixed an error that occurred when querying elements with a Site condition rule that referenced a deleted site. ([#22077](https://github.com/craftcms/cms/pull/22077))
 - Fixed a bug where moving a disabled, pending, or expired entry in a structure didn’t update its URI in other sites. ([#22072](https://github.com/craftcms/cms/pull/22072))
 - Fixed a bug where user action menus offered “Copy activation URL…” for accounts that already had a password. ([#22150](https://github.com/craftcms/cms/pull/22150))
+- Fixed a bug where applying an outdated draft on a multi-site install could revert its new order of nested entries. ([#22188](https://github.com/craftcms/cms/issues/22188))
 - Fixed a bug where changing a section’s propagation method could leave entries without authors in some sites. ([#22172](https://github.com/craftcms/cms/pull/22172))
 - Fixed a bug where changing a structure section’s propagation method could cause child entries to lose their parent’s URI. ([#22105](https://github.com/craftcms/cms/pull/22105))
 - Fixed an error that occurred when editing entries inline with the Authors column visible if the source included nested entries. ([#22075](https://github.com/craftcms/cms/pull/22075))
