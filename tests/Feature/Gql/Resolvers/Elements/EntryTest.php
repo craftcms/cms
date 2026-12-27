@@ -272,6 +272,15 @@ it('only lets resolver arguments set query params', function (string $key) {
         ->and(EntryElement::find()->id($entry->id)->status(null)->exists())->toBeTrue();
 })->with(['whereRaw', 'WhereRaw', 'orderByRaw', 'delete', 'pluck']);
 
+it('doesn’t let resolver arguments set eager-loading plans', function (string $key) {
+    $articles = createResolverEntryFixture('articles');
+
+    app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => ["sections.{$articles['section']->uid}:read"]]));
+
+    // `with` is a query param, but its plans take criteria for other queries, which GraphQL doesn't validate
+    expect(fn () => Entry::prepareRootQuery([$key => [['author', ['whereRaw' => '1=1']]]]))->toThrow(GqlException::class);
+})->with(['with', 'WITH']);
+
 it('resolves the deprecated sourceId and sourceUid fields to the canonical entry', function () {
     $fixture = createResolverEntryFixture();
     $canonical = EntryModel::factory()

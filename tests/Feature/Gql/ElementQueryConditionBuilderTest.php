@@ -50,6 +50,7 @@ use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use GraphQL\Type\Definition\UnionType;
+use GraphQL\Type\Schema;
 
 beforeEach(function () {
     app(Gql::class)->flushCaches();
@@ -688,8 +689,30 @@ it('eager-loads fields that the type they’re selected on doesn’t define with
     Fields::shouldReceive('getAllLayouts')->andReturn(collect());
     Elements::partialMock()->shouldReceive('getAllElementTypes')->andReturn([]);
 
-    // GraphQL doesn't validate the arguments of `other`, as the type doesn't define it, but resolves it on types that do
-    $document = Parser::parse('{ entry { related(limit: 2) { id } other(status: null, relatedToEntries: [{ whereRaw: "1=1" }]) { id } _count(field: "other") } }');
+    // GraphQL doesn't validate the arguments of `other`, as the type doesn't define it, but resolves it on types that do.
+    // Nor does it validate the fields within `other`, until a fragment names a type again.
+    $document = Parser::parse(<<<'GRAPHQL'
+{
+  entry {
+    related(limit: 2) { id }
+    other(status: null, relatedToEntries: [{ whereRaw: "1=1" }]) {
+      related(limit: 3, relatedToEntries: [{ whereRaw: "1=1" }]) { id }
+      ... on EntryInterface {
+        typed: related(limit: 4) { id }
+        other(trashed: true) { id }
+      }
+      ...relatedFields
+    }
+    _count(field: "other")
+  }
+}
+
+fragment relatedFields on EntryInterface {
+  named: related(limit: 5) {
+    other(limit: 6) { id }
+  }
+}
+GRAPHQL);
     $operation = $document->definitions[0];
     $entryType = new ObjectType([
         'name' => 'EntryInterface',
@@ -705,8 +728,11 @@ it('eager-loads fields that the type they’re selected on doesn’t define with
         new ArrayObject([$operation->selectionSet->selections[0]]),
         new ObjectType(['name' => 'Query', 'fields' => []]),
         ['entry'],
-        gqlSchemaWithAnyField(),
-        [],
+        new Schema(['typeLoader' => fn (string $name): ?Type => $name === 'EntryInterface' ? $entryType : null]),
+        collect($document->definitions)
+            ->whereInstanceOf(FragmentDefinitionNode::class)
+            ->keyBy(fn (FragmentDefinitionNode $fragment) => $fragment->name->value)
+            ->all(),
         null,
         $operation,
         [],
@@ -715,9 +741,17 @@ it('eager-loads fields that the type they’re selected on doesn’t define with
     $builder = new ElementQueryConditionBuilder(['resolveInfo' => $resolveInfo]);
     $builder->setArgumentManager(new ArgumentManager);
 
+    // Every plan keeps the schema's conditions
     expect(summarizeEagerLoadPlans($builder->extractQueryConditions()['with']))->toBe([
         ['handle' => 'related', 'alias' => 'related', 'criteria' => ['limit' => 2, 'sectionId' => [5]], 'nested' => []],
-        ['handle' => 'other', 'alias' => 'other', 'criteria' => ['sectionId' => [5]], 'nested' => []],
+        ['handle' => 'other', 'alias' => 'other', 'criteria' => ['sectionId' => [5]], 'nested' => [
+            ['handle' => 'related', 'alias' => 'related', 'criteria' => ['sectionId' => [5]], 'nested' => []],
+            ['handle' => 'related', 'alias' => 'typed', 'criteria' => ['limit' => 4, 'sectionId' => [5]], 'nested' => []],
+            ['handle' => 'other', 'alias' => 'other', 'criteria' => ['sectionId' => [5]], 'nested' => []],
+            ['handle' => 'related', 'alias' => 'named', 'criteria' => ['limit' => 5, 'sectionId' => [5]], 'nested' => [
+                ['handle' => 'other', 'alias' => 'other', 'criteria' => ['sectionId' => [5]], 'nested' => []],
+            ]],
+        ]],
         ['handle' => 'other', 'alias' => 'other', 'criteria' => ['sectionId' => [5]], 'nested' => [], 'count' => true],
     ]);
 });

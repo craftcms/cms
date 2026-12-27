@@ -158,7 +158,8 @@ abstract class ElementResolver extends Resolver
      * Applies arguments to an element query, by calling the param method or setting the custom field each one names.
      *
      * Arguments can only name params, so they can't call query builder or execution methods such as `whereRaw()`,
-     * `delete()` or `pluck()`, wherever they came from. Arguments without a value that don't name a param are ignored.
+     * `delete()` or `pluck()`, wherever they came from. They can't set `with` either, whose eager-loading plans take
+     * criteria for other queries. Arguments without a value that don't name a param are ignored.
      *
      * @param  array<array-key, mixed>  $arguments
      *
@@ -171,7 +172,9 @@ abstract class ElementResolver extends Resolver
         foreach ($arguments as $key => $value) {
             $key = (string) $key;
 
-            if (! $query instanceof ElementQuery || ! $query->isParam($key)) {
+            // `with()` is a param, but GraphQL doesn't expose it. Method names are case-insensitive, so `WITH` would
+            // call it too.
+            if (! $query instanceof ElementQuery || ! $query->isParam($key) || strcasecmp($key, 'with') === 0) {
                 if ($value !== null) {
                     throw new GqlException("Illegal argument `{$key}`.");
                 }
