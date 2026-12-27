@@ -1017,8 +1017,8 @@ class Users extends Component
         $user->verificationCode = null;
         $user->verificationCodeIssuedDate = null;
 
-        // If the user status is pending, let's activate them.
-        if ($userRecord->pending) {
+        // If the user status is pending, let's activate them, unless they're suspended
+        if ($userRecord->pending && !$userRecord->suspended) {
             $this->activateUser($user);
         } elseif ($indexAttributesChanged) {
             $this->invalidateIndexCaches();
