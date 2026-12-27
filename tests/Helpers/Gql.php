@@ -49,7 +49,7 @@ function gqlTypeWithAnyField(string $name): ObjectType
     return new class(['name' => $name, 'fields' => []]) extends ObjectType
     {
         #[Override]
-        public function findField(string $name): ?FieldDefinition
+        public function findField(string $name): FieldDefinition
         {
             return new FieldDefinition(['name' => $name, 'type' => fn (): ObjectType => gqlTypeWithAnyField('AnyField')]);
         }
@@ -61,5 +61,5 @@ function gqlTypeWithAnyField(string $name): ObjectType
  */
 function gqlSchemaWithAnyField(): Schema
 {
-    return new Schema(['typeLoader' => fn (string $name): ObjectType => gqlTypeWithAnyField($name)]);
+    return new Schema(['typeLoader' => gqlTypeWithAnyField(...)]);
 }
