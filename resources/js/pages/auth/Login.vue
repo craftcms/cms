@@ -12,6 +12,7 @@
     errors?: Record<string, string[]>;
     authFormData?: Omit<TwoFactorData, 'headHtml' | 'bodyHtml'>;
     oauthLoginButtons?: string[];
+    oauthOnly?: boolean;
     action: string;
     showResetPasswordForm?: boolean;
   }>();
@@ -48,7 +49,14 @@
 
 <template>
   <AuthBase>
+    <craft-pane v-if="oauthOnly">
+      <div class="grid gap-1" v-html="oauthLoginButtonsHtml"></div>
+      <craft-callout v-if="loginError" class="mt-3" variant="danger">
+        {{ loginError }}
+      </craft-callout>
+    </craft-pane>
     <craft-login-form
+      v-else
       :action="action"
       :challenge.prop="challenge"
       show-reset-password

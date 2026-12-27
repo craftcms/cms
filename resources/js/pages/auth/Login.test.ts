@@ -1,9 +1,10 @@
 import {createApp, h, nextTick, type App} from 'vue';
 import {afterEach, expect, it, vi} from 'vite-plus/test';
 
+const pageProps: {messages: object[]} = {messages: []};
 vi.mock('@inertiajs/vue3', async () => ({
   ...(await vi.importActual('@inertiajs/vue3')),
-  usePage: () => ({props: {messages: []}}),
+  usePage: () => ({props: pageProps}),
 }));
 vi.mock('@/common/composables/useCraftData', () => ({
   default: () => ({general: {useEmailAsUsername: false}}),
@@ -23,7 +24,15 @@ let root: HTMLElement;
 afterEach(() => {
   app?.unmount();
   root?.remove();
+  pageProps.messages = [];
 });
+
+function mount(props: Record<string, unknown>) {
+  root = document.createElement('div');
+  document.body.append(root);
+  app = createApp({render: () => h(Login, {action: '/login', ...props})});
+  app.mount(root);
+}
 
 it('opens the reset password form when the server asks for it', async () => {
   root = document.createElement('div');
@@ -40,4 +49,21 @@ it('opens the reset password form when the server asks for it', async () => {
   expect(
     form.shadowRoot.querySelector('craft-login-reset-password')
   ).not.toBeNull();
+});
+
+it('shows only the OAuth buttons and sign-in errors when sign-in is OAuth-only', async () => {
+  pageProps.messages = [
+    {type: 'error', target: 'login', message: 'No account matches.'},
+  ];
+  mount({
+    oauthOnly: true,
+    oauthLoginButtons: ['<a href="/oauth/google/redirect">Google</a>'],
+  });
+  await nextTick();
+
+  expect(root.querySelector('craft-login-form')).toBeNull();
+  expect(root.querySelector('a[href="/oauth/google/redirect"]')).not.toBeNull();
+  expect(root.querySelector('craft-callout')?.textContent).toContain(
+    'No account matches.'
+  );
 });

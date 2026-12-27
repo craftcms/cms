@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Auth\Events\LoginUserRetrieved;
 use CraftCms\Cms\Auth\Events\LoginUserRetrieving;
@@ -21,6 +22,7 @@ use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
+use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Hashing\HashManager;
@@ -31,12 +33,14 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Sleep;
 use Inertia\Middleware;
 use Inertia\Testing\AssertableInertia;
 
+use function CraftCms\Cms\action_url;
 use function CraftCms\Cms\cp_url;
 use function CraftCms\Cms\craftAuth;
 use function CraftCms\Cms\currentUserElement;
@@ -702,4 +706,77 @@ test('showLogin opens the Forgot Password form when asked to', function (array $
 })->with([
     'resetPassword param' => [['resetPassword' => 1], true],
     'no param' => [[], false],
+]);
+
+test('oauthOnlySiteLogin leaves only OAuth sign-in on the front-end login page', function (bool $cp, bool $providers, bool $expected) {
+    Edition::set(Edition::Pro);
+    Cms::config()->routing->loginPath = 'login';
+    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
+
+    Cms::config()->users->oauthOnlySiteLogin();
+    Cms::config()->users->oauthProviders($providers ? [
+        'test' => [
+            'driver' => FakeOAuthProvider::class,
+            'clientId' => 'client-id',
+            'clientSecret' => 'client-secret',
+        ],
+    ] : []);
+
+    get($cp ? cp_url(CpAuthPath::Login->value, ['resetPassword' => 1]) : '/login?resetPassword=1')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('auth/Login')
+            ->where('oauthOnly', $expected)
+            ->where('showResetPasswordForm', ! $expected));
+})->with([
+    'site' => [false, true, true],
+    'control panel' => [true, true, false],
+    'site without providers' => [false, false, false],
+]);
+
+test('oauthOnlySiteLogin refuses front-end password and passkey sign-ins and password resets', function () {
+    Edition::set(Edition::Pro);
+    Cms::config()->users->oauthOnlySiteLogin()->oauthProviders([
+        'test' => [
+            'driver' => FakeOAuthProvider::class,
+            'clientId' => 'client-id',
+            'clientSecret' => 'client-secret',
+        ],
+    ]);
+    $user = User::findOne();
+
+    postJson(action_url('users/login'), ['loginName' => $user->email, 'password' => 'craftcms2018!!'])->assertForbidden();
+    postJson(action_url('users/login-with-passkey'), ['requestOptions' => '{}', 'authResponse' => '{"id":"x"}'])->assertForbidden();
+    postJson(action_url('users/send-password-reset-email'), ['loginName' => $user->email])->assertForbidden();
+    expect(Auth::check())->toBeFalse();
+
+    post(cp_url(CpAuthPath::Login->value), ['loginName' => $user->email, 'password' => 'craftcms2018!!'])->assertRedirect();
+    expect(Auth::check())->toBeTrue();
+});
+
+test('custom login templates can tell whether password sign-in is enabled', function (bool $oauthOnly, string $expected) {
+    $templates = sys_get_temp_dir().'/craft-login-template-'.uniqid();
+    File::ensureDirectoryExists($templates);
+    File::put($templates.'/login.twig', 'password: {{ passwordLoginEnabled ? "on" : "off" }}');
+    Aliases::set('@templates', $templates);
+    TemplateMode::set(TemplateMode::Site);
+    Edition::set(Edition::Pro);
+    Cms::config()->routing->loginPath = 'login';
+    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
+    Cms::config()->users->oauthOnlySiteLogin($oauthOnly)->oauthProviders([
+        'test' => [
+            'driver' => FakeOAuthProvider::class,
+            'clientId' => 'client-id',
+            'clientSecret' => 'client-secret',
+        ],
+    ]);
+
+    try {
+        get('/login')->assertOk()->assertSeeText("password: $expected");
+    } finally {
+        File::deleteDirectory($templates);
+    }
+})->with([
+    'oauthOnlySiteLogin' => [true, 'off'],
+    'password sign-in' => [false, 'on'],
 ]);

@@ -67,6 +67,22 @@ class UsersConfig extends BaseConfig
     public array $oauthProviders = [];
 
     /**
+     * Whether users can only sign in on the front end with the OAuth providers in {@see $oauthProviders}.
+     *
+     * When enabled, Craft’s own front-end login page shows just the providers’ sign-in buttons, without the
+     * username and password form, “Forgot password?”, “Stay signed in”, or passkey sign-in. Front-end requests to
+     * sign in with a password or passkey, and to send a password reset email to a username or email, are refused.
+     * Custom login templates can check the `passwordLoginEnabled` global variable to leave out their own password form.
+     *
+     * The control panel isn’t affected, so users with control panel access, such as administrators, can still sign
+     * in there with their password and two-step verification.
+     *
+     * Has no effect while no OAuth providers are available, such as on Craft Solo, or when a provider is missing
+     * its client ID or secret.
+     */
+    public bool $oauthOnlySiteLogin = false;
+
+    /**
      * Whether “First Name” and “Last Name” fields should be shown in place of “Full Name” fields.
      */
     public bool $showFirstAndLastNameFields = false;
@@ -124,6 +140,13 @@ class UsersConfig extends BaseConfig
     public function oauthProviders(array $value): self
     {
         $this->oauthProviders = $value;
+
+        return $this;
+    }
+
+    public function oauthOnlySiteLogin(bool $value = true): self
+    {
+        $this->oauthOnlySiteLogin = $value;
 
         return $this;
     }

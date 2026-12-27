@@ -61,13 +61,17 @@ readonly class LoginController extends AuthenticationController
             $oauth->getLoginButtons(),
         );
 
+        // A provider whose button failed to render can't be signed in with
+        $oauthOnly = $oauthLoginButtons !== [] && $oauth->isOAuthOnly($request->isCpRequest());
+
         return $this->renderViewWithFallback(
             inertiaComponent: 'auth/Login',
             inertiaProps: [
                 'username' => $generalConfig->security->rememberUsernameDuration ? $authMethods->getRememberedUsername() : '',
                 'oauthLoginButtons' => $oauthLoginButtons,
+                'oauthOnly' => $oauthOnly,
                 'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action_url('users/login'),
-                'showResetPasswordForm' => $request->boolean('resetPassword'),
+                'showResetPasswordForm' => ! $oauthOnly && $request->boolean('resetPassword'),
             ],
             data: [
                 'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action_url('users/login'),
@@ -84,8 +88,10 @@ readonly class LoginController extends AuthenticationController
         return redirect(URL::defaultReturnUrl());
     }
 
-    public function attemptLogin(Request $request, Impersonation $impersonation, LoginRateLimiter $loginRateLimiter): Response
+    public function attemptLogin(Request $request, Impersonation $impersonation, LoginRateLimiter $loginRateLimiter, OAuth $oauth): Response
     {
+        abort_if($oauth->isOAuthOnly($request->isCpRequest()), 403, 'Password sign-in isn’t available.');
+
         $request->validate([
             'loginName' => [
                 'required',

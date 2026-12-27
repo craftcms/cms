@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\View;
 
+use CraftCms\Cms\Auth\OAuth\OAuth;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Site\Sites;
@@ -73,6 +74,9 @@ class TemplateGlobals
             'logoutUrl' => is_string($logoutPath = $this->generalConfig->routing->getLogoutPath())
                 ? Url::siteUrl($logoutPath)
                 : null,
+            // Off on the front end with the `oauthOnlySiteLogin` setting, where Craft refuses password sign-ins
+            'passwordLoginEnabled' => ! $this->generalConfig->users->oauthOnlySiteLogin
+                || ! $this->app->make(OAuth::class)->isOAuthOnly(request()->isCpRequest()),
             'setPasswordUrl' => $setPasswordRequestPath !== null ? Url::siteUrl($setPasswordRequestPath) : null,
             'now' => now(),
             'today' => today(),
