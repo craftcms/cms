@@ -231,7 +231,7 @@ class NestedElementManagerMixin
                 $manager->authorizeNestedElementManagement($owner, $attribute);
             }
 
-            return InputNamespace::namespaceInputs(function() use ($mode, $attribute, $owner, $config, $renderHtml, $htmlManagerSettings, $manager) {
+            return InputNamespace::namespaceInputs(function() use ($mode, $attribute, $owner, $config, $renderHtml, $htmlManagerSettings, $manager): string {
                 $id = sprintf('element-index-%s', mt_rand());
 
                 $settings = $htmlManagerSettings($manager->viewSettings($owner, $config, $mode, $attribute));

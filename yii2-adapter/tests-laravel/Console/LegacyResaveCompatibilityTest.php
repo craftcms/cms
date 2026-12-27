@@ -31,7 +31,7 @@ it('keeps legacy define actions available to command discovery', function(): voi
 it('runs legacy commands from nested artisan calls', function(): void {
     $argv = $_SERVER['argv'];
     $app = Mockery::mock(Application::class);
-    $app->shouldReceive('run')->once()->andReturnUsing(function() {
+    $app->shouldReceive('run')->once()->andReturnUsing(function(): int {
         expect($_SERVER['argv'])->toBe(['craft', 'resave/products', '--limit=10']);
 
         return 0;

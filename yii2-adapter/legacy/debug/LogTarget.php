@@ -131,7 +131,7 @@ class LogTarget extends \yii\debug\LogTarget
         }
 
         Collection::make($this->module->disk->files($this->module->dataPath))
-            ->reject(function (string $path) use ($manifest) {
+            ->reject(function (string $path) use ($manifest): bool {
                 $basename = pathinfo($path, PATHINFO_BASENAME);
                 $tag = pathinfo($basename, PATHINFO_FILENAME);
 

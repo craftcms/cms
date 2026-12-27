@@ -38,7 +38,7 @@ function convertBindings(string $sql, array $params): array
 
     $bindings = [];
 
-    $sql = preg_replace_callback($re, function($match) use ($params, &$bindings) {
+    $sql = preg_replace_callback($re, function($match) use ($params, &$bindings): string {
         $bindings[] = $params->get($match[1]);
         return '?';
     }, $sql);

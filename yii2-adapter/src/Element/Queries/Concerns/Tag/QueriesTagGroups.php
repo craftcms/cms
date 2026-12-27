@@ -82,7 +82,7 @@ trait QueriesTagGroups
      */
     public function group(mixed $value): static
     {
-        if (Query::normalizeParam($value, function($item) {
+        if (Query::normalizeParam($value, function($item): ?int {
             if (is_string($item)) {
                 $item = Craft::$app->getTags()->getTagGroupByHandle($item);
             }

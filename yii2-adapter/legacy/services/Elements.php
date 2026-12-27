@@ -2012,7 +2012,7 @@ class Elements extends Component
         });
 
         // Fire deprecated Yii auth events for plugin compatibility
-        Gate::before(function (Authenticatable $user, string $ability, mixed $arguments) {
+        Gate::before(function (Authenticatable $user, string $ability, mixed $arguments): ?bool {
             if (!$user instanceof User) {
                 return null;
             }

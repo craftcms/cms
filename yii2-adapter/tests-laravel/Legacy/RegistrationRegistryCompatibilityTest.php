@@ -159,7 +159,7 @@ it('uses the legacy read-only settings event', function(): void {
 it('does not resolve system messages while finalizing startup registrations', function(): void {
     YiiEvent::off(LegacyUserPermissions::class, LegacyUserPermissions::EVENT_REGISTER_PERMISSIONS);
     $factoryCalls = 0;
-    app(SystemMessages::class)->register('modern', function() use (&$factoryCalls) {
+    app(SystemMessages::class)->register('modern', function() use (&$factoryCalls): SystemMessage {
         $factoryCalls++;
 
         return new SystemMessage([

@@ -39,7 +39,7 @@ it('uses each built-in relation settings template through legacy parent hooks', 
     $condition->__construct();
     $condition->shouldReceive('getSelectableConditionRules')->andReturn([]);
     $field->shouldReceive('getSelectionCondition')->andReturn($condition);
-    Template::shouldReceive('renderTemplate')->once()->withArgs(function($name, $variables) use ($template, $field) {
+    Template::shouldReceive('renderTemplate')->once()->withArgs(function($name, $variables) use ($template, $field): true {
         expect($name)->toBe($template)
             ->and($variables['field'])->toBe($field);
 

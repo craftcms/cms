@@ -123,6 +123,7 @@ use ReflectionMethod;
 use ReflectionObject;
 use ReflectionProperty;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 use yii\base\Application as YiiApplication;
@@ -314,7 +315,7 @@ class Yii2ServiceProvider extends ServiceProvider
 
         $handler->dontReport([ExitException::class]);
         $handler->renderable(fn(ExitException $exception) => LegacyMiddleware::createResponse());
-        $handler->renderable(function(Throwable $exception) {
+        $handler->renderable(function(Throwable $exception): ?Response {
             $this->triggerLegacyBeforeHandleException($exception);
 
             $response = class_exists(Craft::class) ? Craft::$app?->getResponse() : null;
@@ -503,7 +504,7 @@ class Yii2ServiceProvider extends ServiceProvider
 
     private function registerHtmlPurifierCacheOption(): void
     {
-        ClearCaches::add('html-purifier', function() {
+        ClearCaches::add('html-purifier', function(): array {
             $path = Craft::$app->getPath()->getHtmlPurifierCachePath(false);
 
             return [

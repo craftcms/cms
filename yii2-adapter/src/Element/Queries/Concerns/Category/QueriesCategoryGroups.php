@@ -111,7 +111,7 @@ trait QueriesCategoryGroups
             $this->structureId = $value->structureId;
         } elseif ($value === '*') {
             $this->groupId = Craft::$app->getCategories()->getAllGroupIds();
-        } elseif (Query::normalizeParam($value, function($item) {
+        } elseif (Query::normalizeParam($value, function($item): ?int {
             if (is_string($item)) {
                 $item = Craft::$app->getCategories()->getGroupByHandle($item);
             }

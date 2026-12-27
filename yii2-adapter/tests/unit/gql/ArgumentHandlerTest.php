@@ -59,7 +59,7 @@ class ArgumentHandlerTest extends TestCase
                     'result' => Type::int(),
                     'wipeInitial' => Type::boolean(),
                 ],
-                'resolve' => function ($source, array $arguments, $context, ResolveInfo $resolveInfo) {
+                'resolve' => function ($source, array $arguments, $context, ResolveInfo $resolveInfo): string|false {
                     if (!empty($context['argumentManager'])) {
                         $arguments = $context['argumentManager']->prepareArguments($arguments);
                     }

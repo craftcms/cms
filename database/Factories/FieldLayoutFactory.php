@@ -29,7 +29,7 @@ class FieldLayoutFactory extends Factory
     /** @param  FieldLayoutElement[]  $elements */
     public function withContentTab(array $elements = [], ?string $name = null): self
     {
-        return $this->state(function (array $attributes) use ($elements, $name) {
+        return $this->state(function (array $attributes) use ($elements, $name): array {
             $layout = FieldLayoutConfig::createFromConfig(['type' => $attributes['type'], ...($attributes['config'] ?? [])]);
             $layout->tab($name ?? FieldLayoutConfig::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add(...$elements));
 

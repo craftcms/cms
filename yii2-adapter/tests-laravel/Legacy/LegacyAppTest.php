@@ -31,7 +31,7 @@ it('does not resolve a second legacy app while loading legacy plugins', function
     $loading = false;
     $loadCount = 0;
     $plugins = Mockery::mock(Plugins::class);
-    $plugins->shouldReceive('getAllPlugins')->andReturnUsing(function() use (&$loading, &$loadCount) {
+    $plugins->shouldReceive('getAllPlugins')->andReturnUsing(function() use (&$loading, &$loadCount): array {
         $loadCount++;
 
         if ($loading) {

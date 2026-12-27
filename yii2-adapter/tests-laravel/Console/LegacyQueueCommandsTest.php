@@ -65,7 +65,7 @@ it('registers the slash alias of a nested legacy command under its full Yii rout
 
 it('maps Artisan global options to their legacy equivalents', function(): void {
     $app = Mockery::mock(YiiConsoleApplication::class);
-    $app->shouldReceive('run')->once()->andReturnUsing(function() {
+    $app->shouldReceive('run')->once()->andReturnUsing(function(): int {
         expect($_SERVER['argv'])->toBe(['craft', 'queue/run', '--verbose', '--interactive=0', '--color=0', '--job-id=5']);
 
         return 0;
@@ -78,7 +78,7 @@ it('maps Artisan global options to their legacy equivalents', function(): void {
 
 it('drops Artisan global options the legacy command does not define', function(): void {
     $app = Mockery::mock(YiiConsoleApplication::class);
-    $app->shouldReceive('run')->once()->andReturnUsing(function() {
+    $app->shouldReceive('run')->once()->andReturnUsing(function(): int {
         expect($_SERVER['argv'])->toBe(['craft', 'queue/info', '--interactive=0']);
 
         return 0;
