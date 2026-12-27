@@ -69,13 +69,13 @@ abstract class BaseDateRangeConditionRule extends BaseConditionRule
             $config['attributes']['rangeType'] = DateRangeType::Range->value;
         }
 
-        if (isset($config['attributes']['periodType'])) {
+        if (isset($config['periodType'])) {
             // Maintain BC with older periodType values
-            $config['attributes']['periodType'] = match ($config['attributes']['periodType']) {
+            $config['periodType'] = match ($config['periodType']) {
                 TimePeriod::Minutes->value => DateRangePeriod::MinutesAgo->value,
                 TimePeriod::Hours->value => DateRangePeriod::HoursAgo->value,
                 TimePeriod::Days->value => DateRangePeriod::DaysAgo->value,
-                default => $config['attributes']['periodType'],
+                default => $config['periodType'],
             };
         }
 

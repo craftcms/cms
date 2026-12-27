@@ -68,7 +68,6 @@ readonly class TokensController extends GqlController
 
         return new CpScreenResponse()
             ->title(t('GraphQL Tokens'))
-            ->selectedSubnavItem('tokens')
             ->crumbs([
                 new ActionItem()->label(t('GraphQL'))->href(route('craft.cp.graphql.tokens.index')),
                 new ActionItem()->label(t('Tokens')),
@@ -190,7 +189,6 @@ readonly class TokensController extends GqlController
 
         return new CpScreenResponse()
             ->title($title)
-            ->selectedSubnavItem('tokens')
             ->crumbs([
                 new ActionItem()->label(t('GraphQL Tokens'))->href(Url::cpUrl('graphql/tokens')),
                 new ActionItem()->label($title),

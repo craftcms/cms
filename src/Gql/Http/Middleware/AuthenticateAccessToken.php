@@ -13,6 +13,7 @@ use CraftCms\Cms\User\Models\User as OAuthUser;
 use Illuminate\Contracts\Foundation\MaintenanceMode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Laravel\Passport\Passport;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 use function CraftCms\Cms\craftAuth;
@@ -61,7 +62,6 @@ readonly class AuthenticateAccessToken
 
     private function authenticate(Request $request): OAuthUser
     {
-        $user = $request->user(Gql::AUTH_GUARD);
         $resource = $this->oauthResources->get('graphql');
 
         // Registered only while the API accepts access tokens
@@ -70,6 +70,9 @@ readonly class AuthenticateAccessToken
                 'WWW-Authenticate' => 'Bearer error="invalid_token"',
             ]);
         }
+
+        $hasPublicKey = config('passport.public_key') || is_file(Passport::keyPath('oauth-public.key'));
+        $user = $hasPublicKey ? $request->user(Gql::AUTH_GUARD) : null;
 
         if (
             ! $user instanceof OAuthUser ||

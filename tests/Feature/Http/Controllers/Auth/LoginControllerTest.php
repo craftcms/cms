@@ -7,6 +7,7 @@ use CraftCms\Cms\Auth\Events\LoginUserRetrieved;
 use CraftCms\Cms\Auth\Events\LoginUserRetrieving;
 use CraftCms\Cms\Auth\Events\UserAuthenticating;
 use CraftCms\Cms\Auth\LoginRateLimiter;
+use CraftCms\Cms\Auth\Models\Authenticator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Database\Table;
@@ -24,6 +25,7 @@ use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Hashing\HashManager;
 use Illuminate\Http\Request;
+use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
@@ -107,6 +109,20 @@ test('showLogin redirects to the 2fa form with the return URL when verify parame
     'site' => false,
     'control panel' => true,
 ]);
+
+test('control panel sign-in keeps two-step verification in the control panel with a custom site login path', function () {
+    Cms::config()->routing->loginPath = 'member/login';
+    Route::setRoutes(new RouteCollection);
+    require dirname(__DIR__, 5).'/routes/routes.php';
+
+    $user = User::findOne();
+    Authenticator::create(['userId' => $user->id, 'auth2faSecret' => 'secret']);
+
+    post(cp_url(CpAuthPath::Login->value), [
+        'loginName' => $user->email,
+        'password' => 'craftcms2018!!',
+    ])->assertRedirect(cp_url(CpAuthPath::TwoFactorChallenge->value));
+});
 
 test('attemptLogin validates required fields', function () {
     postJson(action([LoginController::class, 'attemptLogin']), [])

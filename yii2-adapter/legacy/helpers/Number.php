@@ -171,7 +171,7 @@ class Number
         try {
             return Typecast::isInt($value);
         } catch (RuntimeException $e) {
-            throw new InvalidArgumentException($e->getMessage());
+            throw new InvalidArgumentException($e->getMessage(), previous: $e);
         }
     }
 
@@ -187,7 +187,7 @@ class Number
         try {
             return Typecast::toIntOrFloat($value);
         } catch (RuntimeException $e) {
-            throw new InvalidArgumentException($e->getMessage());
+            throw new InvalidArgumentException($e->getMessage(), previous: $e);
         }
     }
 }

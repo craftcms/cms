@@ -2977,6 +2977,10 @@ class Asset extends Element
         // The filename can only be changed via `newFilename` or `newLocation`, which validate it and move the file
         unset($values['filename']);
 
+        // The same goes for the folder and volume, via `newFolderId` or `newLocation`. Setting them directly would
+        // leave the file where it is.
+        unset($values['folderId'], $values['volumeId']);
+
         parent::setAttributesFromRequest($values);
     }
 
@@ -3789,10 +3793,11 @@ CSS,
                 $model->mimeType = $this->_mimeType;
             }
 
-            if ($this->getHasFocalPoint()) {
-                $focal = $this->getFocalPoint();
+            $focal = $this->getHasFocalPoint() ? $this->getFocalPoint() : null;
+            if ($focal !== null) {
                 $model->focalPoint = number_format($focal['x'], 4).';'.number_format($focal['y'], 4);
             } else {
+                $this->_focalPoint = null;
                 $model->focalPoint = null;
             }
 

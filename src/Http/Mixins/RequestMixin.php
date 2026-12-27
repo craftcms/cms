@@ -186,7 +186,10 @@ class RequestMixin
              */
             $request = $this;
 
-            return $request->query(Cms::config()->routing->siteToken, $request->header('X-Craft-Site-Token'));
+            $token = $request->query(Cms::config()->routing->siteToken, $request->header('X-Craft-Site-Token'));
+            abort_if($token !== null && ! is_string($token), 400, 'Invalid site token');
+
+            return $token;
         };
     }
 

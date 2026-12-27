@@ -195,6 +195,15 @@ describe('matchElement', function () {
 });
 
 describe('modifyQuery', function () {
+    test('is one of accepts a single ID', function () {
+        $id = $this->entries->first()->id;
+        $rule = createRule($this->condition, 'in', (string) $id);
+        $query = Entry::find();
+        $query->where(fn (Builder $builder) => $rule->modifyQuery($builder, $query));
+
+        expect($query->ids())->toBe([$id]);
+    });
+
     test('equals operator filters to matching entry', function () {
         $entry = $this->entries->first();
         $rule = createRule($this->condition, '=', (string) $entry->id);

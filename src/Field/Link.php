@@ -467,8 +467,7 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
     #[Override]
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
-        /** @var LinkData|null $value */
-        $html = (string) ($value?->getLink() ?? '');
+        $html = $value instanceof LinkData ? (string) $value->getLink() : '';
 
         return $html === '' ? '' : Html::tag('craft-link', $html);
     }

@@ -205,6 +205,17 @@ describe('sibling relationships', function () {
 });
 
 describe('next/prev element navigation', function () {
+    test('getNext and getPrev stay within the results after the offset', function () {
+        $query = $this->root::find()
+            ->id([$this->root->id, $this->child1->id, $this->child2->id])
+            ->orderBy('elements.id')
+            ->offset(1);
+
+        expect($this->child1->getNext($query)?->id)->toBe($this->child2->id)
+            ->and($this->child2->getPrev($query)?->id)->toBe($this->child1->id)
+            ->and($this->child1->getPrev($query))->toBeNull();
+    });
+
     test('setNext and getNext work together', function () {
         $this->child1->setNext($this->child2);
 
