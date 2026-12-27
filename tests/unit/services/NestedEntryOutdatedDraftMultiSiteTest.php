@@ -28,10 +28,12 @@ use crafttests\fixtures\SitesFixture;
 use RuntimeException;
 
 /**
- * Reproduction test for https://github.com/craftcms/cms/issues/21341
+ * Reproduction tests for https://github.com/craftcms/cms/issues/21341 and https://github.com/craftcms/cms/issues/22188
  *
  * Applying an outdated draft used to revert Matrix changes that were published on another site after the
  * draft was created, when the Matrix field only saves nested entries to the site they were created in.
+ * It also used to revert the draft’s own reorder of nested entries saved to all sites, when the reorder
+ * was made from a site other than the first one merged.
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  */
@@ -42,6 +44,7 @@ class NestedEntryOutdatedDraftMultiSiteTest extends TestCase
     private PlainText $summaryField;
     private EntryType $blockEntryType;
     private Matrix $matrixField;
+    private Matrix $sharedMatrixField;
     private EntryType $pageEntryType;
     private Section $section;
 
@@ -87,10 +90,19 @@ class NestedEntryOutdatedDraftMultiSiteTest extends TestCase
             throw new RuntimeException('Could not save Matrix field.');
         }
 
+        $this->sharedMatrixField = new Matrix();
+        $this->sharedMatrixField->name = 'Shared Blocks';
+        $this->sharedMatrixField->handle = 'sharedBlocks';
+        $this->sharedMatrixField->propagationMethod = PropagationMethod::All;
+        $this->sharedMatrixField->setEntryTypes([$this->blockEntryType]);
+        if (!$fieldsService->saveField($this->sharedMatrixField)) {
+            throw new RuntimeException('Could not save shared Matrix field.');
+        }
+
         $this->pageEntryType = new EntryType();
         $this->pageEntryType->name = 'Page';
         $this->pageEntryType->handle = 'page';
-        $this->pageEntryType->setFieldLayout($this->_makeFieldLayout($this->summaryField, $this->matrixField));
+        $this->pageEntryType->setFieldLayout($this->_makeFieldLayout($this->summaryField, $this->matrixField, $this->sharedMatrixField));
         if (!$entriesService->saveEntryType($this->pageEntryType)) {
             throw new RuntimeException('Could not save page entry type.');
         }
@@ -116,6 +128,7 @@ class NestedEntryOutdatedDraftMultiSiteTest extends TestCase
     {
         Craft::$app->getEntries()->deleteSection($this->section);
         Craft::$app->getEntries()->deleteEntryType($this->pageEntryType);
+        Craft::$app->getFields()->deleteField($this->sharedMatrixField);
         Craft::$app->getFields()->deleteField($this->matrixField);
         Craft::$app->getEntries()->deleteEntryType($this->blockEntryType);
         Craft::$app->getFields()->deleteField($this->summaryField);
@@ -181,6 +194,43 @@ class NestedEntryOutdatedDraftMultiSiteTest extends TestCase
         $page = $this->_applyDraft($draftA);
 
         self::assertSame(['Z', 'Y', 'X'], $this->_titles($page, $this->_otherSiteId()));
+    }
+
+    /**
+     * @see https://github.com/craftcms/cms/issues/22188
+     */
+    public function testApplyingOutdatedDraftKeepsReorderMadeInOtherSiteOfSharedBlocks(): void
+    {
+        $page = new Entry();
+        $page->sectionId = $this->section->id;
+        $page->typeId = $this->pageEntryType->id;
+        $page->siteId = $this->_primarySiteId();
+        $page->title = 'Home';
+        $page->setFieldValue('sharedBlocks', $this->_newBlocks(['A', 'B']));
+        $this->_save($page);
+        [$a, $b] = $this->_blocks($page, $this->_otherSiteId(), $this->sharedMatrixField);
+
+        // Reorder the blocks from the other site, so the field is only modified for that site
+        /** @var Entry $draft */
+        $draft = $this->drafts->createDraft($this->_page($page->id, $this->_otherSiteId()), 1, 'Draft');
+        $draft->setFieldValue('sharedBlocks', [
+            'sortOrder' => [$b->id, $a->id],
+            'entries' => [
+                $b->id => ['type' => 'block'],
+                $a->id => ['type' => 'block'],
+            ],
+        ]);
+        $this->_save($draft);
+
+        // Something else updates the canonical page, so the draft is outdated
+        $page->title = 'Home 2';
+        $this->_save($page);
+
+        $page = $this->_applyDraft($draft);
+
+        self::assertSame('Home 2', $page->title);
+        self::assertSame(['B', 'A'], $this->_titles($page, $this->_primarySiteId(), $this->sharedMatrixField));
+        self::assertSame(['B', 'A'], $this->_titles($page, $this->_otherSiteId(), $this->sharedMatrixField));
     }
 
     /**
@@ -263,11 +313,11 @@ class NestedEntryOutdatedDraftMultiSiteTest extends TestCase
     /**
      * @return Entry[]
      */
-    private function _blocks(Entry $page, int $siteId): array
+    private function _blocks(Entry $page, int $siteId, ?Matrix $field = null): array
     {
         return Entry::find()
             ->ownerId($page->id)
-            ->fieldId($this->matrixField->id)
+            ->fieldId(($field ?? $this->matrixField)->id)
             ->siteId($siteId)
             ->status(null)
             ->all();
@@ -276,9 +326,9 @@ class NestedEntryOutdatedDraftMultiSiteTest extends TestCase
     /**
      * @return string[]
      */
-    private function _titles(Entry $page, int $siteId): array
+    private function _titles(Entry $page, int $siteId, ?Matrix $field = null): array
     {
-        return array_map(fn (Entry $block): ?string => $block->title, $this->_blocks($page, $siteId));
+        return array_map(fn (Entry $block): ?string => $block->title, $this->_blocks($page, $siteId, $field));
     }
 
     private function _makeFieldLayout(FieldInterface ...$fields): FieldLayout
