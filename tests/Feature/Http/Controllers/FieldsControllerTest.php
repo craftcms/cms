@@ -1203,3 +1203,23 @@ it('adds the element type’s mandatory fields to the layout it applies settings
     expect(array_column($response->json('config.elements'), 'type'))
         ->toEqualCanonicalizing([LabelField::class, AddressField::class, CountryCodeField::class]);
 });
+
+it('keeps the layout element’s field when its field chip is cleared', function () {
+    Fields::saveField($field = Fields::createField([
+        'type' => PlainText::class,
+        'name' => 'Notes',
+        'handle' => 'notes',
+    ]));
+    $elementConfig = ['uid' => 'field-notes', 'type' => CustomField::class, 'fieldUid' => $field->uid];
+
+    $this->postJson(action([FieldsController::class, 'applyLayoutElementSettings']), [
+        'uid' => 'field-notes',
+        'elementType' => Entry::class,
+        'layoutConfig' => ['tabs' => [['uid' => 'tab-content', 'name' => 'Content', 'elements' => [$elementConfig]]]],
+        'config' => $elementConfig,
+        'settings' => ['fieldId' => null, 'label' => 'Notes label'],
+    ])
+        ->assertOk()
+        ->assertJsonPath('config.fieldUid', $field->uid)
+        ->assertJsonPath('config.label', 'Notes label');
+});
