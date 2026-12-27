@@ -833,12 +833,11 @@ class FieldsController
             foreach ($tabConfig['elements'] as &$elementConfig) {
                 if (isset($elementConfig['uid']) && $elementConfig['uid'] === $uid) {
                     $elementConfig = array_merge($elementConfig, $componentConfig);
-                    $isCustomField = is_a($elementConfig['type'], CustomField::class, true);
 
                     // Custom fields' setting override controls are scoped to their field's UID, so a replaced
                     // field's overrides don't carry over to the new one
                     if (
-                        $isCustomField &&
+                        is_a($elementConfig['type'], CustomField::class, true) &&
                         is_array($settings) &&
                         (array_key_exists('fieldId', $settings) || isset($settings['settingOverrides']))
                     ) {
@@ -849,7 +848,7 @@ class FieldsController
                     }
 
                     // If fieldId is set, we're replacing the selected field
-                    if ($isCustomField && array_key_exists('fieldId', $elementConfig)) {
+                    if ($elementConfig['type'] === CustomField::class && isset($elementConfig['fieldId'])) {
                         if (! empty($elementConfig['fieldId'])) {
                             // Keep track of the old field's UUID so we can update any conditions referencing it on save
                             $elementConfig['oldFieldUid'] ??= $elementConfig['fieldUid'] ?? null;
