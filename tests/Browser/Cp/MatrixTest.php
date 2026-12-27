@@ -120,6 +120,97 @@ it('identifies the invalid card until its title is corrected in the slideout', f
         ->assertNoJavaScriptErrors();
 });
 
+// https://github.com/craftcms/cms/issues/22189
+it('keeps a doubly nested entry changed in a saved draft out of the live entry', function () {
+    $titleLayout = fn () => FieldLayout::factory()->withContentTab([new EntryTitleField]);
+
+    $itemType = EntryType::factory()->withFieldLayout($titleLayout())->create(['name' => 'Item', 'handle' => 'item']);
+    $items = Field::factory()->create([
+        'name' => 'Items',
+        'handle' => 'items',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$itemType->id], 'viewMode' => Matrix::VIEW_MODE_CARDS],
+    ]);
+    Fields::refreshFields();
+
+    $groupType = EntryType::factory()
+        ->withFieldLayout(FieldLayout::factory()->withContentTab([
+            new EntryTitleField,
+            new CustomField(config: ['fieldUid' => $items->uid]),
+        ]))
+        ->create(['name' => 'Group', 'handle' => 'group']);
+    $groups = Field::factory()->create([
+        'name' => 'Groups',
+        'handle' => 'groups',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$groupType->id], 'viewMode' => Matrix::VIEW_MODE_CARDS],
+    ]);
+    Fields::refreshFields();
+
+    $pageType = EntryType::factory()
+        ->withFieldLayout(FieldLayout::factory()->withContentTab([
+            new EntryTitleField,
+            new CustomField(config: ['fieldUid' => $groups->uid]),
+        ]))
+        ->create(['name' => 'Page', 'handle' => 'page']);
+    EntryTypes::refreshEntryTypes();
+    $section = Section::factory()->withEntryTypes($pageType)->create([
+        'name' => 'Pages',
+        'handle' => 'pages',
+        'enableVersioning' => true,
+    ]);
+
+    // 1. An entry with a group A that has one item, a1
+    $page = Entry::factory()->forSection($section)->forEntryType($pageType)->createElement(['title' => 'Home']);
+    $page->setFieldValue('groups', [
+        'new1' => [
+            'type' => 'group',
+            'title' => 'A',
+            'fields' => ['items' => ['new1' => ['type' => 'item', 'title' => 'a1']]],
+        ],
+    ]);
+    expect(Elements::saveElement($page))->toBeTrue();
+    $group = EntryElement::find()->ownerId($page->id)->field('groups')->status(null)->one();
+    $liveItemTitles = fn () => EntryElement::find()->ownerId($group->id)->field('items')->status(null)->collect()->pluck('title')->all();
+    expect($liveItemTitles())->toBe(['a1']);
+
+    // 2. A saved draft of it
+    $draft = app(Drafts::class)->createDraft($page, auth()->id());
+
+    $browser = visitCp("content/entries/pages/$page->id?draftId=$draft->draftId")
+        // 3. Change A in the draft, save its slideout, and save the draft
+        ->click('#main >> role=button[name=/^Edit /]')
+        ->type('role=dialog >> input[name="title"]', 'A changed')
+        ->click('role=dialog >> role=button[name="Save"]')
+        ->assertMissing('role=dialog')
+        // The notice covers the Save draft button.
+        ->click('.notification >> role=button[name="Close"]')
+        ->click('#main >> role=button[name="Save draft"]')
+        ->assertSee('Entry saved.')
+        ->click('.notification >> role=button[name="Close"]')
+        // 4. Open A again, and open a1 inside it
+        ->click('#main >> role=button[name=/^Edit /]')
+        ->click('role=dialog >> role=button[name=/^Edit /]')
+        // 5. Change a1 and save its slideout
+        ->type('role=dialog >> nth=-1 >> input[name="title"]', 'a1 draft')
+        ->click('role=dialog >> nth=-1 >> role=button[name="Save"]')
+        ->assertSeeIn('role=dialog', 'a1 draft');
+
+    // 6. The live group doesn’t have the change
+    expect($liveItemTitles())->toBe(['a1']);
+
+    // 7. Cancel A’s slideout, and save the draft
+    $browser
+        ->click('role=dialog >> nth=0 >> role=button[name="Cancel"]')
+        ->click('craft-dialog[label="Discard changes"] >> role=button[name="Discard"]')
+        ->assertMissing('role=dialog')
+        ->click('.notification >> role=button[name="Close"]')
+        ->click('#main >> role=button[name="Save draft"]')
+        ->assertSee('Entry saved.');
+
+    expect($liveItemTitles())->toBe(['a1']);
+});
+
 describe('with the workbench content', function () {
     beforeEach(fn () => seedWorkbenchContent());
 
