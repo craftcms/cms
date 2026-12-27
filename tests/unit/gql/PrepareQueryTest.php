@@ -11,6 +11,7 @@ namespace crafttests\unit\gql;
 use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Table;
+use craft\errors\GqlException;
 use craft\enums\PropagationMethod;
 use craft\gql\resolvers\elements\Asset as AssetResolver;
 use craft\gql\resolvers\elements\Category as CategoryResolver;
@@ -123,6 +124,41 @@ class PrepareQueryTest extends TestCase
         self::assertTrue($testFunction($result));
     }
 
+    /**
+     * Arguments can only set query params, whichever resolver applies them and wherever they came from.
+     */
+    #[DataProvider('illegalArgumentProvider')]
+    public function testArgumentsOnlySetParams(string $resolverClass, string $argument, mixed $value): void
+    {
+        $this->expectException(GqlException::class);
+        $resolverClass::prepareRootQuery([$argument => $value]);
+    }
+
+    public static function illegalArgumentProvider(): array
+    {
+        $arguments = [
+            'query builder method' => ['andWhere', '1=0'],
+            'query builder method in another case' => ['ANDWHERE', '1=0'],
+            'Yii query method' => ['addOrderBy', 'id'],
+            'execution method' => ['count', 'id'],
+            'component method' => ['attachBehaviors', ['foo' => ['class' => 'yii\\base\\Behavior']]],
+            'behavior method' => ['attach', 'foo'],
+            'magic method' => ['__construct', 'foo'],
+            'eager-loading param' => ['with', 'foo'],
+            'unsafe orderBy' => ['orderBy', '(SELECT 1)'],
+            'unsafe orderBy in another case' => ['OrderBy', '(SELECT 1)'],
+        ];
+
+        $cases = [];
+        foreach (['asset' => AssetResolver::class, 'category' => CategoryResolver::class, 'global set' => GlobalSetResolver::class] as $type => $resolverClass) {
+            foreach ($arguments as $name => [$argument, $value]) {
+                $cases["$type: $name"] = [$resolverClass, $argument, $value];
+            }
+        }
+
+        return $cases;
+    }
+
     public static function relationalFieldQueryPreparationProvider(): array
     {
         /**
@@ -172,6 +208,11 @@ class PrepareQueryTest extends TestCase
             // Global Sets
             [
                 GlobalSetResolver::class, [null, ['handle' => 'foo']], fn ($result): bool => $result->handle == 'foo',
+            ],
+            [
+                GlobalSetResolver::class,
+                [null, ['limit' => 1, 'orderBy' => 'dateCreated desc', 'notAParam' => null]],
+                fn ($result): bool => $result->limit === 1 && $result->orderBy === ['dateCreated' => SORT_DESC],
             ],
             [
                 GlobalSetResolver::class, [null, []], fn ($result): bool => $result->where[0] === 'in' && !empty($result->where[2]),

@@ -17,6 +17,7 @@ use craft\helpers\Component;
 use craft\helpers\Db;
 use craft\helpers\ElementHelper;
 use craft\helpers\StringHelper;
+use GraphQL\Type\Definition\InputObjectType;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -35,6 +36,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
     protected function getIds(string $elementType, array $criteriaList = []): array
     {
         $resolverClass = $this->elementResolverClass();
+        $criteriaType = $resolverClass !== null ? $this->criteriaType() : null;
         $idSets = [];
 
         foreach ($criteriaList as $criteria) {
@@ -63,8 +65,11 @@ abstract class RelationArgumentHandler extends ArgumentHandler
                 $criteria['orderBy'] = $orderBy;
             }
 
-            if ($resolverClass !== null) {
-                $elementQuery = $resolverClass::prepareRootQuery($criteria);
+            // Resolvers call a method for each criteria key, and criteria on a field the schema doesn’t define
+            // haven’t been validated, so only keep the arguments the relation’s input type defines.
+            // If the input type isn’t known, configure the query instead, which only sets its properties.
+            if ($resolverClass !== null && $criteriaType !== null) {
+                $elementQuery = $resolverClass::prepareRootQuery(array_intersect_key($criteria, $criteriaType->getFields()));
                 $idSets[] = $elementQuery instanceof ElementQuery ? $elementQuery->ids() : [];
                 continue;
             }
@@ -75,6 +80,20 @@ abstract class RelationArgumentHandler extends ArgumentHandler
         }
 
         return $idSets;
+    }
+
+    /**
+     * Returns the GraphQL input type that defines the criteria this argument accepts.
+     *
+     * Criteria only run through [[elementResolverClass()]] if this returns a type, and only with the keys it defines.
+     * Otherwise the element query is configured with them, which only sets its properties. Handlers that override
+     * [[elementResolverClass()]] should override this as well.
+     *
+     * @since 5.12.9
+     */
+    protected function criteriaType(): ?InputObjectType
+    {
+        return null;
     }
 
     /**

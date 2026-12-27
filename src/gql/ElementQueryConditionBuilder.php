@@ -54,6 +54,7 @@ use GraphQL\Language\AST\NodeList;
 use GraphQL\Language\AST\ObjectFieldNode;
 use GraphQL\Language\AST\ObjectValueNode;
 use GraphQL\Language\AST\VariableNode;
+use GraphQL\Type\Definition\HasFieldsType;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
@@ -186,7 +187,7 @@ class ElementQueryConditionBuilder extends Component
 
         // Load up all eager loading rules.
         $extractedConditions = [
-            'with' => $this->_traverseAndBuildPlans($startingNode, $rootPlan, $startingParentField, null, $startingParentField ? $startingParentField->context : 'global', null, $this->_sourceElementType($startingParentField)),
+            'with' => $this->_traverseAndBuildPlans($startingNode, $rootPlan, $startingParentField, null, $startingParentField ? $startingParentField->context : 'global', null, $this->_sourceElementType($startingParentField), Type::getNamedType($this->_resolveInfo->returnType)),
         ];
 
         if (!empty($rootPlan->criteria['withTransforms'])) {
@@ -650,8 +651,9 @@ class ElementQueryConditionBuilder extends Component
      * @param string $context the context in which to search fields
      * @param GqlInlineFragmentInterface|null $fragmentEntity the entity of the inline fragment being traversed, if any
      * @param string|null $elementType the type of the elements whose nodes are being traversed, if it's known
+     * @param Type|null $parentType the GraphQL type whose fields are being traversed, if GraphQL validates them
      */
-    private function _traverseAndBuildPlans(Node $parentNode, EagerLoadPlan $parentPlan, ?FieldInterface $parentField = null, ?Node $wrappingFragment = null, string $context = 'global', ?GqlInlineFragmentInterface $fragmentEntity = null, ?string $elementType = null): array
+    private function _traverseAndBuildPlans(Node $parentNode, EagerLoadPlan $parentPlan, ?FieldInterface $parentField = null, ?Node $wrappingFragment = null, string $context = 'global', ?GqlInlineFragmentInterface $fragmentEntity = null, ?string $elementType = null, ?Type $parentType = null): array
     {
         $subNodes = $parentNode->selectionSet->selections ?? [];
         $plans = [];
@@ -675,6 +677,11 @@ class ElementQueryConditionBuilder extends Component
 
             // If that's a GraphQL field
             if ($subNode instanceof FieldNode) {
+                // GraphQL only validates the arguments of fields that the type they're selected on defines. Outside of
+                // debug mode it doesn't reject other fields, and still resolves them on the types that define them, so
+                // they're eager-loaded with the conditions the schema enforces, but without their arguments.
+                $fieldDefinition = $parentType instanceof HasFieldsType ? $parentType->findField($nodeName) : null;
+
                 /** @var FieldInterface|null $craftContentField */
                 $craftContentField = $this->_eagerLoadableFieldsByContext[$context][$nodeName] ?? null;
 
@@ -740,7 +747,7 @@ class ElementQueryConditionBuilder extends Component
                     $plan = new EagerLoadPlan();
 
                     // Any arguments?
-                    $arguments = $this->_extractArguments($subNode->arguments);
+                    $arguments = $fieldDefinition !== null ? $this->_extractArguments($subNode->arguments) : [];
 
                     $transformEagerLoadArguments = [];
 
@@ -777,7 +784,9 @@ class ElementQueryConditionBuilder extends Component
 
                     // If they're angling for the count field, alias it so each count field gets their own eager-load arguments.
                     if ($nodeName === Gql::GRAPHQL_COUNT_FIELD) {
-                        $countedHandles[] = $arguments['field'];
+                        if ($fieldDefinition !== null) {
+                            $countedHandles[] = $arguments['field'];
+                        }
                         continue;
                     }
 
@@ -813,7 +822,7 @@ class ElementQueryConditionBuilder extends Component
                             $traverseContext = $context;
                         }
 
-                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $nodeName === self::LOCALIZED_NODENAME ? $parentField : $craftContentField, $wrappingFragment, $traverseContext, null, $this->_nestedElementType($nodeName, $craftContentField, $layoutField, $elementType));
+                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $nodeName === self::LOCALIZED_NODENAME ? $parentField : $craftContentField, $wrappingFragment, $traverseContext, null, $this->_nestedElementType($nodeName, $craftContentField, $layoutField, $elementType), Type::getNamedType($fieldDefinition?->getType()));
                     }
                 }
                 // If not, see if it's a fragment
@@ -825,24 +834,29 @@ class ElementQueryConditionBuilder extends Component
                     $subNode = $this->_fragments[$nodeName];
                 }
 
+                // Fields within the fragment are selected on the type it names
+                $fragmentType = isset($subNode->typeCondition)
+                    ? $this->_resolveInfo->schema->getType($subNode->typeCondition->name->value)
+                    : $parentType;
+
                 // If we are inside a field that supports different subtypes, it should implement the appropriate interface
                 if ($parentField instanceof GqlInlineFragmentFieldInterface) {
                     // Get the Craft entity that correlates to the fragment
                     // Build the prefix, load the context and proceed in a recursive manner
                     try {
                         $gqlFragmentEntity = $parentField->getGqlFragmentEntityByName($subNode->typeCondition->name->value);
-                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $gqlFragmentEntity->getFieldContext(), $gqlFragmentEntity, $elementType);
+                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $gqlFragmentEntity->getFieldContext(), $gqlFragmentEntity, $elementType, $fragmentType);
 
                         $plan->nested = $this->_prefixFragmentPlans($plan->nested, $gqlFragmentEntity, $parentField);
                         // This is to be expected, depending on whether the fragment is targeted towards the field itself instead of its subtypes.
                     } catch (InvalidArgumentException) {
-                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $fragmentEntity, $elementType);
+                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $fragmentEntity, $elementType, $fragmentType);
                     }
                     // If we are not, just expand the fragment and traverse it as if on the same level in the query tree
                 } else {
                     // Root-level entry type fragments (`... on news_Entry`) provide their entry type's field layout
                     $typeFragmentEntity = $this->_entryTypeByGqlTypeName($subNode->typeCondition->name->value ?? null);
-                    $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $typeFragmentEntity ?? $fragmentEntity, $elementType);
+                    $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $typeFragmentEntity ?? $fragmentEntity, $elementType, $fragmentType);
                     if ($typeFragmentEntity) {
                         $plan->nested = $this->_prefixFragmentPlans($plan->nested, $typeFragmentEntity, $parentField);
                     }

@@ -40,11 +40,13 @@ use GraphQL\Language\AST\NodeKind;
 use GraphQL\Language\AST\OperationDefinitionNode;
 use GraphQL\Language\Parser;
 use GraphQL\Language\Source;
+use GraphQL\Type\Definition\FieldDefinition;
 use GraphQL\Type\Definition\InterfaceType;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use GraphQL\Type\Definition\UnionType;
+use GraphQL\Type\Schema;
 use UnitTester;
 use yii\base\InvalidArgumentException;
 
@@ -411,6 +413,45 @@ class ExtractEagerLoadingParameterTest extends TestCase
             self::assertCount(1, $plans, "$typeName elements get one count");
             self::assertSame([5], $plans[0]->criteria['sectionId'] ?? null, "$typeName counts are limited by the schema");
         }
+    }
+
+    /**
+     * Test that fields the type they’re selected on doesn’t define are eager-loaded with the conditions the schema
+     * enforces, but without their arguments, as GraphQL doesn’t validate them, and that `_count` doesn’t use them either.
+     */
+    public function testUndefinedFieldsAreEagerLoadedWithoutArguments(): void
+    {
+        $query = <<<'GQL'
+{
+  entries {
+    entryField(status: null, relatedToEntries: [{andWhere: "1=1"}]) { title }
+    _count(field: "entryField")
+    ... on articles_articles_Entry {
+      assetField(limit: 2) { title }
+      entryField(trashed: true) { title }
+    }
+  }
+}
+GQL;
+        $documentNode = Parser::parse(new Source($query, 'GraphQL'));
+        $conditionBuilder = Craft::createObject([
+            'class' => ElementQueryConditionBuilder::class,
+            'resolveInfo' => $this->_buildResolveInfo($documentNode, [], '[EntryInterface]', [
+                'EntryInterface' => ['title', '_count'],
+                'articles_articles_Entry' => ['title', '_count', 'assetField'],
+            ]),
+            'argumentManager' => new ArgumentManager(),
+        ]);
+        $plans = $conditionBuilder->extractQueryConditions()['with'];
+
+        $schemaCriteria = ['sectionId' => [5], 'typeId' => [2]];
+        self::assertEquals([
+            ['entryField', false, $schemaCriteria],
+            ['assetField', false, ['limit' => 2, 'volumeId' => [5, 7]]],
+            ['entryField', false, $schemaCriteria],
+            ['entryField', true, $schemaCriteria],
+            ['entryField', true, $schemaCriteria],
+        ], array_map(fn (EagerLoadPlan $plan): array => [$plan->handle, $plan->count, $plan->criteria], $plans));
     }
 
     public static function userRelationFieldGroupArgumentsProvider(): array
@@ -1211,9 +1252,10 @@ GQL;
     /**
      * Mock the ResolveInfo variable.
      *
+     * @param array<string,string[]> $typeFields The fields that GraphQL types define, indexed by type name. Other types define every field.
      * @throws Exception
      */
-    private function _buildResolveInfo(DocumentNode $documentNode, array $variables, string $returnType): ResolveInfo
+    private function _buildResolveInfo(DocumentNode $documentNode, array $variables, string $returnType, array $typeFields = []): ResolveInfo
     {
         $fragments = [];
 
@@ -1231,9 +1273,7 @@ GQL;
             $list = true;
         }
 
-        $type = $this->make(ObjectType::class, [
-            'name' => $returnType,
-        ]);
+        $type = $this->_objectType($returnType, $typeFields);
 
         /** @var OperationDefinitionNode|FragmentDefinitionNode $definition */
         $definition = $documentNode->definitions[0];
@@ -1244,6 +1284,22 @@ GQL;
             'fieldName' => 'mockField',
             'variableValues' => $variables,
             'returnType' => $list ? Type::listOf($type) : $type,
+            'schema' => $this->make(Schema::class, [
+                'getType' => fn (string $name): ObjectType => $this->_objectType($name, $typeFields),
+            ]),
+        ]);
+    }
+
+    /**
+     * @param array<string,string[]> $typeFields The fields that GraphQL types define, indexed by type name. Other types define every field.
+     */
+    private function _objectType(string $name, array $typeFields): ObjectType
+    {
+        return $this->make(ObjectType::class, [
+            'name' => $name,
+            'findField' => fn (string $fieldName): ?FieldDefinition => !isset($typeFields[$name]) || in_array($fieldName, $typeFields[$name], true)
+                ? FieldDefinition::create(['name' => $fieldName, 'type' => fn (): ObjectType => $this->_objectType('Field', $typeFields)])
+                : null,
         ]);
     }
 }

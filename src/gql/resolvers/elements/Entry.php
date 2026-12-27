@@ -16,7 +16,6 @@ use craft\elements\Entry as EntryElement;
 use craft\gql\base\ElementResolver;
 use craft\helpers\ElementHelper;
 use craft\helpers\Gql as GqlHelper;
-use yii\base\UnknownMethodException;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -76,15 +75,7 @@ class Entry extends ElementResolver
             return $query;
         }
 
-        foreach ($arguments as $key => $value) {
-            try {
-                $query->$key($value);
-            } catch (UnknownMethodException $e) {
-                if ($value !== null) {
-                    throw $e;
-                }
-            }
-        }
+        static::applyArguments($query, $arguments);
 
         // Limit authenticated queries to entries the user can view. Nested entries (except at the root level) are
         // left alone, as their visibility is determined by their owners.

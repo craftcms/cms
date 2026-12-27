@@ -11,6 +11,8 @@ namespace craft\gql\handlers;
 use craft\elements\Asset;
 use craft\gql\base\RelationArgumentHandler;
 use craft\gql\resolvers\elements\Asset as AssetResolver;
+use craft\gql\types\input\criteria\AssetRelation;
+use GraphQL\Type\Definition\InputObjectType;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -29,5 +31,10 @@ class RelatedAssets extends RelationArgumentHandler
     protected function elementResolverClass(): ?string
     {
         return AssetResolver::class;
+    }
+
+    protected function criteriaType(): ?InputObjectType
+    {
+        return AssetRelation::getType();
     }
 }

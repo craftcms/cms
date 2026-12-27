@@ -13,6 +13,7 @@ use craft\elements\Entry;
 use craft\enums\PropagationMethod;
 use craft\fieldlayoutelements\entries\EntryTitleField;
 use craft\fields\Entries;
+use craft\gql\ArgumentManager;
 use craft\helpers\Db;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
@@ -102,6 +103,40 @@ class RelationArgumentScopeTest extends TestCase
         self::assertSame([], $this->_queryArticlesRelatedToSecret([
             "sections.{$this->articles->uid}:read",
         ]));
+    }
+
+    public function testCriteriaCantCallQueryBuilderMethods(): void
+    {
+        $schema = new GqlSchema([
+            'name' => 'Relation Scope Test Schema',
+            'scope' => [
+                "sections.{$this->articles->uid}:read",
+                "sections.{$this->secret->uid}:read",
+            ],
+        ]);
+
+        Craft::$app->getGql()->setActiveSchema($schema);
+
+        // The field isn’t in the entry type’s field layout, so the schema doesn’t define it and GraphQL doesn’t
+        // validate its arguments
+        $response = Craft::$app->getGql()->executeQuery($schema, <<<GQL
+{
+  entries(section: "relationScopeTestArticles") {
+    relationScopeTestField(relatedToEntries: { a: { andWhere: "not valid SQL (", section: "relationScopeTestSecret" } }) {
+      id
+    }
+  }
+}
+GQL);
+
+        self::assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
+
+        // The handler only passes the criteria that the relation's input type defines to the resolver
+        $arguments = (new ArgumentManager())->prepareArguments([
+            'relatedToEntries' => [['andWhere' => 'not valid SQL (', 'section' => 'relationScopeTestSecret']],
+        ]);
+
+        self::assertEquals(['and', ['element' => Entry::find()->sectionId($this->secret->id)->ids()]], $arguments['relatedTo']);
     }
 
     /**
