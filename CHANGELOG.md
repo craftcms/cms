@@ -8,7 +8,7 @@
 - Updated web-auth/webauthn-lib to 5.4. ([#22044](https://github.com/craftcms/cms/pull/22044))
 - Deprecated `CraftCms\Cms\Http\Responses\CpScreenResponse::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22062](https://github.com/craftcms/cms/pull/22062))
 - Deprecated `craft\web\CpScreenResponseBehavior::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22067](https://github.com/craftcms/cms/pull/22067))
-- Fixed a bug where new nested entries in Matrix fields were published with their owner after their slideout was cancelled. ([#22191](https://github.com/craftcms/cms/issues/22191))
+- Fixed a bug where new nested entries in Matrix fields were published with their owner after their slideout was cancelled. ([#22191](https://github.com/craftcms/cms/issues/22191), [#22207](https://github.com/craftcms/cms/pull/22207))
 - Fixed a bug where selecting all users in the Users index and choosing Suspend or Unsuspend could affect accounts outside the filtered results. ([#22167](https://github.com/craftcms/cms/pull/22167))
 - Fixed a bug where deselecting elements after selecting all could cause bulk actions to ignore the index’s ID criteria. ([#22167](https://github.com/craftcms/cms/pull/22167))
 - Fixed a bug where deleting an asset folder could delete files in other folders with similar names. ([#22127](https://github.com/craftcms/cms/pull/22127))
