@@ -41,6 +41,9 @@ class MonologTarget extends PsrTarget
     public $maskVars = [
         '_SERVER.HTTP_AUTHORIZATION',
         '_SERVER.HTTP_X_CRAFT_AUTHORIZATION',
+        // Apache copies variables set by rewrite rules, such as the `HTTP_AUTHORIZATION`
+        // rule in Craft’s GraphQL docs, to `REDIRECT_`-prefixed ones on internal redirects
+        '_SERVER.REDIRECT_*AUTHORIZATION',
         '_SERVER.PHP_AUTH_USER',
         '_SERVER.PHP_AUTH_PW',
     ];

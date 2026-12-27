@@ -51,6 +51,9 @@ it('masks authorization headers in Monolog request context', function(): void {
     $server = $_SERVER;
     $_SERVER['HTTP_AUTHORIZATION'] = 'Basic ' . base64_encode('client-id:client-secret');
     $_SERVER['HTTP_X_CRAFT_AUTHORIZATION'] = 'Bearer access-token';
+    $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] = 'Bearer access-token';
+    $_SERVER['REDIRECT_REDIRECT_HTTP_AUTHORIZATION'] = 'Bearer access-token';
+    $_SERVER['REDIRECT_STATUS'] = '200';
     $_SERVER['HTTP_X_FORWARDED_FOR'] = '203.0.113.1';
 
     try {
@@ -63,6 +66,9 @@ it('masks authorization headers in Monolog request context', function(): void {
     expect($record->context['vars']['_SERVER'])
         ->HTTP_AUTHORIZATION->toBe('***')
         ->HTTP_X_CRAFT_AUTHORIZATION->toBe('***')
+        ->REDIRECT_HTTP_AUTHORIZATION->toBe('***')
+        ->REDIRECT_REDIRECT_HTTP_AUTHORIZATION->toBe('***')
+        ->REDIRECT_STATUS->toBe('200')
         ->HTTP_X_FORWARDED_FOR->toBe('203.0.113.1');
 });
 
