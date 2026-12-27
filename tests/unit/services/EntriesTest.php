@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Query;
 use craft\db\Table;
@@ -382,9 +383,9 @@ class EntriesTest extends TestCase
     }
 
     /**
-     * @dataProvider restoreNestingDataProvider
      * @throws \Throwable
      */
+    #[DataProvider('restoreNestingDataProvider')]
     public function testRestoringADeletedStructureSectionKeepsItsNesting(bool $parentEnabled): void
     {
         $entryType = $this->entries->getEntryTypeById(1000);

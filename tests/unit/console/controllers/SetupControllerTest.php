@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\console\controllers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\cache\DbCache;
 use craft\console\controllers\SetupController;
@@ -23,9 +24,7 @@ use yii\console\ExitCode;
  */
 class SetupControllerTest extends ConsoleTest
 {
-    /**
-     * @dataProvider setupOrderProvider
-     */
+    #[DataProvider('setupOrderProvider')]
     public function testDatabaseCacheBootstrap(array $actions): void
     {
         $originalDb = Craft::$app->getDb();
@@ -92,9 +91,7 @@ class SetupControllerTest extends ConsoleTest
         ];
     }
 
-    /**
-     * @dataProvider setupFailureProvider
-     */
+    #[DataProvider('setupFailureProvider')]
     public function testRestoresSchemaCachingAfterFailure(string $action, bool $enableSchemaCache): void
     {
         $originalDb = Craft::$app->getDb();

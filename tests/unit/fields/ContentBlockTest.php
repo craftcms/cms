@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\fields;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\Field;
 use craft\db\Table;
@@ -240,9 +241,9 @@ class ContentBlockTest extends TestCase
     /**
      * Content blocks load for the owner's site, whichever sites the owner was queried in alongside other elements.
      *
-     * @dataProvider ownersInEachSiteDataProvider
      * @see https://github.com/craftcms/cms/issues/22046
      */
+    #[DataProvider('ownersInEachSiteDataProvider')]
     public function testLoadsTheContentBlockOfEachOwnersOwnSite(callable $owners, array $expected): void
     {
         $ids = $this->_createMultiSiteEntries();

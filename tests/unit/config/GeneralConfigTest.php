@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\config;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 
@@ -21,9 +22,8 @@ class GeneralConfigTest extends Unit
 {
     /**
      * Test config for renamed settings
-     *
-     * @dataProvider renamedSettingsDataProvider
      */
+    #[DataProvider('renamedSettingsDataProvider')]
     public function testRenamedSetting(string $oldProperty, string $newProperty, mixed $value): void
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();

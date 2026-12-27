@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Query;
 use craft\db\Table;
@@ -76,9 +77,7 @@ class MoveEntryToSectionTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider moveDataProvider
-     */
+    #[DataProvider('moveDataProvider')]
     public function testEveryTargetSiteGetsNewUriFormat(bool $archived): void
     {
         $primarySiteId = $this->_primarySiteId();

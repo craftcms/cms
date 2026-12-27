@@ -219,9 +219,9 @@ class ExtractEagerLoadingParameterTest extends TestCase
      * @param array $expectedNestedPlans The expected eager-loading plans within the Matrix field
      * @param array|null $expectedPlans The expected top-level eager-loading plans, if the query doesn't select the Matrix field
      * @throws SyntaxError
-     * @dataProvider customFieldsNamedLikeAttributesProvider
      * @param bool $canQueryDrafts Whether the schema can query drafts
      */
+    #[DataProvider('customFieldsNamedLikeAttributesProvider')]
     public function testCustomFieldsNamedLikeAttributes(string $query, array $expectedNestedPlans, ?array $expectedPlans = null, bool $canQueryDrafts = true): void
     {
         // The `drafts` attribute is only eager-loaded for schemas that can query drafts

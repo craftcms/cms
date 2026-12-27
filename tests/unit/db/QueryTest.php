@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\db;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Query;
 use craft\db\Table;
@@ -26,9 +27,9 @@ class QueryTest extends TestCase
     protected UnitTester $tester;
 
     /**
-     * @dataProvider offsetExistsDataProvider
      * @param array<string, mixed> $queryParams
      */
+    #[DataProvider('offsetExistsDataProvider')]
     public function testOffsetExists(bool $expected, int $n, array $queryParams = []): void
     {
         $query = $this->createQuery($queryParams);
