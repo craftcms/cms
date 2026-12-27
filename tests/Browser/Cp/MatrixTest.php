@@ -177,36 +177,45 @@ it('keeps a doubly nested entry changed in a saved draft out of the live entry',
     // 2. A saved draft of it
     $draft = app(Drafts::class)->createDraft($page, auth()->id());
 
-    $browser = visitCp("content/entries/pages/$page->id?draftId=$draft->draftId")
-        // 3. Change A in the draft, save its slideout, and save the draft
+    $browser = visitCp("content/entries/pages/$page->id?draftId=$draft->draftId");
+    // The assertions don't retry, so each step waits for its own result before the next one runs.
+    $waitFor = fn (string $selector, string $state = 'visible') => $browser->page()->locator($selector)->waitFor(['state' => $state]);
+    // Closes the open notice, which covers the Save draft button, and saves the draft
+    $saveDraft = function () use ($browser, $waitFor): void {
+        $browser->click('.notification >> role=button[name="Close"]');
+        $waitFor('.notification', 'hidden');
+        $browser->click('#main >> role=button[name="Save draft"]');
+        $waitFor('.notification >> text="Draft saved."');
+    };
+
+    // 3. Change A in the draft, save its slideout, and save the draft
+    $browser
         ->click('#main >> role=button[name=/^Edit /]')
         ->type('role=dialog >> input[name="title"]', 'A changed')
-        ->click('role=dialog >> role=button[name="Save"]')
-        ->assertMissing('role=dialog')
-        // The notice covers the Save draft button.
+        ->click('role=dialog >> role=button[name="Save"]');
+    $waitFor('role=dialog', 'hidden');
+    $waitFor('#main >> text="A changed"');
+    $saveDraft();
+
+    // 4. Open A again, and open a1 inside it
+    $browser
         ->click('.notification >> role=button[name="Close"]')
-        ->click('#main >> role=button[name="Save draft"]')
-        ->assertSee('Entry saved.')
-        ->click('.notification >> role=button[name="Close"]')
-        // 4. Open A again, and open a1 inside it
         ->click('#main >> role=button[name=/^Edit /]')
         ->click('role=dialog >> role=button[name=/^Edit /]')
         // 5. Change a1 and save its slideout
         ->type('role=dialog >> nth=-1 >> input[name="title"]', 'a1 draft')
-        ->click('role=dialog >> nth=-1 >> role=button[name="Save"]')
-        ->assertSeeIn('role=dialog', 'a1 draft');
+        ->click('role=dialog >> nth=-1 >> role=button[name="Save"]');
+    $waitFor('role=dialog[name="A changed"] >> text="a1 draft"');
 
     // 6. The live group doesn’t have the change
     expect($liveItemTitles())->toBe(['a1']);
 
     // 7. Cancel A’s slideout, and save the draft
     $browser
-        ->click('role=dialog >> nth=0 >> role=button[name="Cancel"]')
-        ->click('craft-dialog[label="Discard changes"] >> role=button[name="Discard"]')
-        ->assertMissing('role=dialog')
-        ->click('.notification >> role=button[name="Close"]')
-        ->click('#main >> role=button[name="Save draft"]')
-        ->assertSee('Entry saved.');
+        ->click('role=dialog[name="A changed"] >> role=button[name="Cancel"]')
+        ->click('craft-dialog[label="Discard changes"] >> role=button[name="Discard"]');
+    $waitFor('role=dialog[name="A changed"]', 'hidden');
+    $saveDraft();
 
     expect($liveItemTitles())->toBe(['a1']);
 });
