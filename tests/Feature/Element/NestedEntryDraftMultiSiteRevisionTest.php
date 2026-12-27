@@ -273,7 +273,8 @@ it('keeps an outdated draft’s own nested entry order for another site when app
     expect(array_column(otherSiteBlocks($page, $secondSite), 'title'))->toBe(['Z', 'Y', 'X']);
 });
 
-it('keeps an outdated draft’s reorder of nested entries saved to all sites when it was made from another site', function () {
+// The draft is reordered from each site in turn, so one case fails without the fix whichever site is merged first
+it('keeps an outdated draft’s reorder of nested entries saved to all sites', function (bool $fromOtherSite) {
     actingAs(User::factory()->admin()->create());
 
     $secondSite = Site::factory()->create();
@@ -308,14 +309,15 @@ it('keeps an outdated draft’s reorder of nested entries saved to all sites whe
         'new2' => ['type' => 'block', 'title' => 'B'],
     ]);
     expect(Elements::saveElement($page))->toBeTrue();
-    [$a, $b] = otherSiteBlocks($page, $secondSite);
+    $reorderSite = $fromOtherSite ? $secondSite : Site::findOrFail(Sites::getPrimarySite()->id);
+    [$a, $b] = otherSiteBlocks($page, $reorderSite);
 
     travel(1)->minutes();
 
-    // Reorder the blocks from the other site, so the field is only modified for that site
+    // Reorder the blocks from one site, so the field is only modified for that site
     /** @var EntryElement $draft */
     $draft = app(Drafts::class)->createDraft(
-        EntryElement::find()->id($page->id)->siteId($secondSite->id)->status(null)->one(),
+        EntryElement::find()->id($page->id)->siteId($reorderSite->id)->status(null)->one(),
         auth()->id(),
     );
     $draft->setFieldValue('blocks', reorderedBlocks([$b, $a]));
@@ -331,4 +333,7 @@ it('keeps an outdated draft’s reorder of nested entries saved to all sites whe
     expect($page->title)->toBe('Page 2')
         ->and(nestedEntryTitles($page, 'blocks'))->toBe(['B', 'A'])
         ->and(array_column(otherSiteBlocks($page, $secondSite), 'title'))->toBe(['B', 'A']);
-});
+})->with([
+    'primary site' => [false],
+    'other site' => [true],
+]);
