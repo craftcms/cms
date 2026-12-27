@@ -80,7 +80,6 @@ class MailerHelper
      * Creates a transport adapter based on the given mail settings.
      *
      * @param class-string<TransportAdapterInterface> $type
-     * @param array|null $settings
      * @return TransportAdapterInterface
      * @throws MissingComponentException if $type is missing
      */
@@ -152,8 +151,6 @@ class MailerHelper
     /**
      * Returns a report of the settings used for the given Mailer instance.
      *
-     * @param Mailer $mailer
-     * @param TransportAdapterInterface|null $transportAdapter
      * @return string
      * @since 3.5.0
      */
@@ -196,7 +193,6 @@ class MailerHelper
     /**
      * Normalizes a list of emails and returns them in a comma-separated list.
      *
-     * @param mixed $emails
      * @return string
      */
     private static function _emailList(mixed $emails): string

@@ -168,8 +168,6 @@ class EagerLoadingTest extends TestCase
     /**
      * Remove field by handle from layout by UUID
      *
-     * @param string $layoutUid
-     * @param string $fieldHandle
      * @return void
      * @throws Exception
      */

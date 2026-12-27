@@ -146,8 +146,6 @@ class Volumes extends Component
     /**
      * Returns a volume by its ID.
      *
-     * @param int $volumeId
-     *
      * @return Volume|null
      */
     public function getVolumeById(int $volumeId): ?Volume
@@ -177,8 +175,6 @@ class Volumes extends Component
     /**
      * Returns a volume by its UID.
      *
-     * @param string $volumeUid
-     *
      * @return Volume|null
      */
     public function getVolumeByUid(string $volumeUid): ?Volume
@@ -189,8 +185,6 @@ class Volumes extends Component
     /**
      * Returns a volume by its handle.
      *
-     * @param string $handle
-     *
      * @return Volume|null
      */
     public function getVolumeByHandle(string $handle): ?Volume
@@ -200,8 +194,6 @@ class Volumes extends Component
 
     /**
      * Returns the config for the given volume.
-     *
-     * @param Volume $volume
      *
      * @return array
      * @since 3.5.0
@@ -227,8 +219,6 @@ class Volumes extends Component
 
     /**
      * Handle volume change
-     *
-     * @param ConfigEvent $event
      */
     public function handleChangedVolume(ConfigEvent $event): void
     {
@@ -237,8 +227,6 @@ class Volumes extends Component
 
     /**
      * Reorders asset volumes.
-     *
-     * @param array $volumeIds
      *
      * @return bool
      */
@@ -249,8 +237,6 @@ class Volumes extends Component
 
     /**
      * Ensures a top level folder exists that matches the model.
-     *
-     * @param Volume $volume
      *
      * @return VolumeFolder
      * @deprecated in 4.5.0. [[Assets::getRootFolderByVolumeId()]] should be used instead.
@@ -266,8 +252,6 @@ class Volumes extends Component
 
     /**
      * Deletes an asset volume by its ID.
-     *
-     * @param int $volumeId
      *
      * @return bool
      */
@@ -290,8 +274,6 @@ class Volumes extends Component
 
     /**
      * Handle volume getting deleted
-     *
-     * @param ConfigEvent $event
      */
     public function handleDeletedVolume(ConfigEvent $event): void
     {

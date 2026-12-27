@@ -207,8 +207,6 @@ class SessionBehavior extends Behavior
     /**
      * Authorizes the user to perform an action for the duration of the session.
      *
-     * @param string $action
-     *
      * @deprecated 6.0.0 use {@see SessionAuth::authorize} instead.
      */
     public function authorize(string $action): void
@@ -219,8 +217,6 @@ class SessionBehavior extends Behavior
     /**
      * Deauthorizes the user from performing an action.
      *
-     * @param string $action
-     *
      * @deprecated 6.0.0 use {@see SessionAuth::deauthorize} instead.
      */
     public function deauthorize(string $action): void
@@ -230,8 +226,6 @@ class SessionBehavior extends Behavior
 
     /**
      * Returns whether the user is authorized to perform an action.
-     *
-     * @param string $action
      *
      * @return bool
      * @deprecated 6.0.0 use {@see SessionAuth::checkAuthorization} instead.

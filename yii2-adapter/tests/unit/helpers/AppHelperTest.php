@@ -24,10 +24,6 @@ use yii\base\Component;
  */
 class AppHelperTest extends TestCase
 {
-    /**
-     * @param string $method
-     * @param array $desiredConfig
-     */
     #[DataProvider('configsDataProvider')]
     public function testConfigIndexes(string $method, array $desiredConfig): void
     {
@@ -91,8 +87,6 @@ class AppHelperTest extends TestCase
     }
 
     /**
-     * @param array $configArray
-     * @param array $desiredSchemaArray
      * @return bool
      */
     private function _areKeysMissing(array $configArray, array $desiredSchemaArray): bool

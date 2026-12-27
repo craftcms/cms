@@ -48,8 +48,6 @@ class MailerTest extends TestCase
     /**
      * Tests mail from key composition
      *
-     * @param string $key
-     * @param array $variables
      * @throws InvalidConfigException
      */
     #[DataProvider('fromKeyCompositionDataProvider')]
@@ -250,8 +248,6 @@ class MailerTest extends TestCase
     }
 
     /**
-     * @param bool $isCpRequest
-     * @param string $desiredLang
      * @throws InvalidConfigException
      * @throws SiteNotFoundException
      * @throws ReflectionException

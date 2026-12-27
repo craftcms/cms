@@ -268,7 +268,6 @@ abstract class Controller extends \yii\web\Controller
     /**
      * Returns the currently logged-in user.
      *
-     * @param bool $autoRenew
      * @return User|null
      * @see \yii\web\User::getIdentity()
      * @since 4.3.0
@@ -339,7 +338,6 @@ abstract class Controller extends \yii\web\Controller
     /**
      * Sends a failure response.
      *
-     * @param string|null $message
      * @param array $data Additional data to include in the JSON response
      * @param array $routeParams The route params to send back to the template
      * @return YiiResponse|null
@@ -369,7 +367,6 @@ abstract class Controller extends \yii\web\Controller
     /**
      * Sends a success response.
      *
-     * @param string|null $message
      * @param array $data Additional data to include in the JSON response
      * @param string|null $redirect The URL to redirect the request
      * @param array $notificationSettings Control panel notification settings
@@ -412,7 +409,6 @@ abstract class Controller extends \yii\web\Controller
      * Sends a failure response for a model.
      *
      * @param object $model The model that was being operated on
-     * @param string|null $message
      * @param string|null $modelName The route param name that the model should be set to
      * @param array $data Additional data to include in the JSON response
      * @param array $routeParams Additional route params that should be set for the next controller action
@@ -445,7 +441,6 @@ abstract class Controller extends \yii\web\Controller
      * Sends a success response for a model.
      *
      * @param object $model The model that was being operated on
-     * @param string|null $message
      * @param string|null $modelName The route param name that the model should be set to
      * @param array $data Additional data to include in the JSON response
      * @param string|null $redirect The default URL to redirect the request

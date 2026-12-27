@@ -495,7 +495,6 @@ class Application extends \yii\web\Application
     /**
      * Processes install requests.
      *
-     * @param Request $request
      * @return null|BaseResponse
      * @throws NotFoundHttpException
      * @throws ServiceUnavailableHttpException
@@ -550,7 +549,6 @@ class Application extends \yii\web\Application
     /**
      * Processes action requests.
      *
-     * @param Request $request
      * @return BaseResponse|null
      * @throws Throwable if reasons
      */

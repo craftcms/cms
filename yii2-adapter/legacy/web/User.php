@@ -75,8 +75,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
      * This method is used after a user is logged in. It saves the logged-in user’s username in a cookie,
      * so that login forms can remember the initial Username value on login forms.
      *
-     * @param UserElement $user
-     *
      * @see afterLogin()
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Auth\AuthMethods::setRememberedUsername()} instead.
      */
@@ -239,8 +237,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
 
     /**
      * Sets the ID of the original user, if the current user is being impersonated.
-     *
-     * @param int|null $id
      *
      * @since 5.6.0
      * @deprecated 6.0.0 use {@see Impersonation::setImpersonatorId()} instead.

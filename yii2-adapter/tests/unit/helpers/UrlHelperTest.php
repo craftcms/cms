@@ -21,10 +21,6 @@ use craft\test\TestCase;
  */
 class UrlHelperTest extends TestCase
 {
-    /**
-     * @param bool $expected
-     * @param string $url
-     */
     #[DataProvider('isFullUrlDataProvider')]
     public function testIsFullUrl(bool $expected, string $url): void
     {
@@ -37,10 +33,6 @@ class UrlHelperTest extends TestCase
         self::assertSame($expected, UrlHelper::encodeParams($url));
     }
 
-    /**
-     * @param string $expected
-     * @param string $url
-     */
     #[DataProvider('rootRelativeUrlDataProvider')]
     public function testRootRelativeUrl(string $expected, string $url): void
     {

@@ -36,7 +36,6 @@ class I18N extends \yii\i18n\I18N
     /**
      * Returns a locale by its ID.
      *
-     * @param string $localeId
      * @return LegacyLocale
      */
     public function getLocaleById(string $localeId): LegacyLocale
@@ -102,7 +101,6 @@ class I18N extends \yii\i18n\I18N
     /**
      * Returns whether the given locale ID is a supported app locale ID.
      *
-     * @param string $localeId
      * @return bool
      * @since 3.6.0
      */

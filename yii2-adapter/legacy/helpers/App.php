@@ -156,7 +156,6 @@ class App
      * $value2 = App::parseEnv('@webroot');
      * ```
      *
-     * @param string|null $value
      * @return string|bool|null The parsed value, or the original value if it didn’t
      * reference an environment variable and/or alias.
      * @since 3.7.29
@@ -177,7 +176,6 @@ class App
      * $status = App::parseBooleanEnv('$SYSTEM_STATUS') ?? false;
      * ```
      *
-     * @param mixed $value
      * @return bool|null
      * @since 3.7.29
      * @deprecated 6.0.0 use {@see Env::parseBoolean()} instead.
@@ -363,7 +361,6 @@ class App
     /**
      * Removes distribution info from a version string, and returns the highest version number found in the remainder.
      *
-     * @param string $version
      * @return string
      * @deprecated 6.0.0 use `CraftCms\Cms\normalizeVersion($version)` instead.
      */
@@ -498,7 +495,6 @@ class App
     /**
      * Calls the given closure with all error reporting silenced, and returns its response.
      *
-     * @param Closure|string $callable
      * @param int|null $mask Error levels to suppress, default value NULL indicates all warnings and below.
      * @return mixed
      * @since 5.0.0
@@ -1021,9 +1017,6 @@ class App
     /**
      * Returns all known licensing issues.
      *
-     * @param bool $withUnresolvables
-     * @param bool $fetch
-     *
      * @return array{0:string,1:string,2:array|null}[]
      * @internal
      * @deprecated 6.0.0 use {@see License::issues()} instead.
@@ -1047,8 +1040,6 @@ class App
 
     /**
      * Returns a hash of the given licensing issues.
-     *
-     * @param array $issues
      *
      * @return string
      * @internal

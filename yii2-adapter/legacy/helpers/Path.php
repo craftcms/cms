@@ -20,7 +20,6 @@ class Path
     /**
      * Ensures that a relative path never goes deeper than its root directory.
      *
-     * @param string $path
      * @return bool
      * @deprecated in 6.0.0 use {@see \CraftCms\Cms\Support\Facades\Path::ensurePathIsContained()} instead.
      */

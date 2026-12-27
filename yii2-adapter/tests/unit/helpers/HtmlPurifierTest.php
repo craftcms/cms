@@ -24,10 +24,6 @@ use HTMLPurifier_Config;
  */
 class HtmlPurifierTest extends TestCase
 {
-    /**
-     * @param string $expected
-     * @param string $string
-     */
     #[DataProvider('cleanUtf8DataProvider')]
     public function testCleanUtf8(string $expected, string $string): void
     {

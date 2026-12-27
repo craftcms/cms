@@ -491,7 +491,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Sets the token value.
      *
-     * @param string|null $token
      * @since 3.6.0
      */
     public function setToken(?string $token): void
@@ -593,7 +592,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Sets whether the control panel was requested.
      *
-     * @param bool|null $isCpRequest
      * @since 3.5.0
      */
     public function setIsCpRequest(?bool $isCpRequest = null): void
@@ -633,7 +631,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Overrides whether this request should be treated as an action request.
      *
-     * @param bool $isActionRequest
      * @see checkIfActionRequest()
      * @since 3.7.8
      */
@@ -726,8 +723,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
 
     /**
      * Sets whether this is a Live Preview request.
-     *
-     * @param bool $isLivePreview
      */
     public function setIsLivePreview(bool $isLivePreview): void
     {
@@ -1391,7 +1386,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Returns the segments of a given path.
      *
-     * @param string $path
      * @return string[]
      */
     private function _segments(string $path): array
@@ -1402,7 +1396,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Normalizes a URI path by trimming leading/trailing slashes and removing double slashes.
      *
-     * @param string $path
      * @return string
      */
     private function _normalizePath(string $path): string
@@ -1413,7 +1406,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Returns the site that most closely matches the requested URL.
      *
-     * @param int|null $siteScore
      * @return Site
      * @throws BadRequestHttpException if a site token was sent, but the site doesn’t exist
      * @throws SiteNotFoundException if no sites exist
@@ -1491,7 +1483,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Scores a site to determine how close of a match it is for the current request.
      *
-     * @param Site $site
      * @return int
      */
     private function _scoreSite(Site $site): int
@@ -1513,7 +1504,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Scores a URL to determine how close of a match it is for the current request.
      *
-     * @param string $url
      * @return int
      */
     private function _scoreUrl(string $url): int
@@ -1693,7 +1683,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     }
 
     /**
-     * @param array $things
      * @return array
      */
     private function _utf8AllTheThings(array $things): array
@@ -1706,7 +1695,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     }
 
     /**
-     * @param mixed $value
      * @return mixed
      */
     private function _utf8Value(mixed $value): mixed
@@ -1727,9 +1715,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
      *
      * The name may include dots, to specify the path to a nested param.
      *
-     * @param string|null $name
-     * @param mixed $defaultValue
-     * @param array $params
      * @return mixed
      */
     private function _getParam(?string $name, mixed $defaultValue, array $params): mixed
@@ -1743,8 +1728,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     }
 
     /**
-     * @param string $ip
-     * @param int $filterOptions
      * @return string|null
      */
     private function _validateIp(string $ip, int $filterOptions): ?string

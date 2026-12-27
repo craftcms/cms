@@ -39,7 +39,6 @@ class Html extends \yii\helpers\Html
     /**
      * Converts spaces into `%20` entities.
      *
-     * @param string $str
      * @return string
      * @since 4.0.4
      */
@@ -51,7 +50,6 @@ class Html extends \yii\helpers\Html
     /**
      * Disables any form inputs in the given HTML.
      *
-     * @param callable|string|null $html
      * @return string|null
      * @since 5.6.0
      */
@@ -271,7 +269,6 @@ class Html extends \yii\helpers\Html
     /**
      * Normalizes attributes.
      *
-     * @param array $attributes
      * @return array
      * @since 3.3.0
      */
@@ -283,7 +280,6 @@ class Html extends \yii\helpers\Html
     /**
      * Explodes a `class` attribute into an array.
      *
-     * @param mixed $value
      * @return string[]
      * @since 3.5.0
      */
@@ -295,7 +291,6 @@ class Html extends \yii\helpers\Html
     /**
      * Explodes a `style` attribute into an array of property/value pairs.
      *
-     * @param mixed $value
      * @return string[]
      * @since 3.5.0
      */
@@ -307,7 +302,6 @@ class Html extends \yii\helpers\Html
     /**
      * Unwraps an IE conditional comment from the given HTML.
      *
-     * @param string $content
      * @return array[] An array containing the HTML content, and the condition (if there is one).
      * @phpstan-return array{string,string|null}
      * @see wrapIntoCondition()
@@ -321,7 +315,6 @@ class Html extends \yii\helpers\Html
     /**
      * Unwraps a `<noscript>` tag from the given HTML.
      *
-     * @param string $content
      * @return array[] An array containing the HTML content, and whether a `<noscript>` tag was found.
      * @phpstan-return array{string,bool}
      * @since 4.0.0
@@ -334,7 +327,6 @@ class Html extends \yii\helpers\Html
     /**
      * Normalizes an element ID into only alphanumeric characters, underscores, and dashes, or generates one at random.
      *
-     * @param string $id
      * @return string
      * @since 3.5.0
      */
@@ -452,7 +444,6 @@ class Html extends \yii\helpers\Html
     /**
      * Sanitizes an SVG.
      *
-     * @param string $svg
      * @return string
      * @since 3.5.0
      */
@@ -500,7 +491,6 @@ class Html extends \yii\helpers\Html
     /**
      * Inserts a non-breaking space between the last two words of a string.
      *
-     * @param string $string
      * @return string
      * @since 3.7.0
      */
@@ -512,9 +502,6 @@ class Html extends \yii\helpers\Html
     /**
      * Returns a visually-hidden input label.
      *
-     * @param string $content
-     * @param string|null $for
-     * @param array $options
      * @return string
      * @since 4.0.0
      */
@@ -526,7 +513,6 @@ class Html extends \yii\helpers\Html
     /**
      * Encodes invalid (unclosed) HTML tags so they appear as plain text.
      *
-     * @param string $html
      * @return string
      * @since 3.7.27
      */
@@ -538,7 +524,6 @@ class Html extends \yii\helpers\Html
     /**
      * Decodes any double-encoded entities.
      *
-     * @param string $html
      * @return string
      * @since 5.8.3
      */

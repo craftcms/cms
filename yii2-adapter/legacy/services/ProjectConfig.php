@@ -326,7 +326,6 @@ class ProjectConfig extends Component
     /**
      * Finds all config items that pass a condition, and returns their paths and configs as key/value pairs.
      *
-     * @param callable $callback
      * @param bool $fromExternalConfig whether to find config items in the external config
      *
      * @return array
@@ -417,8 +416,6 @@ class ProjectConfig extends Component
 
     /**
      * Applies given changes to the project config.
-     *
-     * @param array $configData
      */
     public function applyConfigChanges(array $configData): void
     {
@@ -710,9 +707,6 @@ class ProjectConfig extends Component
     /**
      * Defers an event until all other project config changes have been processed.
      *
-     * @param ConfigEvent $event
-     * @param callable $handler
-     *
      * @since 3.1.13
      */
     public function defer(ConfigEvent $event, callable $handler): void
@@ -747,8 +741,6 @@ class ProjectConfig extends Component
 
     /**
      * Handles a config change event.
-     *
-     * @param ConfigEvent $event
      *
      * @since 3.4.0
      */
@@ -797,9 +789,6 @@ class ProjectConfig extends Component
     /**
      * Sets a UUID/name mapping on the working config.
      *
-     * @param string $uid
-     * @param string $name
-     *
      * @since 4.4.17
      */
     public function setNameMapping(string $uid, string $name): void
@@ -809,8 +798,6 @@ class ProjectConfig extends Component
 
     /**
      * Removes a UUID/name mapping on the working config.
-     *
-     * @param string $uid
      *
      * @since 4.4.17
      */
@@ -834,9 +821,6 @@ class ProjectConfig extends Component
      * Update Craft's internal config store for a path with the new value. If the value
      * is null, it will be removed instead.
      *
-     * @param string $path
-     * @param mixed $oldValue
-     * @param mixed $newValue
      * @param string|null $message message describing the changes made.
      *
      * @since 4.0.0
