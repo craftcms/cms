@@ -589,6 +589,10 @@ Craft.NestedElementManager = Garnish.Base.extend(
           }
         );
 
+        // resolves to the element's card in cards mode
+        let showingElement = null;
+        let created = false;
+
         const slideout = Craft.createElementEditor(this.elementType, {
           siteId: data.element.siteId,
           elementId: data.element.id,
@@ -596,24 +600,26 @@ Craft.NestedElementManager = Garnish.Base.extend(
           params: {
             fresh: 1,
           },
+          // closing the slideout without creating the element deletes it
+          confirmClose: () => !!showingElement,
         });
 
-        let shownElement = false;
-        let $card;
+        const showElement = (element) => {
+          if (!showingElement) {
+            showingElement = (async () => {
+              let $card;
+              if (this.settings.mode === 'cards') {
+                $card = await this.addElementCard(element);
+              } else {
+                this.elementIndex.clearSearch();
+                this.elementIndex.updateElements();
+              }
 
-        const showElement = async (data) => {
-          if (!shownElement) {
-            shownElement = true;
-
-            if (this.settings.mode === 'cards') {
-              $card = await this.addElementCard(data);
-            } else {
-              this.elementIndex.clearSearch();
-              this.elementIndex.updateElements();
-            }
-
-            await this.markAsDirty();
+              await this.markAsDirty();
+              return $card;
+            })();
           }
+          return showingElement;
         };
 
         slideout.on('load', () => {
@@ -623,10 +629,37 @@ Craft.NestedElementManager = Garnish.Base.extend(
         });
 
         slideout.on('submit', async () => {
+          created = true;
           await showElement(data.element);
         });
 
-        slideout.on('close', () => {
+        slideout.on('close', async () => {
+          if (!created) {
+            // wait for any autosave in progress before deleting the draft
+            await slideout.elementEditor?.pause();
+
+            try {
+              await Craft.sendActionRequest('POST', 'elements/delete-draft', {
+                data: {
+                  elementId: data.element.id,
+                  draftId: data.element.draftId,
+                  siteId: data.element.siteId,
+                },
+              });
+            } catch (e) {
+              Craft.cp.displayError(e?.response?.data?.message);
+            }
+
+            if (showingElement) {
+              const $card = await showingElement;
+              if ($card) {
+                this.removeElementCard($card);
+              } else if (this.settings.mode !== 'cards') {
+                this.elementIndex.updateElements();
+              }
+            }
+          }
+
           if (this.$createBtn) {
             this.$createBtn.filter(':visible:first').focus();
           }
@@ -1087,6 +1120,19 @@ Craft.NestedElementManager = Garnish.Base.extend(
         throw e;
       }
 
+      this.removeElementCard($element);
+
+      if (this.$createBtn && this.canCreate()) {
+        this.$createBtn.filter(':visible:first').focus();
+      }
+
+      if (!(await this.markAsDirty())) {
+        // save the element anyway in case any conditional fields should be shown/hidden
+        this.elementEditor?.checkForm(true);
+      }
+    },
+
+    removeElementCard($element) {
       if (this.settings.sortable) {
         this.elementSort?.removeItems($element);
       }
@@ -1100,14 +1146,6 @@ Craft.NestedElementManager = Garnish.Base.extend(
 
       if (this.$createBtn) {
         this.updateCreateBtn();
-        if (this.canCreate()) {
-          this.$createBtn.filter(':visible:first').focus();
-        }
-      }
-
-      if (!(await this.markAsDirty())) {
-        // save the element anyway in case any conditional fields should be shown/hidden
-        this.elementEditor?.checkForm(true);
       }
     },
 

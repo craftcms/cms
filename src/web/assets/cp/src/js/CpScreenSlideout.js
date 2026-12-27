@@ -813,7 +813,7 @@ Craft.CpScreenSlideout = Craft.Slideout.extend(
       }
 
       if (
-        !this.isDirty() ||
+        (!this.isDirty() && !this.settings.confirmClose()) ||
         confirm(
           Craft.t(
             'app',
@@ -848,6 +848,7 @@ Craft.CpScreenSlideout = Craft.Slideout.extend(
       closeOnEsc: false,
       closeOnShadeClick: false,
       closeOnSubmit: true,
+      confirmClose: () => false,
       onLoad: () => {},
       onSubmit: () => {},
     },

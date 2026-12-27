@@ -186,6 +186,50 @@ test.describe('Create, edit, discard', () => {
       page.locator(matrixContainerLocator + ' .card-grid .card')
     ).toHaveCount(1);
   });
+
+  test('Check that a new nested entry is deleted when its slideout is cancelled', async ({
+    page,
+    baseURL,
+    craftEntry,
+  }) => {
+    const slideout = page.locator(slideoutLocator);
+    const cards = page.locator(matrixContainerLocator + ' .card-grid .card');
+
+    // edit entry from previous test
+    await craftEntry.editEntryInElementIndexTableByTitle(page, titleText);
+
+    // we need to turn the root entry into a draft or the second nested entry won't save against a draft via playwright in headless mode
+    await page.locator('#slug').pressSequentially('test', {delay: 100});
+    await page.locator('#content-notice .discard-changes-btn').waitFor();
+
+    // add a second nested entry, and wait for it to show up in the index
+    await page.getByRole('button', {name: 'New entry'}).click();
+    await slideout.locator(textFieldLocator).waitFor();
+    await craftEntry.fillField(page, slideout, textFieldLocator, 'card 2');
+    await expect(cards).toHaveCount(2);
+
+    // cancelling asks for confirmation, and dismissing it keeps the slideout open
+    let dialogMessage = null;
+    page.once('dialog', (dialog) => {
+      dialogMessage = dialog.message();
+      dialog.dismiss();
+    });
+    await slideout.getByRole('button', {name: 'Cancel'}).click();
+    await expect
+      .poll(() => dialogMessage ?? '')
+      .toContain('Any changes will be lost.');
+    await expect(slideout).toBeVisible();
+
+    // confirming it deletes the nested entry
+    page.once('dialog', (dialog) => dialog.accept());
+    await slideout.getByRole('button', {name: 'Cancel'}).click();
+    await expect(cards).toHaveCount(1);
+
+    // and it isn't saved with the root entry
+    await craftEntry.saveRootEntryAndContinueEditing(page);
+    await expect(cards).toHaveCount(1);
+    await expect(page.locator(matrixFieldLocator)).not.toContainText('card 2');
+  });
 });
 
 test.describe('Static field', () => {
