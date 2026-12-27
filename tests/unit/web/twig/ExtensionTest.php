@@ -969,13 +969,12 @@ class ExtensionTest extends TestCase
         Craft::$app->getConfig()->getGeneral()->enableTwigSandbox = true;
         self::$callableArrayTargetCalls = 0;
 
+        self::expectException(RuntimeError::class);
         try {
             $this->view->renderSandboxedString($template, ['targetClass' => self::class]);
-            self::fail('The template should have been rejected.');
-        } catch (RuntimeError) {
+        } finally {
+            self::assertSame(0, self::$callableArrayTargetCalls);
         }
-
-        self::assertSame(0, self::$callableArrayTargetCalls);
     }
 
     public static function sandboxedListItemCallableDataProvider(): array

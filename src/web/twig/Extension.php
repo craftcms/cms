@@ -504,6 +504,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
      *
      * @param string $tag `ol` or `ul`
      * @throws RuntimeError if `item` is set to anything other than an arrow function in a sandboxed environment
+     * @param array<string, mixed> $options
      */
     private function listFunction(string $tag, bool $isSandboxed, mixed $items, array $options): string
     {
