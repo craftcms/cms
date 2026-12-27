@@ -86,25 +86,21 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     public int $maxPageNum = 100000;
 
     /**
-     * @var GeneralConfig|array|string
      * @since 3.5.10
      */
     public GeneralConfig|string|array $generalConfig;
 
     /**
-     * @var string
      * @see getFullPath()
      */
     private string $_fullPath;
 
     /**
-     * @var string
      * @see getPathInfo()
      */
     private string $_path;
 
     /**
-     * @var string
      * @see getFullUri()
      */
     private string $_fullUri;
@@ -114,25 +110,19 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
      */
     private array $_segments;
 
-    /**
-     * @var bool|null
-     */
     private ?bool $_isCpRequest = null;
 
     /**
-     * @var bool
      * @see checkIfActionRequest()
      */
     private bool $_isActionRequest = false;
 
     /**
-     * @var bool
      * @see checkIfActionRequest()
      */
     private bool $_isLoginRequest = false;
 
     /**
-     * @var bool
      * @see checkIfActionRequest()
      */
     private bool $_checkedRequestType = false;
@@ -143,26 +133,18 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
      */
     private ?array $_actionSegments = null;
 
-    /**
-     * @var bool
-     */
     private bool $_isLivePreview = false;
 
     /**
-     * @var bool|null
      * @phpstan-ignore property.unusedType
      */
     private ?bool $_isMobileBrowser = null;
 
     /**
-     * @var bool|null
      * @phpstan-ignore property.unusedType
      */
     private ?bool $_isMobileOrTabletBrowser = null;
 
-    /**
-     * @var string|null
-     */
     private ?string $_ipAddress = null;
 
     /**
@@ -171,9 +153,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
      */
     private CookieCollection $_rawCookies;
 
-    /**
-     * @var bool
-     */
     private bool $_encodedQueryParams = false;
 
     /**
@@ -189,13 +168,11 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     private ?bool $_hadToken = null;
 
     /**
-     * @var string|null
      * @see getToken()
      */
     public ?string $_token = null;
 
     /**
-     * @var array|null
      * @see getTokenRoute()
      */
     public ?array $_tokenRoute = null;

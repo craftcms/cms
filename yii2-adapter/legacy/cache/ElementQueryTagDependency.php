@@ -19,9 +19,6 @@ use yii\caching\TagDependency;
  */
 class ElementQueryTagDependency extends TagDependency
 {
-    /**
-     * @var ElementQueryInterface|null
-     */
     public ?ElementQueryInterface $elementQuery = null;
 
     /**

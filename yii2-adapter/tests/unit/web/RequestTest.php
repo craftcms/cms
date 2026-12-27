@@ -31,14 +31,8 @@ use yii\web\BadRequestHttpException;
  */
 class RequestTest extends TestCase
 {
-    /**
-     * @var Request
-     */
     protected Request $request;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     public function _fixtures(): array

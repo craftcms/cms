@@ -1457,9 +1457,6 @@ class Db
         return self::$_db ?? (self::$_db = Craft::$app->getDb());
     }
 
-    /**
-     * @var Connection|null
-     */
     private static ?Connection $_db = null;
 
     /**

@@ -35,14 +35,8 @@ use yii\base\InvalidConfigException;
  */
 class MailerTest extends TestCase
 {
-    /**
-     * @var TestMailer
-     */
     public TestMailer $mailer;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**
