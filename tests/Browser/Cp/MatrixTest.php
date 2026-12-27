@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
@@ -176,6 +177,9 @@ it('keeps a doubly nested entry changed in a saved draft out of the live entry',
 
     // 2. A saved draft of it
     $draft = app(Drafts::class)->createDraft($page, auth()->id());
+
+    // Keep notices open until the test closes them, so a slow run doesn't lose one before clicking Close
+    Cms::config()->cp->accessibilityDefaults['notificationDuration'] = 0;
 
     $browser = visitCp("content/entries/pages/$page->id?draftId=$draft->draftId");
     // The assertions don't retry, so each step waits for its own result before the next one runs.
