@@ -30,7 +30,7 @@ it('preserves callable config values', function(): void {
     file_put_contents("$craftConfigPath/general.php", '<?php return [];');
     $this->app->useConfigPath($configPath);
 
-    $config = fn() => GeneralConfig::create();
+    $config = fn(): GeneralConfig => GeneralConfig::create();
     Config::set('craft.general', $config);
 
     try {
@@ -250,12 +250,12 @@ it('passes the deprecated proxy settings to the Yii request', function(\CraftCms
 
         return \CraftCms\Cms\Config\GeneralConfig::create();
     },
-    'fluent config' => fn() => GeneralConfig::create()
+    'fluent config' => fn(): GeneralConfig => GeneralConfig::create()
         ->ipHeaders(['CF-Connecting-IP'])
         ->secureHeaders(['X-Forwarded-For'])
         ->secureProtocolHeaders(['X-Forwarded-Proto' => ['https']])
         ->trustedHosts(['10.0.0.1']),
-    'array config' => fn() => new GeneralConfigCompatibility()->convert([
+    'array config' => fn(): \CraftCms\Cms\Config\GeneralConfig => new GeneralConfigCompatibility()->convert([
         'ipHeaders' => ['CF-Connecting-IP'],
         'secureHeaders' => ['X-Forwarded-For'],
         'secureProtocolHeaders' => ['X-Forwarded-Proto' => ['https']],
@@ -273,8 +273,8 @@ it('lets application type array overlays replace base settings before they are a
     expect($config->allowedFileExtensions)->not->toContain('foo');
 })->with([
     'array' => [['extraAllowedFileExtensions' => []]],
-    'closure' => [fn() => fn() => ['extraAllowedFileExtensions' => []]],
-    'callable array' => [fn() => [new class() {
+    'closure' => [fn(): Closure => fn(): array => ['extraAllowedFileExtensions' => []]],
+    'callable array' => [fn(): array => [new class() {
         public function web(): array
         {
             return ['extraAllowedFileExtensions' => []];
@@ -323,23 +323,23 @@ it('does not apply settings that an application type overlay replaces', function
     expect(app(PreventRequestForgery::class)->getExcludedPaths())->not->toContain('*')
         ->and(proxiedClient())->toBe(['10.0.0.1', 'localhost']);
 })->with([
-    'object overlay on an array config' => [fn() => [
+    'object overlay on an array config' => [fn(): array => [
         ['enableCsrfProtection' => false, 'trustedHosts' => ['any']],
         GeneralConfig::create()->enableCsrfProtection(true),
     ]],
-    'object overlay on a callable config' => [fn() => [
-        fn(GeneralConfig $config) => $config->enableCsrfProtection(false)->trustedHosts(['any']),
+    'object overlay on a callable config' => [fn(): array => [
+        fn(GeneralConfig $config): GeneralConfig => $config->enableCsrfProtection(false)->trustedHosts(['any']),
         GeneralConfig::create()->enableCsrfProtection(true),
     ]],
-    'callable overlay returning settings on an array config' => [fn() => [
+    'callable overlay returning settings on an array config' => [fn(): array => [
         ['enableCsrfProtection' => false, 'trustedHosts' => ['any']],
-        fn() => ['enableCsrfProtection' => true, 'trustedHosts' => []],
+        fn(): array => ['enableCsrfProtection' => true, 'trustedHosts' => []],
     ]],
-    'callable overlay emptying trusted hosts on an array config' => [fn() => [
+    'callable overlay emptying trusted hosts on an array config' => [fn(): array => [
         ['trustedHosts' => ['any']],
-        fn(GeneralConfig $config) => $config->trustedHosts([]),
+        fn(GeneralConfig $config): GeneralConfig => $config->trustedHosts([]),
     ]],
-    'callable overlay returning a new config after changing the one it was given' => [fn() => [
+    'callable overlay returning a new config after changing the one it was given' => [fn(): array => [
         [],
         function(GeneralConfig $config): GeneralConfig {
             $config->enableCsrfProtection(false)->trustedHosts(['any']);
@@ -357,11 +357,11 @@ it('applies the settings a config keeps when it is cloned while it is converted'
     expect(config('app.debug'))->toBeTrue()
         ->and(proxiedClient())->toBe(['203.0.113.5', 'forwarded.test']);
 })->with([
-    'callable overlay returning a clone' => [fn() => [
+    'callable overlay returning a clone' => [fn(): array => [
         ['trustedHosts' => ['10.0.0.1']],
         fn(GeneralConfig $config) => clone $config->devMode(true),
     ]],
-    'callable config returning a clone' => [fn() => [
+    'callable config returning a clone' => [fn(): array => [
         fn(GeneralConfig $config) => clone $config->devMode(true)->trustedHosts(['10.0.0.1']),
         ['cacheDuration' => 60],
     ]],
@@ -444,7 +444,7 @@ it('applies middleware settings again when a cached config is restored', functio
     expect(app(PreventRequestForgery::class)->getExcludedPaths())->toContain('*')
         ->and(proxiedClient())->toBe(['203.0.113.5', 'localhost']);
 })->with([
-    'array config' => fn() => new GeneralConfigCompatibility()->convert([
+    'array config' => fn(): \CraftCms\Cms\Config\GeneralConfig => new GeneralConfigCompatibility()->convert([
         'enableCsrfProtection' => false,
         'trustedHosts' => ['10.0.0.1'],
         'secureHeaders' => ['X-Forwarded-For'],
@@ -472,7 +472,7 @@ function proxiedClient(): array
     ]);
 
     try {
-        app(TrustProxies::class)->handle($request, fn() => null);
+        app(TrustProxies::class)->handle($request, fn(): null => null);
 
         return [$request->getClientIp(), $request->getHost()];
     } finally {

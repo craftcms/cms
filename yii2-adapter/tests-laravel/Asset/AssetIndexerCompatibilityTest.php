@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use craft\models\AssetIndexData;
 use craft\services\AssetIndexer;
+use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Exceptions\MissingAssetException;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
@@ -41,7 +42,7 @@ it('preserves createIfMissing when legacy image caching is requested', function(
     ]);
 
     try {
-        expect(fn() => match ($method) {
+        expect(fn(): Asset => match ($method) {
             'indexFile' => $indexer->indexFile($volume, 'missing.txt', $session->id, true, false),
             'indexFileByListing' => $indexer->indexFileByListing($volume, new FsListing([
                 'dirname' => '',

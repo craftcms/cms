@@ -62,7 +62,7 @@ it('collects drafts, provisional drafts, disabled elements, and revisions as sou
         'oldTargetIds' => $job->oldTargetIds,
         'newTargetId' => $job->newTargetId,
     ])->sources();
-    $loadedIds = collect($sources->getSlice(0, $sources->count()))->map(fn(Entry $entry) => $entry->id)->all();
+    $loadedIds = collect($sources->getSlice(0, $sources->count()))->map(fn(Entry $entry): ?int => $entry->id)->all();
 
     expect($job->sourceIds)->toEqualCanonicalizing([...$expectedIds, $revision->id])
         ->and($loadedIds)->toEqualCanonicalizing($expectedIds);

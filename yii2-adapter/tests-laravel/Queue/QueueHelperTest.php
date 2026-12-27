@@ -69,7 +69,7 @@ it('wraps legacy jobs in LegacyJobWrapper', function() {
 
     Queue::push($legacyJob);
 
-    QueueFacade::assertPushed(LegacyJobWrapper::class, fn($job) => $job->getLegacyJob() === $legacyJob);
+    QueueFacade::assertPushed(LegacyJobWrapper::class, fn($job): bool => $job->getLegacyJob() === $legacyJob);
 });
 
 it('does not wrap jobs that implement ShouldQueue', function() {
@@ -114,7 +114,7 @@ it('applies custom TTR to legacy job wrapper', function() {
 
     Queue::push($legacyJob, null, null, 600);
 
-    QueueFacade::assertPushed(LegacyJobWrapper::class, fn($job) => $job->timeout === 600);
+    QueueFacade::assertPushed(LegacyJobWrapper::class, fn($job): bool => $job->timeout === 600);
 });
 
 it('applies custom TTR to Laravel job', function() {
@@ -133,7 +133,7 @@ it('applies custom TTR to Laravel job', function() {
 
     Queue::push($laravelJob, null, null, 900);
 
-    QueueFacade::assertPushed($laravelJob::class, fn($job) => $job->timeout === 900);
+    QueueFacade::assertPushed($laravelJob::class, fn($job): bool => $job->timeout === 900);
 });
 
 it('dispatches with delay when specified', function() {

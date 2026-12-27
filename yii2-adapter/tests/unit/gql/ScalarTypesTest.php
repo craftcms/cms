@@ -113,7 +113,7 @@ class ScalarTypesTest extends TestCase
         ]);
         $resolver = $dateField->getContentGqlType()['resolve'];
         $element = $this->make(Entry::class, [
-            'getFieldValue' => fn () => clone $dateTime,
+            'getFieldValue' => fn (): \DateTime => clone $dateTime,
         ]);
 
         $settingValue = Cms::config()->gql->setDatesToSystemTimeZone;

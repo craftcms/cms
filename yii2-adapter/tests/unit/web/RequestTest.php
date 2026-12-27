@@ -62,7 +62,7 @@ class RequestTest extends TestCase
             'SCRIPT_NAME' => '/index.php',
             'SERVER_NAME' => 'craft.test',
         ]);
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request();
@@ -82,7 +82,7 @@ class RequestTest extends TestCase
             'language' => 'en-US',
             'baseUrl' => 'http://craft.test/foo',
         ]));
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -100,7 +100,7 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = 'foo';
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -117,7 +117,7 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = 'foo';
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -135,7 +135,7 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = null;
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -152,7 +152,7 @@ class RequestTest extends TestCase
             'SCRIPT_NAME' => '/foo/index.php',
             'SERVER_NAME' => 'craft.test',
         ]);
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request();
@@ -173,7 +173,7 @@ class RequestTest extends TestCase
             'language' => 'en-US',
             'baseUrl' => 'http://craft.test/foo/bar',
         ]));
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -191,7 +191,7 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = 'bar';
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -208,7 +208,7 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = 'bar';
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -226,7 +226,7 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = null;
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -377,7 +377,7 @@ class RequestTest extends TestCase
 
     public function testGetPageNumUsesPageQueryParamForSiteRequests(): void
     {
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             query: ['page' => 3],
             server: [
                 'REQUEST_URI' => '/news',
@@ -400,7 +400,7 @@ class RequestTest extends TestCase
     {
         Cms::config()->routing->pageTrigger('p');
 
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             query: ['p' => 4],
             server: [
                 'REQUEST_URI' => '/news',
@@ -418,7 +418,7 @@ class RequestTest extends TestCase
 
     public function testGetPageNumDoesNotParsePathStylePagination(): void
     {
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: [
                 'REQUEST_URI' => '/news/p2',
                 'SCRIPT_NAME' => '/index.php',

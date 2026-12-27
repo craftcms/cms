@@ -46,7 +46,7 @@ readonly class MultiEnvironmentConfigCompatibility
 
             // Keep files Laravel nested inside this one, such as `general.web.php` inside `general`
             $nested = $names
-                ->filter(fn(string $fileName) => str_starts_with($fileName, "$name."))
+                ->filter(fn(string $fileName): bool => str_starts_with($fileName, "$name."))
                 ->map(fn(string $fileName) => Str::before(Str::after($fileName, "$name."), '.'))
                 ->all();
 

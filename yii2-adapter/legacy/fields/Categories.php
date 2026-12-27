@@ -127,7 +127,7 @@ class Categories extends BaseRelationField
                 app(Structures::class)->applyBranchLimitToElements($categories, $this->branchLimit);
             }
 
-            $value = array_map(fn (Category $category) => $category->id, $categories);
+            $value = array_map(fn (Category $category): ?int => $category->id, $categories);
         }
 
         return parent::normalizeValue($value, $element);

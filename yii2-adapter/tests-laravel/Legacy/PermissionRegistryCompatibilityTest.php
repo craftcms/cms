@@ -70,7 +70,7 @@ it('accepts duplicate legacy headings and associative group keys', function() {
 it('preserves stable permission group handles when legacy handlers change headings', function() {
     YiiEvent::off(LegacyUserPermissions::class, LegacyUserPermissions::EVENT_REGISTER_PERMISSIONS);
     $service = app(UserPermissions::class);
-    $service->registerPermissionGroup('plugin:example', fn() => new PermissionGroup('plugin:example', 'Original heading'));
+    $service->registerPermissionGroup('plugin:example', fn(): PermissionGroup => new PermissionGroup('plugin:example', 'Original heading'));
     YiiEvent::on(
         LegacyUserPermissions::class,
         LegacyUserPermissions::EVENT_REGISTER_PERMISSIONS,
@@ -156,14 +156,14 @@ it('rebuilds legacy permissions from current resources and locale', function() {
         $service = app(UserPermissions::class);
         $first = $service->getAllPermissions();
 
-        expect($first->flatMap(fn(PermissionGroup $group) => $group->keys))
+        expect($first->flatMap(fn(PermissionGroup $group): array => $group->keys))
             ->toContain('editSite:old-site', 'viewEntries:old-section', 'viewAssets:old-volume');
 
         $resource = 'reset';
         $service->reset();
         $afterReset = $service->getAllPermissions();
 
-        expect($afterReset->flatMap(fn(PermissionGroup $group) => $group->keys))
+        expect($afterReset->flatMap(fn(PermissionGroup $group): array => $group->keys))
             ->toContain('editSite:reset-site', 'viewEntries:reset-section', 'viewAssets:reset-volume')
             ->not()->toContain('editSite:old-site', 'viewEntries:old-section', 'viewAssets:old-volume');
 
@@ -172,7 +172,7 @@ it('rebuilds legacy permissions from current resources and locale', function() {
         app()->forgetScopedInstances();
         $nextScope = app(UserPermissions::class)->getAllPermissions();
 
-        expect($nextScope->flatMap(fn(PermissionGroup $group) => $group->keys))
+        expect($nextScope->flatMap(fn(PermissionGroup $group): array => $group->keys))
             ->toContain('editSite:scope-site', 'viewEntries:scope-section', 'viewAssets:scope-volume')
             ->not()->toContain('editSite:reset-site', 'viewEntries:reset-section', 'viewAssets:reset-volume')
             ->and(collect($eventLocales)->last())->toBe('fr');

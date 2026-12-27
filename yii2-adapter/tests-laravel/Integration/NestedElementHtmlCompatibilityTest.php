@@ -11,6 +11,7 @@ use craft\fields\Matrix as LegacyMatrix;
 use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Queries\AddressQuery;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
@@ -149,7 +150,7 @@ it('renders the core control for plugin nested fields without their own input HT
 
 it('renders an attribute-backed legacy index on a plugin manager subclass with owner-scoped reorder actions', function() {
     $owner = User::findOne();
-    $manager = new class(Address::class, fn(ElementInterface $owner) => Address::find()->ownerId($owner->id), ['attribute' => 'addresses']) extends LegacyNestedElementManager {
+    $manager = new class(Address::class, fn(ElementInterface $owner): AddressQuery => Address::find()->ownerId($owner->id), ['attribute' => 'addresses']) extends LegacyNestedElementManager {
     };
     $html = $manager->getIndexHtml($owner, ['sortable' => true]);
     $settings = json_decode(new Crawler($html)->filter('craft-nested-element-manager')->attr('settings'), true, flags: JSON_THROW_ON_ERROR);

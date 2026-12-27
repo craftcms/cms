@@ -129,7 +129,7 @@ class EntrifyController extends Controller
 
             /** @var Collection<CategoryGroup> $categoryGroups */
             $categoryGroups = Collection::make($categoriesService->getAllGroups())
-                ->keyBy(fn (CategoryGroup $group) => $group->handle);
+                ->keyBy(fn (CategoryGroup $group): ?string => $group->handle);
 
             if (empty($categoryGroups)) {
                 $this->output('No category groups exist.', Console::FG_YELLOW);
@@ -138,7 +138,7 @@ class EntrifyController extends Controller
 
             $categoryGroupHandle = $this->select(
                 'Choose a category group:',
-                $categoryGroups->map(fn (CategoryGroup $group) => $group->name)->all(),
+                $categoryGroups->map(fn (CategoryGroup $group): ?string => $group->name)->all(),
             );
             $categoryGroup = $categoryGroups->get($categoryGroupHandle);
         }
@@ -153,7 +153,7 @@ class EntrifyController extends Controller
                 $categoryGroup->handle,
                 SectionType::Structure,
                 $categoryGroup->getFieldLayout(),
-                array_map(fn (CategoryGroup_SiteSettings $siteSettings) => new SectionSiteSettings([
+                array_map(fn (CategoryGroup_SiteSettings $siteSettings): SectionSiteSettings => new SectionSiteSettings([
                     'siteId' => $siteSettings->siteId,
                     'hasUrls' => $siteSettings->hasUrls,
                     'uriFormat' => $siteSettings->uriFormat,
@@ -317,7 +317,7 @@ class EntrifyController extends Controller
                 $projectConfigChanged = true;
             }
 
-            $fields = $this->_findInProjectConfig($projectConfigService, fn (array $config) => (
+            $fields = $this->_findInProjectConfig($projectConfigService, fn (array $config): bool => (
                 ($config['type'] ?? null) === Categories::class &&
                 ($config['settings']['source'] ?? null) === "group:$categoryGroup->uid"
             ));
@@ -378,7 +378,7 @@ class EntrifyController extends Controller
 
             /** @var Collection<TagGroup> $tagGroups */
             $tagGroups = Collection::make($tagsService->getAllTagGroups())
-                ->keyBy(fn (TagGroup $group) => $group->handle);
+                ->keyBy(fn (TagGroup $group): ?string => $group->handle);
 
             if (empty($tagGroups)) {
                 $this->output('No tag groups exist.', Console::FG_YELLOW);
@@ -387,7 +387,7 @@ class EntrifyController extends Controller
 
             $tagGroupHandle = $this->select(
                 'Choose a tag group:',
-                $tagGroups->map(fn (TagGroup $group) => $group->name)->all(),
+                $tagGroups->map(fn (TagGroup $group): ?string => $group->name)->all(),
             );
             $tagGroup = $tagGroups->get($tagGroupHandle);
         }
@@ -482,7 +482,7 @@ class EntrifyController extends Controller
                 $projectConfigChanged = true;
             }
 
-            $fields = $this->_findInProjectConfig($projectConfigService, fn (array $config) => (
+            $fields = $this->_findInProjectConfig($projectConfigService, fn (array $config): bool => (
                 ($config['type'] ?? null) === Tags::class &&
                 ($config['settings']['source'] ?? null) === "taggroup:$tagGroup->uid"
             ));
@@ -543,7 +543,7 @@ class EntrifyController extends Controller
 
             /** @var Collection<GlobalSet> $globalSets */
             $globalSets = Collection::make($globalsService->getAllSets())
-                ->keyBy(fn (GlobalSet $globalSet) => $globalSet->handle);
+                ->keyBy(fn (GlobalSet $globalSet): ?string => $globalSet->handle);
 
             if (empty($globalSets)) {
                 $this->output('No global sets exist.', Console::FG_YELLOW);
@@ -552,7 +552,7 @@ class EntrifyController extends Controller
 
             $globalSetHandle = $this->select(
                 'Choose a global set:',
-                $globalSets->map(fn (GlobalSet $globalSet) => $globalSet->name)->all(),
+                $globalSets->map(fn (GlobalSet $globalSet): ?string => $globalSet->name)->all(),
             );
             $globalSet = $globalSets->get($globalSetHandle);
         }
@@ -670,8 +670,8 @@ class EntrifyController extends Controller
                 ?: $elementSources->getSources(Entry::class, ElementSources::CONTEXT_SETTINGS, true)->all();
 
             $sources = collect($sources)
-                ->reject(fn (array $source) => ($source['key'] ?? null) === $key)
-                ->map(fn (array $source) => [...$source, 'page' => $source['page'] ?? 'Entries'])
+                ->reject(fn (array $source): bool => ($source['key'] ?? null) === $key)
+                ->map(fn (array $source): array => [...$source, 'page' => $source['page'] ?? 'Entries'])
                 ->values()
                 ->all();
 
@@ -710,7 +710,7 @@ class EntrifyController extends Controller
 
         if ($siteSettings === []) {
             $siteSettings = Sites::getAllSites(true)
-                ->map(fn (Site $site) => new SectionSiteSettings([
+                ->map(fn (Site $site): SectionSiteSettings => new SectionSiteSettings([
                     'siteId' => $site->id,
                     'hasUrls' => false,
                 ]))
@@ -718,7 +718,7 @@ class EntrifyController extends Controller
         }
         $section->setSiteSettings($siteSettings);
 
-        if (Collection::make($siteSettings)->contains(fn (SectionSiteSettings $siteSettings) => $siteSettings->hasUrls)) {
+        if (Collection::make($siteSettings)->contains(fn (SectionSiteSettings $siteSettings): bool => $siteSettings->hasUrls)) {
             $section->previewTargets = [
                 [
                     'label' => t('Primary {type} page', [
@@ -819,7 +819,7 @@ class EntrifyController extends Controller
                     throw new InvalidConfigException('The --entry-type option is required when this command is run non-interactively.');
                 }
                 $entryTypeHandle = $this->select('Which entry type should the entries have?', array_map(
-                    fn (EntryType $entryType) => $entryType->name,
+                    fn (EntryType $entryType): ?string => $entryType->name,
                     $allEntryTypes,
                 ));
                 $this->_entryType = $allEntryTypes[$entryTypeHandle];
@@ -845,7 +845,7 @@ class EntrifyController extends Controller
                 $what = Cms::config()->users->useEmailAsUsername ? 'email' : 'username or email';
                 $usernameOrEmail = $this->prompt("Enter the $what of the author that the entries should have:", [
                     'required' => true,
-                    'validator' => fn (string $value) => Users::getUserByUsernameOrEmail($value) !== null,
+                    'validator' => fn (string $value): bool => Users::getUserByUsernameOrEmail($value) !== null,
                     'error' => "Invalid $what.",
                 ]);
                 $this->_author = Users::getUserByUsernameOrEmail($usernameOrEmail);
@@ -860,7 +860,7 @@ class EntrifyController extends Controller
         // Normalize the permission map
         $map = array_combine(
             array_map('strtolower', array_keys($map)),
-            array_map(fn ($newPermissions) => array_map('strtolower', (array)$newPermissions), $map)
+            array_map(fn ($newPermissions): array => array_map('strtolower', (array)$newPermissions), $map)
         );
 
         $this->do('Updating user permissions', function () use ($map, $updateUserGroups) {

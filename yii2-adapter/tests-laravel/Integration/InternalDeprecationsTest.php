@@ -51,7 +51,7 @@ it('reads general config settings without the deprecated config service getter',
 it('registers its routes without reading renamed config settings', function() {
     require dirname(__DIR__, 2) . '/routes/web.php';
 
-    expect(array_filter(loggedDeprecationKeys(), fn(string $key) => str_ends_with($key, '::cpTrigger')))->toBe([]);
+    expect(array_filter(loggedDeprecationKeys(), fn(string $key): bool => str_ends_with($key, '::cpTrigger')))->toBe([]);
 });
 
 it('copies a core component’s errors without the deprecated error getter', function() {
@@ -137,5 +137,5 @@ it('searches for tags shortest first without deprecated ordering', function() {
     $response->assertOk();
 
     expect(array_column($response->json('tags'), 'title'))->toBe(['Paris', 'Parisian', 'Parisiana'])
-        ->and(array_filter(loggedDeprecationKeys(), fn(string $key) => str_contains($key, '::orderBy')))->toBe([]);
+        ->and(array_filter(loggedDeprecationKeys(), fn(string $key): bool => str_contains($key, '::orderBy')))->toBe([]);
 });

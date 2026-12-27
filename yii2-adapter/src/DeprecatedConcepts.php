@@ -240,7 +240,7 @@ class DeprecatedConcepts
     private function _getCategoryGroupData(): array
     {
         return collect(Craft::$app->getCategories()->getAllGroups())
-            ->mapWithKeys(fn(CategoryGroup $group) => [$group->uid => $group->getConfig()])
+            ->mapWithKeys(fn(CategoryGroup $group): array => [$group->uid => $group->getConfig()])
             ->all();
     }
 
@@ -250,7 +250,7 @@ class DeprecatedConcepts
     private function _getTagGroupData(): array
     {
         return collect(Craft::$app->getTags()->getAllTagGroups())
-            ->mapWithKeys(fn(TagGroup $group) => [$group->uid => $group->getConfig()])
+            ->mapWithKeys(fn(TagGroup $group): array => [$group->uid => $group->getConfig()])
             ->all();
     }
 
@@ -260,7 +260,7 @@ class DeprecatedConcepts
     private function _getGlobalSetData(): array
     {
         return collect(Craft::$app->getGlobals()->getAllSets())
-            ->mapWithKeys(fn(GlobalSet $globalSet) => [$globalSet->uid => $globalSet->getConfig()])
+            ->mapWithKeys(fn(GlobalSet $globalSet): array => [$globalSet->uid => $globalSet->getConfig()])
             ->all();
     }
 
@@ -444,8 +444,8 @@ class DeprecatedConcepts
                     // Insert after the last "content/" item, whether that's at the top level or within a group
                     // (top-level items have a `url`; group members are passed through with an `href`)
                     $insertAfterContent = function(array &$items) use ($newItems): bool {
-                        $isContentItem = fn(?array $item) => str_starts_with((string)($item['url'] ?? $item['href'] ?? ''), 'content/');
-                        $lastContentKey = array_find_key($items, fn(array $item, int $key) => (
+                        $isContentItem = fn(?array $item): bool => str_starts_with((string)($item['url'] ?? $item['href'] ?? ''), 'content/');
+                        $lastContentKey = array_find_key($items, fn(array $item, int $key): bool => (
                             $isContentItem($item) && !$isContentItem($items[$key + 1] ?? null)
                         ));
 
@@ -507,7 +507,7 @@ class DeprecatedConcepts
 
             if ($upToDate && DeprecatedConcepts::supportsCategories()) {
                 $event->data['editableCategoryGroups'] = collect(Craft::$app->getCategories()->getEditableGroups())
-                    ->map(fn(CategoryGroup $group) => [
+                    ->map(fn(CategoryGroup $group): array => [
                         'handle' => $group->handle,
                         'id' => (int) $group->id,
                         'name' => Craft::t('site', $group->name),

@@ -402,8 +402,8 @@ class ResaveController extends Controller
 
         if ($this->withFields !== []) {
             $handles = Collection::make(Craft::$app->getCategories()->getAllGroups())
-                ->filter(fn (CategoryGroup $group) => $this->hasTheFields($group->getFieldLayout()))
-                ->map(fn (CategoryGroup $group) => $group->handle)
+                ->filter(fn (CategoryGroup $group): bool => $this->hasTheFields($group->getFieldLayout()))
+                ->map(fn (CategoryGroup $group): ?string => $group->handle)
                 ->all();
             if (isset($criteria['group'])) {
                 $criteria['group'] = array_intersect($criteria['group'], $handles);
@@ -439,8 +439,8 @@ class ResaveController extends Controller
 
         if ($this->withFields !== []) {
             $handles = Collection::make(Craft::$app->getTags()->getAllTagGroups())
-                ->filter(fn (TagGroup $group) => $this->hasTheFields($group->getFieldLayout()))
-                ->map(fn (TagGroup $group) => $group->handle)
+                ->filter(fn (TagGroup $group): bool => $this->hasTheFields($group->getFieldLayout()))
+                ->map(fn (TagGroup $group): ?string => $group->handle)
                 ->all();
             if (isset($criteria['group'])) {
                 $criteria['group'] = array_intersect($criteria['group'], $handles);
@@ -629,7 +629,7 @@ class ResaveController extends Controller
                                 );
                             }
 
-                            $fields = array_filter($fields, fn (?FieldInterface $field) => $field instanceof DefaultableFieldInterface);
+                            $fields = array_filter($fields, fn (?FieldInterface $field): bool => $field instanceof DefaultableFieldInterface);
 
                             foreach ($fields as $field) {
                                 $set = true;

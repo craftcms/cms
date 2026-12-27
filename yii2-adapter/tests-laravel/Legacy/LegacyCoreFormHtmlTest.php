@@ -147,7 +147,7 @@ it('captures plugin title overrides once in every form mode', function(ControlMo
 it('serializes the adapter title class and omits titles disabled by the entry type', function() {
     $field = new LegacyEntryTitleField(['uid' => 'title', 'name' => 'headline', 'required' => false]);
     $layout = FieldLayout::make(Entry::class)
-        ->tab('Content', fn(FieldLayoutTab $tab) => $tab->add($field));
+        ->tab('Content', fn(FieldLayoutTab $tab): FieldLayoutTab => $tab->add($field));
     $entry = Mockery::mock(Entry::class)->makePartial();
     $entry->shouldReceive('getType')->andReturn(new EntryType(['hasTitleField' => false]));
 
@@ -215,7 +215,7 @@ it('renders native fields that only implement inputHtml within core field chrome
         }
     };
     $layout = FieldLayout::make(Entry::class)
-        ->tab('Content', fn(FieldLayoutTab $tab) => $tab->add($field));
+        ->tab('Content', fn(FieldLayoutTab $tab): FieldLayoutTab => $tab->add($field));
     $layout->getTabs()[0]->uid = 'content-tab';
 
     $payload = app(FieldLayoutCompiler::class)->compile($layout, context: new UiContext(
@@ -249,7 +249,7 @@ it('renders fields that implement formHtml as they are', function() {
         }
     };
     $layout = FieldLayout::make(Entry::class)
-        ->tab('Content', fn(FieldLayoutTab $tab) => $tab->add($field));
+        ->tab('Content', fn(FieldLayoutTab $tab): FieldLayoutTab => $tab->add($field));
     $layout->getTabs()[0]->uid = 'content-tab';
 
     $payload = app(FieldLayoutCompiler::class)->compile($layout, context: new UiContext(namespace: ['fields']));

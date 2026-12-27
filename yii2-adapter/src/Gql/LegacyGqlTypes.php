@@ -30,7 +30,7 @@ class LegacyGqlTypes extends GqlTypes
         $service->trigger(LegacyGqlService::EVENT_REGISTER_GQL_TYPES, $event);
 
         return collect($event->types)
-            ->map(fn(mixed $type) => $this->normalizeType($type))
+            ->map(fn(mixed $type): string => $this->normalizeType($type))
             ->values();
     }
 

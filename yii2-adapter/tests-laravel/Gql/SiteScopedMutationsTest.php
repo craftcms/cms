@@ -46,7 +46,7 @@ function siteScopedLegacyElement(string $type): Category|Tag
     if ($type === 'category') {
         $group = new CategoryGroup(['name' => 'Topics', 'handle' => 'topics']);
         $group->setSiteSettings(array_map(
-            fn(int $siteId) => new CategoryGroup_SiteSettings(['siteId' => $siteId, 'hasUrls' => false]),
+            fn(int $siteId): CategoryGroup_SiteSettings => new CategoryGroup_SiteSettings(['siteId' => $siteId, 'hasUrls' => false]),
             Sites::getAllSiteIds()->all(),
         ));
         expect(Craft::$app->getCategories()->saveGroup($group))->toBeTrue();
@@ -92,7 +92,7 @@ it('refuses to delete an element that exists in sites outside the schema', funct
             'scope' => [
                 "$resource:read",
                 "$resource:delete",
-                ...array_map(fn(Site $site) => "sites.$site->uid:read", $sites),
+                ...array_map(fn(Site $site): string => "sites.$site->uid:read", $sites),
             ],
         ]));
     };
@@ -101,7 +101,7 @@ it('refuses to delete an element that exists in sites outside the schema', funct
 
     $setSchema([$this->siteA]);
 
-    expect(fn() => siteScopedLegacyDelete($type, $element->id))
+    expect(fn(): bool => siteScopedLegacyDelete($type, $element->id))
         ->toThrow('Unable to perform the action.')
         ->and(siteScopedLegacySiteCount($element->id))->toBe(2);
 

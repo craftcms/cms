@@ -131,6 +131,6 @@ class MailSettings extends Model
      */
     public function setSiteOverrides(array $siteOverrides): void
     {
-        $this->siteOverrides = array_filter(array_map(fn (array $overrides) => array_filter($overrides), $siteOverrides));
+        $this->siteOverrides = array_filter(array_map(fn (array $overrides): array => array_filter($overrides), $siteOverrides));
     }
 }

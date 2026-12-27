@@ -85,19 +85,19 @@ readonly class GeneralConfigCompatibility
         // Changes the config and a callable overlay make to Laravel’s state are held back on the configs they're made on,
         // and only those of the config that's kept are applied, so settings that are replaced, merged away, or set on a
         // discarded config never reach setters with side effects. A clone keeps the changes made on its original.
-        $config = LegacyGeneralConfig::holdSideEffects(fn() => $this->resolve($config, LegacyGeneralConfig::create()));
+        $config = LegacyGeneralConfig::holdSideEffects(fn(): GeneralConfig|array => $this->resolve($config, LegacyGeneralConfig::create()));
 
         if (is_array($config)) {
             if (is_array($overlay) && !is_callable($overlay)) {
                 return $this->toConfigObject(array_merge($config, $overlay));
             }
 
-            $object = LegacyGeneralConfig::holdSideEffects(fn() => $this->toConfigObject($config));
+            $object = LegacyGeneralConfig::holdSideEffects(fn(): GeneralConfig => $this->toConfigObject($config));
         } else {
             $object = $config;
         }
 
-        $overlay = LegacyGeneralConfig::holdSideEffects(fn() => $this->resolve($overlay, $object));
+        $overlay = LegacyGeneralConfig::holdSideEffects(fn(): GeneralConfig|array => $this->resolve($overlay, $object));
 
         if ($overlay !== $object && $overlay instanceof GeneralConfig) {
             $this->applyHeldSideEffects($overlay);

@@ -33,9 +33,9 @@ it('registers legacy commands whose options collide with Artisan global options'
     Craft::$app->controllerMap['queue'] = ['class' => Command::class, 'queue' => Craft::$app->getQueue()];
 
     app()->instance('Craft', Mockery::mock(YiiConsoleApplication::class));
-    app()->detectEnvironment(fn() => 'local');
+    app()->detectEnvironment(fn(): string => 'local');
     new LegacyCommandCompatibility()->boot();
-    app()->detectEnvironment(fn() => 'testing');
+    app()->detectEnvironment(fn(): string => 'testing');
     Craft::$app->controllerMap = $controllerMap;
 
     $command = new Artisan(app(), app('events'), 'testing')->find('craft:queue:run');
@@ -52,9 +52,9 @@ it('registers the slash alias of a nested legacy command under its full Yii rout
     ]);
 
     app()->instance('Craft', Mockery::mock(YiiConsoleApplication::class));
-    app()->detectEnvironment(fn() => 'local');
+    app()->detectEnvironment(fn(): string => 'local');
     new LegacyCommandCompatibility()->boot();
-    app()->detectEnvironment(fn() => 'testing');
+    app()->detectEnvironment(fn(): string => 'testing');
     Craft::$app->setModule('demo', null);
 
     $artisan = new Artisan(app(), app('events'), 'testing');

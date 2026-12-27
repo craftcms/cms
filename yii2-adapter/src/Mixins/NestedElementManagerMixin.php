@@ -148,7 +148,7 @@ class NestedElementManagerMixin
             $indexSettings = [
                 'namespace' => InputNamespace::get(),
                 'allowedViewModes' => $config['allowedViewModes']
-                    ? array_map(fn($mode) => Str::toString($mode), $config['allowedViewModes'])
+                    ? array_map(fn($mode): string => Str::toString($mode), $config['allowedViewModes'])
                     : null,
                 'showHeaderColumn' => $config['showHeaderColumn'],
                 'criteria' => array_merge($criteria, $manager->criteria),

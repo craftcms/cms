@@ -107,7 +107,7 @@ class Categories extends Component
      */
     public function getAllGroupIds(): array
     {
-        return array_map(fn (CategoryGroup $group) => $group->id, $this->getAllGroups());
+        return array_map(fn (CategoryGroup $group): ?int => $group->id, $this->getAllGroups());
     }
 
     /**
@@ -117,7 +117,7 @@ class Categories extends Component
      */
     public function getEditableGroupIds(): array
     {
-        return array_map(fn (CategoryGroup $group) => $group->id, $this->getEditableGroups());
+        return array_map(fn (CategoryGroup $group): ?int => $group->id, $this->getEditableGroups());
     }
 
     /**
@@ -141,7 +141,7 @@ class Categories extends Component
 
             $this->_groups = new MemoizableArray(
                 $groupRecords,
-                fn (CategoryGroupRecord $record) => $this->_createCategoryGroupFromRecord($record),
+                fn (CategoryGroupRecord $record): ?CategoryGroup => $this->_createCategoryGroupFromRecord($record),
             );
         }
 

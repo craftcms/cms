@@ -366,7 +366,7 @@ it('omits null hooks and reports capture failures', function() {
     $legacyHtml = app(LegacyHtml::class);
 
     expect($legacyHtml->capture('__legacy', fn(): null => null))->toBeNull()
-        ->and(fn() => $legacyHtml->capture('__legacy', fn() => throw new \RuntimeException('plugin failed')))
+        ->and(fn() => $legacyHtml->capture('__legacy', fn(): never => throw new \RuntimeException('plugin failed')))
         ->toThrow(\RuntimeException::class, 'plugin failed');
 });
 
@@ -437,7 +437,7 @@ it('preserves legacy hooks on public field aliases', function() {
 });
 
 it('renders the core control for built-in field subclasses that don’t render their own input', function() {
-    $context = fn(bool $inline = false) => new FieldContext(path: ['fields', 'body'], ui: new UiContext(), inline: $inline);
+    $context = fn(bool $inline = false): FieldContext => new FieldContext(path: ['fields', 'body'], ui: new UiContext(), inline: $inline);
 
     expect(new class(['handle' => 'tone']) extends Color {
     }->uiControl($context()))->toBeInstanceOf(ColorControl::class)
@@ -530,7 +530,7 @@ it('renders the same captured fragment through PHP and restores its assets to th
 it('compiles legacy FieldLayout elements into namespaced multi-root HTML islands', function() {
     $layoutElement = legacyHookLayoutElement();
     $layout = FieldLayout::make(Entry::class)
-        ->tab('Content', fn(FieldLayoutTab $tab) => $tab->add($layoutElement));
+        ->tab('Content', fn(FieldLayoutTab $tab): FieldLayoutTab => $tab->add($layoutElement));
     $layout->getTabs()[0]->uid = 'content-tab';
     $config = $layout->getConfig();
 
@@ -582,7 +582,7 @@ it('compiles legacy FieldLayout elements into namespaced multi-root HTML islands
 
 it('maps UI modes onto legacy FieldLayout HTML', function(ControlMode $mode, bool $static) {
     $layout = FieldLayout::make(Entry::class)
-        ->tab('Content', fn(FieldLayoutTab $tab) => $tab->add(legacyHookLayoutElement()));
+        ->tab('Content', fn(FieldLayoutTab $tab): FieldLayoutTab => $tab->add(legacyHookLayoutElement()));
     $layout->getTabs()[0]->uid = 'content-tab';
 
     $payload = app(FieldLayoutCompiler::class)->compile(
@@ -609,8 +609,8 @@ it('maps UI modes onto legacy FieldLayout HTML', function(ControlMode $mode, boo
 
 it('translates legacy FieldLayout tab order and static mode mutations', function() {
     $layout = FieldLayout::make(Entry::class)
-        ->tab('First', fn(FieldLayoutTab $tab) => $tab->add(legacyHookLayoutElement('first-element')))
-        ->tab('Second', fn(FieldLayoutTab $tab) => $tab->add(legacyHookLayoutElement('second-element')));
+        ->tab('First', fn(FieldLayoutTab $tab): FieldLayoutTab => $tab->add(legacyHookLayoutElement('first-element')))
+        ->tab('Second', fn(FieldLayoutTab $tab): FieldLayoutTab => $tab->add(legacyHookLayoutElement('second-element')));
     $layout->getTabs()[0]->uid = 'first-tab';
     $layout->getTabs()[1]->uid = 'second-tab';
 
@@ -642,7 +642,7 @@ it('translates legacy FieldLayout tab order and static mode mutations', function
 
 it('rejects legacy mutations of removed FieldLayout renderer bookkeeping', function() {
     $layout = FieldLayout::make(Entry::class)
-        ->tab('Content', fn(FieldLayoutTab $tab) => $tab->add(legacyHookLayoutElement()));
+        ->tab('Content', fn(FieldLayoutTab $tab): FieldLayoutTab => $tab->add(legacyHookLayoutElement()));
     $layout->getTabs()[0]->uid = 'content-tab';
 
     YiiEvent::on(LegacyFieldLayout::class, LegacyFieldLayout::EVENT_CREATE_FORM, function($event) {

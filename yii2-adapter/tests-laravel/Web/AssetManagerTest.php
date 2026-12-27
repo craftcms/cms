@@ -41,8 +41,8 @@ beforeEach(function () {
         $callback();
 
         return [
-            'selects' => array_values(array_filter($statements, fn ($sql) => str_starts_with($sql, 'select'))),
-            'writes' => array_values(array_filter($statements, fn ($sql) => str_starts_with($sql, 'insert'))),
+            'selects' => array_values(array_filter($statements, fn ($sql): bool => str_starts_with($sql, 'select'))),
+            'writes' => array_values(array_filter($statements, fn ($sql): bool => str_starts_with($sql, 'insert'))),
         ];
     };
 });

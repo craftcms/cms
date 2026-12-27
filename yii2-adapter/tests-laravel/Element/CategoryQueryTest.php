@@ -49,7 +49,7 @@ it('remembers a deleted category’s parent after its descendants were deleted f
         $categories[] = $category;
     }
 
-    [$grandparent, $parent, $child] = Category::find()->id(array_map(fn(Category $category) => $category->id, $categories))->all();
+    [$grandparent, $parent, $child] = Category::find()->id(array_map(fn(Category $category): ?int => $category->id, $categories))->all();
 
     expect(Elements::deleteElement($child))->toBeTrue()
         ->and(Elements::deleteElement($parent))->toBeTrue()

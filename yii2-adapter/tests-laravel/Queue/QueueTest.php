@@ -141,10 +141,10 @@ it('returns job details for unknown job', function() {
 it('reads job statuses from the Laravel queue', function() {
     $this->mock(JobProgress::class)
         ->shouldReceive('getProgress')
-        ->andReturnUsing(fn(string $id) => $id === 'reserved' ? tap(new JobProgressModel(), fn($job) => $job->status = JobStatus::Reserved) : null);
+        ->andReturnUsing(fn(string $id) => $id === 'reserved' ? tap(new JobProgressModel(), fn($job): JobStatus => $job->status = JobStatus::Reserved) : null);
     $this->mock(FailedJobProviderInterface::class)
         ->shouldReceive('find')
-        ->andReturnUsing(fn(string $id) => $id === 'failed' ? (object) ['exception' => 'Boom'] : null);
+        ->andReturnUsing(fn(string $id): ?object => $id === 'failed' ? (object) ['exception' => 'Boom'] : null);
 
     $component = new Queue();
 

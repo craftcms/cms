@@ -88,8 +88,8 @@ class ElementFieldResolverTest extends TestCase
                 '__get' => fn ($property) =>
                     // Assume fields 'plainTextField' and 'typeface'
                     in_array($property, ['plainTextField', 'typeface'], false) ? 'ok' : $this->{$property},
-                'getSection' => fn () => new Section(['handle' => $sectionHandle]),
-                'getType' => fn () => new EntryType(['handle' => $typeHandle]),
+                'getSection' => fn (): Section => new Section(['handle' => $sectionHandle]),
+                'getType' => fn (): EntryType => new EntryType(['handle' => $typeHandle]),
             ]
         );
 
@@ -218,7 +218,7 @@ class ElementFieldResolverTest extends TestCase
                 'ownerId' => 80,
                 'typeId' => 99,
                 'getTypeId' => 99,
-                'getType' => fn () => new EntryType(['handle' => $typeHandle]),
+                'getType' => fn (): EntryType => new EntryType(['handle' => $typeHandle]),
             ]
         );
 
@@ -242,11 +242,11 @@ class ElementFieldResolverTest extends TestCase
                     // Assume a content field named 'plainTextField'
                     $property == 'shortBio' ? 'ok' : $this->{$property},
                 'username' => 'admin',
-                'getPreferences' => fn () => [
+                'getPreferences' => fn (): array => [
                     'aPreference' => 'value',
                     'timeZone' => 'Fiji',
                 ],
-                'getGroups' => fn () => [
+                'getGroups' => fn (): array => [
                     new UserGroup(['uid' => 'group-1-uid', 'handle' => 'Group 1']),
                     new UserGroup(['uid' => 'group-2-uid', 'handle' => 'Group 2']),
                     new UserGroup(['uid' => 'group-3-uid', 'handle' => 'Group 3']),
@@ -404,7 +404,7 @@ class ElementFieldResolverTest extends TestCase
             [UserGqlType::class, 'shortBio', true],
             [UserGqlType::class, 'username', true],
             [
-                UserGqlType::class, 'preferences', fn ($source) => Json::encode($source->getPreferences()),
+                UserGqlType::class, 'preferences', fn ($source): string|false => Json::encode($source->getPreferences()),
             ],
         ];
     }

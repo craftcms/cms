@@ -78,7 +78,7 @@ function entrifySummaryLayout(string $type): FieldLayout
     expect(Fields::saveField($summary))->toBeTrue();
 
     $layout = FieldLayout::make($type);
-    $layout->tab('Content', fn(FieldLayoutTab $tab) => $tab->add(CustomField::make($summary)));
+    $layout->tab('Content', fn(FieldLayoutTab $tab): FieldLayoutTab => $tab->add(CustomField::make($summary)));
 
     return $layout;
 }
@@ -259,7 +259,7 @@ it('converts a global set into a single section', function() {
     expect($sources->firstWhere('key', "section:$section->uid")['page'] ?? null)->toBe('Globals')
         ->and($sources->firstWhere('key', '*')['page'] ?? null)->toBe('Entries')
         ->and($sources->firstWhere('key', 'custom:editors')['userGroups'] ?? null)->toBe(['some-group-uid'])
-        ->and($sources->contains(fn(array $source) => $source['type'] === ElementSources::TYPE_HEADING && $source['heading'] === ''))->toBeTrue();
+        ->and($sources->contains(fn(array $source): bool => $source['type'] === ElementSources::TYPE_HEADING && $source['heading'] === ''))->toBeTrue();
 });
 
 it('fails without converting anything when the section cannot be created', function() {

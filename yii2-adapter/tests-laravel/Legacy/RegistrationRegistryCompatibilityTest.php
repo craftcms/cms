@@ -73,7 +73,7 @@ it('exposes native fields after repeated legacy event registration', function() 
 it('exposes keyed cache options to legacy reducers', function() {
     ClearCaches::add('modern', [
         'label' => 'Modern',
-        'action' => static fn() => null,
+        'action' => static fn(): null => null,
     ]);
     LegacyClearCaches::registerEvents();
     $modernOptionWasVisible = false;
@@ -86,7 +86,7 @@ it('exposes keyed cache options to legacy reducers', function() {
             $event->options = [[
                 'key' => 'legacy',
                 'label' => 'Legacy',
-                'action' => static fn() => null,
+                'action' => static fn(): null => null,
             ]];
         },
     );
@@ -115,7 +115,7 @@ it('exposes cache tags to legacy reducers', function() {
 });
 
 it('exposes keyed settings to legacy reducers', function() {
-    app(Settings::class)->registerSetting('Modules', 'modern', fn() => ['label' => 'Modern']);
+    app(Settings::class)->registerSetting('Modules', 'modern', fn(): array => ['label' => 'Modern']);
     $modernSettingWasVisible = false;
 
     YiiEvent::on(
@@ -136,7 +136,7 @@ it('uses the legacy read-only settings event', function() {
     $config = app(GeneralConfig::class);
     $allowAdminChanges = $config->allowAdminChanges;
     $config->allowAdminChanges = false;
-    app(Settings::class)->registerReadOnlySetting('Modules', 'readonly', fn() => ['label' => 'Readonly']);
+    app(Settings::class)->registerReadOnlySetting('Modules', 'readonly', fn(): array => ['label' => 'Readonly']);
 
     YiiEvent::on(
         LegacyCp::class,
@@ -173,7 +173,7 @@ it('does not resolve system messages while finalizing startup registrations', fu
     YiiEvent::on(
         LegacySystemMessages::class,
         LegacySystemMessages::EVENT_REGISTER_MESSAGES,
-        fn() => null,
+        fn(): null => null,
     );
 
     new EventCompatibility()->finalizeRegistrationEvents();
@@ -194,10 +194,10 @@ it('does not resolve permissions without legacy event handlers', function() {
 
 it('exposes registered system messages to the legacy replacement event', function() {
     I18N::shouldReceive('getSiteLocaleIds')->andReturn(collect([app()->getLocale()]));
-    I18N::shouldReceive('translate')->andReturnUsing(fn(string $message) => $message);
+    I18N::shouldReceive('translate')->andReturnUsing(fn(string $message): string => $message);
 
     $registry = app(SystemMessages::class);
-    $registry->register('modern', fn() => new SystemMessage([
+    $registry->register('modern', fn(): SystemMessage => new SystemMessage([
         'key' => 'modern',
         'heading' => 'Modern message',
         'subject' => 'Modern message',
@@ -211,7 +211,7 @@ it('exposes registered system messages to the legacy replacement event', functio
         LegacySystemMessages::EVENT_REGISTER_MESSAGES,
         function(RegisterEmailMessagesEvent $event) use (&$modernMessageWasVisible) {
             $modernMessageWasVisible = collect($event->messages)->contains(
-                fn(array $message) => $message['key'] === 'modern',
+                fn(array $message): bool => $message['key'] === 'modern',
             );
             $event->messages = [[
                 'key' => 'legacy',
@@ -254,7 +254,7 @@ it('exposes registered permission groups to the legacy resolving event', functio
     $service = app(UserPermissions::class);
     $service->registerPermissionGroup(
         'plugin:modern',
-        fn() => new PermissionGroup(
+        fn(): PermissionGroup => new PermissionGroup(
             handle: 'plugin:modern',
             heading: 'Modern plugin',
             permissions: collect([new Permission('manageModernPlugin', 'Manage modern plugin')]),
@@ -270,7 +270,7 @@ it('exposes registered permission groups to the legacy resolving event', functio
         function(RegisterUserPermissionsEvent $event) use (&$eventCalls, &$modernGroupWasVisible) {
             $eventCalls++;
             $modernGroupWasVisible = collect($event->permissions)->contains(
-                fn(array $group) => $group['heading'] === 'Modern plugin',
+                fn(array $group): bool => $group['heading'] === 'Modern plugin',
             );
             $event->permissions = [[
                 'heading' => 'Legacy replacement',

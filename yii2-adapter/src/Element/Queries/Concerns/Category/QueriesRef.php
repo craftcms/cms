@@ -37,7 +37,7 @@ trait QueriesRef
             $joinGroups = false;
             $query->where(function(Builder $query) use (&$joinGroups, $refs) {
                 foreach ($refs as $ref) {
-                    $parts = array_filter(explode('/', (string) $ref), static fn(string $part) => $part !== '');
+                    $parts = array_filter(explode('/', (string) $ref), static fn(string $part): bool => $part !== '');
 
                     if ($parts === []) {
                         continue;
