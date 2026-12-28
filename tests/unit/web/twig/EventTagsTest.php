@@ -69,7 +69,7 @@ class EventTagsTest extends TestCase
 
         foreach ($expected as [$needle, $region]) {
             self::assertSame(1, substr_count($html, $needle), "`$needle` should be output once:\n$html");
-            $pos = strpos($html, $needle);
+            $pos = strpos($html, (string) $needle);
             [$start, $end] = $regions[$region];
             self::assertTrue($pos > $start && $pos < $end, "`$needle` should be output in the $region region:\n$html");
         }
@@ -265,8 +265,8 @@ class EventTagsTest extends TestCase
         $this->view = Craft::createObject(View::class);
         $this->view->setTemplateMode(View::TEMPLATE_MODE_SITE);
         $this->view->setTemplatesPath($this->templatesPath);
-        $this->view->on(View::EVENT_BEGIN_BODY, fn () => print('<!--begin-body-event-->'));
-        $this->view->on(View::EVENT_END_BODY, fn () => print('<!--end-body-event-->'));
+        $this->view->on(View::EVENT_BEGIN_BODY, fn (): int => print('<!--begin-body-event-->'));
+        $this->view->on(View::EVENT_END_BODY, fn (): int => print('<!--end-body-event-->'));
 
         foreach (self::LEVELS as $level) {
             $this->view->getAssetManager()->bundles["test-bundle-$level"] = [
