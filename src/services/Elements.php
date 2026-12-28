@@ -5002,6 +5002,32 @@ class Elements extends Component
 
         $siteInfo = $supportedSites[$siteId];
 
+        // Returns the element in another site that has the given translation key for this site, if it exists.
+        // (Used to copy translatable values to a new site, see https://github.com/craftcms/cms/issues/6455)
+        $otherSiteElements = null;
+        $translationSource = function (callable $translationKey) use ($element, $supportedSites, $siteId, &$siteElement, &$otherSiteElements): ?ElementInterface {
+            $key = $translationKey($siteElement);
+            if ($element->firstSave || $element->propagateAll || $key === $translationKey($element)) {
+                return null;
+            }
+            if ($otherSiteElements === null) {
+                $otherSiteIds = array_values(array_diff(array_keys($supportedSites), [$element->siteId, $siteId]));
+                if ($otherSiteIds !== []) {
+                    // The element’s archived state may not be saved yet, so also check the other one
+                    $query = $this->_otherSiteElements($element)->siteId($otherSiteIds);
+                    $otherSiteElements = $query->all() ?: $query->archived(!$element->archived)->all();
+                } else {
+                    $otherSiteElements = [];
+                }
+            }
+            foreach ($otherSiteElements as $otherSiteElement) {
+                if ($translationKey($otherSiteElement) === $key) {
+                    return $otherSiteElement;
+                }
+            }
+            return null;
+        };
+
         // Try to fetch the element in this site
         if ($siteElement === null && $element->id) {
             // The element’s archived state may not be saved yet, so also check the other one
@@ -5057,6 +5083,12 @@ class Elements extends Component
             )
         ) {
             $siteElement->title = $element->title;
+        } elseif (
+            $element::hasTitles() &&
+            $siteElement->isNewForSite &&
+            ($source = $translationSource(fn (ElementInterface $e): string => $e->getTitleTranslationKey()))
+        ) {
+            $siteElement->title = $source->title;
         }
 
         // Copy the slug value?
@@ -5068,25 +5100,11 @@ class Elements extends Component
             )
         ) {
             $siteElement->slug = $element->slug;
-        }
-
-        // Ensure the uri is properly localized
-        // see https://github.com/craftcms/cms/issues/13812 for more details
-        if (
-            $element::hasUris() &&
-            (
-                $siteElement->isNewForSite ||
-                in_array('uri', $element->getDirtyAttributes()) ||
-                $element->resaving ||
-                ElementHelper::containsTempSlug($siteElement->uri)
-            )
+        } elseif (
+            $siteElement->isNewForSite &&
+            ($source = $translationSource(fn (ElementInterface $e): string => $e->getSlugTranslationKey()))
         ) {
-            // Set a unique URI on the site clone
-            try {
-                $this->setElementUri($siteElement);
-            } catch (OperationAbortedException) {
-                // carry on
-            }
+            $siteElement->slug = $source->slug;
         }
 
         // Save it
@@ -5110,6 +5128,14 @@ class Elements extends Component
             if ($siteElement->isNewForSite) {
                 // Copy all the field values
                 $siteElement->setFieldValues($element->getFieldValues());
+
+                // Translatable fields should get their values from a site that shares the new site’s translation key
+                foreach ($element->getFieldLayout()?->getCustomFields() ?? [] as $field) {
+                    $source = $translationSource(fn (ElementInterface $e) => $field->getTranslationKey($e));
+                    if ($source) {
+                        $field->propagateValue($source, $siteElement);
+                    }
+                }
             } else {
                 $fieldLayout = $element->getFieldLayout();
 
@@ -5133,6 +5159,25 @@ class Elements extends Component
                         }
                     }
                 }
+            }
+        }
+
+        // Ensure the uri is properly localized
+        // see https://github.com/craftcms/cms/issues/13812 for more details
+        if (
+            $element::hasUris() &&
+            (
+                $siteElement->isNewForSite ||
+                in_array('uri', $element->getDirtyAttributes()) ||
+                $element->resaving ||
+                ElementHelper::containsTempSlug($siteElement->uri)
+            )
+        ) {
+            // Set a unique URI on the site clone
+            try {
+                $this->setElementUri($siteElement);
+            } catch (OperationAbortedException) {
+                // carry on
             }
         }
 

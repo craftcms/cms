@@ -236,10 +236,30 @@ class Gc extends Component
 
         $this->_stdout('    > deleting trashed elements ... ');
 
+        // Use one cutoff, so every user that gets purged has had their photo deleted
+        $condition = $this->_hardDeleteCondition();
+
+        // Users keep their photos while they’re in the trash, so delete the photos of the users being purged
+        $photoIds = (new Query())
+            ->select('users.photoId')
+            ->from(['users' => Table::USERS])
+            ->innerJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[users.id]]')
+            ->where($condition)
+            ->andWhere(['not', ['users.photoId' => null]])
+            ->column();
+
+        foreach (array_chunk($photoIds, self::CHUNK_SIZE) as $photoIdsChunk) {
+            $photos = Asset::find()->id($photoIdsChunk)->site('*')->unique()->status(null)->trashed(null)->all();
+
+            foreach ($photos as $photo) {
+                Craft::$app->getElements()->deleteElement($photo, true);
+            }
+        }
+
         if ($normalElementTypes !== []) {
             Db::delete(Table::ELEMENTS, [
                 'and',
-                $this->_hardDeleteCondition(),
+                $condition,
                 ['type' => $normalElementTypes],
             ]);
         }

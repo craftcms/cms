@@ -182,6 +182,7 @@
 
 ### Bug Fixes
 
+- Fixed a bug where permanently deleting a user didn’t delete their photo. ([#3417](https://github.com/craftcms/cms/issues/3417))
 - Fixed a bug where eager-loading a field handle used by multiple field layouts only loaded the first field’s elements. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - Fixed a bug where `{% cache %}` tags didn’t include Link fields’ elements that were already fetched during the request. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - Fixed a bug where control panel resources’ source paths weren’t stored if `craft\web\AssetManager::$hashCallback` was set. ([#21992](https://github.com/craftcms/cms/pull/21992))
@@ -191,4 +192,9 @@
 - Fixed a bug where the `camel` and `snake` Twig filters weren’t removing punctuation. They now also keep acronyms together (`XMLHttpRequest` → `xml_http_request`), and `snake` replaces hyphens with underscores. ([#5870](https://github.com/craftcms/cms/issues/5870), [#7173](https://github.com/craftcms/cms/issues/7173))
 - Fixed a bug where nested entries weren’t deleted after their Matrix field was changed to another field type. Garbage collection now permanently deletes them, including ones left behind before this fix. ([#4736](https://github.com/craftcms/cms/issues/4736), [#22267](https://github.com/craftcms/cms/pull/22267))
 - Fixed a bug where Queue Manager job links couldn’t be opened in a new tab, and job links and Release buttons couldn’t be focused with the keyboard. ([#5731](https://github.com/craftcms/cms/issues/5731))
+- Fixed a bug where elements could get the wrong site’s content for translatable fields when they were first saved to another site. ([#6455](https://github.com/craftcms/cms/issues/6455))
+- Fixed a bug where the control panel didn’t detect changes to values set by form-associated custom elements. ([#13124](https://github.com/craftcms/cms/issues/13124), [#22284](https://github.com/craftcms/cms/pull/22284))
+- Fixed a bug where GraphQL variables within list arguments were ignored for nested fields and directives. ([#21641](https://github.com/craftcms/cms/issues/21641), [#22285](https://github.com/craftcms/cms/pull/22285))
+- Fixed a bug where transforms and thumbnails of SVGs with a width or height attribute, but not both, were broken. ([#3191](https://github.com/craftcms/cms/issues/3191))
+- Fixed a bug where JavaScript and CSS registered by templates could be output twice when `head()` or `endBody()` was called from an included template. ([#11533](https://github.com/craftcms/cms/issues/11533))
 - Fixed a bug where asset folders and files couldn’t be renamed when only the case of their name changed. ([#2641](https://github.com/craftcms/cms/issues/2641), [#22282](https://github.com/craftcms/cms/pull/22282))

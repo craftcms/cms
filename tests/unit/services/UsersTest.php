@@ -99,6 +99,46 @@ class UsersTest extends TestCase
         self::assertSame($photo->id, $user->photoId);
     }
 
+    public function testTrashingUserKeepsPhoto(): void
+    {
+        [$volume, $photo] = $this->_saveActiveUserPhoto();
+
+        Craft::$app->getElements()->deleteElement($this->activeUser);
+
+        self::assertNotNull(Asset::find()->id($photo->id)->one());
+        self::assertTrue($volume->fileExists($photo->getPath()));
+
+        $user = User::find()->id($this->activeUser->id)->trashed()->status(null)->one();
+        self::assertTrue(Craft::$app->getElements()->restoreElement($user));
+        self::assertSame($photo->id, $this->getUser($user->id)->getPhoto()?->id);
+    }
+
+    #[DataProvider('photoTrashedFirstDataProvider')]
+    public function testHardDeletingUserDeletesPhoto(bool $photoTrashedFirst): void
+    {
+        [$volume, $photo] = $this->_saveActiveUserPhoto($photoTrashedFirst);
+
+        Craft::$app->getElements()->deleteElement($this->activeUser, true);
+
+        self::assertNull(Asset::find()->id($photo->id)->trashed(null)->one());
+        self::assertFalse($volume->fileExists($photo->getPath()));
+    }
+
+    #[DataProvider('photoTrashedFirstDataProvider')]
+    public function testGarbageCollectionDeletesTrashedUsersPhotos(bool $photoTrashedFirst): void
+    {
+        [$volume, $photo] = $this->_saveActiveUserPhoto($photoTrashedFirst);
+        Craft::$app->getElements()->deleteElement($this->activeUser);
+
+        $gc = Craft::$app->getGc();
+        $gc->deleteAllTrashed = true;
+        $gc->hardDeleteElements();
+
+        self::assertNull(User::find()->id($this->activeUser->id)->trashed(null)->status(null)->one());
+        self::assertNull(Asset::find()->id($photo->id)->trashed(null)->one());
+        self::assertFalse($volume->fileExists($photo->getPath()));
+    }
+
     /**
      * @throws Throwable
      */
@@ -777,6 +817,34 @@ class UsersTest extends TestCase
             'userId' => $userId,
             'token' => $token,
         ]);
+    }
+
+    public static function photoTrashedFirstDataProvider(): array
+    {
+        return [
+            'live photo' => [false],
+            'photo trashed with its file kept' => [true],
+        ];
+    }
+
+    private function _saveActiveUserPhoto(bool $trashPhoto = false): array
+    {
+        $this->tester->haveFixtures(['assets' => AssetFixture::class]);
+        $volume = Asset::find()->filename('shinybrad.png')->one()->getVolume();
+        Craft::$app->getProjectConfig()->set('users.photoVolumeUid', $volume->uid);
+        $tempFile = Craft::$app->getPath()->getTempPath() . '/photo.jpg';
+        copy(dirname(__DIR__, 2) . '/_data/assets/files/background.jpg', $tempFile);
+        $this->users->saveUserPhoto($tempFile, $this->activeUser);
+        $photo = $this->activeUser->getPhoto();
+        self::assertTrue($volume->fileExists($photo->getPath()));
+
+        if ($trashPhoto) {
+            $photo->keepFileOnDelete = true;
+            Craft::$app->getElements()->deleteElement($photo);
+            self::assertTrue($volume->fileExists($photo->getPath()));
+        }
+
+        return [$volume, $photo];
     }
 
     private function _sessionCount(int $userId): int
