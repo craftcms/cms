@@ -729,23 +729,25 @@ class Folders
         }
 
         // On case-insensitive storage, both paths point to the same directory, which would be deleted once its files
-        // were moved, so move them through a temporary directory instead
+        // were moved, so move them through a temporary directory instead. Such storage lists the directory under its
+        // current name only, so an entry listed under the new name means the storage is case-sensitive, and the paths
+        // are separate directories that the usual move below can handle. It creates every directory before moving any
+        // file, so a file in the way stops it before anything moves.
         if (mb_convert_case($targetPath, MB_CASE_FOLD) === mb_convert_case($sourcePath, MB_CASE_FOLD)) {
             $parentPath = str_contains($sourcePath, '/') ? substr($sourcePath, 0, strrpos($sourcePath, '/') + 1) : '';
+            $siblings = array_map(
+                fn (string $path): string => trim($path, '/'),
+                [...$disk->files($parentPath), ...$disk->directories($parentPath)],
+            );
 
-            // Case-insensitive storage lists the directory under its current name. Anything listed under the new name
-            // is a separate file or directory, which could stop the second move after the first had emptied the source.
-            $siblings = [...$disk->files($parentPath), ...$disk->directories($parentPath)];
-            if (in_array($targetPath, array_map(fn (string $path): string => trim($path, '/'), $siblings), true)) {
-                throw new FsObjectExistsException("Something already exists at path: $targetPath");
+            if (! in_array($targetPath, $siblings, true)) {
+                // Use a short name, since appending to a long one could exceed the filesystem's name limit
+                $tempPath = $parentPath.Str::random(16);
+                $this->renameDirectoryOnDisk($disk, $sourcePath, $tempPath);
+                $this->renameDirectoryOnDisk($disk, $tempPath, $targetPath);
+
+                return;
             }
-
-            // Use a short name, since appending to a long one could exceed the filesystem's name limit
-            $tempPath = $parentPath.Str::random(16);
-            $this->renameDirectoryOnDisk($disk, $sourcePath, $tempPath);
-            $this->renameDirectoryOnDisk($disk, $tempPath, $targetPath);
-
-            return;
         }
 
         if (! $disk->makeDirectory($targetPath)) {
