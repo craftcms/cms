@@ -81,7 +81,7 @@ class NewSitePropagationTest extends TestCase
         $this->section->type = Section::TYPE_CHANNEL;
         $this->section->propagationMethod = PropagationMethod::Custom;
         $this->section->setEntryTypes([$this->entryType]);
-        $this->section->setSiteSettings(array_map(fn (int $siteId) => new Section_SiteSettings([
+        $this->section->setSiteSettings(array_map(fn (int $siteId): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $siteId,
             'hasUrls' => false,
         ]), [$this->_siteId(), $this->_siteId('testSite2'), $this->_siteId('testSite3')]));

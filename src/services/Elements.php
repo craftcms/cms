@@ -5012,7 +5012,7 @@ class Elements extends Component
             }
             if ($otherSiteElements === null) {
                 $otherSiteIds = array_values(array_diff(array_keys($supportedSites), [$element->siteId, $siteId]));
-                $otherSiteElements = $otherSiteIds ? $this->_otherSiteElements($element)->siteId($otherSiteIds)->all() : [];
+                $otherSiteElements = $otherSiteIds !== [] ? $this->_otherSiteElements($element)->siteId($otherSiteIds)->all() : [];
             }
             foreach ($otherSiteElements as $otherSiteElement) {
                 if ($translationKey($otherSiteElement) === $key) {
@@ -5080,7 +5080,7 @@ class Elements extends Component
         } elseif (
             $element::hasTitles() &&
             $siteElement->isNewForSite &&
-            ($source = $translationSource(fn (ElementInterface $e) => $e->getTitleTranslationKey()))
+            ($source = $translationSource(fn (ElementInterface $e): string => $e->getTitleTranslationKey()))
         ) {
             $siteElement->title = $source->title;
         }
@@ -5096,7 +5096,7 @@ class Elements extends Component
             $siteElement->slug = $element->slug;
         } elseif (
             $siteElement->isNewForSite &&
-            ($source = $translationSource(fn (ElementInterface $e) => $e->getSlugTranslationKey()))
+            ($source = $translationSource(fn (ElementInterface $e): string => $e->getSlugTranslationKey()))
         ) {
             $siteElement->slug = $source->slug;
         }
