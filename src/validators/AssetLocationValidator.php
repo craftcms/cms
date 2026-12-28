@@ -14,7 +14,6 @@ use craft\db\Table;
 use craft\elements\Asset;
 use craft\helpers\Assets;
 use craft\helpers\Assets as AssetsHelper;
-use craft\helpers\Db;
 use yii\base\InvalidConfigException;
 use yii\base\Model;
 use yii\validators\Validator;
@@ -122,16 +121,20 @@ class AssetLocationValidator extends Validator
             $model->id &&
             !isset($model->tempFilePath) &&
             mb_convert_case($filename, MB_CASE_FOLD) === mb_convert_case((string)$model->{$this->filenameAttribute}, MB_CASE_FOLD) &&
-            !(new Query())
-                ->from(['assets' => Table::ASSETS])
-                ->innerJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[assets.id]]')
-                ->where([
-                    'assets.folderId' => $folderId,
-                    'elements.dateDeleted' => null,
-                ])
-                ->andWhere(['not', ['assets.id' => $model->id]])
-                ->andWhere(Db::parseParam('assets.filename', Db::escapeParam($filename), caseInsensitive: true))
-                ->exists()
+            // Compare in PHP, since some databases only ignore the case of ASCII letters
+            !in_array(mb_convert_case($filename, MB_CASE_FOLD), array_map(
+                fn (string $otherFilename): string => mb_convert_case($otherFilename, MB_CASE_FOLD),
+                (new Query())
+                    ->select(['assets.filename'])
+                    ->from(['assets' => Table::ASSETS])
+                    ->innerJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[assets.id]]')
+                    ->where([
+                        'assets.folderId' => $folderId,
+                        'elements.dateDeleted' => null,
+                    ])
+                    ->andWhere(['not', ['assets.id' => $model->id]])
+                    ->column(),
+            ), true)
         ) {
             $suggestedFilename = $filename;
         } else {
