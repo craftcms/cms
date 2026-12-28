@@ -95,6 +95,7 @@
 - Fixed a bug where Craft didn’t track existing element references in Content Block fields after upgrading from Craft 5. ([#22144](https://github.com/craftcms/cms/pull/22144))
 - Fixed an error that could occur when saving a user or address whose full name began with an accented initial. ([#22135](https://github.com/craftcms/cms/pull/22135))
 - Fixed errors that could occur when opening or saving entries with malformed field values. ([#22118](https://github.com/craftcms/cms/pull/22118))
+- Fixed errors that could occur when editing or sorting entries after changing a field’s type or removing a link type. ([#22253](https://github.com/craftcms/cms/pull/22253))
 - Fixed a bug where required JSON fields accepted `null`. ([#22118](https://github.com/craftcms/cms/pull/22118))
 - Fixed a bug where Craft didn’t retry search index updates after a MySQL deadlock. ([#22159](https://github.com/craftcms/cms/pull/22159))
 - Fixed a bug where text condition rules could miss values that began with a query operator. ([#22138](https://github.com/craftcms/cms/pull/22138))
