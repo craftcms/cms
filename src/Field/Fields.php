@@ -1689,14 +1689,16 @@ class Fields
         }
 
         if ($searchTerm !== null && $searchTerm !== '') {
-            $searchParams = $this->_getSearchParams($searchTerm);
-            if ($searchParams !== []) {
-                $query->where(function (Builder $query) use ($searchParams): void {
-                    foreach ($searchParams as $param) {
-                        $query->orWhere($param[0], $param[1], $param[2]);
-                    }
-                });
-            }
+            $matchingTypes = $this->getAllFieldTypes()->filter(
+                fn (string $class): bool => Str::contains($class::displayName(), $searchTerm, ignoreCase: true),
+            );
+
+            $query->where(function (Builder $query) use ($searchTerm, $matchingTypes): void {
+                $query->whereLike('name', "%$searchTerm%")
+                    ->orWhereLike('handle', "%$searchTerm%")
+                    ->orWhereLike('instructions', "%$searchTerm%")
+                    ->orWhereIn('type', $matchingTypes);
+            });
         }
 
         $paginator = $query->paginate(
@@ -1748,28 +1750,6 @@ class Fields
         ]);
 
         return [$pagination, $tableData];
-    }
-
-    /**
-     * Returns the array of sql "like" params to be used in the 'where' param for the query.
-     */
-    /** @return list<array{string, 'ilike'|'like', string}> */
-    private function _getSearchParams(string $term): array
-    {
-        $searchParams = ['name', 'handle', 'instructions', 'type'];
-        $searchQueries = [];
-
-        if ($term === '') {
-            return $searchQueries;
-        }
-
-        $isPgqsl = DB::isPgsql();
-
-        foreach ($searchParams as $param) {
-            $searchQueries[] = [$param, $isPgqsl ? 'ilike' : 'like', '%'.$term.'%'];
-        }
-
-        return $searchQueries;
     }
 
     private function _createFieldQuery(): Builder
