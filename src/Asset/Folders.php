@@ -730,14 +730,17 @@ class Folders
 
         // On case-insensitive storage, both paths point to the same directory, which would be deleted once its files
         // were moved, so move them through a temporary directory instead
-        if (mb_strtolower($targetPath) === mb_strtolower($sourcePath)) {
-            // A file at the target would stop the second move after the first had already emptied the source
-            if ($disk->fileExists($targetPath)) {
-                throw new FsObjectExistsException("A file already exists at path: $targetPath");
+        if (mb_convert_case($targetPath, MB_CASE_FOLD) === mb_convert_case($sourcePath, MB_CASE_FOLD)) {
+            $parentPath = str_contains($sourcePath, '/') ? substr($sourcePath, 0, strrpos($sourcePath, '/') + 1) : '';
+
+            // Case-insensitive storage lists the directory under its current name. Anything listed under the new name
+            // is a separate file or directory, which could stop the second move after the first had emptied the source.
+            $siblings = [...$disk->files($parentPath), ...$disk->directories($parentPath)];
+            if (in_array($targetPath, array_map(fn (string $path): string => trim($path, '/'), $siblings), true)) {
+                throw new FsObjectExistsException("Something already exists at path: $targetPath");
             }
 
             // Use a short name, since appending to a long one could exceed the filesystem's name limit
-            $parentPath = str_contains($sourcePath, '/') ? substr($sourcePath, 0, strrpos($sourcePath, '/') + 1) : '';
             $tempPath = $parentPath.Str::random(16);
             $this->renameDirectoryOnDisk($disk, $sourcePath, $tempPath);
             $this->renameDirectoryOnDisk($disk, $tempPath, $targetPath);

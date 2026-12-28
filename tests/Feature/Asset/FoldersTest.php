@@ -521,18 +521,19 @@ it('renames a folder when only the case of its name changes', function () {
     }
 });
 
-it('leaves a folder in place when a file has the case variant of its name', function () {
+it('leaves a folder in place when its case-variant name is already taken on disk', function () {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $disk = Storage::disk('test-disk');
     $disk->deleteDirectory('');
-    $disk->put('testfolder/report.txt', 'contents');
+    $disk->put('testfolder/sub/report.txt', 'contents');
 
     if ($disk->directoryExists('TESTFOLDER')) {
         $disk->deleteDirectory('');
-        $this->markTestSkipped('A file and a directory can only differ in case on case-sensitive storage.');
+        $this->markTestSkipped('Only case-sensitive storage can hold both names.');
     }
 
-    $disk->put('Testfolder', 'file');
+    // A file below the new name blocks the rename as well as one at it
+    $disk->put('Testfolder/sub', 'file');
     $folder = new VolumeFolder([
         'name' => 'testfolder',
         'parentId' => $this->folders->getRootFolderByVolumeId($volume->id)->id,
@@ -543,7 +544,7 @@ it('leaves a folder in place when a file has the case variant of its name', func
 
     try {
         expect(fn () => $this->folders->renameFolderById($folder->id, 'Testfolder'))->toThrow(FsObjectExistsException::class)
-            ->and($disk->get('testfolder/report.txt'))->toBe('contents')
+            ->and($disk->get('testfolder/sub/report.txt'))->toBe('contents')
             ->and($this->folders->getFolderById($folder->id)->path)->toBe('testfolder/');
     } finally {
         $disk->deleteDirectory('');
