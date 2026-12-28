@@ -44,7 +44,9 @@ use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
+use CraftCms\Cms\Search\Jobs\UpdateSearchIndex;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\ProjectConfig as ProjectConfigFacade;
 use CraftCms\Cms\Support\Facades\Updates;
 use CraftCms\Cms\Support\File;
@@ -802,10 +804,12 @@ class Fields
 
         try {
             $field->beforeApplyDelete();
+            $owners = $this->fieldOwners($field);
 
             // Soft-delete the row in `fields`
             DB::table(Table::FIELDS)->softDelete($fieldRecord->id);
 
+            $this->deleteFieldKeywords($fieldRecord->id);
             $field->afterDelete();
 
             DB::commit();
@@ -816,11 +820,58 @@ class Fields
 
         // Clear caches
         $this->invalidateCaches();
+        EntryTypes::refreshEntryTypes();
 
         event(new FieldDeleted($field));
 
         // Invalidate all element caches
         $this->elementCaches->invalidateAll();
+
+        foreach ($owners as $type => $ids) {
+            foreach (array_chunk($ids, 100) as $batch) {
+                dispatch(new UpdateSearchIndex($type, $batch))->onQueue(Cms::config()->queue->lowPriorityName)->afterCommit();
+            }
+        }
+    }
+
+    /** @return array<class-string<ElementInterface>, list<int>> */
+    private function fieldOwners(FieldInterface $field): array
+    {
+        $nested = DB::table(Table::ELEMENTS)
+            ->select('id')
+            ->whereIn('fieldLayoutId', $this->findFieldUsages($field)->pluck('id'))
+            ->union(DB::table(Table::SEARCHINDEX)
+                ->select('elementId')
+                ->where('attribute', 'field')
+                ->where('fieldId', $field->id));
+
+        $query = DB::table(Table::ELEMENTS);
+        $grammar = $query->getGrammar();
+        $ownership = $grammar->wrapTable(Table::ELEMENTS_OWNERS);
+        $ownerId = $grammar->wrap('ownerId');
+        $elementId = $grammar->wrap('elementId');
+
+        $owners = $query->whereRaw(<<<SQL
+            id IN (
+                WITH RECURSIVE owners AS (
+                    SELECT o.$ownerId AS id FROM $ownership o
+                    WHERE o.$elementId IN ({$nested->toSql()})
+                    UNION
+                    SELECT o.$ownerId FROM $ownership o
+                    JOIN owners ON owners.id = o.$elementId
+                )
+                SELECT id FROM owners
+            )
+            SQL, $nested->getBindings())->pluck('type', 'id');
+
+        $byType = [];
+        foreach ($owners as $id => $type) {
+            if (is_subclass_of($type, ElementInterface::class)) {
+                $byType[$type][] = (int) $id;
+            }
+        }
+
+        return $byType;
     }
 
     /**
@@ -1639,14 +1690,19 @@ class Fields
 
         // If we just dropped `searchable`, delete the field’s search indexes immediately.
         if ($deleteSearchIndexes) {
-            DB::table(Table::SEARCHINDEX)
-                ->where('attribute', 'field')
-                ->where('fieldId', $field->id)
-                ->delete();
+            $this->deleteFieldKeywords($fieldRecord->id);
         }
 
         // Invalidate all element caches
         $this->elementCaches->invalidateAll();
+    }
+
+    private function deleteFieldKeywords(int $fieldId): void
+    {
+        DB::table(Table::SEARCHINDEX)
+            ->where('attribute', 'field')
+            ->where('fieldId', $fieldId)
+            ->delete();
     }
 
     /**
