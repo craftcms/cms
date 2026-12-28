@@ -294,7 +294,7 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
     }
 
     #[Override]
-    public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): ?LinkData
+    public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
         $link = $this->normalizeValue($value, $element);
         if ($link instanceof MissingLinkData && $element && isset($this->handle)) {
