@@ -110,8 +110,11 @@ jobs:
               }
             }
 
-      - name: Set version
-        run: composer config version "6.x-dev"
+      # yii2-adapter requires the root package at self.version
+      - name: Set versions
+        run: |
+          composer config version "6.x-dev"
+          composer --working-dir=.. config version "6.x-dev"
 
       - name: Install dependencies
         uses: ramsey/composer-install@v3
