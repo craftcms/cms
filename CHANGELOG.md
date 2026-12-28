@@ -38,6 +38,7 @@
 - Fixed a bug where text condition rules could miss values that began with a query operator. ([#22121](https://github.com/craftcms/cms/pull/22121))
 - Fixed a bug where `:empty:` and `:notempty:` treated empty titles, slugs, and URIs as non-empty strings on PostgreSQL. ([#22121](https://github.com/craftcms/cms/pull/22121))
 - Fixed a bug where elements with an empty URI could return the site’s homepage URL. ([#22121](https://github.com/craftcms/cms/pull/22121))
+- Fixed a bug where full-text searches across multiple sites could omit matching elements on MySQL. ([#22240](https://github.com/craftcms/cms/pull/22240))
 - Fixed a bug where `getNext()` and `getPrev()` returned `null` for element queries with a positive `offset`. ([#22129](https://github.com/craftcms/cms/pull/22129))
 - Fixed an error that could occur when saving a user or address whose full name began with an accented initial. ([#22128](https://github.com/craftcms/cms/pull/22128))
 - Fixed errors that could occur when opening or saving entries with malformed field values. ([#22103](https://github.com/craftcms/cms/pull/22103))
