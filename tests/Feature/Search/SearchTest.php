@@ -5,7 +5,9 @@ declare(strict_types=1);
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
+use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
@@ -325,6 +327,29 @@ describe('searchElements', function () {
         expect(entryQuery()->search('apricot')->ids())->toBeEmpty()
             ->and(entryQuery()->search('orchard')->ids())->toBe([$entry->id]);
     });
+
+    test('deleting a nested field removes its keywords from the owner’s search results', function (bool $archived) {
+        $field = new PlainText(['name' => 'Summary', 'handle' => 'summary', 'searchable' => true]);
+        expect(Fields::saveField($field))->toBeTrue();
+        $block = EntryType::factory()->withFieldLayout(FieldLayout::factory()->forField($field))
+            ->create(['handle' => 'block', 'hasTitleField' => false, 'titleFormat' => 'Orchard']);
+        $matrix = Field::factory()->create([
+            'handle' => 'blocks',
+            'type' => Matrix::class,
+            'searchable' => true,
+            'settings' => ['entryTypes' => [$block->id]],
+        ]);
+        $owner = EntryModel::factory()->withFieldLayout(FieldLayout::factory()->forField($matrix))->createElement();
+        $owner->archived = $archived;
+        $owner->setFieldValue('blocks', ['new1' => ['type' => 'block', 'fields' => ['summary' => 'Apricot']]]);
+        expect(Elements::saveElement($owner))->toBeTrue();
+        $matches = fn (string $term) => entryQuery()->id($owner->id)->archived($archived)->search($term)->exists();
+        expect($matches('apricot'))->toBeTrue();
+
+        expect(Fields::deleteField($field))->toBeTrue();
+        expect($matches('apricot'))->toBeFalse()
+            ->and($matches('orchard'))->toBeTrue();
+    })->with(['live' => false, 'archived' => true]);
 
     test('finds elements by a multi-instance field instance’s handle', function () {
         [, $entry2] = createEntriesWithMultiInstanceField();

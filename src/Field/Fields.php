@@ -44,7 +44,9 @@ use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
+use CraftCms\Cms\Search\Jobs\UpdateSearchIndex;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\ProjectConfig as ProjectConfigFacade;
 use CraftCms\Cms\Support\Facades\Updates;
 use CraftCms\Cms\Support\File;
@@ -806,7 +808,9 @@ class Fields
             // Soft-delete the row in `fields`
             DB::table(Table::FIELDS)->softDelete($fieldRecord->id);
 
+            $owners = [];
             if ($fieldRecord->searchable) {
+                $owners = $this->indexedFieldOwners($fieldRecord->id);
                 $this->deleteFieldKeywords($fieldRecord->id);
             }
 
@@ -820,11 +824,53 @@ class Fields
 
         // Clear caches
         $this->invalidateCaches();
+        EntryTypes::refreshEntryTypes();
 
         event(new FieldDeleted($field));
 
         // Invalidate all element caches
         $this->elementCaches->invalidateAll();
+
+        foreach ($owners as $type => $ids) {
+            foreach (array_chunk($ids, 100) as $batch) {
+                dispatch(new UpdateSearchIndex($type, $batch))->onQueue(Cms::config()->queue->lowPriorityName)->afterCommit();
+            }
+        }
+    }
+
+    /** @return array<class-string<ElementInterface>, list<int>> */
+    private function indexedFieldOwners(int $fieldId): array
+    {
+        $query = DB::table(Table::ELEMENTS);
+        $grammar = $query->getGrammar();
+        $ownership = $grammar->wrapTable(Table::ELEMENTS_OWNERS);
+        $index = $grammar->wrapTable(Table::SEARCHINDEX);
+        $ownerId = $grammar->wrap('ownerId');
+        $elementId = $grammar->wrap('elementId');
+        $field = $grammar->wrap('fieldId');
+
+        $owners = $query->whereRaw(<<<SQL
+            id IN (
+                WITH RECURSIVE owners AS (
+                    SELECT o.$ownerId AS id FROM $ownership o
+                    JOIN $index s ON s.$elementId = o.$elementId
+                    WHERE s.attribute = 'field' AND s.$field = ?
+                    UNION
+                    SELECT o.$ownerId FROM $ownership o
+                    JOIN owners ON owners.id = o.$elementId
+                )
+                SELECT id FROM owners
+            )
+            SQL, [$fieldId])->pluck('type', 'id');
+
+        $byType = [];
+        foreach ($owners as $id => $type) {
+            if (is_subclass_of($type, ElementInterface::class)) {
+                $byType[$type][] = (int) $id;
+            }
+        }
+
+        return $byType;
     }
 
     /**
