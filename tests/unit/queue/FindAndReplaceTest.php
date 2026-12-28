@@ -165,7 +165,34 @@ class FindAndReplaceTest extends TestCase
         self::assertTrue(Entry::find()->id($entry->id)->search('title::"Theories of life"')->exists());
     }
 
-    public function testUpdatesMatrixKeywordsForBothTheEntryAndItsDraft(): void
+    public function testReleasingDuringOwnerIndexingRollsBackAndStopsTheNextBatch(): void
+    {
+        $owner = $this->createMatrixOwner();
+        $queue = new DatabaseQueue(['channel' => 'replace-matrix']);
+        $queue->on(DatabaseQueue::EVENT_AFTER_ERROR, static fn ($event): never => throw $event->error);
+        $id = $queue->push(new FindAndReplace(['find' => 'Sunflower', 'replace' => 'Bluebell', 'batchSize' => 1]));
+        $released = false;
+        $listener = static function (IndexKeywordsEvent $event) use ($owner, $queue, $id, &$released): void {
+            if (!$released && $event->element->id === $owner->id) {
+                self::assertTrue($queue->isReserved($id));
+                $queue->release($id);
+                $released = true;
+            }
+        };
+        $search = Craft::$app->getSearch();
+        $search->on(Search::EVENT_BEFORE_INDEX_KEYWORDS, $listener);
+        try {
+            $queue->executeJob($id);
+        } finally {
+            $search->off(Search::EVENT_BEFORE_INDEX_KEYWORDS, $listener);
+        }
+
+        self::assertTrue($released);
+        self::assertFalse($queue->getHasWaitingJobs());
+        self::assertSame(['Sunflower', 'Sunflower seeds'], Entry::findOne($owner->id)->getFieldValue('matrixCardsField')->select('title')->column());
+    }
+
+    private function createMatrixOwner(): Entry
     {
         $owner = new Entry(['sectionId' => 1013, 'typeId' => 1013, 'authorId' => 1, 'title' => 'Flowers']);
         $owner->setFieldValue('matrixCardsField', [
@@ -174,8 +201,14 @@ class FindAndReplaceTest extends TestCase
         ]);
         self::assertTrue(Craft::$app->getElements()->saveElement($owner));
         $owner = Entry::findOne($owner->id);
+        $owner->getFieldLayout()->getFieldByHandle('matrixCardsField')->searchable = true;
+        return $owner;
+    }
+
+    public function testUpdatesMatrixKeywordsForBothTheEntryAndItsDraft(): void
+    {
+        $owner = $this->createMatrixOwner();
         $field = $owner->getFieldLayout()->getFieldByHandle('matrixCardsField');
-        $field->searchable = true;
         $layout = Craft::$app->getEntries()->getEntryTypeById(1014)->getFieldLayout();
         $draftField = new CustomField(Craft::$app->getFields()->getFieldById($field->id), ['handle' => 'matrixElementIndexField']);
         $draftField->getField()->searchable = true;
