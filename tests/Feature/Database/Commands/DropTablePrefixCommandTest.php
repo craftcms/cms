@@ -10,6 +10,31 @@ use Illuminate\Support\Facades\Schema;
 
 use function Pest\Laravel\artisan;
 
+it('drops the configured prefix from a table without an auto-incrementing ID', function () {
+    $connection = DB::connection();
+    $originalPrefix = $connection->getTablePrefix();
+    $connection->setTablePrefix('pref_');
+
+    try {
+        Schema::create('prefix_test', function (Blueprint $table) {
+            $table->string('name');
+        });
+        DB::table('prefix_test')->insert(['name' => 'Example']);
+
+        artisan('craft:db:drop-table-prefix', ['prefix' => 'pref_'])
+            ->expectsConfirmation('Are you sure you want to proceed?', 'yes')
+            ->assertSuccessful();
+
+        $connection->setTablePrefix('');
+        expect(DB::table('prefix_test')->value('name'))->toBe('Example');
+    } finally {
+        $connection->setTablePrefix('');
+        Schema::dropIfExists('pref_prefix_test');
+        Schema::dropIfExists('prefix_test');
+        $connection->setTablePrefix($originalPrefix);
+    }
+});
+
 it('drops a detected table prefix on an isolated database', function () {
     withIsolatedSqliteConnectionForDropTablePrefix(function (string $connectionName) {
         $schema = Schema::connection($connectionName);

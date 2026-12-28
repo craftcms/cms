@@ -24,7 +24,7 @@ trait QueriesRef
 
     protected function initQueriesRef(): void
     {
-        $this->beforeQuery(function(CategoryQuery $query) {
+        $this->beforeQuery(function(CategoryQuery $query): void {
             if (is_null($query->ref)) {
                 return;
             }
@@ -35,11 +35,11 @@ trait QueriesRef
             }
 
             $joinGroups = false;
-            $query->where(function(Builder $query) use (&$joinGroups, $refs) {
+            $query->where(function(Builder $query) use (&$joinGroups, $refs): void {
                 foreach ($refs as $ref) {
-                    $parts = array_filter(explode('/', (string) $ref), static fn(string $part) => $part !== '');
+                    $parts = array_filter(explode('/', (string) $ref), static fn(string $part): bool => $part !== '');
 
-                    if (empty($parts)) {
+                    if ($parts === []) {
                         continue;
                     }
 
@@ -49,7 +49,7 @@ trait QueriesRef
                         continue;
                     }
 
-                    $query->orWhere(function(Builder $query) use ($parts) {
+                    $query->orWhere(function(Builder $query) use ($parts): void {
                         $query->whereParam('categorygroups.handle', $parts[0])
                             ->whereParam('elements_sites.slug', $parts[1]);
                     });

@@ -194,8 +194,6 @@ class Sites
     }
 
     /**
-     * Sets the current site.
-     *
      * @param  Site|string|int|null  $site  the current site, or its handle/ID, or null
      *
      * @throws InvalidArgumentException if $site is invalid
@@ -406,8 +404,6 @@ class Sites
     }
 
     /**
-     * Saves a site.
-     *
      * @param  Site  $site  The site to be saved
      *
      * @throws SiteNotFoundException if $site->id is invalid
@@ -587,8 +583,6 @@ class Sites
     }
 
     /**
-     * Reorders sites.
-     *
      * @param  int[]  $siteIds  The site IDs in their new order
      * @return bool Whether the sites were reordered successfully
      *
@@ -638,8 +632,6 @@ class Sites
     }
 
     /**
-     * Deletes a site.
-     *
      * @param  Site  $site  The site to be deleted
      * @param  int|null  $transferContentTo  The site ID that should take over the deleted site’s contents
      * @return bool Whether the site was deleted successfully
@@ -691,7 +683,7 @@ class Sites
         }
 
         // Did we find any?
-        if (! empty($soloSectionIds)) {
+        if ($soloSectionIds !== []) {
             // Should we enable those for a different site?
             if ($transferContentTo !== null) {
                 DB::table(Table::SECTIONS_SITES)
@@ -821,8 +813,6 @@ class Sites
     }
 
     /**
-     * Handle a deleted Site.
-     *
      * @throws Throwable
      */
     public function handleDeletedSite(ConfigEvent $event): void
@@ -1008,7 +998,7 @@ class Sites
                 }
             }
 
-            if (! empty($nonLocalizedElementTypes)) {
+            if ($nonLocalizedElementTypes !== []) {
                 // To be sure we don't hit any unique constraint database errors, first make sure there are no rows for
                 // these elements that don't currently use the old primary site ID
                 foreach ([Table::ELEMENTS_SITES, Table::SEARCHINDEX] as $table) {

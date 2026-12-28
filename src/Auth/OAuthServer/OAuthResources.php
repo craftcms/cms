@@ -67,7 +67,10 @@ class OAuthResources
     /** @var array<string, Closure(): (OAuthResource|null)> */
     private array $factories = [];
 
-    public function __construct(private readonly Router $router) {}
+    public function __construct(
+        private readonly Router $router,
+        private readonly EndpointConflicts $conflicts,
+    ) {}
 
     /** @param Closure(): (OAuthResource|null) $factory */
     public function register(string $handle, Closure $factory): void
@@ -135,16 +138,6 @@ class OAuthResources
      */
     public function conflict(OAuthResource $resource, ?string $marker = null): ?string
     {
-        return $this->conflictIn($this->router->getRoutes()->getRoutes(), $resource, $marker);
-    }
-
-    /**
-     * @internal
-     *
-     * @param  Route[]  $routes
-     */
-    public function conflictIn(array $routes, OAuthResource $resource, ?string $marker = null): ?string
-    {
         $prefix = trim($resource->authorizationRoute, '/').'/oauth';
         $paths = [
             $this->wellKnownPath($resource->resourceMetadataUrl()) => ['GET', 'HEAD'],
@@ -155,7 +148,7 @@ class OAuthResources
         $uris = array_keys($paths);
         $triggers = EndpointConflicts::triggers();
 
-        foreach ($routes as $route) {
+        foreach ($this->conflicts->routesMatching($uris, $triggers) as $route) {
             // Matched by the route's URI pattern, like Laravel's UriValidator, so routes with wildcards and trigger
             // placeholders count too
             $matched = EndpointConflicts::matchingPaths($route, $uris, $triggers);

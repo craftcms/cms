@@ -95,6 +95,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response;
 
 use function CraftCms\Cms\cp_url;
 
@@ -566,7 +567,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function (): void {
 
         // Rebrand
         // @TODO: Remove when rebrand assets are refactored
-        Route::get('rebrand/{type}/{filename}', function (string $type, string $filename) {
+        Route::get('rebrand/{type}/{filename}', function (string $type, string $filename): Response {
             abort_unless(in_array($type, ['icon', 'logo']), 404);
 
             $file = Storage::disk('rebrand')->path("$type/$filename");

@@ -12,8 +12,6 @@ use craft\base\Model;
 use DateTime;
 
 /**
- * Class ExampleModel.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2
@@ -59,7 +57,7 @@ class ExampleModel extends Model
     public function fields(): array
     {
         $fields = parent::fields();
-        $resolveNotNullableProperty = fn (self $model, string $field) => $this->$field ?? null;
+        $resolveNotNullableProperty = fn (self $model, string $field) => $this->{$field} ?? null;
         $fields['stringParam'] = $resolveNotNullableProperty;
         $fields['intParam'] = $resolveNotNullableProperty;
         $fields['floatParam'] = $resolveNotNullableProperty;

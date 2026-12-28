@@ -18,7 +18,7 @@ readonly class NestedElementManagerEventCompatibility
 {
     public function boot(): void
     {
-        Event::listen(function(NestedElementsSaved $event) {
+        Event::listen(function(NestedElementsSaved $event): void {
             if (!YiiEvent::hasHandlers(NestedElementManager::class, NestedElementManager::EVENT_AFTER_SAVE_ELEMENTS)) {
                 return;
             }
@@ -31,7 +31,7 @@ readonly class NestedElementManagerEventCompatibility
 
         Event::listen(NestedElementsSaved::class, MatrixEntrySaveCompatibility::class);
 
-        Event::listen(function(NewDuplicateNestedElementsEvent $event) {
+        Event::listen(function(NewDuplicateNestedElementsEvent $event): void {
             if (!YiiEvent::hasHandlers(NestedElementManager::class, NestedElementManager::EVENT_AFTER_DUPLICATE_NESTED_ELEMENTS)) {
                 return;
             }
@@ -44,7 +44,7 @@ readonly class NestedElementManagerEventCompatibility
             ]));
         });
 
-        Event::listen(function(NestedElementRevisionsCreated $event) {
+        Event::listen(function(NestedElementRevisionsCreated $event): void {
             if (!YiiEvent::hasHandlers(NestedElementManager::class, NestedElementManager::EVENT_AFTER_CREATE_REVISIONS)) {
                 return;
             }

@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Workflow;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Events\ElementLifecycleDeleted;
 use CraftCms\Cms\Element\Events\ElementLifecycleDeleting;
 use CraftCms\Cms\Element\Events\ElementPersisted;
@@ -58,9 +59,17 @@ readonly class WorkflowContentChanges
         $draftIds = $this->writes[$event->element] ?? [];
         unset($this->writes[$event->element]);
 
+        // Resaves mark every field as dirty, so only count the fields a resave
+        // explicitly set. Copies saved for other sites get every field copied
+        // over, so check the element they propagated from.
+        $source = $event->element->propagatingFrom ?? $event->element;
+        $dirtyFields = $source->resaving && $source instanceof Element
+            ? $source->getExplicitlyDirtyFields()
+            : $event->element->getDirtyFields();
+
         if (
             $draftIds === [] ||
-            ($event->element->getDirtyAttributes() === [] && $event->element->getDirtyFields() === [])
+            ($event->element->getDirtyAttributes() === [] && $dirtyFields === [])
         ) {
             return;
         }

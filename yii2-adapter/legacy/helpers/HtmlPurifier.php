@@ -73,8 +73,6 @@ class HtmlPurifier extends \yii\helpers\HtmlPurifier
     }
 
     /**
-     * @param string $string
-     * @return string
      * @deprecated in 6.0.0.
      */
     public static function cleanUtf8(string $string): string
@@ -83,9 +81,6 @@ class HtmlPurifier extends \yii\helpers\HtmlPurifier
     }
 
     /**
-     * @param string $string
-     * @param HTMLPurifier_Config $config
-     * @return string
      * @deprecated in 6.0.0. Use {@see Str::convertToUtf8()} instead.
      */
     public static function convertToUtf8(string $string, HTMLPurifier_Config $config): string

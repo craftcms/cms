@@ -1128,8 +1128,6 @@ class Elements extends Component
     }
 
     /**
-     * Duplicates an element.
-     *
      * @template T of ElementInterface
      *
      * @param  T  $element  the element to duplicate
@@ -1279,8 +1277,6 @@ class Elements extends Component
     }
 
     /**
-     * Deletes an element.
-     *
      * @param  ElementInterface  $element  The element to be deleted
      * @param  bool  $hardDelete  Whether the element should be hard-deleted immediately, instead of soft-deleted
      * @return bool Whether the element was deleted successfully
@@ -1322,9 +1318,6 @@ class Elements extends Component
     }
 
     /**
-     * Restores an element.
-     *
-     *
      * @return bool Whether the element was restored successfully
      *
      * @throws Exception if the $element doesn’t have any supported sites
@@ -1366,7 +1359,7 @@ class Elements extends Component
     public function getRecentActivity(ElementInterface $element, ?int $excludeUserId = null): array
     {
         return collect(app(ElementActivityService::class)->getRecentActivity($element, $excludeUserId))
-            ->map(fn (ElementActivityData $activity) => self::activityToLegacyActivity($activity))
+            ->map(fn (ElementActivityData $activity): ElementActivity => self::activityToLegacyActivity($activity))
             ->all();
     }
 
@@ -1779,7 +1772,7 @@ class Elements extends Component
 
     public static function registerEvents(): void
     {
-        Event::listen(function (BulkOpStarting $event) {
+        Event::listen(function (BulkOpStarting $event): void {
             if (!Craft::$app->getElements()->hasEventHandlers(self::EVENT_BEFORE_BULK_OP)) {
                 return;
             }
@@ -1789,7 +1782,7 @@ class Elements extends Component
             ]));
         });
 
-        Event::listen(function (BulkOpCompleted $event) {
+        Event::listen(function (BulkOpCompleted $event): void {
             if (!Craft::$app->getElements()->hasEventHandlers(self::EVENT_AFTER_BULK_OP)) {
                 return;
             }
@@ -1799,7 +1792,7 @@ class Elements extends Component
             ]));
         });
 
-        Event::listen(function (ElementCachesInvalidated $event) {
+        Event::listen(function (ElementCachesInvalidated $event): void {
             // Fire a 'invalidateCaches' event
             if (Craft::$app->getElements()->hasEventHandlers(self::EVENT_INVALIDATE_CACHES)) {
                 Craft::$app->getElements()->trigger(self::EVENT_INVALIDATE_CACHES, new InvalidateElementCachesEvent([
@@ -1855,7 +1848,7 @@ class Elements extends Component
             });
         }
 
-        Event::listen(function (ElementsResaving $event) {
+        Event::listen(function (ElementsResaving $event): void {
             if (!Craft::$app->getElements()->hasEventHandlers(self::EVENT_BEFORE_RESAVE_ELEMENTS)) {
                 return;
             }
@@ -1865,7 +1858,7 @@ class Elements extends Component
             ]));
         });
 
-        Event::listen(function (ElementResaving $event) {
+        Event::listen(function (ElementResaving $event): void {
             if (!Craft::$app->getElements()->hasEventHandlers(self::EVENT_BEFORE_RESAVE_ELEMENT)) {
                 return;
             }
@@ -1877,7 +1870,7 @@ class Elements extends Component
             ]));
         });
 
-        Event::listen(function (ElementResaved $event) {
+        Event::listen(function (ElementResaved $event): void {
             if (!Craft::$app->getElements()->hasEventHandlers(self::EVENT_AFTER_RESAVE_ELEMENT)) {
                 return;
             }
@@ -1890,7 +1883,7 @@ class Elements extends Component
             ]));
         });
 
-        Event::listen(function (ElementsResaved $event) {
+        Event::listen(function (ElementsResaved $event): void {
             if (!Craft::$app->getElements()->hasEventHandlers(self::EVENT_AFTER_RESAVE_ELEMENTS)) {
                 return;
             }
@@ -1900,7 +1893,7 @@ class Elements extends Component
             ]));
         });
 
-        Event::listen(function (ElementsPropagating $event) {
+        Event::listen(function (ElementsPropagating $event): void {
             if (!Craft::$app->getElements()->hasEventHandlers(self::EVENT_BEFORE_PROPAGATE_ELEMENTS)) {
                 return;
             }
@@ -1910,7 +1903,7 @@ class Elements extends Component
             ]));
         });
 
-        Event::listen(function (ElementPropagating $event) {
+        Event::listen(function (ElementPropagating $event): void {
             if (!Craft::$app->getElements()->hasEventHandlers(self::EVENT_BEFORE_PROPAGATE_ELEMENT)) {
                 return;
             }
@@ -1922,7 +1915,7 @@ class Elements extends Component
             ]));
         });
 
-        Event::listen(function (ElementPropagated $event) {
+        Event::listen(function (ElementPropagated $event): void {
             if (!Craft::$app->getElements()->hasEventHandlers(self::EVENT_AFTER_PROPAGATE_ELEMENT)) {
                 return;
             }
@@ -1935,7 +1928,7 @@ class Elements extends Component
             ]));
         });
 
-        Event::listen(function (ElementsPropagated $event) {
+        Event::listen(function (ElementsPropagated $event): void {
             if (!Craft::$app->getElements()->hasEventHandlers(self::EVENT_AFTER_PROPAGATE_ELEMENTS)) {
                 return;
             }
@@ -1945,7 +1938,7 @@ class Elements extends Component
             ]));
         });
 
-        Event::listen(function (ElementsMerged $event) {
+        Event::listen(function (ElementsMerged $event): void {
             if (!Craft::$app->getElements()->hasEventHandlers(self::EVENT_AFTER_MERGE_ELEMENTS)) {
                 return;
             }
@@ -1956,7 +1949,7 @@ class Elements extends Component
             ]));
         });
 
-        Event::listen(function (ElementDeleting $event) {
+        Event::listen(function (ElementDeleting $event): void {
             if (!Craft::$app->getElements()->hasEventHandlers(self::EVENT_BEFORE_DELETE_ELEMENT)) {
                 return;
             }
@@ -1970,7 +1963,7 @@ class Elements extends Component
             $event->isValid = $yiiEvent->isValid;
         });
 
-        Event::listen(function (ElementActionPerforming $event) {
+        Event::listen(function (ElementActionPerforming $event): void {
             if (!Craft::$app->getElements()->hasEventHandlers(self::EVENT_BEFORE_PERFORM_ACTION)) {
                 return;
             }
@@ -1985,7 +1978,7 @@ class Elements extends Component
             $event->message = $yiiEvent->message;
         });
 
-        Event::listen(function (ElementActionPerformed $event) {
+        Event::listen(function (ElementActionPerformed $event): void {
             if (!Craft::$app->getElements()->hasEventHandlers(self::EVENT_AFTER_PERFORM_ACTION)) {
                 return;
             }
@@ -1997,7 +1990,7 @@ class Elements extends Component
             ]));
         });
 
-        Event::listen(function (ElementsEagerLoading $event) {
+        Event::listen(function (ElementsEagerLoading $event): void {
             if (!Craft::$app->getElements()->hasEventHandlers(self::EVENT_BEFORE_EAGER_LOAD_ELEMENTS)) {
                 return;
             }
@@ -2012,7 +2005,7 @@ class Elements extends Component
         });
 
         // Fire deprecated Yii auth events for plugin compatibility
-        Gate::before(function (Authenticatable $user, string $ability, mixed $arguments) {
+        Gate::before(function (Authenticatable $user, string $ability, mixed $arguments): ?bool {
             if (!$user instanceof User) {
                 return null;
             }

@@ -19,8 +19,6 @@ use craft\gql\types\elements\Category;
 use craft\helpers\Gql as GqlHelper;
 
 /**
- * Class CategoryType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  * @deprecated in 6.0.0
@@ -51,7 +49,7 @@ class CategoryType extends Generator implements GeneratorInterface, SingleGenera
     {
         $typeName = CategoryElement::gqlTypeName($context);
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn () => new Category([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): Category => new Category([
             'name' => $typeName,
             'fields' => function () use ($context, $typeName) {
                 $contentFieldGqlTypes = self::getContentFields($context);

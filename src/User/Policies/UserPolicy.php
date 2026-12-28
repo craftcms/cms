@@ -82,11 +82,7 @@ class UserPolicy extends ElementPolicy
         }
 
         // Non-admins cannot delete admins
-        if ($target->admin && ! $user->isAdmin()) {
-            return false;
-        }
-
-        return true;
+        return ! $target->admin || $user->isAdmin();
     }
 
     public function duplicate(CraftUser $user, UserElement $target): bool
@@ -151,11 +147,7 @@ class UserPolicy extends ElementPolicy
         }
 
         // Even if they have administrateUsers permissions, only an admin should be able to activate another admin
-        if ($target->admin && ! $user->isAdmin()) {
-            return false;
-        }
-
-        return true;
+        return ! $target->admin || $user->isAdmin();
     }
 
     public function deactivate(CraftUser $user, UserElement $target): bool
@@ -168,11 +160,7 @@ class UserPolicy extends ElementPolicy
             return false;
         }
 
-        if ($target->admin && ! $user->isAdmin()) {
-            return false;
-        }
-
-        return true;
+        return ! $target->admin || $user->isAdmin();
     }
 
     public function sendActivationEmail(CraftUser $user, UserElement $target): bool
@@ -235,10 +223,6 @@ class UserPolicy extends ElementPolicy
             return false;
         }
 
-        if ($target->getHasSsoIdentity()) {
-            return false;
-        }
-
-        return true;
+        return ! $target->getHasSsoIdentity();
     }
 }

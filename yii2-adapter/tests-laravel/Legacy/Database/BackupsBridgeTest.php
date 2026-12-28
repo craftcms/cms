@@ -8,12 +8,12 @@ use craft\events\BackupEvent;
 use CraftCms\Cms\Database\Events\BackupCreating;
 use CraftCms\Cms\Database\Events\BackupRestored;
 
-it('bridges before create backup events to legacy handlers', function() {
+it('bridges before create backup events to legacy handlers', function(): void {
     $handlerCalls = 0;
     $receivedFile = null;
     $receivedIgnoreTables = null;
 
-    $handler = function(BackupEvent $event) use (&$handlerCalls, &$receivedFile, &$receivedIgnoreTables) {
+    $handler = function(BackupEvent $event) use (&$handlerCalls, &$receivedFile, &$receivedIgnoreTables): void {
         $handlerCalls++;
         $receivedFile = $event->file;
         $receivedIgnoreTables = $event->ignoreTables;
@@ -42,10 +42,10 @@ it('bridges before create backup events to legacy handlers', function() {
     }
 });
 
-it('keeps after restore backup legacy event payload compatibility', function() {
+it('keeps after restore backup legacy event payload compatibility', function(): void {
     $receivedEvent = null;
 
-    $handler = function(BackupEvent $event) use (&$receivedEvent) {
+    $handler = function(BackupEvent $event) use (&$receivedEvent): void {
         $receivedEvent = $event;
     };
 

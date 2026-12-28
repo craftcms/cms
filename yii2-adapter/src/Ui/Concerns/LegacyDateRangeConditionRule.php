@@ -57,7 +57,7 @@ trait LegacyDateRangeConditionRule
         $menuId = 'date-range-menu';
 
         HtmlStack::jsWithVars(
-            fn($buttonId, $inputId) => <<<JS
+            fn($buttonId, $inputId): string => <<<JS
     Garnish.requestAnimationFrame(() => {
       const \$button = $('#' + $buttonId);
       \$button.menubtn().data('menubtn').on('optionSelect', event => {

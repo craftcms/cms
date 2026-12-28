@@ -11,6 +11,7 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementHelper;
+use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Http\Controllers\Elements\ElementDraftsController;
@@ -861,6 +862,25 @@ it('invalidates runs only when the project config changes their workflow', funct
     $this->workflows->saveWorkflow(new Workflow(['uid' => $workflow->uid, 'name' => 'Editorial workflow', 'stages' => [$stage]]));
 
     expect($run->fresh()->status)->toBe(WorkflowStatus::Invalidated);
+});
+
+it('only allows a new entry to be submitted for review after its first save', function () {
+    workflowFor($this->entry, [automatedStage('Review', 'pending')]);
+    $draft = app(Entry::class);
+    $draft->sectionId = $this->entry->sectionId;
+    $draft->typeId = $this->entry->typeId;
+    $draft->setAuthorIds([$this->author->id]);
+    $draft->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
+    expect(app(Drafts::class)->saveElementAsDraft($draft, $this->author->id, markAsSaved: false))->toBeTrue();
+
+    $draft = Entry::find()->draftId($draft->draftId)->status(null)->one();
+    expect(fn () => $this->workflows->submitForReview($draft))
+        ->toThrow(WorkflowException::class, 'Only saved named drafts');
+
+    $draft->title = 'Campaign announcement';
+    expect(Elements::saveElement($draft))->toBeTrue()
+        ->and($this->workflows->reviewData($draft, $this->author)->canSubmit)->toBeTrue()
+        ->and($this->workflows->submitForReview($draft)->status)->toBe(WorkflowStatus::Pending);
 });
 
 it('reloads the draft after locking it for review submission', function () {

@@ -61,7 +61,7 @@ class DbCache extends YiiDbCache
             }
 
             // Copied from yii\caching\DbCache::setValue() except for the added includeAuditColumns=false argument
-            $this->db->noCache(function (Connection $db) use ($key, $value, $duration) {
+            $this->db->noCache(function (Connection $db) use ($key, $value, $duration): void {
                 Db::upsert($this->cacheTable, [
                     'id' => $key,
                     'expire' => $duration > 0 ? DateTimeHelper::currentTimeStamp() + $duration : 0,

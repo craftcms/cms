@@ -14,8 +14,6 @@ use CraftCms\Cms\Filesystem\Exceptions\FilesystemException;
 /** @phpstan-ignore-next-line */
 if (false) {
     /**
-     * Class FsObjectExistsException
-     *
      * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
      *
      * @since 4.0.0
@@ -23,9 +21,6 @@ if (false) {
      */
     class FsObjectExistsException extends FilesystemException
     {
-        /**
-         * {@inheritdoc}
-         */
         public function getName(): string
         {
             return 'Filesystem object exists';

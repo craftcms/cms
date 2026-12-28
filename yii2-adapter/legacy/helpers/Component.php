@@ -80,7 +80,6 @@ class Component extends ComponentHelper
      *
      * @param string|null $icon The path to the SVG icon, or the actual SVG contents
      * @param string $label The label of the component
-     * @return string
      * @since 3.5.0
      * @deprecated in 5.0.0. [[Cp::iconSvg()]] or [[Cp::fallbackIconSvg()]] should be used instead.
      */
@@ -97,7 +96,6 @@ class Component extends ComponentHelper
      * Return all DateTime attributes for given model.
      *
      * @param Model|ElementInterface $model
-     * @return array
      */
     public static function datetimeAttributes(object $model): array
     {

@@ -560,7 +560,7 @@ class Asset extends Element
         $currentSites = [];
         $sourceIds = array_filter([$this->id, $this->duplicateOf->id ?? null]);
 
-        if (! empty($sourceIds)) {
+        if ($sourceIds !== []) {
             $currentSites = array_flip(self::find()
                 ->status(null)
                 ->id($sourceIds)
@@ -1547,11 +1547,11 @@ class Asset extends Element
         ];
 
         // Is the volume’s source enabled?
-        if (ElementSources::sourceExists(Asset::class, "volume:$volume->uid")) {
+        if (ElementSources::sourceExists(self::class, "volume:$volume->uid")) {
             $volumes = Volumes::getViewableVolumes();
 
             // Filter out any volumes that don’t have an enabled source
-            $sources = ElementSources::getSources(Asset::class);
+            $sources = ElementSources::getSources(self::class);
             $sourceKeys = array_flip(array_filter(array_map(fn (array $source) => $source['key'] ?? null, $sources->all())));
             $volumes = $volumes->filter(fn (Volume $v): bool => isset($sourceKeys["volume:$v->uid"]));
 
@@ -1964,7 +1964,7 @@ class Asset extends Element
     {
         $urls = array_filter($this->getUrlsBySize($sizes, $transform));
 
-        if (empty($urls)) {
+        if ($urls === []) {
             return false;
         }
 
@@ -3028,7 +3028,7 @@ class Asset extends Element
 
             case 'width':
             case 'height':
-                $size = $this->$attribute;
+                $size = $this->{$attribute};
 
                 return $size ? $size.'px' : '';
 
@@ -3511,7 +3511,7 @@ CSS,
             'altText' => $metadata->altText !== $this->alt ? $metadata->altText : null,
             'keywords' => $metadata->keywords !== [] ? implode(', ', $metadata->keywords) : null,
             'dateTaken' => $metadata->dateTaken !== null ? $this->dateTakenText($metadata->dateTaken) : null,
-            default => $metadata->$attribute,
+            default => $metadata->{$attribute},
         };
 
         return Html::encode($value ?? '');
@@ -3694,7 +3694,7 @@ CSS,
             $changes = app(ImageAnalyzer::class)->metadataChanges($this, $this->_uploadMetadata);
 
             foreach ($changes->siteAttributes[$this->siteId] ?? [] as $attribute => $value) {
-                $this->$attribute = $value;
+                $this->{$attribute} = $value;
             }
 
             // Other sites are filled in once the asset has been saved to them

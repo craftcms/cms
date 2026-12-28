@@ -29,7 +29,7 @@ abstract class ElementAction extends \CraftCms\Cms\Element\Actions\ElementAction
             rules: parent::getRules(),
             target: $this,
             yiiRules: $this->defineRules(),
-            validatorTarget: fn () => new ModelWrapper($this),
+            validatorTarget: fn (): ModelWrapper => new ModelWrapper($this),
             allowMethodValidators: true,
         );
     }

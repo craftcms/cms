@@ -82,11 +82,11 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
         $extraToolbarItems = is_callable($behavior->toolbarHtml) ? call_user_func($behavior->toolbarHtml) : $behavior->toolbarHtml;
         $notice = $behavior->noticeHtml ? InputNamespace::namespaceInputs($behavior->noticeHtml, $namespace) : null;
 
-        $tabs = count($behavior->tabs) > 1 ? InputNamespace::namespaceInputs(fn () => template('_includes/tabs', [
+        $tabs = count($behavior->tabs) > 1 ? InputNamespace::namespaceInputs(fn (): string => template('_includes/tabs', [
             'tabs' => $behavior->tabs,
         ], templateMode: TemplateMode::Cp), $namespace) : null;
 
-        $content = InputNamespace::namespaceInputs(function () use ($behavior) {
+        $content = InputNamespace::namespaceInputs(function () use ($behavior): string {
             $components = [];
             if ($behavior->contentHtml) {
                 $components[] = is_callable($behavior->contentHtml) ? call_user_func($behavior->contentHtml) : $behavior->contentHtml;
@@ -255,9 +255,9 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
         if ($withDestructive) {
             $itemsFactory = $behavior->actionMenuItems;
         } else {
-            $itemsFactory = fn () => array_filter(
+            $itemsFactory = fn (): array => array_filter(
                 call_user_func($behavior->actionMenuItems),
-                fn (array $item) => !($item['destructive'] ?? false),
+                fn (array $item): bool => !($item['destructive'] ?? false),
             );
         }
 
@@ -278,10 +278,10 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
         $render = function () use ($behavior): ?string {
             $items = array_filter(
                 app(MenuHtml::class)->normalizeMenuItems(call_user_func($behavior->actionMenuItems) ?? []),
-                fn (array $item) => !($item['destructive'] ?? false),
+                fn (array $item): bool => !($item['destructive'] ?? false),
             );
 
-            if (empty($items)) {
+            if ($items === []) {
                 return null;
             }
 

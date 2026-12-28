@@ -10,7 +10,7 @@ use Symfony\Component\Uid\Uuid;
 use Webauthn\CredentialRecord;
 use Webauthn\TrustPath\EmptyTrustPath;
 
-it('persists the credential returned by passkey verification', function() {
+it('persists the credential returned by passkey verification', function(): void {
     $user = Mockery::mock(craft\elements\User::class);
     $credentialRecord = CredentialRecord::create(
         publicKeyCredentialId: 'test-credential-id',

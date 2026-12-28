@@ -162,7 +162,7 @@ class EntryPolicy extends ElementPolicy
         $userId = $user->getCraftUserId();
 
         return
-            empty($authorIds) ||
+            $authorIds === [] ||
             ($userId !== null && in_array($userId, $authorIds, true)) ||
             $user->can("changeAuthorForPeerEntries:$section->uid");
     }

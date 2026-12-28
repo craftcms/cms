@@ -12,8 +12,6 @@ use Craft;
 use yii\web\UnauthorizedHttpException;
 
 /**
- * Trait BasicHttpAuthTrait
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.5.0
  * @deprecated 6.0.0 use the `auth.basic` middleware instead. @see https://laravel.com/docs/12.x/authentication#http-basic-authentication

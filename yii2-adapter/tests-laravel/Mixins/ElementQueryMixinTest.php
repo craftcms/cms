@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 uses(DatabaseTestCase::class);
 
-test('cachedResult', function() {
+test('cachedResult', function(): void {
     $query = User::find();
     expect($query->getCachedResult())->toBeNull();
 
@@ -23,18 +23,18 @@ test('cachedResult', function() {
     expect($query->getCachedResult())->toBeNull();
 });
 
-test('collect', function() {
+test('collect', function(): void {
     expect(User::find()->collect())->toBeInstanceOf(ElementCollection::class);
 });
 
-test('scalar', function() {
+test('scalar', function(): void {
     $id = UserModel::factory()->create()->id;
 
     expect(User::find()->id($id)->select('elements.id')->scalar())->toBe($id)
         ->and(User::find()->id($id)->scalar())->toBe(array_values(User::find()->id($id)->asArray()->one())[0]);
 });
 
-test('column', function() {
+test('column', function(): void {
     $users = UserModel::factory()->count(2)->create();
     $ids = $users->pluck('id')->all();
 
@@ -44,20 +44,20 @@ test('column', function() {
         ->and(User::find()->id($ids)->select(['elements.id'])->orderBy('elements.id')->column())->toBe($ids);
 });
 
-test('addOrderBy', function() {
+test('addOrderBy', function(): void {
     // No exception
     $this->expectNotToPerformAssertions();
     User::find()->select('id')->addOrderBy(['id', SORT_ASC]);
 });
 
-test('andWhere', function() {
+test('andWhere', function(): void {
     [$x, $y, $z] = UserModel::factory()->count(3)->create()->pluck('id')->all();
 
     expect(User::find()->status(null)->id(999999999)->andWhere(['or', ['elements.id' => $x], ['elements.id' => $y]])->ids())->toBe([])
         ->and(User::find()->status(null)->id([$x, $z])->andWhere(['or', ['elements.id' => $x], ['elements.id' => $y]])->ids())->toBe([$x]);
 });
 
-test('filterWhere', function() {
+test('filterWhere', function(): void {
     [$x, $y, $z] = UserModel::factory()->count(3)->create()->pluck('id')->all();
 
     expect(User::find()->status(null)->id(999999999)->filterWhere(['or', ['elements.id' => $x], ['elements.id' => $y]])->ids())->toBe([])
@@ -65,14 +65,14 @@ test('filterWhere', function() {
         ->and(User::find()->status(null)->id([$x, $z])->where('elements.id', $z)->filterWhere(['elements.uid' => null])->ids())->toBe([$z]);
 });
 
-test('andFilterWhere', function() {
+test('andFilterWhere', function(): void {
     [$x, $y, $z] = UserModel::factory()->count(3)->create()->pluck('id')->all();
 
     expect(User::find()->status(null)->id(999999999)->andFilterWhere(['or', ['elements.id' => $x], ['elements.id' => $y]])->ids())->toBe([])
         ->and(User::find()->status(null)->id([$x, $z])->andFilterWhere(['or', ['elements.id' => $x], ['elements.uid' => null]])->ids())->toBe([$x]);
 });
 
-test('orFilterWhere', function() {
+test('orFilterWhere', function(): void {
     [$x, $y, $z] = UserModel::factory()->count(3)->create()->pluck('id')->all();
 
     expect(User::find()->status(null)->id(999999999)->where('elements.id', $z)->orFilterWhere(['or', ['elements.id' => $x], ['elements.id' => $y]])->ids())->toBe([])

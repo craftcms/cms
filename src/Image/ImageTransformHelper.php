@@ -113,7 +113,7 @@ class ImageTransformHelper
      */
     public static function extendTransform(ImageTransform $transform, array $parameters): ImageTransform
     {
-        if (! empty($parameters)) {
+        if ($parameters !== []) {
             // Don't change the same transform
             $transform = clone $transform;
 
@@ -129,12 +129,12 @@ class ImageTransformHelper
 
             foreach ($parameters as $name => $value) {
                 if (in_array($name, $attributes, true)) {
-                    $transform->$name = $value;
+                    $transform->{$name} = $value;
                 }
             }
 
             foreach ($nullables as $name) {
-                $transform->$name = null;
+                $transform->{$name} = null;
             }
         }
 

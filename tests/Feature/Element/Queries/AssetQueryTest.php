@@ -15,12 +15,12 @@ test('editable/savable returns 0 when having no access', function (string $metho
 
     AssetModel::factory()->create();
 
-    expect(assetQuery()->$method()->count())->toBe(1);
+    expect(assetQuery()->{$method}()->count())->toBe(1);
 
     actingAs(CraftCms\Cms\User\Models\User::factory()->createElement());
 
     // Access to nothing
-    expect(assetQuery()->$method()->count())->toBe(0);
+    expect(assetQuery()->{$method}()->count())->toBe(0);
 })->with([
     'editable',
     'savable',

@@ -13,8 +13,6 @@ use craft\gql\GqlEntityRegistry;
 use GraphQL\Type\Definition\InputObjectType;
 
 /**
- * Class Tag
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.0
  * @deprecated in 6.0.0
@@ -25,9 +23,9 @@ class Tag extends InputObjectType
     {
         $typeName = 'TagCriteriaInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn () => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): InputObjectType => new InputObjectType([
             'name' => $typeName,
-            'fields' => fn () => TagArguments::getArguments(),
+            'fields' => fn (): array => TagArguments::getArguments(),
         ]));
     }
 }

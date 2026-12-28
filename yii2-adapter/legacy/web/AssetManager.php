@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace craft\web;
 
 use Craft;
+use craft\config\GeneralConfig;
 use craft\errors\DbConnectException;
 use craft\helpers\FileHelper;
 use CraftCms\Aliases\Aliases;
@@ -204,9 +205,6 @@ class AssetManager extends \yii\web\AssetManager
 
     /**
      * Get the cache key for a given asset hash
-     *
-     * @param string $hash
-     * @return string
      */
     public function getCacheKeyForPathHash(string $hash): string
     {
@@ -246,7 +244,7 @@ class AssetManager extends \yii\web\AssetManager
 
     private function _addBuildIdParam($url): string
     {
-        $generalConfig = \craft\config\GeneralConfig::current();
+        $generalConfig = GeneralConfig::current();
         if ($generalConfig->buildId) {
             return Url::urlWithParams($url, ['buildId' => $generalConfig->buildId]);
         }

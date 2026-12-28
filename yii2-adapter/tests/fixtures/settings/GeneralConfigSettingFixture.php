@@ -12,8 +12,6 @@ use Craft;
 use yii\test\Fixture;
 
 /**
- * Class GeneralConfigSettingFixture.
- *
  * Used to set and unset specific config values.
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>

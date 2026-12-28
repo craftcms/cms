@@ -414,7 +414,7 @@ class DateTimeHelper
             ], locale: $language);
         }
 
-        if ($showSeconds && ($dateInterval->s || empty($timeComponents))) {
+        if ($showSeconds && ($dateInterval->s || $timeComponents === [])) {
             $timeComponents[] = t('{num, number} {num, plural, =1{second} other{seconds}}', [
                 'num' => $dateInterval->s,
             ], locale: $language);
@@ -422,7 +422,7 @@ class DateTimeHelper
 
         $last = array_pop($timeComponents);
 
-        if (empty($timeComponents)) {
+        if ($timeComponents === []) {
             return $last;
         }
 

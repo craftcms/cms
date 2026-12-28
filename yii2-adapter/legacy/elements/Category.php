@@ -22,6 +22,7 @@ use craft\services\ElementSources;
 use CraftCms\Cms\Cp\Enums\Appearance;
 use CraftCms\Cms\Cp\FormFields;
 use CraftCms\Cms\Cp\Html\ElementHtml;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Actions\ClientAction;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\CurrentElementIndex;
@@ -197,7 +198,7 @@ class Category extends Element
             $groups = Craft::$app->getCategories()->getAllGroups();
         }
 
-        return array_map(fn (CategoryGroup $group) => $group->getFieldLayout(), $groups);
+        return array_map(fn (CategoryGroup $group): FieldLayout => $group->getFieldLayout(), $groups);
     }
 
     protected static function defineActions(string $source): array
@@ -281,12 +282,12 @@ class Category extends Element
             'uri' => t('URI'),
             [
                 'label' => t('Group'),
-                'orderBy' => function (int $dir, Connection $db) {
+                'orderBy' => function (int $dir, Connection $db): FixedOrderExpression {
                     $groupIds = Collection::make(Craft::$app->getCategories()->getAllGroups())
-                        ->sort(fn (CategoryGroup $a, CategoryGroup $b) => $dir === SORT_ASC
+                        ->sort(fn (CategoryGroup $a, CategoryGroup $b): int => $dir === SORT_ASC
                             ? $a->name <=> $b->name
                             : $b->name <=> $a->name)
-                        ->map(fn (CategoryGroup $group) => $group->id)
+                        ->map(fn (CategoryGroup $group): ?int => $group->id)
                         ->all();
                     return new FixedOrderExpression('categories.groupId', $groupIds, $db);
                 },
@@ -327,7 +328,7 @@ class Category extends Element
         return array_merge(parent::defineCardAttributes(), [
             'parent' => [
                 'label' => t('Parent'),
-                'placeholder' => fn () => Html::tag(
+                'placeholder' => fn (): string => Html::tag(
                     'span',
                     t('Parent {type} Title', ['type' => self::displayName()]),
                     ['class' => 'card-placeholder'],
@@ -591,7 +592,7 @@ class Category extends Element
         $group = $this->getGroup();
 
         if ($group->maxLevels !== 1) {
-            $fields[] = (function () use ($static, $group) {
+            $fields[] = (function () use ($static, $group): string {
                 if ($parentId = $this->getParentId()) {
                     $parent = Craft::$app->getCategories()->getCategoryById($parentId, $this->siteId, [
                         'drafts' => null,
@@ -675,7 +676,6 @@ class Category extends Element
     /**
      * Returns the category's group.
      *
-     * @return CategoryGroup
      * @throws InvalidConfigException if [[groupId]] is missing or invalid
      */
     #[AllowedInSandbox]
@@ -910,7 +910,7 @@ class Category extends Element
                 ->status(null)
                 ->ids();
 
-            $sources = DB::table(\CraftCms\Cms\Database\Table::RELATIONS)
+            $sources = DB::table(Table::RELATIONS)
                 ->select(['fieldId', 'sourceId', 'sourceSiteId'])
                 ->where('targetId', $this->id)
                 ->get();
@@ -918,7 +918,7 @@ class Category extends Element
             $now = now();
 
             foreach ($sources as $source) {
-                $existingAncestorRelations = DB::table(\CraftCms\Cms\Database\Table::RELATIONS)
+                $existingAncestorRelations = DB::table(Table::RELATIONS)
                     ->where([
                         'fieldId' => $source->fieldId,
                         'sourceId' => $source->sourceId,
@@ -943,8 +943,8 @@ class Category extends Element
                 }
             }
 
-            if (!empty($newRelationValues)) {
-                DB::table(\CraftCms\Cms\Database\Table::RELATIONS)
+            if ($newRelationValues !== []) {
+                DB::table(Table::RELATIONS)
                     ->insert($newRelationValues);
             }
         }

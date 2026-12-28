@@ -597,7 +597,7 @@ class Fields
             }
 
             if (property_exists($field, $value)) {
-                return [$value => $field->$value];
+                return [$value => $field->{$value}];
             }
 
             if (method_exists($field, 'get'.ucfirst($value))) {
@@ -624,8 +624,6 @@ class Fields
     }
 
     /**
-     * Saves a field.
-     *
      * @param  FieldInterface  $field  The Field to be saved
      * @param  bool  $runValidation  Whether the field should be validated
      * @return bool Whether the field was saved successfully
@@ -749,8 +747,6 @@ class Fields
     }
 
     /**
-     * Deletes a field.
-     *
      * @param  FieldInterface  $field  The field
      * @return bool Whether the field was deleted successfully
      *
@@ -1419,7 +1415,7 @@ class Fields
     /** @param array<string, array{string, string}> $replacedFields */
     private function updateFieldConditionRules(FieldLayout $layout, array $replacedFields): void
     {
-        if (empty($replacedFields)) {
+        if ($replacedFields === []) {
             return;
         }
 
@@ -1694,7 +1690,7 @@ class Fields
 
         if ($searchTerm !== null && $searchTerm !== '') {
             $searchParams = $this->_getSearchParams($searchTerm);
-            if (! empty($searchParams)) {
+            if ($searchParams !== []) {
                 $query->where(function (Builder $query) use ($searchParams): void {
                     foreach ($searchParams as $param) {
                         $query->orWhere($param[0], $param[1], $param[2]);

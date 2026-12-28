@@ -170,11 +170,11 @@ it('lazily eager-loads every instance of a multi-instance relation field', funct
 
 it('collects cache tags when a query uses elements eagerly loaded before collecting began', function (string $method) {
     $entries = entryQuery()->id($this->sourceIds)->orderBy('elements.id')->all();
-    $entries[0]->getFieldValue('entriesField')->eagerly()->$method();
+    $entries[0]->getFieldValue('entriesField')->eagerly()->{$method}();
 
     startCacheCollection();
     $query = $entries[1]->getFieldValue('entriesField')->eagerly();
-    $query->$method();
+    $query->{$method}();
     [$dependency] = stopCacheCollection();
 
     expect($query->wasEagerLoaded("eagerly:$query->eagerLoadHandle"))->toBeTrue()

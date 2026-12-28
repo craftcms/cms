@@ -1126,7 +1126,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     #[Override]
     public function getFieldLayout(): ?FieldLayout
     {
-        return app(Fields::class)->getLayoutByType(User::class);
+        return app(Fields::class)->getLayoutByType(self::class);
     }
 
     /**

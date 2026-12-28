@@ -298,8 +298,6 @@ class EntryTypes
     }
 
     /**
-     * Saves an entry type.
-     *
      * @param  EntryType  $entryType  The entry type to be saved
      * @param  bool  $runValidation  Whether the entry type should be validated
      * @return bool Whether the entry type was saved successfully
@@ -489,14 +487,11 @@ class EntryTypes
     }
 
     /**
-     * Deletes an entry type.
-     *
      * ---
      *
      * ```php
      * $success = \CraftCms\Cms\Support\Facades\EntryTypes::deleteEntryType($entryType);
      * ```
-     *
      *
      * @return bool Whether the entry type was deleted successfully
      *
@@ -688,7 +683,7 @@ class EntryTypes
 
         if ($searchTerm !== null && $searchTerm !== '') {
             $searchParams = $this->getSearchParams($searchTerm);
-            if (! empty($searchParams)) {
+            if ($searchParams !== []) {
                 $query->where(function (Builder $query) use ($searchParams): void {
                     foreach ($searchParams as $param) {
                         $query->orWhere($param[0], $param[1], $param[2]);

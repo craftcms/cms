@@ -14,25 +14,25 @@ use CraftCms\Cms\Asset\Events\AssetReplacing;
 use CraftCms\Cms\Asset\Events\PreviewHandlerResolving;
 use CraftCms\Cms\Asset\Events\ThumbUrlResolving;
 
-afterEach(function() {
+afterEach(function(): void {
     YiiEvent::off(LegacyAssets::class, LegacyAssets::EVENT_BEFORE_REPLACE_ASSET);
     YiiEvent::off(LegacyAssets::class, LegacyAssets::EVENT_AFTER_REPLACE_ASSET);
     YiiEvent::off(LegacyAssets::class, LegacyAssets::EVENT_DEFINE_THUMB_URL);
     YiiEvent::off(LegacyAssets::class, LegacyAssets::EVENT_REGISTER_PREVIEW_HANDLER);
 });
 
-test('legacy asset replace events bridge the replacing and replaced events', function() {
+test('legacy asset replace events bridge the replacing and replaced events', function(): void {
     $asset = new Asset();
     $afterFilename = null;
 
-    YiiEvent::on(LegacyAssets::class, LegacyAssets::EVENT_BEFORE_REPLACE_ASSET, function(ReplaceAssetEvent $event) use ($asset) {
+    YiiEvent::on(LegacyAssets::class, LegacyAssets::EVENT_BEFORE_REPLACE_ASSET, function(ReplaceAssetEvent $event) use ($asset): void {
         expect($event->asset)->toBe($asset)
             ->and($event->replaceWith)->toBe('/tmp/new.jpg')
             ->and($event->filename)->toBe('old.jpg');
 
         $event->filename = 'renamed.jpg';
     });
-    YiiEvent::on(LegacyAssets::class, LegacyAssets::EVENT_AFTER_REPLACE_ASSET, function(ReplaceAssetEvent $event) use (&$afterFilename) {
+    YiiEvent::on(LegacyAssets::class, LegacyAssets::EVENT_AFTER_REPLACE_ASSET, function(ReplaceAssetEvent $event) use (&$afterFilename): void {
         $afterFilename = $event->filename;
     });
 
@@ -44,14 +44,14 @@ test('legacy asset replace events bridge the replacing and replaced events', fun
         ->and($afterFilename)->toBe('renamed.jpg');
 });
 
-test('legacy thumb url and preview handler events resolve the core events', function() {
+test('legacy thumb url and preview handler events resolve the core events', function(): void {
     $asset = new Asset();
     $previewHandler = Mockery::mock(AssetPreviewHandlerInterface::class);
 
-    YiiEvent::on(LegacyAssets::class, LegacyAssets::EVENT_DEFINE_THUMB_URL, function(DefineAssetThumbUrlEvent $event) {
+    YiiEvent::on(LegacyAssets::class, LegacyAssets::EVENT_DEFINE_THUMB_URL, function(DefineAssetThumbUrlEvent $event): void {
         $event->url = "https://example.com/thumb-{$event->width}x{$event->height}.jpg";
     });
-    YiiEvent::on(LegacyAssets::class, LegacyAssets::EVENT_REGISTER_PREVIEW_HANDLER, function(AssetPreviewEvent $event) use ($previewHandler) {
+    YiiEvent::on(LegacyAssets::class, LegacyAssets::EVENT_REGISTER_PREVIEW_HANDLER, function(AssetPreviewEvent $event) use ($previewHandler): void {
         $event->previewHandler = $previewHandler;
     });
 

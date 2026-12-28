@@ -6,7 +6,6 @@ namespace CraftCms\Cms\Condition;
 
 use CraftCms\Cms\Database\QueryParam;
 use CraftCms\Cms\Support\Json;
-use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Controls\Combobox;
 use CraftCms\Cms\Ui\Controls\Text;
@@ -143,10 +142,10 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             return null;
         }
 
-        $value = Query::escapeParam($this->value);
+        $value = preg_replace('/(?<!\\\)[,*]/', '\\\$0', $this->value);
 
         return match ($this->operator) {
-            self::OPERATOR_BEGINS_WITH => "$value*",
+            self::OPERATOR_BEGINS_WITH => "= $value*",
             self::OPERATOR_ENDS_WITH => "*$value",
             self::OPERATOR_CONTAINS => "*$value*",
             self::OPERATOR_NOT_CONTAINS => "!= *$value*",

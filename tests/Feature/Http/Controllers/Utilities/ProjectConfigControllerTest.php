@@ -21,14 +21,14 @@ beforeEach(function () {
 it('needs authentication for the routes', function (string $method, array $route) {
     auth()->logout();
 
-    $this->$method(action($route))->assertUnauthorized();
+    $this->{$method}(action($route))->assertUnauthorized();
 
     CraftCms\Cms\User\Models\User::first()->update(['admin' => false]);
     UserPermissions::saveUserPermissions(CraftCms\Cms\User\Models\User::first()->id, ['accessCp']);
 
     actingAs(User::find()->one());
 
-    $this->$method(action($route))->assertForbidden();
+    $this->{$method}(action($route))->assertForbidden();
 })->with([
     ['postJson', [ProjectConfigController::class, 'rebuild']],
     ['postJson', [ProjectConfigController::class, 'discard']],

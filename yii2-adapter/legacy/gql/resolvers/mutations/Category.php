@@ -19,8 +19,6 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Class Category
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  * @deprecated in 6.0.0

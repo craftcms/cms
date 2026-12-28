@@ -616,7 +616,7 @@ readonly class Navigation
                     ->icon('plug');
         }
 
-        if (! empty($administrationItems)) {
+        if ($administrationItems !== []) {
             $administrationGroup->subnav($administrationItems);
             $navItems->add($administrationGroup);
         }

@@ -581,8 +581,8 @@ class Users
         if ($subpath !== '') {
             try {
                 $subpath = renderObjectTemplate($subpath, $user);
-            } catch (Throwable) {
-                throw new InvalidSubpathException($subpath);
+            } catch (Throwable $e) {
+                throw new InvalidSubpathException($subpath, previous: $e);
             }
         }
 
@@ -735,8 +735,6 @@ class Users
     }
 
     /**
-     * Deactivates a user.
-     *
      * @param  User  $user  The user.
      *
      * @throws Throwable if reasons
@@ -818,8 +816,6 @@ class Users
     }
 
     /**
-     * Suspends a user.
-     *
      * @param  User  $user  The user.
      *
      * @throws InvalidElementException
@@ -876,7 +872,7 @@ class Users
     {
         $original = [];
         foreach (array_keys(Arr::except($changes, ['invalidLoginWindowStart'])) as $attribute) {
-            $original[$attribute] = $user->$attribute;
+            $original[$attribute] = $user->{$attribute};
         }
 
         $user->ruleset->useScenario(UserRules::SCENARIO_ACTIVATION);
@@ -909,7 +905,7 @@ class Users
     private function applyUserChanges(User $user, array $changes): void
     {
         foreach (Arr::except($changes, ['invalidLoginWindowStart']) as $attribute => $value) {
-            $user->$attribute = $value;
+            $user->{$attribute} = $value;
         }
     }
 
@@ -994,8 +990,6 @@ class Users
     }
 
     /**
-     * Unsuspends a user.
-     *
      * @param  User  $user  The user.
      *
      * @throws InvalidElementException
@@ -1222,7 +1216,7 @@ class Users
             }
         }
 
-        if (empty($removedGroupIds) && empty($newGroupIds)) {
+        if ($removedGroupIds === [] && $newGroupIds === []) {
             // Nothing to do here
             return true;
         }
@@ -1323,7 +1317,7 @@ class Users
     {
         $groups = $this->getDefaultUserGroups($user);
 
-        if (empty($groups)) {
+        if ($groups === []) {
             return false;
         }
 

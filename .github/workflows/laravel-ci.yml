@@ -80,6 +80,58 @@ jobs:
       - name: Run Rector
         run: vendor/bin/rector process --dry-run --ansi
 
+  rector-yii2-adapter:
+    name: 'Code Quality / Rector (Yii2 Adapter)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: yii2-adapter
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv, imagick, fileinfo
+          coverage: none
+        env:
+          COMPOSER_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMPOSER_AUTH_JSON: |
+            {
+              "http-basic": {
+                "repo.packagist.com": {
+                  "username": "${{ secrets.packagist_username }}",
+                  "password": "${{ secrets.packagist_token }}"
+                }
+              }
+            }
+
+      # yii2-adapter requires the root package at self.version
+      - name: Set versions
+        run: |
+          composer config version "6.x-dev"
+          composer --working-dir=.. config version "6.x-dev"
+
+      - name: Install dependencies
+        uses: ramsey/composer-install@v3
+        with:
+          working-directory: yii2-adapter
+
+      # Rector's default cache directory, used on CI because yii2-adapter/rector.php sets a file cache
+      - name: Rector Cache
+        uses: actions/cache@v4
+        with:
+          path: /tmp/rector_cached_files
+          key: ${{ runner.os }}-rector-yii2-adapter-${{ github.run_id }}
+          restore-keys: ${{ runner.os }}-rector-yii2-adapter-
+
+      - name: Run Rector
+        run: vendor/bin/rector process --dry-run --ansi
+
   phpstan:
     name: 'Code Quality / Phpstan'
     runs-on: ubuntu-latest
@@ -338,7 +390,7 @@ jobs:
           if-no-files-found: ignore
 
   yii2-adapter-tests:
-    needs: [pint, phpstan, rector]
+    needs: [pint, phpstan, rector, rector-yii2-adapter]
     name: 'Tests / Yii2 Adapter'
     runs-on: ubuntu-latest
     timeout-minutes: 10
