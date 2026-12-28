@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Field\Dropdown;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\Field\RadioButtons;
 use CraftCms\Cms\User\Models\User;
 
 use function Pest\Laravel\actingAs;
@@ -25,6 +27,36 @@ it('creates a plain text field and keeps editing it', function () {
         ->and($field->type)->toBe(PlainText::class);
 
     $page->assertPathEndsWith("/settings/fields/edit/$field->id");
+});
+
+it('removes group headings when switching a Dropdown to Radio Buttons', function () {
+    Fields::saveField($field = new Dropdown([
+        'name' => 'Ink',
+        'handle' => 'ink',
+        'options' => [
+            ['optgroup' => 'Warm'],
+            ['label' => 'Scarlet', 'value' => 'red', 'default' => true],
+            ['optgroup' => 'Cool'],
+            ['label' => 'Teal', 'value' => 'teal'],
+        ],
+    ]));
+
+    visitCp("settings/fields/edit/$field->id")
+        ->assertValue('role=textbox[name="Option Label, row 1"]', 'Warm')
+        ->type('role=textbox[name="Option Label, row 4"]', 'Turquoise')
+        ->click('role=combobox[name=/^Field Type/]')
+        ->click('role=option[name="Radio Buttons"]')
+        ->assertSee('Radio Button Options')
+        ->assertValue('role=textbox[name="Option Label, row 1"]', 'Scarlet')
+        ->assertValue('role=textbox[name="Option Label, row 2"]', 'Turquoise')
+        ->click('role=button[name="Save"]')
+        ->assertPathEndsWith('/settings/fields')
+        ->assertNoJavaScriptErrors();
+
+    $saved = Field::findOrFail($field->id);
+    expect($saved->type)->toBe(RadioButtons::class)
+        ->and(array_column($saved->settings['options'], 'value'))->toBe(['red', 'teal'])
+        ->and($saved->settings['options'][0]['default'])->toBeTrue();
 });
 
 describe('with the workbench content', function () {
