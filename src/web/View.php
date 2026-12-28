@@ -324,9 +324,9 @@ class View extends \yii\web\View
     private bool $_isRenderingPageTemplate = false;
 
     /**
-     * @var array<array<string,true>> The event tags (`beginBody`, `endBody`) whose events have fired for each page
-     * being rendered, with the innermost page last
-     * @see _isFirstEventTag()
+     * @var array<array<string,string>> The HTML output by the `beginBody` and `endBody` events for each page being
+     * rendered, indexed by event tag, with the innermost page last
+     * @see _fireEventTag()
      */
     private array $_firedEventTags = [];
 
@@ -1571,46 +1571,47 @@ class View extends \yii\web\View
     public function beginBody(): void
     {
         echo self::PH_BODY_BEGIN;
-
-        if ($this->_isFirstEventTag('beginBody')) {
-            $this->trigger(self::EVENT_BEGIN_BODY);
-        }
+        $this->_fireEventTag('beginBody', self::EVENT_BEGIN_BODY);
     }
 
     public function endBody(): void
     {
         $this->registerAssetFlashes();
+        $this->_fireEventTag('endBody', self::EVENT_END_BODY);
+        echo self::PH_BODY_END;
 
-        if ($this->_isFirstEventTag('endBody')) {
-            parent::endBody();
-        } else {
-            echo self::PH_BODY_END;
-            // Still load asset bundles registered since the first endBody() call
-            // (see https://github.com/craftcms/cms/issues/11555)
-            $this->registerAllAssetFiles();
-        }
+        // Load asset bundles registered since any earlier endBody() call too
+        // (see https://github.com/craftcms/cms/issues/11555)
+        $this->registerAllAssetFiles();
     }
 
     /**
-     * Returns whether an event tag is being called for the first time on the page being rendered, and records it.
+     * Fires an event tag’s event, if it hasn’t fired yet on the page being rendered.
      *
      * An event tag can be called more than once, such as when an included template calls `endBody()` and the
-     * layout gets another one added before its `</body>` tag. Its event only fires on the first call.
+     * layout gets another one added before its `</body>` tag. Its event only fires on the first call, and the
+     * HTML it outputs is kept for [[endPage()]] to output alongside the event tag’s placeholder, in case the first
+     * call’s output gets discarded.
      * (see https://github.com/craftcms/cms/issues/11533)
      */
-    private function _isFirstEventTag(string $name): bool
+    private function _fireEventTag(string $name, string $event): void
     {
         $page = array_key_last($this->_firedEventTags);
         if ($page === null) {
-            return true;
+            $this->trigger($event);
+            return;
         }
 
         if (isset($this->_firedEventTags[$page][$name])) {
-            return false;
+            return;
         }
 
-        $this->_firedEventTags[$page][$name] = true;
-        return true;
+        ob_start();
+        try {
+            $this->trigger($event);
+        } finally {
+            $this->_firedEventTags[$page][$name] = ob_get_clean();
+        }
     }
 
     /**
@@ -2189,15 +2190,22 @@ JS;
             $this->_setJsProperty('registeredAssetBundles', $this->_registeredAssetBundles);
         }
 
-        // Only keep the first placeholder for each event tag, so the page’s HTML isn’t output twice
-        // (see https://github.com/craftcms/cms/issues/11533)
+        // Only keep the first placeholder for each event tag, so the page’s HTML isn’t output twice, and output the
+        // events’ HTML next to it (see https://github.com/craftcms/cms/issues/11533)
+        $page = array_key_last($this->_firedEventTags);
+        $eventHtml = $page !== null ? $this->_firedEventTags[$page] : [];
         $content = ob_get_contents();
         $deduped = $content;
-        foreach ([self::PH_HEAD, self::PH_BODY_BEGIN, self::PH_BODY_END] as $placeholder) {
+        foreach ([
+            [self::PH_HEAD, '', ''],
+            [self::PH_BODY_BEGIN, '', $eventHtml['beginBody'] ?? ''],
+            [self::PH_BODY_END, $eventHtml['endBody'] ?? '', ''],
+        ] as [$placeholder, $before, $after]) {
             $pos = strpos($deduped, $placeholder);
             if ($pos !== false) {
-                $pos += strlen($placeholder);
-                $deduped = substr($deduped, 0, $pos) . str_replace($placeholder, '', substr($deduped, $pos));
+                $end = $pos + strlen($placeholder);
+                $deduped = substr($deduped, 0, $pos) . $before . $placeholder . $after .
+                    str_replace($placeholder, '', substr($deduped, $end));
             }
         }
         if ($deduped !== $content) {

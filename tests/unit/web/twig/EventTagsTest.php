@@ -80,13 +80,28 @@ class EventTagsTest extends TestCase
 
     public function testDiscardedInclude(): void
     {
-        // The layout’s endBody() still outputs the HTML when the include’s output is thrown away
+        // The layout’s event tags still output the HTML, including the events’, when the include’s output is thrown away
         $html = $this->renderPage([
-            'page' => self::page(main: self::reg('page'), end: "{% do include('_end') %}"),
+            'page' => self::page(
+                head: "{% do include('_begin') %}",
+                main: self::reg('page'),
+                end: "{% do include('_end') %}",
+            ),
+            '_begin' => '{{ beginBody() }}',
             '_end' => self::reg('inc') . "{{ endBody() }}\n",
         ]);
 
-        $this->assertOutputOnce($html, ['window.r_page=1;', 'window.r_inc=1;', '/test-bundle-inc.js', '.r-inc{}']);
+        $this->assertOutputOnce($html, [
+            '<!--begin-body-event-->',
+            '<!--end-body-event-->',
+            'window.r_page=1;',
+            'window.r_inc=1;',
+            '/test-bundle-inc.js',
+            '.r-inc{}',
+        ]);
+        self::assertGreaterThan(strpos($html, '<body'), strpos($html, '<!--begin-body-event-->'));
+        self::assertLessThan(strpos($html, '<main>'), strpos($html, '<!--begin-body-event-->'));
+        self::assertGreaterThan(strpos($html, '</main>'), strpos($html, '<!--end-body-event-->'));
     }
 
     public function testWarmTemplateCache(): void
