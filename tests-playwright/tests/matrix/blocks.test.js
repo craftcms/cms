@@ -301,6 +301,8 @@ test.describe('Max entries limit', () => {
     // wait for the action to complete
     await page.waitForLoadState('networkidle');
     await craftEntry.waitForAutosaveToComplete(page);
+    // the deleted block counts toward the limit until its removal animation ends
+    await expect(page.locator(blockLocator)).toHaveCount(1);
 
     // check that "Duplicate" action is now available
     actionsMenuId = await craftMatrix.getBlockActionMenuId(firstBlock);
