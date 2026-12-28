@@ -127,9 +127,15 @@ Craft.charts.BaseChart = Garnish.Base.extend(
 
       this.setSettings(globalSettings);
 
-      d3.select(window).on('resize', () => {
+      // Namespaced, so each chart keeps its own listener and removes only that
+      d3.select(window).on(`resize${this._namespace}`, () => {
         this.resize();
       });
+    },
+
+    destroy: function () {
+      d3.select(window).on(`resize${this._namespace}`, null);
+      this.base();
     },
 
     setSettings: function (settings, defaults) {
