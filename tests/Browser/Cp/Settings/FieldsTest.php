@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use CraftCms\Cms\Field\Checkboxes;
 use CraftCms\Cms\Field\Dropdown;
 use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Field\MultiSelect;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\RadioButtons;
 use CraftCms\Cms\User\Models\User;
@@ -75,8 +75,8 @@ it('removes group headings when switching a Dropdown to Radio Buttons', function
         ->and($saved->settings['options'][1]['default'])->toBeTrue();
 });
 
-it('keeps options in their groups when switching back after deleting a row', function (string $type, string $name, string $heading) {
-    Fields::saveField($field = new $type([
+it('keeps options in their groups after inserting and deleting rows in Radio Buttons', function () {
+    Fields::saveField($field = new Dropdown([
         'name' => 'Ink',
         'handle' => 'ink',
         'options' => [
@@ -96,36 +96,70 @@ it('keeps options in their groups when switching back after deleting a row', fun
         ->assertValue('role=textbox[name="Option Label, row 1"]', 'Scarlet')
         ->click('role=button[name="Delete row 1"]')
         ->assertValue('role=textbox[name="Option Label, row 1"]', 'Amber')
+        ->keys('role=textbox[name="Option Label, row 1"]', 'Shift+Enter')
+        ->assertValue('role=textbox[name="Option Label, row 2"]', 'Amber')
+        ->type('role=textbox[name="Option Label, row 1"]', 'Orange')
+        ->type('role=textbox[name="Value, row 1"]', 'orange')
         ->click('role=combobox[name=/^Field Type/]')
-        ->click('role=option[name="'.$name.'"]')
-        ->assertSee($heading)
+        ->click('role=option[name="Dropdown"]')
+        ->assertSee('Dropdown Options')
+        ->assertValue('role=textbox[name="Option Label, row 2"]', 'Orange')
+        ->assertValue('role=textbox[name="Option Label, row 3"]', 'Amber')
+        ->assertValue('role=textbox[name="Option Label, row 4"]', 'Cool')
+        ->assertNoJavaScriptErrors();
+});
+
+it('saves both groups and edited labels when switching a Dropdown to Multi-select', function () {
+    Fields::saveField($field = new Dropdown([
+        'name' => 'Ink',
+        'handle' => 'ink',
+        'options' => [
+            ['optgroup' => 'Warm'],
+            ['label' => 'Scarlet', 'value' => 'red'],
+            ['optgroup' => 'Cool'],
+            ['label' => 'Teal', 'value' => 'teal'],
+        ],
+    ]));
+
+    visitCp("settings/fields/edit/$field->id")
+        ->type('role=textbox[name="Option Label, row 2"]', 'Crimson')
+        ->click('role=combobox[name=/^Field Type/]')
+        ->click('role=option[name=/^Multi-select/]')
+        ->assertSee('Multi-select Options')
+        ->assertValue('role=textbox[name="Option Label, row 1"]', 'Warm')
+        ->assertValue('role=textbox[name="Option Label, row 3"]', 'Cool')
         ->click('role=button[name="Save"]')
         ->assertPathEndsWith('/settings/fields')
+        ->click('role=link[name="Ink"]')
+        ->assertSee('Multi-select Options')
+        ->assertValue('role=textbox[name="Option Label, row 1"]', 'Warm')
+        ->assertValue('role=textbox[name="Option Label, row 2"]', 'Crimson')
+        ->assertValue('role=textbox[name="Option Label, row 3"]', 'Cool')
+        ->assertValue('role=textbox[name="Option Label, row 4"]', 'Teal')
         ->assertNoJavaScriptErrors();
 
-    $options = Field::findOrFail($field->id)->settings['options'];
-    expect(array_map(fn (array $row) => $row['optgroup'] ?? $row['value'], $options))
-        ->toBe(['Warm', 'gold', 'Cool', 'teal']);
-})->with([
-    [Dropdown::class, 'Dropdown', 'Dropdown Options'],
-    [Checkboxes::class, 'Checkboxes', 'Checkbox Options'],
-]);
+    expect(Field::findOrFail($field->id)->type)->toBe(MultiSelect::class);
+});
 
-it('converts grouped options after visiting Plain Text settings', function () {
+it('forgets the original headings after saving Radio Buttons in a slideout', function () {
     Fields::saveField($field = new Dropdown([
         'name' => 'Ink',
         'handle' => 'ink',
         'options' => [['optgroup' => 'Warm'], ['label' => 'Scarlet', 'value' => 'red']],
     ]));
 
-    visitCp("settings/fields/edit/$field->id")
-        ->assertValue('role=textbox[name="Option Label, row 1"]', 'Warm')
-        ->click('role=combobox[name=/^Field Type/]')
-        ->click('role=option[name="Plain Text"]')
-        ->assertSee('Placeholder Text')
+    $page = visitCp('settings/fields')->assertSeeIn('#main table', 'Ink');
+    $page->script("window.dispatchEvent(new CustomEvent('craft:edit-field', {detail: {fieldId: $field->id}}))");
+
+    $page->assertValue('role=textbox[name="Option Label, row 1"]', 'Warm')
         ->click('role=combobox[name=/^Field Type/]')
         ->click('role=option[name="Radio Buttons"]')
         ->assertSee('Radio Button Options')
+        ->keys('role=textbox[name="Option Label, row 1"]', 'ControlOrMeta+s')
+        ->assertSee('Field saved.')
+        ->click('role=combobox[name=/^Field Type/]')
+        ->click('role=option[name="Dropdown"]')
+        ->assertSee('Dropdown Options')
         ->assertValue('role=textbox[name="Option Label, row 1"]', 'Scarlet')
         ->assertNoJavaScriptErrors();
 });
