@@ -70,7 +70,7 @@ class Svg extends Image
         // If the root element doesn't have both width and height attributes, set them to the parsed size,
         // so resize() can update them
         if (!preg_match(self::SVG_WIDTH_RE, $svg) || !preg_match(self::SVG_HEIGHT_RE, $svg)) {
-            $svg = preg_replace_callback('/<svg\b[^>]*>/i', function (array $match) use ($width, $height) {
+            $svg = preg_replace_callback('/<svg\b[^>]*>/i', function (array $match) use ($width, $height): ?string {
                 $tag = preg_replace('/\s(width|height)="[^"]*"/i', '', $match[0]);
                 return preg_replace('/^<svg/i', "<svg width=\"{$width}px\" height=\"{$height}px\"", $tag);
             }, $svg, 1);
