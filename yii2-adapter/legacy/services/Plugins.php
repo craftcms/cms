@@ -117,8 +117,6 @@ class Plugins extends Component
 
     /**
      * Returns whether plugins have been loaded yet for this request.
-     *
-     * @return bool
      */
     public function arePluginsLoaded(): bool
     {
@@ -287,8 +285,6 @@ class Plugins extends Component
      * Returns whether a given plugin is installed (even if it's disabled).
      *
      * @param string $handle The plugin handle
-     *
-     * @return bool
      */
     public function isPluginInstalled(string $handle): bool
     {
@@ -299,8 +295,6 @@ class Plugins extends Component
      * Returns whether a given plugin is installed and enabled.
      *
      * @param string $handle The plugin handle
-     *
-     * @return bool
      */
     public function isPluginEnabled(string $handle): bool
     {
@@ -311,8 +305,6 @@ class Plugins extends Component
      * Returns whether a given plugin is installed but disabled.
      *
      * @param string $handle The plugin handle
-     *
-     * @return bool
      */
     public function isPluginDisabled(string $handle): bool
     {
@@ -333,8 +325,6 @@ class Plugins extends Component
 
     /**
      * Updates a plugin’s stored version & schema version to match what’s Composer-installed.
-     *
-     * @param PluginInterface $plugin
      *
      * @since 3.7.13
      */
@@ -361,7 +351,6 @@ class Plugins extends Component
      * @param string $handle The plugin’s handle
      * @param array|null $info The plugin’s stored info, if any
      *
-     * @return PluginInterface|null
      * @throws InvalidPluginException if $handle is invalid
      */
     public function createPlugin(string $handle, ?array $info = null): ?PluginInterface
@@ -371,8 +360,6 @@ class Plugins extends Component
 
     /**
      * Returns info about all of the plugins we can find, whether they’re installed or not.
-     *
-     * @return array
      */
     public function getAllPluginInfo(): array
     {
@@ -384,7 +371,6 @@ class Plugins extends Component
      *
      * @param string $handle The plugin’s handle
      *
-     * @return array
      * @throws InvalidPluginException if the plugin isn't Composer-installed
      */
     public function getPluginInfo(string $handle): array
@@ -394,10 +380,6 @@ class Plugins extends Component
 
     /**
      * Returns whether a plugin has licensing issues.
-     *
-     * @param string $handle
-     *
-     * @return bool
      */
     public function hasIssues(string $handle): bool
     {
@@ -416,8 +398,6 @@ class Plugins extends Component
      *   the license is allowed to run
      * - `required` – if no license key is present but one is required
      * - `invalid` – if a license key is present but it’s invalid
-     *
-     * @param string $handle
      *
      * @return string[]
      */
@@ -471,9 +451,6 @@ class Plugins extends Component
     /**
      * Normalizes a plugin license key.
      *
-     * @param string|null $licenseKey
-     *
-     * @return string|null
      * @throws InvalidLicenseKeyException
      */
     public function normalizePluginLicenseKey(?string $licenseKey = null): ?string
@@ -485,8 +462,6 @@ class Plugins extends Component
      * Returns the license key status of a given plugin.
      *
      * @param string $handle The plugin’s handle
-     *
-     * @return LicenseKeyStatus
      */
     public function getPluginLicenseKeyStatus(string $handle): LicenseKeyStatus
     {

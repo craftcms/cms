@@ -33,9 +33,6 @@ use Illuminate\Support\Collection;
  */
 class SearchTest extends TestCase
 {
-    /**
-     * @var Search
-     */
     protected Search $search;
 
     public function _fixtures(): array
@@ -47,11 +44,6 @@ class SearchTest extends TestCase
         ];
     }
 
-    /**
-     * @param array $usernameOrEmailsForResult
-     * @param array $usernameOrEmailsForQuery
-     * @param string $searchQuery
-     */
     #[DataProvider('searchElementsDataProvider')]
     public function testSearchElements(array $usernameOrEmailsForResult, array $usernameOrEmailsForQuery, string $searchQuery): void
     {
@@ -100,8 +92,6 @@ class SearchTest extends TestCase
 
     /**
      * Provide an array with input user names
-     *
-     * @return array
      */
     public static function searchElementsDataProvider(): array
     {
@@ -131,11 +121,6 @@ class SearchTest extends TestCase
         $this->search = Craft::$app->getSearch();
     }
 
-    /**
-     * @param mixed $attributeName
-     * @param iterable $searchIndex
-     * @return string
-     */
     private function _getSearchIndexValueByAttribute(mixed $attributeName, iterable $searchIndex): string
     {
         foreach (Collection::make($searchIndex)->where('attribute', $attributeName) as $array) {
@@ -148,7 +133,6 @@ class SearchTest extends TestCase
     }
 
     /**
-     * @param array $usernameOrEmails
      * @return string[]
      */
     private function _usernameEmailArrayToScoreKeyList(array $usernameOrEmails): array

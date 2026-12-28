@@ -326,10 +326,8 @@ class ProjectConfig extends Component
     /**
      * Finds all config items that pass a condition, and returns their paths and configs as key/value pairs.
      *
-     * @param callable $callback
      * @param bool $fromExternalConfig whether to find config items in the external config
      *
-     * @return array
      * @since 5.0.0
      */
     public function find(callable $callback, bool $fromExternalConfig = false): array
@@ -417,8 +415,6 @@ class ProjectConfig extends Component
 
     /**
      * Applies given changes to the project config.
-     *
-     * @param array $configData
      */
     public function applyConfigChanges(array $configData): void
     {
@@ -428,7 +424,6 @@ class ProjectConfig extends Component
     /**
      * Returns whether external changes are currently being applied
      *
-     * @return bool
      * @since 4.0.0
      */
     public function getIsApplyingExternalChanges(): bool
@@ -439,7 +434,6 @@ class ProjectConfig extends Component
     /**
      * Returns whether external project config files appear to exist.
      *
-     * @return bool
      * @since 4.0.0
      */
     public function getDoesExternalConfigExist(): bool
@@ -454,8 +448,6 @@ class ProjectConfig extends Component
      * If this is null, then `true` will be returned if there are *any* pending changes in external config.
      * @param bool $force Whether to check for changes even if it doesn’t look like anything has changed since
      * the last time [[ignorePendingChanges()]] has been called.
-     *
-     * @return bool
      */
     public function areChangesPending(?string $path = null, bool $force = false): bool
     {
@@ -496,8 +488,6 @@ class ProjectConfig extends Component
 
     /**
      * Updates cached config file modified times immediately.
-     *
-     * @return bool
      */
     public function updateParsedConfigTimes(): bool
     {
@@ -517,7 +507,6 @@ class ProjectConfig extends Component
     /**
      * Returns a summary of all pending config changes.
      *
-     * @return array
      * @deprecated in 5.9.19
      */
     public function getPendingChangeSummary(): array
@@ -543,7 +532,6 @@ class ProjectConfig extends Component
     /**
      * Get the list of applied changes
      *
-     * @return array
      * @since 5.1.0
      */
     public function getAppliedChanges(): array
@@ -557,7 +545,6 @@ class ProjectConfig extends Component
      *
      * @param array $issues Passed by reference and populated with issues on error
      *
-     * @return bool
      * @deprecated in 6.0.0. Use {@see \CraftCms\Cms\ProjectConfig\ProjectConfig::getIsConfigCompatible()} instead.
      */
     public function getAreConfigSchemaVersionsCompatible(array &$issues = []): bool
@@ -710,9 +697,6 @@ class ProjectConfig extends Component
     /**
      * Defers an event until all other project config changes have been processed.
      *
-     * @param ConfigEvent $event
-     * @param callable $handler
-     *
      * @since 3.1.13
      */
     public function defer(ConfigEvent $event, callable $handler): void
@@ -747,8 +731,6 @@ class ProjectConfig extends Component
 
     /**
      * Handles a config change event.
-     *
-     * @param ConfigEvent $event
      *
      * @since 3.4.0
      */
@@ -797,9 +779,6 @@ class ProjectConfig extends Component
     /**
      * Sets a UUID/name mapping on the working config.
      *
-     * @param string $uid
-     * @param string $name
-     *
      * @since 4.4.17
      */
     public function setNameMapping(string $uid, string $name): void
@@ -809,8 +788,6 @@ class ProjectConfig extends Component
 
     /**
      * Removes a UUID/name mapping on the working config.
-     *
-     * @param string $uid
      *
      * @since 4.4.17
      */
@@ -822,7 +799,6 @@ class ProjectConfig extends Component
     /**
      * Returns whether we have a record of issues writing out files to the project config folder.
      *
-     * @return bool
      * @since 3.5.0
      */
     public function getHadFileWriteIssues(): bool
@@ -834,9 +810,6 @@ class ProjectConfig extends Component
      * Update Craft's internal config store for a path with the new value. If the value
      * is null, it will be removed instead.
      *
-     * @param string $path
-     * @param mixed $oldValue
-     * @param mixed $newValue
      * @param string|null $message message describing the changes made.
      *
      * @since 4.0.0
@@ -852,8 +825,6 @@ class ProjectConfig extends Component
 
     /**
      * Returns the cache dependency that should be used for project config caches.
-     *
-     * @return CallbackDependency
     */
     public function getCacheDependency(): CallbackDependency
     {

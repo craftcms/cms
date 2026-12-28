@@ -247,7 +247,6 @@ class Entries extends Component
      * {% set total = craft.app.entries.totalSections %}
      * ```
      *
-     * @return int
      * @since 5.0.0
      */
     public function getTotalSections(): int
@@ -267,7 +266,6 @@ class Entries extends Component
      * {% set total = craft.app.entries.totalEditableSections %}
      * ```
      *
-     * @return int
      * @since 5.0.0
      */
     public function getTotalEditableSections(): int
@@ -287,9 +285,6 @@ class Entries extends Component
      * {% set section = craft.app.entries.getSectionById(1) %}
      * ```
      *
-     * @param int $sectionId
-     *
-     * @return Section|null
      * @since 5.0.0
      */
     public function getSectionById(int $sectionId): ?Section
@@ -309,9 +304,6 @@ class Entries extends Component
      * {% set section = craft.app.entries.getSectionByUid('b3a9eef3-9444-4995-84e2-6dc6b60aebd2') %}
      * ```
      *
-     * @param string $uid
-     *
-     * @return Section|null
      * @since 5.0.0
      */
     public function getSectionByUid(string $uid): ?Section
@@ -331,9 +323,6 @@ class Entries extends Component
      * {% set section = craft.app.entries.getSectionByHandle('news') %}
      * ```
      *
-     * @param string $sectionHandle
-     *
-     * @return Section|null
      * @since 5.0.0
      */
     public function getSectionByHandle(string $sectionHandle): ?Section
@@ -343,8 +332,6 @@ class Entries extends Component
 
     /**
      * Returns a section’s site-specific settings.
-     *
-     * @param int $sectionId
      *
      * @return SectionSiteSettings[] The section’s site-specific settings.
      * @since 5.0.0
@@ -384,7 +371,6 @@ class Entries extends Component
      * @param Section $section The section to be saved
      * @param bool $runValidation Whether the section should be validated
      *
-     * @return bool
      * @throws SectionNotFoundException if $section->id is invalid
      * @throws Throwable if reasons
      * @since 5.0.0
@@ -396,8 +382,6 @@ class Entries extends Component
 
     /**
      * Handle section change
-     *
-     * @param ConfigEvent $event
      *
      * @since 5.0.0
      */
@@ -414,8 +398,6 @@ class Entries extends Component
      * ```php
      * $success = Craft::$app->entries->deleteSectionById(1);
      * ```
-     *
-     * @param int $sectionId
      *
      * @return bool Whether the section was deleted successfully
      * @throws Throwable if reasons
@@ -435,8 +417,6 @@ class Entries extends Component
      * $success = Craft::$app->entries->deleteSection($section);
      * ```
      *
-     * @param Section $section
-     *
      * @return bool Whether the section was deleted successfully
      * @throws Throwable if reasons
      * @since 5.0.0
@@ -449,8 +429,6 @@ class Entries extends Component
     /**
      * Handle a section getting deleted
      *
-     * @param ConfigEvent $event
-     *
      * @since 5.0.0
      */
     public function handleDeletedSection(ConfigEvent $event): void
@@ -460,8 +438,6 @@ class Entries extends Component
 
     /**
      * Prune a deleted site from section site settings.
-     *
-     * @param DeleteSiteEvent $event
      *
      * @since 5.0.0
      */
@@ -480,13 +456,6 @@ class Entries extends Component
     /**
      * Returns data for the Sections index page in the control panel.
      *
-     * @param int $page
-     * @param int $limit
-     * @param string|null $searchTerm
-     * @param string $orderBy
-     * @param int $sortDir
-     *
-     * @return array
      * @since 5.5.0
      */
     public function getSectionTableData(
@@ -510,8 +479,6 @@ class Entries extends Component
      * ```php
      * $entryTypes = Craft::$app->entries->getEntryTypesBySectionId(1);
      * ```
-     *
-     * @param int $sectionId
      *
      * @return EntryType[]
      * @since 5.0.0
@@ -547,10 +514,6 @@ class Entries extends Component
      * $entryType = Craft::$app->entries->getEntryTypeById(1);
      * ```
      *
-     * @param int $entryTypeId
-     * @param bool $withTrashed
-     *
-     * @return EntryType|null
      * @since 5.0.0
      */
     public function getEntryTypeById(int $entryTypeId, bool $withTrashed = false): ?EntryType
@@ -561,9 +524,6 @@ class Entries extends Component
     /**
      * Returns an entry type by its UID.
      *
-     * @param string $uid
-     *
-     * @return EntryType|null
      * @since 5.0.0
      */
     public function getEntryTypeByUid(string $uid): ?EntryType
@@ -580,9 +540,6 @@ class Entries extends Component
      * $entryType = Craft::$app->entries->getEntryTypeByHandle('article');
      * ```
      *
-     * @param string $entryTypeHandle
-     *
-     * @return EntryType|null
      * @since 5.0.0
      */
     public function getEntryTypeByHandle(string $entryTypeHandle): ?EntryType
@@ -595,7 +552,6 @@ class Entries extends Component
      *
      * @param EntryType|int|string|array{id?:int,uid?:string,name?:string,handle?:string} $entryType
      *
-     * @return EntryType|null
      * @since 5.6.0
      */
     public function getEntryType(mixed $entryType): ?EntryType
@@ -622,8 +578,6 @@ class Entries extends Component
     /**
      * Handle entry type change
      *
-     * @param ConfigEvent $event
-     *
      * @since 5.0.0
      */
     public function handleChangedEntryType(ConfigEvent $event): void
@@ -639,8 +593,6 @@ class Entries extends Component
      * ```php
      * $success = Craft::$app->entries->deleteEntryTypeById(1);
      * ```
-     *
-     * @param int $entryTypeId
      *
      * @return bool Whether the entry type was deleted successfully
      * @throws Throwable if reasons
@@ -660,8 +612,6 @@ class Entries extends Component
      * $success = Craft::$app->entries->deleteEntryType($entryType);
      * ```
      *
-     * @param EntryType $entryType
-     *
      * @return bool Whether the entry type was deleted successfully
      * @throws Throwable if reasons
      * @since 5.0.0
@@ -673,8 +623,6 @@ class Entries extends Component
 
     /**
      * Handle an entry type getting deleted
-     *
-     * @param ConfigEvent $event
      *
      * @since 5.0.0
      */
@@ -696,13 +644,6 @@ class Entries extends Component
     /**
      * Returns data for the Entry Types index page in the control panel.
      *
-     * @param int $page
-     * @param int $limit
-     * @param string|null $searchTerm
-     * @param string $orderBy
-     * @param int $sortDir
-     *
-     * @return array
      * @since 5.0.0
      * @internal
      */
@@ -729,7 +670,6 @@ class Entries extends Component
      * @param int $entryId The entry’s ID.
      * @param int|string|int[]|null $siteId The site(s) to fetch the entry in.
      * Defaults to the current site.
-     * @param array $criteria
      *
      * @return Entry|null The entry with the given ID, or `null` if an entry could not be found.
      */
@@ -754,10 +694,6 @@ class Entries extends Component
     /**
      * Move entry to a different section.
      *
-     * @param Entry $entry
-     * @param Section $section
-     *
-     * @return bool
      * @throws Exception
      * @throws InvalidElementException
      * @throws Throwable
@@ -773,7 +709,6 @@ class Entries extends Component
      * Reassigns entries to a new author.
      *
      * @param int|int[] $oldUserId
-     * @param int $newUserId
      * @return int The number of affected entries
      * @since 5.10.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Entry\Entries::reassignEntries()} instead.

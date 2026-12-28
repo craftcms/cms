@@ -109,11 +109,6 @@ class Structures extends Component
 
     /**
      * Returns a structure by its ID.
-     *
-     * @param int $structureId
-     * @param bool $withTrashed
-     *
-     * @return Structure|null
      */
     public function getStructureById(int $structureId, bool $withTrashed = false): ?Structure
     {
@@ -132,11 +127,6 @@ class Structures extends Component
 
     /**
      * Returns a structure by its UID.
-     *
-     * @param string $structureUid
-     * @param bool $withTrashed
-     *
-     * @return Structure|null
      */
     public function getStructureByUid(string $structureUid, bool $withTrashed = false): ?Structure
     {
@@ -171,7 +161,6 @@ class Structures extends Component
      *
      * @template T of ElementInterface
      * @param T[] $elements
-     * @param int $branchLimit
      *
      * @since 3.6.0
      */
@@ -183,8 +172,6 @@ class Structures extends Component
     /**
      * Saves a structure
      *
-     * @param Structure $structure
-     *
      * @return bool Whether the structure was saved successfully
      */
     public function saveStructure(Structure $structure): bool
@@ -194,10 +181,6 @@ class Structures extends Component
 
     /**
      * Deletes a structure by its ID.
-     *
-     * @param int $structureId
-     *
-     * @return bool
      */
     public function deleteStructureById(int $structureId): bool
     {
@@ -206,11 +189,6 @@ class Structures extends Component
 
     /**
      * Returns the descendant level delta for a given element.
-     *
-     * @param int $structureId
-     * @param ElementInterface $element
-     *
-     * @return int
      */
     public function getElementLevelDelta(int $structureId, ElementInterface $element): int
     {
@@ -223,12 +201,7 @@ class Structures extends Component
     /**
      * Prepends an element to another within a given structure.
      *
-     * @param int $structureId
-     * @param ElementInterface $element
-     * @param int|ElementInterface $parentElement
      * @param string $mode Whether this is an "insert", "update", or "auto".
-     *
-     * @return bool
      */
     public function prepend(
         int $structureId,
@@ -242,12 +215,7 @@ class Structures extends Component
     /**
      * Appends an element to another within a given structure.
      *
-     * @param int $structureId
-     * @param ElementInterface $element
-     * @param int|ElementInterface $parentElement
      * @param string $mode Whether this is an "insert", "update", or "auto".
-     *
-     * @return bool
      */
     public function append(
         int $structureId,
@@ -261,11 +229,7 @@ class Structures extends Component
     /**
      * Prepends an element to the root of a given structure.
      *
-     * @param int $structureId
-     * @param ElementInterface $element
      * @param string $mode Whether this is an "insert", "update", or "auto".
-     *
-     * @return bool
      */
     public function prependToRoot(int $structureId, ElementInterface $element, string $mode = self::MODE_AUTO): bool
     {
@@ -275,11 +239,7 @@ class Structures extends Component
     /**
      * Appends an element to the root of a given structure.
      *
-     * @param int $structureId
-     * @param ElementInterface $element
      * @param string $mode Whether this is an "insert", "update", or "auto".
-     *
-     * @return bool
      */
     public function appendToRoot(int $structureId, ElementInterface $element, string $mode = self::MODE_AUTO): bool
     {
@@ -289,12 +249,7 @@ class Structures extends Component
     /**
      * Moves an element before another within a given structure.
      *
-     * @param int $structureId
-     * @param ElementInterface $element
-     * @param int|ElementInterface $nextElement
      * @param string $mode Whether this is an "insert", "update", or "auto".
-     *
-     * @return bool
      */
     public function moveBefore(
         int $structureId,
@@ -308,12 +263,7 @@ class Structures extends Component
     /**
      * Moves an element after another within a given structure.
      *
-     * @param int $structureId
-     * @param ElementInterface $element
-     * @param int|ElementInterface $prevElement
      * @param string $mode Whether this is an "insert", "update", or "auto".
-     *
-     * @return bool
      */
     public function moveAfter(
         int $structureId,
@@ -327,10 +277,6 @@ class Structures extends Component
     /**
      * Removes an element from a given structure.
      *
-     * @param int $structureId
-     * @param ElementInterface $element
-     *
-     * @return bool
      * @since 3.7.19
      */
     public function remove(int $structureId, ElementInterface $element): bool

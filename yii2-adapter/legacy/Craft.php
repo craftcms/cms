@@ -206,9 +206,6 @@ class Craft extends Yii
     }
 
     /**
-     * @param $object
-     * @param $properties
-     *
      * @return object
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Support\Typecast::configure()} instead.
      */

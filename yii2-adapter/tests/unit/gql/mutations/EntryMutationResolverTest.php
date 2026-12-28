@@ -27,8 +27,6 @@ class EntryMutationResolverTest extends TestCase
     /**
      * Test whether various argument combos set the correct scenario on the element.
      *
-     * @param array $arguments
-     * @param string $scenario
      * @throws Throwable
      */
     #[DataProvider('saveEntryDataProvider')]
@@ -87,8 +85,6 @@ class EntryMutationResolverTest extends TestCase
     /**
      * Test that saving new entries does not attempt to identify them in the database.
      *
-     * @param array $arguments
-     * @param bool $identifyCalled
      * @throws Throwable
      */
     #[DataProvider('saveNewEntryDataProvider')]

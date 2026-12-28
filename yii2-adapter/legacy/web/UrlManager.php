@@ -89,8 +89,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Constructor.
-     *
-     * @param array $config
      */
     public function __construct(array $config = [])
     {
@@ -168,8 +166,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Returns the route params, or null if we haven't parsed the URL yet.
-     *
-     * @return array|null
      */
     public function getRouteParams(): ?array
     {
@@ -209,7 +205,6 @@ class UrlManager extends \yii\web\UrlManager
      * }
      * ```
      *
-     * @return ElementInterface|false
      * @deprecated 6.0.0 use {@see MatchedElement::get()} instead.
      */
     public function getMatchedElement(): ElementInterface|false
@@ -220,7 +215,6 @@ class UrlManager extends \yii\web\UrlManager
     /**
      * Sets the matched element for the request.
      *
-     * @param ElementInterface|false|null $element
      * @since 3.2.3
      * @deprecated 6.0.0 use {@see MatchedElement::set()} instead.
      */
@@ -283,8 +277,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Returns the rules that should be used for the current request.
-     *
-     * @return array
      */
     private function _getRules(): array
     {
@@ -317,9 +309,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Returns the request's route.
-     *
-     * @param Request $request
-     * @return mixed
      */
     private function _getRequestRoute(Request $request): mixed
     {
@@ -333,9 +322,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Attempts to match a path with the registered URL routes.
-     *
-     * @param Request $request
-     * @return array|false
      */
     private function _getMatchedUrlRoute(Request $request): array|false
     {

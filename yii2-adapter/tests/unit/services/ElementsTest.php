@@ -40,9 +40,6 @@ class ElementsTest extends TestCase
      */
     public $elements;
 
-    /**
-     * @return void
-     */
     public function testParseRefs(): void
     {
         $this->markTestSkipped('Port to Laravel');

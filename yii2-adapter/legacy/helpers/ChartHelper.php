@@ -41,8 +41,6 @@ class ChartHelper extends Chart
 
     /**
      * Returns the predefined date ranges with their label, start date and end date.
-     *
-     * @return array
      */
     public static function dateRanges(): array
     {

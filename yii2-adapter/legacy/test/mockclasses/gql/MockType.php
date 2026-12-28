@@ -7,9 +7,6 @@ use GraphQL\Type\Definition\ScalarType;
 
 class MockType extends ScalarType
 {
-    /**
-     * @var string
-     */
     public string $name = 'mockType';
 
     /**

@@ -596,9 +596,6 @@ class View extends \yii\web\View
     /**
      * Normalizes an object template for [[renderObjectTemplate()]].
      *
-     * @param string $template
-     *
-     * @return string
      * @deprecated 6.0.0 use {@see TemplateManager::normalizeObjectTemplate()} instead.
      */
     public function normalizeObjectTemplate(string $template): string
