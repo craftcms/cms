@@ -10,6 +10,7 @@
 - Deprecated `craft\web\CpScreenResponseBehavior::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22067](https://github.com/craftcms/cms/pull/22067))
 - Fixed a bug where selecting all users in the Users index and choosing Suspend or Unsuspend could affect accounts outside the filtered results. ([#22167](https://github.com/craftcms/cms/pull/22167))
 - Fixed a bug where deselecting elements after selecting all could cause bulk actions to ignore the index’s ID criteria. ([#22167](https://github.com/craftcms/cms/pull/22167))
+- Fixed a bug where reindexing remote TIFF images downloaded them in full to read their dimensions. ([#6784](https://github.com/craftcms/cms/issues/6784), [#7212](https://github.com/craftcms/cms/issues/7212))
 - Fixed a bug where deleting an asset folder could delete files in other folders with similar names. ([#22127](https://github.com/craftcms/cms/pull/22127))
 - Fixed an error that occurred when upgrading from Craft 5.9 before sections had a Min Authors setting. ([#22123](https://github.com/craftcms/cms/pull/22123))
 - Fixed a bug where the control panel never ran waiting queue jobs. ([#22049](https://github.com/craftcms/cms/issues/22049), [#22068](https://github.com/craftcms/cms/pull/22068))

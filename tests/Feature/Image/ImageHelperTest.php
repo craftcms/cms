@@ -35,6 +35,7 @@ beforeEach(function () {
         'example-jxl-div8.jxl',
         'example-jxl-ratio.jxl',
         'example-jxl.jxl',
+        'example-tiff-big-endian.tif',
         'example-webp-alpha.webp',
         'example-webp-lossless.webp',
         'example-webp.webp',
@@ -241,8 +242,37 @@ it('returns image dimensions from supported stream signatures', function (array|
     [[333, 217], 'example-jxl-container.jxl'],
     [[640, 480], 'example-jxl-ratio.jxl'],
     [[128, 72], 'example-jxl-div8.jxl'],
+    [[1728, 2376], 'random.tif'],
+    [[37, 19], 'example-tiff-big-endian.tif'],
     [false, 'craft-logo.svg'],
 ]);
+
+it('reads a TIFF’s dimensions from a stream that can’t seek', function () {
+    // The IFD is at the end of the file, so the stream is read forward to it
+    $stream = popen('cat '.escapeshellarg($this->sandboxPath.'/random.tif'), 'rb');
+
+    try {
+        expect(ImageHelper::imageSizeByStream($stream))->toBe([1728, 2376]);
+    } finally {
+        pclose($stream);
+    }
+});
+
+it('returns TIFF dimensions stored as LONG values', function () {
+    $stream = fopen('php://memory', 'r+b');
+    fwrite($stream, "MM\x00\x2A".pack('Nn', 8, 2).pack('nnNN', 256, 4, 1, 70000).pack('nnNN', 257, 4, 1, 3));
+    rewind($stream);
+
+    expect(ImageHelper::imageSizeByStream($stream))->toBe([70000, 3]);
+});
+
+it('doesn’t read BigTIFF dimensions from a stream', function () {
+    $stream = fopen('php://memory', 'r+b');
+    fwrite($stream, "II\x2B\x00".pack('vvP', 8, 0, 16));
+    rewind($stream);
+
+    expect(ImageHelper::imageSizeByStream($stream))->toBeFalse();
+});
 
 it('throws for non-resource stream input', function () {
     expect(fn () => ImageHelper::imageSizeByStream(1))->toThrow(TypeError::class);
