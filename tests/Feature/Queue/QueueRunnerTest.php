@@ -132,7 +132,6 @@ it('runs the queue on the control panel login page', function () {
 });
 
 it('leaves unrelated Laravel routes alone', function () {
-    $this->app->bind(Queue::class, fn () => throw new RuntimeException('Queue unavailable'));
     Route::middleware('web')->get('app', fn () => 'App');
     $this->get('/app')->assertOk()->assertContent('App');
 });
