@@ -1129,28 +1129,29 @@ class Image
      */
     public static function parseSvgSize(string $svg): array
     {
-        if (
-            preg_match(Svg::SVG_WIDTH_RE, $svg, $widthMatch) &&
-            preg_match(Svg::SVG_HEIGHT_RE, $svg, $heightMatch) &&
-            ($matchedWidth = (float)$widthMatch[2]) &&
-            ($matchedHeight = (float)$heightMatch[2])
-        ) {
-            $width = (int)floor(
-                $matchedWidth * self::_getSizeUnitMultiplier($widthMatch[3])
-            );
-            $height = (int)floor(
-                $matchedHeight * self::_getSizeUnitMultiplier($heightMatch[3])
-            );
-        } elseif (preg_match(Svg::SVG_VIEWBOX_RE, $svg, $viewboxMatch)) {
-            $width = (int)floor((float)$viewboxMatch[3]);
-            $height = (int)floor((float)$viewboxMatch[4]);
-        } else {
-            // Just pretend it's 100x100
-            $width = 100;
-            $height = 100;
+        $width = preg_match(Svg::SVG_WIDTH_RE, $svg, $widthMatch) && (float)$widthMatch[2]
+            ? (int)floor((float)$widthMatch[2] * self::_getSizeUnitMultiplier($widthMatch[3]))
+            : null;
+        $height = preg_match(Svg::SVG_HEIGHT_RE, $svg, $heightMatch) && (float)$heightMatch[2]
+            ? (int)floor((float)$heightMatch[2] * self::_getSizeUnitMultiplier($heightMatch[3]))
+            : null;
+
+        if ($width !== null && $height !== null) {
+            return [$width, $height];
         }
 
-        return [$width, $height];
+        if (preg_match(Svg::SVG_VIEWBOX_RE, $svg, $viewboxMatch)) {
+            return [(int)floor((float)$viewboxMatch[3]), (int)floor((float)$viewboxMatch[4])];
+        }
+
+        if ($width !== null || $height !== null) {
+            // Without a viewBox, use the known dimension for both, so the image is square
+            $size = max(1, $width ?? $height);
+            return [$size, $size];
+        }
+
+        // Just pretend it's 100x100
+        return [100, 100];
     }
 
     /**

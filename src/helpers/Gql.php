@@ -725,11 +725,11 @@ class Gql
         }
 
         if ($value instanceof VariableNode) {
-            return $variableValues[$value->name->value];
+            return $variableValues[$value->name->value] ?? null;
         }
 
         if ($value instanceof ListValueNode) {
-            return array_map(fn ($node): mixed => self::_convertArgumentValue($node), iterator_to_array($value->values));
+            return array_map(fn ($node): mixed => self::_convertArgumentValue($node, $variableValues), iterator_to_array($value->values));
         }
 
         return $value->value;
