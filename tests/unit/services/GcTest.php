@@ -15,6 +15,8 @@ use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Entry;
 use craft\elements\User;
+use craft\fields\Matrix;
+use craft\fields\PlainText;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Db;
 use craft\records\User as UserRecord;
@@ -335,6 +337,38 @@ class GcTest extends TestCase
         self::assertFalse($exists($sectionEntry->id));
         self::assertFalse($exists($revisionId));
         self::assertTrue($exists($nestedEntry->id));
+    }
+
+    /**
+     * Nested entries are orphaned once their field is changed to a type that can't own them, but not when the
+     * field's type class is missing, such as when its plugin is uninstalled.
+     *
+     * @see https://github.com/craftcms/cms/issues/4736
+     */
+    #[DataProvider('nestedEntriesFieldTypeDataProvider')]
+    public function testDeletesNestedEntriesOfFieldsThatCanNoLongerOwnThem(string $fieldType, bool $expectDeleted): void
+    {
+        $owner = Entry::find()->title('Matrix with relational field')->one();
+        $nestedEntryIds = Entry::find()->ownerId($owner->id)->status(null)->ids();
+        self::assertNotEmpty($nestedEntryIds);
+        $fieldId = Entry::find()->id($nestedEntryIds[0])->status(null)->one()->fieldId;
+
+        Db::update(Table::FIELDS, ['type' => $fieldType], ['id' => $fieldId]);
+
+        $this->gc->run(true);
+
+        $remaining = (new Query())->from(Table::ELEMENTS)->where(['id' => $nestedEntryIds])->count();
+        self::assertSame($expectDeleted ? 0 : count($nestedEntryIds), (int)$remaining);
+        self::assertTrue((new Query())->from(Table::ELEMENTS)->where(['id' => $owner->id])->exists());
+    }
+
+    public static function nestedEntriesFieldTypeDataProvider(): array
+    {
+        return [
+            'changed to Plain Text' => [PlainText::class, true],
+            'still Matrix' => [Matrix::class, false],
+            'missing field type' => ['some\\uninstalled\\plugin\\Field', false],
+        ];
     }
 
     /**

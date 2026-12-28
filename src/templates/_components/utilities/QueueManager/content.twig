@@ -50,7 +50,7 @@
                     </thead>
                     <tbody>
                         <tr v-for="job in jobs">
-                            <th><a @click="setActiveJob(job.id, true)">[[job.description]]</a></th>
+                            <th><a :href="url(job.id)" @click.exact.prevent="setActiveJob(job.id, true)">[[job.description]]</a></th>
                             <td :class="jobStatusClass(job.status)">
                                 <span :class="jobStatusIconClass(job.status)"></span>[[jobStatusLabel(job.status, job.delay)]]
                             </td>
@@ -67,7 +67,7 @@
                                 </button>
                             </td>
                             <td>
-                                <a v-if="job.status != 3" class="delete icon" title="{{ 'Release'|t('app') }}" aria-label="{{ 'Release'|t('app') }}" role="button" @click="releaseJob(job)"></a>
+                                <button type="button" v-if="job.status != 3" class="delete icon" title="{{ 'Release'|t('app') }}" aria-label="{{ 'Release'|t('app') }}" @click="releaseJob(job)"></button>
                             </td>
                         </tr>
                     </tbody>
