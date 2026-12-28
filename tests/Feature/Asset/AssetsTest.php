@@ -416,8 +416,13 @@ it('rejects a case-only rename onto another asset’s filename with non-ASCII le
         'filename' => $filename,
         'kind' => FileKind::Text->value,
     ]);
-    $create('RÉPORT.txt');
     $disk->put('RÉPORT.txt', 'other');
+
+    if ($disk->exists('réport.txt')) {
+        $this->markTestSkipped('Only case-sensitive storage can hold both names.');
+    }
+
+    $create('RÉPORT.txt');
     $asset = $create('réport.txt');
     $disk->put('réport.txt', 'contents');
 
