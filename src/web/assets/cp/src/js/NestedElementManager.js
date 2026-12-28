@@ -608,9 +608,11 @@ Craft.NestedElementManager = Garnish.Base.extend(
               return false;
             }
 
-            // stop autosaving, and finish any queued saves before deleting the draft
-            await slideout.elementEditor?.pause();
-            await slideout.elementEditor?.queue?.push(async () => {});
+            // stop autosaving, and finish any queued saves before deleting the draft.
+            // The editor may not have loaded yet, so only the one paused here resumes.
+            const elementEditor = slideout.elementEditor;
+            await elementEditor?.pause();
+            await elementEditor?.queue?.push(async () => {});
 
             try {
               await Craft.sendActionRequest('POST', 'elements/delete-draft', {
@@ -621,7 +623,7 @@ Craft.NestedElementManager = Garnish.Base.extend(
                 },
               });
             } catch (e) {
-              slideout.elementEditor?.resume();
+              elementEditor?.resume();
               Craft.cp.displayError(e?.response?.data?.message);
               return false;
             }
