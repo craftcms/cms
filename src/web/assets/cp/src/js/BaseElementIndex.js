@@ -484,14 +484,16 @@ Craft.BaseElementIndex = Garnish.Base.extend(
         stepKey = this.instanceState.sourcePathStep || null;
       }
 
+      // A history entry being reloaded knows its folder better than localStorage. (Grab it before
+      // selecting the default source records that source's root.)
+      const historyState =
+        this.managesHistory && $.isPlainObject(history.state)
+          ? history.state.elementIndex
+          : null;
+
       this.asyncSelectDefaultSource().then(() => {
         const sourcePath = this.getDefaultSourcePath();
 
-        // A history entry being reloaded knows its folder better than localStorage
-        const historyState =
-          this.managesHistory && $.isPlainObject(history.state)
-            ? history.state.elementIndex
-            : null;
         if (historyState?.sourceKey === this.sourceKey) {
           stepKey = historyState.stepKey;
         }
@@ -1263,7 +1265,9 @@ Craft.BaseElementIndex = Garnish.Base.extend(
       const site = Craft.sites.find((s) => s.id == this.siteId);
       if (
         (siteHandle && site && siteHandle !== site.handle) ||
-        (Craft.getQueryParam('status') || null) !== this._statusQueryParam()
+        (Craft.getQueryParam('status') || null) !== this._statusQueryParam() ||
+        // Selecting another source resets the Trashed status
+        (this.trashed && state.sourceKey !== this.sourceKey)
       ) {
         document.location.reload();
         return;

@@ -71,6 +71,13 @@ test.describe('Asset folders', () => {
     await expectCats(page);
   });
 
+  test('A fresh visit reopens the last folder', async ({page}) => {
+    await openFolder(page, 'Animals');
+    await page.goto('./dashboard');
+    await page.goto('./assets/history');
+    await expectAnimals(page);
+  });
+
   test('Breadcrumbs add history entries', async ({page}) => {
     await openFolder(page, 'Animals');
     await openFolder(page, 'Cats');
@@ -218,5 +225,27 @@ test.describe('Entry sources', () => {
     await expect(source(page, 'All entries')).toHaveClass(/\bsel\b/);
     await expect(source(page, 'Test Sorting')).not.toHaveClass(/\bsel\b/);
     await expect(page).toHaveURL(/\/entries\?/);
+  });
+
+  test('Back across sources keeps the Trashed status', async ({page}) => {
+    const statusBtn = page.locator('#toolbar .statusmenubtn');
+    const selectTrashed = async () => {
+      await statusBtn.click();
+      await page.locator('.menu:visible a[data-trashed]').click();
+      await expect(page).toHaveURL(/status=trashed/);
+    };
+
+    await source(page, 'Test 1').click();
+    await expect(page).toHaveURL(/\/entries\/test1\?/);
+    await selectTrashed();
+
+    await source(page, 'Test Sorting').click();
+    await expect(page).toHaveURL(/\/entries\/testSorting\?/);
+    await selectTrashed();
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/entries\/test1\?.*status=trashed/);
+    await expect(source(page, 'Test 1')).toHaveClass(/\bsel\b/);
+    await expect(statusBtn).toHaveText('Trashed');
   });
 });
