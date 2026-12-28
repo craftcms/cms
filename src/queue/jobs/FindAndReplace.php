@@ -20,7 +20,6 @@ use craft\helpers\ElementHelper;
 use craft\helpers\Json;
 use craft\i18n\Translation;
 use craft\queue\BaseBatchedJob;
-use craft\queue\Queue as DatabaseQueue;
 use craft\queue\QueueInterface;
 use RuntimeException;
 use yii\db\Transaction;
@@ -43,8 +42,6 @@ class FindAndReplace extends BaseBatchedJob
      * @var string|null The replacement text
      */
     public ?string $replace = null;
-
-    private ?DatabaseQueue $queue = null;
 
     private ?Transaction $transaction = null;
 
@@ -84,12 +81,11 @@ class FindAndReplace extends BaseBatchedJob
         // so setting offset at e.g. 100 after the first batch, would mean doing find and replace on the first 100 records,
         // skipping next 100, running it on the 3rd set of records and so on
         $this->itemOffset = 0;
-        $this->queue = $queue instanceof DatabaseQueue ? $queue : null;
 
         try {
             parent::execute($queue);
         } finally {
-            $this->queue = null;
+            // A lost reservation or an exception skips afterBatch().
             $this->transaction?->rollBack();
             $this->transaction = null;
             $this->pendingOwners = [];
@@ -159,13 +155,6 @@ class FindAndReplace extends BaseBatchedJob
             $this->indexElement($owner);
         }
         $this->pendingOwners = [];
-
-        if ($this->queue && !$this->queue->isReserved($this->queue->getJobId())) {
-            // Stop BaseBatchedJob from queuing another batch. execute() rolls this one back.
-            $this->itemOffset = $this->totalItems();
-            return;
-        }
-
         $this->transaction->commit();
         $this->transaction = null;
         foreach ($this->affected as $element) {
