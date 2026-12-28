@@ -806,7 +806,7 @@ class Fields extends Component
         // Invalidate all element caches
         Craft::$app->getElements()->invalidateAllCaches();
 
-        if (!$owners) {
+        if ($owners === []) {
             return;
         }
 
