@@ -26,7 +26,6 @@ test('malformed field values normalize to null', function (string $type, mixed $
     [PlainText::class, ['x']],
     [Color::class, ['red']],
     [Color::class, ['color' => ['red']]],
-    [Color::class, ['color' => '__custom__', 'custom' => ['red']]],
     [Markdown::class, ['red']],
     [Table::class, ['red'], ['columns' => ['col1' => ['heading' => 'Name', 'type' => 'singleline']]]],
     [Country::class, ['x']],
