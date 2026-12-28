@@ -30,12 +30,11 @@ test.describe('Plugin Actions', () => {
     // Try the plugin
     await page.click('.plugin-editions-edition button:has-text("Try")');
 
-    // The updater's intermediate statuses can pass too quickly to assert, so wait for it to finish
-    await expect(page.locator('#status')).toContainText('All done!', {
-      timeout: 3 * 60 * 1000,
-    });
-    // Let the updater's redirect happen before navigating
-    await page.locator('#status').waitFor({state: 'detached'});
+    // The updater's statuses, including “All done!”, can pass too quickly to assert.
+    // It redirects once it finishes and stays put on errors, so wait for it to leave.
+    const status = page.locator('#status');
+    await status.waitFor();
+    await status.waitFor({state: 'detached', timeout: 3 * 60 * 1000});
     await page.goto('./settings/plugins');
     await expect(page.locator('tr[data-handle="seomatic"]')).toBeVisible();
   });
