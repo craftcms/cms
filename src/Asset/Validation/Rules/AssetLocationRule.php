@@ -11,7 +11,6 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Support\Facades\Assets as AssetsService;
 use CraftCms\Cms\Support\Facades\Folders;
-use CraftCms\Cms\Support\Query;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\DB;
 
@@ -84,13 +83,14 @@ readonly class AssetLocationRule implements ValidationRule
             ! isset($this->asset->tempFilePath) &&
             $this->asset->uploadSource === null &&
             mb_convert_case($filename, MB_CASE_FOLD) === mb_convert_case((string) $this->asset->{$this->filenameAttribute}, MB_CASE_FOLD) &&
+            // Compare in PHP, since some databases only ignore the case of ASCII letters
             ! DB::table(Table::ASSETS, 'assets')
                 ->join(Table::ELEMENTS.' as elements', 'elements.id', 'assets.id')
                 ->where('assets.folderId', $folderId)
                 ->whereNull('elements.dateDeleted')
                 ->where('assets.id', '!=', $this->asset->id)
-                ->whereParam('assets.filename', Query::escapeParam($filename), caseInsensitive: true)
-                ->exists()
+                ->pluck('assets.filename')
+                ->contains(fn (string $otherFilename): bool => mb_convert_case($otherFilename, MB_CASE_FOLD) === mb_convert_case($filename, MB_CASE_FOLD))
         ) {
             $suggestedFilename = $filename;
         } else {
