@@ -706,15 +706,18 @@ class AssetIndexer
                     $dimensions = ImageHelper::imageSize($transformSourcePath);
                     $localPath = $transformSourcePath;
                 } else {
-                    try {
-                        $stream = $asset->getStream();
+                    // An image that needs sampling is downloaded anyway, so its dimensions are read from the download
+                    if (! $needsSampling) {
+                        try {
+                            $stream = $asset->getStream();
 
-                        if (is_resource($stream)) {
-                            $dimensions = ImageHelper::imageSizeByStream($stream);
-                            fclose($stream);
+                            if (is_resource($stream)) {
+                                $dimensions = ImageHelper::imageSizeByStream($stream);
+                                fclose($stream);
+                            }
+                        } catch (VolumeException $e) {
+                            Log::info($e->getMessage());
                         }
-                    } catch (VolumeException $e) {
-                        Log::info($e->getMessage());
                     }
 
                     // A remote image is downloaded when its dimensions couldn't be read from a stream, or
