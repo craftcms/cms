@@ -10,10 +10,12 @@ namespace craft\queue\jobs;
 
 use Craft;
 use craft\base\Batchable;
+use craft\base\NestedElementInterface;
 use craft\db\Query;
 use craft\db\QueryBatcher;
 use craft\db\Table;
 use craft\helpers\Db;
+use craft\helpers\ElementHelper;
 use craft\helpers\Json;
 use craft\i18n\Translation;
 use craft\queue\BaseBatchedJob;
@@ -51,9 +53,10 @@ class FindAndReplace extends BaseBatchedJob
 
         return new QueryBatcher(
             (new Query())
-                ->select(['id', 'title', 'content'])
-                ->from(Table::ELEMENTS_SITES)
-                ->orderBy(['id' => SORT_ASC])
+                ->select(['es.id', 'es.elementId', 'es.siteId', 'es.title', 'es.content', 'e.type', 'e.archived'])
+                ->from(['es' => Table::ELEMENTS_SITES])
+                ->innerJoin(['e' => Table::ELEMENTS], '[[e.id]] = [[es.elementId]]')
+                ->orderBy(['es.id' => SORT_ASC])
                 ->where($where),
         );
     }
@@ -75,15 +78,46 @@ class FindAndReplace extends BaseBatchedJob
             $item['content'] = Json::decode($item['content']);
         }
 
-        $this->replaceRecursive($item['title']);
-        $this->replaceRecursive($item['content']);
+        $title = $item['title'];
+        $content = $item['content'];
+        $this->replaceRecursive($title);
+        $this->replaceRecursive($content);
+
+        if ($title === $item['title'] && $content === $item['content']) {
+            return;
+        }
 
         Db::update(Table::ELEMENTS_SITES, [
-            'title' => $item['title'],
-            'content' => $item['content'],
+            'title' => $title,
+            'content' => $content,
         ], [
             'id' => $item['id'],
         ], updateTimestamp: false);
+
+        $elements = Craft::$app->getElements();
+        $element = $elements->getElementById($item['elementId'], $item['type'], $item['siteId'], [
+            'archived' => (bool)$item['archived'],
+        ]);
+        $fieldHandles = $content === $item['content'] ? [] : null;
+
+        while ($element) {
+            if (!ElementHelper::isRevision($element)) {
+                Craft::$app->getSearch()->indexElementAttributes($element, $fieldHandles);
+            }
+            $elements->invalidateCachesForElement($element);
+
+            if (!$element instanceof NestedElementInterface) {
+                break;
+            }
+
+            $field = $element->getField();
+            if (!$field?->searchable) {
+                break;
+            }
+
+            $fieldHandles = [$field->handle];
+            $element = $element->getOwner();
+        }
     }
 
     private function replaceRecursive(string|array|null &$value): void
