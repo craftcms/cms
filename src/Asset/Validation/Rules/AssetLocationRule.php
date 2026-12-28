@@ -76,15 +76,20 @@ readonly class AssetLocationRule implements ValidationRule
 
         $filename = AssetsHelper::prepareAssetName($filename);
 
-        // A new filename that only changes the case would conflict with the asset itself, so check other assets instead
+        // A rename that only changes the case would conflict with the asset itself, so check other assets instead.
+        // Replacements keep the usual check, since they write the new file before deleting the old one.
         if (
             ! $hasNewFolderId &&
             $this->asset->id &&
+            ! isset($this->asset->tempFilePath) &&
+            $this->asset->uploadSource === null &&
             mb_strtolower($filename) === mb_strtolower((string) $this->asset->{$this->filenameAttribute}) &&
-            ! DB::table(Table::ASSETS)
-                ->where('folderId', $folderId)
-                ->where('id', '!=', $this->asset->id)
-                ->whereParam('filename', Query::escapeParam($filename), caseInsensitive: true)
+            ! DB::table(Table::ASSETS, 'assets')
+                ->join(Table::ELEMENTS.' as elements', 'elements.id', 'assets.id')
+                ->where('assets.folderId', $folderId)
+                ->whereNull('elements.dateDeleted')
+                ->where('assets.id', '!=', $this->asset->id)
+                ->whereParam('assets.filename', Query::escapeParam($filename), caseInsensitive: true)
                 ->exists()
         ) {
             $suggestedFilename = $filename;

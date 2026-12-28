@@ -501,7 +501,7 @@ it('renames a folder when only the case of its name changes', function () {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $disk = Storage::disk('test-disk');
     $disk->deleteDirectory('');
-    $disk->makeDirectory('testfolder');
+    $disk->put('testfolder/sub/report.txt', 'contents');
     $folder = new VolumeFolder([
         'name' => 'testfolder',
         'parentId' => $this->folders->getRootFolderByVolumeId($volume->id)->id,
@@ -513,7 +513,8 @@ it('renames a folder when only the case of its name changes', function () {
     try {
         expect($this->folders->renameFolderById($folder->id, 'Testfolder'))->toBe('Testfolder')
             ->and($this->folders->getFolderById($folder->id)->path)->toBe('Testfolder/')
-            ->and($disk->directoryExists('Testfolder'))->toBeTrue();
+            ->and($disk->get('Testfolder/sub/report.txt'))->toBe('contents')
+            ->and($disk->directories(''))->toBe(['Testfolder']);
     } finally {
         $disk->deleteDirectory('');
     }

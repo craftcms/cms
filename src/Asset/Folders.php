@@ -25,6 +25,7 @@ use CraftCms\Cms\Filesystem\Exceptions\FsObjectNotFoundException;
 use CraftCms\Cms\Image\ImageTransformer;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Volumes;
+use CraftCms\Cms\Support\Str;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Filesystem\FilesystemAdapter;
@@ -724,6 +725,16 @@ class Folders
         }
 
         if ($targetPath === $sourcePath) {
+            return;
+        }
+
+        // On case-insensitive storage, both paths point to the same directory, which would be deleted once its files
+        // were moved, so move them through a temporary directory instead
+        if (mb_strtolower($targetPath) === mb_strtolower($sourcePath)) {
+            $tempPath = $sourcePath.'-'.Str::random(10);
+            $this->renameDirectoryOnDisk($disk, $sourcePath, $tempPath);
+            $this->renameDirectoryOnDisk($disk, $tempPath, $targetPath);
+
             return;
         }
 

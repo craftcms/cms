@@ -384,6 +384,14 @@ it('renames an asset when only the case of its filename changes', function () {
     config()->set('filesystems.disks.test-disk.root', $disk->path(''));
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $folder = app(Folders::class)->getRootFolderByVolumeId($volume->id);
+    // A trashed asset with a case variant of the name doesn’t block the rename
+    $trashed = AssetModel::factory()->createElement([
+        'volumeId' => $volume->id,
+        'folderId' => $folder->id,
+        'filename' => 'REPORT.txt',
+        'kind' => FileKind::Text->value,
+    ]);
+    app(Elements::class)->deleteElement($trashed);
     $asset = AssetModel::factory()->createElement([
         'volumeId' => $volume->id,
         'folderId' => $folder->id,
