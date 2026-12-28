@@ -35,6 +35,13 @@ class MoneyValidator extends Validator
         $moneyFormatter = new IntlMoneyFormatter($numberFormatter, $currencies);
         $value = $model->$attribute;
 
+        if (!$value instanceof Money && !is_array($value)) {
+            $this->addError($model, $attribute, Craft::t('yii', '{attribute} must be a number.', [
+                'attribute' => $model->getAttributeLabel($attribute),
+            ]));
+            return;
+        }
+
         if ($normalized = (!$value instanceof Money)) {
             $currency = $value['currency'] instanceof Currency ? $value['currency'] : new Currency($value['currency']);
             $value = new Money($value['value'], $currency);

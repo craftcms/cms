@@ -14,6 +14,7 @@ use craft\controllers\EntriesController;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\fieldlayoutelements\CustomField;
+use craft\fields\Money;
 use craft\fields\Number;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
@@ -22,6 +23,8 @@ use craft\models\Section;
 use craft\models\Section_SiteSettings;
 use craft\test\TestCase;
 use DateTime;
+use Money\Currency;
+use Money\Money as MoneyLibrary;
 use RuntimeException;
 use yii\web\Response;
 
@@ -34,6 +37,7 @@ use yii\web\Response;
 class EntriesControllerTest extends TestCase
 {
     private Number $numberField;
+    private Money $moneyField;
     private EntryType $entryType;
     private Section $section;
     private ?string $originalRequestMethod = null;
@@ -107,6 +111,36 @@ class EntriesControllerTest extends TestCase
         ];
     }
 
+    #[DataProvider('unparsableMoneyValueDataProvider')]
+    public function testSaveEntryRejectsMoneyFieldValuesThatArentAmounts(array $value): void
+    {
+        $entry = $this->_createEntry();
+        $entry->setFieldValue('testPrice', new MoneyLibrary(550, new Currency('USD')));
+        self::assertTrue(Craft::$app->getElements()->saveElement($entry), implode(', ', $entry->getFirstErrors()));
+
+        $response = $this->_saveEntry([
+            'entryId' => $entry->id,
+            'fields' => ['testPrice' => $value],
+        ]);
+
+        self::assertSame(400, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertArrayHasKey('testPrice', $response->data['errors']);
+
+        $entry = Entry::find()->id($entry->id)->status(null)->one();
+        self::assertSame('550', $entry->getFieldValue('testPrice')?->getAmount());
+    }
+
+    public static function unparsableMoneyValueDataProvider(): array
+    {
+        return [
+            'letters' => [['value' => 'abc']],
+            'a number followed by text' => [['value' => '12.75 USD']],
+            'letters with a locale' => [['locale' => 'en-US', 'value' => 'abc']],
+            'an array' => [['value' => ['foo' => 'abc']]],
+            'an empty array' => [['value' => []]],
+        ];
+    }
+
     protected function _before(): void
     {
         parent::_before();
@@ -123,10 +157,19 @@ class EntriesControllerTest extends TestCase
             throw new RuntimeException('Could not save Number field.');
         }
 
+        $this->moneyField = new Money([
+            'name' => 'Test Price',
+            'handle' => 'testPrice',
+            'currency' => 'USD',
+        ]);
+        if (!Craft::$app->getFields()->saveField($this->moneyField)) {
+            throw new RuntimeException('Could not save Money field.');
+        }
+
         $fieldLayout = new FieldLayout(['type' => Entry::class]);
         $tab = new FieldLayoutTab(['name' => 'Content']);
         $tab->setLayout($fieldLayout);
-        $tab->setElements([new CustomField($this->numberField)]);
+        $tab->setElements([new CustomField($this->numberField), new CustomField($this->moneyField)]);
         $fieldLayout->setTabs([$tab]);
 
         $this->entryType = new EntryType([
@@ -161,6 +204,7 @@ class EntriesControllerTest extends TestCase
         Craft::$app->getEntries()->deleteSection($this->section);
         Craft::$app->getEntries()->deleteEntryType($this->entryType);
         Craft::$app->getFields()->deleteField($this->numberField);
+        Craft::$app->getFields()->deleteField($this->moneyField);
         Craft::$app->getUser()->logout(false);
 
         if ($this->originalRequestMethod === null) {
