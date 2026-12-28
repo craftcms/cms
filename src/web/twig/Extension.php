@@ -482,7 +482,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
      */
     public function camelFilter(mixed $string): string
     {
-        return StringHelper::toCamelCase((string)$string);
+        return StringHelper::lowercaseFirst(StringHelper::toPascalCase((string)$string));
     }
 
     /**
@@ -618,7 +618,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
      */
     public function snakeFilter(mixed $string): string
     {
-        return StringHelper::toSnakeCase((string)$string);
+        return StringHelper::toKebabCase((string)$string, '_');
     }
 
     /**
