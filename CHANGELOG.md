@@ -19,6 +19,7 @@
 - Fixed a bug where deselecting elements after selecting all could cause bulk actions to ignore the index’s ID criteria. ([#22167](https://github.com/craftcms/cms/pull/22167))
 - Fixed a bug where reindexing remote TIFF images downloaded them in full to read their dimensions. ([#6784](https://github.com/craftcms/cms/issues/6784), [#7212](https://github.com/craftcms/cms/issues/7212), [#22271](https://github.com/craftcms/cms/pull/22271))
 - Fixed a bug where deleting an asset folder could delete files in other folders with similar names. ([#22127](https://github.com/craftcms/cms/pull/22127))
+- Fixed a bug where resolving an asset upload conflict could delete the source asset or the existing file when the asset couldn’t be saved. ([#22230](https://github.com/craftcms/cms/issues/22230))
 - Fixed an error that occurred when upgrading from Craft 5.9 before sections had a Min Authors setting. ([#22123](https://github.com/craftcms/cms/pull/22123))
 - Fixed a bug where the control panel never ran waiting queue jobs. ([#22049](https://github.com/craftcms/cms/issues/22049), [#22068](https://github.com/craftcms/cms/pull/22068))
 - Fixed a bug where control panel links to plugin actions that redirect ran the action twice. ([#22177](https://github.com/craftcms/cms/issues/22177), [#22178](https://github.com/craftcms/cms/pull/22178))

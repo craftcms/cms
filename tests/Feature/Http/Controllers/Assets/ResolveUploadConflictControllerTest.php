@@ -3,13 +3,17 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Asset\Events\AssetReplaced;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
+use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Http\Controllers\Assets\ResolveUploadConflictController;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\Validation\Events\ValidationRulesResolving;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
@@ -78,6 +82,75 @@ it('resolves a conflict using an already uploaded asset', function (string $targ
         ->and(Asset::find()->folderId($this->folder->id)->count())->toBe(1);
     Storage::disk('upload-conflicts')->assertMissing('document_1.txt');
 })->with(['asset ID', 'asset filename', 'unindexed file']);
+
+it('keeps the source asset when the replacement fails', function (Closure $reject, array $error) {
+    $target = AssetModel::factory()->createElement([
+        'volumeId' => $this->source->volumeId,
+        'folderId' => $this->folder->id,
+        'filename' => 'document.txt',
+        'kind' => 'text',
+        'size' => 8,
+    ]);
+    Event::listen($reject);
+    $replaced = false;
+    Event::listen(function (AssetReplaced $event) use (&$replaced) {
+        $replaced = true;
+    });
+
+    postJson(action(ResolveUploadConflictController::class), [
+        'sourceAssetId' => $this->source->id,
+        'assetId' => $target->id,
+    ])->assertBadRequest()->assertJsonPath('errors', $error);
+
+    expect($replaced)->toBeFalse()
+        ->and(Storage::disk('upload-conflicts')->get('document.txt'))->toBe('original')
+        ->and(Storage::disk('upload-conflicts')->get('document_1.txt'))->toBe('replacement')
+        ->and(Asset::find()->folderId($this->folder->id)->count())->toBe(2);
+})->with([
+    'validation error' => [function (ValidationRulesResolving $event) {
+        if ($event->subject instanceof Asset) {
+            $event->addRule('tempFilePath', function (string $attribute, mixed $value, Closure $fail) {
+                if ($value && file_get_contents($value) === 'replacement') {
+                    $fail('Rejected.');
+                }
+            });
+        }
+    }, ['tempFilePath' => ['Rejected.']]],
+    'cancelled save' => [function (ElementSaving $event) {
+        if ($event->element instanceof Asset && $event->element->tempFilePath) {
+            $event->isValid = false;
+        }
+    }, ['filename' => ['Couldn’t save asset.']]],
+]);
+
+it('keeps an unindexed target file when renaming the source asset fails', function () {
+    Event::listen(function (ElementSaving $event) {
+        $event->isValid = false;
+    });
+
+    postJson(action(ResolveUploadConflictController::class), [
+        'sourceAssetId' => $this->source->id,
+        'targetFilename' => 'document.txt',
+    ])->assertBadRequest();
+
+    expect(Storage::disk('upload-conflicts')->get('document.txt'))->toBe('original')
+        ->and(Storage::disk('upload-conflicts')->get('document_1.txt'))->toBe('replacement')
+        ->and(Storage::disk('upload-conflicts')->files())->toEqualCanonicalizing(['document.txt', 'document_1.txt'])
+        ->and(Asset::findOne($this->source->id)->getFilename())->toBe('document_1.txt');
+});
+
+it('rejects a folder as the target', function () {
+    Storage::disk('upload-conflicts')->delete('document.txt');
+    Storage::disk('upload-conflicts')->put('document.txt/child.txt', 'child');
+
+    postJson(action(ResolveUploadConflictController::class), [
+        'sourceAssetId' => $this->source->id,
+        'targetFilename' => 'document.txt',
+    ])->assertUnprocessable();
+
+    expect(Storage::disk('upload-conflicts')->get('document.txt/child.txt'))->toBe('child')
+        ->and(Asset::findOne($this->source->id)->getFilename())->toBe('document_1.txt');
+});
 
 it('checks replacement permissions for both assets', function (string $deniedAsset) {
     $target = AssetModel::factory()->createElement([
