@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
+use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -36,7 +37,7 @@ return new class extends Migration
         });
 
         DB::table(Table::ADDRESSES)
-            ->where(fn ($query) => $query->whereNotNull('latitude_old')->orWhereNotNull('longitude_old'))
+            ->where(fn (Builder $query) => $query->whereNotNull('latitude_old')->orWhereNotNull('longitude_old'))
             ->update([
                 'latitude' => $this->coordinate('latitude_old', 90),
                 'longitude' => $this->coordinate('longitude_old', 180),
@@ -92,9 +93,9 @@ return new class extends Migration
     private function hasUnconvertedValues(): bool
     {
         return DB::table(Table::ADDRESSES)
-            ->where(fn ($query) => $query
-                ->where(fn ($query) => $query->whereNull('latitude')->whereRaw("TRIM(latitude_old) <> ''"))
-                ->orWhere(fn ($query) => $query->whereNull('longitude')->whereRaw("TRIM(longitude_old) <> ''")))
+            ->where(fn (Builder $query) => $query
+                ->where(fn (Builder $query) => $query->whereNull('latitude')->whereRaw("TRIM(latitude_old) <> ''"))
+                ->orWhere(fn (Builder $query) => $query->whereNull('longitude')->whereRaw("TRIM(longitude_old) <> ''")))
             ->exists();
     }
 };
