@@ -488,7 +488,7 @@ GQL;
      */
     public function testEagerLoadedFieldsOnlyGetTheArgumentsTheyDefine(): void
     {
-        $documentNode = Parser::parse(new Source('{ entries { children(limit: 2, status: null, trashed: true, elementType: "craft\\elements\\User") { title } _count(field: {a: "children"}) } }', 'GraphQL'));
+        $documentNode = Parser::parse(new Source('{ entries { children(limit: 2, status: null, trashed: true, elementType: "User") { title } _count(field: {a: "children"}) } }', 'GraphQL'));
         $conditionBuilder = Craft::createObject([
             'class' => ElementQueryConditionBuilder::class,
             'resolveInfo' => $this->_buildResolveInfo($documentNode, [], '[EntryInterface]', [
