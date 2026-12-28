@@ -83,6 +83,7 @@ it('scales and crops svgs with only one dimension into valid markup', function (
     ['<svg xmlns="http://www.w3.org/2000/svg" width="400"><circle cx="200" cy="75" r="50"/></svg>', '0 0 400 400'],
     ['<svg xmlns="http://www.w3.org/2000/svg" height="800" viewBox="0 0 100 50"><circle cx="50" cy="25" r="20"/></svg>', '0 0 100 50'],
     ['<svg xmlns="http://www.w3.org/2000/svg" width="50%" height="800"><circle cx="150" cy="400" r="100"/></svg>', '0 0 800 800'],
+    ['<!-- Example: <svg> --><svg xmlns="http://www.w3.org/2000/svg" height="800" viewBox="0 0 100 50"><circle cx="50" cy="25" r="20"/></svg>', '0 0 100 50'],
 ]);
 
 it('saves manipulated svgs to a new file', function () {
