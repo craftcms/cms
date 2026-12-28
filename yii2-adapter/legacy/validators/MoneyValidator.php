@@ -8,6 +8,7 @@
 
 namespace craft\validators;
 
+use Craft;
 use CraftCms\Cms\Support\Facades\I18N;
 use Money\Currencies\ISOCurrencies;
 use Money\Currency;
