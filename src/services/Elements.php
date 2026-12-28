@@ -5012,7 +5012,13 @@ class Elements extends Component
             }
             if ($otherSiteElements === null) {
                 $otherSiteIds = array_values(array_diff(array_keys($supportedSites), [$element->siteId, $siteId]));
-                $otherSiteElements = $otherSiteIds !== [] ? $this->_otherSiteElements($element)->siteId($otherSiteIds)->all() : [];
+                if ($otherSiteIds !== []) {
+                    // The element’s archived state may not be saved yet, so also check the other one
+                    $query = $this->_otherSiteElements($element)->siteId($otherSiteIds);
+                    $otherSiteElements = $query->all() ?: $query->archived(!$element->archived)->all();
+                } else {
+                    $otherSiteElements = [];
+                }
             }
             foreach ($otherSiteElements as $otherSiteElement) {
                 if ($translationKey($otherSiteElement) === $key) {
@@ -5101,25 +5107,6 @@ class Elements extends Component
             $siteElement->slug = $source->slug;
         }
 
-        // Ensure the uri is properly localized
-        // see https://github.com/craftcms/cms/issues/13812 for more details
-        if (
-            $element::hasUris() &&
-            (
-                $siteElement->isNewForSite ||
-                in_array('uri', $element->getDirtyAttributes()) ||
-                $element->resaving ||
-                ElementHelper::containsTempSlug($siteElement->uri)
-            )
-        ) {
-            // Set a unique URI on the site clone
-            try {
-                $this->setElementUri($siteElement);
-            } catch (OperationAbortedException) {
-                // carry on
-            }
-        }
-
         // Save it
         $siteElement->setScenario(Element::SCENARIO_ESSENTIALS);
 
@@ -5172,6 +5159,25 @@ class Elements extends Component
                         }
                     }
                 }
+            }
+        }
+
+        // Ensure the uri is properly localized
+        // see https://github.com/craftcms/cms/issues/13812 for more details
+        if (
+            $element::hasUris() &&
+            (
+                $siteElement->isNewForSite ||
+                in_array('uri', $element->getDirtyAttributes()) ||
+                $element->resaving ||
+                ElementHelper::containsTempSlug($siteElement->uri)
+            )
+        ) {
+            // Set a unique URI on the site clone
+            try {
+                $this->setElementUri($siteElement);
+            } catch (OperationAbortedException) {
+                // carry on
             }
         }
 

@@ -83,7 +83,8 @@ class NewSitePropagationTest extends TestCase
         $this->section->setEntryTypes([$this->entryType]);
         $this->section->setSiteSettings(array_map(fn (int $siteId): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $siteId,
-            'hasUrls' => false,
+            'hasUrls' => true,
+            'uriFormat' => '{newSiteText}/{slug}',
         ]), [$this->_siteId(), $this->_siteId('testSite2'), $this->_siteId('testSite3')]));
         if (!$entriesService->saveSection($this->section)) {
             throw new RuntimeException('Could not save section: ' . implode(', ', $this->section->getFirstErrors()));
@@ -118,6 +119,7 @@ class NewSitePropagationTest extends TestCase
             'typeId' => $this->entryType->id,
             'siteId' => $primarySiteId,
             'title' => 'English',
+            'slug' => 'english',
         ]);
         $entry->setEnabledForSite([$primarySiteId => true, $dutchSiteId => true]);
         $entry->setFieldValue('newSiteText', 'English');
@@ -129,6 +131,7 @@ class NewSitePropagationTest extends TestCase
         // Translate it into Dutch on testSite2
         $dutchEntry = Entry::find()->id($entry->id)->siteId($dutchSiteId)->status(null)->one();
         $dutchEntry->title = 'Dutch';
+        $dutchEntry->slug = 'dutch';
         $dutchEntry->setFieldValue('newSiteText', 'Dutch');
         self::assertTrue($elementsService->saveElement($dutchEntry));
         $dutchBlock = Entry::find()->ownerId($entry->id)->siteId($dutchSiteId)->status(null)->one();
@@ -143,6 +146,8 @@ class NewSitePropagationTest extends TestCase
         $newEntry = Entry::find()->id($entry->id)->siteId($otherDutchSiteId)->status(null)->one();
         self::assertNotNull($newEntry);
         self::assertSame('Dutch', $newEntry->title);
+        self::assertSame('dutch', $newEntry->slug);
+        self::assertSame('Dutch/dutch', $newEntry->uri);
         self::assertSame('Dutch', $newEntry->getFieldValue('newSiteText'));
         $newBlock = $newEntry->getFieldValue('newSiteBlocks')->status(null)->one();
         self::assertSame('Dutch block', $newBlock->getFieldValue('newSiteText'));
@@ -150,6 +155,8 @@ class NewSitePropagationTest extends TestCase
         // The primary site keeps its own content
         $entry = Entry::find()->id($entry->id)->siteId($primarySiteId)->status(null)->one();
         self::assertSame('English', $entry->title);
+        self::assertSame('english', $entry->slug);
+        self::assertSame('English/english', $entry->uri);
         self::assertSame('English', $entry->getFieldValue('newSiteText'));
         self::assertSame('English block', $entry->getFieldValue('newSiteBlocks')->status(null)->one()->getFieldValue('newSiteText'));
     }
@@ -166,6 +173,7 @@ class NewSitePropagationTest extends TestCase
         $entryType->name = $handle;
         $entryType->handle = $handle;
         $entryType->titleTranslationMethod = Field::TRANSLATION_METHOD_LANGUAGE;
+        $entryType->slugTranslationMethod = Field::TRANSLATION_METHOD_LANGUAGE;
         $entryType->setFieldLayout($fieldLayout);
         if (!Craft::$app->getEntries()->saveEntryType($entryType)) {
             throw new RuntimeException("Could not save entry type $handle.");
