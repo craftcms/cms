@@ -2527,6 +2527,12 @@ JS, [
 
         $this->getAddressManager()->deleteNestedElements($this, $this->hardDelete);
 
+        // Keep the photo while the user is in the trash, so it’s still there if they’re restored.
+        // Garbage collection deletes it when it purges the user.
+        if ($this->hardDelete && $this->photoId) {
+            Craft::$app->getElements()->deleteElementById($this->photoId, Asset::class, hardDelete: true);
+        }
+
         return true;
     }
 

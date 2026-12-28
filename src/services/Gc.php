@@ -235,6 +235,19 @@ class Gc extends Component
 
         $this->_stdout('    > deleting trashed elements ... ');
 
+        // Users keep their photos while they’re in the trash, so delete the photos of the users being purged
+        $photoIds = (new Query())
+            ->select('u.photoId')
+            ->from(['u' => Table::USERS])
+            ->innerJoin(['e' => Table::ELEMENTS], '[[e.id]] = [[u.id]]')
+            ->where($this->_hardDeleteCondition('e'))
+            ->andWhere(['not', ['u.photoId' => null]])
+            ->column();
+
+        foreach ($photoIds as $photoId) {
+            Craft::$app->getElements()->deleteElementById((int)$photoId, Asset::class, hardDelete: true);
+        }
+
         if ($normalElementTypes !== []) {
             Db::delete(Table::ELEMENTS, [
                 'and',
