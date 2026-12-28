@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Address\Elements\Address as AddressElement;
 use CraftCms\Cms\Address\Models\Address as AddressModel;
 use CraftCms\Cms\Address\Validation\AddressRules;
 use CraftCms\Cms\Cms;
@@ -113,6 +114,31 @@ describe('Latitude validation', function () {
         'text is invalid' => ['north', true],
     ]);
 });
+
+test('text coordinates fail validation however they are assigned', function (Closure $assign) {
+    $address = $assign(['latitude' => 'north', 'longitude' => ' 12.5 ']);
+
+    $address->validate(['latitude', 'longitude']);
+
+    expect($address->errors()->has('latitude'))->toBeTrue()
+        ->and($address->errors()->has('longitude'))->toBeFalse()
+        ->and($address->latitude)->toBeNull()
+        ->and($address->longitude)->toBe(12.5);
+})->with([
+    'constructor' => [fn (array $values): AddressElement => new AddressElement($values)],
+    'setAttributes()' => [function (array $values): AddressElement {
+        $address = new AddressElement;
+        $address->setAttributes($values);
+
+        return $address;
+    }],
+    'setAttributesFromRequest()' => [function (array $values): AddressElement {
+        $address = new AddressElement;
+        $address->setAttributesFromRequest($values);
+
+        return $address;
+    }],
+]);
 
 describe('Longitude validation', function () {
     test('longitude accepts valid values', function (mixed $value, bool $expectError) {

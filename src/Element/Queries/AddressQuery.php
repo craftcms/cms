@@ -1160,7 +1160,7 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
 
         if (
             ! is_numeric($latitude) || ! is_numeric($longitude) ||
-            abs((float) $latitude) > 90 || abs((float) $longitude) > 180
+            ! (abs((float) $latitude) <= 90) || ! (abs((float) $longitude) <= 180)
         ) {
             throw new InvalidArgumentException('distanceTo needs a latitude from -90 to 90 and a longitude from -180 to 180.');
         }
@@ -1172,34 +1172,39 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
         foreach (['min', 'max'] as $key) {
             $limit = $value[$key] ?? null;
 
-            if ($limit !== null && $limit !== '' && (! is_numeric($limit) || $limit < 0)) {
+            if ($limit !== null && $limit !== '' && (! is_numeric($limit) || ! is_finite((float) $limit) || $limit < 0)) {
                 throw new InvalidArgumentException("distanceTo’s $key must be a number of meters, 0 or greater.");
             }
 
             $limits[$key] = $limit === null || $limit === '' ? null : (float) $limit;
         }
 
-        // Numbers are inlined rather than bound, since SQLite compares bound floats as text
         $distance = $this->distanceSql($latitude, $longitude);
 
+        // Leave out addresses without coordinates, and coordinates written outside Craft that are out of range
         $this->query
             ->selectRaw("$distance as ".$this->query->getGrammar()->wrap('distance'))
-            ->whereNotNull('addresses.latitude')
-            ->whereNotNull('addresses.longitude');
+            ->whereBetween('addresses.latitude', [-90, 90])
+            ->whereBetween('addresses.longitude', [-180, 180]);
 
         if ($limits['min'] !== null) {
-            $this->query->whereRaw(sprintf('%s >= %.6F', $distance, $limits['min']));
+            $this->query->whereRaw(sprintf('%s >= %s', $distance, self::sqlNumber($limits['min'])));
         }
 
         if ($limits['max'] !== null) {
             $this->whereDistanceBoundingBox($latitude, $longitude, $limits['max']);
-            $this->query->whereRaw(sprintf('%s <= %.6F', $distance, $limits['max']));
+            $this->query->whereRaw(sprintf('%s <= %s', $distance, self::sqlNumber($limits['max'])));
         }
 
-        // Order by the expression rather than its alias, so it works in counts and with a custom field named `distance`
+        // Order by the expression rather than its alias, so it works in counts and with a custom field named `distance`.
+        // Orders by expressions aren't reversed by inReverse(), so reverse this one here.
         foreach ($this->query->orders ?? [] as $i => $order) {
             if (($order['column'] ?? null) === 'distance') {
                 $this->query->orders[$i]['column'] = DB::raw($distance);
+
+                if ($this->inReverse) {
+                    $this->query->orders[$i]['direction'] = $order['direction'] === 'asc' ? 'desc' : 'asc';
+                }
             }
         }
     }
@@ -1212,17 +1217,30 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
         $grammar = $this->query->getGrammar();
         $lat = 'RADIANS('.$grammar->wrap('addresses.latitude').')';
         $lng = 'RADIANS('.$grammar->wrap('addresses.longitude').')';
-        $number = fn (float $value): string => sprintf('%.15F', $value);
+
+        // The database converts the point to radians the same way as the addresses' coordinates, so an address at
+        // the point is exactly 0 meters away
+        $pointLat = 'RADIANS('.self::sqlNumber($latitude).')';
+        $pointLng = 'RADIANS('.self::sqlNumber($longitude).')';
 
         $a = sprintf(
-            'POWER(SIN((%s - %s) / 2), 2) + %s * COS(%s) * POWER(SIN((%s - %s) / 2), 2)',
-            $lat, $number(deg2rad($latitude)), $number(cos(deg2rad($latitude))), $lat, $lng, $number(deg2rad($longitude)),
+            'POWER(SIN((%s - %s) / 2), 2) + COS(%s) * COS(%s) * POWER(SIN((%s - %s) / 2), 2)',
+            $lat, $pointLat, $pointLat, $lat, $lng, $pointLng,
         );
 
         // Keep rounding errors and coordinates written outside Craft from taking a square root or arcsine out of range
         $a = DB::isSqlite() ? "MIN(1, MAX(0, $a))" : "LEAST(1, GREATEST(0, $a))";
 
-        return sprintf('%s * ASIN(SQRT(%s))', $number(2 * self::EARTH_RADIUS), $a);
+        return sprintf('%s * ASIN(SQRT(%s))', self::sqlNumber(2 * self::EARTH_RADIUS), $a);
+    }
+
+    /**
+     * Returns a finite float as an SQL literal that reads back as the same float. Numbers are inlined rather than
+     * bound, since SQLite compares bound floats as text.
+     */
+    private static function sqlNumber(float $value): string
+    {
+        return var_export($value, true);
     }
 
     /**

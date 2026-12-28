@@ -205,7 +205,28 @@ describe('distanceTo', function () {
             'outOfRange' => [95, 0],
         ]);
 
-        expect($distances(['latitude' => 0, 'longitude' => 0]))->toHaveKey('valid');
+        expect(array_keys($distances(['latitude' => 0, 'longitude' => 0])))->toBe(['valid']);
+    });
+
+    it('finds an address at the point itself with a maximum distance of 0', function () use ($createAddresses, $distances) {
+        $createAddresses([
+            'here' => [44.0473, -121.3338],
+            'nearby' => [44.0473, -121.3337],
+        ]);
+
+        expect($distances(['latitude' => 44.0473, 'longitude' => -121.3338, 'max' => 0]))->toBe(['here' => 0.0]);
+    });
+
+    it('reverses the distance order with inReverse()', function () use ($createAddresses) {
+        $createAddresses([
+            'second' => [0, 2],
+            'first' => [0, 1],
+            'third' => [0, 3],
+        ]);
+
+        $query = new AddressQuery()->distanceTo(['latitude' => 0, 'longitude' => 0])->orderBy('distance');
+
+        expect((clone $query)->inReverse()->get()->pluck('organization')->all())->toBe(['third', 'second', 'first']);
     });
 
     it('rejects invalid values', function (array $value) {
@@ -217,5 +238,9 @@ describe('distanceTo', function () {
         'unknown key' => [['latitude' => 0, 'longitude' => 0, 'radius' => 1000]],
         'negative max' => [['latitude' => 0, 'longitude' => 0, 'max' => -1]],
         'non-numeric min' => [['latitude' => 0, 'longitude' => 0, 'min' => '10km']],
+        'NaN latitude' => [['latitude' => NAN, 'longitude' => 0]],
+        'infinite longitude' => [['latitude' => 0, 'longitude' => INF]],
+        'infinite max' => [['latitude' => 0, 'longitude' => 0, 'max' => INF]],
+        'overflowing min' => [['latitude' => 0, 'longitude' => 0, 'min' => '1e309']],
     ]);
 });

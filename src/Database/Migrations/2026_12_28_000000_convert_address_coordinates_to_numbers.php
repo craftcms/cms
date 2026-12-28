@@ -21,20 +21,22 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Fresh installs and sites that already ran this migration have numeric columns
-        if (! Schema::hasColumn(Table::ADDRESSES, 'latitude') || in_array(Schema::getColumnType(Table::ADDRESSES, 'latitude'), ['double', 'float', 'real', 'float8', 'double precision'], true)) {
-            return;
+        // Each step checks what earlier steps left behind, so a run that was interrupted part way through, such as
+        // on MySQL, which commits each schema change on its own, picks up where it stopped
+        foreach (['latitude', 'longitude'] as $column) {
+            if (! Schema::hasColumn(Table::ADDRESSES, "{$column}_old") && Schema::hasColumn(Table::ADDRESSES, $column) && ! $this->isNumeric($column)) {
+                Schema::table(Table::ADDRESSES, fn (Blueprint $table) => $table->renameColumn($column, "{$column}_old"));
+            }
+
+            if (! Schema::hasColumn(Table::ADDRESSES, $column)) {
+                Schema::table(Table::ADDRESSES, fn (Blueprint $table) => $table->double($column)->nullable());
+            }
         }
 
-        Schema::table(Table::ADDRESSES, function (Blueprint $table): void {
-            $table->renameColumn('latitude', 'latitude_old');
-            $table->renameColumn('longitude', 'longitude_old');
-        });
-
-        Schema::table(Table::ADDRESSES, function (Blueprint $table): void {
-            $table->double('latitude')->nullable();
-            $table->double('longitude')->nullable();
-        });
+        // Fresh installs and sites that already finished this migration have no old columns
+        if (! Schema::hasColumn(Table::ADDRESSES, 'latitude_old')) {
+            return;
+        }
 
         DB::table(Table::ADDRESSES)
             ->where(fn (Builder $query) => $query->whereNotNull('latitude_old')->orWhereNotNull('longitude_old'))
@@ -43,11 +45,18 @@ return new class extends Migration
                 'longitude' => $this->coordinate('longitude_old', 180),
             ]);
 
-        Schema::createIndex(Table::ADDRESSES, ['latitude', 'longitude']);
+        if (! Schema::hasIndex(Table::ADDRESSES, ['latitude', 'longitude'])) {
+            Schema::createIndex(Table::ADDRESSES, ['latitude', 'longitude']);
+        }
 
         if (! $this->hasUnconvertedValues()) {
             Schema::table(Table::ADDRESSES, fn (Blueprint $table) => $table->dropColumn(['latitude_old', 'longitude_old']));
         }
+    }
+
+    private function isNumeric(string $column): bool
+    {
+        return in_array(strtolower(Schema::getColumnType(Table::ADDRESSES, $column)), ['double', 'float', 'real', 'float8', 'double precision'], true);
     }
 
     public function down(): void {}
@@ -56,7 +65,7 @@ return new class extends Migration
      * Returns SQL for an old column’s value as a number, or `null` if it isn’t a number from `-$max` to `$max`.
      *
      * Each value is checked to be a decimal number before it’s cast, since a failed cast is an error on MySQL and
-     * PostgreSQL. Numbers can have up to three digits before the decimal point there, so none can overflow a double.
+     * PostgreSQL. Numbers can have up to three significant digits before the decimal point there, so none can overflow a double.
      */
     private function coordinate(string $column, int $max): Expression
     {
@@ -66,7 +75,7 @@ return new class extends Migration
 
         [$isNumber, $number] = match (DB::getDriverName()) {
             'pgsql' => [
-                "$column ~ '^ *[-+]?([0-9]{1,3}([.][0-9]*)?|[.][0-9]+) *$'",
+                "$column ~ '^ *[-+]?(0*[0-9]{1,3}([.][0-9]*)?|[.][0-9]+) *$'",
                 "CAST($trimmed AS DOUBLE PRECISION)",
             ],
             'sqlite' => [
@@ -78,7 +87,7 @@ return new class extends Migration
             ],
             // MySQL and MariaDB convert numeric strings to doubles in arithmetic
             default => [
-                "$column REGEXP '^ *[-+]?([0-9]{1,3}([.][0-9]*)?|[.][0-9]+) *$'",
+                "$column REGEXP '^ *[-+]?(0*[0-9]{1,3}([.][0-9]*)?|[.][0-9]+) *$'",
                 "($trimmed + 0)",
             ],
         };
