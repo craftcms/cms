@@ -136,8 +136,9 @@ readonly class ElementCanonicalChanges
             $previousAuthorIds = $canonical->getAuthorIds();
             $authorsChanged = $changedAttributes->contains('attribute', 'authorIds');
             $allowEmpty = $element->getIsDraft() ? $authorsChanged : $element->getSection()->minAuthors === 0;
+            $attributes = $newAttributes + ($newAttributes['siteAttributes'][$element->siteId] ?? []);
             if (! $allowEmpty && $element->getAuthorIds() === []
-                && ! Arr::hasAny($newAttributes, ['authorId', 'authorIds', 'author', 'authors'])
+                && ! Arr::hasAny($attributes, ['authorId', 'authorIds', 'author', 'authors'])
             ) {
                 $newAttributes['authorIds'] = $previousAuthorIds;
             }

@@ -176,8 +176,9 @@ readonly class Drafts
 
             $draft = $this->elements->duplicateElement($canonical, $newAttributes);
 
+            $attributes = $newAttributes + ($newAttributes['siteAttributes'][$draft->siteId] ?? []);
             if ($canonical instanceof Entry && $canonical->sectionId && $draft instanceof Entry
-                && Arr::hasAny($newAttributes, ['authorId', 'authorIds', 'author', 'authors'])
+                && Arr::hasAny($attributes, ['authorId', 'authorIds', 'author', 'authors'])
                 && $draft->getAuthorIds() !== $canonical->getAuthorIds()
             ) {
                 DB::table(Table::CHANGEDATTRIBUTES)->upsert([

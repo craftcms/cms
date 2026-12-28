@@ -200,24 +200,28 @@ it('keeps live authors when an old draft or revision lacks required authors', fu
     expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([$author->id]);
 })->with(['draft', 'publish', 'revision']);
 
-it('publishes explicit author overrides on a draft with no authors', function (bool $overrideOnPublish) {
+it('publishes explicit author overrides on a draft with no authors', function (bool $overrideOnPublish, bool $siteOverride) {
     $section = Section::factory()->create(['minAuthors' => 0]);
     $entry = Entry::factory()->forSection($section)->createElement();
     $entry->setAuthorIds([auth()->id()]);
     expect(Elements::saveElement($entry))->toBeTrue();
     $drafts = app(Drafts::class);
     $this->travel(1)->second();
-    $draft = $drafts->createDraft($entry, auth()->id(), newAttributes: $overrideOnPublish ? [] : ['authorIds' => []]);
-    $attributes = [];
+    $expected = $overrideOnPublish ? [UserModel::factory()->admin()->createElement()->id] : [];
+    $attributes = $overrideOnPublish && ! $siteOverride ? ['authorId' => $expected[0]] : ['authorIds' => $expected];
+    if ($siteOverride) {
+        $attributes = ['siteAttributes' => [$entry->siteId => $attributes]];
+    }
+    $draft = $drafts->createDraft($entry, auth()->id(), newAttributes: $overrideOnPublish ? [] : $attributes);
     if ($overrideOnPublish) {
         DB::table(Table::ENTRIES_AUTHORS)->where('entryId', $draft->id)->delete();
-        $attributes['authorId'] = UserModel::factory()->admin()->createElement()->id;
     }
     $draft = Elements::getElementById($draft->id);
     expect($draft->getAuthorIds())->toBe([]);
-    $drafts->applyDraft($draft, $attributes);
-    expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe(array_values($attributes));
-})->with(['override on creation' => false, 'override on publish' => true]);
+    $drafts->applyDraft($draft, $overrideOnPublish ? $attributes : []);
+    expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe($expected);
+})->with(['override on creation' => false, 'override on publish' => true])
+    ->with(['global' => false, 'site' => true]);
 
 it('merges published authors into older drafts within the same transaction', function () {
     $entry = Entry::factory()->createElement();
