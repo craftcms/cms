@@ -76,24 +76,10 @@ class Search
     /** @param list<string>|null $fieldHandles */
     public function indexElementAttributes(ElementInterface $element, ?array $fieldHandles = null): bool
     {
-        $this->tryIndexElementAttributes($element, $fieldHandles);
-
-        return true;
-    }
-
-    /**
-     * Returns false if another worker holds the search index lock.
-     *
-     * @param  list<string>|null  $fieldHandles
-     *
-     * @internal
-     */
-    public function tryIndexElementAttributes(ElementInterface $element, ?array $fieldHandles = null): bool
-    {
         $mutex = Cache::lock("searchindex:$element->id:$element->siteId", 30);
 
         if (! $mutex->get()) {
-            return false;
+            return true;
         }
 
         try {
@@ -105,8 +91,14 @@ class Search
         return true;
     }
 
-    /** @param list<string>|null $fieldHandles */
-    private function writeKeywords(ElementInterface $element, ?array $fieldHandles): void
+    /**
+     * The caller must hold the search index lock for this element and site.
+     *
+     * @param  list<string>|null  $fieldHandles
+     *
+     * @internal
+     */
+    public function writeKeywords(ElementInterface $element, ?array $fieldHandles): void
     {
         $customFields = array_values(array_filter(
             $element->getFieldLayout()?->getCustomFields() ?? [],

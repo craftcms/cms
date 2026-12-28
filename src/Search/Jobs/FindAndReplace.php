@@ -16,6 +16,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Override;
 use RuntimeException;
@@ -32,8 +33,13 @@ class FindAndReplace extends BatchedJob
      */
     public int $lastId = 0;
 
-    /** @var list<object> */
-    private array $replacements = [];
+    /** @var array<string, ElementInterface> */
+    private array $pendingOwners = [];
+
+    /** @var array<string, true> */
+    private array $locked = [];
+
+    private ?int $transactionLevel = null;
 
     public function __construct(
         public string $find,
@@ -76,6 +82,47 @@ class FindAndReplace extends BatchedJob
         return -$this->itemOffset;
     }
 
+    #[Override]
+    public function handle(): void
+    {
+        try {
+            parent::handle();
+        } finally {
+            $this->rollBackReplacements();
+            $this->pendingOwners = $this->locked = [];
+        }
+    }
+
+    #[Override]
+    public function shouldStillRun(): bool
+    {
+        if (parent::shouldStillRun()) {
+            return true;
+        }
+
+        // Roll back before BatchedJob deletes the cancelled job from the database.
+        $this->rollBackReplacements();
+
+        return false;
+    }
+
+    private function rollBackReplacements(): void
+    {
+        if ($this->transactionLevel !== null) {
+            DB::rollBack($this->transactionLevel);
+            $this->transactionLevel = null;
+        }
+    }
+
+    #[Override]
+    protected function setProgress(int $progress, ?string $label = null): void
+    {
+        // Keep the progress row available for cancellation while the batch runs.
+        if ($this->transactionLevel === null) {
+            parent::setProgress($progress, $label);
+        }
+    }
+
     protected function processItem(mixed $item): void
     {
         $this->lastId = (int) $item->id;
@@ -93,58 +140,79 @@ class FindAndReplace extends BatchedJob
             return;
         }
 
-        $item->title = $title;
-        $item->content = $content;
-        $this->replacements[] = $item;
+        if ($this->transactionLevel === null) {
+            $this->transactionLevel = DB::transactionLevel();
+            DB::beginTransaction();
+        }
+
+        DB::table(Table::ELEMENTS_SITES)
+            ->where('id', $item->id)
+            ->update(['title' => $title, 'content' => $content]);
+
+        $element = Elements::getElementById($item->elementId, $item->type, $item->siteId, [
+            'archived' => (bool) $item->archived,
+            'trashed' => null,
+        ]);
+        if (! $element) {
+            return;
+        }
+
+        $this->refreshElement($element);
+        unset($this->pendingOwners["$element->id:$element->siteId"]);
+
+        // Consecutive siblings share a single refresh of their owners' Matrix fields.
+        $owners = [];
+        $this->collectOwners($element, $owners);
+        foreach (array_diff_key($this->pendingOwners, $owners) as $owner) {
+            $this->refreshElement($owner);
+        }
+        $this->pendingOwners = $owners;
     }
 
     #[Override]
     protected function afterBatch(): void
     {
-        $items = $this->replacements;
-        $this->replacements = [];
-        if ($items === []) {
+        if ($this->transactionLevel === null) {
             return;
         }
 
-        DB::transaction(function () use ($items): void {
-            // Owners must see all their nested entries' replacements when we rebuild their keywords.
-            foreach ($items as $item) {
-                DB::table(Table::ELEMENTS_SITES)
-                    ->where('id', $item->id)
-                    ->update(['title' => $item->title, 'content' => $item->content]);
-            }
-
-            $refreshed = [];
-            foreach ($items as $item) {
-                $element = Elements::getElementById($item->elementId, $item->type, $item->siteId, [
-                    'archived' => (bool) $item->archived,
-                    'trashed' => null,
-                ]);
-                if ($element) {
-                    $this->refreshElement($element, $refreshed);
-                }
-            }
-        });
+        foreach ($this->pendingOwners as $owner) {
+            $this->refreshElement($owner);
+        }
+        DB::commit();
+        $this->transactionLevel = null;
+        $this->pendingOwners = $this->locked = [];
     }
 
-    /** @param array<string, true> $refreshed */
-    private function refreshElement(ElementInterface $element, array &$refreshed): void
+    private function refreshElement(ElementInterface $element): void
     {
-        $key = "$element->id:$element->siteId";
-        if (isset($refreshed[$key])) {
-            return;
-        }
-        $refreshed[$key] = true;
+        if (! ElementHelper::isRevision($element)) {
+            $key = "searchindex:$element->id:$element->siteId";
+            if (! isset($this->locked[$key])) {
+                $lock = Cache::lock($key, max(30, $this->timeout));
+                if (! $lock->get()) {
+                    throw new RuntimeException("Could not acquire the search index lock: $key");
+                }
+                DB::afterCommit($lock->release(...));
+                DB::afterRollBack($lock->release(...));
+                $this->locked[$key] = true;
+            }
 
-        if (! ElementHelper::isRevision($element) && ! app(Search::class)->tryIndexElementAttributes($element)) {
-            throw new RuntimeException("Could not acquire the search index lock for element $element->id in site $element->siteId.");
+            app(Search::class)->writeKeywords($element, null);
         }
         ElementCaches::invalidateForElementAfterCommit($element);
+    }
 
+    /** @param array<string, ElementInterface> $owners */
+    private function collectOwners(ElementInterface $element, array &$owners): void
+    {
         if ($element instanceof NestedElementInterface && $element->getField()?->searchable) {
             foreach ($element->getOwners(['site' => $element->getSite(), 'revisions' => false]) as $owner) {
-                $this->refreshElement($owner, $refreshed);
+                $key = "$owner->id:$owner->siteId";
+                if (! isset($owners[$key])) {
+                    $owners[$key] = $owner;
+                    $this->collectOwners($owner, $owners);
+                }
             }
         }
     }

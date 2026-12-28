@@ -60,6 +60,24 @@ it('replaces accented text in a searchable field', function () {
         ->and(EntryElement::find()->search('body:Croissant')->ids())->toBe([$entry->id]);
 });
 
+it('yields between replacements when indexing uses up the batch timeout', function () {
+    Queue::fake();
+    $first = Entry::factory()->title('Sunflower')->create()->getKey();
+    $second = Entry::factory()->title('Sunflower seeds')->create()->getKey();
+    $job = new FindAndReplace('Sunflower', 'Bluebell');
+    Event::listen(KeywordsIndexing::class, function () use ($job) {
+        $job->timeout = 0;
+    });
+
+    $job->handle();
+
+    expect(EntryElement::find()->search('title:Bluebell')->ids())->toBe([$first])
+        ->and(EntryElement::findOne($second)->title)->toBe('Sunflower seeds');
+
+    Queue::pushed(FindAndReplace::class)->sole()->handle();
+    expect(EntryElement::findOne($second)->title)->toBe('Bluebell seeds');
+});
+
 it('rolls back when another worker is indexing the entry', function () {
     $entry = Entry::factory()->indexed()->title('Sunflower')->createElement();
     $lock = Cache::lock("searchindex:$entry->id:$entry->siteId", 30);
@@ -73,6 +91,26 @@ it('rolls back when another worker is indexing the entry', function () {
 
     expect(EntryElement::findOne($entry->id)->title)->toBe('Sunflower');
 });
+
+it('keeps the index locked until the replacement commits or rolls back', function (bool $commit) {
+    $entry = Entry::factory()->indexed()->title('Sunflower')->createElement();
+    $lock = Cache::lock("searchindex:$entry->id:$entry->siteId", 30);
+
+    DB::beginTransaction();
+    try {
+        new FindAndReplace('Sunflower', 'Bluebell')->handle();
+        expect($lock->get())->toBeFalse();
+    } finally {
+        if ($commit) {
+            DB::commit();
+        } else {
+            DB::rollBack();
+        }
+    }
+
+    expect($lock->get())->toBeTrue();
+    $lock->release();
+})->with(['commit' => true, 'rollback' => false]);
 
 it('rolls back the replacement if indexing fails', function () {
     $id = Entry::factory()->indexed()->title('Sunflower')->create()->getKey();
