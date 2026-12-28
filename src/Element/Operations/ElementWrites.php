@@ -992,6 +992,27 @@ readonly class ElementWrites
 
         $siteInfo = $supportedSites[$siteId];
 
+        // Returns the element in another site that has the given translation key for this site, if it exists.
+        // (Used to copy translatable values to a new site, see https://github.com/craftcms/cms/issues/6455)
+        $otherSiteElements = null;
+        $translationSource = function (callable $translationKey) use ($element, $supportedSites, $siteId, &$siteElement, &$otherSiteElements): ?ElementInterface {
+            $key = $translationKey($siteElement);
+            if ($element->firstSave || $key === $translationKey($element)) {
+                return null;
+            }
+            if ($otherSiteElements === null) {
+                $otherSiteIds = array_values(array_diff(array_keys($supportedSites), [$element->siteId, $siteId]));
+                $otherSiteElements = $otherSiteIds ? $this->otherSiteElements($element)->siteId($otherSiteIds)->all() : [];
+            }
+            foreach ($otherSiteElements as $otherSiteElement) {
+                if ($translationKey($otherSiteElement) === $key) {
+                    return $otherSiteElement;
+                }
+            }
+
+            return null;
+        };
+
         if ($siteElement === null && $element->id) {
             // The element’s archived state may not be saved yet, so also check the other one
             $siteElement = $this->siteElement($element, $siteInfo['siteId'], $element->archived)
@@ -1034,6 +1055,12 @@ readonly class ElementWrites
             )
         ) {
             $siteElement->title = $element->title;
+        } elseif (
+            $element::hasTitles() &&
+            $siteElement->isNewForSite &&
+            ($source = $translationSource(fn (ElementInterface $e) => $e->getTitleTranslationKey()))
+        ) {
+            $siteElement->title = $source->title;
         }
 
         if (
@@ -1044,6 +1071,11 @@ readonly class ElementWrites
             )
         ) {
             $siteElement->slug = $element->slug;
+        } elseif (
+            $siteElement->isNewForSite &&
+            ($source = $translationSource(fn (ElementInterface $e) => $e->getSlugTranslationKey()))
+        ) {
+            $siteElement->slug = $source->slug;
         }
 
         if (
@@ -1078,6 +1110,14 @@ readonly class ElementWrites
         if ($saveContent) {
             if ($siteElement->isNewForSite) {
                 $siteElement->setFieldValues($element->getFieldValues());
+
+                // Translatable fields should get their values from a site that shares the new site’s translation key
+                foreach ($element->getFieldLayout()?->getCustomFields() ?? [] as $field) {
+                    $source = $translationSource(fn (ElementInterface $e) => $field->getTranslationKey($e));
+                    if ($source) {
+                        $field->propagateValue($source, $siteElement);
+                    }
+                }
             } else {
                 $fieldLayout = $element->getFieldLayout();
 
