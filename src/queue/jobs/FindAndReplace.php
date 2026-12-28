@@ -10,6 +10,7 @@ namespace craft\queue\jobs;
 
 use Craft;
 use craft\base\Batchable;
+use craft\base\ElementInterface;
 use craft\base\NestedElementInterface;
 use craft\db\Query;
 use craft\db\QueryBatcher;
@@ -87,37 +88,43 @@ class FindAndReplace extends BaseBatchedJob
             return;
         }
 
-        Db::update(Table::ELEMENTS_SITES, [
-            'title' => $title,
-            'content' => $content,
-        ], [
-            'id' => $item['id'],
-        ], updateTimestamp: false);
+        $affected = Craft::$app->getDb()->transaction(function () use ($item, $title, $content): array {
+            Db::update(Table::ELEMENTS_SITES, [
+                'title' => $title,
+                'content' => $content,
+            ], [
+                'id' => $item['id'],
+            ], updateTimestamp: false);
 
-        $elements = Craft::$app->getElements();
-        $element = $elements->getElementById($item['elementId'], $item['type'], $item['siteId'], [
-            'archived' => (bool)$item['archived'],
-        ]);
-        $fieldHandles = $content === $item['content'] ? [] : null;
+            $element = Craft::$app->getElements()->getElementById($item['elementId'], $item['type'], $item['siteId'], [
+                'archived' => (bool)$item['archived'],
+            ]);
+            return $element ? $this->indexElement($element, $content === $item['content'] ? [] : null) : [];
+        });
 
-        while ($element) {
-            if (!ElementHelper::isRevision($element)) {
-                Craft::$app->getSearch()->indexElementAttributes($element, $fieldHandles);
-            }
-            $elements->invalidateCachesForElement($element);
-
-            if (!$element instanceof NestedElementInterface) {
-                break;
-            }
-
-            $field = $element->getField();
-            if (!$field?->searchable) {
-                break;
-            }
-
-            $fieldHandles = [$field->handle];
-            $element = $element->getOwner();
+        foreach ($affected as $element) {
+            Craft::$app->getElements()->invalidateCachesForElement($element);
         }
+    }
+
+    /**
+     * @param string[]|null $fieldHandles
+     * @return ElementInterface[] Elements whose caches should be invalidated after commit.
+     */
+    private function indexElement(ElementInterface $element, ?array $fieldHandles): array
+    {
+        if (!ElementHelper::isRevision($element)) {
+            Craft::$app->getSearch()->indexElementAttributes($element, $fieldHandles);
+        }
+
+        $affected = [$element];
+        $field = $element instanceof NestedElementInterface ? $element->getField() : null;
+        if ($field?->searchable) {
+            foreach ($element->getOwners(['site' => $element->getSite(), 'revisions' => false]) as $owner) {
+                array_push($affected, ...$this->indexElement($owner, [$field->handle]));
+            }
+        }
+        return $affected;
     }
 
     private function replaceRecursive(string|array|null &$value): void
