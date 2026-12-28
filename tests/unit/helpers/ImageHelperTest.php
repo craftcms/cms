@@ -292,6 +292,8 @@ class ImageHelperTest extends TestCase
             [[70000, 3], self::_memoryStream("MM\x00\x2A" . pack('Nn', 8, 2) . pack('nnNN', 256, 4, 1, 70000) . pack('nnNN', 257, 4, 1, 3))],
             // An ImageWidth with two values, whose value field holds an offset
             [false, self::_memoryStream("MM\x00\x2A" . pack('Nn', 8, 2) . pack('nnNN', 256, 4, 2, 70000) . pack('nnNN', 257, 4, 1, 3))],
+            // A width too big to store
+            [false, self::_memoryStream("MM\x00\x2A" . pack('Nn', 8, 2) . pack('nnNN', 256, 4, 1, 0x80000000) . pack('nnNN', 257, 4, 1, 3))],
             // BigTIFF, with a directory that would otherwise be readable
             [false, self::_memoryStream("II\x2B\x00" . pack('Vv', 8, 2) . pack('vvVV', 256, 4, 1, 640) . pack('vvVV', 257, 4, 1, 480))],
             [false, fopen($dirnameFile3 . '/_data/assets/files/craft-logo.svg', 'rb')],
