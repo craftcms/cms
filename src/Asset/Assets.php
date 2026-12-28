@@ -125,6 +125,9 @@ class Assets
         return $query->count();
     }
 
+    /**
+     * Replaces an asset’s file. If the asset can’t be saved, its file is left alone and the asset has errors explaining why.
+     */
     public function replaceAssetFile(Asset $asset, string $pathOnServer, string $filename, ?string $mimeType = null): void
     {
         event($event = new AssetReplacing(
@@ -149,7 +152,17 @@ class Assets
         $asset->uploaderId = currentUser()?->getCraftUserId();
         $asset->avoidFilenameConflicts = true;
         $asset->ruleset->useScenario(AssetRules::SCENARIO_REPLACE);
-        $this->elements->saveElement($asset);
+
+        if (! $this->elements->saveElement($asset)) {
+            // Make sure callers can tell, even when the save was cancelled without an error
+            if ($asset->errors()->isEmpty()) {
+                $asset->errors()->add('filename', t('Couldn’t save {type}.', [
+                    'type' => Asset::lowerDisplayName(),
+                ]));
+            }
+
+            return;
+        }
 
         event(new AssetReplaced(
             asset: $asset,
