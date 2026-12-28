@@ -104,6 +104,30 @@ test('relation fields modify element queries with relation filters', function ()
     expect($elementQuery->one()?->id)->toBe($entry->id);
 });
 
+test('overlapping relation criteria match each entry once in query order', function () {
+    $field = Field::factory()->create(['type' => Entries::class]);
+    [$a, $b, $onlyA, $both, $onlyB] = EntryModel::factory(5)->create()->modelKeys();
+
+    foreach ([[$onlyA, $a], [$a, $both], [$both, $b], [$onlyB, $b]] as [$source, $target]) {
+        DB::table(Table::RELATIONS)->insert([
+            'fieldId' => $field->id,
+            'sourceId' => $source,
+            'targetId' => $target,
+            'sortOrder' => 1,
+            'dateCreated' => now(),
+            'dateUpdated' => now(),
+            'uid' => (string) str()->uuid(),
+        ]);
+    }
+
+    $criteria = [$a, ['targetElement' => $b]];
+    $query = fn () => entryQuery()->orderBy('elements.id', 'desc');
+
+    expect($query()->relatedTo(['or', ...$criteria])->ids())->toBe([$onlyB, $both, $onlyA])
+        ->and($query()->relatedTo(['and', ...$criteria])->ids())->toBe([$both])
+        ->and($query()->notRelatedTo(['or', ...$criteria])->ids())->toBe([$b, $a]);
+});
+
 test('AND relation IDs retain field and source site restrictions', function (string $direction, bool $allSites) {
     $fields = Field::factory(2)->create(['type' => Entries::class]);
     $site = Site::first();
