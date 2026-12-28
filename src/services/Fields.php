@@ -775,6 +775,10 @@ class Fields extends Component
                 ->softDelete(Table::FIELDS, ['id' => $fieldRecord->id])
                 ->execute();
 
+            if ($fieldRecord->searchable) {
+                $this->_deleteFieldKeywords($fieldRecord->id);
+            }
+
             $field->afterDelete();
 
             $transaction->commit();
@@ -1531,16 +1535,20 @@ class Fields extends Component
 
         // If we just dropped `searchable`, delete the field’s search indexes immediately.
         if ($deleteSearchIndexes) {
-            Db::delete(Table::SEARCHINDEX, [
-                'attribute' => 'field',
-                'fieldId' => $field->id,
-            ]);
+            $this->_deleteFieldKeywords($fieldRecord->id);
         }
 
         // Invalidate all element caches
         Craft::$app->getElements()->invalidateAllCaches();
     }
 
+    private function _deleteFieldKeywords(int $fieldId): void
+    {
+        Db::delete(Table::SEARCHINDEX, [
+            'attribute' => 'field',
+            'fieldId' => $fieldId,
+        ]);
+    }
 
     /**
      * Returns data for the Fields index page in the control panel.

@@ -444,6 +444,17 @@ class ElementSaveOptimizationsTest extends TestCase
         }
     }
 
+    public function testDeletingAFieldRemovesItsKeywordsFromSearchResults(): void
+    {
+        $owner = $this->_createOwner(['Fig'], 'Jam');
+        self::assertTrue(Entry::find()->id($owner->id)->search('fig')->exists());
+
+        self::assertTrue(Craft::$app->getFields()->deleteField($this->matrixField));
+
+        self::assertFalse(Entry::find()->id($owner->id)->search('fig')->exists());
+        self::assertTrue(Entry::find()->id($owner->id)->search('jam')->exists());
+    }
+
     public function testIndexingOnlySomeFieldsLeavesOtherFieldKeywordsAlone(): void
     {
         $owner = $this->_createOwner(['Alpha block'], 'Gamma owner');
