@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Assert;
 
 it('provides a description with find and replace values', function () {
     $job = new FindAndReplace(
@@ -80,7 +81,12 @@ it('yields between replacements when indexing uses up the batch timeout', functi
     expect(EntryElement::findOne($second)->title)->toBe('Bluebell seeds');
 });
 
-it('allows a second connection to cancel a job between replacements', function () {
+it('allows a second connection to cancel a job during a batch', function (bool $duringIndexing) {
+    if ($duringIndexing && DB::isSqlite()) {
+        Assert::markTestSkipped('SQLite only allows a second writer between transactions.');
+    }
+
+    Queue::fake();
     $first = Entry::factory()->title('Sunflower')->create()->getKey();
     $second = Entry::factory()->title('Sunflower seeds')->create()->getKey();
     app(JobProgress::class)->queued('replace-job', 'Replacing titles');
@@ -89,17 +95,26 @@ it('allows a second connection to cancel a job between replacements', function (
     $config = DB::connection()->getConfig();
     $config['busy_timeout'] = 0;
     config()->set('database.connections.canceller', $config);
-    $job = new class('Sunflower', 'Bluebell') extends FindAndReplace
-    {
-        public function shouldStillRun(): bool
+    if ($duringIndexing) {
+        $job = new FindAndReplace('Sunflower', 'Bluebell');
+        $job->batchSize = 1;
+        Event::listen(KeywordsIndexing::class, function () {
+            DB::usingConnection('canceller', fn () => app(JobProgress::class)->cancel('replace-job'));
+        });
+    } else {
+        $job = new class('Sunflower', 'Bluebell') extends FindAndReplace
         {
-            if ($this->itemOffset === 1) {
-                DB::usingConnection('canceller', fn () => app(JobProgress::class)->cancel('replace-job'));
-            }
+            public function shouldStillRun(): bool
+            {
+                if ($this->itemOffset === 1) {
+                    DB::usingConnection('canceller', fn () => app(JobProgress::class)->cancel('replace-job'));
+                }
 
-            return parent::shouldStillRun();
-        }
-    };
+                return parent::shouldStillRun();
+            }
+        };
+    }
+
     $job->setJob(new class extends FakeJob
     {
         public function uuid(): string
@@ -114,9 +129,11 @@ it('allows a second connection to cancel a job between replacements', function (
     }
 
     expect(app(JobProgress::class)->exists('replace-job'))->toBeFalse()
-        ->and(EntryElement::findOne($first)->title)->toBe('Bluebell')
+        ->and(EntryElement::findOne($first)->title)->toBe($duringIndexing ? 'Sunflower' : 'Bluebell')
         ->and(EntryElement::findOne($second)->title)->toBe('Sunflower seeds');
-})->skip(fn () => DB::connection()->getDatabaseName() === ':memory:');
+    Queue::assertNotPushed(FindAndReplace::class);
+})->with(['between replacements' => false, 'during indexing' => true])
+    ->skip(fn () => DB::connection()->getDatabaseName() === ':memory:');
 
 it('rolls back when another worker is indexing the entry', function () {
     $entry = Entry::factory()->indexed()->title('Sunflower')->createElement();

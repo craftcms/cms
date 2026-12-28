@@ -185,6 +185,14 @@ class FindAndReplace extends BatchedJob
         $this->commitReplacements();
     }
 
+    #[Override]
+    protected function spawnNextBatch(): void
+    {
+        if ($this->shouldStillRun()) {
+            parent::spawnNextBatch();
+        }
+    }
+
     private function commitReplacements(): void
     {
         if ($this->transactionLevel === null) {
@@ -194,6 +202,10 @@ class FindAndReplace extends BatchedJob
         foreach ($this->pendingOwners as $owner) {
             $this->refreshElement($owner);
         }
+        if (! $this->shouldStillRun()) {
+            return;
+        }
+
         DB::commit();
         $this->transactionLevel = null;
         $this->pendingOwners = $this->locked = [];
