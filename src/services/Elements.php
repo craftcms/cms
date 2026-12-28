@@ -5007,7 +5007,7 @@ class Elements extends Component
         $otherSiteElements = null;
         $translationSource = function (callable $translationKey) use ($element, $supportedSites, $siteId, &$siteElement, &$otherSiteElements): ?ElementInterface {
             $key = $translationKey($siteElement);
-            if ($element->firstSave || $key === $translationKey($element)) {
+            if ($element->firstSave || $element->propagateAll || $key === $translationKey($element)) {
                 return null;
             }
             if ($otherSiteElements === null) {
