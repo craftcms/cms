@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\fields;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Table;
 use craft\elements\db\EntryQuery;
@@ -145,9 +146,9 @@ class RelationFieldInstanceQueryTest extends TestCase
     }
 
     /**
-     * @dataProvider queryDataProvider
      * @param int[] $expected Indexes of the source entries that should match
      */
+    #[DataProvider('queryDataProvider')]
     public function testMatchesTargetsOnlyInTheQueriedInstance(string $handle, callable $value, array $expected): void
     {
         $query = Entry::find()->id($this->sourceIds)->orderBy('elements.id');

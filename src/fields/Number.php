@@ -24,6 +24,7 @@ use craft\helpers\Db;
 use craft\helpers\Html;
 use craft\helpers\Localization;
 use craft\helpers\Markdown;
+use craft\helpers\Number as NumberHelper;
 use craft\i18n\Locale;
 use GraphQL\Type\Definition\Type;
 use Throwable;
@@ -233,13 +234,11 @@ class Number extends Field implements
             $value = Localization::normalizeNumber($value['value'], $value['locale']);
         }
 
-        if (is_int($value) || is_float($value) || (is_string($value) && $value !== '')) {
-            $float = (float)$value;
-            $int = (int)$float;
-            return $int == $float ? $int : $float;
+        if (is_string($value) && $value !== '' && !is_numeric($value)) {
+            $value = (float)$value;
         }
 
-        return null;
+        return is_numeric($value) ? NumberHelper::toIntOrFloat($value) : null;
     }
 
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed

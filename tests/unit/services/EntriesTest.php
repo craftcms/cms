@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Query;
 use craft\db\Table;
@@ -55,6 +56,35 @@ class EntriesTest extends TestCase
                 'class' => UserFixture::class,
             ],
         ];
+    }
+
+    public function testFailedSingleSavePreservesPendingProjectConfig(): void
+    {
+        $section = new Section([
+            'name' => 'Team',
+            'handle' => 'team',
+            'type' => Section::TYPE_SINGLE,
+        ]);
+        $section->setEntryTypes([$this->entries->getEntryTypeById(1000)]);
+        $section->setSiteSettings([new Section_SiteSettings([
+            'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => 'about us',
+        ])]);
+        $projectConfig = Craft::$app->getProjectConfig();
+        $projectConfig->set('custom.pending', 'keep');
+        $config = $projectConfig->get();
+        $changes = $projectConfig->getAppliedChanges();
+        try {
+            $this->entries->saveSection($section);
+            self::fail('The Single URI should be invalid.');
+        } catch (\yii\base\Exception $e) {
+            self::assertStringContainsString('Couldn’t save single entry', $e->getMessage());
+        }
+        self::assertSame($config, $projectConfig->get());
+        self::assertSame($changes, $projectConfig->getAppliedChanges());
+        self::assertNull($section->id);
+        self::assertNull($this->entries->getSectionByHandle('team'));
     }
 
     /**
@@ -286,6 +316,64 @@ class EntriesTest extends TestCase
         }
     }
 
+    public function testSplittingStructureEntriesAcrossSitesKeepsParentUris(): void
+    {
+        $entryType = $this->entries->getEntryTypeById(1000);
+        $siteA = Craft::$app->getSites()->getPrimarySite()->id;
+        $siteB = Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
+        $section = $this->_makeSection('splitStructure', Section::TYPE_STRUCTURE, $entryType, [
+            $siteA => '{parent.uri}/{slug}',
+            $siteB => '{parent.uri}/{slug}',
+        ]);
+
+        try {
+            $this->_makeEntry($section, $entryType, 'first', $siteA);
+            $parent = $this->_makeEntry($section, $entryType, 'parent', $siteA);
+            $child = $this->_makeEntry($section, $entryType, 'child', $siteA, $parent->id);
+            $this->_runQueue();
+            self::assertSame('parent/child', $this->_uri($child->id, $siteA));
+
+            $section = $this->entries->getSectionById($section->id);
+            $section->propagationMethod = PropagationMethod::None;
+            self::assertTrue($this->entries->saveSection($section));
+            self::assertSame($section->structureId, $this->entries->getSectionById($section->id)->structureId);
+            $this->_runQueue();
+
+            $copy = Entry::find()->sectionId($section->id)->siteId($siteB)->slug('child')->one();
+            self::assertNotSame($child->id, $copy->id);
+            self::assertSame('parent/child', $this->_uri($child->id, $siteA));
+            self::assertSame('parent/child', $copy->uri);
+        } finally {
+            $this->entries->deleteSection($section);
+        }
+    }
+
+    public function testDisablingPropagationKeepsTheEntryAuthorInEachSite(): void
+    {
+        $entryType = $this->entries->getEntryTypeById(1000);
+        $siteA = Craft::$app->getSites()->getPrimarySite()->id;
+        $siteB = Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
+        $section = $this->_makeSection('articles', Section::TYPE_CHANNEL, $entryType, [$siteA => null, $siteB => null]);
+
+        try {
+            $entry = $this->_makeEntry($section, $entryType, 'article', $siteA);
+            $author = User::find()->admin()->one();
+            $entry->setAuthorIds([$author->id]);
+            $this->tester->saveElement($entry);
+            self::assertSame([$author->id], Entry::find()->id($entry->id)->siteId($siteB)->one()->getAuthorIds());
+
+            $section->propagationMethod = PropagationMethod::None;
+            self::assertTrue($this->entries->saveSection($section));
+            $this->_runQueue();
+
+            $copy = Entry::find()->sectionId($section->id)->siteId($siteB)->status(null)->one();
+            self::assertNotSame($entry->id, $copy->id);
+            self::assertSame([$author->id], $copy->getAuthorIds());
+        } finally {
+            $this->entries->deleteSection($section);
+        }
+    }
+
     public static function restoreNestingDataProvider(): array
     {
         return [
@@ -295,9 +383,9 @@ class EntriesTest extends TestCase
     }
 
     /**
-     * @dataProvider restoreNestingDataProvider
      * @throws \Throwable
      */
+    #[DataProvider('restoreNestingDataProvider')]
     public function testRestoringADeletedStructureSectionKeepsItsNesting(bool $parentEnabled): void
     {
         $entryType = $this->entries->getEntryTypeById(1000);

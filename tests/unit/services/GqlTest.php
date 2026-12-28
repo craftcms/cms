@@ -141,6 +141,29 @@ class GqlTest extends TestCase
         Craft::$app->getGql()->getSchemaDef(null, true);
     }
 
+    public function testEmptyAddressQuery(): void
+    {
+        $schema = new GqlSchema(['scope' => ['usergroups.solo:read']]);
+        $result = Craft::$app->getGql()->executeQuery($schema, '{ address { id } addresses { id } addressCount }');
+
+        self::assertSame(['data' => ['address' => null, 'addresses' => [], 'addressCount' => 0]], $result);
+    }
+
+    public function testQueryUserOnSolo(): void
+    {
+        $edition = Craft::$app->edition;
+        Craft::$app->edition = CmsEdition::Solo;
+        try {
+            $user = User::find()->admin(true)->one();
+            $schema = new GqlSchema(['scope' => ['usergroups.solo:read']]);
+            $result = Craft::$app->getGql()->executeQuery($schema, "{ user(id: $user->id) { id } }");
+
+            self::assertSame(['data' => ['user' => ['id' => (string)$user->id]]], $result);
+        } finally {
+            Craft::$app->edition = $edition;
+        }
+    }
+
     /**
      * Test if it's possible to execute a query
      */

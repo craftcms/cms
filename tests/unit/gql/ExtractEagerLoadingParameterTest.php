@@ -26,6 +26,7 @@ use craft\gql\ElementQueryConditionBuilder;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\GqlSchema;
+use craft\models\ImageTransform;
 use craft\test\TestCase;
 use crafttests\fixtures\GqlSchemasFixture;
 use crafttests\fixtures\SectionsFixture;
@@ -181,6 +182,10 @@ class ExtractEagerLoadingParameterTest extends TestCase
     #[DataProvider('eagerLoadingParameterExtractionProvider')]
     public function testEagerLoadingParameterExtraction(string $query, array $variables, array $expectedParameters, string $returnType): void
     {
+        $this->tester->mockMethods(Craft::$app, 'imageTransforms', [
+            'getTransformByHandle' => fn (string $handle): ImageTransform => new ImageTransform(['handle' => $handle]),
+        ]);
+
         $documentNode = Parser::parse(new Source($query ?: '', 'GraphQL'));
         $resolveInfo = $this->_buildResolveInfo($documentNode, $variables, $returnType);
 
@@ -203,9 +208,9 @@ class ExtractEagerLoadingParameterTest extends TestCase
      * @param array $expectedNestedPlans The expected eager-loading plans within the Matrix field
      * @param array|null $expectedPlans The expected top-level eager-loading plans, if the query doesn't select the Matrix field
      * @throws SyntaxError
-     * @dataProvider customFieldsNamedLikeAttributesProvider
      * @param bool $canQueryDrafts Whether the schema can query drafts
      */
+    #[DataProvider('customFieldsNamedLikeAttributesProvider')]
     public function testCustomFieldsNamedLikeAttributes(string $query, array $expectedNestedPlans, ?array $expectedPlans = null, bool $canQueryDrafts = true): void
     {
         // The `drafts` attribute is only eager-loaded for schemas that can query drafts

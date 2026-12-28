@@ -8,9 +8,11 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Query;
 use craft\db\Table;
+use craft\elements\Asset;
 use craft\elements\User;
 use craft\enums\CmsEdition;
 use craft\events\UserEvent;
@@ -21,6 +23,7 @@ use craft\mail\Message;
 use craft\services\Users;
 use craft\test\EventItem;
 use craft\test\TestCase;
+use crafttests\fixtures\AssetFixture;
 use crafttests\fixtures\UserGroupsFixture;
 use DateTime;
 use DateTimeZone;
@@ -72,6 +75,24 @@ class UsersTest extends TestCase
         self::assertSame(User::STATUS_ACTIVE, $this->activeUser->getStatus());
         self::assertSame(User::STATUS_SUSPENDED, $this->suspendedUser->getStatus());
         self::assertTrue($this->suspendedUser->suspended);
+    }
+
+    public function testSaveUserAfterPhotoVolumeIsUnset(): void
+    {
+        $this->tester->haveFixtures(['assets' => AssetFixture::class]);
+        $photo = Asset::find()->filename('shinybrad.png')->one();
+        $config = Craft::$app->getProjectConfig();
+        $config->set('users.photoVolumeUid', $photo->getVolume()->uid);
+        $this->activeUser->setPhoto($photo);
+        $this->tester->saveElement($this->activeUser);
+
+        $config->set('users.photoVolumeUid', null);
+        $this->activeUser->firstName = 'Updated';
+        $this->tester->saveElement($this->activeUser);
+
+        $user = $this->getUser($this->activeUser->id);
+        self::assertSame('Updated', $user->firstName);
+        self::assertSame($photo->id, $user->photoId);
     }
 
     /**
@@ -592,9 +613,7 @@ class UsersTest extends TestCase
         self::assertSame($this->activeUser->id, $this->users->ensureUserByEmail(' active@user.com ')->id);
     }
 
-    /**
-     * @dataProvider ensureUserByEmailPatternDataProvider
-     */
+    #[DataProvider('ensureUserByEmailPatternDataProvider')]
     public function testEnsureUserByEmailRejectsQueryParamPatterns(string $email): void
     {
         $this->expectException(InvalidArgumentException::class);

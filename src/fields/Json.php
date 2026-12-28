@@ -81,6 +81,15 @@ class Json extends Field implements MergeableFieldInterface, CrossSiteCopyableFi
         return new JsonData($value);
     }
 
+    public function isValueEmpty(mixed $value, ElementInterface $element): bool
+    {
+        if ($value instanceof JsonData) {
+            return $value->getValue() === null;
+        }
+
+        return parent::isValueEmpty($value, $element);
+    }
+
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         return $this->_inputHtml($value, false);

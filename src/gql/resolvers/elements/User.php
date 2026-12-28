@@ -47,7 +47,8 @@ class User extends ElementResolver
             return $query;
         }
 
-        if (!GqlHelper::canQueryAllUsers()) {
+        $canQuerySoloUser = Craft::$app->edition === CmsEdition::Solo && GqlHelper::canSchema('usergroups.solo');
+        if (!$canQuerySoloUser && !GqlHelper::canQueryAllUsers()) {
             $groups = ArrayHelper::remove($arguments, 'group');
             if ($groups) {
                 $query->group($groups);

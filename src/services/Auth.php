@@ -204,7 +204,6 @@ class Auth extends Component
      * Any arguments
      *
      * @param class-string<AuthMethodInterface> $methodClass
-     * @param mixed $args,...
      */
     public function verify(string $methodClass, mixed ...$args): bool
     {

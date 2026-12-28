@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\fields;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\ElementInterface;
 use craft\base\Field;
@@ -64,9 +65,9 @@ class NumericValueSqlTest extends TestCase
     }
 
     /**
-     * @dataProvider fieldDataProvider
      * @param array $values Stored values, where the 1st and 3rd are at or above `$threshold`, and they sort as 2nd, 4th, 3rd, 1st
      */
+    #[DataProvider('fieldDataProvider')]
     public function testValuesCompareAndSortWithFullPrecision(FieldInterface $field, array $values, string $threshold, string $match): void
     {
         $ids = $this->_saveEntries($field, $values);

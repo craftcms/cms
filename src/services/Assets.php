@@ -545,9 +545,18 @@ class Assets extends Component
                 ['not', ['parentId' => null]],
             ]);
 
-        if ($parentFolder->path !== null) {
-            $query->andWhere(['like', 'path', Db::escapeForLike($parentFolder->path) . '%', false]);
-        }
+        $table = Table::VOLUMEFOLDERS;
+        $query->andWhere(<<<SQL
+            [[id]] IN (
+                WITH RECURSIVE folders AS (
+                    SELECT id FROM $table WHERE id = :folderId
+                    UNION
+                    SELECT child.id FROM $table child
+                    JOIN folders ON child.[[parentId]] = folders.id
+                )
+                SELECT id FROM folders
+            )
+            SQL, [':folderId' => $parentFolder->id]);
 
         if ($orderBy) {
             $query->orderBy($orderBy);
@@ -1112,17 +1121,16 @@ class Assets extends Component
         $referenceStore = [];
 
         foreach ($folders as $folder) {
-            // We'll be adding all of the children in this loop, anyway, so we set
-            // the children list to an empty array so that folders that have no children don't
-            // trigger any queries, when asked for children
             $folder->setChildren([]);
+            $referenceStore[$folder->id] = $folder;
+        }
+
+        foreach ($folders as $folder) {
             if ($folder->parentId && isset($referenceStore[$folder->parentId])) {
                 $referenceStore[$folder->parentId]->addChild($folder);
             } else {
                 $tree[] = $folder;
             }
-
-            $referenceStore[$folder->id] = $folder;
         }
 
         return $tree;
@@ -1147,7 +1155,7 @@ class Assets extends Component
             $query->andWhere(Db::parseNumericParam('parentId', $criteria->parentId));
         }
 
-        if ($criteria->name) {
+        if ($criteria->name !== null) {
             $query->andWhere(Db::parseParam('name', $criteria->name));
         }
 

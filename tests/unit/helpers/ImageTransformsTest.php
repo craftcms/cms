@@ -2,6 +2,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\elements\Asset;
@@ -44,9 +45,9 @@ class ImageTransformsTest extends Unit
     }
 
     /**
-     * @dataProvider createTransformsFromStringProvider
      * @throws ImageTransformException
      */
+    #[DataProvider('createTransformsFromStringProvider')]
     public function testCreateTransformFromString(array $expected, string $string): void
     {
         $transform = ImageTransforms::createTransformFromString($string);
@@ -114,9 +115,7 @@ class ImageTransformsTest extends Unit
         ];
     }
 
-    /**
-     * @dataProvider normalizeTransformProvider
-     */
+    #[DataProvider('normalizeTransformProvider')]
     public function testNormalizeTransform(?array $expected, bool|string|stdClass|array $input): void
     {
         $transform = ImageTransforms::normalizeTransform($input);
@@ -135,6 +134,8 @@ class ImageTransformsTest extends Unit
     public function normalizeTransformProvider(): array
     {
         return [
+            'list width' => [['width' => null, 'height' => 200], ['width' => [100], 'height' => 200]],
+            'list quality' => [['quality' => null, 'width' => 200], ['quality' => [90], 'width' => 200]],
             'false' => [null, false],
             'empty string' => [null, ''],
             'true' => [null, true],
@@ -261,9 +262,7 @@ class ImageTransformsTest extends Unit
         ];
     }
 
-    /**
-     * @dataProvider normalizeTransformInvalidClassProvider
-     */
+    #[DataProvider('normalizeTransformInvalidClassProvider')]
     public function testNormalizeTransformInvalidClass(array $input): void
     {
         $this->tester->expectThrowable(InvalidArgumentException::class, function () use ($input): void {
@@ -285,9 +284,8 @@ class ImageTransformsTest extends Unit
     /**
      * Transforms built without normalizeTransform(), such as ones restored from a stored transform index,
      * must not be saved with a format outside the allowed list.
-     *
-     * @dataProvider generateTransformInvalidFormatProvider
      */
+    #[DataProvider('generateTransformInvalidFormatProvider')]
     public function testGenerateTransformInvalidFormat(string $format): void
     {
         $asset = new Asset();
@@ -326,9 +324,7 @@ class ImageTransformsTest extends Unit
         self::assertTrue($transform->hasErrors('format'));
     }
 
-    /**
-     * @dataProvider getTransformStringProvider
-     */
+    #[DataProvider('getTransformStringProvider')]
     public function testGetTransformString(string $expected, array $input): void
     {
         $transform = new ImageTransform($input);
@@ -392,9 +388,7 @@ class ImageTransformsTest extends Unit
         ];
     }
 
-    /**
-     * @dataProvider parseTransformStringDataProvider
-     */
+    #[DataProvider('parseTransformStringDataProvider')]
     public function testParseTransformString(array $config): void
     {
         $transform = new ImageTransform($config);

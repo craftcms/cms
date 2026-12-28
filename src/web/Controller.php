@@ -132,9 +132,6 @@ abstract class Controller extends \yii\web\Controller
         parent::init();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createAction($id)
     {
         return App::createAction($this, $id, fn (string $id) => parent::createAction($id));
@@ -674,6 +671,10 @@ abstract class Controller extends \yii\web\Controller
                 $params = Json::decode($params);
             } catch (InvalidArgumentException $e) {
                 throw new BadRequestHttpException($e->getMessage(), previous: $e);
+            }
+
+            if ($params === null || is_array($params['#'] ?? null)) {
+                throw new BadRequestHttpException('Invalid redirect parameters.');
             }
 
             $url = UrlHelper::urlWithParams($url, $params);

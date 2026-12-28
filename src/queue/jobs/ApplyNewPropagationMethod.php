@@ -14,11 +14,13 @@ use craft\base\Element;
 use craft\base\ElementInterface;
 use craft\db\QueryBatcher;
 use craft\db\Table;
+use craft\elements\Entry;
 use craft\errors\UnsupportedSiteException;
 use craft\helpers\Db;
 use craft\helpers\ElementHelper;
 use craft\i18n\Translation;
 use craft\queue\BaseBatchedElementJob;
+use craft\records\StructureElement;
 use craft\services\Structures;
 use Throwable;
 
@@ -107,6 +109,10 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
 
         if (!empty($this->criteria)) {
             Craft::configure($query, $this->criteria);
+        }
+
+        if ($item instanceof Entry && $item->sectionId) {
+            $query->andWith('authors');
         }
 
         $otherSiteElements = $query->all();
@@ -202,7 +208,19 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
      */
     private function resaveItem(mixed $item): void
     {
-        // Now resave the original element
+        // Inserting copies can shift the bounds used to find the parent for the URI.
+        if ($item->root && $this->duplicatedElementIds !== []) {
+            $node = StructureElement::findOne([
+                'structureId' => $item->structureId,
+                'elementId' => $item->id,
+            ]);
+
+            if ($node) {
+                $item->lft = $node->lft;
+                $item->rgt = $node->rgt;
+            }
+        }
+
         $item->setScenario(Element::SCENARIO_ESSENTIALS);
         $item->resaving = true;
 

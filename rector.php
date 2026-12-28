@@ -27,6 +27,7 @@ use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php80\Rector\Switch_\ChangeSwitchToMatchRector;
 use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
 use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
+use Rector\PHPUnit\AnnotationsToAttributes\Rector\ClassMethod\DataProviderAnnotationToCodeceptionAttributeRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\YieldDataProviderRector;
 use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\AddInstanceofAssertForNullableArgumentRector;
@@ -333,4 +334,6 @@ return RectorConfig::configure()
     )
     ->withRules([
         StaticDataProviderClassMethodRector::class,
+        // Codeception reads its own DataProvider attribute and ignores PHPUnit's. Only covers unit tests, not Cests.
+        DataProviderAnnotationToCodeceptionAttributeRector::class,
     ]);

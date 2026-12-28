@@ -27,14 +27,19 @@ class EntryAuthorsBlocker extends BaseDeletionBlocker
 
     public function init()
     {
+        parent::init();
+
+        if ($this->elements->isEmpty()) {
+            $this->entryIds = new Collection();
+            return;
+        }
+
         $this->entryIds = Entry::find()
             ->authorId($this->elements->ids()->all())
             ->site('*')
             ->unique()
             ->status(null)
             ->collectIds();
-
-        parent::init();
     }
 
     public function isActive(): bool

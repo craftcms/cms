@@ -13,6 +13,8 @@ use Craft;
 use craft\base\Element;
 use craft\elements\conditions\users\AdminConditionRule;
 use craft\elements\db\EagerLoadPlan;
+use craft\elements\deletionblockers\EntryAuthorsBlocker;
+use craft\elements\ElementCollection;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\events\DefineUrlEvent;
@@ -43,6 +45,12 @@ class EntryElementTest extends TestCase
                 'class' => EntryFixture::class,
             ],
         ];
+    }
+
+    public function testNoEntriesBlockDeletionWithoutUsers(): void
+    {
+        $blocker = new EntryAuthorsBlocker(new ElementCollection(), false);
+        self::assertFalse($blocker->isActive());
     }
 
     /**
@@ -300,5 +308,15 @@ class EntryElementTest extends TestCase
         self::assertNull($entry3->getAuthor());
         self::assertSame($entry3->getAuthor(), $entry3->author);
         self::assertSame($entry3->getAuthors(), $entry3->authors);
+    }
+
+    public function testNestedEntryAuthorsAreReadOnlyDuringInlineEditing(): void
+    {
+        $entry = new Entry(['fieldId' => 1, 'primaryOwnerId' => 2]);
+        $entry->setAuthors([new User(['id' => 400, 'username' => 'alex'])]);
+
+        $html = $entry->getInlineAttributeInputHtml('authors');
+        self::assertStringContainsString('alex', $html);
+        self::assertStringNotContainsString('authorIds', $html);
     }
 }

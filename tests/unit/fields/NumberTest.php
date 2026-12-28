@@ -21,6 +21,14 @@ use craft\test\TestCase;
  */
 class NumberTest extends TestCase
 {
+    public function testBoundsOutsideIntegerRange(): void
+    {
+        $field = new Number(['max' => 1.5e25, 'step' => PHP_INT_MAX]);
+
+        self::assertSame(1.5e25, $field->max);
+        self::assertSame(PHP_INT_MAX, $field->step);
+    }
+
     /**
      * @param array<string, mixed> $config
      */

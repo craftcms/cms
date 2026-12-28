@@ -1022,15 +1022,23 @@ Craft.NestedElementManager = Garnish.Base.extend(
           });
         },
         onBeforeSubmit: async () => {
-          // If the nested element is primarily owned by the same owner element it was queried for,
-          // then ensure we're working with a draft and save the nested element changes to the draft
           // note: this workflow doesn't apply to elements nested directly in global sets as globals don't use element editor
           if (
-            typeof this.elementEditor !== 'undefined' &&
-            Garnish.hasAttr($element, 'data-owner-is-canonical') &&
-            !Garnish.hasAttr($element, 'data-is-unpublished-draft') &&
-            !this.elementEditor.settings.isUnpublishedDraft
+            typeof this.elementEditor === 'undefined' ||
+            Garnish.hasAttr($element, 'data-is-unpublished-draft') ||
+            this.elementEditor.settings.isUnpublishedDraft
           ) {
+            return;
+          }
+
+          if (!Garnish.hasAttr($element, 'data-owner-is-canonical')) {
+            // The nested element already belongs to a derivative owner, so it gets saved directly.
+            // Its owner still needs to record that the field changed, or the change won't be applied
+            // to the owner's canonical element.
+            await this.markAsDirty();
+          } else {
+            // If the nested element is primarily owned by the same owner element it was queried for,
+            // then ensure we're working with a draft and save the nested element changes to the draft
             await slideout.elementEditor.checkForm(true, true);
             await this.markAsDirty();
             if (

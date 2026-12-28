@@ -161,9 +161,6 @@ class Controller extends YiiController
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createAction($id)
     {
         return App::createAction($this, $id, fn (string $id) => parent::createAction($id));

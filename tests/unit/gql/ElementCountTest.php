@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\Entry;
 use craft\enums\PropagationMethod;
@@ -101,9 +102,7 @@ class ElementCountTest extends TestCase
         parent::_after();
     }
 
-    /**
-     * @dataProvider countDataProvider
-     */
+    #[DataProvider('countDataProvider')]
     public function testCountAlongsideList(string $selection, string $listKey, int $listLength): void
     {
         $gql = Craft::$app->getGql();
