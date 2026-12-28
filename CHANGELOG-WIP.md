@@ -194,3 +194,4 @@
 - Fixed a bug where the control panel didn’t detect changes to values set by form-associated custom elements. ([#13124](https://github.com/craftcms/cms/issues/13124), [#22284](https://github.com/craftcms/cms/pull/22284))
 - Fixed a bug where GraphQL variables within list arguments were ignored for nested fields and directives. ([#21641](https://github.com/craftcms/cms/issues/21641), [#22285](https://github.com/craftcms/cms/pull/22285))
 - Fixed a bug where transforms and thumbnails of SVGs with a width or height attribute, but not both, were broken. ([#3191](https://github.com/craftcms/cms/issues/3191))
+- Fixed a bug where JavaScript and CSS registered by templates could be output twice when `head()` or `endBody()` was called from an included template. ([#11533](https://github.com/craftcms/cms/issues/11533))
