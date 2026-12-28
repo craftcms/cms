@@ -6,6 +6,7 @@ use CraftCms\Cms\Address\Elements\Address as AddressElement;
 use CraftCms\Cms\Address\Models\Address as AddressModel;
 use CraftCms\Cms\Address\Validation\AddressRules;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Support\Facades\Elements;
 
 describe('Country code format validation', function () {
     test('valid country codes are accepted', function (string $code) {
@@ -115,6 +116,15 @@ describe('Latitude validation', function () {
         'boolean is invalid' => [false, true],
         'array is invalid' => [[45.5], true],
     ]);
+});
+
+test('text coordinates are never saved, even without validation', function () {
+    $address = AddressModel::factory()->createElement(['latitude' => 45.5]);
+    $address->latitude = 'north';
+
+    expect(Elements::saveElement($address, runValidation: false))->toBeFalse()
+        ->and($address->errors()->has('latitude'))->toBeTrue()
+        ->and(AddressModel::find($address->id)->latitude)->toBe(45.5);
 });
 
 test('text coordinates fail validation however they are assigned', function (Closure $assign) {
