@@ -332,6 +332,11 @@ class ImageHelperTest extends TestCase
             // This svg is same as craft-logo but we removed viewbox="" and height=""/width="" so it returns 100 100 instead of 140 41
             [[100, 100], file_get_contents(dirname(__FILE__, 3) . '/_data/assets/files/no-dimension-svg.svg')],
             [[100, 100], file_get_contents(dirname(__FILE__, 3) . '/_data/assets/files/google.png')],
+
+            // Only one dimension and no viewBox: the image is square
+            [[800, 800], '<svg xmlns="http://www.w3.org/2000/svg" height="800"></svg>'],
+            [[400, 400], '<svg xmlns="http://www.w3.org/2000/svg" width="400"></svg>'],
+            [[100, 50], '<svg xmlns="http://www.w3.org/2000/svg" height="800" viewBox="0 0 100 50"></svg>'],
         ];
     }
 
