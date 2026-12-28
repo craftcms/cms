@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Auth\Events\ElementAuthorizing;
 use CraftCms\Cms\Element\Element;
+use CraftCms\Cms\Element\Events\ElementHtmlAttributesResolving;
 use CraftCms\Cms\Entry\Models\Entry;
+use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Http\Requests\ElementIndexRequest;
 use CraftCms\Cms\Http\ViewModels\ElementTypeIndexViewModel;
 use CraftCms\Cms\Http\ViewModels\EntryIndexViewModel;
@@ -16,10 +18,12 @@ use Symfony\Component\DomCrawler\Crawler;
 
 use function Pest\Laravel\actingAs;
 
-it('rechecks save and view permissions when rendering the same entry again', function () {
+it('rechecks entry permissions when rendering the same row again', function () {
     actingAs(User::findOne());
-    $section = Section::factory()->create();
-    $entry = Entry::factory()->forSection($section)->createElement();
+    $type = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($type)->create();
+    Section::factory()->withEntryTypes($type)->create();
+    $entry = Entry::factory()->forSection($section)->forEntryType($type)->createElement();
     $url = route('craft.cp.content.index', ['page' => 'entries', 'viewMode' => 'table']);
     $index = new EntryIndexViewModel(ElementIndexRequest::create($url)->setContainer(app()), 'entries', $section->handle);
 
@@ -27,11 +31,13 @@ it('rechecks save and view permissions when rendering the same entry again', fun
     $chip = new Crawler($row['title'])->filter('craft-chip');
     expect($row['id'])->toBe($entry->id)
         ->and($row['inlineEditable'])->toBeTrue()
+        ->and($row['capabilities']['movable'])->toBeTrue()
+        ->and($chip->attr('data-movable'))->not->toBeNull()
         ->and($chip->attr('data-savable'))->not->toBeNull()
         ->and($chip->attr('data-cp-url'))->toBe($entry->getCpEditUrl());
 
     Event::listen(ElementAuthorizing::class, function (ElementAuthorizing $event) use ($entry): void {
-        if ($event->element->id === $entry->id && $event->ability === 'save') {
+        if ($event->element->id === $entry->id && in_array($event->ability, ['save', 'move'], true)) {
             $event->deny();
         }
     });
@@ -39,8 +45,16 @@ it('rechecks save and view permissions when rendering the same entry again', fun
     $row = $index->data()[0];
     $chip = new Crawler($row['title'])->filter('craft-chip');
     expect($row)->not->toHaveKey('inlineEditable')
+        ->and($row['capabilities']['movable'])->toBeFalse()
+        ->and($chip->attr('data-movable'))->toBeNull()
         ->and($chip->attr('data-savable'))->toBeNull()
         ->and($chip->filter('cplink')->attr('href'))->toBe($row['cpEditUrl']);
+
+    Event::listen(ElementHtmlAttributesResolving::class, function (ElementHtmlAttributesResolving $event) use ($entry): void {
+        if ($event->element->id === $entry->id) {
+            $event->htmlAttributes['data']['movable'] = true;
+        }
+    });
 
     Event::listen(ElementAuthorizing::class, function (ElementAuthorizing $event) use ($entry): void {
         if ($event->element->id === $entry->id && $event->ability === 'view') {
@@ -51,6 +65,8 @@ it('rechecks save and view permissions when rendering the same entry again', fun
     $row = $index->data()[0];
     $chip = new Crawler($row['title'])->filter('craft-chip');
     expect($row['cpEditUrl'])->toBeNull()
+        ->and($row['capabilities']['movable'])->toBeFalse()
+        ->and($chip->attr('data-movable'))->not->toBeNull()
         ->and($chip->attr('data-cp-url'))->toBeNull()
         ->and($chip->filter('cplink'))->toHaveCount(0);
 });

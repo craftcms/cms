@@ -117,7 +117,8 @@ abstract class ContentIndexViewModel extends ViewModel
     /** @var Collection<int, Site>|null */
     private ?Collection $selectableSites = null;
 
-    private ?ElementRenderState $rowState = null;
+    /** @since 6.0.0 */
+    protected private(set) ?ElementRenderState $rowState = null;
 
     public function __construct(
         /** @var class-string<ElementInterface> */

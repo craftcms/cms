@@ -1419,8 +1419,13 @@ readonly class ElementHtml
         $capabilities = $config['capabilities'] ?? $state->capabilities();
         $allowsActions = $state->allowsActions($config['context']);
 
+        // Entry subclasses can override either getHtmlAttributes() or htmlAttributes().
+        $attributes = $element::class === Entry::class && $state->entryMovable !== null
+            ? $element->indexHtmlAttributes($config['context'], $state->entryMovable)
+            : $element->getHtmlAttributes($config['context']);
+
         return Arr::merge(
-            Html::normalizeTagAttributes($element->getHtmlAttributes($config['context'])),
+            Html::normalizeTagAttributes($attributes),
             [
                 'id' => $config['id'],
                 'class' => array_filter([

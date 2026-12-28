@@ -23,6 +23,8 @@ class ElementRenderState
 
     public ?string $indexEditUrl = null;
 
+    public ?bool $entryMovable = null;
+
     private ?bool $canSave = null;
 
     /** @var array{copyable: bool, duplicatable: bool, deletable: bool, comparable: bool} */
