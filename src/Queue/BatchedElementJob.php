@@ -55,7 +55,7 @@ abstract class BatchedElementJob extends BatchedJob
         // Criteria only call query params, but jobs can replace the query builder's order too
         $orders = Arr::pull($criteria, 'orders');
 
-        if (! empty($criteria)) {
+        if ($criteria !== []) {
             Typecast::configure($query, $criteria);
         }
 

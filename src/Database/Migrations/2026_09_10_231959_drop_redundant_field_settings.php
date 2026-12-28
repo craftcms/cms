@@ -104,7 +104,7 @@ return new class extends Migration
      */
     private function addRulesToFieldConfig(array &$config, string $conditionClass, array $rules): void
     {
-        if (empty($rules)) {
+        if ($rules === []) {
             return;
         }
 

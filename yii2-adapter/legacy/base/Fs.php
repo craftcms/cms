@@ -142,7 +142,7 @@ abstract class Fs extends SavableComponent implements FsInterface, LegacySetting
 
     public function getReadOnlySettingsHtml(): ?string
     {
-        return Html::disableInputs(fn () => $this->getSettingsHtml());
+        return Html::disableInputs(fn (): ?string => $this->getSettingsHtml());
     }
 
     public function getDiskConfig(): array
@@ -171,7 +171,7 @@ abstract class Fs extends SavableComponent implements FsInterface, LegacySetting
         $rules[] = [
             'url',
             'required',
-            'when' => fn (self $fs) => $fs->hasUrls && $this->getShowUrlSetting(),
+            'when' => fn (self $fs): bool => $fs->hasUrls && $this->getShowUrlSetting(),
         ];
         $rules[] = [
             ['handle'],

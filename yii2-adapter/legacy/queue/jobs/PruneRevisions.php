@@ -45,9 +45,6 @@ class PruneRevisions extends BaseJob
      */
     public ?int $maxRevisions = null;
 
-    /**
-     * {@inheritdoc}
-     */
     public function execute($queue): void
     {
         new \CraftCms\Cms\Element\Jobs\PruneRevisions(
@@ -58,9 +55,6 @@ class PruneRevisions extends BaseJob
         )->handle();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     protected function defaultDescription(): ?string
     {
         return I18N::prep('Pruning extra revisions');

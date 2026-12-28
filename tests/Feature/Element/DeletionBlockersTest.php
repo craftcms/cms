@@ -57,6 +57,20 @@ it('dispatches deletion blocker events with the default relation blocker', funct
         ->toContain(TestDeletionBlocker::class);
 });
 
+it('returns no entry blockers when the requested user cannot be deleted', function () {
+    $target = UserModel::factory()->createElement();
+    $author = UserModel::factory()->create();
+    EntryModel::factory()->hasAttached($author, ['sortOrder' => 0], 'authors')->create();
+    actingAs(UserModel::factory()->withPermissions(['accessCp', 'viewUsers'])->createElement());
+
+    postJson(action([DeleteElementsController::class, 'deletionBlockers']), [
+        'elementType' => User::class,
+        'elementIds' => [$target->id],
+    ])->assertOk()
+        ->assertJsonPath('totalElements', 0)
+        ->assertJsonPath('blockers', []);
+});
+
 it('reports entry author blockers with details and actions', function () {
     $author = UserModel::factory()->createElement();
     $entry = EntryModel::factory()

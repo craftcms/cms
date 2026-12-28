@@ -80,9 +80,6 @@ class CategoryGroup_SiteSettings extends Model
         return $this->_group;
     }
 
-    /**
-     * Sets the group.
-     */
     public function setGroup(CategoryGroup $group): void
     {
         $this->_group = $group;

@@ -67,7 +67,7 @@ class BulkOpDeferrals
 
     public function persistPending(): void
     {
-        if (empty($this->pending)) {
+        if ($this->pending === []) {
             return;
         }
 

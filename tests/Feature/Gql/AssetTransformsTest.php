@@ -24,6 +24,35 @@ beforeEach(function () {
     useAssetTransformer('gql');
 });
 
+it('leaves numeric fields unchanged when applying the money directive', function () {
+    $asset = Asset::factory()->createElement(['width' => 800, 'height' => 400]);
+    gqlActivateFullAccessSchema();
+
+    graphQL("{ asset(id: {$asset->id}) { width @money } }")
+        ->assertJsonMissingPath('errors')
+        ->assertJsonPath('data.asset.width', 800);
+});
+
+it('reports unknown transforms on the affected field', function () {
+    $asset = Asset::factory()->createElement(['width' => 800, 'height' => 400]);
+    gqlActivateFullAccessSchema();
+
+    graphQL(<<<GQL
+        { assets(id: [{$asset->id}]) { height width @transform(handle: "missing") } }
+        GQL)
+        ->assertJsonPath('errors.0.message', 'Invalid transform handle: missing')
+        ->assertJsonPath('data.assets.0', ['height' => 400, 'width' => null]);
+});
+
+it('applies the transform directive after the field arguments', function () {
+    $asset = Asset::factory()->createElement();
+    gqlActivateFullAccessSchema();
+
+    graphQL("{ assets(id: [{$asset->id}]) { width(width: 100) @transform(width: 200) } }")
+        ->assertJsonMissingPath('errors')
+        ->assertJsonPath('data.assets.0.width', 200);
+});
+
 it('keeps directive transforms local to their resolved Assets', function () {
     $asset = Asset::factory()->createElement([
         'width' => 800,

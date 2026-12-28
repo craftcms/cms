@@ -82,6 +82,16 @@ class Json extends Field implements MergeableFieldInterface
     }
 
     #[Override]
+    public function isValueEmpty(mixed $value, ElementInterface $element): bool
+    {
+        if ($value instanceof JsonData) {
+            return $value->getValue() === null && $value->getInvalidInput() === null;
+        }
+
+        return parent::isValueEmpty($value, $element);
+    }
+
+    #[Override]
     public function uiControl(FieldContext $context): Control
     {
         $value = $context->value instanceof JsonData

@@ -35,11 +35,7 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
 
     public static function isSelectableForCondition(ConditionInterface $condition): bool
     {
-        if (! $condition instanceof EntryCondition) {
-            return false;
-        }
-
-        return true;
+        return $condition instanceof EntryCondition;
     }
 
     #[Override]

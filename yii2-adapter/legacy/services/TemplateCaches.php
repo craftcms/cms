@@ -30,7 +30,6 @@ class TemplateCaches extends Component
      * @param string $key The template cache key
      * @param bool $global Whether the cache would have been stored globally.
      * @param bool $registerResources Whether JS and CSS resources captured by the cache should be registered
-     * @return string|null
      * @deprecated in 6.0.0. Use [[\CraftCms\Cms\View\TemplateCaches::getTemplateCache()]] instead.
      * @see \CraftCms\Cms\View\TemplateCaches::getTemplateCache()
      */
@@ -53,8 +52,6 @@ class TemplateCaches extends Component
     }
 
     /**
-     * Ends a template cache.
-     *
      * @param string $key The template cache key.
      * @param bool $global Whether the cache should be stored globally.
      * @param string|null $duration How long the cache should be stored for.

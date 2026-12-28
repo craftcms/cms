@@ -78,7 +78,7 @@ it('gathers cache tags when preparing a query aborts it', function (string $meth
     $entry = Entry::factory()->create();
 
     startCacheCollection();
-    entryQuery()->sectionId($entry->sectionId)->descendantOf(999999)->$method();
+    entryQuery()->sectionId($entry->sectionId)->descendantOf(999999)->{$method}();
     [$dependency] = stopCacheCollection();
 
     expect($dependency)->not->toBeNull()

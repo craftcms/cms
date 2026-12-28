@@ -10,6 +10,7 @@ use CraftCms\Cms\Element\Events\ElementsEagerLoading;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Element\Queries\Events\ElementsHydrated;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Entry\EntryTypes;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Entries;
@@ -18,9 +19,12 @@ use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Section\Models\SectionSiteSettings;
+use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Support\Facades\DB;
@@ -430,6 +434,174 @@ test('automatic eager loading skips single-element cohorts', function () {
 
     expect($source->entriesField->all())->toHaveCount(1)
         ->and($eagerLoadingEvents)->toBe(0);
+});
+
+/**
+ * Propagates an entry from the `blog` section and the entry its `entriesField` relates to into a second site, where
+ * the related entry has a different title.
+ *
+ * @return array{0: Entry, 1: Entry, 2: Site}
+ */
+function eagerlyMultiSiteFixture(Entry $source): array
+{
+    $related = $source->entriesField->firstOrFail();
+    $primaryLanguage = Sites::getPrimarySite()->language;
+
+    $secondSite = Site::factory()->create(['language' => $primaryLanguage === 'de-DE' ? 'fr-FR' : 'de-DE']);
+    Sites::refreshSites();
+    SectionSiteSettings::factory()->create([
+        'sectionId' => $source->sectionId,
+        'siteId' => $secondSite->id,
+    ]);
+    Sections::refreshSections();
+
+    foreach ([$related, $source] as $element) {
+        $element->propagateAll = true;
+        Elements::saveElement($element);
+    }
+
+    $related->title = 'Related, first site';
+    Elements::saveElement($related);
+    $secondSiteRelated = entryQuery()->id($related->id)->siteId($secondSite->id)->status(null)->firstOrFail();
+    $secondSiteRelated->title = 'Related, second site';
+    Elements::saveElement($secondSiteRelated);
+
+    return [$source, $secondSiteRelated, $secondSite];
+}
+
+/**
+ * Returns the given entry in every site, ordered by site ID.
+ *
+ * @return list<Entry>
+ */
+function eagerlyEntryInAllSites(int $id): array
+{
+    return entryQuery()->id($id)->site('*')->orderBy('elements_sites.siteId')->collect()->values()->all();
+}
+
+test('eagerly loads related elements of each source element’s site', function (Closure $modify, array $expected) {
+    [$source, , $secondSite] = eagerlyMultiSiteFixture(entryQuery()->id($this->entryModels->first()->id)->firstOrFail());
+    $firstSite = Sites::getSiteById($source->siteId);
+    $secondSite = Sites::getSiteById($secondSite->id);
+
+    $titles = array_map(
+        fn (Entry $entry) => $modify($entry->entriesField, $firstSite, $secondSite)->one()?->title,
+        eagerlyEntryInAllSites($source->id),
+    );
+
+    expect($titles)->toBe($expected);
+})->with([
+    'eagerly()' => [
+        fn ($query) => $query->eagerly(),
+        ['Related, first site', 'Related, second site'],
+    ],
+    'eagerly() with an alias' => [
+        fn ($query) => $query->eagerly('relatedInEachSite'),
+        ['Related, first site', 'Related, second site'],
+    ],
+    'automatically' => [
+        fn ($query) => $query,
+        ['Related, first site', 'Related, second site'],
+    ],
+    'siteId() of the first source element’s site' => [
+        fn ($query, $firstSite) => $query->eagerly()->siteId($firstSite->id),
+        ['Related, first site', 'Related, first site'],
+    ],
+    'siteId() of another site' => [
+        fn ($query, $firstSite, $secondSite) => $query->eagerly()->siteId($secondSite->id),
+        ['Related, second site', 'Related, second site'],
+    ],
+    'site() of the first source element’s site' => [
+        fn ($query, $firstSite) => $query->eagerly()->site($firstSite),
+        ['Related, first site', 'Related, first site'],
+    ],
+    'language() of the first source element’s site' => [
+        fn ($query, $firstSite) => $query->eagerly()->language($firstSite->language),
+        ['Related, first site', 'Related, first site'],
+    ],
+    'siteId property set to another site' => [
+        function ($query, $firstSite, $secondSite) {
+            $query->eagerly()->siteId = $secondSite->id;
+
+            return $query;
+        },
+        ['Related, second site', 'Related, second site'],
+    ],
+]);
+
+test('eagerly counts related elements in each source element’s site', function () {
+    [$source, $secondSiteRelated] = eagerlyMultiSiteFixture(entryQuery()->id($this->entryModels->first()->id)->firstOrFail());
+    $secondSiteRelated->setEnabledForSite(false);
+    Elements::saveElement($secondSiteRelated);
+
+    $sources = eagerlyEntryInAllSites($source->id);
+
+    expect(array_map(fn (Entry $entry) => $entry->entriesField->eagerly()->count(), $sources))->toBe([1, 0])
+        ->and(array_map(fn (Entry $entry) => $entry->entriesField->eagerly()->exists(), eagerlyEntryInAllSites($source->id)))->toBe([true, false]);
+});
+
+test('eagerly keeps a relation field’s target site for every source element', function () {
+    [$source, , $secondSite] = eagerlyMultiSiteFixture(entryQuery()->id($this->entryModels->first()->id)->firstOrFail());
+    $field = Field::where('handle', 'entriesField')->firstOrFail();
+    $field->settings = [...($field->settings ?? []), 'targetSiteId' => $secondSite->uid];
+    $field->save();
+    app(Fields::class)->invalidateCaches();
+    app(Fields::class)->refreshFields();
+    app(EntryTypes::class)->refreshEntryTypes();
+    expect(app(Fields::class)->getFieldByHandle('entriesField')->targetSiteId)->toBe($secondSite->uid);
+
+    $titles = array_map(
+        fn (Entry $entry) => $entry->entriesField->eagerly()->one()?->title,
+        eagerlyEntryInAllSites($source->id),
+    );
+
+    expect($titles)->toBe(['Related, second site', 'Related, second site']);
+});
+
+test('eagerly loads nested entries of each owner’s site', function () {
+    $blockType = EntryType::factory()->create(['handle' => 'siteBlock', 'hasTitleField' => true]);
+    $matrixField = Field::factory()->create([
+        'handle' => 'siteMatrix',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$blockType->id]],
+    ]);
+    $ownerModel = EntryModel::factory()
+        ->withFieldLayout(FieldLayout::factory()->forField($matrixField))
+        ->create();
+    app(Fields::class)->invalidateCaches();
+    app(Fields::class)->refreshFields();
+
+    $secondSite = Site::factory()->create();
+    Sites::refreshSites();
+    SectionSiteSettings::factory()->create([
+        'sectionId' => $ownerModel->sectionId,
+        'siteId' => $secondSite->id,
+    ]);
+    Sections::refreshSections();
+
+    $owner = entryQuery()->id($ownerModel->id)->status(null)->firstOrFail();
+    $owner->propagateAll = true;
+    $owner->setFieldValueFromRequest('siteMatrix', [
+        'entries' => ['new1' => ['type' => $blockType->handle, 'title' => 'Nested, first site']],
+        'sortOrder' => ['new1'],
+    ]);
+    Elements::saveElement($owner);
+
+    $secondSiteBlock = entryQuery()->ownerId($owner->id)->fieldId($matrixField->id)->siteId($secondSite->id)->status(null)->firstOrFail();
+    $secondSiteBlock->title = 'Nested, second site';
+    Elements::saveElement($secondSiteBlock);
+
+    $titles = fn (bool $eagerly) => entryQuery()
+        ->id($owner->id)
+        ->site('*')
+        ->status(null)
+        ->orderBy('elements_sites.siteId')
+        ->collect()
+        ->map(fn (Entry $entry) => ($eagerly ? $entry->siteMatrix->eagerly() : $entry->siteMatrix)->status(null)->one()?->title)
+        ->all();
+
+    expect($titles(true))->toBe(['Nested, first site', 'Nested, second site'])
+        ->and($titles(false))->toBe(['Nested, first site', 'Nested, second site']);
 });
 
 test('eagerly lazy loads nested entry fields for each owner', function () {

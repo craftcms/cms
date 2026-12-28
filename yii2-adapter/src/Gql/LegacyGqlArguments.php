@@ -30,7 +30,7 @@ class LegacyGqlArguments extends GqlArguments
         YiiEvent::trigger(LegacyArgumentManager::class, LegacyArgumentManager::EVENT_DEFINE_GQL_ARGUMENT_HANDLERS, $event);
 
         return collect($event->handlers)
-            ->map(fn(mixed $handler) => $this->normalizeHandler($handler));
+            ->map(fn(mixed $handler): string|Closure => $this->normalizeHandler($handler));
     }
 
     /** @return class-string<ArgumentHandlerInterface>|Closure */
@@ -41,7 +41,7 @@ class LegacyGqlArguments extends GqlArguments
         }
 
         if ($handler instanceof ArgumentHandlerInterface) {
-            return fn() => $handler;
+            return fn(): ArgumentHandlerInterface => $handler;
         }
 
         if (is_string($handler) && is_a($handler, ArgumentHandlerInterface::class, true)) {

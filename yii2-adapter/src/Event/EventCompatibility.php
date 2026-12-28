@@ -12,7 +12,9 @@ use craft\controllers\ElementsController;
 use craft\controllers\UsersController;
 use craft\db\Connection;
 use craft\elements\Asset;
+use craft\elements\db\ElementQuery;
 use craft\elements\Entry;
+use craft\elements\User;
 use craft\events\EditionChangeEvent;
 use craft\helpers\Assets;
 use craft\helpers\Cp as CpHelper;
@@ -75,8 +77,8 @@ readonly class EventCompatibility
         Asset::registerEvents();
         Entry::registerEvents();
         new NestedElementManagerEventCompatibility()->boot();
-        \craft\elements\User::registerEvents();
-        \craft\elements\db\ElementQuery::registerEvents();
+        User::registerEvents();
+        ElementQuery::registerEvents();
 
         /**
          * FieldLayouts
@@ -144,7 +146,7 @@ readonly class EventCompatibility
          */
         Cp::registerEvents();
 
-        Event::listen(function(EditionChanged $event) {
+        Event::listen(function(EditionChanged $event): void {
             /** @var Application $craft */
             $craft = app('Craft');
 
@@ -159,7 +161,7 @@ readonly class EventCompatibility
             ]));
         });
 
-        Event::listen(function(Authenticated $event) {
+        Event::listen(function(Authenticated $event): void {
             if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }
@@ -170,7 +172,7 @@ readonly class EventCompatibility
             app('Craft')->getUser()->setIdentity(new IdentityWrapper($user));
         });
 
-        Event::listen(function(Login $event) {
+        Event::listen(function(Login $event): void {
             if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }
@@ -181,7 +183,7 @@ readonly class EventCompatibility
             app('Craft')->getUser()->setIdentity(new IdentityWrapper($user));
         });
 
-        Event::listen(Logout::class, function(Logout $event) {
+        Event::listen(Logout::class, function(Logout $event): void {
             if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }
@@ -189,7 +191,7 @@ readonly class EventCompatibility
             app('Craft')->getUser()->setIdentity(null);
         });
 
-        Event::listen(function(TagsInvalidated $event) {
+        Event::listen(function(TagsInvalidated $event): void {
             YiiTagDependency::invalidate(Craft::$app->getCache(), $event->tags);
         });
 

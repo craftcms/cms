@@ -22,7 +22,7 @@ class QueryArgument extends ScalarType implements SingularTypeInterface
     #[Override]
     public ?string $description = 'The `QueryArgument` scalar type represents a value to be using in Craft element queries. It can be an integer, a string, or a boolean value.';
 
-    public static function getType(): QueryArgument
+    public static function getType(): self
     {
         return GqlEntityRegistry::getOrCreate(self::getName(), fn (): self => new self);
     }

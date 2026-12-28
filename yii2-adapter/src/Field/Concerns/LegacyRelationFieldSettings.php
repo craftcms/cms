@@ -35,7 +35,7 @@ trait LegacyRelationFieldSettings
     {
         $variables = $this->settingsTemplateVariables();
 
-        HtmlStack::jsWithVars(fn($args) => <<<JS
+        HtmlStack::jsWithVars(fn($args): string => <<<JS
 new Craft.ElementFieldSettings(...$args)
 JS, [
             [

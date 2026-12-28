@@ -36,7 +36,7 @@ it('returns 400 when a legacy action is missing a required param', function(): v
 it('passes the original Yii exception to legacy before handle exception handlers', function(): void {
     $receivedException = null;
 
-    $handler = function(ExceptionEvent $event) use (&$receivedException) {
+    $handler = function(ExceptionEvent $event) use (&$receivedException): void {
         $receivedException = $event->exception;
     };
 

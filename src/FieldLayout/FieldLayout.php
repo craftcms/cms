@@ -575,7 +575,7 @@ class FieldLayout extends Component
             }
         }
 
-        if (! empty($missingFields)) {
+        if ($missingFields !== []) {
             $this->prependElements($missingFields);
         }
 
@@ -856,11 +856,7 @@ class FieldLayout extends Component
             $filter($layoutElement)
         ));
 
-        if (! $element) {
-            return false;
-        }
-
-        return true;
+        return $element !== null;
     }
 
     /**
@@ -920,7 +916,7 @@ class FieldLayout extends Component
         $cardViewConfig = $this->getCardView();
         $cardThumbAlignment = $this->getCardThumbAlignment();
 
-        if (empty($generatedFields) && empty($tabConfigs) && empty($cardViewConfig)) {
+        if ($generatedFields === [] && $tabConfigs === [] && $cardViewConfig === []) {
             // no point bothering with the thumb alignment if we don't have the card view
             return null;
         }
@@ -1425,7 +1421,7 @@ class FieldLayout extends Component
     private function cardHtmlForAttribute(string $key, ?ElementInterface $element): ?string
     {
         if ($element) {
-            return $element->getAttributeHtml($key);
+            return (string) $element->getAttributeHtml($key);
         }
 
         $attribute = $this->cardAttributes()[$key] ?? null;

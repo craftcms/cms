@@ -514,6 +514,16 @@ describe('normalizeTransform', function () {
     })->with([
         'non-numeric width' => [['width' => 'abc', 'height' => 600], null, 600],
         'non-numeric height' => [['width' => 800, 'height' => 'abc'], 800, null],
+        'list width' => [['width' => [800], 'height' => 600], null, 600],
+    ]);
+
+    test('ignores non-numeric quality', function (array $input) {
+        $transform = ImageTransformHelper::normalizeTransform($input);
+
+        expect($transform->quality)->toBeNull()->and($transform->width)->toBe(300);
+    })->with([
+        'list' => [['quality' => [90], 'width' => 300]],
+        'override' => [['quality' => 'high', 'transform' => ['width' => 300]]],
     ]);
 
     test('rejects arrays with a class key', function (array $input) {

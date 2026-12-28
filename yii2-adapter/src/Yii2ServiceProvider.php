@@ -123,6 +123,7 @@ use ReflectionMethod;
 use ReflectionObject;
 use ReflectionProperty;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 use yii\base\Application as YiiApplication;
@@ -313,8 +314,8 @@ class Yii2ServiceProvider extends ServiceProvider
         }
 
         $handler->dontReport([ExitException::class]);
-        $handler->renderable(fn(ExitException $exception) => LegacyMiddleware::createResponse());
-        $handler->renderable(function(Throwable $exception) {
+        $handler->renderable(fn(ExitException $exception): Response => LegacyMiddleware::createResponse());
+        $handler->renderable(function(Throwable $exception): ?Response {
             $this->triggerLegacyBeforeHandleException($exception);
 
             $response = class_exists(Craft::class) ? Craft::$app?->getResponse() : null;
@@ -326,7 +327,7 @@ class Yii2ServiceProvider extends ServiceProvider
             return null;
         });
 
-        Event::listen(Redirecting::class, function(Redirecting $event) {
+        Event::listen(Redirecting::class, function(Redirecting $event): void {
             if (!class_exists(Craft::class) || !Craft::$app) {
                 return;
             }
@@ -344,7 +345,7 @@ class Yii2ServiceProvider extends ServiceProvider
                     'statusCode' => $event->rule->statusCode,
                     'caseSensitive' => $event->rule->caseSensitive,
                     'match' => $event->rule->match,
-                ], fn($value) => $value !== null)),
+                ], fn($value): bool => $value !== null)),
             ]));
         });
     }
@@ -391,7 +392,7 @@ class Yii2ServiceProvider extends ServiceProvider
         $kernel = $this->app->make(HttpKernel::class);
         $middleware = array_values(array_filter(
             $kernel->getGlobalMiddleware(),
-            fn(string $middleware) => $middleware !== HandleActionRequest::class,
+            fn(string $middleware): bool => $middleware !== HandleActionRequest::class,
         ));
         $tokenIndex = array_search(HandleTokenRequest::class, $middleware, true);
 
@@ -440,7 +441,7 @@ class Yii2ServiceProvider extends ServiceProvider
          */
         Event::listen(FieldCachesInvalidated::class, fn() => Craft::populateCustomFieldBehavior());
 
-        $this->app->booted(function() {
+        $this->app->booted(function(): void {
             // The checks would stop the commands that fix these tables from running when allowAdminChanges is disabled.
             if ($this->app->runningConsoleCommand(
                 'craft:migrate:migration-table',
@@ -503,7 +504,7 @@ class Yii2ServiceProvider extends ServiceProvider
 
     private function registerHtmlPurifierCacheOption(): void
     {
-        ClearCaches::add('html-purifier', function() {
+        ClearCaches::add('html-purifier', function(): array {
             $path = Craft::$app->getPath()->getHtmlPurifierCachePath(false);
 
             return [
@@ -511,7 +512,7 @@ class Yii2ServiceProvider extends ServiceProvider
                 'info' => t('Contents of {path}', [
                     'path' => sprintf('`%s/`', File::relativePath($path, Aliases::get('@root'))),
                 ]),
-                'action' => function() use ($path) {
+                'action' => function() use ($path): void {
                     // Keep the directory itself, which requests that are purifying may be using
                     File::cleanDirectory($path);
 
@@ -527,7 +528,7 @@ class Yii2ServiceProvider extends ServiceProvider
 
     private function registerCraftVariableCompatibility(): void
     {
-        $this->app->afterResolving(CraftVariable::class, function() {
+        $this->app->afterResolving(CraftVariable::class, function(): void {
             $legacyVariable = new LegacyCraftVariable();
 
             foreach ($legacyVariable->getBehaviors() as $behavior) {
@@ -574,9 +575,9 @@ class Yii2ServiceProvider extends ServiceProvider
 
         foreach ($names as $name) {
             if ($legacyVariable->hasMethod($name)) {
-                CraftVariable::macro($name, fn(mixed ...$args) => $legacyVariable->$name(...$args));
+                CraftVariable::macro($name, fn(mixed ...$args) => $legacyVariable->{$name}(...$args));
             } else {
-                CraftVariable::macro($name, fn() => $legacyVariable->$name);
+                CraftVariable::macro($name, fn() => $legacyVariable->{$name});
             }
         }
     }

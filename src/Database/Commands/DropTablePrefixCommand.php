@@ -63,7 +63,7 @@ class DropTablePrefixCommand extends Command
             $this->components->task(
                 "Renaming `$oldName` to `$newName`",
                 function () use ($connection, $oldName, $newName): void {
-                    $this->renameTable($oldName, $newName, $connection);
+                    $connection->withoutTablePrefix(fn () => $this->renameTable($oldName, $newName, $connection));
                 },
             );
         }
@@ -109,7 +109,7 @@ class DropTablePrefixCommand extends Command
             }
         }
 
-        if (empty($possiblePrefixes)) {
+        if ($possiblePrefixes === []) {
             $this->components->error('No current table prefix appears to be in use.');
 
             return false;
@@ -150,12 +150,10 @@ class DropTablePrefixCommand extends Command
         $qualifiedOldSequence = $schemaName ? "$schemaName.$oldSequence" : $oldSequence;
         $grammar = $connection->getQueryGrammar();
 
-        $connection->transaction(function (Connection $connection) use ($grammar, $qualifiedOldSequence, $newSequence): void {
-            $connection->statement(sprintf(
-                'ALTER SEQUENCE %s RENAME TO %s',
-                $grammar->wrapTable($qualifiedOldSequence),
-                $grammar->wrap($newSequence),
-            ));
-        });
+        $connection->statement(sprintf(
+            'ALTER SEQUENCE IF EXISTS %s RENAME TO %s',
+            $grammar->wrapTable($qualifiedOldSequence),
+            $grammar->wrap($newSequence),
+        ));
     }
 }

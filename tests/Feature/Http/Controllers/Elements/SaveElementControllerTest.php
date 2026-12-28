@@ -1252,6 +1252,104 @@ describe('storeForDerivative', function () {
             ->and(Entry::find()->fieldId($fixture['field']->id)->ownerId($otherEntry->id)->status(null)->count())->toBe(0);
     });
 
+    // https://github.com/craftcms/cms/issues/22189
+    it('keeps a doubly nested entry saved for a derivative out of the live owner', function () {
+        $textField = Field::factory()->create(['name' => 'Text', 'handle' => 'text', 'type' => PlainText::class]);
+        $itemType = EntryType::factory()->withField($textField)->create(['name' => 'Item', 'handle' => 'item']);
+        $itemsField = Field::factory()->create([
+            'name' => 'Items',
+            'handle' => 'items',
+            'type' => Matrix::class,
+            'settings' => ['entryTypes' => [$itemType->id]],
+        ]);
+        $groupType = EntryType::factory()->withField($itemsField)->create(['name' => 'Group', 'handle' => 'group', 'hasTitleField' => true]);
+        $groupsField = Field::factory()->create([
+            'name' => 'Groups',
+            'handle' => 'groups',
+            'type' => Matrix::class,
+            'settings' => ['entryTypes' => [$groupType->id]],
+        ]);
+        $ownerType = EntryType::factory()->withField($groupsField)->create(['name' => 'Owner', 'handle' => 'owner']);
+        $section = Section::factory()->withEntryTypes($ownerType)->create(['handle' => 'owners']);
+        $entry = EntryModel::factory()->forSection($section)->forEntryType($ownerType)->createElement(['title' => 'Owner Entry']);
+        EntryTypesFacade::refreshEntryTypes();
+        FieldsFacade::invalidateCaches();
+
+        // An entry with a group, which has an item
+        /** @var Entry $entry */
+        $entry = Entry::find()->id($entry->id)->status(null)->one();
+        $entry->setFieldValueFromRequest('groups', [
+            'entries' => [
+                'new1' => [
+                    'type' => 'group',
+                    'title' => 'A',
+                    'fields' => [
+                        'items' => [
+                            'entries' => ['new1' => ['type' => 'item', 'title' => 'a1', 'fields' => ['text' => 'a1']]],
+                            'sortOrder' => ['new1'],
+                        ],
+                    ],
+                ],
+            ],
+            'sortOrder' => ['new1'],
+        ]);
+        expect(Elements::saveElement($entry))->toBeTrue();
+        $group = Entry::find()->ownerId($entry->id)->fieldId($groupsField->id)->status(null)->one();
+        $item = Entry::find()->ownerId($group->id)->fieldId($itemsField->id)->status(null)->one();
+        $nestedEntry = fn (int $id, int $ownerId) => Entry::find()->id($id)->ownerId($ownerId)->drafts(null)->status(null)->one();
+        $saveForDerivative = function (array $params) {
+            Route::getRoutes()->getByAction(SaveElementController::class.'@storeForDerivative')->flushController();
+            app()->forgetScopedInstances();
+
+            return postJson(action([SaveElementController::class, 'storeForDerivative']), [
+                'elementType' => Entry::class,
+                'provisional' => true,
+                ...$params,
+            ])->assertOk();
+        };
+
+        // A saved draft of the entry
+        $entryDraft = app(Drafts::class)->createDraft($entry, auth()->id());
+
+        // Change the group in the draft, as its slideout does
+        $groupDraft = app(Drafts::class)->createDraft($nestedEntry($group->id, $entryDraft->id), auth()->id(), provisional: true);
+        $saveForDerivative([
+            'elementId' => $group->id,
+            'draftId' => $groupDraft->draftId,
+            'siteId' => $groupDraft->siteId,
+            'ownerId' => $entryDraft->id,
+            'fieldId' => $groupsField->id,
+            'newOwnerId' => $entryDraft->id,
+            'title' => 'Changed',
+        ]);
+        $draftGroup = Entry::find()->ownerId($entryDraft->id)->fieldId($groupsField->id)->status(null)->one();
+        expect($draftGroup->getCanonicalId())->toBe($group->id);
+
+        // Open the draft’s group again, and change its item
+        $draftGroupDraft = app(Drafts::class)->createDraft($nestedEntry($draftGroup->id, $entryDraft->id), auth()->id(), provisional: true);
+        $itemDraft = app(Drafts::class)->createDraft($nestedEntry($item->id, $draftGroupDraft->id), auth()->id(), provisional: true);
+        $saveForDerivative([
+            'elementId' => $item->id,
+            'draftId' => $itemDraft->draftId,
+            'siteId' => $itemDraft->siteId,
+            'ownerId' => $draftGroupDraft->id,
+            'fieldId' => $itemsField->id,
+            'newOwnerId' => $draftGroupDraft->id,
+            'fields' => ['text' => 'a1 draft'],
+        ]);
+
+        // The changed item belongs to the group’s provisional draft, and the live group still only has the original
+        $itemTexts = fn (int $ownerId) => Entry::find()
+            ->ownerId($ownerId)
+            ->fieldId($itemsField->id)
+            ->status(null)
+            ->collect()
+            ->map(fn (Entry $entry) => $entry->getFieldValue('text'))
+            ->all();
+        expect($itemTexts($draftGroupDraft->id))->toBe(['a1 draft'])
+            ->and($itemTexts($group->id))->toBe(['a1']);
+    });
+
     it('returns no draft metadata after saving a provisional draft for a derivative', function () {
         $fixture = createSaveElementMatrixFixture();
         $ownerDraft = app(Drafts::class)->createDraft($fixture['owner'], auth()->id(), provisional: true);

@@ -90,6 +90,13 @@ beforeEach(function () {
     actingAs(User::findOne());
 });
 
+it('rejects malformed redirect parameters', function (string $params) {
+    post('/test-flash/success', [
+        'redirect' => Crypt::encrypt('/thanks'),
+        'redirectParams' => $params,
+    ])->assertBadRequest();
+})->with(['5', 'null', 'true', '{"#":["invalid"]}']);
+
 it('asSuccess returns JSON for API request', function () {
     postJson('/test-flash/success')
         ->assertOk()

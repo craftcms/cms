@@ -33,8 +33,6 @@ class MigrationException extends UserException
     public ?string $output = null;
 
     /**
-     * Constructor.
-     *
      * @param Migration $migration The migration being executed
      * @param string|null $output The migration output
      * @param string|null $message The error message

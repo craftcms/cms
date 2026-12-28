@@ -9,6 +9,7 @@ use CraftCms\Cms\Asset\Events\VolumeConfigPreparing;
 use CraftCms\Cms\Asset\Validation\VolumeRules;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Component\Component;
+use CraftCms\Cms\Component\Contracts\Chippable;
 use CraftCms\Cms\Component\Contracts\CpEditable;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
@@ -17,6 +18,7 @@ use CraftCms\Cms\FieldLayout\Contracts\CustomFieldLayoutProviderInterface;
 use CraftCms\Cms\Filesystem\Exceptions\FilesystemException;
 use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Support\Facades\Deprecator;
+use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\Support\Url;
 use CraftCms\RulesetValidation\Attributes\Ruleset;
 use Illuminate\Filesystem\FilesystemAdapter;
@@ -35,7 +37,7 @@ use function CraftCms\Cms\t;
  * @since 6.0.0
  */
 #[Ruleset(VolumeRules::class)]
-class Volume extends Component implements CpEditable, CustomFieldLayoutProviderInterface
+class Volume extends Component implements Chippable, CpEditable, CustomFieldLayoutProviderInterface
 {
     use HasFieldLayout;
 
@@ -197,6 +199,11 @@ class Volume extends Component implements CpEditable, CustomFieldLayoutProviderI
     private function isInternalDiskName(string $diskName): bool
     {
         return in_array($diskName, self::INTERNAL_DISK_NAMES, true);
+    }
+
+    public static function get(int|string $id): ?self
+    {
+        return Volumes::getVolumeById((int) $id);
     }
 
     public function getId(): ?int

@@ -26,10 +26,7 @@ class ElementActivity
     public const TYPE_SAVE = 'save';
 
     /**
-     * @param User $user
-     * @param ElementInterface $element
      * @param self::TYPE_* $type
-     * @param DateTimeInterface $timestamp
      */
     public function __construct(
         public User $user,

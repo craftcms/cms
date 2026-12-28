@@ -13,8 +13,6 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 
 /**
- * NestedElementTrait
- *
  * @property ElementInterface|null $primaryOwner the primary owner element
  * @property ElementInterface|null $owner the owner element
  * @property int|null $primaryOwnerId the primary owner element’s ID

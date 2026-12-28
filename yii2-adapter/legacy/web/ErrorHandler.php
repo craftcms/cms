@@ -30,8 +30,6 @@ use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
 
 /**
- * Class ErrorHandler
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

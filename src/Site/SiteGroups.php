@@ -119,7 +119,7 @@ class SiteGroups
         $uid = $event->tokenMatches[0];
 
         $groupModel = $this->getGroupModel($uid, true);
-        $isNewGroup = $groupModel->exists;
+        $isNewGroup = ! $groupModel->exists;
 
         // If this is a new group, set the UID we want.
         if (! $groupModel->id) {

@@ -99,9 +99,6 @@ class ResaveElements extends BaseJob
         )->handle();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     protected function defaultDescription(): ?string
     {
         return I18N::prep('Resaving {type}', [

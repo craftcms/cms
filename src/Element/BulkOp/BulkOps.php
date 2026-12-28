@@ -75,7 +75,7 @@ class BulkOps
 
     public function trackElement(ElementInterface $element): void
     {
-        if (empty($this->activeKeys)) {
+        if ($this->activeKeys === []) {
             return;
         }
 
@@ -98,7 +98,7 @@ class BulkOps
 
     public function ensure(callable $callback): mixed
     {
-        if (! empty($this->activeKeys)) {
+        if ($this->activeKeys !== []) {
             return $callback();
         }
 

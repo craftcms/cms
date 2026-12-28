@@ -16,41 +16,24 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 class HtmlHelperTest extends TestCase
 {
-    /**
-     * @param string $expected
-     * @param string $html
-     * @param array $variables
-     */
     #[DataProvider('encodeParamsDataProvider')]
     public function testEncodeParams(string $expected, string $html, array $variables): void
     {
         self::assertSame($expected, Html::encodeParams($html, $variables));
     }
 
-    /**
-     * @param string $expected
-     * @param string $str
-     */
     #[DataProvider('encodeSpacesDataProvider')]
     public function testEncodeSpaces(string $expected, string $str): void
     {
         self::assertSame($expected, Html::encodeSpaces($str));
     }
 
-    /**
-     * @param string|null $expected
-     * @param callable|string|null $html
-     */
     #[DataProvider('disableInputsDataProvider')]
     public function testDisableInputs(?string $expected, callable|string|null $html): void
     {
         self::assertSame($expected, Html::disableInputs($html));
     }
 
-    /**
-     * @param array|false $expected
-     * @param string $tag
-     */
     #[DataProvider('parseTagDataProvider')]
     public function testParseTag(array|false $expected, string $tag): void
     {
@@ -75,12 +58,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @param string|false $expected
-     * @param string $tag
-     * @param string $html
-     * @param string|null $ifExists
-     */
     #[DataProvider('appendToTagDataProvider')]
     public function testAppendToTag(string|false $expected, string $tag, string $html, ?string $ifExists): void
     {
@@ -92,12 +69,6 @@ class HtmlHelperTest extends TestCase
         }
     }
 
-    /**
-     * @param string|false $expected
-     * @param string $tag
-     * @param string $html
-     * @param string|null $ifExists
-     */
     #[DataProvider('prependToTagDataProvider')]
     public function testPrependToTag(string|false $expected, string $tag, string $html, ?string $ifExists): void
     {
@@ -109,10 +80,6 @@ class HtmlHelperTest extends TestCase
         }
     }
 
-    /**
-     * @param array|false $expected
-     * @param string $tag
-     */
     #[DataProvider('parseTagAttributesDataProvider')]
     public function testParseTagAttributes(array|false $expected, string $tag): void
     {
@@ -124,11 +91,6 @@ class HtmlHelperTest extends TestCase
         }
     }
 
-    /**
-     * @param string|false $expected
-     * @param string $tag
-     * @param array $attributes
-     */
     #[DataProvider('modifyTagAttributesDataProvider')]
     public function testModifyTagAttributes(string|false $expected, string $tag, array $attributes): void
     {
@@ -140,20 +102,12 @@ class HtmlHelperTest extends TestCase
         }
     }
 
-    /**
-     * @param array $expected
-     * @param array $attributes
-     */
     #[DataProvider('normalizeTagAttributesDataProvider')]
     public function testNormalizeTagAttributes(array $expected, array $attributes): void
     {
         self::assertSame($expected, Html::normalizeTagAttributes($attributes));
     }
 
-    /**
-     * @param string|null $expected
-     * @param string $id
-     */
     #[DataProvider('idDataProvider')]
     public function testId(?string $expected, string $id): void
     {
@@ -164,55 +118,30 @@ class HtmlHelperTest extends TestCase
         }
     }
 
-    /**
-     * @param string $expected
-     * @param string $name
-     * @param string|null $namespace
-     */
     #[DataProvider('namespaceInputNameDataProvider')]
     public function testNamespaceInputName(string $expected, string $name, ?string $namespace): void
     {
         self::assertSame($expected, Html::namespaceInputName($name, $namespace));
     }
 
-    /**
-     * @param string $expected
-     * @param string $name
-     * @param string|null $namespace
-     */
     #[DataProvider('namespaceIdDataProvider')]
     public function testNamespaceId(string $expected, string $name, ?string $namespace): void
     {
         self::assertSame($expected, Html::namespaceId($name, $namespace));
     }
 
-    /**
-     * @param string $expected
-     * @param string $html
-     * @param string $namespace
-     */
     #[DataProvider('namespaceInputsDataProvider')]
     public function testNamespaceInputs(string $expected, string $html, string $namespace): void
     {
         self::assertSame($expected, Html::namespaceInputs($html, $namespace));
     }
 
-    /**
-     * @param string $expected
-     * @param string $html
-     * @param string $namespace
-     * @param bool $classNames
-     */
     #[DataProvider('namespaceAttributesDataProvider')]
     public function testNamespaceAttributes(string $expected, string $html, string $namespace, bool $classNames): void
     {
         self::assertSame($expected, Html::namespaceAttributes($html, $namespace, $classNames));
     }
 
-    /**
-     * @param string $expected
-     * @param string $string
-     */
     #[DataProvider('widontDataProvider')]
     public function testWidont(string $expected, string $string): void
     {
@@ -291,7 +220,6 @@ class HtmlHelperTest extends TestCase
     /**
      * @param string[] $expectedPresent Strings that should be present in the sanitized SVG
      * @param string[] $expectedAbsent Strings that should not be present in the sanitized SVG
-     * @param string $svg
      */
     #[DataProvider('sanitizeSvgDataProvider')]
     public function testSanitizeSvg(array $expectedPresent, array $expectedAbsent, string $svg): void
@@ -334,9 +262,6 @@ class HtmlHelperTest extends TestCase
         self::assertStringNotContainsString('shouldn', $sanitized);
     }
 
-    /**
-     * @return array
-     */
     public static function sanitizeSvgDataProvider(): array
     {
         $xmlns = 'xmlns="http://www.w3.org/2000/svg"';
@@ -397,9 +322,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function encodeParamsDataProvider(): array
     {
         $htmlTagString = '<p>Im a paragraph. What am i, {whatIsThis}</p>';
@@ -424,9 +346,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function encodeSpacesDataProvider(): array
     {
         return [
@@ -435,9 +354,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function disableInputsDataProvider(): array
     {
         return [
@@ -481,9 +397,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseTagDataProvider(): array
     {
         return [
@@ -517,9 +430,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function appendToTagDataProvider(): array
     {
         return [
@@ -531,9 +441,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function prependToTagDataProvider(): array
     {
         return [
@@ -545,9 +452,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseTagAttributesDataProvider(): array
     {
         return [
@@ -585,9 +489,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function modifyTagAttributesDataProvider(): array
     {
         return [
@@ -613,9 +514,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeTagAttributesDataProvider(): array
     {
         return [
@@ -666,9 +564,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function idDataProvider(): array
     {
         return [
@@ -684,9 +579,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function namespaceInputNameDataProvider(): array
     {
         return [
@@ -696,9 +588,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function namespaceIdDataProvider(): array
     {
         return [
@@ -713,9 +602,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function namespaceInputsDataProvider(): array
     {
         return [
@@ -728,9 +614,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function namespaceAttributesDataProvider(): array
     {
         return [
@@ -771,9 +654,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function widontDataProvider(): array
     {
         return [
@@ -783,9 +663,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function encodeInvalidTagsDataProvider(): array
     {
         return [
@@ -798,9 +675,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function decodeDoublesDataProvider(): array
     {
         return [

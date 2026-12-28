@@ -234,7 +234,7 @@ class ConfigStorage
                     'roots' => array_map(strval(...), array_keys($data)),
                     'boot' => $boot,
                 ];
-                Cache::putMany($entries, $cacheDuration);
+                Cache::putMany($entries, $cacheDuration ?: null);
             }
         } finally {
             $lock->release();

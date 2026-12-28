@@ -314,7 +314,7 @@ test('Composer actions need updates and admin changes to be allowed', function (
     $composer = $this->mock(Composer::class);
     $composer->shouldNotReceive('install');
     $composer->shouldNotReceive('uninstall');
-    Cms::config()->$setting = false;
+    Cms::config()->{$setting} = false;
 
     postJson(action([UpdaterController::class, $action]), [
         'data' => $this->hashedData,

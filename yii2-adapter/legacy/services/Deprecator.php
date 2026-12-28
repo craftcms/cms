@@ -54,11 +54,6 @@ class Deprecator extends Component
     /**
      * Logs a new deprecation error.
      *
-     * @param string $key
-     * @param string $message
-     * @param string|null $file
-     * @param int|null $line
-     *
      * @throws DeprecationException
      */
     public function log(string $key, string $message, ?string $file = null, ?int $line = null): void
@@ -94,8 +89,6 @@ class Deprecator extends Component
 
     /**
      * Returns the total number of deprecation warnings that have been logged.
-     *
-     * @return int
      */
     public function getTotalLogs(): int
     {
@@ -104,8 +97,6 @@ class Deprecator extends Component
 
     /**
      * Get 'em all.
-     *
-     * @param int|null $limit
      *
      * @return DeprecationError[]
      */
@@ -116,10 +107,6 @@ class Deprecator extends Component
 
     /**
      * Returns a log by its ID.
-     *
-     * @param int $logId
-     *
-     * @return DeprecationError|null
      */
     public function getLogById(int $logId): ?DeprecationError
     {
@@ -128,21 +115,12 @@ class Deprecator extends Component
 
     /**
      * Deletes a log by its ID.
-     *
-     * @param int $id
-     *
-     * @return bool
      */
     public function deleteLogById(int $id): bool
     {
         return app(DeprecatorService::class)->deleteLogById($id);
     }
 
-    /**
-     * Deletes all logs.
-     *
-     * @return bool
-     */
     public function deleteAllLogs(): bool
     {
         return app(DeprecatorService::class)->deleteAllLogs();

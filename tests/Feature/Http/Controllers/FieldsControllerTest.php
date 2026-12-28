@@ -57,13 +57,13 @@ beforeEach(function () {
 it('needs authentication and admin changes for the routes', function (string $method, array $route, bool $requireAdminChanges) {
     auth()->logout();
 
-    $this->$method(action($route))->assertUnauthorized();
+    $this->{$method}(action($route))->assertUnauthorized();
 
     CraftCms\Cms\User\Models\User::first()->update(['admin' => false]);
     UserPermissions::saveUserPermissions(CraftCms\Cms\User\Models\User::first()->id, ['accessCp']);
     actingAs(User::find()->one());
 
-    $this->$method(action($route))->assertForbidden();
+    $this->{$method}(action($route))->assertForbidden();
 
     CraftCms\Cms\User\Models\User::first()->update(['admin' => true]);
     actingAs(User::find()->one());
@@ -71,7 +71,7 @@ it('needs authentication and admin changes for the routes', function (string $me
     if ($requireAdminChanges) {
         Cms::config()->allowAdminChanges(false);
 
-        $this->$method(action($route))->assertForbidden();
+        $this->{$method}(action($route))->assertForbidden();
     }
 })->with([
     ['getJson', [FieldsController::class, 'index'], false],
@@ -607,6 +607,18 @@ it('can save a new field with settings posted as a url-encoded string', function
     });
 });
 
+it('rejects scalar settings for the selected field type', function (array $payload) {
+    $this->postJson(action([FieldsController::class, 'store']), [
+        'type' => PlainText::class,
+        'name' => 'Summary',
+        'handle' => 'summary',
+        ...$payload,
+    ])->assertUnprocessable()->assertJsonValidationErrorFor('settings');
+})->with([
+    'encoded' => [['typeSettings' => 'types[CraftCms-Cms-Field-PlainText]=invalid']],
+    'legacy' => [['types' => ['CraftCms-Cms-Field-PlainText' => 'invalid']]],
+]);
+
 it('suggests templates and entry routes for Matrix site destinations', function () {
     Route::name('entries.page')->get('entry-page/{slug}', fn (#[CurrentElement] Entry $entry) => null);
     Route::name('users.page')->get('user-page/{slug}', fn (#[CurrentElement] User $user) => null);
@@ -903,6 +915,17 @@ it('rejects invalid selection conditions before saving a relation field', functi
     expect(FieldModel::where('handle', 'related')->exists())->toBeFalse();
 });
 
+it('rejects malformed field settings', function (string $type, array $settings, string $action) {
+    $values = ['type' => $type, 'name' => 'Price', 'handle' => 'price', 'settings' => $settings];
+    $this->postJson(action([FieldsController::class, $action]), $action === 'renderUi'
+        ? ['values' => $values, 'scope' => []]
+        : $values)->assertUnprocessable();
+})->with([
+    'list for decimals' => [Number::class, ['decimals' => [2]]],
+    'unknown propagation method' => [Matrix::class, ['propagationMethod' => 'invalid']],
+    'unknown currency' => [Money::class, ['currency' => 'ZZZ']],
+])->with(['store', 'renderUi']);
+
 it('rejects invalid table cell configuration before resolving or saving settings', function (string $action, string $errorPath, array $column) {
     $values = [
         'type' => Table::class,
@@ -1179,4 +1202,24 @@ it('adds the element type’s mandatory fields to the layout it applies settings
 
     expect(array_column($response->json('config.elements'), 'type'))
         ->toEqualCanonicalizing([LabelField::class, AddressField::class, CountryCodeField::class]);
+});
+
+it('keeps the layout element’s field when its field chip is cleared', function () {
+    Fields::saveField($field = Fields::createField([
+        'type' => PlainText::class,
+        'name' => 'Notes',
+        'handle' => 'notes',
+    ]));
+    $elementConfig = ['uid' => 'field-notes', 'type' => CustomField::class, 'fieldUid' => $field->uid];
+
+    $this->postJson(action([FieldsController::class, 'applyLayoutElementSettings']), [
+        'uid' => 'field-notes',
+        'elementType' => Entry::class,
+        'layoutConfig' => ['tabs' => [['uid' => 'tab-content', 'name' => 'Content', 'elements' => [$elementConfig]]]],
+        'config' => $elementConfig,
+        'settings' => ['fieldId' => null, 'label' => 'Notes label'],
+    ])
+        ->assertOk()
+        ->assertJsonPath('config.fieldUid', $field->uid)
+        ->assertJsonPath('config.label', 'Notes label');
 });

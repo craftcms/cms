@@ -17,8 +17,10 @@ it('empty usernames go last', function () {
     UserModel::firstOrFail()->update(['username' => null]);
     $firstUser = UserModel::firstOrFail();
     $secondUser = UserModel::factory()->create(['username' => 'z']);
+    $thirdUser = UserModel::factory()->create(['username' => 'a']);
 
-    expect(userQuery()->pluck('id')->all())->toBe([$secondUser->id, $firstUser->id]);
+    expect(userQuery()->ids())->toBe([$thirdUser->id, $secondUser->id, $firstUser->id])
+        ->and(userQuery()->inReverse()->ids())->toBe([$secondUser->id, $thirdUser->id, $firstUser->id]);
 });
 
 test('gets active users first', function () {

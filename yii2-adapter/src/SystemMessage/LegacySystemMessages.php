@@ -31,7 +31,7 @@ class LegacySystemMessages extends SystemMessages
         $service->trigger(LegacySystemMessagesService::EVENT_REGISTER_MESSAGES, $event);
 
         return collect($event->messages)
-            ->map(fn(SystemMessage|array $message) => is_array($message) ? new SystemMessage($message) : $message)
+            ->map(fn(SystemMessage|array $message): SystemMessage => is_array($message) ? new SystemMessage($message) : $message)
             ->keyBy('key')
             ->sortKeys();
     }
