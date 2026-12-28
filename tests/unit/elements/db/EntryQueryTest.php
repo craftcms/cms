@@ -58,7 +58,7 @@ class EntryQueryTest extends TestCase
         }
 
         $criteria = [$a, ['targetElement' => $b]];
-        $query = fn () => Entry::find()->id($ids)->orderBy('elements.id DESC');
+        $query = fn (): \craft\elements\db\EntryQuery => Entry::find()->id($ids)->orderBy('elements.id DESC');
 
         self::assertSame([$onlyB, $both, $onlyA], $query()->relatedTo(['or', ...$criteria])->ids());
         self::assertSame([$both], $query()->relatedTo(['and', ...$criteria])->ids());

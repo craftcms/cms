@@ -224,6 +224,9 @@ class ElementRelationParamParser extends BaseObject
         return $this->_combineConditions($conditions, $glue);
     }
 
+    /**
+     * @param array<int, mixed> $conditions
+     */
     private function _combineConditions(array $conditions, string $glue): array|false
     {
         if ($conditions === []) {
