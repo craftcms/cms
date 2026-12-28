@@ -68,6 +68,7 @@
 - Fixed a bug where GraphQL mutations could create unpublished drafts of nested entries without an owner. ([#22137](https://github.com/craftcms/cms/pull/22137))
 - Fixed a bug where GraphQL mutations returned “Internal server error” when the entry or its owner didn’t exist. ([#22137](https://github.com/craftcms/cms/pull/22137))
 - Fixed a bug where `eagerly()` could return related elements from the wrong site when the source elements were queried in multiple sites. ([#22046](https://github.com/craftcms/cms/issues/22046), [#22070](https://github.com/craftcms/cms/pull/22070))
+- Fixed a bug where full-text searches across multiple sites could omit matching elements on MySQL. ([#22244](https://github.com/craftcms/cms/pull/22244))
 - Fixed a bug where `getNext()` and `getPrev()` returned `null` for element queries with a positive `offset`. ([#22141](https://github.com/craftcms/cms/pull/22141))
 - Fixed an error that occurred when user queries used `inReverse` without `orderBy`. ([#22154](https://github.com/craftcms/cms/pull/22154))
 - Fixed an error that occurred on PHP 8.5 when loading Number fields with settings outside PHP’s integer range. ([#22123](https://github.com/craftcms/cms/pull/22123))
