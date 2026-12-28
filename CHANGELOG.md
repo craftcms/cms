@@ -78,6 +78,7 @@
 - Fixed a bug where Craft didn’t cache the project config when its own `cacheDuration` was `0`. ([#22211](https://github.com/craftcms/cms/pull/22211))
 - Fixed an error that occurred when evaluating field layout conditions based on Country fields. ([#22142](https://github.com/craftcms/cms/pull/22142))
 - Fixed an error that occurred when filtering by link type on SQLite if the Link field appeared in only one layout. ([#22142](https://github.com/craftcms/cms/pull/22142))
+- Fixed an error that occurred on MySQL and SQLite when filtering by a relational field used more than once in a field layout. ([#22235](https://github.com/craftcms/cms/pull/22235))
 - Fixed an error that could occur when editing a condition that referenced a deleted field. ([#22142](https://github.com/craftcms/cms/pull/22142))
 - Fixed errors that could occur when a numeric “is one of” rule had a single value or a Money field rule had an invalid amount. ([#22142](https://github.com/craftcms/cms/pull/22142))
 - Fixed an error that occurred when an Administrative Area condition rule had a blank country code. ([#22142](https://github.com/craftcms/cms/pull/22142))
