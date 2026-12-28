@@ -10,14 +10,17 @@ use craft\elements\Entry;
 use craft\fields\Addresses;
 use craft\fields\Country;
 use craft\fields\Date;
+use craft\fields\Dropdown;
 use craft\fields\Email;
 use craft\fields\Entries;
 use craft\fields\Json;
 use craft\fields\Link;
 use craft\fields\PlainText;
+use craft\fields\RadioButtons;
 use craft\fields\Time;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
+use Symfony\Component\DomCrawler\Crawler;
 use Twig\Markup;
 
 class FieldValueTest extends TestCase
@@ -25,6 +28,34 @@ class FieldValueTest extends TestCase
     public function _fixtures(): array
     {
         return ['sites' => ['class' => SitesFixture::class]];
+    }
+
+    public function testDropdownGroupsDoNotBecomeRadioButtons(): void
+    {
+        $dropdown = new Dropdown(['options' => [
+            ['optgroup' => 'Warm'],
+            ['label' => 'Scarlet', 'value' => 'red'],
+            ['optgroup' => 'Cool'],
+            ['label' => 'Teal', 'value' => 'teal', 'default' => true],
+        ]]);
+        $formValues = static function (string $html): array {
+            $page = new Crawler("<form>$html</form>", 'https://example.com');
+            return $page->filter('form')->form()->getPhpValues();
+        };
+        $settings = $formValues($dropdown->getSettingsHtml());
+        self::assertCount(4, $settings['options']);
+
+        $radio = new RadioButtons();
+        Craft::configure($radio, $settings);
+
+        $options = $formValues($radio->getSettingsHtml())['options'];
+        self::assertSame(['Scarlet', 'Teal'], array_column($options, 'label'));
+        self::assertSame(['red', 'teal'], array_column($options, 'value'));
+
+        $field = new RadioButtons(['handle' => 'ink', 'options' => $options]);
+        $input = new Crawler($field->getInputHtml($field->normalizeValue(null, null), null));
+        self::assertCount(2, $input->filter('input[type=radio]'));
+        self::assertSame('Teal', $input->filter('input[checked] + label')->text());
     }
 
     #[DataProvider('invalidValues')]
