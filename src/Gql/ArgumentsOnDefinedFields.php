@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Gql;
 
 use GraphQL\Error\Error;
 use GraphQL\Language\AST\FieldNode;
+use GraphQL\Language\AST\Node;
 use GraphQL\Language\AST\NodeKind;
 use GraphQL\Validator\QueryValidationContext;
 use GraphQL\Validator\Rules\ValidationRule;
@@ -26,8 +27,8 @@ class ArgumentsOnDefinedFields extends ValidationRule
     public function getVisitor(QueryValidationContext $context): array
     {
         return [
-            NodeKind::FIELD => function (FieldNode $node) use ($context): void {
-                if ($context->getFieldDef() === null && count($node->arguments) !== 0) {
+            NodeKind::FIELD => function (Node $node) use ($context): void {
+                if ($node instanceof FieldNode && $context->getFieldDef() === null && count($node->arguments) !== 0) {
                     $context->reportError(new Error(
                         sprintf('Field "%s" can’t have arguments, because the type it’s selected on doesn’t define it. Select it within a fragment on a type that does.', $node->name->value),
                         [$node],
