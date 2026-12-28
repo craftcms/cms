@@ -41,6 +41,8 @@ class FindAndReplace extends BatchedJob
 
     private ?int $transactionLevel = null;
 
+    private float $transactionStart;
+
     public function __construct(
         public string $find,
         public string $replace,
@@ -142,6 +144,11 @@ class FindAndReplace extends BatchedJob
 
         if ($this->transactionLevel === null) {
             $this->transactionLevel = DB::transactionLevel();
+            // Cancellation checks between siblings must see other connections' writes.
+            if ($this->transactionLevel === 0 && DB::isMysql()) {
+                DB::statement('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+            }
+            $this->transactionStart = microtime(true);
             DB::beginTransaction();
         }
 
@@ -153,24 +160,32 @@ class FindAndReplace extends BatchedJob
             'archived' => (bool) $item->archived,
             'trashed' => null,
         ]);
-        if (! $element) {
-            return;
+        $owners = [];
+        if ($element) {
+            $this->refreshElement($element);
+            unset($this->pendingOwners["$element->id:$element->siteId"]);
+            $this->collectOwners($element, $owners);
         }
 
-        $this->refreshElement($element);
-        unset($this->pendingOwners["$element->id:$element->siteId"]);
-
         // Consecutive siblings share a single refresh of their owners' Matrix fields.
-        $owners = [];
-        $this->collectOwners($element, $owners);
         foreach (array_diff_key($this->pendingOwners, $owners) as $owner) {
             $this->refreshElement($owner);
         }
         $this->pendingOwners = $owners;
+
+        // SQLite blocks all other writers, including cancellation, until commit.
+        if ($owners === [] || (DB::isSqlite() && microtime(true) - $this->transactionStart >= 1)) {
+            $this->commitReplacements();
+        }
     }
 
     #[Override]
     protected function afterBatch(): void
+    {
+        $this->commitReplacements();
+    }
+
+    private function commitReplacements(): void
     {
         if ($this->transactionLevel === null) {
             return;

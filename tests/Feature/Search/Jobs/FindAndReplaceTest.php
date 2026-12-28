@@ -9,11 +9,13 @@ use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Search\Events\KeywordsIndexing;
 use CraftCms\Cms\Search\Jobs\FindAndReplace;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Search;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Queue\Jobs\FakeJob;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -77,6 +79,44 @@ it('yields between replacements when indexing uses up the batch timeout', functi
     Queue::pushed(FindAndReplace::class)->sole()->handle();
     expect(EntryElement::findOne($second)->title)->toBe('Bluebell seeds');
 });
+
+it('allows a second connection to cancel a job between replacements', function () {
+    $first = Entry::factory()->title('Sunflower')->create()->getKey();
+    $second = Entry::factory()->title('Sunflower seeds')->create()->getKey();
+    app(JobProgress::class)->queued('replace-job', 'Replacing titles');
+    DB::commit();
+
+    $config = DB::connection()->getConfig();
+    $config['busy_timeout'] = 0;
+    config()->set('database.connections.canceller', $config);
+    $job = new class('Sunflower', 'Bluebell') extends FindAndReplace
+    {
+        public function shouldStillRun(): bool
+        {
+            if ($this->itemOffset === 1) {
+                DB::usingConnection('canceller', fn () => app(JobProgress::class)->cancel('replace-job'));
+            }
+
+            return parent::shouldStillRun();
+        }
+    };
+    $job->setJob(new class extends FakeJob
+    {
+        public function uuid(): string
+        {
+            return 'replace-job';
+        }
+    });
+    try {
+        $job->handle();
+    } finally {
+        DB::purge('canceller');
+    }
+
+    expect(app(JobProgress::class)->exists('replace-job'))->toBeFalse()
+        ->and(EntryElement::findOne($first)->title)->toBe('Bluebell')
+        ->and(EntryElement::findOne($second)->title)->toBe('Sunflower seeds');
+})->skip(fn () => DB::connection()->getDatabaseName() === ':memory:');
 
 it('rolls back when another worker is indexing the entry', function () {
     $entry = Entry::factory()->indexed()->title('Sunflower')->createElement();
