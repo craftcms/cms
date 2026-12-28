@@ -199,15 +199,15 @@ class FieldEditViewModel extends ViewModel
     }
 
     /**
-     * @return list<class-string<BaseOptionsField>>
+     * @return array<class-string<BaseOptionsField>, bool>
      *
      * @since 6.0.0
      */
-    public function ungroupedOptionTypes(): array
+    public function supportsOptionGroups(): array
     {
         return $this->fieldsService->getAllFieldTypes()
-            ->filter(fn (string $class): bool => is_subclass_of($class, BaseOptionsField::class) && ! $class::supportsOptgroups())
-            ->values()
+            ->filter(fn (string $class): bool => is_subclass_of($class, BaseOptionsField::class))
+            ->mapWithKeys(fn (string $class): array => [$class => $class::supportsOptgroups()])
             ->all();
     }
 

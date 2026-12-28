@@ -14,7 +14,7 @@
     submit: UrlMethodPair;
     refreshUrl: string | null;
     supportedTranslationMethods: Record<string, string[]>;
-    ungroupedOptionTypes: string[];
+    supportsOptionGroups: Record<string, boolean>;
     formActions?: FormAction[];
     /** The field's ID and usages, from `CpScreenResponse::metaSidebarHtml()`. */
     details?: string | null;
@@ -34,12 +34,15 @@
   ]);
 
   const page = usePage();
-  const groupHeadings = new Map<number, UiValue>();
+  const optionsPath = ['settings', 'options'];
+  let hiddenOptions: UiValue[] | undefined;
+  let headings: UiValue[] = [];
   watch(
     () => props.ui,
     () => {
       if (Object.keys(page.props.errors ?? {}).length === 0) {
-        groupHeadings.clear();
+        hiddenOptions = undefined;
+        headings = [];
       }
     }
   );
@@ -60,30 +63,47 @@
       );
     }
 
-    const path = ['settings', 'options'];
-    const rows = valueAt(values, path);
-    if (!Array.isArray(rows)) {
+    const rows = valueAt(values, optionsPath) ?? hiddenOptions;
+    if (!Array.isArray(rows) || !rows.every(isRecord)) {
       return;
     }
 
-    if (props.ungroupedOptionTypes.includes(type)) {
-      const options = rows.filter((row, index) => {
-        if (isRecord(row) && row.isOptgroup) {
-          groupHeadings.set(index, row);
-          return false;
+    const supportsGroups = props.supportsOptionGroups[type];
+    if (supportsGroups === undefined) {
+      hiddenOptions = rows;
+      return;
+    }
+    hiddenOptions = undefined;
+
+    const original = valueAt(props.ui.values, optionsPath);
+    const restoringGroups =
+      type === props.ui.values.type &&
+      Array.isArray(original) &&
+      original.some((row) => isRecord(row) && row.isOptgroup);
+
+    if (!supportsGroups && !restoringGroups) {
+      if (headings.length) return;
+
+      const options: UiValue[] = [];
+      for (const row of rows) {
+        if (row.isOptgroup) {
+          headings.push(row);
+        } else {
+          options.push({...row, _draftOptgroup: headings.length});
         }
-        return true;
-      });
-      if (options.length !== rows.length) {
-        uiPage.value?.setValue(path, options, change.kind);
       }
-    } else if (groupHeadings.size) {
-      const grouped = [...rows];
-      for (const [index, heading] of groupHeadings) {
-        grouped.splice(index, 0, heading);
+      if (headings.length) {
+        uiPage.value?.setValue(optionsPath, options, change.kind);
       }
-      groupHeadings.clear();
-      uiPage.value?.setValue(path, grouped, change.kind);
+    } else if (headings.length) {
+      const groups: UiValue[][] = [[], ...headings.map((heading) => [heading])];
+      for (const {_draftOptgroup, ...option} of rows) {
+        const index =
+          typeof _draftOptgroup === 'number' ? _draftOptgroup : headings.length;
+        groups[index]!.push(option);
+      }
+      headings = [];
+      uiPage.value?.setValue(optionsPath, groups.flat(), change.kind);
     }
   }
 </script>

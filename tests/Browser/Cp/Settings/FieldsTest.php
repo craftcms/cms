@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Field\Checkboxes;
 use CraftCms\Cms\Field\Dropdown;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
@@ -66,8 +67,64 @@ it('removes group headings when switching a Dropdown to Radio Buttons', function
 
     $saved = Field::findOrFail($field->id);
     expect($saved->type)->toBe(RadioButtons::class)
+        ->and(array_column($saved->settings['options'], 'label'))->toBe(['Crimson', 'Turquoise'])
         ->and(array_column($saved->settings['options'], 'value'))->toBe(['red', 'teal'])
         ->and($saved->settings['options'][0]['default'])->toBeTrue();
+});
+
+it('keeps options in their groups when switching back after deleting a row', function (string $type, string $name, string $heading) {
+    Fields::saveField($field = new $type([
+        'name' => 'Ink',
+        'handle' => 'ink',
+        'options' => [
+            ['optgroup' => 'Warm'],
+            ['label' => 'Scarlet', 'value' => 'red'],
+            ['label' => 'Amber', 'value' => 'gold'],
+            ['optgroup' => 'Cool'],
+            ['label' => 'Teal', 'value' => 'teal'],
+        ],
+    ]));
+
+    visitCp("settings/fields/edit/$field->id")
+        ->assertValue('role=textbox[name="Option Label, row 1"]', 'Warm')
+        ->click('role=combobox[name=/^Field Type/]')
+        ->click('role=option[name=/^Radio Buttons/]')
+        ->assertSee('Radio Button Options')
+        ->assertValue('role=textbox[name="Option Label, row 1"]', 'Scarlet')
+        ->click('role=button[name="Delete row 1"]')
+        ->assertValue('role=textbox[name="Option Label, row 1"]', 'Amber')
+        ->click('role=combobox[name=/^Field Type/]')
+        ->click('role=option[name="'.$name.'"]')
+        ->assertSee($heading)
+        ->click('role=button[name="Save"]')
+        ->assertPathEndsWith('/settings/fields')
+        ->assertNoJavaScriptErrors();
+
+    $options = Field::findOrFail($field->id)->settings['options'];
+    expect(array_map(fn (array $row) => $row['optgroup'] ?? $row['value'], $options))
+        ->toBe(['Warm', 'gold', 'Cool', 'teal']);
+})->with([
+    [Dropdown::class, 'Dropdown', 'Dropdown Options'],
+    [Checkboxes::class, 'Checkboxes', 'Checkbox Options'],
+]);
+
+it('converts grouped options after visiting Plain Text settings', function () {
+    Fields::saveField($field = new Dropdown([
+        'name' => 'Ink',
+        'handle' => 'ink',
+        'options' => [['optgroup' => 'Warm'], ['label' => 'Scarlet', 'value' => 'red']],
+    ]));
+
+    visitCp("settings/fields/edit/$field->id")
+        ->assertValue('role=textbox[name="Option Label, row 1"]', 'Warm')
+        ->click('role=combobox[name=/^Field Type/]')
+        ->click('role=option[name="Plain Text"]')
+        ->assertSee('Placeholder Text')
+        ->click('role=combobox[name=/^Field Type/]')
+        ->click('role=option[name="Radio Buttons"]')
+        ->assertSee('Radio Button Options')
+        ->assertValue('role=textbox[name="Option Label, row 1"]', 'Scarlet')
+        ->assertNoJavaScriptErrors();
 });
 
 describe('with the workbench content', function () {

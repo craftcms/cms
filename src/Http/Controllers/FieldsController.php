@@ -535,7 +535,7 @@ class FieldsController
         }
 
         if ($oldType !== null && $oldType !== $field::class && $field instanceof BaseOptionsField && ! $field::supportsOptgroups()) {
-            $field->options = array_values(array_filter($field->options, fn (array $option): bool => ! isset($option['optgroup'])));
+            $field->options = array_values(array_filter($field->options, fn (array $option): bool => ! array_key_exists('optgroup', $option)));
         }
 
         return $field;

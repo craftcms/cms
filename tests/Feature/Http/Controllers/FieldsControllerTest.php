@@ -387,6 +387,7 @@ it('drops group headings but keeps the options when switching a Dropdown to Radi
     $values = $this->get(action([FieldsController::class, 'edit'], ['fieldId' => $field->id]))
         ->inertiaProps('ui.values');
     $values['type'] = RadioButtons::class;
+    $values['settings']['options'][0]['label'] = '';
     $this->postJson(action([FieldsController::class, 'renderUi']), ['values' => $values, 'scope' => []])
         ->assertOk()
         ->assertJsonCount(2, 'ui.values.settings.options')

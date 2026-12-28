@@ -197,7 +197,7 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
                 } elseif (isset($option['optgroup'])) {
                     $options[] = ['optgroup' => $option['optgroup']];
                 } else {
-                    unset($option['isOptgroup']);
+                    unset($option['isOptgroup'], $option['_draftOptgroup']);
                     // Blank cells are posted as null (ConvertEmptyStringsToNull), and null keys don't survive saving
                     $option['label'] = (string) ($option['label'] ?? '');
                     $option['value'] = (string) ($option['value'] ?? '');
