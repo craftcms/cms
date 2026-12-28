@@ -147,6 +147,10 @@ test.describe('Entry sources', () => {
     await page.goBack();
     await expect(page).toHaveURL(/\/entries\/test1\?/);
     await expect(source(page, 'Test 1')).toHaveClass(/\bsel\b/);
+    await expect(page).not.toHaveURL(/search=/);
+    await expect(page.locator('#toolbar .search-container input')).toHaveValue(
+      ''
+    );
 
     await page.goBack();
     await expect(page).toHaveURL(/\/entries\?/);
@@ -159,5 +163,11 @@ test.describe('Entry sources', () => {
     await page.goForward();
     await expect(page).toHaveURL(/\/entries\/testSorting\?/);
     await expect(source(page, 'Test Sorting')).toHaveClass(/\bsel\b/);
+
+    // The search the source was left with comes back too
+    await expect(page).toHaveURL(/search=foo/);
+    await expect(page.locator('#toolbar .search-container input')).toHaveValue(
+      'foo'
+    );
   });
 });

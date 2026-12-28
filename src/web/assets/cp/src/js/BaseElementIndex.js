@@ -1198,6 +1198,8 @@ Craft.BaseElementIndex = Garnish.Base.extend(
         return;
       }
 
+      // Any Back/Forward restore still loading is superseded by this change
+      this._historyRestore = null;
       this._storeHistoryState();
       history.pushState(history.state, '', document.location.href);
     },
@@ -1238,6 +1240,9 @@ Craft.BaseElementIndex = Garnish.Base.extend(
       if (!$source) {
         return;
       }
+
+      // Grab the entry's search before selecting its source clears it from the URL
+      const searchText = Craft.getQueryParam('search') || null;
 
       // Newer Back/Forward presses supersede this one
       const restore = (this._historyRestore = {});
@@ -1285,7 +1290,14 @@ Craft.BaseElementIndex = Garnish.Base.extend(
       }
 
       if (changed) {
+        // Restore the search the entry was left with, so the input, results, and URL agree
         this.clearSearch(false);
+        if (searchText) {
+          this.$search.val(searchText);
+          this.startSearching();
+          this.searchText = searchText;
+        }
+        Craft.setQueryParam('search', searchText);
         this.updateElements();
       }
     },
