@@ -181,3 +181,4 @@
 - Fixed a bug where `{% cache %}` tags didn’t include Link fields’ elements that were already fetched during the request. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - Fixed a bug where control panel resources’ source paths weren’t stored if `craft\web\AssetManager::$hashCallback` was set. ([#21992](https://github.com/craftcms/cms/pull/21992))
 - Fixed a bug where condition rules for fields missing from the condition’s field layouts could exclude elements or cause errors. ([#22028](https://github.com/craftcms/cms/pull/22028))
+- Fixed a bug where Queue Manager job links couldn’t be opened in a new tab, and job links and Release buttons couldn’t be focused with the keyboard. ([#5731](https://github.com/craftcms/cms/issues/5731))
