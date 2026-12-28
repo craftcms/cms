@@ -136,6 +136,8 @@ class EntriesControllerTest extends TestCase
             'letters' => [['value' => 'abc']],
             'a number followed by text' => [['value' => '12.75 USD']],
             'letters with a locale' => [['locale' => 'en-US', 'value' => 'abc']],
+            'an array' => [['value' => ['foo' => 'abc']]],
+            'an empty array' => [['value' => []]],
         ];
     }
 

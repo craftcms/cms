@@ -225,8 +225,8 @@ class Money extends Field implements
             try {
                 return MoneyHelper::toMoney($value);
             } catch (ParserException) {
-                // Keep input that isn't an amount as is, so validation rejects it
-                return $value['value'];
+                // Keep text that isn't an amount as is, so validation rejects it and forms show it again
+                return is_string($value['value']) ? $value['value'] : false;
             }
         }
 
