@@ -110,6 +110,7 @@
 - Fixed a bug where Content Block fields could be empty on the front end when their owner was queried in multiple sites. ([#22090](https://github.com/craftcms/cms/pull/22090))
 - Fixed a bug where applying an outdated draft on a multi-site install could revert its new order of nested entries. ([#22188](https://github.com/craftcms/cms/issues/22188))
 - Fixed an error that occurred when downloading a file whose name contained a `%` character. ([#22187](https://github.com/craftcms/cms/pull/22187))
+- Fixed an error that occurred when saving a Money field value that wasn’t a number. ([#22212](https://github.com/craftcms/cms/issues/22212))
 
 ## 6.0.0-beta.6 - 2026-12-22
 

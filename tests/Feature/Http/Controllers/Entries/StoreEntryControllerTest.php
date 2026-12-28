@@ -14,6 +14,7 @@ use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Entries as EntriesField;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Field\Money;
 use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Table;
@@ -34,6 +35,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
+use Money\Currency;
+use Money\Money as MoneyLibrary;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertDatabaseHas;
@@ -415,6 +418,35 @@ it('rejects Number field values that aren’t numbers instead of casting them', 
     'letters' => ['abc'],
     'a number followed by a unit' => ['12.75kg'],
     'letters with a locale' => [['locale' => 'en-US', 'value' => 'abc']],
+]);
+
+it('rejects Money field values that aren’t amounts instead of failing', function (array $value) {
+    $field = Field::factory()->create(['handle' => 'price', 'type' => Money::class, 'settings' => ['currency' => 'USD']]);
+    $fieldLayout = FieldLayout::create(['type' => Entry::class, 'config' => createFieldLayoutConfig($field)]);
+    $this->entryType->update(['fieldLayoutId' => $fieldLayout->id]);
+
+    EntryTypes::refreshEntryTypes();
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+
+    $entryModel = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->create();
+    $entry = Entry::find()->id($entryModel->id)->status(null)->one();
+    $entry->setFieldValue('price', new MoneyLibrary(550, new Currency('USD')));
+    Elements::saveElement($entry);
+
+    post(action(StoreEntryController::class), [
+        'entryId' => $entryModel->id,
+        'fields' => ['price' => $value],
+    ])->assertInvalid(['price' => 'must be a number']);
+
+    $entry = Entry::find()->id($entryModel->id)->status(null)->one();
+    expect($entry->getFieldValue('price')?->getAmount())->toBe('550');
+})->with([
+    'letters' => [['value' => 'abc']],
+    'a number followed by text' => [['value' => '12.75 USD']],
+    'letters with a locale' => [['locale' => 'en-US', 'value' => 'abc']],
+    'an array' => [['value' => ['foo' => 'abc']]],
+    'an empty array' => [['value' => []]],
 ]);
 
 it('can duplicate an entry', function (bool $enabled, bool $postedEnabled, bool $provisional, bool $json, bool $uriConflict) {
