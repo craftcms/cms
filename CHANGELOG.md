@@ -16,6 +16,7 @@
 - Fixed a bug where reordering routes with an unknown UID added an incomplete route to the project config. ([#22132](https://github.com/craftcms/cms/pull/22132))
 - Fixed an error that could occur when the control panel refreshed a field’s chip after its type changed. ([#22208](https://github.com/craftcms/cms/pull/22208))
 - Fixed a bug where searches in Settings → Fields matched field types’ PHP class names instead of their display names. ([#22238](https://github.com/craftcms/cms/pull/22238))
+- Fixed a bug where changing a Dropdown field to Radio Buttons turned option group headings into options with blank values. ([#22254](https://github.com/craftcms/cms/pull/22254))
 - Fixed a bug where saving an existing entry with a newly added Content Block field copied all of the block’s values to the entry’s other sites. ([#22051](https://github.com/craftcms/cms/issues/22051), [#22063](https://github.com/craftcms/cms/pull/22063))
 - Fixed a bug where saving a Matrix entry whose owner was archived removed it from all sites except the primary site. ([#22102](https://github.com/craftcms/cms/pull/22102))
 - Fixed a bug where resaving entries and their revisions together could erase Content Block field values from the revisions. ([#22073](https://github.com/craftcms/cms/pull/22073))
