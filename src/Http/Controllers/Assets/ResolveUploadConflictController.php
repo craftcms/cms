@@ -66,12 +66,14 @@ readonly class ResolveUploadConflictController
             $this->elements->deleteElement($sourceAsset);
         } else {
             $disk = $sourceAsset->getVolume()->sourceDisk();
-            $targetPath = rtrim((string) $sourceAsset->folderPath, '/').'/'.$targetFilename;
+            $folderPath = rtrim((string) $sourceAsset->folderPath, '/').'/';
+            $targetPath = $folderPath.$targetFilename;
             $backupPath = null;
 
-            // Move the existing file aside rather than deleting it, so it can be restored if the save fails
+            // Move the existing file aside rather than deleting it, so it can be restored if the save fails.
+            // The backup gets a short name, so it fits even when the target filename is near the length limit.
             if ($disk->exists($targetPath)) {
-                $backupPath = $targetPath.'.'.Str::random(10).'.bak';
+                $backupPath = $folderPath.Str::random(12).'.bak';
                 $disk->move($targetPath, $backupPath);
             }
 
@@ -82,7 +84,12 @@ readonly class ResolveUploadConflictController
                 $saved = $this->elements->saveElement($sourceAsset);
             } finally {
                 if ($backupPath !== null) {
-                    $saved ? $disk->delete($backupPath) : $disk->move($backupPath, $targetPath);
+                    if ($saved) {
+                        $disk->delete($backupPath);
+                    } elseif (! $disk->exists($targetPath)) {
+                        // Only restore it if the source file wasn't moved into its place before the failure
+                        $disk->move($backupPath, $targetPath);
+                    }
                 }
             }
 
