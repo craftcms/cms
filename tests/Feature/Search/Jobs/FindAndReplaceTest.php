@@ -11,8 +11,10 @@ use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Search\Events\KeywordsIndexing;
 use CraftCms\Cms\Search\Jobs\FindAndReplace;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Search;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
@@ -29,19 +31,23 @@ it('provides a description with find and replace values', function () {
         ->and($description)->toContain('new');
 });
 
-it('refreshes cached entries and search results after replacing a title', function () {
+it('refreshes cached entries and search results after replacing a title', function (bool $trashed) {
     $entryId = Entry::factory()->indexed()->title('Hello World')->create()->getKey();
-    $cachedTitle = fn () => EntryElement::find()->id($entryId)->cache()->one()->title;
+    if ($trashed) {
+        Elements::deleteElement(EntryElement::findOne($entryId));
+    }
+    $query = fn () => EntryElement::find()->trashed($trashed)->id($entryId);
+    $cachedTitle = fn () => $query()->cache()->one()->title;
 
     expect($cachedTitle())->toBe('Hello World')
-        ->and(EntryElement::find()->search('title:World')->ids())->toBe([$entryId]);
+        ->and($query()->search('title:World')->ids())->toBe([$entryId]);
 
     new FindAndReplace('World', 'Universe')->handle();
 
     expect($cachedTitle())->toBe('Hello Universe')
-        ->and(EntryElement::find()->search('title:World')->ids())->toBeEmpty()
-        ->and(EntryElement::find()->search('title:Universe')->ids())->toBe([$entryId]);
-});
+        ->and($query()->search('title:World')->ids())->toBeEmpty()
+        ->and($query()->search('title:Universe')->ids())->toBe([$entryId]);
+})->with(['live' => false, 'trashed' => true]);
 
 it('replaces accented text in a searchable field', function () {
     $entry = Entry::factory()
@@ -52,6 +58,20 @@ it('replaces accented text in a searchable field', function () {
 
     expect(EntryElement::findOne($entry->id)->getFieldValue('body'))->toBe('Un Croissant')
         ->and(EntryElement::find()->search('body:Croissant')->ids())->toBe([$entry->id]);
+});
+
+it('rolls back when another worker is indexing the entry', function () {
+    $entry = Entry::factory()->indexed()->title('Sunflower')->createElement();
+    $lock = Cache::lock("searchindex:$entry->id:$entry->siteId", 30);
+    expect($lock->get())->toBeTrue();
+    try {
+        expect(fn () => new FindAndReplace('Sunflower', 'Bluebell')->handle())
+            ->toThrow(RuntimeException::class, 'search index lock');
+    } finally {
+        $lock->release();
+    }
+
+    expect(EntryElement::findOne($entry->id)->title)->toBe('Sunflower');
 });
 
 it('rolls back the replacement if indexing fails', function () {
@@ -70,6 +90,7 @@ it('updates search results for an entry and its draft when a shared nested entry
     $owner = Entry::factory()
         ->withField('flowers', Matrix::class, ['entryTypes' => [$type->getKey()]], value: [
             'new1' => ['type' => 'flower', 'title' => 'Sunflower'],
+            'new2' => ['type' => 'flower', 'title' => 'Sunflower seeds'],
         ])
         ->createElementWithFields()->element;
 
@@ -79,9 +100,17 @@ it('updates search results for an entry and its draft when a shared nested entry
 
     expect($matches('Sunflower'))->toEqualCanonicalizing([$owner->id, $draft->id]);
 
+    $updates = [];
+    Event::listen(KeywordsIndexing::class, function (KeywordsIndexing $event) use (&$updates) {
+        if ($event->fieldId !== null) {
+            $updates[] = $event->element->id;
+        }
+    });
+
     new FindAndReplace('Sunflower', 'Bluebell')->handle();
 
-    expect($matches('Sunflower'))->toBeEmpty()
+    expect($updates)->toEqualCanonicalizing([$owner->id, $draft->id])
+        ->and($matches('Sunflower'))->toBeEmpty()
         ->and($matches('Bluebell'))->toEqualCanonicalizing([$owner->id, $draft->id]);
 });
 

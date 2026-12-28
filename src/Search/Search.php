@@ -76,10 +76,24 @@ class Search
     /** @param list<string>|null $fieldHandles */
     public function indexElementAttributes(ElementInterface $element, ?array $fieldHandles = null): bool
     {
+        $this->tryIndexElementAttributes($element, $fieldHandles);
+
+        return true;
+    }
+
+    /**
+     * Returns false if another worker holds the search index lock.
+     *
+     * @param  list<string>|null  $fieldHandles
+     *
+     * @internal
+     */
+    public function tryIndexElementAttributes(ElementInterface $element, ?array $fieldHandles = null): bool
+    {
         $mutex = Cache::lock("searchindex:$element->id:$element->siteId", 30);
 
         if (! $mutex->get()) {
-            return true;
+            return false;
         }
 
         try {

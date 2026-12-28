@@ -10,14 +10,15 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Queue\BatchedJob;
+use CraftCms\Cms\Search\Search;
 use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\I18N;
-use CraftCms\Cms\Support\Facades\Search;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Override;
+use RuntimeException;
 
 /**
  * Finds and replaces text in element content.
@@ -30,6 +31,9 @@ class FindAndReplace extends BatchedJob
      * The ID of the last row that was processed.
      */
     public int $lastId = 0;
+
+    /** @var list<object> */
+    private array $replacements = [];
 
     public function __construct(
         public string $find,
@@ -89,36 +93,58 @@ class FindAndReplace extends BatchedJob
             return;
         }
 
-        DB::transaction(function () use ($item, $title, $content): void {
-            DB::table(Table::ELEMENTS_SITES)
-                ->where('id', $item->id)
-                ->update(['title' => $title, 'content' => $content]);
+        $item->title = $title;
+        $item->content = $content;
+        $this->replacements[] = $item;
+    }
 
-            $element = Elements::getElementById($item->elementId, $item->type, $item->siteId, [
-                'archived' => (bool) $item->archived,
-            ]);
-            if ($element) {
-                $this->refreshElement($element, $content === $item->content ? [] : null);
+    #[Override]
+    protected function afterBatch(): void
+    {
+        $items = $this->replacements;
+        $this->replacements = [];
+        if ($items === []) {
+            return;
+        }
+
+        DB::transaction(function () use ($items): void {
+            // Owners must see all their nested entries' replacements when we rebuild their keywords.
+            foreach ($items as $item) {
+                DB::table(Table::ELEMENTS_SITES)
+                    ->where('id', $item->id)
+                    ->update(['title' => $item->title, 'content' => $item->content]);
+            }
+
+            $refreshed = [];
+            foreach ($items as $item) {
+                $element = Elements::getElementById($item->elementId, $item->type, $item->siteId, [
+                    'archived' => (bool) $item->archived,
+                    'trashed' => null,
+                ]);
+                if ($element) {
+                    $this->refreshElement($element, $refreshed);
+                }
             }
         });
     }
 
-    /** @param list<string>|null $fieldHandles */
-    private function refreshElement(ElementInterface $element, ?array $fieldHandles): void
+    /** @param array<string, true> $refreshed */
+    private function refreshElement(ElementInterface $element, array &$refreshed): void
     {
-        if (! ElementHelper::isRevision($element)) {
-            Search::indexElementAttributes($element, $fieldHandles);
+        $key = "$element->id:$element->siteId";
+        if (isset($refreshed[$key])) {
+            return;
+        }
+        $refreshed[$key] = true;
+
+        if (! ElementHelper::isRevision($element) && ! app(Search::class)->tryIndexElementAttributes($element)) {
+            throw new RuntimeException("Could not acquire the search index lock for element $element->id in site $element->siteId.");
         }
         ElementCaches::invalidateForElementAfterCommit($element);
 
-        if (! $element instanceof NestedElementInterface) {
-            return;
-        }
-
-        $field = $element->getField();
-        if ($field?->searchable) {
+        if ($element instanceof NestedElementInterface && $element->getField()?->searchable) {
             foreach ($element->getOwners(['site' => $element->getSite(), 'revisions' => false]) as $owner) {
-                $this->refreshElement($owner, [$field->handle]);
+                $this->refreshElement($owner, $refreshed);
             }
         }
     }
