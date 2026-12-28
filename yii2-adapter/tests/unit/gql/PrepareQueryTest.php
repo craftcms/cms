@@ -147,29 +147,37 @@ class PrepareQueryTest extends TestCase
      * Arguments can only set query params, whichever resolver applies them and wherever they came from.
      *
      * @phpstan-param class-string $resolverClass
-     * @dataProvider illegalArgumentProvider
+     * @dataProvider elementResolverProvider
      */
-    public function testArgumentsOnlySetParams(string $resolverClass, string $argument): void
+    public function testArgumentsOnlySetParams(string $resolverClass): void
     {
-        $this->expectException(GqlException::class);
-        $resolverClass::prepareRootQuery([$argument => 'not valid SQL (']);
+        foreach (['whereRaw', 'WhereRaw', 'orderByRaw', 'delete', 'pluck', 'with', 'notAParam'] as $argument) {
+            $refused = false;
+
+            try {
+                $resolverClass::prepareRootQuery([$argument => 'not valid SQL (']);
+            } catch (GqlException) {
+                $refused = true;
+            }
+
+            self::assertTrue($refused, "The `$argument` argument wasn’t refused.");
+        }
     }
 
-    public static function illegalArgumentProvider(): array
+    /**
+     * Every element resolver, so a new one is covered as soon as it’s added. Each resolver tries all of the
+     * arguments in one test rather than a test per argument, which keeps the suite within Postgres’s connection limit.
+     */
+    public static function elementResolverProvider(): array
     {
         $cases = [];
 
-        // Every element resolver, so a new one is covered as soon as it's added
         foreach (glob(dirname(__DIR__, 3) . '/legacy/gql/resolvers/elements/*.php') as $path) {
             $type = basename($path, '.php');
             $resolverClass = "craft\\gql\\resolvers\\elements\\$type";
 
-            if (!is_subclass_of($resolverClass, ElementResolver::class)) {
-                continue;
-            }
-
-            foreach (['whereRaw', 'WhereRaw', 'orderByRaw', 'delete', 'pluck', 'with', 'notAParam'] as $argument) {
-                $cases["$type: $argument"] = [$resolverClass, $argument];
+            if (is_subclass_of($resolverClass, ElementResolver::class)) {
+                $cases[$type] = [$resolverClass];
             }
         }
 
