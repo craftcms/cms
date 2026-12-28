@@ -17,6 +17,8 @@ use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
 use craft\test\TestCase;
 use RuntimeException;
+use yii\i18n\MessageSource;
+use yii\i18n\MissingTranslationEvent;
 
 /**
  * Unit tests for the ElementSources service.
@@ -41,6 +43,31 @@ class ElementSourcesTest extends TestCase
         self::assertSame('Plain Text', $attributes["field:{$this->field->uid}"]['label']);
     }
 
+    public function testRenamedInstancesStayApartWhenTheirLabelsTranslateTheSame(): void
+    {
+        $i18n = Craft::$app->getI18n();
+        $siteTranslations = $i18n->translations['site'] ?? null;
+        $language = Craft::$app->language;
+        $i18n->translations['site'] = new MessageSource([
+            'forceTranslation' => true,
+            'on missingTranslation' => function (MissingTranslationEvent $event): void {
+                $event->translatedMessage = ['Headline' => 'Titel', 'Title' => 'Titel'][$event->message] ?? $event->message;
+            },
+        ]);
+        Craft::$app->language = 'de';
+
+        try {
+            $attributes = Craft::$app->getElementSources()->getTableAttributesForFieldLayouts([
+                $this->fieldLayout('Headline', 'plainText2'),
+                $this->fieldLayout('Title', 'plainText2'),
+            ]);
+            self::assertSame(['Titel', 'Titel'], array_column($attributes, 'label'));
+        } finally {
+            $i18n->translations['site'] = $siteTranslations;
+            Craft::$app->language = $language;
+        }
+    }
+
     protected function _before(): void
     {
         parent::_before();
@@ -62,12 +89,16 @@ class ElementSourcesTest extends TestCase
         parent::_after();
     }
 
-    private function fieldLayout(string $label): FieldLayout
+    private function fieldLayout(string $label, ?string $handle = null): FieldLayout
     {
         $fieldLayout = new FieldLayout(['type' => Entry::class]);
         $tab = new FieldLayoutTab(['name' => 'Content']);
         $tab->setLayout($fieldLayout);
-        $tab->setElements([new CustomField($this->field, ['label' => $label, 'uid' => StringHelper::UUID()])]);
+        $tab->setElements([new CustomField($this->field, [
+            'label' => $label,
+            'handle' => $handle,
+            'uid' => StringHelper::UUID(),
+        ])]);
         $fieldLayout->setTabs([$tab]);
 
         return $fieldLayout;
