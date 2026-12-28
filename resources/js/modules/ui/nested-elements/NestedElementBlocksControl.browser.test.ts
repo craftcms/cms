@@ -2,6 +2,7 @@ import '../../../../css/cp.css';
 import '@craftcms/ui/components/tabs/tabs';
 import '@craftcms/ui/components/tab/tab';
 import {afterEach, expect, it, vi} from 'vite-plus/test';
+import {page} from 'vite-plus/test/browser';
 import {createApp, h, nextTick, ref, shallowRef, type App} from 'vue';
 import {createCpComponentRegistry} from '@/bootstrap/components';
 import {registerUiComponents} from '../register';
@@ -175,6 +176,19 @@ async function visibleInput(
     return element!;
   });
 }
+
+it('groups each block’s fields in its list item, named by its entry type', async () => {
+  mount();
+  const heading = page.getByRole('textbox', {name: 'heading', exact: true});
+  const block = page
+    .getByRole('group', {name: 'Text', exact: true})
+    .filter({has: heading});
+
+  await expect.element(block).toBeInTheDocument();
+  await expect
+    .element(page.getByRole('listitem').filter({has: block}))
+    .toBeInTheDocument();
+});
 
 /**
  * Applying a draft replaces the blocks created in it, which rebuilds them on
