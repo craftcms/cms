@@ -187,4 +187,36 @@ test.describe('Entry sources', () => {
     await expect(source(page, 'All entries')).toHaveClass(/\bsel\b/);
     await expect(statusBtn).toHaveText('All');
   });
+
+  test('Newer navigation cancels a source selection still loading', async ({
+    page,
+  }) => {
+    // Hold each source's attribute info until the test releases it
+    let release;
+    await page.route(/source-attribute-info/, async (route) => {
+      await new Promise((resolve) => (release = resolve));
+      await route.continue();
+    });
+
+    // Clicking the shown source again cancels it
+    await source(page, 'Test 1').click();
+    await expect.poll(() => typeof release).toBe('function');
+    await source(page, 'All entries').click();
+    release();
+    await page.waitForTimeout(500);
+    await expect(source(page, 'All entries')).toHaveClass(/\bsel\b/);
+    await expect(page).toHaveURL(/\/entries\?/);
+
+    // So does Back, which highlights the shown source again
+    release = undefined;
+    await source(page, 'Test Sorting').click();
+    await expect.poll(() => typeof release).toBe('function');
+    await page.goBack();
+    await expect(source(page, 'All entries')).toHaveClass(/\bsel\b/);
+    release();
+    await page.waitForTimeout(500);
+    await expect(source(page, 'All entries')).toHaveClass(/\bsel\b/);
+    await expect(source(page, 'Test Sorting')).not.toHaveClass(/\bsel\b/);
+    await expect(page).toHaveURL(/\/entries\?/);
+  });
 });

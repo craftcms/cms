@@ -487,6 +487,15 @@ Craft.BaseElementIndex = Garnish.Base.extend(
       this.asyncSelectDefaultSource().then(() => {
         const sourcePath = this.getDefaultSourcePath();
 
+        // A history entry being reloaded knows its folder better than localStorage
+        const historyState =
+          this.managesHistory && $.isPlainObject(history.state)
+            ? history.state.elementIndex
+            : null;
+        if (historyState?.sourceKey === this.sourceKey) {
+          stepKey = historyState.stepKey;
+        }
+
         // If no default source path was explicitly configured, or it's set to the root of the volume, use the localStorage key
         if ((!sourcePath || sourcePath.length == 1) && stepKey) {
           this.loadSourcePathByKey(stepKey).then((sourcePath) => {
@@ -1148,7 +1157,8 @@ Craft.BaseElementIndex = Garnish.Base.extend(
         if (
           this.settings.context === 'index' &&
           typeof sourcePath[sourcePath.length - 1].uri !== 'undefined' &&
-          typeof history != 'undefined'
+          typeof history != 'undefined' &&
+          !this._navigation?.history
         ) {
           history.replaceState(
             history.state,
@@ -1208,7 +1218,13 @@ Craft.BaseElementIndex = Garnish.Base.extend(
      * Records the selected source and source path step in the current history entry.
      */
     _storeHistoryState: function () {
-      if (!this.managesHistory || !this.sourceKey) {
+      // A Back/Forward restore leaves its entry alone until it's done, in case newer navigation
+      // interrupts it
+      if (
+        !this.managesHistory ||
+        !this.sourceKey ||
+        this._navigation?.history
+      ) {
         return;
       }
 
@@ -1261,7 +1277,7 @@ Craft.BaseElementIndex = Garnish.Base.extend(
         page !== this.page;
 
       // Newer navigation supersedes this restore
-      const navigation = (this._navigation = {});
+      const navigation = (this._navigation = {history: true});
 
       if (state.sourceKey !== this.sourceKey) {
         await this.ensureSourceAttributeInfo($source);
@@ -1270,7 +1286,13 @@ Craft.BaseElementIndex = Garnish.Base.extend(
         }
         this.selectSource($source);
         changed = true;
+      } else if (this.sourceNav.$selectedItem?.[0] !== this.$source[0]) {
+        // A source selection still loading was canceled, so highlight the shown source again
+        this.sourceNav.selectItem(this.$source);
       }
+
+      let stepChanged = false;
+      let newSourcePath;
 
       if (state.stepKey) {
         const sourcePath = this.sourcePath;
@@ -1282,7 +1304,6 @@ Craft.BaseElementIndex = Garnish.Base.extend(
           const stepIndex = sourcePath.findIndex(
             (step) => step.key === state.stepKey
           );
-          let newSourcePath;
 
           if (stepIndex !== -1) {
             newSourcePath = sourcePath.slice(0, stepIndex + 1);
@@ -1299,10 +1320,18 @@ Craft.BaseElementIndex = Garnish.Base.extend(
             }
           }
 
-          this.sourcePath =
-            newSourcePath || this.$source.data('default-source-path');
-          changed = true;
+          stepChanged = changed = true;
         }
+      }
+
+      // The restore can't be interrupted from here on, so let it update the entry
+      this._navigation = null;
+
+      if (stepChanged) {
+        this.sourcePath =
+          newSourcePath || this.$source.data('default-source-path');
+      } else {
+        this._storeHistoryState();
       }
 
       if (changed) {
@@ -3298,6 +3327,11 @@ Craft.BaseElementIndex = Garnish.Base.extend(
       // Selecting a source in code reselects it in the nav too, after this.$source is already set
       const $source = this.sourceNav.$selectedItem;
       if ($source[0] === this.$source?.[0]) {
+        // Reselecting the shown source cancels a selection still loading, but not a Back/Forward
+        // restore, which reselects its source this way
+        if (!this._navigation?.history) {
+          this._navigation = null;
+        }
         return;
       }
 
