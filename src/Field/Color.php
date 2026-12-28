@@ -284,7 +284,7 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
             }
         }
 
-        if ($value === '__blank__') {
+        if (is_array($value) || $value === '__blank__') {
             return null;
         }
 
