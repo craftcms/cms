@@ -645,8 +645,8 @@ it('resolves fields queried on a union of entry types as entry fields', function
     Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect());
     Fields::shouldReceive('getAllLayouts')->andReturn(collect());
 
-    // Fields can only be selected on a union within a fragment
-    $document = Parser::parse('{ newsEntries { ... on EntryInterface { _count(field: "addresses") addresses(email: "x*") { id } } } }');
+    // GraphQL doesn't validate fields selected on a union outside of a fragment, so they don't get their arguments
+    $document = Parser::parse('{ newsEntries { _count(field: "addresses") addresses(email: "x*") { id } } }');
     $operation = $document->definitions[0];
     $resolveInfo = new ResolveInfo(
         new FieldDefinition(['name' => 'newsEntries', 'type' => Type::listOf(new UnionType(['name' => 'news_SectionEntryUnion', 'types' => [$memberType]]))]),
@@ -663,10 +663,8 @@ it('resolves fields queried on a union of entry types as entry fields', function
     $builder = new ElementQueryConditionBuilder(['resolveInfo' => $resolveInfo]);
     $builder->setArgumentManager(new ArgumentManager);
 
-    // The count-only plans for elements outside the fragment come after these
-    expect(array_slice(summarizeEagerLoadPlans($builder->extractQueryConditions()['with']), 0, 2))->toBe([
-        ['handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['email' => 'x*', 'groupId' => [5]], 'nested' => []],
-        ['handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['email' => 'x*', 'groupId' => [5]], 'nested' => [], 'count' => true],
+    expect(summarizeEagerLoadPlans($builder->extractQueryConditions()['with']))->toBe([
+        ['handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['groupId' => [5]], 'nested' => []],
     ]);
 })->with([
     'entry type' => fn () => new ObjectType(['name' => 'news_Entry', 'fields' => []]),

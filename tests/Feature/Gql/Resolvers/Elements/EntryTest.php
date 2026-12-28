@@ -246,14 +246,14 @@ it('doesn’t let relatedToEntries criteria call query builder methods', functio
 
     // The field isn't in the entry type's field layout, so the schema doesn't define it and GraphQL doesn't
     // validate its arguments
-    $field = Field::factory()->create(['type' => Entries::class]);
+    $field = Field::factory()->create(['type' => Entries::class, 'handle' => 'outsideLayout']);
 
     $gql = app(Gql::class);
     $gql->setActiveSchema(new GqlSchema(['scope' => ["sections.{$articles['section']->uid}:read"]]));
 
     $result = $gql->executeQuery($gql->getActiveSchema(), "{ entries(section: \"articles\") { {$field->handle}(relatedToEntries: { a: { {$key}: \"not valid SQL (\" } }) { id } } }");
 
-    expect($result['errors'] ?? null)->toBeNull();
+    expect($result['errors'] ?? [])->toBe([]);
 
     // The handler only passes the criteria that the relation's input type defines to the resolver
     $arguments = (new ArgumentManager)->prepareArguments(['relatedToEntries' => [[$key => 'not valid SQL (', 'section' => 'articles']]]);
