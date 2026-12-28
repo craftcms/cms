@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
-use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Events\ElementRevertingToRevision;
 use CraftCms\Cms\Element\Events\RevertedToRevision;
 use CraftCms\Cms\Element\Events\RevisionCreated;
@@ -15,11 +14,7 @@ use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Section\Models\Section;
-use CraftCms\Cms\Section\Models\SectionSiteSettings;
-use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
-use CraftCms\Cms\Support\Facades\Sections;
-use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Tests\TestClasses\Element\TestRevisionableElement;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -113,25 +108,14 @@ it('can revert an element to a revision', function () {
     Event::assertDispatchedOnce(RevertedToRevision::class);
 });
 
-it('merges author changes across sites when publishing a draft', function (string $change) {
-    $site = Site::factory()->create();
-    Sites::refreshSites();
-    $section = Section::factory()->create([
-        'maxAuthors' => 2,
-        'enableVersioning' => true,
-        'propagationMethod' => PropagationMethod::All,
-    ]);
-    SectionSiteSettings::factory()->create(['sectionId' => $section->id, 'siteId' => $site->id]);
-    Sections::refreshSections();
-
+it('restores the revision’s authors in order', function () {
+    $section = Section::factory()->create(['maxAuthors' => 2, 'enableVersioning' => true]);
     $entry = Entry::factory()->forSection($section)->createElement();
     [$first, $second] = UserModel::factory()->count(2)->admin()->create()->pluck('id')->all();
     $entry->setAuthorIds([$second, $first]);
     expect(Elements::saveElement($entry))->toBeTrue();
     $revisionId = $this->revisions->createRevision(EntryElement::findOne($entry->id), force: true);
     expect(Elements::getElementById($revisionId)->getAuthorIds())->toBe([$second, $first]);
-    $revision = Elements::getElementById($revisionId);
-    expect($revision->getCanonical()->getAuthorIds())->toBe([$second, $first]);
 
     $entry->setAuthorIds([auth()->id()]);
     expect(Elements::saveElement($entry))->toBeTrue();
@@ -142,103 +126,27 @@ it('merges author changes across sites when publishing a draft', function (strin
     $draft = $drafts->createDraft($entry, auth()->id());
     expect(Elements::getElementById($draft->id)->getAuthorIds())->toBe([auth()->id()]);
 
-    if ($change === 'draft') {
-        $draft->setAuthorIds([$first]);
-        expect(Elements::saveElement($draft, propagate: false))->toBeTrue();
-        expect(Elements::getElementById($draft->id, siteId: $site->id)->getAuthorIds())->toBe([$first]);
-    }
+    $revision = Elements::getElementById($revisionId);
+    $this->revisions->revertToRevision($revision, auth()->id());
+    expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([$second, $first]);
 
-    DB::transaction(function () use ($entry, $revision, $drafts, $draft, $second, $first, $site, $change) {
-        if ($change === 'live') {
-            $entry->setAuthorIds([$second, $first]);
-            expect(Elements::saveElement($entry, propagate: false))->toBeTrue();
-        } else {
-            $this->revisions->revertToRevision($revision, auth()->id());
-        }
-        expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([$second, $first]);
+    $draft = Elements::getElementById($draft->id);
+    expect($draft->getAuthorIds())->toBe([auth()->id()]);
+    $drafts->applyDraft($draft);
+    expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([$second, $first]);
+});
 
-        $localizedDraft = Elements::getElementById($draft->id, siteId: $site->id);
-        expect($localizedDraft->getAuthorIds())->toBe($change === 'draft' ? [$first] : [auth()->id()]);
-        $drafts->applyDraft($localizedDraft);
-    });
-    expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe($change === 'draft' ? [$first] : [$second, $first]);
-})->with(['revision', 'draft', 'live']);
-
-it('keeps live authors when an old draft or revision lacks required authors', function (string $kind) {
+it('keeps live authors when reverting to a revision missing required authors', function () {
     $section = Section::factory()->create(['minAuthors' => 1, 'enableVersioning' => true]);
     $entry = Entry::factory()->forSection($section)->createElement();
     $author = UserModel::factory()->admin()->createElement();
     $entry->setAuthor($author);
     expect(Elements::saveElement($entry))->toBeTrue();
-    $this->travel(1)->second();
-    $drafts = app(Drafts::class);
-    $id = $kind === 'revision'
-        ? $this->revisions->createRevision($entry, force: true)
-        : $drafts->createDraft($entry, auth()->id())->id;
+    $id = $this->revisions->createRevision($entry, force: true);
     DB::table(Table::ENTRIES_AUTHORS)->where('entryId', $id)->delete();
     expect(Elements::getElementById($id)->getAuthorIds())->toBe([]);
-    $this->travel(1)->second();
-    $entry->title = 'Updated title';
-    expect(Elements::saveElement($entry))->toBeTrue();
 
-    $element = Elements::getElementById($id);
-    if ($kind === 'revision') {
-        $this->revisions->revertToRevision($element, auth()->id());
-    } else {
-        if ($kind === 'publish') {
-            $element->title = 'Draft title';
-            expect($drafts->saveDraftForApplying($element, false, saveContent: true))->toBeTrue();
-            expect($element->getAuthorIds())->toBe([$author->id]);
-            expect(Elements::getElementById($id)->title)->toBe('Draft title');
-            expect(Elements::getElementById($id)->isAttributeModified('authorIds'))->toBeFalse();
-        }
-        $drafts->applyDraft($element);
-        if ($kind === 'publish') {
-            expect(EntryElement::findOne($entry->id)->title)->toBe('Draft title');
-        }
-    }
-    expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([$author->id]);
-})->with(['draft', 'publish', 'revision']);
-
-it('publishes explicit author overrides on a draft with no authors', function (bool $overrideOnPublish, bool $siteOverride) {
-    $section = Section::factory()->create(['minAuthors' => 0]);
-    $entry = Entry::factory()->forSection($section)->createElement();
-    $entry->setAuthorIds([auth()->id()]);
-    expect(Elements::saveElement($entry))->toBeTrue();
-    $drafts = app(Drafts::class);
-    $this->travel(1)->second();
-    $expected = $overrideOnPublish ? [UserModel::factory()->admin()->createElement()->id] : [];
-    $attributes = $overrideOnPublish && ! $siteOverride ? ['authorId' => $expected[0]] : ['authorIds' => $expected];
-    if ($siteOverride) {
-        $attributes = ['siteAttributes' => [$entry->siteId => $attributes]];
-    }
-    $draft = $drafts->createDraft($entry, auth()->id(), newAttributes: $overrideOnPublish ? [] : $attributes);
-    if ($overrideOnPublish) {
-        DB::table(Table::ENTRIES_AUTHORS)->where('entryId', $draft->id)->delete();
-    }
-    $draft = Elements::getElementById($draft->id);
-    expect($draft->getAuthorIds())->toBe([]);
-    $drafts->applyDraft($draft, $overrideOnPublish ? $attributes : []);
-    expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe($expected);
-})->with(['override on creation' => false, 'override on publish' => true])
-    ->with(['global' => false, 'site' => true]);
-
-it('merges published authors into older drafts within the same transaction', function () {
-    $entry = Entry::factory()->createElement();
-    $entry->setAuthorIds([auth()->id()]);
-    expect(Elements::saveElement($entry))->toBeTrue();
-    $drafts = app(Drafts::class);
-    $this->travel(1)->second();
-    $older = $drafts->createDraft($entry, auth()->id());
-    $draft = $drafts->createDraft($entry, auth()->id());
-    $author = UserModel::factory()->admin()->createElement();
-    $draft->setAuthor($author);
-    expect(Elements::saveElement($draft))->toBeTrue();
-    DB::transaction(function () use ($drafts, $draft, $older, $entry, $author) {
-        $drafts->applyDraft(Elements::getElementById($draft->id));
-        expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([$author->id]);
-        $drafts->applyDraft(Elements::getElementById($older->id));
-    });
+    $this->revisions->revertToRevision(Elements::getElementById($id), auth()->id());
     expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([$author->id]);
 });
 

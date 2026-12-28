@@ -199,9 +199,6 @@ readonly class Revisions
     public function revertToRevision(ElementInterface $revision, int $creatorId): ElementInterface
     {
         return app(ElementLocks::class)->withLock($revision->getCanonicalId(), fn () => DB::transaction(function () use ($revision, $creatorId): ElementInterface {
-            if ($revision instanceof Element) {
-                $revision->forgetCanonicalState();
-            }
             $canonical = $revision->getCanonical();
 
             event(new ElementRevertingToRevision(

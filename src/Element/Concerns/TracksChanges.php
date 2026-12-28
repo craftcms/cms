@@ -7,7 +7,6 @@ namespace CraftCms\Cms\Element\Concerns;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Enums\AttributeStatus;
-use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Support\Query;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -132,7 +131,9 @@ trait TracksChanges
 
         // Outdated attributes are the ones that changed on the *canonical* element
         // since this derivative was created (or last merged).
-        return $this->_outdatedAttributes ??= $this->changedAttributesQuery($this->getCanonicalId())
+        return $this->_outdatedAttributes ??= DB::table(Table::CHANGEDATTRIBUTES)
+            ->where('elementId', $this->getCanonicalId())
+            ->where('siteId', $this->siteId)
             ->when(
                 value: $this->dateLastMerged,
                 callback: fn (Builder $query) => $query->where('dateUpdated', '>=', Query::prepareDateForDb($this->dateLastMerged)),
@@ -152,22 +153,12 @@ trait TracksChanges
             return [];
         }
 
-        return $this->_modifiedAttributes ??= $this->changedAttributesQuery($this->id)
+        return $this->_modifiedAttributes ??= DB::table(Table::CHANGEDATTRIBUTES)
+            ->where('elementId', $this->id)
+            ->where('siteId', $this->siteId)
             ->pluck('attribute')
             ->flip()
             ->all();
-    }
-
-    private function changedAttributesQuery(?int $elementId): Builder
-    {
-        return DB::table(Table::CHANGEDATTRIBUTES)
-            ->where('elementId', $elementId)
-            ->where(function (Builder $query): void {
-                $query->where('siteId', $this->siteId);
-                if ($this instanceof Entry && $this->sectionId && $this->getIsDraft()) {
-                    $query->orWhere('attribute', 'authorIds');
-                }
-            });
     }
 
     public function isAttributeDirty(string $name): bool

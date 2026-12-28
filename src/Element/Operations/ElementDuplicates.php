@@ -67,7 +67,7 @@ readonly class ElementDuplicates
         }
 
         $element->getFieldValues();
-        if ($element instanceof Entry && $element->sectionId) {
+        if ($element instanceof Entry && $element->sectionId && ! isset($newAttributes['id'])) {
             $element->getAuthorIds();
         }
 
