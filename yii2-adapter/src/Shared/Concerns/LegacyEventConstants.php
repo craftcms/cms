@@ -66,7 +66,7 @@ trait LegacyEventConstants
 
     public static function registerEvents(): void
     {
-        Event::listen(function(FieldLayoutComponentShowInFormResolving $event) {
+        Event::listen(function(FieldLayoutComponentShowInFormResolving $event): void {
             if (YiiEvent::hasHandlers(FieldLayoutComponent::class, FieldLayoutComponent::EVENT_DEFINE_SHOW_IN_FORM)) {
                 $yiiEvent = new DefineShowFieldLayoutComponentInFormEvent([
                     'fieldLayout' => $event->fieldLayout,
@@ -81,7 +81,7 @@ trait LegacyEventConstants
             }
         });
 
-        Event::listen(function(FieldLayoutComponentActionMenuItemsResolving $event) {
+        Event::listen(function(FieldLayoutComponentActionMenuItemsResolving $event): void {
             if (YiiEvent::hasHandlers(FieldLayoutElement::class, FieldLayoutElement::EVENT_DEFINE_ACTION_MENU_ITEMS)) {
                 $yiiEvent = new DefineFieldActionsEvent([
                     'element' => $event->element,

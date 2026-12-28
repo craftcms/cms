@@ -160,21 +160,21 @@ class UserElementTest extends TestCase
     {
         // Change locked
         $this->activeUser->locked = true;
-        $this->tester->expectThrowable(Exception::class, function () {
+        $this->tester->expectThrowable(Exception::class, function (): void {
             $this->activeUser->afterSave(false);
         });
         $this->activeUser->locked = false;
 
         // Change suspended
         $this->activeUser->suspended = true;
-        $this->tester->expectThrowable(Exception::class, function () {
+        $this->tester->expectThrowable(Exception::class, function (): void {
             $this->activeUser->afterSave(false);
         });
         $this->activeUser->suspended = false;
 
         // Change pending
         $this->activeUser->pending = true;
-        $this->tester->expectThrowable(Exception::class, function () {
+        $this->tester->expectThrowable(Exception::class, function (): void {
             $this->activeUser->afterSave(false);
         });
         $this->activeUser->pending = false;

@@ -33,7 +33,7 @@ class LegacyTitleInputRule extends TitleConditionRule
     }
 }
 
-it('captures legacy input overrides in a UI bridge', function() {
+it('captures legacy input overrides in a UI bridge', function(): void {
     $rule = new LegacyTitleInputRule();
     $rule->condition = new ElementCondition(Entry::class);
 
@@ -42,7 +42,7 @@ it('captures legacy input overrides in a UI bridge', function() {
         ->toContain('name="value" value="plugin"');
 });
 
-it('captures a complete legacy HTML override', function() {
+it('captures a complete legacy HTML override', function(): void {
     $rule = new class() extends TitleConditionRule {
         public function getHtml(): string
         {
@@ -53,7 +53,7 @@ it('captures a complete legacy HTML override', function() {
     expect(app(ConditionRuleRenderer::class)->render($rule))->toContain('full-override')->not->toContain('name="operator"');
 });
 
-it('preserves inputOptions overrides', function() {
+it('preserves inputOptions overrides', function(): void {
     $rule = new class() extends TitleConditionRule {
         protected function inputOptions(): array
         {
@@ -66,7 +66,7 @@ it('preserves inputOptions overrides', function() {
     expect(app(ConditionRuleRenderer::class)->render($rule))->toContain('plugin-placeholder');
 });
 
-it('keeps names and registered scripts in the same builder namespace', function() {
+it('keeps names and registered scripts in the same builder namespace', function(): void {
     $rule = new LegacyTitleInputRule();
     $rule->condition = new ElementCondition(Entry::class);
     $html = InputNamespace::namespaceInputs(fn() => app(ConditionRuleRenderer::class)->render($rule), 'settings[conditionRules][1]');
@@ -76,7 +76,7 @@ it('keeps names and registered scripts in the same builder namespace', function(
     expect(HtmlStack::bodyHtml())->toContain('settings[conditionRules][1][value]');
 });
 
-it('supports direct legacy builders and restores canonical rule configs', function() {
+it('supports direct legacy builders and restores canonical rule configs', function(): void {
     $condition = new \craft\elements\conditions\ElementCondition(Entry::class);
     $rule = new TitleConditionRule();
     $rule->value = 'example';
@@ -87,7 +87,7 @@ it('supports direct legacy builders and restores canonical rule configs', functi
     expect(app(Conditions::class)->createConditionRule(TitleConditionRule::class)::class)->toBe(\CraftCms\Cms\Element\Conditions\TitleConditionRule::class);
 });
 
-it('bridges plugins extending the legacy base rule without invoking modern value fields', function() {
+it('bridges plugins extending the legacy base rule without invoking modern value fields', function(): void {
     $rule = new class() extends BaseSelectConditionRule {
         public function getLabel(): string
         {
@@ -108,7 +108,7 @@ it('bridges plugins extending the legacy base rule without invoking modern value
     expect(app(ConditionRuleRenderer::class)->render($rule))->toContain('custom-base-input');
 });
 
-it('preserves the submitted input names for legacy rule families', function(string $class, array $config, array $names) {
+it('preserves the submitted input names for legacy rule families', function(string $class, array $config, array $names): void {
     $rule = new $class($config);
     $rule->condition = new ElementCondition(Entry::class);
 
@@ -127,7 +127,7 @@ it('preserves the submitted input names for legacy rule families', function(stri
     'administrative area' => [AdministrativeAreaConditionRule::class, ['countryCode' => 'US'], ['countryCode', 'values[]']],
 ]);
 
-it('scopes legacy plugin inputs and refreshes through the condition UI', function() {
+it('scopes legacy plugin inputs and refreshes through the condition UI', function(): void {
     $rule = new LegacyTitleInputRule();
     $rule->condition = new ElementCondition(Entry::class);
     $payload = app(ConditionBuilder::class)->resolveRule($rule);

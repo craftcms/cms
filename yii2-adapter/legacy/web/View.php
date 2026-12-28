@@ -736,15 +736,15 @@ class View extends \yii\web\View
         $key = $key ?: md5($js);
 
         match ($position) {
-            self::POS_HEAD => (function () use ($js, $key, $position) {
+            self::POS_HEAD => (function () use ($js, $key, $position): void {
                 $this->registry()->js($js, Position::Head, $key);
                 $this->_jsOriginalPositions[$key] = $position;
             })(),
-            self::POS_BEGIN => (function () use ($js, $key, $position) {
+            self::POS_BEGIN => (function () use ($js, $key, $position): void {
                 $this->registry()->js($js, Position::BodyBegin, $key);
                 $this->_jsOriginalPositions[$key] = $position;
             })(),
-            self::POS_END => (function () use ($js, $key, $position) {
+            self::POS_END => (function () use ($js, $key, $position): void {
                 $this->registry()->js($js, Position::BodyEnd, $key);
                 $this->_jsOriginalPositions[$key] = $position;
             }
@@ -2231,7 +2231,7 @@ JS;
 
     public static function registerEvents(): void
     {
-        Event::listen(function (TwigCreated $event) {
+        Event::listen(function (TwigCreated $event): void {
             if (!Craft::$app->getView()->hasEventHandlers(self::EVENT_AFTER_CREATE_TWIG)) {
                 return;
             }
@@ -2242,7 +2242,7 @@ JS;
             ]));
         });
 
-        Event::listen(function (TemplateRendering $event) {
+        Event::listen(function (TemplateRendering $event): void {
             if (!Craft::$app->getView()->hasEventHandlers(self::EVENT_BEFORE_RENDER_TEMPLATE)) {
                 return;
             }
@@ -2261,7 +2261,7 @@ JS;
             $event->templateMode = TemplateMode::from($yiiEvent->templateMode);
         });
 
-        Event::listen(function (PageTemplateRendering $event) {
+        Event::listen(function (PageTemplateRendering $event): void {
             if (!Craft::$app->getView()->hasEventHandlers(self::EVENT_BEFORE_RENDER_PAGE_TEMPLATE)) {
                 return;
             }
@@ -2280,7 +2280,7 @@ JS;
             $event->templateMode = TemplateMode::from($yiiEvent->templateMode);
         });
 
-        Event::listen(function (TemplateRendered $event) {
+        Event::listen(function (TemplateRendered $event): void {
             if (!Craft::$app->getView()->hasEventHandlers(self::EVENT_AFTER_RENDER_TEMPLATE)) {
                 return;
             }
@@ -2297,7 +2297,7 @@ JS;
             $event->output = $yiiEvent->output;
         });
 
-        Event::listen(function (PageTemplateRendered $event) {
+        Event::listen(function (PageTemplateRendered $event): void {
             if (!Craft::$app->getView()->hasEventHandlers(self::EVENT_AFTER_RENDER_PAGE_TEMPLATE)) {
                 return;
             }
@@ -2314,11 +2314,11 @@ JS;
             $event->output = $yiiEvent->output;
         });
 
-        Event::listen(function (PageStarting $event) {
+        Event::listen(function (PageStarting $event): void {
             Craft::$app->getView()->trigger(self::EVENT_BEGIN_PAGE);
         });
 
-        Event::listen(function (PageEnded $event) {
+        Event::listen(function (PageEnded $event): void {
             Craft::$app->getView()->trigger(self::EVENT_END_PAGE);
 
             $html = Craft::$app->getView()->placeholderHtml();
@@ -2327,7 +2327,7 @@ JS;
             $event->bodyEndHtml = $html['bodyEndHtml'];
         });
 
-        Event::listen(function (ViewAssetsRendering $event) {
+        Event::listen(function (ViewAssetsRendering $event): void {
             Craft::$app->getView()->flushPendingAssets();
         });
     }

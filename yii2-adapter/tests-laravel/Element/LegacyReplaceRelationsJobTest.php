@@ -23,7 +23,7 @@ class LoadableLegacyReplaceRelations extends ReplaceRelations
     }
 }
 
-it('collects drafts, provisional drafts, disabled elements, and revisions as sources, and loads all but revisions', function() {
+it('collects drafts, provisional drafts, disabled elements, and revisions as sources, and loads all but revisions', function(): void {
     $this->freezeSecond();
     $oldTarget = EntryModel::factory()->createElement();
     $newTarget = EntryModel::factory()->createElement();

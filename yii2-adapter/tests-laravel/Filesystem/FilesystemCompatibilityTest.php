@@ -24,7 +24,7 @@ use League\Flysystem\UnableToListContents;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\NullOutput;
 
-it('deletes files deferred by legacy plugins after a failed command', function() {
+it('deletes files deferred by legacy plugins after a failed command', function(): void {
     $filename = tempnam(sys_get_temp_dir(), 'craft-deferred-');
     $this->beforeApplicationDestroyed(fn() => File::delete($filename));
 
@@ -37,7 +37,7 @@ it('deletes files deferred by legacy plugins after a failed command', function()
     expect(is_file($filename))->toBeFalse();
 });
 
-it('resolves legacy bridge disks after Laravel rebinds the driver creator', function() {
+it('resolves legacy bridge disks after Laravel rebinds the driver creator', function(): void {
     $filesystem = new LegacyFilesystemCompatibilityTestFs([
         'name' => 'Legacy Compatibility',
         'handle' => 'legacy-compatibility',
@@ -51,7 +51,7 @@ it('resolves legacy bridge disks after Laravel rebinds the driver creator', func
         ->and($disk->get('legacy.txt'))->toBe('legacy');
 });
 
-it('registers legacy filesystem handles as disks for native volume operations', function() {
+it('registers legacy filesystem handles as disks for native volume operations', function(): void {
     app(ProjectConfig::class)->set('fs.legacy-volume', [
         'name' => 'Legacy Volume',
         'type' => LegacyFilesystemCompatibilityTestFs::class,
@@ -67,7 +67,7 @@ it('registers legacy filesystem handles as disks for native volume operations', 
         ->and($volume->sourceDisk()->get('legacy.txt'))->toBe('legacy');
 });
 
-it('preserves configured Laravel disks that match legacy filesystem handles', function() {
+it('preserves configured Laravel disks that match legacy filesystem handles', function(): void {
     app(ProjectConfig::class)->set('fs.legacy-volume', [
         'name' => 'Legacy Volume',
         'type' => LegacyFilesystemCompatibilityTestFs::class,
@@ -96,7 +96,7 @@ it('preserves configured Laravel disks that match legacy filesystem handles', fu
         ->and($volume->sourceDisk()->getConfig()['root'])->toBe($diskConfig['root']);
 });
 
-it('keeps the Craft 5 filesystem classes in the Yii adapter', function() {
+it('keeps the Craft 5 filesystem classes in the Yii adapter', function(): void {
     $local = new Local([
         'path' => sys_get_temp_dir(),
         'hasUrls' => true,
@@ -111,7 +111,7 @@ it('keeps the Craft 5 filesystem classes in the Yii adapter', function() {
         ->and(class_exists(\CraftCms\Cms\Filesystem\Filesystems::class))->toBeFalse();
 });
 
-it('generates permanent URLs with the scoped prefix once', function() {
+it('generates permanent URLs with the scoped prefix once', function(): void {
     $filesystem = new LegacyFilesystemCompatibilityTestFs([
         'name' => 'Legacy Compatibility',
         'handle' => 'legacy-compatibility',
@@ -130,7 +130,7 @@ it('generates permanent URLs with the scoped prefix once', function() {
         ->toBe('https://assets.example.test/root/volume/images/photo.jpg');
 });
 
-it('fails when legacy listings contain invalid values', function() {
+it('fails when legacy listings contain invalid values', function(): void {
     $filesystem = new LegacyFilesystemCompatibilityTestFs([
         'name' => 'Legacy Compatibility',
         'handle' => 'legacy-compatibility',
@@ -142,7 +142,7 @@ it('fails when legacy listings contain invalid values', function() {
         ->toThrow(UnableToListContents::class);
 });
 
-it('combines base URL fields with legacy settings HTML', function() {
+it('combines base URL fields with legacy settings HTML', function(): void {
     $filesystem = new LegacyFilesystemCompatibilityTestFs([
         'hasUrls' => true,
         'url' => 'https://assets.example.test/root/',
@@ -164,7 +164,7 @@ it('combines base URL fields with legacy settings HTML', function() {
         ->and($filesystem->getSettings()['url'])->toBe('https://assets.example.test/root/');
 });
 
-it('preserves legacy URL setting flags', function() {
+it('preserves legacy URL setting flags', function(): void {
     $filesystem = new LegacyFilesystemWithoutUrlSettingsTestFs();
     $context = new UiContext(namespace: 'settings');
     $payload = app(UiResolver::class)->resolve($filesystem->settingsUi($context), $context);

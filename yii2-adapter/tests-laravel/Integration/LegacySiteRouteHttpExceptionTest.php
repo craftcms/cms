@@ -24,7 +24,7 @@ beforeEach(function(): void {
         ],
     ]);
 
-    YiiEvent::on(UrlManager::class, UrlManager::EVENT_REGISTER_SITE_URL_RULES, function(RegisterUrlRulesEvent $event) {
+    YiiEvent::on(UrlManager::class, UrlManager::EVENT_REGISTER_SITE_URL_RULES, function(RegisterUrlRulesEvent $event): void {
         $event->rules['things/missing'] = 'test-plugin/things/missing';
         $event->rules['things/forbidden'] = 'test-plugin/things/forbidden';
     });

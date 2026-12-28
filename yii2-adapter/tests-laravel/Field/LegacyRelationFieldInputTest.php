@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\File;
 
 uses(DatabaseTestCase::class);
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->actingAs(User::findOne());
 });
 
@@ -20,12 +20,12 @@ function legacyRelationInputHtml(Users $field): string
     return (fn() => $this->inputHtml($this->normalizeValue(null, null), null, false))->call($field);
 }
 
-it('renders the core element select without an input template', function() {
+it('renders the core element select without an input template', function(): void {
     expect(legacyRelationInputHtml(new Users(['handle' => 'reviewers'])))
         ->toContain('<craft-element-select-input ');
 });
 
-it('renders an input template declared by a subclass', function() {
+it('renders an input template declared by a subclass', function(): void {
     $dir = sys_get_temp_dir() . '/relation-input-' . uniqid();
     mkdir($dir);
     file_put_contents("$dir/input.twig", 'custom input for {{ name }}');
@@ -40,7 +40,7 @@ it('renders an input template declared by a subclass', function() {
     File::deleteDirectory($dir);
 });
 
-it('still serves the legacy element select template for plugin inputs that extend it', function() {
+it('still serves the legacy element select template for plugin inputs that extend it', function(): void {
     $field = new class(['handle' => 'reviewers']) extends Users {
         protected string $inputTemplate = '_includes/forms/elementSelect.twig';
     };

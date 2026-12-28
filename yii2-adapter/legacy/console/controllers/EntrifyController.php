@@ -212,7 +212,7 @@ class EntrifyController extends Controller
             $author,
             &$entriesByLevel,
             $categoryGroup,
-        ) {
+        ): void {
             $authorData = [];
 
             foreach ($categories as $category) {
@@ -225,7 +225,7 @@ class EntrifyController extends Controller
                     $categoryGroup,
                     $category,
                     &$authorData,
-                ) {
+                ): void {
                     DbFacade::table(Table::ENTRIES)
                         ->insert([
                             'id' => $category->id,
@@ -310,7 +310,7 @@ class EntrifyController extends Controller
 
         if (!$projectConfigService->readOnly) {
             if (!$categoryGroup->dateDeleted && $this->confirm("Delete the “{$categoryGroup}” category group?", true)) {
-                $this->do('Deleting category group', function () use ($categoryGroup) {
+                $this->do('Deleting category group', function () use ($categoryGroup): void {
                     Craft::$app->getCategories()->deleteGroup($categoryGroup);
                 });
                 $this->success('Category group deleted.');
@@ -326,7 +326,7 @@ class EntrifyController extends Controller
                 $this->stdout(sprintf("Found %s relating to the “{$categoryGroup->name}” category group.\n", $total === 1 ? 'one Categories field' : "$total Categories fields"));
                 if ($this->confirm($total === 1 ? 'Convert it to an Entries field?' : 'Convert them to Entries fields?', true)) {
                     foreach ($fields as [$path, $config]) {
-                        $this->do(sprintf('Converting %s', ($config['name'] ?? null) ? "“{$config['name']}”" : 'Categories filed'), function () use ($section, $projectConfigService, $path, $config) {
+                        $this->do(sprintf('Converting %s', ($config['name'] ?? null) ? "“{$config['name']}”" : 'Categories filed'), function () use ($section, $projectConfigService, $path, $config): void {
                             $config['type'] = Entries::class;
                             $config['settings']['maintainHierarchy'] ??= true;
                             $config['settings']['sources'] = ["section:$section->uid"];
@@ -428,7 +428,7 @@ class EntrifyController extends Controller
                 ->where('tags.deletedWithGroup', true);
         }
 
-        $tagQuery->chunk(100, function (Collection $tags) use ($section, $entryType, $author) {
+        $tagQuery->chunk(100, function (Collection $tags) use ($section, $entryType, $author): void {
             $authorData = [];
 
             foreach ($tags as $tag) {
@@ -439,7 +439,7 @@ class EntrifyController extends Controller
                     $author,
                     $tag,
                     &$authorData
-                ) {
+                ): void {
                     DbFacade::table(Table::ENTRIES)
                         ->insert([
                             'id' => $tag->id,
@@ -475,7 +475,7 @@ class EntrifyController extends Controller
 
         if (!$projectConfigService->readOnly) {
             if (!$tagGroup->dateDeleted && $this->confirm("Delete the “{$tagGroup}” tag group?", true)) {
-                $this->do('Deleting tag group', function () use ($tagGroup) {
+                $this->do('Deleting tag group', function () use ($tagGroup): void {
                     Craft::$app->getTags()->deleteTagGroup($tagGroup);
                 });
                 $this->success('Tag group deleted.');
@@ -491,7 +491,7 @@ class EntrifyController extends Controller
                 $this->stdout(sprintf("Found %s relating to the “{$tagGroup->name}” tag group.\n", $total === 1 ? 'one Tags field' : "$total Tags fields"));
                 if ($this->confirm($total === 1 ? 'Convert it to an Entries field?' : 'Convert them to Entries fields?', true)) {
                     foreach ($fields as [$path, $config]) {
-                        $this->do(sprintf('Converting %s', ($config['name'] ?? null) ? "“{$config['name']}”" : 'Tags filed'), function () use ($section, $projectConfigService, $path, $config) {
+                        $this->do(sprintf('Converting %s', ($config['name'] ?? null) ? "“{$config['name']}”" : 'Tags filed'), function () use ($section, $projectConfigService, $path, $config): void {
                             $config['type'] = Entries::class;
                             $config['settings']['sources'] = ["section:$section->uid"];
                             $config['settings']['viewMode'] = BaseRelationField::VIEW_MODE_LIST_INLINE;
@@ -584,7 +584,7 @@ class EntrifyController extends Controller
             $entryType,
             $globalSet,
             &$projectConfigChanged,
-        ) {
+        ): void {
             if (!$globalSet->dateDeleted) {
                 Craft::$app->getGlobals()->deleteSet($globalSet);
                 $projectConfigChanged = true;
@@ -663,7 +663,7 @@ class EntrifyController extends Controller
      */
     private function _addToGlobalsPage(Section $section): void
     {
-        $this->do('Adding it to the “Globals” sources page', function () use ($section) {
+        $this->do('Adding it to the “Globals” sources page', function () use ($section): void {
             $elementSources = app(ElementSources::class);
             $key = "section:$section->uid";
             $sources = app(ProjectConfig::class)->get(ProjectConfig::PATH_ELEMENT_SOURCES . '.' . Entry::class)
@@ -739,7 +739,7 @@ class EntrifyController extends Controller
         $entryType->setFieldLayout($fieldLayout);
 
         try {
-            $this->do('Saving the entry type', function () use ($entryType) {
+            $this->do('Saving the entry type', function () use ($entryType): void {
                 if (!EntryTypes::saveEntryType($entryType)) {
                     throw new InvalidConfigException(Arr::first($entryType->getFirstErrors()) ?? 'Unable to save the entry type.');
                 }
@@ -747,7 +747,7 @@ class EntrifyController extends Controller
 
             $section->setEntryTypes([$entryType]);
 
-            $this->do('Saving the section', function () use ($section) {
+            $this->do('Saving the section', function () use ($section): void {
                 if (!Sections::saveSection($section)) {
                     throw new InvalidConfigException(Arr::first($section->getFirstErrors()) ?? 'Unable to save the section.');
                 }
@@ -863,7 +863,7 @@ class EntrifyController extends Controller
             array_map(fn ($newPermissions): array => array_map('strtolower', (array)$newPermissions), $map)
         );
 
-        $this->do('Updating user permissions', function () use ($map, $updateUserGroups) {
+        $this->do('Updating user permissions', function () use ($map, $updateUserGroups): void {
             foreach ($map as $oldPermission => $newPermissions) {
                 $userIds = DbFacade::table(Table::USERPERMISSIONS_USERS, 'upu')
                     ->join(Table::USERPERMISSIONS . ' as up', 'up.id', 'upu.permissionId')
@@ -965,7 +965,7 @@ MD);
 
         $sourceKey = sprintf('section:%s', $this->_section()->uid);
         $sourceConfigs = Collection::make($sourcesService->getSources(Entry::class, ElementSources::CONTEXT_SETTINGS, true))
-            ->map(function (array $config) use ($sourceKey, $name) {
+            ->map(function (array $config) use ($sourceKey, $name): array {
                 if (($config['key'] ?? null) === $sourceKey) {
                     $config['page'] = $name;
                 } else {

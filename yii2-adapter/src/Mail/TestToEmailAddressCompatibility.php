@@ -28,7 +28,7 @@ class TestToEmailAddressCompatibility
             }
         }
 
-        Event::listen(MessageSending::class, function(MessageSending $event) {
+        Event::listen(MessageSending::class, function(MessageSending $event): void {
             $testRecipients = $this->testRecipients();
 
             if ($testRecipients === []) {

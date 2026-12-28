@@ -41,7 +41,7 @@ use Illuminate\Support\Str;
 
 uses(DatabaseTestCase::class);
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->artisan('craft:add-categories-support --force --no-interaction')->assertSuccessful();
     $this->artisan('craft:add-tags-support --force --no-interaction')->assertSuccessful();
     $this->artisan('craft:add-global-sets-support --force --no-interaction')->assertSuccessful();
@@ -60,7 +60,7 @@ beforeEach(function() {
     $this->author = User::factory()->admin()->create(['username' => 'author']);
 });
 
-afterEach(function() {
+afterEach(function(): void {
     DeprecatedConcepts::resetSupport();
 });
 
@@ -101,7 +101,7 @@ function entrifyRelatedIds(Entry $entry, string $fieldHandle): array
     return Entry::find()->id($entry->id)->one()->getFieldValue($fieldHandle)->status(null)->ids();
 }
 
-it('converts a category group into a structure section', function() {
+it('converts a category group into a structure section', function(): void {
     $group = new CategoryGroup([
         'name' => 'Topics',
         'handle' => 'topics',
@@ -164,7 +164,7 @@ it('converts a category group into a structure section', function() {
         ->and(entrifyRelatedIds($relatingEntry, 'relatedTopics'))->toBe([$child->id]);
 });
 
-it('converts a tag group into a channel section', function() {
+it('converts a tag group into a channel section', function(): void {
     $group = new TagGroup(['name' => 'Keywords', 'handle' => 'keywords']);
     $group->setFieldLayout(entrifySummaryLayout(Tag::class));
     expect(Craft::$app->getTags()->saveTagGroup($group))->toBeTrue();
@@ -209,7 +209,7 @@ it('converts a tag group into a channel section', function() {
         ->and(entrifyRelatedIds($relatingEntry, 'keywordTags'))->toBe([$tag->id]);
 });
 
-it('converts a global set into a single section', function() {
+it('converts a global set into a single section', function(): void {
     $globalSet = new GlobalSet(['name' => 'Site Content', 'handle' => 'siteContent']);
     $globalSet->getBehavior('fieldLayout')->setFieldLayout(entrifySummaryLayout(GlobalSet::class));
     expect(Craft::$app->getGlobals()->saveSet($globalSet))->toBeTrue();
@@ -262,7 +262,7 @@ it('converts a global set into a single section', function() {
         ->and($sources->contains(fn(array $source): bool => $source['type'] === ElementSources::TYPE_HEADING && $source['heading'] === ''))->toBeTrue();
 });
 
-it('fails without converting anything when the section cannot be created', function() {
+it('fails without converting anything when the section cannot be created', function(): void {
     $group = new TagGroup(['name' => 'Keywords', 'handle' => 'keywords']);
     expect(Craft::$app->getTags()->saveTagGroup($group))->toBeTrue();
     $tag = new Tag(['groupId' => $group->id, 'title' => 'Craft']);
@@ -283,7 +283,7 @@ it('fails without converting anything when the section cannot be created', funct
 });
 
 // https://github.com/craftcms/cms/issues/20875
-it('keeps user-group-restricted entry sources when adding the new section to a page', function() {
+it('keeps user-group-restricted entry sources when adding the new section to a page', function(): void {
     app(ElementSources::class)->saveSources(Entry::class, [
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*'],
         [

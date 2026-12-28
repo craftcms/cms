@@ -13,12 +13,12 @@ use yii\base\Event as YiiEvent;
 
 uses(TestCase::class);
 
-afterEach(function() {
+afterEach(function(): void {
     YiiEvent::off(ResaveController::class, Controller::EVENT_DEFINE_ACTIONS);
 });
 
-it('keeps legacy define actions available to command discovery', function() {
-    YiiEvent::on(ResaveController::class, Controller::EVENT_DEFINE_ACTIONS, function(DefineConsoleActionsEvent $event) {
+it('keeps legacy define actions available to command discovery', function(): void {
+    YiiEvent::on(ResaveController::class, Controller::EVENT_DEFINE_ACTIONS, function(DefineConsoleActionsEvent $event): void {
         $event->actions['products'] = [
             'helpSummary' => 'Re-saves products.',
             'action' => static fn(): int => 0,
@@ -28,10 +28,10 @@ it('keeps legacy define actions available to command discovery', function() {
     expect(new ResaveController('resave', app('Craft'))->actions())->toHaveKey('products');
 });
 
-it('runs legacy commands from nested artisan calls', function() {
+it('runs legacy commands from nested artisan calls', function(): void {
     $argv = $_SERVER['argv'];
     $app = Mockery::mock(Application::class);
-    $app->shouldReceive('run')->once()->andReturnUsing(function() {
+    $app->shouldReceive('run')->once()->andReturnUsing(function(): int {
         expect($_SERVER['argv'])->toBe(['craft', 'resave/products', '--limit=10']);
 
         return 0;
@@ -44,7 +44,7 @@ it('runs legacy commands from nested artisan calls', function() {
         ->and($_SERVER['argv'])->toBe($argv);
 });
 
-it('keeps the legacy controller resave api available', function() {
+it('keeps the legacy controller resave api available', function(): void {
     $controller = new ResaveController('resave', app('Craft'));
 
     expect(method_exists($controller, 'resaveElements'))->toBeTrue()

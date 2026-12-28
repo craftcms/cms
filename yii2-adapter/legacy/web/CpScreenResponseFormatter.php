@@ -86,7 +86,7 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
             'tabs' => $behavior->tabs,
         ], templateMode: TemplateMode::Cp), $namespace) : null;
 
-        $content = InputNamespace::namespaceInputs(function () use ($behavior) {
+        $content = InputNamespace::namespaceInputs(function () use ($behavior): string {
             $components = [];
             if ($behavior->contentHtml) {
                 $components[] = is_callable($behavior->contentHtml) ? call_user_func($behavior->contentHtml) : $behavior->contentHtml;

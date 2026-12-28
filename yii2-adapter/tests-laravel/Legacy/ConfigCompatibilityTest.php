@@ -242,7 +242,7 @@ it('passes the deprecated proxy settings to the Yii request', function(\CraftCms
         }
     }
 })->with([
-    'core config with environment overrides' => function() {
+    'core config with environment overrides' => function(): \CraftCms\Cms\Config\GeneralConfig {
         putenv('CRAFT_IP_HEADERS=CF-Connecting-IP');
         putenv('CRAFT_SECURE_HEADERS=X-Forwarded-For');
         putenv('CRAFT_SECURE_PROTOCOL_HEADERS={"X-Forwarded-Proto":["https"]}');

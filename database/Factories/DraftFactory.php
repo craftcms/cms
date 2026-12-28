@@ -33,7 +33,7 @@ class DraftFactory extends Factory
     #[Override]
     public function configure(): self
     {
-        return $this->afterCreating(function (Draft $draft) {
+        return $this->afterCreating(function (Draft $draft): void {
             $element = Element::create([
                 'type' => Entry::class,
                 'canonicalId' => $draft->canonicalId,

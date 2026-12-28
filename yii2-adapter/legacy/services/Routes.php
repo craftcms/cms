@@ -97,7 +97,7 @@ class Routes extends Component
         return app(\CraftCms\Cms\Route\Routes::class)
             ->getProjectConfigRoutes()
             ->filter(fn (Route $route): bool => $route->route === null)
-            ->map(function (Route $route) {
+            ->map(function (Route $route): array {
                 return [
                     'template' => $route->template,
                     'pattern' => $this->uriPattern($route->uriParts),
@@ -192,7 +192,7 @@ class Routes extends Component
             self::EVENT_BEFORE_DELETE_ROUTE => RouteDeleting::class,
             self::EVENT_AFTER_DELETE_ROUTE => RouteDeleted::class,
         ] as $old => $new) {
-            Event::listen($new, function (\CraftCms\Cms\Route\Events\RouteEvent $event) use ($old) {
+            Event::listen($new, function (\CraftCms\Cms\Route\Events\RouteEvent $event) use ($old): void {
                 if (Craft::$app->getRoutes()->hasEventHandlers($old)) {
                     Craft::$app->getRoutes()->trigger($old, new RouteEvent([
                         'uriParts' => $event->route->uriParts,

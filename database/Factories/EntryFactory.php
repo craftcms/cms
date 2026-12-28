@@ -49,7 +49,7 @@ class EntryFactory extends Factory
     #[Override]
     public function configure(): self
     {
-        return $this->afterCreating(function (Entry $entry) {
+        return $this->afterCreating(function (Entry $entry): void {
             $entry->element?->update([
                 'dateCreated' => $entry->postDate,
                 'dateUpdated' => $entry->postDate,
@@ -92,7 +92,7 @@ class EntryFactory extends Factory
 
     public function enabledForSites(int|Site ...$sites): static
     {
-        return $this->afterCreating(function (Entry $entry) use ($sites) {
+        return $this->afterCreating(function (Entry $entry) use ($sites): void {
             $element = EntryElement::find()->id($entry->id)->one();
             $enabledForSite = [$element->siteId => true];
 
@@ -111,7 +111,7 @@ class EntryFactory extends Factory
             $fieldLayout = $fieldLayout->create();
         }
 
-        return $this->afterCreating(function (Entry $entry) use ($fieldLayout) {
+        return $this->afterCreating(function (Entry $entry) use ($fieldLayout): void {
             $this->attachFieldLayoutToModel($entry, $fieldLayout);
             EntryTypes::refreshEntryTypes();
             Fields::refreshFields();
@@ -120,7 +120,7 @@ class EntryFactory extends Factory
 
     public function indexed(): static
     {
-        return $this->afterCreating(function (Entry $entry) {
+        return $this->afterCreating(function (Entry $entry): void {
             Search::indexElementAttributes($this->queryElement($entry->id));
         });
     }

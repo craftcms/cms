@@ -19,15 +19,15 @@ class AdapterDeferredBulkEvent
     }
 }
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->deferrals = app(BulkOpDeferrals::class);
     $this->bulkOpConnection = DB::connection('db2');
 });
 
-it('replays native deferred handlers when a legacy bulk op ends', function() {
+it('replays native deferred handlers when a legacy bulk op ends', function(): void {
     $replays = [];
 
-    $this->deferrals->defer(AdapterDeferredBulkEvent::class, function(DeferredBulkOpReplayed $event) use (&$replays) {
+    $this->deferrals->defer(AdapterDeferredBulkEvent::class, function(DeferredBulkOpReplayed $event) use (&$replays): void {
         $replays[] = $event;
     }, data: ['source' => 'legacy']);
 
@@ -44,8 +44,8 @@ it('replays native deferred handlers when a legacy bulk op ends', function() {
         ->and($replays[0]->data)->toBe(['source' => 'legacy']);
 });
 
-it('persists native deferred triggers while a legacy bulk op remains open', function() {
-    $this->deferrals->defer(AdapterDeferredBulkEvent::class, function() {
+it('persists native deferred triggers while a legacy bulk op remains open', function(): void {
+    $this->deferrals->defer(AdapterDeferredBulkEvent::class, function(): void {
     });
 
     $key = Craft::$app->getElements()->beginBulkOp();
@@ -58,17 +58,17 @@ it('persists native deferred triggers while a legacy bulk op remains open', func
         ->count())->toBe(1);
 });
 
-it('replays legacy deferred handlers keyed by event name', function() {
+it('replays legacy deferred handlers keyed by event name', function(): void {
     $replays = [];
 
-    BulkOpEvent::defer(AdapterDeferredBulkEvent::class, 'custom-event', function(BulkOpEvent $event) use (&$replays) {
+    BulkOpEvent::defer(AdapterDeferredBulkEvent::class, 'custom-event', function(BulkOpEvent $event) use (&$replays): void {
         $replays[] = [
             'key' => $event->key,
             'data' => $event->data,
         ];
     }, data: ['source' => 'custom-event']);
 
-    BulkOpEvent::defer(AdapterDeferredBulkEvent::class, 'other-custom-event', function(BulkOpEvent $event) use (&$replays) {
+    BulkOpEvent::defer(AdapterDeferredBulkEvent::class, 'other-custom-event', function(BulkOpEvent $event) use (&$replays): void {
         $replays[] = [
             'key' => $event->key,
             'data' => $event->data,

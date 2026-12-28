@@ -475,7 +475,7 @@ class Plugins extends Component
             fn () => $pluginService->trigger(self::EVENT_BEFORE_LOAD_PLUGINS),
         );
 
-        app()->booted(function () use ($pluginService) {
+        app()->booted(function () use ($pluginService): void {
             $pluginService->trigger(self::EVENT_AFTER_LOAD_PLUGINS);
         });
 
@@ -551,7 +551,7 @@ class Plugins extends Component
 
         Event::listen(
             PluginRegistered::class,
-            function (PluginRegistered $event) {
+            function (PluginRegistered $event): void {
                 if (!$event->plugin instanceof Module) {
                     return;
                 }
@@ -563,7 +563,7 @@ class Plugins extends Component
         // Plugin::create() merges the plugin’s config() into the config it’s created with, so it has to win here too
         Event::listen(
             RefreshingPlugin::class,
-            function (RefreshingPlugin $event) {
+            function (RefreshingPlugin $event): void {
                 if ($event->plugin instanceof Plugin) {
                     $event->config = Arr::merge($event->config, $event->plugin::config());
                 }

@@ -10,11 +10,11 @@ use Illuminate\Support\Facades\DB;
 
 uses(DatabaseTestCase::class);
 
-beforeEach(function() {
+beforeEach(function(): void {
     Site::factory()->count(3 - DB::table(Table::SITES)->count())->create();
 });
 
-it('checks the row at the requested offset', function(bool $expected, int $n, array $queryParams = []) {
+it('checks the row at the requested offset', function(bool $expected, int $n, array $queryParams = []): void {
     $query = (new Query())->from(Table::SITES);
     foreach ($queryParams as $key => $value) {
         $query->{$key} = $value;
@@ -37,7 +37,7 @@ it('checks the row at the requested offset', function(bool $expected, int $n, ar
     'past the limit with offset' => [false, 1, ['offset' => 1, 'limit' => 1]],
 ]);
 
-it('returns the fallback for out-of-range offsets', function() {
+it('returns the fallback for out-of-range offsets', function(): void {
     $query = (new Query())->from(Table::SITES);
 
     expect($query[0] ?? null)->not->toBeNull()

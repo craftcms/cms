@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Context;
 
 uses(DatabaseTestCase::class);
 
-it('returns the info row through the legacy application, ignoring columns the legacy model lacks', function() {
+it('returns the info row through the legacy application, ignoring columns the legacy model lacks', function(): void {
     app(SchedulerHeartbeat::class)->record();
     Context::forgetHidden('craft.info');
 

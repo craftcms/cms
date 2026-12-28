@@ -186,7 +186,7 @@ class PrepareQueryTest extends TestCase
                 EntryResolver::class, [null, ['sectionId' => 2, 'typeId' => 5]], fn (EntryQuery $result): bool => $result->sectionId == 2 && $result->typeId == 5,
             ],
             [
-                EntryResolver::class, [null, []], function (EntryQuery $result) {
+                EntryResolver::class, [null, []], function (EntryQuery $result): bool {
                     $section = Sections::getSectionByUid(self::SECTION_UID);
                     return (
                         $result->getQuery()->wheres[0]['type'] === 'Nested' &&

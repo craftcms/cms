@@ -32,7 +32,7 @@ class NestedElementManagerCompatibilityTest extends TestCase
 
         $receivedEvent = null;
 
-        YiiEvent::on(LegacyNestedElementManager::class, LegacyNestedElementManager::EVENT_AFTER_SAVE_ELEMENTS, function(LegacyBulkElementsEvent $event) use (&$receivedEvent) {
+        YiiEvent::on(LegacyNestedElementManager::class, LegacyNestedElementManager::EVENT_AFTER_SAVE_ELEMENTS, function(LegacyBulkElementsEvent $event) use (&$receivedEvent): void {
             $receivedEvent = $event;
         });
 
@@ -51,7 +51,7 @@ class NestedElementManagerCompatibilityTest extends TestCase
         $consoleState = new \ReflectionProperty($this->app, 'isRunningInConsole');
         $previous = $consoleState->getValue($this->app);
         $consoleState->setValue($this->app, false);
-        YiiEvent::on(LegacyNestedElementManager::class, LegacyNestedElementManager::EVENT_AFTER_SAVE_ELEMENTS, function(LegacyBulkElementsEvent $event) {
+        YiiEvent::on(LegacyNestedElementManager::class, LegacyNestedElementManager::EVENT_AFTER_SAVE_ELEMENTS, function(LegacyBulkElementsEvent $event): void {
             $event->elements[0]->collapsed = true;
         });
 

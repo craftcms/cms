@@ -122,7 +122,7 @@ final class LegacyActionMenuItems
     {
         $result = null;
 
-        HtmlStack::capture(function() use ($callback, &$result) {
+        HtmlStack::capture(function() use ($callback, &$result): string {
             $result = $callback();
 
             return '';

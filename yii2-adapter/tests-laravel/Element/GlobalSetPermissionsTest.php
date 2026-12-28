@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 
 uses(TestCase::class);
 
-it('only lets users with the global set permission save it', function() {
+it('only lets users with the global set permission save it', function(): void {
     $globalSet = new GlobalSet(['uid' => Str::uuid()->toString()]);
     $otherGlobalSet = new GlobalSet(['uid' => Str::uuid()->toString()]);
     $user = Mockery::mock(User::class)->makePartial();

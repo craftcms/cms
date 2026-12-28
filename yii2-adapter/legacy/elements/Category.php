@@ -282,7 +282,7 @@ class Category extends Element
             'uri' => t('URI'),
             [
                 'label' => t('Group'),
-                'orderBy' => function (int $dir, Connection $db) {
+                'orderBy' => function (int $dir, Connection $db): FixedOrderExpression {
                     $groupIds = Collection::make(Craft::$app->getCategories()->getAllGroups())
                         ->sort(fn (CategoryGroup $a, CategoryGroup $b): int => $dir === SORT_ASC
                             ? $a->name <=> $b->name
@@ -592,7 +592,7 @@ class Category extends Element
         $group = $this->getGroup();
 
         if ($group->maxLevels !== 1) {
-            $fields[] = (function () use ($static, $group) {
+            $fields[] = (function () use ($static, $group): string {
                 if ($parentId = $this->getParentId()) {
                     $parent = Craft::$app->getCategories()->getCategoryById($parentId, $this->siteId, [
                         'drafts' => null,

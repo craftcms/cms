@@ -41,7 +41,7 @@ class ElementExporterCompatibilityTest extends TestCase
 
     public function testLegacyRegisterExportersHandlersBridgeIntoRegisterExporters(): void
     {
-        YiiEvent::on(Entry::class, Element::EVENT_REGISTER_EXPORTERS, function(RegisterElementExportersEvent $event) {
+        YiiEvent::on(Entry::class, Element::EVENT_REGISTER_EXPORTERS, function(RegisterElementExportersEvent $event): void {
             $event->exporters = [Raw::class];
         });
 

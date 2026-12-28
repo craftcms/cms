@@ -8,10 +8,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use yii\base\Event as YiiEvent;
 use yii\web\HttpException;
 
-it('triggers legacy before handle exception handlers for Laravel 404s', function() {
+it('triggers legacy before handle exception handlers for Laravel 404s', function(): void {
     $receivedException = null;
 
-    $handler = function(ExceptionEvent $event) use (&$receivedException) {
+    $handler = function(ExceptionEvent $event) use (&$receivedException): void {
         $receivedException = $event->exception;
     };
 
@@ -32,8 +32,8 @@ it('triggers legacy before handle exception handlers for Laravel 404s', function
         ->and($receivedException->statusCode)->toBe(404);
 });
 
-it('can send a legacy redirect response from before handle exception handlers', function() {
-    $handler = function() {
+it('can send a legacy redirect response from before handle exception handlers', function(): void {
+    $handler = function(): void {
         Craft::$app->getResponse()
             ->redirect('/redirect-target', 301, false)
             ->send();
@@ -54,8 +54,8 @@ it('can send a legacy redirect response from before handle exception handlers', 
     expect($response->headers->get('Location'))->toBe('http://localhost/redirect-target');
 });
 
-it('can create a legacy redirect response from before handle exception handlers', function() {
-    $handler = function() {
+it('can create a legacy redirect response from before handle exception handlers', function(): void {
+    $handler = function(): void {
         Craft::$app->getResponse()
             ->redirect('/redirect-target', 301, false);
     };

@@ -732,7 +732,7 @@ class App
         ];
 
         if ($driver === Connection::DRIVER_PGSQL && $dbConfig->setSchemaOnConnect && $dbConfig->schema) {
-            $config['on afterOpen'] = function (Event $event) use ($dbConfig) {
+            $config['on afterOpen'] = function (Event $event) use ($dbConfig): void {
                 /** @var Connection $db */
                 $db = $event->sender;
                 $db->createCommand("SET search_path TO $dbConfig->schema;")->execute();

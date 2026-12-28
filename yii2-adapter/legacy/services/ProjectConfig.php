@@ -833,15 +833,15 @@ class ProjectConfig extends Component
 
     public static function registerEvents(): void
     {
-        Event::listen(ChangesApplied::class, function () {
+        Event::listen(ChangesApplied::class, function (): void {
             Craft::$app->getProjectConfig()->trigger(self::EVENT_AFTER_APPLY_CHANGES);
         });
 
-        Event::listen(YamlFilesWritten::class, function () {
+        Event::listen(YamlFilesWritten::class, function (): void {
             Craft::$app->getProjectConfig()->trigger(self::EVENT_AFTER_WRITE_YAML_FILES);
         });
 
-        Event::listen(ProjectConfigRebuilt::class, function (ProjectConfigRebuilt $event) {
+        Event::listen(ProjectConfigRebuilt::class, function (ProjectConfigRebuilt $event): void {
             $yiiEvent = new RebuildConfigEvent(['config' => $event->config]);
 
             Craft::$app->getProjectConfig()->trigger(self::EVENT_REBUILD, $yiiEvent);
@@ -849,7 +849,7 @@ class ProjectConfig extends Component
             $event->config = $yiiEvent->config;
         });
 
-        Event::listen(ItemAdded::class, function (ItemAdded $event) {
+        Event::listen(ItemAdded::class, function (ItemAdded $event): void {
             $yiiEvent = new ConfigEvent([
                 'path' => $event->path,
                 'oldValue' => $event->oldValue,
@@ -860,7 +860,7 @@ class ProjectConfig extends Component
             Craft::$app->getProjectConfig()->trigger(self::EVENT_ADD_ITEM, $yiiEvent);
         });
 
-        Event::listen(ItemRemoved::class, function (ItemRemoved $event) {
+        Event::listen(ItemRemoved::class, function (ItemRemoved $event): void {
             $yiiEvent = new ConfigEvent([
                 'path' => $event->path,
                 'oldValue' => $event->oldValue,
@@ -871,7 +871,7 @@ class ProjectConfig extends Component
             Craft::$app->getProjectConfig()->trigger(self::EVENT_REMOVE_ITEM, $yiiEvent);
         });
 
-        Event::listen(ItemUpdated::class, function (ItemUpdated $event) {
+        Event::listen(ItemUpdated::class, function (ItemUpdated $event): void {
             $yiiEvent = new ConfigEvent([
                 'path' => $event->path,
                 'oldValue' => $event->oldValue,

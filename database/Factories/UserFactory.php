@@ -97,7 +97,7 @@ class UserFactory extends Factory
     #[Override]
     protected function store(Collection $results): void
     {
-        $results->each(function (User $model) {
+        $results->each(function (User $model): void {
             foreach ($model->getRelations() as $name => $items) {
                 if ($items instanceof Enumerable && $items->isEmpty()) {
                     $model->unsetRelation($name);

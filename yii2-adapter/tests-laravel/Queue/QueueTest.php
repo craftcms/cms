@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Queue as QueueFacade;
 use yii\base\Component;
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->mock(JobProgress::class)
         ->shouldReceive('clear')
         ->shouldReceive('getJobInfo')->andReturn(new Collection())
@@ -26,25 +26,25 @@ beforeEach(function() {
         ->shouldReceive('cancel');
 });
 
-it('extends Yii2 Component', function() {
+it('extends Yii2 Component', function(): void {
     $component = new Queue();
 
     expect($component)->toBeInstanceOf(Component::class);
 });
 
-it('implements QueueInterface', function() {
+it('implements QueueInterface', function(): void {
     $component = new Queue();
 
     expect($component)->toBeInstanceOf(QueueInterface::class);
 });
 
-it('has default ttr of 300', function() {
+it('has default ttr of 300', function(): void {
     $component = new Queue();
 
     expect($component->ttr)->toBe(300);
 });
 
-it('can push a legacy job', function() {
+it('can push a legacy job', function(): void {
     QueueFacade::fake();
 
     $legacyJob = new class() implements JobInterface {
@@ -70,7 +70,7 @@ it('can push a legacy job', function() {
     QueueFacade::assertPushed(LegacyJobWrapper::class);
 });
 
-it('can push a job with delay', function() {
+it('can push a job with delay', function(): void {
     QueueFacade::fake();
 
     $legacyJob = new class() implements JobInterface {
@@ -95,14 +95,14 @@ it('can push a job with delay', function() {
     QueueFacade::assertPushed(LegacyJobWrapper::class);
 });
 
-it('returns total jobs count', function() {
+it('returns total jobs count', function(): void {
     $component = new Queue();
 
     // With a fresh queue, should have 0 jobs
     expect($component->getTotalJobs())->toBeGreaterThanOrEqual(0);
 });
 
-it('returns job info from JobProgressService', function() {
+it('returns job info from JobProgressService', function(): void {
     $component = new Queue();
 
     $jobInfo = $component->getJobInfo();
@@ -110,7 +110,7 @@ it('returns job info from JobProgressService', function() {
     expect($jobInfo)->toBeArray();
 });
 
-it('returns job info with limit', function() {
+it('returns job info with limit', function(): void {
     $component = new Queue();
 
     $jobInfo = $component->getJobInfo(5);
@@ -119,7 +119,7 @@ it('returns job info with limit', function() {
         ->and(count($jobInfo))->toBeLessThanOrEqual(5);
 });
 
-it('returns job details for unknown job', function() {
+it('returns job details for unknown job', function(): void {
     $component = new Queue();
 
     // The getJobDetails method requires the failed_jobs table which may not exist
@@ -138,7 +138,7 @@ it('returns job details for unknown job', function() {
     }
 });
 
-it('reads job statuses from the Laravel queue', function() {
+it('reads job statuses from the Laravel queue', function(): void {
     $this->mock(JobProgress::class)
         ->shouldReceive('getProgress')
         ->andReturnUsing(fn(string $id) => $id === 'reserved' ? tap(new JobProgressModel(), fn($job): JobStatus => $job->status = JobStatus::Reserved) : null);
@@ -154,7 +154,7 @@ it('reads job statuses from the Laravel queue', function() {
         ->and($component->status('finished'))->toBe(Queue::STATUS_DONE);
 });
 
-it('setProgress method exists for backwards compatibility', function() {
+it('setProgress method exists for backwards compatibility', function(): void {
     $component = new Queue();
 
     // Should not throw - just a no-op
@@ -163,7 +163,7 @@ it('setProgress method exists for backwards compatibility', function() {
     expect(true)->toBeTrue();
 });
 
-it('release method exists for backwards compatibility', function() {
+it('release method exists for backwards compatibility', function(): void {
     $component = new Queue();
 
     // Should not throw - just a no-op
@@ -172,7 +172,7 @@ it('release method exists for backwards compatibility', function() {
     expect(true)->toBeTrue();
 });
 
-it('releaseAll clears progress entries', function() {
+it('releaseAll clears progress entries', function(): void {
     $component = new Queue();
 
     // Should not throw

@@ -129,7 +129,7 @@ class CpHelperTest extends TestCase
         self::assertStringContainsString('label="Label"', $withLabel);
         self::assertStringNotContainsString('label="', Cp::fieldHtml('<input>', ['label' => '__blank__']));
         // invalid site ID
-        $this->tester->expectThrowable(InvalidArgumentException::class, function () {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             Cp::fieldHtml('<input>', ['siteId' => -1]);
         });
         // fieldset
@@ -156,7 +156,7 @@ class CpHelperTest extends TestCase
         self::assertMatchesRegularExpression('/<ul [^>]*class="error-list"/', $withErrors);
         self::assertStringContainsString('<li>Very bad</li>', $withErrors);
         // invalid template path
-        $this->tester->expectThrowable(TemplateLoaderException::class, function () {
+        $this->tester->expectThrowable(TemplateLoaderException::class, function (): void {
             Cp::fieldHtml('template:invalid/template.twig', []);
         });
     }
