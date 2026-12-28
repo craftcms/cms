@@ -53,7 +53,6 @@ class AuthController extends Controller
 
     /**
      * Returns the HTML for an authentication method’s setup slideout.
-     *
      */
     public function actionMethodSetupHtml(): ?Response
     {
@@ -91,7 +90,6 @@ class AuthController extends Controller
 
     /**
      * Returns the HTML for an authentication method’s listing.
-     *
      */
     public function actionMethodListingHtml(): ?Response
     {
