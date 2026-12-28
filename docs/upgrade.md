@@ -96,7 +96,7 @@ Add these to the `disks` array in `config/filesystems.php`, keyed by their handl
 
 There are about two dozen lightweight migrations to run.
 Many handle replacing legacy class names with their new namespaces.
-None touch your content, and the number of required queries does not scale with the number of elements you have.
+Only the [address coordinates](#address-coordinates) migration touches your content, and only addresses that have coordinates.
 
 ```
 # Use the new `artisan` entrypoint...
@@ -112,6 +112,21 @@ The new DDEV project type means that it will only forward `artisan` commands, bu
 If you see a warning about the application being in production, it’s safe to ignore.
 Laravel will warn you before applying migrations when `APP_DEBUG` is off.
 :::
+
+### Address Coordinates
+
+Addresses’ latitude and longitude are now stored as numbers, so [address queries](reference/element-types/addresses.md#proximity-search) can find addresses near a point.
+The upgrade copies each address’s coordinates to new numeric `latitude` and `longitude` columns.
+
+Values that aren’t numbers within range (from `-90` to `90` for latitude, and `-180` to `180` for longitude) aren’t copied, so those addresses lose that coordinate.
+When that happens, the original values are kept in the `addresses` table’s `latitude_old` and `longitude_old` columns, which Craft doesn’t use, so you can review and fix them.
+Once every address has valid coordinates, you can drop those columns.
+If every value converted, they’re removed during the upgrade.
+
+Addresses’ `latitude` and `longitude` properties are now floats.
+Numeric strings, such as those submitted by forms, are converted to numbers, and blank strings become `null`.
+Saving an address with a coordinate that isn’t a number fails, even when validation is skipped.
+GraphQL’s `latitude` and `longitude` address fields and mutation arguments are now `Float`s, rather than `String`s.
 
 ### Bootstrapping
 

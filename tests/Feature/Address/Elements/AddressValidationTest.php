@@ -108,6 +108,9 @@ describe('Latitude validation', function () {
         'greater than 90 is invalid' => ['91', true],
         'less than -90 is invalid' => ['-91', true],
         'null is valid' => [null, false],
+        'blank is valid' => ['', false],
+        'float is valid' => [45.5, false],
+        'text is invalid' => ['north', true],
     ]);
 });
 
@@ -128,6 +131,9 @@ describe('Longitude validation', function () {
         'greater than 180 is invalid' => ['181', true],
         'less than -180 is invalid' => ['-181', true],
         'null is valid' => [null, false],
+        'blank is valid' => ['', false],
+        'float is valid' => [120.5, false],
+        'text is invalid' => ['east', true],
     ]);
 });
 

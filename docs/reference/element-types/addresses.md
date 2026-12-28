@@ -702,6 +702,25 @@ Let’s output a list of the logged-in user’s addresses:
 
 We’ll expand on this example in the [Managing Addresses](#managing-addresses) section.
 
+### Proximity Search <Since ver="6.0.0" feature="Proximity search for addresses" />
+
+The [`distanceTo`](#distanceto) parameter sets each address’s `distance` to its distance in meters from a point, and can narrow the results by minimum (`min`) and maximum (`max`) distance in meters. Only addresses with both a latitude and a longitude are returned.
+
+```twig
+{# Find the 10 nearest stores within 25 km #}
+{% set stores = addresses()
+  .distanceTo({latitude: 44.0473, longitude: -121.3338, max: 25000})
+  .orderBy('distance')
+  .limit(10)
+  .all() %}
+
+{% for store in stores %}
+  <p>{{ store.organization }}: {{ (store.distance / 1000)|number_format(1) }} km</p>
+{% endfor %}
+```
+
+Distances are measured along a sphere, so they can differ from the distance along roads or Earth’s actual shape by up to 0.6%. Set `max` whenever you can: it lets the database look only at addresses near the point, while sorting every address by distance gets slower as the number of addresses grows.
+
 ::: warning
 Protect your users’ personal information by carefully auditing queries and displaying private addresses only on pages that [require login](../twig/tags.md#requirelogin).
 :::

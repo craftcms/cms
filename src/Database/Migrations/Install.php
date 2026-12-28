@@ -178,8 +178,8 @@ class Install extends Migration
             $table->string('fullName')->nullable();
             $table->string('firstName')->nullable();
             $table->string('lastName')->nullable();
-            $table->string('latitude')->nullable();
-            $table->string('longitude')->nullable();
+            $table->double('latitude')->nullable();
+            $table->double('longitude')->nullable();
             $table->dateTime('dateCreated');
             $table->dateTime('dateUpdated');
         });
@@ -1128,6 +1128,7 @@ class Install extends Migration
     public function createIndexes(): void
     {
         Schema::createIndex(Table::ADDRESSES, ['primaryOwnerId']);
+        Schema::createIndex(Table::ADDRESSES, ['latitude', 'longitude']);
         Schema::createIndex(Table::ACTIVITYEVENTS, ['actorType', 'actorId']);
         Schema::createIndex(Table::ACTIVITYEVENTS, ['subjectType', 'subjectId', 'siteId', 'occurredAt', 'id']);
         Schema::createIndex(Table::ACTIVITYEVENTS, ['occurredAt', 'id']);

@@ -31,8 +31,8 @@ use craft\db\Table;
  * @property string|null $fullName Full name
  * @property string|null $firstName First name
  * @property string|null $lastName Last name
- * @property string|null $latitude Latitude
- * @property string|null $longitude Longitude
+ * @property float|null $latitude Latitude
+ * @property float|null $longitude Longitude
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0

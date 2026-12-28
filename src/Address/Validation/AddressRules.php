@@ -111,8 +111,8 @@ class AddressRules extends ElementRules
         $rules['fullName'] = ['nullable', 'string', 'max:255', new DisallowMb4];
         $rules['firstName'] = ['nullable', 'string', 'max:255', new DisallowMb4];
         $rules['lastName'] = ['nullable', 'string', 'max:255', new DisallowMb4];
-        $rules['latitude'] = ['nullable', new DisallowMb4];
-        $rules['longitude'] = ['nullable', new DisallowMb4];
+        $rules['latitude'] = ['nullable'];
+        $rules['longitude'] = ['nullable'];
 
         return $rules;
     }

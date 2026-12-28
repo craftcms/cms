@@ -96,3 +96,126 @@ it('queries by properties', function (string $property, mixed $value, mixed $par
     ['foo', ['not',  'foo'], 1],
     ['foo', ['foo', 'bar'], 2],
 ]);
+
+describe('distanceTo', function () {
+    // The length of one degree along a great circle of a sphere with Earth’s mean radius (6,371,008.8 m)
+    $degree = 6371008.8 * M_PI / 180;
+
+    /**
+     * Creates addresses with the given organizations and coordinates.
+     *
+     * @param  array<string, array{float|null, float|null}>  $coordinates
+     */
+    $createAddresses = function (array $coordinates): void {
+        foreach ($coordinates as $name => [$latitude, $longitude]) {
+            Address::factory()->create([
+                'organization' => $name,
+                'latitude' => $latitude,
+                'longitude' => $longitude,
+            ]);
+        }
+    };
+
+    /** @return array<string, float> the distances to the addresses the query finds, nearest first */
+    $distances = fn (array $distanceTo): array => new AddressQuery()
+        ->distanceTo($distanceTo)
+        ->orderBy('distance')
+        ->get()
+        ->mapWithKeys(fn ($address) => [$address->organization => $address->distance])
+        ->all();
+
+    it('calculates distances', function () use ($degree, $createAddresses, $distances) {
+        $createAddresses([
+            'east' => [0, 1],
+            'north' => [1, 0],
+            'same' => [0, 0],
+            'opposite' => [0, 180],
+            'none' => [null, null],
+            'noLongitude' => [10, null],
+        ]);
+
+        $result = $distances(['latitude' => 0, 'longitude' => 0]);
+
+        expect(array_keys($result))->toEqualCanonicalizing(['east', 'north', 'same', 'opposite'])
+            ->and($result['east'])->toEqualWithDelta($degree, 0.01)
+            ->and($result['north'])->toEqualWithDelta($degree, 0.01)
+            ->and($result['same'])->toEqualWithDelta(0, 0.01)
+            ->and($result['opposite'])->toEqualWithDelta(180 * $degree, 0.01);
+    });
+
+    it('narrows results by minimum and maximum distance', function () use ($degree, $createAddresses, $distances) {
+        $createAddresses([
+            'oneDegree' => [0, 1],
+            'twoDegrees' => [0, 2],
+            'threeDegrees' => [0, -3],
+        ]);
+
+        expect(array_keys($distances(['latitude' => 0, 'longitude' => 0, 'max' => $degree - 1])))->toBe([])
+            ->and(array_keys($distances(['latitude' => 0, 'longitude' => 0, 'max' => $degree + 1])))->toBe(['oneDegree'])
+            ->and(array_keys($distances(['latitude' => 0, 'longitude' => 0, 'min' => $degree + 1])))->toBe(['twoDegrees', 'threeDegrees'])
+            ->and(array_keys($distances(['latitude' => 0, 'longitude' => 0, 'min' => '111196', 'max' => 2.5 * $degree])))->toBe(['twoDegrees']);
+    });
+
+    it('finds addresses across the antimeridian', function () use ($degree, $createAddresses, $distances) {
+        $createAddresses([
+            'acrossAntimeridian' => [0, -179.5],
+            'sameSide' => [0, 178.5],
+            'tooFar' => [0, 178],
+        ]);
+
+        $result = $distances(['latitude' => 0, 'longitude' => 179.5, 'max' => 1.2 * $degree]);
+
+        expect(array_keys($result))->toEqualCanonicalizing(['acrossAntimeridian', 'sameSide'])
+            ->and($result['acrossAntimeridian'])->toEqualWithDelta($degree, 0.01);
+    });
+
+    it('finds addresses across a pole', function () use ($degree, $createAddresses, $distances) {
+        $createAddresses([
+            'acrossPole' => [89.5, 180],
+            'sameMeridian' => [88.7, 0],
+            'tooFar' => [88, 0],
+        ]);
+
+        $result = $distances(['latitude' => 89.5, 'longitude' => 0, 'max' => 1.2 * $degree]);
+
+        expect(array_keys($result))->toEqualCanonicalizing(['acrossPole', 'sameMeridian'])
+            ->and($result['acrossPole'])->toEqualWithDelta($degree, 0.01);
+    });
+
+    it('orders, paginates and counts by distance', function () use ($createAddresses) {
+        $createAddresses([
+            'third' => [0, 3],
+            'first' => [0, 1],
+            'fourth' => [0, -4],
+            'second' => [2, 0],
+        ]);
+
+        $query = new AddressQuery()->distanceTo(['latitude' => 0, 'longitude' => 0])->orderBy('distance');
+
+        expect($query->get()->pluck('organization')->all())->toBe(['first', 'second', 'third', 'fourth'])
+            ->and(new AddressQuery()->distanceTo(['latitude' => 0, 'longitude' => 0])->orderBy('distance', 'desc')->limit(1)->get()->pluck('organization')->all())->toBe(['fourth'])
+            ->and((clone $query)->offset(2)->limit(1)->get()->pluck('organization')->all())->toBe(['third'])
+            ->and((clone $query)->count())->toBe(4)
+            ->and((clone $query)->ids())->toHaveCount(4);
+    });
+
+    it('ignores coordinates written outside Craft that are out of range', function () use ($createAddresses, $distances) {
+        $createAddresses([
+            'valid' => [0, 1],
+            'outOfRange' => [95, 0],
+        ]);
+
+        expect($distances(['latitude' => 0, 'longitude' => 0]))->toHaveKey('valid');
+    });
+
+    it('rejects invalid values', function (array $value) {
+        new AddressQuery()->distanceTo($value)->all();
+    })->throws(InvalidArgumentException::class)->with([
+        'missing longitude' => [['latitude' => 0]],
+        'latitude out of range' => [['latitude' => 91, 'longitude' => 0]],
+        'longitude out of range' => [['latitude' => 0, 'longitude' => 181]],
+        'unknown key' => [['latitude' => 0, 'longitude' => 0, 'radius' => 1000]],
+        'negative max' => [['latitude' => 0, 'longitude' => 0, 'max' => -1]],
+        'non-numeric min' => [['latitude' => 0, 'longitude' => 0, 'min' => '10km']],
+    ]);
+});

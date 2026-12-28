@@ -134,20 +134,41 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     public ?string $organizationTaxId = null;
 
     /**
-     * @var string|null Latitude
+     * @var float|null Latitude
+     *
+     * Numeric strings are converted to numbers, and blank strings to `null`. Other values fail validation.
      */
     #[AllowedInSandbox]
     #[ElementProperty(ElementPropertyType::Float, 'The address’s latitude coordinate.', nullable: true, readable: true)]
     #[Gql(exclude: true)]
-    public ?string $latitude = null;
+    public ?float $latitude = null {
+        set(float|int|string|null $value) => $this->normalizeCoordinate('latitude', $value);
+    }
 
     /**
-     * @var string|null Longitude
+     * @var float|null Longitude
+     *
+     * Numeric strings are converted to numbers, and blank strings to `null`. Other values fail validation.
      */
     #[AllowedInSandbox]
     #[ElementProperty(ElementPropertyType::Float, 'The address’s longitude coordinate.', nullable: true, readable: true)]
     #[Gql(exclude: true)]
-    public ?string $longitude = null;
+    public ?float $longitude = null {
+        set(float|int|string|null $value) => $this->normalizeCoordinate('longitude', $value);
+    }
+
+    /**
+     * @var float|null The distance in meters from the point passed to {@see AddressQuery::distanceTo()}, if the
+     *                 address was fetched by a query that set it
+     */
+    #[AllowedInSandbox]
+    #[Gql(exclude: true)]
+    public ?float $distance = null;
+
+    /**
+     * @var array<string, string> Coordinate values that aren’t numbers, indexed by attribute, so validation can report them
+     */
+    private array $invalidCoordinates = [];
 
     /** @param array<string, mixed>|object $config */
     public function __construct(object|array $config = [])
@@ -371,6 +392,39 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         }
 
         parent::setAttributes($values);
+    }
+
+    /**
+     * Returns a coordinate as a number, or `null` if it’s blank or isn’t numeric. Values that aren’t numeric are kept
+     * for validation.
+     */
+    private function normalizeCoordinate(string $attribute, float|int|string|null $value): ?float
+    {
+        unset($this->invalidCoordinates[$attribute]);
+
+        if (is_string($value)) {
+            $value = trim($value);
+
+            if ($value === '') {
+                return null;
+            }
+
+            if (! is_numeric($value)) {
+                $this->invalidCoordinates[$attribute] = $value;
+
+                return null;
+            }
+        }
+
+        return $value === null ? null : (float) $value;
+    }
+
+    /** @return array<string, mixed> */
+    #[Override]
+    public function validationData(): array
+    {
+        // Validate coordinates that weren’t numbers as they were given, so they fail the `numeric` rule
+        return [...parent::validationData(), ...$this->invalidCoordinates];
     }
 
     #[Override]
@@ -639,6 +693,15 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
                     $this->locality,
                 );
             }
+        }
+
+        // Never save coordinates that aren’t numbers as null, even when validation is skipped
+        if ($this->invalidCoordinates !== []) {
+            foreach (array_keys($this->invalidCoordinates) as $attribute) {
+                $this->errors()->add($attribute, __('validation.numeric', ['attribute' => $this->getAttributeLabel($attribute)]));
+            }
+
+            return false;
         }
 
         return parent::beforeSave($isNew);

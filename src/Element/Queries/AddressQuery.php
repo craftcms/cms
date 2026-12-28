@@ -16,6 +16,8 @@ use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Support\Arr;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use Override;
 
 /**
@@ -319,6 +321,32 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
      */
     public array|string|null $lastName = null;
 
+    /**
+     * @var array<string, mixed>|null The point to measure each address’s distance from, and the minimum and maximum
+     *                                distances to narrow the results by.
+     *                                ---
+     *                                ```php
+     *                                // fetch addresses within 25 km of a point, nearest first
+     *                                $addresses = \CraftCms\Cms\Address\Elements\Address::find()
+     *                                ->distanceTo(['latitude' => 44.0473, 'longitude' => -121.3338, 'max' => 25000])
+     *                                ->orderBy('distance')
+     *                                ->all();
+     *                                ```
+     *                                ```twig
+     *                                {# fetch addresses within 25 km of a point, nearest first #}
+     *                                {% set addresses = addresses()()
+     *                                .distanceTo({latitude: 44.0473, longitude: -121.3338, max: 25000})
+     *                                .orderBy('distance')
+     *                                .all() %}
+     *                                ```
+     *
+     * @used-by distanceTo()
+     */
+    public ?array $distanceTo = null;
+
+    /** Earth’s mean radius in meters, used to calculate distances */
+    private const float EARTH_RADIUS = 6371008.8;
+
     public static function getFieldIdColumn(): string
     {
         return 'addresses.fieldId';
@@ -398,6 +426,10 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
             static::applyLastName($addressQuery, $addressQuery->lastName);
             static::applyFirstName($addressQuery, $addressQuery->firstName);
             static::applyFullName($addressQuery, $addressQuery->fullName);
+
+            if ($addressQuery->distanceTo !== null) {
+                $addressQuery->applyDistanceTo($addressQuery->distanceTo);
+            }
         });
     }
 
@@ -1057,6 +1089,179 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
         $this->lastName = $value;
 
         return $this;
+    }
+
+    /**
+     * Sets each address’s `distance` to its distance in meters from a point, and optionally narrows the query results
+     * by minimum and maximum distance.
+     *
+     * Addresses without coordinates are excluded. Distances are measured along a sphere with Earth’s mean radius,
+     * which can differ from the distance on Earth’s actual shape by up to 0.6%.
+     *
+     * The value should be an array with these keys:
+     *
+     * | Key | Value
+     * | - | -
+     * | `latitude` | The point’s latitude, from `-90` to `90`. (Required.)
+     * | `longitude` | The point’s longitude, from `-180` to `180`. (Required.)
+     * | `min` | The minimum distance in meters.
+     * | `max` | The maximum distance in meters.
+     *
+     * Order the results by distance with `orderBy('distance')`. Set `max` on large sites, so only addresses near the
+     * point are checked.
+     *
+     * ---
+     *
+     * ```twig
+     * {# Fetch addresses within 25 km of a point, nearest first #}
+     * {% set {elements-var} = {twig-method}
+     *   .distanceTo({latitude: 44.0473, longitude: -121.3338, max: 25000})
+     *   .orderBy('distance')
+     *   .all() %}
+     * ```
+     *
+     * ```php
+     * // Fetch addresses within 25 km of a point, nearest first
+     * ${elements-var} = {php-method}
+     *     ->distanceTo(['latitude' => 44.0473, 'longitude' => -121.3338, 'max' => 25000])
+     *     ->orderBy('distance')
+     *     ->all();
+     * ```
+     *
+     * @param  array<string, mixed>|null  $value
+     *
+     * @phpstan-return static
+     *
+     * @uses $distanceTo
+     */
+    public function distanceTo(?array $value): self
+    {
+        $this->distanceTo = $value;
+
+        return $this;
+    }
+
+    /**
+     * @param  array<string, mixed>  $value
+     *
+     * @throws InvalidArgumentException
+     */
+    private function applyDistanceTo(array $value): void
+    {
+        $invalidKeys = array_diff(array_keys($value), ['latitude', 'longitude', 'min', 'max']);
+
+        if ($invalidKeys !== []) {
+            throw new InvalidArgumentException(sprintf('Invalid distanceTo key: %s', implode(', ', $invalidKeys)));
+        }
+
+        $latitude = $value['latitude'] ?? null;
+        $longitude = $value['longitude'] ?? null;
+
+        if (
+            ! is_numeric($latitude) || ! is_numeric($longitude) ||
+            abs((float) $latitude) > 90 || abs((float) $longitude) > 180
+        ) {
+            throw new InvalidArgumentException('distanceTo needs a latitude from -90 to 90 and a longitude from -180 to 180.');
+        }
+
+        $latitude = (float) $latitude;
+        $longitude = (float) $longitude;
+        $limits = [];
+
+        foreach (['min', 'max'] as $key) {
+            $limit = $value[$key] ?? null;
+
+            if ($limit !== null && $limit !== '' && (! is_numeric($limit) || $limit < 0)) {
+                throw new InvalidArgumentException("distanceTo’s $key must be a number of meters, 0 or greater.");
+            }
+
+            $limits[$key] = $limit === null || $limit === '' ? null : (float) $limit;
+        }
+
+        // Numbers are inlined rather than bound, since SQLite compares bound floats as text
+        $distance = $this->distanceSql($latitude, $longitude);
+
+        $this->query
+            ->selectRaw("$distance as ".$this->query->getGrammar()->wrap('distance'))
+            ->whereNotNull('addresses.latitude')
+            ->whereNotNull('addresses.longitude');
+
+        if ($limits['min'] !== null) {
+            $this->query->whereRaw(sprintf('%s >= %.6F', $distance, $limits['min']));
+        }
+
+        if ($limits['max'] !== null) {
+            $this->whereDistanceBoundingBox($latitude, $longitude, $limits['max']);
+            $this->query->whereRaw(sprintf('%s <= %.6F', $distance, $limits['max']));
+        }
+
+        // Order by the expression rather than its alias, so it works in counts and with a custom field named `distance`
+        foreach ($this->query->orders ?? [] as $i => $order) {
+            if (($order['column'] ?? null) === 'distance') {
+                $this->query->orders[$i]['column'] = DB::raw($distance);
+            }
+        }
+    }
+
+    /**
+     * Returns SQL for the haversine distance in meters between each address and a point.
+     */
+    private function distanceSql(float $latitude, float $longitude): string
+    {
+        $grammar = $this->query->getGrammar();
+        $lat = 'RADIANS('.$grammar->wrap('addresses.latitude').')';
+        $lng = 'RADIANS('.$grammar->wrap('addresses.longitude').')';
+        $number = fn (float $value): string => sprintf('%.15F', $value);
+
+        $a = sprintf(
+            'POWER(SIN((%s - %s) / 2), 2) + %s * COS(%s) * POWER(SIN((%s - %s) / 2), 2)',
+            $lat, $number(deg2rad($latitude)), $number(cos(deg2rad($latitude))), $lat, $lng, $number(deg2rad($longitude)),
+        );
+
+        // Keep rounding errors and coordinates written outside Craft from taking a square root or arcsine out of range
+        $a = DB::isSqlite() ? "MIN(1, MAX(0, $a))" : "LEAST(1, GREATEST(0, $a))";
+
+        return sprintf('%s * ASIN(SQRT(%s))', $number(2 * self::EARTH_RADIUS), $a);
+    }
+
+    /**
+     * Narrows the query to a box around every point within a distance of a latitude and longitude, so the
+     * `latitude`/`longitude` index can be used.
+     *
+     * @see http://janmatuschek.de/LatitudeLongitudeBoundingCoordinates
+     */
+    private function whereDistanceBoundingBox(float $latitude, float $longitude, float $distance): void
+    {
+        // Pad the angle a bit so rounding can't exclude points right on the edge
+        $angle = $distance / self::EARTH_RADIUS * 1.000001;
+
+        if ($angle >= M_PI) {
+            return;
+        }
+
+        $minLatitude = $latitude - rad2deg($angle);
+        $maxLatitude = $latitude + rad2deg($angle);
+        $this->query->whereBetween('addresses.latitude', [max($minLatitude, -90), min($maxLatitude, 90)]);
+
+        // Every longitude is in range when the circle covers a pole
+        if ($minLatitude <= -90 || $maxLatitude >= 90) {
+            return;
+        }
+
+        $deltaLongitude = rad2deg(asin(min(1, sin($angle) / cos(deg2rad($latitude)))));
+        $minLongitude = $longitude - $deltaLongitude;
+        $maxLongitude = $longitude + $deltaLongitude;
+
+        // Split the longitude range where it crosses the antimeridian
+        match (true) {
+            $minLongitude < -180 => $this->query->where(fn (Builder $query) => $query
+                ->where('addresses.longitude', '>=', $minLongitude + 360)
+                ->orWhere('addresses.longitude', '<=', $maxLongitude)),
+            $maxLongitude > 180 => $this->query->where(fn (Builder $query) => $query
+                ->where('addresses.longitude', '>=', $minLongitude)
+                ->orWhere('addresses.longitude', '<=', $maxLongitude - 360)),
+            default => $this->query->whereBetween('addresses.longitude', [$minLongitude, $maxLongitude]),
+        };
     }
 
     /** @return Collection<int, FieldLayout> */

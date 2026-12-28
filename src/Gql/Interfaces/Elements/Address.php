@@ -65,12 +65,12 @@ class Address extends Element
         return Gql::prepareFieldDefinitions(array_merge(parent::getFieldDefinitions(), [
             'latitude' => [
                 'name' => 'latitude',
-                'type' => Type::string(),
+                'type' => Type::float(),
                 'description' => 'Latitude',
             ],
             'longitude' => [
                 'name' => 'longitude',
-                'type' => Type::string(),
+                'type' => Type::float(),
                 'description' => 'Longitude',
             ],
         ]), self::getName());
