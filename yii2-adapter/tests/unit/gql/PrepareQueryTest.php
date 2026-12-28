@@ -9,6 +9,9 @@
 namespace crafttests\unit\gql;
 
 use Craft;
+use craft\gql\ArgumentManager;
+use craft\gql\handlers\RelatedCategories;
+use craft\gql\handlers\RelatedTags;
 use craft\gql\resolvers\elements\Asset as AssetResolver;
 use craft\gql\resolvers\elements\Category as CategoryResolver;
 use craft\gql\resolvers\elements\Entry as EntryResolver;
@@ -31,6 +34,7 @@ use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Queries\AssetQuery;
 use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Element\Queries\UserQuery;
+use CraftCms\Cms\Gql\Exceptions\GqlException;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Section\Data\SectionSiteSettings;
@@ -136,6 +140,67 @@ class PrepareQueryTest extends TestCase
 
         // Test if results valid
         self::assertTrue($testFunction($result));
+    }
+
+    /**
+     * Arguments can only set query params, whichever resolver applies them and wherever they came from.
+     *
+     * @phpstan-param class-string $resolverClass
+     * @dataProvider illegalArgumentProvider
+     */
+    public function testArgumentsOnlySetParams(string $resolverClass, string $argument): void
+    {
+        $this->expectException(GqlException::class);
+        $resolverClass::prepareRootQuery([$argument => 'not valid SQL (']);
+    }
+
+    public static function illegalArgumentProvider(): array
+    {
+        $resolverClasses = [
+            'category' => CategoryResolver::class,
+            'global set' => GlobalSetResolver::class,
+            'tag' => TagResolver::class,
+        ];
+
+        $cases = [];
+        foreach ($resolverClasses as $type => $resolverClass) {
+            foreach (['whereRaw', 'WhereRaw', 'orderByRaw', 'delete', 'pluck', 'with', 'notAParam'] as $argument) {
+                $cases["$type: $argument"] = [$resolverClass, $argument];
+            }
+        }
+
+        return $cases;
+    }
+
+    /**
+     * Relation arguments only pass their resolver the criteria that their input type defines. A resolver would refuse
+     * `whereRaw` rather than ignore it, and without either check the query would fail.
+     *
+     * @phpstan-param class-string $handlerClass
+     * @dataProvider relationArgumentProvider
+     */
+    public function testRelationCriteriaOnlySetParams(string $argument, string $handlerClass): void
+    {
+        $argumentManager = new ArgumentManager();
+        $handler = new $handlerClass();
+        $handler->setArgumentManager($argumentManager);
+        $argumentManager->setHandler($argument, $handler);
+
+        $arguments = $argumentManager->prepareArguments([
+            $argument => [['whereRaw' => 'not valid SQL (', 'limit' => 1]],
+        ]);
+
+        self::assertArrayNotHasKey($argument, $arguments);
+        self::assertSame('and', $arguments['relatedTo'][0]);
+        self::assertArrayHasKey('element', $arguments['relatedTo'][1]);
+    }
+
+    public static function relationArgumentProvider(): array
+    {
+        return [
+            ['relatedToCategories', RelatedCategories::class],
+            ['relatedToTags', RelatedTags::class],
+        ];
     }
 
     public function relationalFieldQueryPreparationProvider(): array

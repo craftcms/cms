@@ -310,6 +310,65 @@ it('still skips fields that an object type doesn’t define', function () {
         ->and(array_keys($result['data']))->toBe(['entries']);
 });
 
+it('ignores arguments on fields that an object type doesn’t define', function () {
+    $articles = createResolverEntryFixture('articles');
+    $entry = EntryModel::factory()->forSection($articles['section'])->forEntryType($articles['entryType'])->createElement();
+
+    // The field isn't in the entry type's field layout, so the entry type's GraphQL type doesn't define it
+    Field::factory()->create(['type' => Entries::class, 'handle' => 'outsideLayout']);
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+
+    $gql = app(Gql::class);
+    $gql->setActiveSchema(new GqlSchema(['scope' => ["sections.{$articles['section']->uid}:read"]]));
+
+    // GraphQL never resolves the field, so its arguments aren't refused, but eager loading still finds it by its handle
+    $result = $gql->executeQuery($gql->getActiveSchema(), <<<'GRAPHQL'
+{
+  entries(section: "articles") {
+    id
+    ... on articlesType_Entry {
+      outsideLayout(relatedToEntries: [{ whereRaw: "not valid SQL (" }]) {
+        children(whereRaw: "not valid SQL (") { id }
+      }
+    }
+  }
+}
+GRAPHQL);
+
+    expect($result['errors'] ?? [])->toBe([])
+        ->and($result['data']['entries'])->toBe([['id' => (string) $entry->id]]);
+});
+
+it('validates relation criteria on fields selected on a type that defines them', function (string $query, array $variables) {
+    $articles = createResolverEntryFixture('articles');
+
+    $field = Field::factory()->create(['type' => Entries::class, 'handle' => 'entriesField']);
+    $articles['entryType']->update(['fieldLayoutId' => FieldLayout::factory()->forField($field)->create()->id]);
+
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    $gql = app(Gql::class);
+    $gql->setActiveSchema(new GqlSchema(['scope' => ["sections.{$articles['section']->uid}:read"]]));
+
+    // The entry type's GraphQL type defines the field, so criteria can only have the keys their input type defines
+    $result = $gql->executeQuery($gql->getActiveSchema(), $query, $variables);
+
+    expect($result['data'] ?? null)->toBeNull()
+        ->and($result['errors'][0]['message'])->toContain('whereRaw');
+})->with([
+    'in the query' => [
+        '{ entries { ... on articlesType_Entry { entriesField(relatedToEntries: [{ whereRaw: "not valid SQL (" }]) { id } } } }',
+        [],
+    ],
+    'in a variable' => [
+        'query($criteria: [EntryRelationCriteriaInput]) { entries { ... on articlesType_Entry { entriesField(relatedToEntries: $criteria) { id } } } }',
+        ['criteria' => [['whereRaw' => 'not valid SQL (']]],
+    ],
+]);
+
 it('doesn’t let relatedToEntries criteria call query builder methods', function (string $key) {
     $articles = createResolverEntryFixture('articles');
 

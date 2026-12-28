@@ -147,6 +147,16 @@ it('throws a GqlException for an argument with a value that isn’t a query para
     ]);
 })->throws(GqlException::class);
 
+it('only lets arguments set query params', function (string $key) {
+    $group = UserGroup::factory()->create();
+
+    app(Gql::class)->setActiveSchema(new GqlSchema([
+        'scope' => ["usergroups.{$group->uid}:read"],
+    ]));
+
+    Address::prepareQuery(null, [$key => 'not valid SQL (']);
+})->with(['whereRaw', 'WhereRaw', 'orderByRaw', 'delete', 'pluck', 'with'])->throws(GqlException::class);
+
 it('filters addresses by their address fields through the schema', function () {
     $group = UserGroup::factory()->create();
     $user = UserModel::factory()->active()->createElement();
