@@ -119,6 +119,7 @@ function cancel() {
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `close({force})` | Closes the slideout. It asks first when the form has unsaved changes, unless `force` is `true`.                                                 |
 | `saved({data})`  | Passes the save to the `onSaved` callback given to `openSlideout()`. Call it before `close()`. Returns `false` when the opener didn't give one. |
+| `closing`        | Whether the slideout is waiting on its opener's `beforeClose` to close. Don't save while it's `true`.                                           |
 
 ## Cleaning up when a slideout closes
 
@@ -151,8 +152,7 @@ its parent slideout closes or another slideout replaces it. A close with
 `{force: true}`, such as after a save, skips it. Nested slideouts' hooks run
 first.
 
-While the hooks run, the slideout is busy, and its `instance.closing` is
-`true`. `useSettingsSave()` skips saves then, and element editors stop
+While the hooks run, the slideout is busy, and `closing` is `true`. `useSettingsSave()` skips saves then, and element editors stop
 autosaving and finish the saves already on their way first, so nothing writes
 to what `beforeClose` deletes. A screen that saves some other way should check
-`useSlideoutControl()?.instance.closing` before saving.
+`useSlideoutControl()?.closing` before saving.

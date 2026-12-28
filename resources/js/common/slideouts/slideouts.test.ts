@@ -68,6 +68,7 @@ const {
 const {registerPanel, stackedPanels, unregisterPanel} =
   await import('./panel-stack');
 const SlideoutPanel = (await import('./SlideoutPanel.vue')).default;
+const {useSlideoutControl} = await import('./useSlideout');
 const LayoutSlot = (await import('@/common/components/LayoutSlot.vue')).default;
 const {useAppLayout} = await import('@/common/composables/useAppLayout');
 
@@ -675,6 +676,35 @@ describe('discarding unsaved changes', () => {
     await closing;
     expect(calls).toEqual(['owner settle', 'nested beforeClose']);
     expect(slideoutPanels()).toHaveLength(0);
+  });
+
+  it('tells the screen it’s closing while beforeClose runs', async () => {
+    let control = null as ReturnType<typeof useSlideoutControl>;
+    fetchSlideoutPage.mockResolvedValue({
+      component: defineComponent({
+        setup() {
+          control = useSlideoutControl();
+          return () => h('div');
+        },
+      }),
+      props: {},
+      url: '/a',
+    });
+    let finish!: (result: boolean) => void;
+    const panel = (await openSlideout('/a', {
+      beforeClose: () => new Promise<boolean>((resolve) => (finish = resolve)),
+    }))!;
+    mount(defineComponent({render: () => h(SlideoutPanel, {instance: panel})}));
+    await vi.waitFor(() => expect(control).not.toBeNull());
+    const screen = required(control, 'Expected the screen’s control.');
+
+    expect(screen.closing).toBe(false);
+    const closing = closeSlideout(panel.id);
+    await vi.waitFor(() => expect(screen.closing).toBe(true));
+
+    finish(false);
+    await closing;
+    expect(screen.closing).toBe(false);
   });
 
   it('keeps a closed panel marked closing through its teardown', async () => {
