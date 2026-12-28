@@ -90,8 +90,11 @@ export interface ElementSelectorOptions {
    * selected once it's reached.
    */
   branchLimit?: number | null;
-  /** Elements already related that count toward `branchLimit`. */
-  branchElementIds?: number[];
+  /**
+   * Returns the elements already related that count toward `branchLimit`,
+   * read each time the selector opens.
+   */
+  branchElementIds?: () => number[];
   /** Add each selection to the disabled set, so it can't be picked twice. */
   disableElementsOnSelect?: boolean;
   hideOnSelect?: boolean;

@@ -201,29 +201,38 @@ export function useModalElementIndex(options: Options) {
 
   // Selecting several rows at once, as select-all and Shift-click ranges do,
   // checks each row against the selection before it, so it can go over the
-  // limit. Trim the excess right away, as the server would, so the modal
-  // shows what the field will get.
-  watch(index.view.selection.selectedIds, () => {
+  // limit. Deselect the newest rows in tree order until it fits, keeping the
+  // related elements' branches, so the modal shows what the field will get.
+  watch(index.view.selection.selectedIds, (selectedIds) => {
     const rows = branchRows.value;
 
     if (!rows) {
       return;
     }
 
+    const limit = options.branchLimit!()!;
     const ids = branchIds();
-    const kept = new Set(
-      idsWithinBranchLimit(rows, ids, options.branchLimit!()!)
-    );
-    const dropped = rows.filter(
-      (row) => ids.has(String(row.id)) && !kept.has(String(row.id))
-    );
+    const selected = new Set(selectedIds.map(String));
+    const fits = () =>
+      idsWithinBranchLimit(rows, ids, limit).length ===
+      rows.filter((row) => ids.has(String(row.id))).length;
+    const dropped: string[] = [];
+
+    for (let i = rows.length - 1; i >= 0 && !fits(); i--) {
+      const id = String(rows[i]!.id);
+
+      if (selected.has(id)) {
+        ids.delete(id);
+        dropped.push(id);
+      }
+    }
 
     if (dropped.length) {
       table.setRowSelection((current) => {
         const next = {...current};
 
-        for (const row of dropped) {
-          delete next[String(row.id)];
+        for (const id of dropped) {
+          delete next[id];
         }
 
         return next;

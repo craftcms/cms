@@ -1140,9 +1140,13 @@ export class BaseElementSelectInput extends Base<BaseElementSelectInputSettings>
         branchLimit: this.settings.maintainHierarchy
           ? this.settings.branchLimit
           : null,
-        // A branch limit of one replaces what's related, so it doesn't count.
-        branchElementIds:
-          this.settings.maintainHierarchy && this.settings.branchLimit != 1
+        // Read each time the modal opens, as it's reused. A branch limit of one
+        // replaces what's related, so it doesn't count; neither does a
+        // replacement, whose outgoing element the server drops first.
+        branchElementIds: () =>
+          this.settings.maintainHierarchy &&
+          this.settings.branchLimit != 1 &&
+          !this.replacing
             ? this.getSelectedElementIds()
             : [],
         hideOnSelect: false,

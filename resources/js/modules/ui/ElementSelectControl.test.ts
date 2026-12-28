@@ -1220,7 +1220,7 @@ describe('ElementSelectControl', () => {
       const [, settings] = stub.createElementSelectorModal.mock.calls[0]!;
 
       expect(settings.branchLimit).toBe(2);
-      expect(settings.branchElementIds).toEqual([1, 2]);
+      expect(settings.branchElementIds()).toEqual([1, 2]);
     });
 
     it('counts nothing related toward a branch limit of 1, which replaces it', async () => {
@@ -1230,7 +1230,16 @@ describe('ElementSelectControl', () => {
       const [, settings] = stub.createElementSelectorModal.mock.calls[0]!;
 
       expect(settings.branchLimit).toBe(1);
-      expect(settings.branchElementIds).toEqual([]);
+      expect(settings.branchElementIds()).toEqual([]);
+    });
+
+    it('counts nothing related toward the limit while replacing an element', async () => {
+      const root = await mountHierarchy([1, 2, 3], {branchLimit: 2});
+      menuItem(menus(root)[2], 'Replace').click();
+      await flushSelector();
+      const [, settings] = stub.createElementSelectorModal.mock.calls[0]!;
+
+      expect(settings.branchElementIds()).toEqual([]);
     });
 
     it('removes descendants along with their ancestor', async () => {

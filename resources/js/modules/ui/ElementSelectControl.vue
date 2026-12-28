@@ -436,9 +436,10 @@
           ? (props.control.props.branchLimit ?? null)
           : null,
         // A branch limit of one replaces what's related, so it doesn't count.
-        branchElementIds: replacesBranch.value
-          ? []
-          : ids.value.filter((id) => id !== replacing),
+        // Neither does a replacement, whose outgoing element and descendants
+        // the server drops before applying the limit.
+        branchElementIds: () =>
+          replacesBranch.value || replacing !== null ? [] : ids.value,
         // Already-related elements can't be picked again — except the one being
         // replaced, which would otherwise disable the obvious no-op choice.
         disabledElementIds: [

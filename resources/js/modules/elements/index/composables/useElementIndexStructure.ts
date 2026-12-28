@@ -17,6 +17,8 @@ interface ElementIndexStructureContext {
 export interface StructureRow {
   id: string | number;
   level?: number;
+  lft?: number | null;
+  rgt?: number | null;
   hasDescendants?: boolean;
 }
 
@@ -45,35 +47,42 @@ export function descendantIndexes(
  * trimmed the way `Structures::applyBranchLimitToElements()` trims them: a
  * branch is one ancestor-to-descendant path, and every ID from the first one
  * past the limit on is dropped.
+ *
+ * Rows' structure bounds decide ancestry when they have them, since rows a
+ * condition filters out leave gaps that levels alone can't account for.
  */
 export function idsWithinBranchLimit(
   rows: ReadonlyArray<StructureRow>,
   ids: ReadonlySet<string>,
   branchLimit: number
 ): Array<string> {
+  const hasBounds = rows.every((row) => row.lft != null && row.rgt != null);
   const kept: Array<string> = [];
   let branches = 0;
-  let prevLevel: number | null = null;
-  // The shallowest row since the previous ID. While every row in between is
-  // deeper than it, the next ID is its descendant, on the same branch.
+  let prev: StructureRow | null = null;
+  // Without bounds: the shallowest row since the previous ID. While every row
+  // in between is deeper than it, the next ID is its descendant.
   let shallowest = Infinity;
 
   for (const row of rows) {
-    const level = levelOf(row);
-    shallowest = Math.min(shallowest, level);
+    shallowest = Math.min(shallowest, levelOf(row));
 
     if (!ids.has(String(row.id))) {
       continue;
     }
 
-    if (prevLevel === null || shallowest <= prevLevel) {
-      if (++branches > branchLimit) {
-        break;
-      }
+    const sameBranch =
+      prev !== null &&
+      (hasBounds
+        ? prev.lft! < row.lft! && row.rgt! < prev.rgt!
+        : shallowest > levelOf(prev));
+
+    if (!sameBranch && ++branches > branchLimit) {
+      break;
     }
 
     kept.push(String(row.id));
-    prevLevel = level;
+    prev = row;
     shallowest = Infinity;
   }
 

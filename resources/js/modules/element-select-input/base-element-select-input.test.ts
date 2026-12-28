@@ -67,12 +67,13 @@ it('hands its modal the branch limit and the elements that count toward it', () 
     branchLimit: 2,
   }).getModalSettings();
   expect(settings.branchLimit).toBe(2);
-  expect(settings.branchElementIds).toEqual([1, 2]);
+  expect(settings.branchElementIds()).toEqual([1, 2]);
 
   // A branch limit of 1 replaces what's related
   expect(
-    boot({maintainHierarchy: true, branchLimit: 1}).getModalSettings()
-      .branchElementIds
+    boot({maintainHierarchy: true, branchLimit: 1})
+      .getModalSettings()
+      .branchElementIds()
   ).toEqual([]);
 });
 

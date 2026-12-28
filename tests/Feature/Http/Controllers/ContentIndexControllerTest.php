@@ -916,7 +916,7 @@ it('orders a structure source by its structure rather than a literal column', fu
         );
 });
 
-it('emits a level and descendant flag per row in structure mode', function () {
+it('emits a level, structure bounds and descendant flag per row in structure mode', function () {
     $structure = Structure::factory()->create();
     $section = Section::factory()->create([
         'type' => SectionType::Structure,
@@ -942,6 +942,11 @@ it('emits a level and descendant flag per row in structure mode', function () {
             ->where('data.1.id', $child->id)
             ->where('data.1.level', 2)
             ->where('data.1.hasDescendants', false)
+            // Within the structure's root node, the child sits within its parent's bounds
+            ->where('data.0.lft', 2)
+            ->where('data.0.rgt', 5)
+            ->where('data.1.lft', 3)
+            ->where('data.1.rgt', 4)
             ->where('data.0.siteId', $parentElement->siteId)
             ->where('data.0.label', $parentElement->getUiLabel())
             ->where('structure.maxLevels', null)

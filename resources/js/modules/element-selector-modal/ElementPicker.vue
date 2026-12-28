@@ -22,7 +22,7 @@
     disabledElementIds?: number[];
     /** See `useModalElementIndex`. */
     branchLimit?: number | null;
-    branchElementIds?: number[];
+    branchElementIds?: () => number[];
     /** Picks folders rather than elements; see `useModalElementIndex`. */
     selectFolders?: boolean;
     disabledFolderIds?: number[];
@@ -54,7 +54,7 @@
     params: props.params,
     disabledElementIds: () => props.disabledElementIds ?? [],
     branchLimit: () => props.branchLimit ?? null,
-    branchElementIds: () => props.branchElementIds ?? [],
+    branchElementIds: () => props.branchElementIds?.() ?? [],
     selectFolders: props.selectFolders,
     disabledFolderIds: () => props.disabledFolderIds ?? [],
     readOnly: props.readOnly,
