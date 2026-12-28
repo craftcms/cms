@@ -739,7 +739,7 @@ class ElementIndexesController extends BaseElementsController
                 $columnKey = match (true) {
                     $field instanceof ContentBlock => "contentBlock|$field->uid|" . ($layoutElement->handle ?? $field->handle),
                     $layoutElement->handle === null => "field|$field->uid",
-                    default => "fieldInstance|$field->uid|" . $layoutElement->label() . "|$layoutElement->handle",
+                    default => 'fieldInstance|' . Craft::$app->getElementSources()->fieldInstanceColumnKey($layoutElement, $field),
                 };
                 $elementColumnKeys[$layoutElement->uid] = $columnKey;
                 $offeredElements[$layoutElement->uid] = $offered;
