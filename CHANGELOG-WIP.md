@@ -137,6 +137,7 @@
 - `craft\errors\ElementException` and `craft\errors\InvalidElementException` now accept a `$previous` argument. ([#22168](https://github.com/craftcms/cms/pull/22168))
 - Added `craft\base\conditions\BaseCondition::resolveSelectableConditionRuleTypes()`. ([#22028](https://github.com/craftcms/cms/pull/22028))
 - Added `craft\base\conditions\BaseCondition::selectableConditionRuleTypesFor()`. ([#22028](https://github.com/craftcms/cms/pull/22028))
+- `craft\elements\db\ElementQuery::criteriaAttributes()` and `getCriteria()` no longer include custom field handles that match the query’s own properties. ([#19640](https://github.com/craftcms/cms/pull/19640))
 
 ### Performance
 
