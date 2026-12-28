@@ -139,6 +139,7 @@
 - Fixed a bug where eager-loaded element queries could apply the wrong criteria for custom fields whose handles matched element query properties. ([#22259](https://github.com/craftcms/cms/pull/22259))
 - Fixed a bug where nested entries weren’t deleted after their Matrix field was changed to another field type. Garbage collection now permanently deletes them, including ones left behind before this fix. ([#4736](https://github.com/craftcms/cms/issues/4736), [#22268](https://github.com/craftcms/cms/pull/22268))
 - Fixed an error that occurred when serializing a form that contained a form-associated custom element whose value wasn’t a string. ([#22284](https://github.com/craftcms/cms/pull/22284))
+- Fixed a bug where JavaScript and CSS registered by templates could be output twice when `head()` or `endBody()` was called from an included template. ([#11533](https://github.com/craftcms/cms/issues/11533))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
