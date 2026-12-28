@@ -33,6 +33,7 @@ class RelationArgumentScopeTest extends TestCase
 {
     private EntryType $entryType;
     private Entries $field;
+    private Entries $otherField;
     private Section $articles;
     private Section $secret;
     private Entry $article;
@@ -52,6 +53,15 @@ class RelationArgumentScopeTest extends TestCase
             'handle' => 'relationScopeTestField',
         ]);
         if (!Craft::$app->getFields()->saveField($this->field)) {
+            throw new RuntimeException('Could not save field.');
+        }
+
+        // A relation field that the entry type’s field layout doesn’t have
+        $this->otherField = new Entries([
+            'name' => 'Relation Scope Test Other Field',
+            'handle' => 'relationScopeTestOtherField',
+        ]);
+        if (!Craft::$app->getFields()->saveField($this->otherField)) {
             throw new RuntimeException('Could not save field.');
         }
 
@@ -89,6 +99,7 @@ class RelationArgumentScopeTest extends TestCase
         Craft::$app->getEntries()->deleteSection($this->secret);
         Craft::$app->getEntries()->deleteEntryType($this->entryType);
         Craft::$app->getFields()->deleteField($this->field);
+        Craft::$app->getFields()->deleteField($this->otherField);
 
         parent::_after();
     }
@@ -157,6 +168,76 @@ class RelationArgumentScopeTest extends TestCase
 
         self::assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
         self::assertSame(['entries'], array_keys($response['data']));
+    }
+
+    /**
+     * Tests that arguments on a field an object type doesn’t define never reach a query. GraphQL doesn’t resolve
+     * the field, so its arguments aren’t refused, but eager loading still finds the field by its handle.
+     */
+    public function testArgumentsOnFieldsThatObjectTypesDontDefineAreIgnored(): void
+    {
+        $response = $this->_queryArticles(<<<'GQL'
+... on relationScopeTestType_Entry {
+  relationScopeTestOtherField(relatedToEntries: [{ andWhere: "not valid SQL (" }]) {
+    children(andWhere: "not valid SQL (") { id }
+  }
+}
+GQL);
+
+        self::assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
+        self::assertEquals([['id' => $this->article->id]], $response['data']['entries']);
+    }
+
+    /**
+     * Tests that GraphQL validates the arguments of a field selected on a type that defines it, so relation
+     * criteria can only have the keys their input type defines.
+     */
+    #[DataProvider('undefinedCriteriaProvider')]
+    public function testCriteriaOnDefinedFieldsAreValidated(string $query, array $variables): void
+    {
+        $schema = new GqlSchema([
+            'name' => 'Relation Scope Test Schema',
+            'scope' => [
+                "sections.{$this->articles->uid}:read",
+                "sections.{$this->secret->uid}:read",
+            ],
+        ]);
+
+        Craft::$app->getGql()->setActiveSchema($schema);
+
+        $response = Craft::$app->getGql()->executeQuery($schema, $query, $variables);
+
+        self::assertNull($response['data'] ?? null);
+        self::assertStringContainsString('andWhere', (string) ($response['errors'][0]['message'] ?? ''));
+    }
+
+    public static function undefinedCriteriaProvider(): array
+    {
+        return [
+            'in the query' => [
+                '{ entries { ... on relationScopeTestType_Entry { relationScopeTestField(relatedToEntries: [{ andWhere: "not valid SQL (" }]) { id } } } }',
+                [],
+            ],
+            'in a variable' => [
+                'query($criteria: [EntryRelationCriteriaInput]) { entries { ... on relationScopeTestType_Entry { relationScopeTestField(relatedToEntries: $criteria) { id } } } }',
+                ['criteria' => [['andWhere' => 'not valid SQL (']]],
+            ],
+        ];
+    }
+
+    public function testArgumentsOnDefinedFieldsStillApply(): void
+    {
+        $response = $this->_queryArticles(<<<GQL
+... on relationScopeTestType_Entry {
+  matching: relationScopeTestField(id: {$this->secretEntry->id}) { id }
+  other: relationScopeTestField(id: {$this->article->id}) { id }
+}
+GQL);
+
+        self::assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
+        self::assertEquals([
+            ['id' => $this->article->id, 'matching' => [['id' => $this->secretEntry->id]], 'other' => []],
+        ], $response['data']['entries']);
     }
 
     public function testCriteriaCantCallQueryBuilderMethods(): void

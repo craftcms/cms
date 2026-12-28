@@ -13,6 +13,8 @@ use Craft;
 use craft\db\Table;
 use craft\enums\PropagationMethod;
 use craft\errors\GqlException;
+use craft\gql\ArgumentManager;
+use craft\gql\resolvers\elements\Address as AddressResolver;
 use craft\gql\resolvers\elements\Asset as AssetResolver;
 use craft\gql\resolvers\elements\Category as CategoryResolver;
 use craft\gql\resolvers\elements\Entry as EntryResolver;
@@ -141,22 +143,62 @@ class PrepareQueryTest extends TestCase
             'query builder method in another case' => ['ANDWHERE', '1=0'],
             'Yii query method' => ['addOrderBy', 'id'],
             'execution method' => ['count', 'id'],
+            'element query execution method' => ['ids', 'db'],
+            'element query method that isn’t a param' => ['setCachedResult', []],
             'component method' => ['attachBehaviors', ['foo' => ['class' => 'yii\\base\\Behavior']]],
             'behavior method' => ['attach', 'foo'],
             'magic method' => ['__construct', 'foo'],
             'eager-loading param' => ['with', 'foo'],
+            'eager-loading method' => ['andWith', 'foo'],
             'unsafe orderBy' => ['orderBy', '(SELECT 1)'],
             'unsafe orderBy in another case' => ['OrderBy', '(SELECT 1)'],
         ];
 
         $cases = [];
-        foreach (['asset' => AssetResolver::class, 'category' => CategoryResolver::class, 'global set' => GlobalSetResolver::class] as $type => $resolverClass) {
+        $resolverClasses = [
+            'address' => AddressResolver::class,
+            'asset' => AssetResolver::class,
+            'category' => CategoryResolver::class,
+            'entry' => EntryResolver::class,
+            'global set' => GlobalSetResolver::class,
+            'tag' => TagResolver::class,
+            'user' => UserResolver::class,
+        ];
+
+        foreach ($resolverClasses as $type => $resolverClass) {
             foreach ($arguments as $name => [$argument, $value]) {
                 $cases["$type: $name"] = [$resolverClass, $argument, $value];
             }
         }
 
         return $cases;
+    }
+
+    /**
+     * Relation arguments only pass their resolver the criteria that their input type defines. A resolver would refuse
+     * `andWhere` rather than ignore it, and without either check the query would fail.
+     */
+    #[DataProvider('relationArgumentProvider')]
+    public function testRelationCriteriaOnlySetParams(string $argument): void
+    {
+        $arguments = (new ArgumentManager())->prepareArguments([
+            $argument => [['andWhere' => 'not valid SQL (', 'limit' => 1]],
+        ]);
+
+        self::assertArrayNotHasKey($argument, $arguments);
+        self::assertSame('and', $arguments['relatedTo'][0]);
+        self::assertIsArray($arguments['relatedTo'][1]['element']);
+    }
+
+    public static function relationArgumentProvider(): array
+    {
+        return [
+            ['relatedToAssets'],
+            ['relatedToCategories'],
+            ['relatedToEntries'],
+            ['relatedToTags'],
+            ['relatedToUsers'],
+        ];
     }
 
     public static function relationalFieldQueryPreparationProvider(): array
