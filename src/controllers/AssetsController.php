@@ -511,10 +511,30 @@ class AssetsController extends Controller
                 // - targetFilename - filename of the file we're replacing with,
                 // - replaceFile - the file we're replacing with
                 $volume = $sourceAsset->getVolume();
-                $volume->deleteFile(rtrim($sourceAsset->folderPath, '/') . '/' . $targetFilename);
+                $targetPath = rtrim($sourceAsset->folderPath, '/') . '/' . $targetFilename;
+                $backupPath = null;
+
+                // Move the existing file aside rather than deleting it, so it can be restored if the save fails
+                if ($volume->fileExists($targetPath)) {
+                    $backupPath = $targetPath . '.' . StringHelper::randomString(10) . '.bak';
+                    $volume->renameFile($targetPath, $backupPath);
+                }
+
                 $sourceAsset->newFilename = $targetFilename;
-                // Don't validate required custom fields
-                $success = Craft::$app->getElements()->saveElement($sourceAsset);
+
+                try {
+                    // Don't validate required custom fields
+                    $success = Craft::$app->getElements()->saveElement($sourceAsset);
+                } finally {
+                    if ($backupPath !== null) {
+                        if ($success) {
+                            $volume->deleteFile($backupPath);
+                        } else {
+                            $volume->renameFile($backupPath, $targetPath);
+                        }
+                    }
+                }
+
                 $assetId = $sourceAsset->id;
             }
         }
@@ -522,11 +542,12 @@ class AssetsController extends Controller
         $resultingAsset = $assetToReplace ?: $sourceAsset;
 
         if (!$success) {
-            return $this->asModelFailure(
-                $resultingAsset,
+            // Don't send the asset itself, as this action is available to front-end requests
+            return $this->asFailure(
                 implode(' ', $resultingAsset->getFirstErrors()) ?: StringHelper::upperCaseFirst(Craft::t('app', 'Couldn’t save {type}.', [
                     'type' => Asset::lowerDisplayName(),
                 ])),
+                ['errors' => $resultingAsset->getErrors()],
             );
         }
 

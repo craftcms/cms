@@ -156,7 +156,7 @@ class Assets extends Component
     /**
      * Replace an asset's file.
      *
-     * If the asset can’t be saved, its file is left alone and the asset has errors explaining why.
+     * If the asset can’t be saved, it gets errors explaining why, and [[EVENT_AFTER_REPLACE_ASSET]] isn’t triggered.
      *
      * @param string|null $mimeType The default MIME type to use, if it can’t be determined based on the server path
      */

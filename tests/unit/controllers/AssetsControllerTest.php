@@ -350,10 +350,47 @@ class AssetsControllerTest extends TestCase
 
         self::assertSame(400, $response->getStatusCode(), (string)json_encode($response->data));
         self::assertSame($message, $response->data['message'] ?? null);
+        self::assertArrayNotHasKey('model', $response->data, 'The failure response includes the asset and its control panel URL.');
         self::assertFalse($replaced, 'EVENT_AFTER_REPLACE_ASSET fired.');
         self::assertNotNull(Asset::find()->id($source->id)->one(), 'The source asset was deleted.');
         self::assertSame('reject me', $root->getVolume()->read($root->path . 'source.txt'));
         self::assertSame('original', $root->getVolume()->read($root->path . 'target.txt'));
+    }
+
+    /**
+     * @see https://github.com/craftcms/cms/issues/22230
+     */
+    public function testReplaceFileKeepsTheTargetFileWhenRenamingTheSourceAssetFails(): void
+    {
+        $root = Craft::$app->getAssets()->getFolderById(1000);
+        $volume = $root->getVolume();
+        $source = $this->createAsset($root, 'source.txt', 'replacement');
+        $volume->write($root->path . 'target.txt', 'original');
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams(['sourceAssetId' => $source->id, 'targetFilename' => 'target.txt']);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $handler = function (ModelEvent $e): void {
+            $e->isValid = false;
+        };
+        Event::on(Asset::class, Element::EVENT_BEFORE_SAVE, $handler);
+
+        try {
+            $response = (new AssetsController('assets', Craft::$app))->actionReplaceFile();
+        } finally {
+            Event::off(Asset::class, Element::EVENT_BEFORE_SAVE, $handler);
+        }
+
+        self::assertSame(400, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertSame('Couldn’t save asset.', $response->data['message'] ?? null);
+        self::assertSame('source.txt', Asset::find()->id($source->id)->one()?->getFilename());
+        self::assertSame('replacement', $volume->read($root->path . 'source.txt'));
+        self::assertSame('original', $volume->read($root->path . 'target.txt'));
+
+        $files = array_map(fn ($listing) => $listing->getBasename(), iterator_to_array($volume->getFileList($root->path, false), false));
+        self::assertEmpty(preg_grep('/\.bak$/', $files), 'The moved-aside file was left behind.');
     }
 
     public static function failedReplacementDataProvider(): array
