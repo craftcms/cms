@@ -515,6 +515,10 @@ class AssetsController extends Controller
                 $targetPath = $folderPath . $targetFilename;
                 $backupPath = null;
 
+                if ($volume->directoryExists($targetPath)) {
+                    throw new BadRequestHttpException("Invalid filename: $targetFilename");
+                }
+
                 // Move the existing file aside rather than deleting it, so it can be restored if the save fails.
                 // The backup gets a short name, so it fits even when the target filename is near the length limit.
                 if ($volume->fileExists($targetPath)) {

@@ -393,6 +393,28 @@ class AssetsControllerTest extends TestCase
         self::assertEmpty(preg_grep('/\.bak$/', $files), 'The moved-aside file was left behind.');
     }
 
+    public function testReplaceFileRejectsAFolderAsTheTarget(): void
+    {
+        $root = Craft::$app->getAssets()->getFolderById(1000);
+        $volume = $root->getVolume();
+        $source = $this->createAsset($root, 'source.txt', 'replacement');
+        $volume->write($root->path . 'target.txt/child.txt', 'child');
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams(['sourceAssetId' => $source->id, 'targetFilename' => 'target.txt']);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        try {
+            (new AssetsController('assets', Craft::$app))->actionReplaceFile();
+            self::fail('The folder was accepted as the target.');
+        } catch (BadRequestHttpException) {
+        }
+
+        self::assertSame('child', $volume->read($root->path . 'target.txt/child.txt'));
+        self::assertSame('source.txt', Asset::find()->id($source->id)->one()?->getFilename());
+    }
+
     public static function failedReplacementDataProvider(): array
     {
         return [
