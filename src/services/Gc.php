@@ -9,6 +9,7 @@
 namespace craft\services;
 
 use Craft;
+use craft\base\ElementContainerFieldInterface;
 use craft\base\ElementInterface;
 use craft\base\NestedElementInterface;
 use craft\config\GeneralConfig;
@@ -570,8 +571,8 @@ class Gc extends Component
     }
 
     /**
-     * Deletes elements which have a `fieldId` value, but it’s set to an invalid field ID,
-     * or they're missing a row in the `elements_owners` table.
+     * Deletes elements which have a `fieldId` value, but it’s set to an invalid field ID or a field whose type
+     * can’t own nested elements, or they're missing a row in the `elements_owners` table.
      *
      * @param class-string<ElementInterface> $elementType The element type
      * @param string $table The extension table name
@@ -595,7 +596,14 @@ class Gc extends Component
             ])
             ->column();
 
-        // IDs of nested elements where the field no longer exists
+        // IDs of fields whose type can't own nested elements, such as a Matrix field changed to Plain Text.
+        // Fields whose type class is missing are left alone, as their plugin may be reinstalled.
+        $nonContainerFieldIds = array_keys(array_filter(
+            (new Query())->select(['id', 'type'])->from(Table::FIELDS)->pairs(),
+            fn (string $type) => class_exists($type) && !is_subclass_of($type, ElementContainerFieldInterface::class),
+        ));
+
+        // IDs of nested elements where the field no longer exists or can't own them
         $ids2 = (new Query())
             ->select('el.id')
             ->from(['el' => Table::ELEMENTS])
@@ -604,7 +612,7 @@ class Gc extends Component
             ->where([
                 'and',
                 ['not', ["t.$fieldFk" => null]],
-                ['f.id' => null],
+                ['or', ['f.id' => null], ['f.id' => $nonContainerFieldIds]],
             ])
             ->column();
 
