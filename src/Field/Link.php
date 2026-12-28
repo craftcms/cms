@@ -293,6 +293,22 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
         return $link;
     }
 
+    #[Override]
+    public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): ?LinkData
+    {
+        $link = $this->normalizeValue($value, $element);
+        if ($link instanceof MissingLinkData && $element && isset($this->handle)) {
+            // The picker can only remove an unavailable link, but it posts empty attributes for it.
+            $saved = $element->getFieldValue($this->handle);
+            if ($saved instanceof MissingLinkData && $saved->getType() === $link->getType() &&
+                $saved->serialize()['value'] === $link->serialize()['value']) {
+                return $saved;
+            }
+        }
+
+        return $link;
+    }
+
     /**
      * Fetches the link’s element together with the elements this field links to on the other elements from the same
      * query, the first time it’s needed.

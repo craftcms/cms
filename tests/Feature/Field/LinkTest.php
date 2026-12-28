@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Entry\Models\Entry;
+use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\LinkTypes;
 use CraftCms\Cms\Field\LinkTypes\Phone;
 use CraftCms\Cms\Gql\Types\Generators\LinkDataType;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\User\Elements\User;
@@ -14,7 +16,7 @@ use GraphQL\GraphQL;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Schema;
 
-it('opens an entry without turning an unavailable link into a URL', function () {
+it('keeps an unavailable link when saving other changes to an entry', function () {
     $value = ['type' => 'tel', 'value' => 'tel:5551234', 'label' => 'Call'];
     $entry = Entry::factory()
         ->withField('contact', Link::class, ['types' => ['url', 'tel'], 'showLabelField' => true], value: $value)
@@ -25,9 +27,16 @@ it('opens an entry without turning an unavailable link into a URL', function () 
     EntryTypes::refreshEntryTypes();
     $this->actingAs(User::findOne())->get($entry->getCpEditUrl())->assertOk();
 
-    $link = $entry::find()->id($entry->id)->one()->contact;
-    expect($link->getUrl())->toBe('')
-        ->and($link->serialize())->toEqual($value);
+    $entry = $entry::find()->id($entry->id)->one();
+    expect($entry->contact->getUrl())->toBe('');
+
+    $field = $entry->getFieldLayout()->getFieldByHandle('contact');
+    $picker = $field->uiControl(new FieldContext('contact', $entry->contact, $entry));
+    $entry->setFieldValueFromRequest('contact', $picker->getValue());
+    $entry->title = 'Updated title';
+
+    expect(Elements::saveElement($entry))->toBeTrue()
+        ->and($entry::find()->id($entry->id)->one()->contact->serialize())->toEqual($value);
 });
 
 it('resolves link metadata in GraphQL', function () {
