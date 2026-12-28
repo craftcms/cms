@@ -20,6 +20,9 @@ use CraftCms\Cms\Element\ElementIndexSourceSettings;
 use CraftCms\Cms\Element\ElementIndexState;
 use CraftCms\Cms\Element\ElementIndexViewStates;
 use CraftCms\Cms\Element\Enums\ElementIndexViewMode;
+use CraftCms\Cms\Element\Events\ElementSourceSortOptionsResolving;
+use CraftCms\Cms\Element\Events\ElementSourceTableAttributesResolving;
+use CraftCms\Cms\Element\Events\QueryForTableAttributePreparing;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Http\Requests\ElementIndexRequest;
@@ -36,10 +39,10 @@ use CraftCms\Cms\Support\Facades\SiteGroups;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Support\Utils;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Pagination\LengthAwarePaginator as IlluminatePaginator;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Inertia\RenderContext;
 use Inertia\Support\Header;
@@ -63,7 +66,7 @@ use function Termwind\render;
  * e.g. entries map a section-handle URL segment, assets a volume path.
  *
  * Public methods are payload keys (see {@see ViewModel}); shared intermediates
- * (resolved source, query, index data, paginator) are memoized privately since
+ * (resolved source, query, index data, pagination state) are memoized privately since
  * payload methods may be invoked in any order.
  *
  * @since 6.0.0
@@ -94,9 +97,6 @@ abstract class ContentIndexViewModel extends ViewModel
 
     /** @var array<string, mixed>|null */
     private ?array $indexData = null;
-
-    /** @var LengthAwarePaginator<array-key, ElementInterface|array<string, mixed>>|null */
-    private ?LengthAwarePaginator $paginator = null;
 
     /** @var array{perPage: int, page: int, total: int, pageParam: string}|null */
     private ?array $paginationState = null;
@@ -978,7 +978,7 @@ abstract class ContentIndexViewModel extends ViewModel
             return [];
         }
 
-        $elements = $this->resolvePaginator()->items();
+        $elements = $this->resolveIndexData()['elements'] ?? [];
         $this->prepareElements($elements);
 
         return match ($this->mode()) {
@@ -1113,7 +1113,27 @@ abstract class ContentIndexViewModel extends ViewModel
             ];
         }
 
-        $paginator = $this->resolvePaginator();
+        $props = $this->partialEntryProps();
+        $countOnly = in_array('pagination', $props, true)
+            && ! array_intersect($props, ['data', 'structure'])
+            && ! Event::hasListeners(QueryForTableAttributePreparing::class);
+
+        if ($countOnly) {
+            // Validate the return URL even when the response only includes pagination links.
+            $this->viewState();
+            $elements = [];
+        } else {
+            $elements = $this->resolveIndexData()['elements'] ?? [];
+        }
+
+        $state = $this->resolvePaginationState();
+        $offset = ($state['page'] - 1) * $state['perPage'];
+
+        $paginator = new LengthAwarePaginator($elements, $state['total'], $state['perPage'], $state['page'], [
+            'path' => LengthAwarePaginator::resolveCurrentPath(),
+            'pageName' => $state['pageParam'],
+        ]);
+        $paginator->appends($this->request->except($state['pageParam']));
 
         return [
             'total' => $paginator->total(),
@@ -1122,8 +1142,8 @@ abstract class ContentIndexViewModel extends ViewModel
             'last_page' => $paginator->lastPage(),
             'next_page_url' => $paginator->nextPageUrl(),
             'prev_page_url' => $paginator->previousPageUrl(),
-            'from' => $paginator->firstItem(),
-            'to' => $paginator->lastItem(),
+            'from' => $countOnly && $state['total'] ? $offset + 1 : $paginator->firstItem(),
+            'to' => $countOnly && $state['total'] ? min($state['total'], $offset + $state['perPage']) : $paginator->lastItem(),
         ];
     }
 
@@ -1329,15 +1349,61 @@ abstract class ContentIndexViewModel extends ViewModel
         $siteId = $this->site()->id;
         [$sourceKey, $source] = $this->resolvePageSourceState($siteId);
         $fieldLayouts = $this->request->fieldLayouts();
-        $offers = $sourceKey === null ? null : $this->sourceOffersAttribute($sourceKey, $source);
-        $sortOptions = $sourceKey === null ? [] : array_values(array_filter(
-            $this->resolvePageSortOptions($sourceKey, $source, $fieldLayouts),
-            fn (array $option): bool => $offers === null || $offers($option['value']),
-        ));
+        $sourceDefaultSort = $source['defaultSort'] ?? null;
+        $defaultSort = is_array($sourceDefaultSort) && is_string($sourceDefaultSort[0] ?? null)
+            ? [[
+                'field' => $sourceDefaultSort[0],
+                'direction' => ($sourceDefaultSort[1] ?? 'asc') === 'desc' ? 'desc' : 'asc',
+            ]]
+            : [['field' => 'dateCreated', 'direction' => 'desc']];
+
+        $props = $this->partialEntryProps();
+        $defaultKeys = null;
+        $sortOptions = null;
+        $commonOnly = false;
+
+        // Field columns have namespaced keys. A source listener can add other keys or change a common column.
+        if (
+            $sourceKey !== null && $fieldLayouts === null &&
+            array_intersect($props, ['data', 'pagination', 'structure']) &&
+            ! array_intersect($props, ['tableColumns', 'sortOptions']) &&
+            ! Event::hasListeners(ElementSourceTableAttributesResolving::class) &&
+            ! Event::hasListeners(ElementSourceSortOptionsResolving::class)
+        ) {
+            $sortOptions = $this->commonSortOptions($source);
+            $defaultKeys = ElementSources::getDefaultTableAttributeKeys($this->elementType, $sourceKey);
+            $columns = array_merge(array_values($defaultKeys), $this->request->array('columns'));
+            $sort = $this->request->array('sort') ?: $defaultSort;
+            $commonOnly = array_all($columns, fn (mixed $key): bool => is_string($key) && ! str_contains($key, ':'))
+                && array_all($sort, function (mixed $item) use ($sortOptions): bool {
+                    $field = $item['field'] ?? null;
+
+                    return is_string($field) && ! str_contains($field, ':') && isset($sortOptions[$field]);
+                });
+        }
+
+        $offers = null;
+        if ($commonOnly) {
+            // A null value tells indexData() to load all the source's layouts for the visible columns.
+            $fieldLayouts = [];
+        } elseif ($sourceKey !== null) {
+            $offers = $this->sourceOffersAttribute($sourceKey, $source);
+            $sortOptions ??= $this->commonSortOptions($source);
+            $indexState = $this->indexState();
+
+            foreach (ElementSources::getSourceSortOptions($this->elementType, $sourceKey, $fieldLayouts) as $key => $option) {
+                $this->addSortOption($sortOptions, $indexState->normalizeSortOption($option, $key));
+            }
+
+            if ($offers !== null) {
+                $sortOptions = array_filter($sortOptions, fn (array $option): bool => $offers($option['value']));
+            }
+        }
+
         $tableColumns = $sourceKey === null
             ? []
             : $this->indexState()
-                ->tableColumns($this->elementType, $sourceKey)
+                ->tableColumns($this->elementType, $commonOnly ? null : $sourceKey)
                 ->filter(fn (array $attribute, string $key): bool => $offers === null || $offers($key))
                 ->map(fn (array $attribute, string $key): array => [
                     'label' => $attribute['label'],
@@ -1351,26 +1417,20 @@ abstract class ContentIndexViewModel extends ViewModel
             : ElementSources::getTableAttributes(
                 elementType: $this->elementType,
                 sourceKey: $sourceKey,
+                customAttributes: $defaultKeys,
                 fieldLayouts: $fieldLayouts,
             )
                 ->map(fn (array $attribute) => $attribute[0])
                 ->filter(fn (string $attribute): bool => $attribute !== 'title' && ($offers === null || $offers($attribute)))
                 ->values()
                 ->all();
-        $sourceDefaultSort = $source['defaultSort'] ?? null;
-        $defaultSort = is_array($sourceDefaultSort) && is_string($sourceDefaultSort[0] ?? null)
-            ? [[
-                'field' => $sourceDefaultSort[0],
-                'direction' => ($sourceDefaultSort[1] ?? 'asc') === 'desc' ? 'desc' : 'asc',
-            ]]
-            : [['field' => 'dateCreated', 'direction' => 'desc']];
 
         return new ElementIndexSourceSettings(
             sourceKey: $sourceKey,
             source: $source,
             siteId: $siteId,
             viewModes: $this->elementType::indexViewModes(),
-            sortOptions: $sortOptions,
+            sortOptions: array_values($sortOptions ?? []),
             tableColumns: $tableColumns,
             defaultTableColumns: $defaultTableColumns,
             defaultSort: $defaultSort,
@@ -1452,12 +1512,23 @@ abstract class ContentIndexViewModel extends ViewModel
         return null;
     }
 
+    /** @return list<string> */
+    private function partialEntryProps(): array
+    {
+        if (! $this instanceof EntryIndexViewModel || $this->request->header(Header::PARTIAL_COMPONENT) !== 'content/Index') {
+            return [];
+        }
+
+        $only = explode(',', $this->request->header(Header::PARTIAL_ONLY, ''));
+
+        return array_map(fn (string $path): string => explode('.', $path, 2)[0], $only);
+    }
+
     /**
      * @param  array<string, mixed>|null  $source
-     * @param  array<int, FieldLayout>|null  $fieldLayouts
-     * @return list<array{label: string, value: string, defaultDir: string, fixedDir?: string}>
+     * @return array<string, array{label: string, value: string, defaultDir: string, fixedDir?: string}>
      */
-    private function resolvePageSortOptions(string $sourceKey, ?array $source, ?array $fieldLayouts): array
+    private function commonSortOptions(?array $source): array
     {
         $indexState = $this->indexState();
         $options = [];
@@ -1474,11 +1545,7 @@ abstract class ContentIndexViewModel extends ViewModel
             $this->addSortOption($options, $option);
         }
 
-        foreach (ElementSources::getSourceSortOptions($this->elementType, $sourceKey, $fieldLayouts) as $key => $option) {
-            $this->addSortOption($options, $indexState->normalizeSortOption($option, $key));
-        }
-
-        return array_values($options);
+        return $options;
     }
 
     /**
@@ -1702,32 +1769,6 @@ abstract class ContentIndexViewModel extends ViewModel
             'total' => $total,
             'pageParam' => $pageParam,
         ];
-    }
-
-    /** @return LengthAwarePaginator<array-key, ElementInterface|array<string, mixed>> */
-    private function resolvePaginator(): LengthAwarePaginator
-    {
-        if ($this->paginator !== null) {
-            return $this->paginator;
-        }
-
-        $indexData = $this->resolveIndexData();
-        $state = $this->resolvePaginationState();
-
-        $paginator = new IlluminatePaginator(
-            $indexData['elements'] ?? [],
-            $state['total'],
-            $state['perPage'],
-            $state['page'],
-            [
-                'path' => IlluminatePaginator::resolveCurrentPath(),
-                'pageName' => $state['pageParam'],
-            ],
-        );
-
-        return $this->paginator = $paginator->appends(
-            $this->request->except($state['pageParam']),
-        );
     }
 
     /**

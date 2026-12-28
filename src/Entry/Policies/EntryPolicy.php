@@ -235,9 +235,18 @@ class EntryPolicy extends ElementPolicy
     {
         $entryTypeId = $entry->getType()->id;
 
-        return Sections::getAllSections()->contains(fn (Section $section): bool => $section->type !== SectionType::Single
-            && $section->id !== $entry->sectionId
-            && collect($section->getEntryTypes())->contains('id', $entryTypeId)
-            && $user->can("viewEntries:$section->uid"));
+        foreach (Sections::getAllSections() as $section) {
+            if ($section->type === SectionType::Single || $section->id === $entry->sectionId) {
+                continue;
+            }
+
+            foreach ($section->getEntryTypes() as $type) {
+                if ($type->id === $entryTypeId && $user->can("viewEntries:$section->uid")) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

@@ -7,7 +7,9 @@ use CraftCms\Cms\Element\Conditions\TitleConditionRule;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\ElementSources;
+use CraftCms\Cms\Element\Events\ElementFieldLayoutsResolving;
 use CraftCms\Cms\Element\Events\ElementSourceSortOptionsResolving;
+use CraftCms\Cms\Element\Events\ElementSourceTableAttributesResolving;
 use CraftCms\Cms\Entry\Conditions\EntryCondition;
 use CraftCms\Cms\Entry\Conditions\SectionConditionRule;
 use CraftCms\Cms\Entry\Conditions\TypeConditionRule;
@@ -20,6 +22,7 @@ use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Range;
 use CraftCms\Cms\FieldLayout\FieldLayout;
+use CraftCms\Cms\FieldLayout\FieldLayoutTab;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
@@ -30,6 +33,9 @@ use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sections as SectionsFacade;
+use CraftCms\Cms\User\Conditions\EmailConditionRule;
+use CraftCms\Cms\User\Conditions\UserCondition;
+use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
 use Tpetry\QueryExpressions\Function\Conditional\Coalesce;
@@ -38,6 +44,7 @@ use Yiisoft\Translator\InMemoryMessageSource;
 use Yiisoft\Translator\IntlMessageFormatter;
 
 use function CraftCms\Cms\t;
+use function Pest\Laravel\actingAs;
 
 beforeEach(function () {
     $this->elementSources = app(ElementSources::class);
@@ -375,6 +382,54 @@ it('keeps the field layouts of every branch of an “or” group in a custom sou
 
     expect($this->elementSources->getFieldLayoutsForSource(Entry::class, 'custom:either')->pluck('id')->all())
         ->toContain($includedType->fieldLayoutId, $siblingType->fieldLayoutId, $otherType->fieldLayoutId);
+});
+
+it('rebuilds source columns after forgetting the source', function () {
+    $sources = app(ElementSources::class);
+    $layout = FieldLayout::make(Entry::class);
+    Event::listen(ElementFieldLayoutsResolving::class, function (ElementFieldLayoutsResolving $event) use ($layout) {
+        $event->fieldLayouts = [$layout];
+    });
+
+    expect($sources->getSourceTableAttributes(Entry::class, '*'))->toBeEmpty();
+
+    $layout->generatedFields([['uid' => 'label', 'name' => 'Label', 'handle' => 'label', 'template' => '{title}']]);
+    $sources->forgetSources(Entry::class);
+
+    expect($sources->getSourceTableAttributes(Entry::class, '*')->all())
+        ->toHaveKey('generatedField:label');
+});
+
+it('lets listeners change source columns independently on each lookup', function () {
+    Event::listen(ElementSourceTableAttributesResolving::class, function (ElementSourceTableAttributesResolving $event) {
+        $event->attributes->put('summary', ['label' => 'Summary']);
+    });
+
+    $columns = fn () => app(ElementSources::class)->getSourceTableAttributes(Entry::class, '*');
+    expect($columns()->has('summary'))->toBeTrue();
+    Event::forget(ElementSourceTableAttributesResolving::class);
+    expect($columns()->has('summary'))->toBeFalse();
+});
+
+it('hides a source column as soon as the user stops matching its condition', function () {
+    $user = User::findOne();
+    $user->admin = false;
+    actingAs($user);
+
+    $field = new PlainText(['uid' => 'notes', 'handle' => 'notes', 'name' => 'Notes']);
+    $element = CustomField::make($field)->userCondition([
+        'class' => UserCondition::class,
+        'conditionRules' => [['class' => EmailConditionRule::class, 'operator' => '=', 'value' => $user->email]],
+    ]);
+    $layout = FieldLayout::make(Entry::class)->tab('Content', fn (FieldLayoutTab $tab) => $tab->add($element));
+    Event::listen(ElementFieldLayoutsResolving::class, function (ElementFieldLayoutsResolving $event) use ($layout) {
+        $event->fieldLayouts = [$layout];
+    });
+
+    $columns = fn () => app(ElementSources::class)->getSourceTableAttributes(Entry::class, '*');
+    expect($columns()->has('field:notes'))->toBeTrue();
+    $user->email = 'different@example.test';
+    expect($columns()->has('field:notes'))->toBeFalse();
 });
 
 it('offers named generated fields as table columns', function () {
