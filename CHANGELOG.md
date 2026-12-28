@@ -46,6 +46,7 @@
 - Fixed a bug where Craft didn’t retry search index updates after a MySQL deadlock. ([#22148](https://github.com/craftcms/cms/pull/22148))
 - Fixed a bug where Time fields took the date into account when validating minimum and maximum times. ([#22099](https://github.com/craftcms/cms/pull/22099))
 - Fixed a bug where queued search index updates skipped archived elements. ([#22149](https://github.com/craftcms/cms/pull/22149))
+- Fixed a bug where elements could still match search keywords from deleted fields. ([#22237](https://github.com/craftcms/cms/pull/22237))
 - Fixed errors that could occur when moving assets, saving volumes, or editing images with invalid parameters. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed a bug where the image editor could save an SVG as a PNG. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed errors that could occur when image transforms had invalid dimensions or quality settings. ([#22100](https://github.com/craftcms/cms/pull/22100))
