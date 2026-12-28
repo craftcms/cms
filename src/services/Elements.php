@@ -1912,6 +1912,9 @@ class Elements extends Component
 
         // Ensure all fields have been normalized
         $element->getFieldValues();
+        if ($element instanceof Entry && $element->sectionId) {
+            $element->getAuthorIds();
+        }
 
         // Create our first clone for the $element’s site
         $mainClone = clone $element;

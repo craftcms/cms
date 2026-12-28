@@ -192,6 +192,23 @@ class EntriesTest extends TestCase
         self::assertSame(['postDate'], $revisionAttributes($entry));
     }
 
+    public function testRevertingAnEntryRestoresItsAuthors(): void
+    {
+        $revisions = Craft::$app->getRevisions();
+        $entry = Entry::find()->id($this->entryA->id)->one();
+        $revisionId = $revisions->createRevision($entry, $this->userB->id, force: true);
+        self::assertSame([[$this->userA->id, 1]], $this->_savedAuthors($revisionId));
+
+        $entry->setAuthorIds([$this->userB->id]);
+        $this->tester->saveElement($entry);
+        self::assertSame([[$this->userB->id, 1]], $this->_savedAuthors($entry->id));
+
+        $revision = Entry::find()->id($revisionId)->revisions()->status(null)->one();
+        $revisions->revertToRevision($revision, $this->userB->id);
+
+        self::assertSame([[$this->userA->id, 1]], $this->_savedAuthors($entry->id));
+    }
+
     /**
      * @see https://github.com/craftcms/cms/issues/21634
      * @throws \Throwable
