@@ -36,7 +36,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
     protected function getIds(string $elementType, array $criteriaList = []): array
     {
         $resolverClass = $this->elementResolverClass();
-        $criteriaType = $resolverClass !== null ? $this->criteriaType() : null;
+        $criteriaType = $this->criteriaType();
         $idSets = [];
 
         foreach ($criteriaList as $criteria) {
@@ -65,11 +65,16 @@ abstract class RelationArgumentHandler extends ArgumentHandler
                 $criteria['orderBy'] = $orderBy;
             }
 
-            // Resolvers call a method for each criteria key, and criteria on a field the schema doesn’t define
-            // haven’t been validated, so only keep the arguments the relation’s input type defines.
-            // If the input type isn’t known, configure the query instead, which only sets its properties.
-            if ($resolverClass !== null && $criteriaType !== null) {
-                $elementQuery = $resolverClass::prepareRootQuery(array_intersect_key($criteria, $criteriaType->getFields()));
+            // Only keep the arguments the relation’s input type defines, as resolvers might call a method for each
+            // criteria key
+            if ($criteriaType !== null) {
+                $criteria = array_intersect_key($criteria, $criteriaType->getFields());
+            }
+
+            // Run the criteria through the resolver if there is one, so they only match what the schema can read.
+            // Otherwise configure the query, which only sets its properties.
+            if ($resolverClass !== null) {
+                $elementQuery = $resolverClass::prepareRootQuery($criteria);
                 $idSets[] = $elementQuery instanceof ElementQuery ? $elementQuery->ids() : [];
                 continue;
             }
@@ -85,9 +90,9 @@ abstract class RelationArgumentHandler extends ArgumentHandler
     /**
      * Returns the GraphQL input type that defines the criteria this argument accepts.
      *
-     * Criteria only run through [[elementResolverClass()]] if this returns a type, and only with the keys it defines.
-     * Otherwise the element query is configured with them, which only sets its properties. Handlers that override
-     * [[elementResolverClass()]] should override this as well.
+     * If this returns a type, only the criteria it defines are kept. Handlers that override
+     * [[elementResolverClass()]] should override this as well, as resolvers that don’t apply their arguments with
+     * [[ElementResolver::applyArguments()]] call a query method for each one.
      *
      * @since 5.12.9
      */

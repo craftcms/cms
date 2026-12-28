@@ -40,6 +40,7 @@ use GraphQL\Language\AST\NodeKind;
 use GraphQL\Language\AST\OperationDefinitionNode;
 use GraphQL\Language\Parser;
 use GraphQL\Language\Source;
+use GraphQL\Type\Definition\FieldArgument;
 use GraphQL\Type\Definition\FieldDefinition;
 use GraphQL\Type\Definition\InterfaceType;
 use GraphQL\Type\Definition\ObjectType;
@@ -479,6 +480,27 @@ GQL;
                 ['entryField', $schemaCriteria, []],
             ]],
         ], $summarize($plans[0]->nested));
+    }
+
+    /**
+     * Test that eager-loaded fields only get the arguments they define. Fields that are resolved one element at a time
+     * get a condition builder of their own, and GraphQL might not have validated the fields within them.
+     */
+    public function testEagerLoadedFieldsOnlyGetTheArgumentsTheyDefine(): void
+    {
+        $documentNode = Parser::parse(new Source('{ entries { children(limit: 2, status: null, trashed: true, elementType: "craft\\elements\\User") { title } _count(field: {a: "children"}) } }', 'GraphQL'));
+        $conditionBuilder = Craft::createObject([
+            'class' => ElementQueryConditionBuilder::class,
+            'resolveInfo' => $this->_buildResolveInfo($documentNode, [], '[EntryInterface]', [
+                'EntryInterface' => ['title', '_count', 'children' => ['limit']],
+            ]),
+            'argumentManager' => new ArgumentManager(),
+        ]);
+
+        self::assertEquals(
+            [['children', false, ['limit' => 2]]],
+            array_map(fn (EagerLoadPlan $plan): array => [$plan->handle, $plan->count, $plan->criteria], $conditionBuilder->extractQueryConditions()['with']),
+        );
     }
 
     public static function userRelationFieldGroupArgumentsProvider(): array
@@ -1100,8 +1122,8 @@ GQL;
             'getAllFields' => [],
         ]);
 
-        // Fields can only be selected on a union within a fragment
-        $documentNode = Parser::parse(new Source('{ newsEntries { ... on EntryInterface { _count(field: "addresses") addresses(email: "x*") { id }}}}', 'GraphQL'));
+        // GraphQL doesn’t validate fields selected on a union outside of a fragment, so they don’t get their arguments
+        $documentNode = Parser::parse(new Source('{ newsEntries { _count(field: "addresses") addresses(email: "x*") { id }}}', 'GraphQL'));
         $resolveInfo = $this->_buildResolveInfo($documentNode, [], 'EntryInterface');
         $resolveInfo->returnType = Type::listOf(new UnionType(['name' => 'news_SectionEntryUnion', 'types' => [$memberType]]));
 
@@ -1111,17 +1133,11 @@ GQL;
             'argumentManager' => new ArgumentManager(),
         ]);
 
-        // The count-only plans for elements outside the fragment come after these
         self::assertEquals([
-            new EagerLoadPlan([
-                'handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['email' => 'x*', 'groupId' => [5]], 'when' => function (): void {
-                }, 'siteIds' => [],
-            ]),
-            new EagerLoadPlan([
-                'handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['email' => 'x*', 'groupId' => [5]], 'count' => true, 'when' => function (): void {
-                }, 'siteIds' => [],
-            ]),
-        ], array_slice($conditionBuilder->extractQueryConditions()['with'], 0, 2));
+            'with' => [
+                new EagerLoadPlan(['handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['groupId' => [5]], 'siteIds' => []]),
+            ],
+        ], $conditionBuilder->extractQueryConditions());
     }
 
     public static function unionOfEntryTypesProvider(): array
@@ -1285,7 +1301,7 @@ GQL;
     /**
      * Mock the ResolveInfo variable.
      *
-     * @param array<string,string[]> $typeFields The fields that GraphQL types define, indexed by type name. Other types define every field.
+     * @param array<string,array<int|string,string|string[]>> $typeFields The fields that GraphQL types define, indexed by type name.
      * @throws Exception
      */
     private function _buildResolveInfo(DocumentNode $documentNode, array $variables, string $returnType, array $typeFields = []): ResolveInfo
@@ -1324,15 +1340,30 @@ GQL;
     }
 
     /**
-     * @param array<string,string[]> $typeFields The fields that GraphQL types define, indexed by type name. Other types define every field.
+     * @param array<string,array<int|string,string|string[]>> $typeFields The fields that GraphQL types define, indexed by type name.
+     * A field is either its name, or its name as the key of the arguments it defines. Other types define every field, and
+     * other fields define every argument.
      */
     private function _objectType(string $name, array $typeFields): ObjectType
     {
         return $this->make(ObjectType::class, [
             'name' => $name,
-            'findField' => fn (string $fieldName): ?FieldDefinition => !isset($typeFields[$name]) || in_array($fieldName, $typeFields[$name], true)
-                ? FieldDefinition::create(['name' => $fieldName, 'type' => fn (): ObjectType => $this->_objectType('Field', $typeFields)])
-                : null,
+            'findField' => function (string $fieldName) use ($name, $typeFields): ?FieldDefinition {
+                $fields = $typeFields[$name] ?? null;
+                $arguments = $fields[$fieldName] ?? null;
+
+                if ($fields !== null && $arguments === null && !in_array($fieldName, $fields, true)) {
+                    return null;
+                }
+
+                return $this->make(FieldDefinition::class, [
+                    'name' => $fieldName,
+                    'getType' => fn (): ObjectType => $this->_objectType('Field', $typeFields),
+                    'getArg' => fn (string $argumentName): ?FieldArgument => $arguments === null || in_array($argumentName, $arguments, true)
+                        ? new FieldArgument(['name' => $argumentName, 'type' => Type::string()])
+                        : null,
+                ]);
+            },
         ]);
     }
 }

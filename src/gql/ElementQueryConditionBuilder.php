@@ -746,8 +746,12 @@ class ElementQueryConditionBuilder extends Component
                 if ($possibleTransforms || $craftContentField || $otherEagerLoadableNode || $isSpecialField) {
                     $plan = new EagerLoadPlan();
 
-                    // Any arguments?
-                    $arguments = $fieldDefinition !== null ? $this->_extractArguments($subNode->arguments) : [];
+                    // Any arguments? Only the ones the field defines, as GraphQL might not have validated this node
+                    $arguments = $fieldDefinition !== null ? array_filter(
+                        $this->_extractArguments($subNode->arguments),
+                        fn (string $name): bool => $fieldDefinition->getArg($name) !== null,
+                        ARRAY_FILTER_USE_KEY,
+                    ) : [];
 
                     $transformEagerLoadArguments = [];
 
@@ -784,7 +788,7 @@ class ElementQueryConditionBuilder extends Component
 
                     // If they're angling for the count field, alias it so each count field gets their own eager-load arguments.
                     if ($nodeName === Gql::GRAPHQL_COUNT_FIELD) {
-                        if ($fieldDefinition !== null) {
+                        if (is_string($arguments['field'] ?? null)) {
                             $countedHandles[] = $arguments['field'];
                         }
                         continue;

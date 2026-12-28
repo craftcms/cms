@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Table;
 use craft\elements\Entry;
@@ -105,7 +106,65 @@ class RelationArgumentScopeTest extends TestCase
         ]));
     }
 
+    /**
+     * Tests that arguments GraphQL can’t validate are refused, as the field isn’t in the entry type’s field layout,
+     * so the schema doesn’t define it.
+     */
+    #[DataProvider('unvalidatedArgumentsProvider')]
+    public function testUnvalidatedArgumentsAreRefused(string $selection): void
+    {
+        $response = $this->_queryArticles($selection);
+
+        self::assertArrayNotHasKey('data', $response);
+        self::assertStringContainsString('can’t have arguments', $response['errors'][0]['message'] ?? '');
+    }
+
+    public static function unvalidatedArgumentsProvider(): array
+    {
+        return [
+            'on a field the type doesn’t define' => [
+                'relationScopeTestField(relatedToEntries: { a: { andWhere: "not valid SQL (" } }) { id }',
+            ],
+            'within a field the type doesn’t define' => [
+                'relationScopeTestField { children(andWhere: "not valid SQL (") { id } }',
+            ],
+            // `prev` isn’t eager-loaded, so the fields within it get a condition builder of their own
+            'within a field that isn’t eager-loaded' => [
+                'prev { relationScopeTestField { children(andWhere: "not valid SQL (") { id } } }',
+            ],
+        ];
+    }
+
+    public function testFieldsOutsideTheTypeStillResolveWithoutArguments(): void
+    {
+        $response = $this->_queryArticles('relationScopeTestField { id }');
+
+        self::assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
+        self::assertSame([$this->article->id], array_map(fn (array $entry): int => (int)$entry['id'], $response['data']['entries']));
+    }
+
     public function testCriteriaCantCallQueryBuilderMethods(): void
+    {
+        Craft::$app->getGql()->setActiveSchema(new GqlSchema([
+            'name' => 'Relation Scope Test Schema',
+            'scope' => [
+                "sections.{$this->articles->uid}:read",
+                "sections.{$this->secret->uid}:read",
+            ],
+        ]));
+
+        // The handler only passes the criteria that the relation's input type defines to the resolver
+        $arguments = (new ArgumentManager())->prepareArguments([
+            'relatedToEntries' => [['andWhere' => 'not valid SQL (', 'section' => 'relationScopeTestSecret']],
+        ]);
+
+        self::assertEquals(['and', ['element' => Entry::find()->sectionId($this->secret->id)->ids()]], $arguments['relatedTo']);
+    }
+
+    /**
+     * Runs a query for the articles with the given selection, on a schema that can read both sections.
+     */
+    private function _queryArticles(string $selection): array
     {
         $schema = new GqlSchema([
             'name' => 'Relation Scope Test Schema',
@@ -117,26 +176,7 @@ class RelationArgumentScopeTest extends TestCase
 
         Craft::$app->getGql()->setActiveSchema($schema);
 
-        // The field isn’t in the entry type’s field layout, so the schema doesn’t define it and GraphQL doesn’t
-        // validate its arguments
-        $response = Craft::$app->getGql()->executeQuery($schema, <<<GQL
-{
-  entries(section: "relationScopeTestArticles") {
-    relationScopeTestField(relatedToEntries: { a: { andWhere: "not valid SQL (", section: "relationScopeTestSecret" } }) {
-      id
-    }
-  }
-}
-GQL);
-
-        self::assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
-
-        // The handler only passes the criteria that the relation's input type defines to the resolver
-        $arguments = (new ArgumentManager())->prepareArguments([
-            'relatedToEntries' => [['andWhere' => 'not valid SQL (', 'section' => 'relationScopeTestSecret']],
-        ]);
-
-        self::assertEquals(['and', ['element' => Entry::find()->sectionId($this->secret->id)->ids()]], $arguments['relatedTo']);
+        return Craft::$app->getGql()->executeQuery($schema, "{ entries(section: \"relationScopeTestArticles\") { id $selection } }");
     }
 
     /**
