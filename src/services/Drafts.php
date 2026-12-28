@@ -191,8 +191,9 @@ SQL,
 
             $draft = Craft::$app->getElements()->duplicateElement($canonical, $newAttributes);
 
+            $attributes = $newAttributes + ($newAttributes['siteAttributes'][$draft->siteId] ?? []);
             if ($canonical instanceof Entry && $canonical->sectionId && $draft instanceof Entry &&
-                array_intersect(['authorId', 'authorIds', 'author', 'authors'], array_keys($newAttributes)) &&
+                array_intersect(['authorId', 'authorIds', 'author', 'authors'], array_keys($attributes)) &&
                 $draft->getAuthorIds() !== $canonical->getAuthorIds()
             ) {
                 Db::upsert(Table::CHANGEDATTRIBUTES, [

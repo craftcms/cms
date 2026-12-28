@@ -1602,8 +1602,9 @@ class Elements extends Component
             $previousAuthorIds = $canonical->getAuthorIds();
             $authorsChanged = in_array('authorIds', array_column($changedAttributes, 'attribute'), true);
             $allowEmpty = $element->getIsDraft() ? $authorsChanged : $element->getSection()->minAuthors === 0;
+            $attributes = $newAttributes + ($newAttributes['siteAttributes'][$element->siteId] ?? []);
             if (!$allowEmpty && $element->getAuthorIds() === [] &&
-                !array_intersect(['authorId', 'authorIds', 'author', 'authors'], array_keys($newAttributes))
+                !array_intersect(['authorId', 'authorIds', 'author', 'authors'], array_keys($attributes))
             ) {
                 $newAttributes['authorIds'] = $previousAuthorIds;
             }

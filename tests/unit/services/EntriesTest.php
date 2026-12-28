@@ -310,18 +310,31 @@ class EntriesTest extends TestCase
         self::assertSame([[$this->userA->id, 1]], $this->_savedAuthors($entry->id));
     }
 
-    public function testPublishingADraftHonorsAnExplicitAuthor(): void
+    public static function authorOverrideScopes(): array
+    {
+        return [
+            'global' => [false],
+            'site' => [true],
+        ];
+    }
+
+    #[DataProvider('authorOverrideScopes')]
+    public function testPublishingADraftHonorsAnExplicitAuthor(bool $siteOverride): void
     {
         $drafts = Craft::$app->getDrafts();
         sleep(1);
         $draft = $drafts->createDraft($this->entryA, $this->userB->id);
         Db::delete(Table::ENTRIES_AUTHORS, ['entryId' => $draft->id]);
         $draft = Entry::find()->draftId($draft->draftId)->status(null)->one();
-        $published = $drafts->applyDraft($draft, ['authorId' => $this->userB->id]);
+        $attributes = $siteOverride
+            ? ['siteAttributes' => [$draft->siteId => ['authorIds' => [$this->userB->id]]]]
+            : ['authorId' => $this->userB->id];
+        $published = $drafts->applyDraft($draft, $attributes);
         self::assertSame([[$this->userB->id, 1]], $this->_savedAuthors($published->id));
     }
 
-    public function testClearingAuthorsOnDraftCreationCarriesOverToOtherDrafts(): void
+    #[DataProvider('authorOverrideScopes')]
+    public function testClearingAuthorsOnDraftCreationCarriesOverToOtherDrafts(bool $siteOverride): void
     {
         $drafts = Craft::$app->getDrafts();
         $entry = $this->entryA;
@@ -331,7 +344,11 @@ class EntriesTest extends TestCase
         try {
             sleep(1);
             $older = $drafts->createDraft($entry, $this->userA->id);
-            $draft = $drafts->createDraft($entry, $this->userB->id, newAttributes: ['authorIds' => []]);
+            $attributes = ['authorIds' => []];
+            if ($siteOverride) {
+                $attributes = ['siteAttributes' => [$entry->siteId => $attributes]];
+            }
+            $draft = $drafts->createDraft($entry, $this->userB->id, newAttributes: $attributes);
             self::assertSame([], $this->_savedAuthors($draft->id));
             $drafts->applyDraft(Entry::find()->draftId($draft->draftId)->status(null)->one());
             self::assertSame([], $this->_savedAuthors($entry->id));
