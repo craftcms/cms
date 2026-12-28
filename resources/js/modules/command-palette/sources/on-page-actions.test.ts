@@ -105,6 +105,33 @@ describe('onPageActions', () => {
     expect(action('toggle-sidebar')?.shortcut).toBe('Mod+Shift+[Backslash]');
   });
 
+  it('lists the items in submenus, except in hidden or disabled ones', async () => {
+    document.body.innerHTML = `
+      <div data-command-palette-actions>
+        <craft-action-menu submenu>
+          <craft-action-item slot="invoker" submenu>Media</craft-action-item>
+          <div slot="content">
+            <craft-action-item>Image</craft-action-item>
+            <craft-action-menu submenu disabled>
+              <craft-action-item slot="invoker" submenu>Embeds</craft-action-item>
+              <div slot="content"><craft-action-item>Video</craft-action-item></div>
+            </craft-action-menu>
+          </div>
+        </craft-action-menu>
+        <craft-action-menu submenu hidden>
+          <craft-action-item slot="invoker" submenu>Layout</craft-action-item>
+          <div slot="content"><craft-action-item>Columns</craft-action-item></div>
+        </craft-action-menu>
+      </div>`;
+    await customElements.whenDefined('craft-action-item');
+
+    const labels = onPageActions([])
+      .filter((item) => item.id.startsWith('page-action-'))
+      .map(({label}) => label);
+
+    expect(labels).toEqual(['Image']);
+  });
+
   it('carries over the shortcut a page menu item shows', async () => {
     document.body.innerHTML = `
       <div data-command-palette-actions>

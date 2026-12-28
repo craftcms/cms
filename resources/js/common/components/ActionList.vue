@@ -289,21 +289,24 @@
 
   type NavItem = ActionItemGroup | ActionItemButton | ActionItemLink;
 
+  /** `items` with each submenu, at any depth, replaced by its items. */
+  function withoutSubmenus(items: ActionItems): ActionItems {
+    return items.flatMap((action) =>
+      action.type === 'submenu' ? withoutSubmenus(action.items) : [action]
+    );
+  }
+
   /**
    * The nav draws every descriptor that stands for somewhere in the tree. A
    * submenu stands for nowhere itself, so its items take its place.
    */
   const navActions = computed<Array<NavItem>>(() =>
-    actions
-      .flatMap((action) =>
-        action.type === 'submenu' ? action.items : [action]
-      )
-      .filter(
-        (action): action is NavItem =>
-          action.type !== 'hr' &&
-          action.type !== 'display' &&
-          action.type !== 'submenu'
-      )
+    withoutSubmenus(actions).filter(
+      (action): action is NavItem =>
+        action.type !== 'hr' &&
+        action.type !== 'display' &&
+        action.type !== 'submenu'
+    )
   );
 
   /**

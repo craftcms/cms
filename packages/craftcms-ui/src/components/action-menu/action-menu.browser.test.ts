@@ -839,6 +839,141 @@ describe('submenus', () => {
     await expect.poll(() => menu.open).toBe(false);
   });
 
+  /** Whether `label`'s item shows: hosts have no box, so their buttons show. */
+  const shows = (menu: CraftActionMenu, label: string) =>
+    [...menu.querySelectorAll('craft-action-item')]
+      .find((item) => item.textContent === label)!
+      .shadowRoot!.querySelector('[part="control"]')!
+      .checkVisibility();
+
+  async function openSearchable(attributes = 'searchable') {
+    const menu = await renderMenu(markup(attributes));
+    const submenu = menu.querySelector<CraftActionMenu>('[submenu]')!;
+    await userEvent.click(page.getByRole('button', {name: 'Add'}));
+    const search = page.getByRole('textbox', {name: 'Search'});
+    await expect.element(search).toHaveFocus();
+
+    return {menu, submenu, search};
+  }
+
+  it('opens on Space in a searchable menu, rather than searching for a space', async () => {
+    const {submenu, search} = await openSearchable();
+    await userEvent.keyboard('{ArrowDown}');
+    await expect.poll(focusedText).toBe('Text');
+    await userEvent.keyboard('{ArrowDown}');
+    await expect.poll(focusedText).toBe('Media');
+
+    await userEvent.keyboard(' ');
+
+    await expect.poll(() => submenu.open).toBe(true);
+    await expect.poll(focusedText).toBe('Image');
+    await expect.element(search).toHaveValue('');
+  });
+
+  it('keeps filtering a submenu a hover opened before the search began', async () => {
+    const {submenuHoverIntent} =
+      await import('../../utilities/hover-intent.js');
+    const options = submenuHoverIntent.options;
+    submenuHoverIntent.options = {
+      warmUpDelay: 0,
+      closeDelay: 0,
+      coolDownDelay: 0,
+      graceDelay: 0,
+    };
+
+    try {
+      const {menu, submenu, search} = await openSearchable();
+      await userEvent.hover(page.getByRole('button', {name: 'Media'}));
+      await expect.poll(() => submenu.open).toBe(true);
+      await expect.element(search).toHaveFocus();
+
+      // One keystroke: each later one would filter again after the submenu
+      // closes.
+      await userEvent.keyboard('v');
+      await menuUpdate(submenu);
+
+      expect(submenu.open).toBe(false);
+      expect(shows(menu, 'Video')).toBe(true);
+      expect(shows(menu, 'Image')).toBe(false);
+    } finally {
+      submenuHoverIntent.options = options;
+      submenuHoverIntent.reset();
+    }
+  });
+
+  it('shows all of a submenu’s items again once the search is cleared', async () => {
+    const {menu, submenu} = await openSearchable();
+    await userEvent.keyboard('vid');
+    await expect.poll(() => shows(menu, 'Image')).toBe(false);
+
+    await userEvent.keyboard('{Backspace}{Backspace}{Backspace}');
+    submenu.open = true;
+    await menuUpdate(submenu);
+
+    expect(shows(menu, 'Image')).toBe(true);
+    expect(shows(menu, 'Video')).toBe(true);
+  });
+
+  it('leaves a disabled submenu’s items out of a search', async () => {
+    const menu = await renderMenu(markup('searchable'));
+    menu.querySelector<CraftActionMenu>('[submenu]')!.disabled = true;
+    await userEvent.click(page.getByRole('button', {name: 'Add'}));
+    await expect
+      .element(page.getByRole('textbox', {name: 'Search'}))
+      .toHaveFocus();
+
+    await userEvent.keyboard('ima');
+    await menuUpdate(menu);
+
+    expect(shows(menu, 'Image')).toBe(false);
+  });
+
+  it('can be enabled after it renders disabled', async () => {
+    const menu = await renderMenu(markup());
+    const submenu = menu.querySelector<CraftActionMenu>('[submenu]')!;
+    const item = submenu.querySelector<CraftActionItem>('[slot="invoker"]')!;
+    submenu.disabled = true;
+    await menuUpdate(submenu);
+    expect(item.disabled).toBe(true);
+
+    submenu.disabled = false;
+    await menuUpdate(submenu);
+
+    expect(item.disabled).toBe(false);
+  });
+
+  it('reports a choice once from a data-driven submenu in a searched slotted menu', async () => {
+    const menu = await renderMenu(`
+      <craft-action-menu searchable>
+        <craft-button slot="invoker" type="button">Add</craft-button>
+        <div slot="content">
+          <craft-action-item>Text</craft-action-item>
+        </div>
+      </craft-action-menu>
+    `);
+    const submenu = document.createElement('craft-action-menu');
+    submenu.submenu = true;
+    const invoker = document.createElement('craft-action-item');
+    invoker.slot = 'invoker';
+    invoker.textContent = 'Media';
+    submenu.append(invoker);
+    submenu.actions = [{label: 'Image'}];
+    menu.querySelector('[slot="content"]')!.append(submenu);
+    const selected = vi.fn();
+    document.addEventListener('craft-select', selected);
+
+    try {
+      await userEvent.click(page.getByRole('button', {name: 'Add'}));
+      await userEvent.keyboard('ima');
+      await userEvent.click(page.getByRole('button', {name: 'Image'}));
+
+      await expect.poll(() => menu.open).toBe(false);
+      expect(selected).toHaveBeenCalledOnce();
+    } finally {
+      document.removeEventListener('craft-select', selected);
+    }
+  });
+
   it('builds submenus from data-driven items', async () => {
     const menu = document.createElement('craft-action-menu') as CraftActionMenu;
     const onClick = vi.fn();

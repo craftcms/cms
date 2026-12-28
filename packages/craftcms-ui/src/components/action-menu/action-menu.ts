@@ -273,8 +273,13 @@ export default class CraftActionMenu extends CraftPopover {
 
     // In data-driven mode the 'craft-select' event is dispatched from _renderItem
     // (which has access to the descriptor). For slot-based mode this is the
-    // only click handler, so dispatch it here.
-    if (this.actions === undefined && ownerMenu(item) === this) {
+    // only click handler, so dispatch it here. The menu the item sits in
+    // dispatches it, as when no search has flattened its submenu, so a
+    // data-driven submenu in a slot-based menu doesn't dispatch it twice.
+    if (
+      this.actions === undefined &&
+      item.closest('craft-action-menu') === this
+    ) {
       this._dispatchChange(item);
     }
   };
@@ -695,14 +700,24 @@ export default class CraftActionMenu extends CraftPopover {
       this._syncInvokerDisabled();
     }
 
-    if (changed.has('open') && changed.get('open') !== undefined) {
+    if (
+      changed.has('disabled') ||
+      (changed.has('open') && changed.get('open') !== undefined)
+    ) {
       this._syncSubmenuInvoker();
+    }
+
+    if (changed.has('open') && changed.get('open') !== undefined) {
       this._listenForOutsidePress(this.open);
     }
 
     if (changed.has('open') && !this.open && changed.get('open')) {
       // The menu just closed — clear the search filter for the next open.
-      this._resetSearchFilter();
+      // A search closes the submenus it flattens, and the menu searching
+      // them owns their filter until the search is cleared.
+      if (!this.flattened) {
+        this._resetSearchFilter();
+      }
 
       // After the popover has returned focus, so a submenu closing with focus
       // in it doesn't send focus back to its invoker in this closed menu.
@@ -1242,6 +1257,11 @@ export default class CraftActionMenu extends CraftPopover {
    */
   private _flattenSubmenus(flatten: boolean): void {
     for (const menu of this._submenus()) {
+      // A disabled submenu can't be opened, so a search doesn't reveal what's
+      // in it either.
+      if (flatten && this._inDisabledSubmenu(menu)) {
+        continue;
+      }
       if (flatten) {
         menu.open = false;
       }
@@ -1251,6 +1271,20 @@ export default class CraftActionMenu extends CraftPopover {
     if (flatten) {
       this._renderItemsNow();
     }
+  }
+
+  /** Whether `menu`, or a submenu of this menu around it, is disabled. */
+  private _inDisabledSubmenu(menu: CraftActionMenu): boolean {
+    for (
+      let current: CraftActionMenu | null = menu;
+      current && current !== this;
+      current = menuAround(current)
+    ) {
+      if (current.disabled) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**
@@ -1266,10 +1300,16 @@ export default class CraftActionMenu extends CraftPopover {
     }
 
     const value = rawValue.trim().toLowerCase();
-    this._flattenSubmenus(value !== '');
+    if (!value) {
+      // Unflattened submenus' items aren't this menu's to filter anymore, so
+      // clear them all rather than only the ones it filters.
+      this._clearFilterAttributes(content);
+      return;
+    }
+    this._flattenSubmenus(true);
 
     for (const item of this._getFilterableItems(content)) {
-      if (!value || this._itemMatchesSearch(item, value)) {
+      if (this._itemMatchesSearch(item, value)) {
         item.removeAttribute('data-search-hidden');
       } else {
         item.setAttribute('data-search-hidden', '');
@@ -1411,8 +1451,9 @@ export default class CraftActionMenu extends CraftPopover {
     const intoSubmenu = rtl ? 'ArrowLeft' : 'ArrowRight';
     const outOfSubmenu = rtl ? 'ArrowRight' : 'ArrowLeft';
 
+    // Space too, which a searchable menu would otherwise send to its search
     if (
-      event.key === intoSubmenu &&
+      (event.key === intoSubmenu || event.key === ' ') &&
       currentItem &&
       isSubmenuInvoker(currentItem)
     ) {

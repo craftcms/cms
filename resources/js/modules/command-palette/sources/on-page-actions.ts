@@ -265,6 +265,16 @@ function matrixActions(): CommandPaletteItem[] {
 }
 
 /**
+ * Whether `item` is in a hidden or disabled submenu, at any depth, which
+ * leaves it out of reach in the menu, so the palette leaves it out too.
+ */
+function inUnavailableSubmenu(item: HTMLElement): boolean {
+  return !!item.closest(
+    'craft-action-menu[submenu][hidden], craft-action-menu[submenu][disabled]'
+  );
+}
+
+/**
  * The items of the page's own action menus — View, Validate, Copy URL, and
  * so on. Choosing one clicks it, so it behaves exactly as it does in the
  * menu, confirmation prompts included.
@@ -278,7 +288,7 @@ function pageMenuActions(): CommandPaletteItem[] {
   return [...items].flatMap((item, index) => {
     const label = text(item);
 
-    if (!label || item.hidden || item.disabled) {
+    if (!label || item.hidden || item.disabled || inUnavailableSubmenu(item)) {
       return [];
     }
 

@@ -384,3 +384,25 @@ describe('fetching a page before it is visited', () => {
     expect(prefetch).toHaveBeenCalledTimes(1);
   });
 });
+
+it('draws the items of submenus at any depth, which stand for nowhere themselves', async () => {
+  await mount({
+    actions: [
+      {
+        type: 'submenu',
+        label: 'Outer',
+        items: [
+          {
+            type: 'submenu',
+            label: 'Inner',
+            items: [{label: 'Deep', href: '/deep'}],
+          },
+        ],
+      },
+    ],
+  });
+
+  expect(item('Deep')).toBeTruthy();
+  expect(item('Outer')).toBeUndefined();
+  expect(item('Inner')).toBeUndefined();
+});
