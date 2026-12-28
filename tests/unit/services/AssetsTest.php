@@ -162,6 +162,58 @@ class AssetsTest extends TestCase
         }
     }
 
+    public function testRenameFolderChangesOnlyItsCase(): void
+    {
+        $assets = Craft::$app->getAssets();
+        $volume = Craft::$app->getVolumes()->getVolumeById(1000);
+        $fsPath = Craft::$app->getPath()->getTempPath() . '/assets-test-' . StringHelper::randomString(6);
+        $volume->setFs(new Local(['handle' => 'assetsTest', 'path' => $fsPath]));
+        $volume->createDirectory('testfolder');
+        $folder = $this->storeFolder(1000, 'testfolder/');
+
+        try {
+            self::assertSame('Testfolder', $assets->renameFolderById($folder, 'Testfolder'));
+            self::assertSame('Testfolder/', $assets->getFolderById($folder)->path);
+            self::assertTrue($volume->directoryExists('Testfolder'));
+        } finally {
+            FileHelper::removeDirectory($fsPath);
+        }
+    }
+
+    public function testRenameAssetChangesOnlyItsCase(): void
+    {
+        $assets = Craft::$app->getAssets();
+        $elements = Craft::$app->getElements();
+        $volume = Craft::$app->getVolumes()->getVolumeById(1000);
+        $fsPath = Craft::$app->getPath()->getTempPath() . '/assets-test-' . StringHelper::randomString(6);
+        $volume->setFs(new Local(['handle' => 'assetsTest', 'path' => $fsPath]));
+        $createAsset = function (string $filename) use ($elements): Asset {
+            $tempPath = Craft::$app->getPath()->getTempPath() . '/' . StringHelper::randomString(6) . '.txt';
+            file_put_contents($tempPath, $filename);
+            $asset = new Asset();
+            $asset->tempFilePath = $tempPath;
+            $asset->setFilename($filename);
+            $asset->newFolderId = 1000;
+            $asset->setVolumeId(1000);
+            $asset->setScenario(Asset::SCENARIO_CREATE);
+            self::assertTrue($elements->saveElement($asset), implode(', ', $asset->getFirstErrors()));
+            return $asset;
+        };
+
+        try {
+            // A trashed asset with a case variant of the name doesn’t block the rename
+            self::assertTrue($elements->deleteElement($createAsset('REPORT.txt')));
+            $report = $assets->getAssetById($createAsset('report.txt')->id);
+
+            self::assertTrue($assets->moveAsset($report, $report->getFolder(), 'Report.txt'), implode(', ', $report->getFirstErrors()));
+            $report = $assets->getAssetById($report->id);
+            self::assertSame('Report.txt', $report->getFilename());
+            self::assertSame('report.txt', $report->getContents());
+        } finally {
+            FileHelper::removeDirectory($fsPath);
+        }
+    }
+
     public function testHardDeletingTrashedAssetLeavesFileThatTookItsPlace(): void
     {
         $elements = Craft::$app->getElements();
