@@ -17,8 +17,8 @@ use CraftCms\Cms\Support\Facades\Search;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Events\TransactionCommitted;
 use Illuminate\Queue\Jobs\FakeJob;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
@@ -97,7 +97,7 @@ it('allows a second connection to cancel a job before the next batch', function 
     if (DB::isSqlite()) {
         // Simulate slow indexing and cancel as soon as SQLite allows another writer.
         Event::listen(KeywordsIndexing::class, function () {
-            Carbon::setTestNow(now()->addSeconds(2));
+            Date::setTestNow(now()->addSeconds(2));
         });
         Event::listen(TransactionCommitted::class, function () use ($cancel) {
             if (DB::transactionLevel() === 0) {
@@ -119,7 +119,7 @@ it('allows a second connection to cancel a job before the next batch', function 
     try {
         $job->handle();
     } finally {
-        Carbon::setTestNow();
+        Date::setTestNow();
         DB::purge('canceller');
     }
 
