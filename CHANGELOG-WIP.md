@@ -35,6 +35,7 @@
 - Soft-deleting elements no longer asks for a second confirmation after the deletion blockers modal. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Craft Support widgets are now a list of links to the documentation, Knowledge Base, Craft Support, GitHub bug reports and feature requests, Discord, and Craft Partners. ([#21368](https://github.com/craftcms/cms/pull/21368))
 - Feed widgets, such as Craft News, now show each item’s summary and image. ([#21368](https://github.com/craftcms/cms/pull/21368))
+- Element indexes now add a browser history entry when switching sources or opening asset folders, so the browser’s Back and Forward buttons return to the previous source or folder. ([#12826](https://github.com/craftcms/cms/discussions/12826))
 - The control panel is now available in Croatian, and its Indonesian, Kyrgyz, and Welsh translations are now complete. Previously, most of their strings were shown in English.
 - Fixed a bug where fields’ “Used by” lists didn’t have a consistent order. ([#21260](https://github.com/craftcms/cms/pull/21260))
 
@@ -102,6 +103,7 @@
 - `craft\controllers\DeleteElementsController::actionDeletionBlockers()` now gets blockers via `craft\services\DeletionBlockers::getElementBlockers()`. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Added `craft\services\Fields::countElementsWithValues()`. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Added `Craft.DeletionBlockersModal`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added `Craft.BaseElementIndex::addHistoryEntry()`. ([#12826](https://github.com/craftcms/cms/discussions/12826))
 - `Craft.ElementDeletionManager` now extends `Craft.DeletionBlockersModal`, and `Craft.ElementDeletionManager.Blocker` is now an alias of `Craft.DeletionBlockersModal.Blocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Fixed a bug where deletion blocker actions that post to a controller action didn’t send the deletion params. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Added the `deletionBlockers` option to `Craft.submitForm()`. ([#21104](https://github.com/craftcms/cms/pull/21104))
