@@ -12,6 +12,7 @@ use Illuminate\Contracts\Queue\Queue;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 use function CraftCms\Cms\action_url;
 
@@ -42,8 +43,15 @@ readonly class InjectQueueRunner
             ?? $route->getMetadata(self::RUN_QUEUE)
             ?? in_array('craft.web', $route->middleware(), true);
 
-        if ($enabled) {
+        if (! $enabled) {
+            return;
+        }
+
+        // Laravel dispatches RequestHandled outside its exception handling, so a failed queue check must not break the page.
+        try {
             app(self::class)->inject($request, $event->response);
+        } catch (Throwable $e) {
+            report($e);
         }
     }
 
@@ -59,6 +67,11 @@ readonly class InjectQueueRunner
         }
 
         if (! $response->isSuccessful() || $response->isEmpty() || $response->getStatusCode() === Response::HTTP_RESET_CONTENT) {
+            return;
+        }
+
+        // Changing the body would invalidate a compressed body or an ETag that was computed for it.
+        if ($response->headers->has('ETag') || ! in_array(strtolower((string) $response->headers->get('Content-Encoding', 'identity')), ['', 'identity'], true)) {
             return;
         }
 

@@ -49,6 +49,19 @@ it('does not inject the script when the queue is empty', function () {
     $this->get('/page')->assertOk()->assertDontSee('<script', false);
 });
 
+it('keeps the page when the queue check fails', function () {
+    $this->queue->allows('size')->andThrow(new RuntimeException('Queue unavailable'));
+    $this->get('/page')->assertOk()->assertContent('<html><body>Page</body></html>');
+});
+
+it('leaves responses alone whose body a header describes', function (string $header, string $value) {
+    Route::middleware(['craft', 'craft.web'])->get('described', fn () => response('<p>Hi</p>', 200, ['Content-Type' => 'text/html', $header => $value]));
+    $this->get('/described')->assertOk()->assertContent('<p>Hi</p>');
+})->with([
+    'ETag' => ['ETag', '"abc"'],
+    'Content-Encoding' => ['Content-Encoding', 'gzip'],
+]);
+
 it('leaves Ajax responses alone', function () {
     $this->get('/page', ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertDontSee('<script', false);
 });
@@ -82,6 +95,7 @@ it('does not treat a parameter mentioning HTML as the media type', function () {
 
 describe('templates', function () {
     beforeEach(function () {
+        $this->originalTemplatesPath = Aliases::getAll()['@templates'] ?? null;
         $this->templatesPath = sys_get_temp_dir().'/craft-run-queue-test-'.uniqid();
         File::ensureDirectoryExists($this->templatesPath);
         Aliases::set('@templates', $this->templatesPath);
@@ -90,6 +104,9 @@ describe('templates', function () {
 
     afterEach(function () {
         File::deleteDirectory($this->templatesPath);
+        $this->originalTemplatesPath === null
+            ? Aliases::remove('@templates')
+            : Aliases::set('@templates', $this->originalTemplatesPath);
     });
 
     it('leaves responses alone that a template turns into JSON', function () {
