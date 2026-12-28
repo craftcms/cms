@@ -7,9 +7,14 @@
 - Updated web-auth/webauthn-lib to 5.4. ([#22044](https://github.com/craftcms/cms/pull/22044))
 - Option labels and Range field suffixes are no longer output as HTML in element index columns and cards.
 - GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them.
+- GraphQL queries can no longer pass arguments to fields selected on an interface or union type that doesn’t define them.
+- GraphQL element resolvers now only apply arguments that set element query params.
 - Suspended users are no longer activated when they verify their email address.
 - Front-end JSON responses no longer include `cpEditUrl` for users who can’t access the control panel.
 - Duplicating an element now requires permission to edit its site, and the duplicate only goes to other sites the user can edit or that a new element would propagate to.
+- Added `CraftCms\Cms\Gql\ArgumentsOnDefinedFields`.
+- Added `CraftCms\Cms\Gql\Resolvers\ElementResolver::applyArguments()`.
+- Added `CraftCms\Cms\Gql\Handlers\RelationArgumentHandler::criteriaType()`.
 - Deprecated `CraftCms\Cms\Http\Responses\CpScreenResponse::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22062](https://github.com/craftcms/cms/pull/22062))
 - Deprecated `craft\web\CpScreenResponseBehavior::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22067](https://github.com/craftcms/cms/pull/22067))
 - Fixed a bug where selecting all users in the Users index and choosing Suspend or Unsuspend could affect accounts outside the filtered results. ([#22167](https://github.com/craftcms/cms/pull/22167))
@@ -104,17 +109,12 @@
 - Fixed errors that could occur when posting invalid field settings or condition rules. ([#22166](https://github.com/craftcms/cms/pull/22166))
 - Fixed errors that could occur when requests contained malformed site tokens or `redirectParams` values. ([#22166](https://github.com/craftcms/cms/pull/22166))
 - Fixed a bug where Content Block fields could be empty on the front end when their owner was queried in multiple sites. ([#22090](https://github.com/craftcms/cms/pull/22090))
+- Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-846q-854f-jh7g)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-37xr-599c-vq4x)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) path traversal vulnerability. (GHSA-v6g5-jvxj-cp4m)
 - Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-chwx-g4q2-rfg3, GHSA-rj85-qqrr-j9vw, GHSA-ccmg-3v68-7jxj)
 - Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-vwc4-74f2-rwv4, GHSA-2cjh-8g4w-r6w8)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-f43q-rx7w-q44r)
-- Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-846q-854f-jh7g)
-- GraphQL queries can no longer pass arguments to fields selected on an interface or union type that doesn’t define them. (GHSA-846q-854f-jh7g)
-- GraphQL element resolvers now only apply arguments that set element query params. (GHSA-846q-854f-jh7g)
-- Added `CraftCms\Cms\Gql\ArgumentsOnDefinedFields`. (GHSA-846q-854f-jh7g)
-- Added `CraftCms\Cms\Gql\Resolvers\ElementResolver::applyArguments()`. (GHSA-846q-854f-jh7g)
-- Added `CraftCms\Cms\Gql\Handlers\RelationArgumentHandler::criteriaType()`. (GHSA-846q-854f-jh7g)
 
 ## 6.0.0-beta.6 - 2026-12-22
 
