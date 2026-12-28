@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Element\Concerns;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Enums\AttributeStatus;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Support\Query;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -155,7 +156,12 @@ trait TracksChanges
 
         return $this->_modifiedAttributes ??= DB::table(Table::CHANGEDATTRIBUTES)
             ->where('elementId', $this->id)
-            ->where('siteId', $this->siteId)
+            ->where(function (Builder $query): void {
+                $query->where('siteId', $this->siteId);
+                if ($this instanceof Entry && $this->sectionId && $this->getIsDraft()) {
+                    $query->orWhere('attribute', 'authorIds');
+                }
+            })
             ->pluck('attribute')
             ->flip()
             ->all();

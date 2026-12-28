@@ -3018,6 +3018,7 @@ JS;
         $section = $this->getSection();
         if ($section?->type !== SectionType::Single
             && $section?->minAuthors === 1
+            && ! $this->mergingCanonicalChanges
             && empty($this->getAuthors())
             && $user = currentUserElement()
         ) {

@@ -132,19 +132,24 @@ readonly class ElementCanonicalChanges
             ->where('elementId', $element->id)
             ->get();
 
-        if (
-            $element instanceof Entry && $element->sectionId && $element->getIsRevision() &&
-            $canonical instanceof Entry && $element->getAuthorIds() !== $canonical->getAuthorIds()
-        ) {
-            $siteIds = array_column(ElementHelper::supportedSitesForElement($canonical), 'siteId');
+        if ($element instanceof Entry && $element->sectionId && $canonical instanceof Entry) {
+            $authorIds = $element->getAuthorIds();
             $authorChanges = $changedAttributes->where('attribute', 'authorIds')->pluck('siteId');
-            foreach (array_diff($siteIds, $authorChanges->all()) as $siteId) {
-                $changedAttributes->push((object) [
-                    'siteId' => $siteId,
-                    'attribute' => 'authorIds',
-                    'propagated' => $siteId !== $element->siteId,
-                    'userId' => $newAttributes['revisionCreatorId'] ?? currentUser()?->getCraftUserId(),
-                ]);
+            $allowEmpty = $element->getIsDraft()
+                ? $authorChanges->isNotEmpty()
+                : $element->getSection()->minAuthors === 0;
+            if ($authorIds === [] && ! $allowEmpty) {
+                $newAttributes['authorIds'] ??= $canonical->getAuthorIds();
+            } elseif ($element->getIsRevision() && $authorIds !== $canonical->getAuthorIds()) {
+                $siteIds = array_column(ElementHelper::supportedSitesForElement($canonical), 'siteId');
+                foreach (array_diff($siteIds, $authorChanges->all()) as $siteId) {
+                    $changedAttributes->push((object) [
+                        'siteId' => $siteId,
+                        'attribute' => 'authorIds',
+                        'propagated' => $siteId !== $element->siteId,
+                        'userId' => $newAttributes['revisionCreatorId'] ?? currentUser()?->getCraftUserId(),
+                    ]);
+                }
             }
         }
 
@@ -200,25 +205,33 @@ readonly class ElementCanonicalChanges
 
         $updatedCanonical = $this->elementDuplicates->duplicateElement($element, $newAttributes);
 
+        $saveAttribute = static function (object $attribute) use ($canonical, $updatedCanonical): void {
+            DB::table(Table::CHANGEDATTRIBUTES)
+                ->upsert([
+                    'elementId' => $canonical->id,
+                    'siteId' => $attribute->siteId,
+                    'attribute' => $attribute->attribute,
+                    'dateUpdated' => Query::prepareDateForDb($updatedCanonical->dateUpdated),
+                    'propagated' => $attribute->propagated,
+                    'userId' => $attribute->userId,
+                ], ['elementId', 'siteId', 'attribute']);
+        };
+
+        if ($element instanceof Entry && $element->getIsRevision()) {
+            $changedAttributes->where('attribute', 'authorIds')->each($saveAttribute);
+            $changedAttributes = $changedAttributes->where('attribute', '!=', 'authorIds');
+        }
+
         // Written after the transaction commits, so the upserts don't hold locks during the save, and are skipped if it
         // rolls back.
         DB::afterCommit(function () use (
             $canonical,
             $updatedCanonical,
+            $saveAttribute,
             $changedAttributes,
             $changedFields
         ): void {
-            foreach ($changedAttributes as $attribute) {
-                DB::table(Table::CHANGEDATTRIBUTES)
-                    ->upsert([
-                        'elementId' => $canonical->id,
-                        'siteId' => $attribute->siteId,
-                        'attribute' => $attribute->attribute,
-                        'dateUpdated' => Query::prepareDateForDb($updatedCanonical->dateUpdated),
-                        'propagated' => $attribute->propagated,
-                        'userId' => $attribute->userId,
-                    ], ['elementId', 'siteId', 'attribute']);
-            }
+            $changedAttributes->each($saveAttribute);
 
             foreach ($changedFields as $field) {
                 DB::table(Table::CHANGEDFIELDS)

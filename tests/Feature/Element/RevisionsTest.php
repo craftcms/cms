@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Events\ElementRevertingToRevision;
 use CraftCms\Cms\Element\Events\RevertedToRevision;
 use CraftCms\Cms\Element\Events\RevisionCreated;
@@ -13,7 +15,11 @@ use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Section\Models\SectionSiteSettings;
+use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Tests\TestClasses\Element\TestRevisionableElement;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -21,6 +27,7 @@ use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
@@ -106,14 +113,25 @@ it('can revert an element to a revision', function () {
     Event::assertDispatchedOnce(RevertedToRevision::class);
 });
 
-it('restores the revision’s authors in order', function () {
-    $section = Section::factory()->create(['maxAuthors' => 2, 'enableVersioning' => true]);
+it('restores authors in order unless the draft changed them in another site', function (bool $editDraft) {
+    $site = Site::factory()->create();
+    Sites::refreshSites();
+    $section = Section::factory()->create([
+        'maxAuthors' => 2,
+        'enableVersioning' => true,
+        'propagationMethod' => PropagationMethod::All,
+    ]);
+    SectionSiteSettings::factory()->create(['sectionId' => $section->id, 'siteId' => $site->id]);
+    Sections::refreshSections();
+
     $entry = Entry::factory()->forSection($section)->createElement();
     [$first, $second] = UserModel::factory()->count(2)->admin()->create()->pluck('id')->all();
     $entry->setAuthorIds([$second, $first]);
     expect(Elements::saveElement($entry))->toBeTrue();
     $revisionId = $this->revisions->createRevision(EntryElement::findOne($entry->id), force: true);
     expect(Elements::getElementById($revisionId)->getAuthorIds())->toBe([$second, $first]);
+    $revision = Elements::getElementById($revisionId);
+    expect($revision->getCanonical()->getAuthorIds())->toBe([$second, $first]);
 
     $entry->setAuthorIds([auth()->id()]);
     expect(Elements::saveElement($entry))->toBeTrue();
@@ -124,13 +142,44 @@ it('restores the revision’s authors in order', function () {
     $draft = $drafts->createDraft($entry, auth()->id());
     expect(Elements::getElementById($draft->id)->getAuthorIds())->toBe([auth()->id()]);
 
-    $revision = Elements::getElementById($revisionId);
-    $this->revisions->revertToRevision($revision, auth()->id());
-    expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([$second, $first]);
+    if ($editDraft) {
+        $draft->setAuthorIds([$first]);
+        expect(Elements::saveElement($draft, propagate: false))->toBeTrue();
+        expect(Elements::getElementById($draft->id, siteId: $site->id)->getAuthorIds())->toBe([$first]);
+    }
 
-    $drafts->applyDraft(Elements::getElementById($draft->id));
-    expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([$second, $first]);
-});
+    DB::transaction(function () use ($entry, $revision, $drafts, $draft, $second, $first, $site) {
+        $this->revisions->revertToRevision($revision, auth()->id());
+        expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([$second, $first]);
+
+        $drafts->applyDraft(Elements::getElementById($draft->id, siteId: $site->id));
+    });
+    expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe($editDraft ? [$first] : [$second, $first]);
+})->with(['untouched draft' => false, 'edited draft' => true]);
+
+it('keeps live authors when an old draft or revision lacks required authors', function (string $kind) {
+    $section = Section::factory()->create(['minAuthors' => 1, 'enableVersioning' => true]);
+    $entry = Entry::factory()->forSection($section)->createElement();
+    $author = UserModel::factory()->admin()->createElement();
+    $entry->setAuthor($author);
+    expect(Elements::saveElement($entry))->toBeTrue();
+    $this->travel(1)->second();
+    $id = $kind === 'draft'
+        ? app(Drafts::class)->createDraft($entry, auth()->id())->id
+        : $this->revisions->createRevision($entry, force: true);
+    DB::table(Table::ENTRIES_AUTHORS)->where('entryId', $id)->delete();
+    expect(Elements::getElementById($id)->getAuthorIds())->toBe([]);
+    $this->travel(1)->second();
+    $entry->title = 'Updated title';
+    expect(Elements::saveElement($entry))->toBeTrue();
+
+    if ($kind === 'draft') {
+        app(Drafts::class)->applyDraft(Elements::getElementById($id));
+    } else {
+        $this->revisions->revertToRevision(Elements::getElementById($id), auth()->id());
+    }
+    expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([$author->id]);
+})->with(['draft', 'revision']);
 
 it('doesn’t revert an element while another process holds its lock', function () {
     Entry::factory()->createElement(['title' => 'Original title']);
