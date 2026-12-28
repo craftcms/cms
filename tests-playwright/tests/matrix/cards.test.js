@@ -164,6 +164,142 @@ test.describe('Create, edit, discard', () => {
     // and there's only one card in the matrix field
     await expect(matrixField.locator('.cards .card')).toHaveCount(1);
   });
+
+  test('Check that a new nested entry is deleted when its slideout is cancelled', async ({
+    page,
+    baseURL,
+    craftEntry,
+  }) => {
+    const slideout = page.locator(slideoutLocator);
+    const matrixField = page.locator(matrixFieldLocator);
+
+    // edit entry from previous test
+    await craftEntry.editFirstEntryInElementIndexTable(page);
+
+    // we need to turn the root entry into a draft or the second nested entry won't save against a draft via playwright in headless mode
+    await page.locator('#slug').pressSequentially('test', {delay: 100});
+    await page.locator('#content-notice .discard-changes-btn').waitFor();
+
+    // add a second nested entry, and wait for its draft card
+    await page.getByRole('button', {name: 'New entry'}).click();
+    await slideout.locator(textFieldLocator).waitFor();
+    await craftEntry.fillField(page, slideout, textFieldLocator, 'card 2');
+    await matrixField.locator(lastChildLocator).waitFor({state: 'attached'});
+    await expect(matrixField.locator('.cards .card')).toHaveCount(2);
+
+    // cancelling asks for confirmation, and dismissing it keeps the slideout open
+    let dialogMessage = null;
+    page.once('dialog', (dialog) => {
+      dialogMessage = dialog.message();
+      dialog.dismiss();
+    });
+    await slideout.getByRole('button', {name: 'Cancel'}).click();
+    await expect
+      .poll(() => dialogMessage ?? '')
+      .toContain('Any changes will be lost.');
+    await expect(slideout).toBeVisible();
+
+    // a failed delete shows the error, and keeps the slideout, the card, and autosaving
+    const isDeleteDraft = (url) =>
+      decodeURIComponent(url.href).includes('elements/delete-draft');
+    await page.route(
+      isDeleteDraft,
+      (route) =>
+        route.fulfill({
+          status: 400,
+          contentType: 'application/json',
+          body: JSON.stringify({message: 'Couldn’t delete the draft.'}),
+        }),
+      {times: 1}
+    );
+    page.once('dialog', (dialog) => dialog.accept());
+    await slideout.getByRole('button', {name: 'Cancel'}).click();
+    await expect(page.getByText('Couldn’t delete the draft.')).toBeVisible();
+    await expect(slideout).toBeVisible();
+    await expect(matrixField.locator('.cards .card')).toHaveCount(2);
+    const autosave = page.waitForRequest((request) =>
+      decodeURIComponent(request.url()).includes('elements/save-draft')
+    );
+    await slideout.locator(textFieldLocator).pressSequentially(' again');
+    await autosave;
+
+    // confirming it again deletes the nested entry, and cancelling or creating
+    // it again does nothing while that's pending
+    let deleteRequests = 0;
+    let releaseDelete;
+    const deleteHeld = new Promise((resolve) => (releaseDelete = resolve));
+    await page.route(isDeleteDraft, async (route) => {
+      deleteRequests++;
+      await deleteHeld;
+      await route.continue();
+    });
+    page.once('dialog', (dialog) => dialog.accept());
+    await slideout.getByRole('button', {name: 'Cancel'}).click();
+    await expect.poll(() => deleteRequests).toBe(1);
+    await slideout.getByRole('button', {name: 'Cancel'}).click();
+    await slideout.getByRole('button', {name: 'Create entry'}).click();
+    releaseDelete();
+    await expect(slideout).toBeHidden();
+    await expect(matrixField.locator('.cards .card')).toHaveCount(1);
+    expect(deleteRequests).toBe(1);
+
+    // and it isn't saved with the root entry
+    await craftEntry.saveRootEntryAndContinueEditing(page);
+    await expect(matrixField.locator('.cards .card')).toHaveCount(1);
+    await expect(matrixField).not.toContainText('card 2');
+  });
+
+  test('Check that cancelling while Create entry is saving keeps the new nested entry', async ({
+    page,
+    craftEntry,
+  }) => {
+    const slideout = page.locator(slideoutLocator);
+    const matrixField = page.locator(matrixFieldLocator);
+
+    await craftEntry.editFirstEntryInElementIndexTable(page);
+    await page.locator('#slug').pressSequentially('test', {delay: 100});
+    await page.locator('#content-notice .discard-changes-btn').waitFor();
+    const cards = await matrixField.locator('.cards .card').count();
+
+    await page.getByRole('button', {name: 'New entry'}).click();
+    await slideout.locator(textFieldLocator).waitFor();
+    await craftEntry.fillField(page, slideout, textFieldLocator, 'card 3');
+    await expect(matrixField.locator('.cards .card')).toHaveCount(cards + 1);
+
+    // hold the save, and cancel while it's pending
+    let deleteRequests = 0;
+    let releaseSave;
+    const saveHeld = new Promise((resolve) => (releaseSave = resolve));
+    let saveStarted = false;
+    await page.route(
+      (url) => decodeURIComponent(url.href).includes('elements/delete-draft'),
+      async (route) => {
+        deleteRequests++;
+        await route.continue();
+      }
+    );
+    await page.route(
+      () => true,
+      async (route) => {
+        if (route.request().postData()?.includes('apply-draft')) {
+          saveStarted = true;
+          await saveHeld;
+        }
+        await route.fallback();
+      }
+    );
+    await slideout.getByRole('button', {name: 'Create entry'}).click();
+    await expect.poll(() => saveStarted).toBe(true);
+    page.once('dialog', (dialog) => dialog.accept());
+    await slideout.getByRole('button', {name: 'Cancel'}).click();
+    releaseSave();
+
+    // the save closes the slideout and keeps the entry
+    await expect(slideout).toBeHidden();
+    expect(deleteRequests).toBe(0);
+    await craftEntry.saveRootEntryAndContinueEditing(page);
+    await expect(matrixField).toContainText('card 3');
+  });
 });
 
 test.describe('Static field', () => {

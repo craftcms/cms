@@ -38,6 +38,8 @@ Craft.CpScreenSlideout = Craft.Slideout.extend(
 
     cancelToken: null,
     ignoreFailedRequest: false,
+    /** Whether onBeforeClose is running */
+    closing: false,
     fieldsWithErrors: null,
 
     /**
@@ -578,6 +580,9 @@ Craft.CpScreenSlideout = Craft.Slideout.extend(
 
     handleSubmit: function (ev) {
       ev.preventDefault();
+      if (this.closing) {
+        return;
+      }
       // give other submit handlers a chance to modify things
       setTimeout(() => {
         if (!ev.cancel) {
@@ -807,20 +812,33 @@ Craft.CpScreenSlideout = Craft.Slideout.extend(
       return initialValue !== serializer();
     },
 
-    closeMeMaybe: function () {
-      if (!this.isOpen) {
+    closeMeMaybe: async function () {
+      if (!this.isOpen || this.closing) {
         return;
       }
 
       if (
-        !this.isDirty() ||
-        confirm(
+        (this.isDirty() || this.settings.confirmClose()) &&
+        !confirm(
           Craft.t(
             'app',
             'Are you sure you want to close this screen? Any changes will be lost.'
           )
         )
       ) {
+        return;
+      }
+
+      // stay open while onBeforeClose runs, and if it returns false
+      this.closing = true;
+      let result;
+      try {
+        result = await this.settings.onBeforeClose();
+      } finally {
+        this.closing = false;
+      }
+
+      if (result !== false) {
         this.close();
       }
     },
@@ -848,6 +866,8 @@ Craft.CpScreenSlideout = Craft.Slideout.extend(
       closeOnEsc: false,
       closeOnShadeClick: false,
       closeOnSubmit: true,
+      confirmClose: () => false,
+      onBeforeClose: async () => {},
       onLoad: () => {},
       onSubmit: () => {},
     },

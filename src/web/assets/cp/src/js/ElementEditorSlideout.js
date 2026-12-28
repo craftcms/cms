@@ -194,10 +194,21 @@ Craft.ElementEditorSlideout = Craft.CpScreenSlideout.extend(
     },
 
     handleSubmit: async function (ev) {
+      // the slideout is closing
+      if (this.closing) {
+        ev.preventDefault();
+        return;
+      }
+
       if (ev.type !== 'submit' && this.elementEditor.settings.canCreateDrafts) {
         // first, we have to save the draft and then fully save;
         // otherwise we'll have tab error indicator issues;
         await this.elementEditor.saveDraft();
+
+        // the slideout started closing meanwhile
+        if (this.closing || !this.isOpen) {
+          return;
+        }
       }
 
       ev.preventDefault();

@@ -196,6 +196,8 @@ Craft.FormObserver = Garnish.Base.extend({
   },
 
   pause() {
+    // resume() checks the form anyway
+    clearTimeout(this._timeout);
     this._pauseLevel++;
   },
 

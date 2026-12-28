@@ -140,6 +140,8 @@ The **Cards** and **Cards grid** [view modes](#view-mode) provide many of the sa
 
 Finally, the **Index** view mode behaves just like a normal element index—except it only ever shows the entries owned by that field. This mode is perfect for large data sets that may span multiple pages, need to be dynamically searched or sorted by nested fields, or that would otherwise be unwieldy as blocks or cards.
 
+In both modes, a new nested entry opens in a slideout, and its card or row appears once it’s been autosaved. Click **Create entry** to keep it. Closing the slideout any other way, such as with **Cancel**, deletes the new entry, after asking first once it has content. <Since ver="5.13.0" feature="Deleting new nested entries whose slideout is closed" />
+
 ## Nesting Matrix Fields
 
 A Matrix field can include an entry type that has another Matrix field (or the same Matrix field) in its field layout. Those Matrix fields can use the same view mode, or different view modes, depending on how they’re composed. Take care when designing your authoring experience to avoid confusing or infinitely-recursive data structures.
