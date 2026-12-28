@@ -190,6 +190,18 @@ it('groups each block’s fields in its list item, named by its entry type', asy
     .toBeInTheDocument();
 });
 
+it('names each block’s select checkbox after its entry type', async () => {
+  mount();
+
+  await expect
+    .element(
+      page
+        .getByRole('group', {name: 'Text', exact: true})
+        .getByRole('checkbox', {name: 'Select Text', exact: true})
+    )
+    .toBeInTheDocument();
+});
+
 /**
  * Applying a draft replaces the blocks created in it, which rebuilds them on
  * their first tabs; focus has to find its way back to the tab it was on.
