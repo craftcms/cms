@@ -291,13 +291,18 @@ class EntriesTest extends TestCase
                 $draft = Entry::find()->id($id)->drafts()->status(null)->one();
                 if ($type === 'publish') {
                     $draft->applyingDraft = true;
+                    $draft->title = 'Draft title';
                     $draft->setFieldValue('plainTextField', 'Draft text');
                     $draft->setScenario(Entry::SCENARIO_LIVE);
                     $this->tester->saveElement($draft);
                     $draft->applyingDraft = false;
                     self::assertSame([$this->userA->id], $draft->getAuthorIds());
+                    self::assertSame('Draft title', Entry::find()->id($id)->drafts()->status(null)->one()->title);
                 }
                 $drafts->applyDraft($draft);
+                if ($type === 'publish') {
+                    self::assertSame('Draft title', Entry::find()->id($entry->id)->status(null)->one()->title);
+                }
             }
         } finally {
             $user->setIdentity($identity);

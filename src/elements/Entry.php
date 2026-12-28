@@ -2837,8 +2837,8 @@ JS;
         if (
             $section?->minAuthors > 0 && $this->getIsDraft() && $this->getIsDerivative() &&
             !$this->duplicateOf && !$this->mergingCanonicalChanges && $this->getAuthorIds() === [] &&
-            !$this->isAttributeModified('authorIds') &&
             !(new Query())->from(Table::ENTRIES_AUTHORS)->where(['entryId' => $this->id])->exists() &&
+            !(new Query())->from(Table::CHANGEDATTRIBUTES)->where(['elementId' => $this->id, 'attribute' => 'authorIds'])->exists() &&
             ($canonical = $this->getCanonical()) instanceof self && $canonical !== $this
         ) {
             $this->setAuthorIds($canonical->getAuthorIds());
