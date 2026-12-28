@@ -133,23 +133,13 @@ readonly class ElementCanonicalChanges
             ->get();
 
         if ($element instanceof Entry && $element->sectionId && $canonical instanceof Entry) {
-            $authorIds = $element->getAuthorIds();
-            $authorChanges = $changedAttributes->where('attribute', 'authorIds')->pluck('siteId');
-            $allowEmpty = $element->getIsDraft()
-                ? $authorChanges->isNotEmpty()
-                : $element->getSection()->minAuthors === 0;
-            if ($authorIds === [] && ! $allowEmpty) {
-                $newAttributes['authorIds'] ??= $canonical->getAuthorIds();
-            } elseif ($element->getIsRevision() && $authorIds !== $canonical->getAuthorIds()) {
-                $siteIds = array_column(ElementHelper::supportedSitesForElement($canonical), 'siteId');
-                foreach (array_diff($siteIds, $authorChanges->all()) as $siteId) {
-                    $changedAttributes->push((object) [
-                        'siteId' => $siteId,
-                        'attribute' => 'authorIds',
-                        'propagated' => $siteId !== $element->siteId,
-                        'userId' => $newAttributes['revisionCreatorId'] ?? currentUser()?->getCraftUserId(),
-                    ]);
-                }
+            $previousAuthorIds = $canonical->getAuthorIds();
+            $authorsChanged = $changedAttributes->contains('attribute', 'authorIds');
+            $allowEmpty = $element->getIsDraft() ? $authorsChanged : $element->getSection()->minAuthors === 0;
+            if (! $allowEmpty && $element->getAuthorIds() === []
+                && ! Arr::hasAny($newAttributes, ['authorId', 'authorIds', 'author', 'authors'])
+            ) {
+                $newAttributes['authorIds'] = $previousAuthorIds;
             }
         }
 
@@ -217,7 +207,15 @@ readonly class ElementCanonicalChanges
                 ], ['elementId', 'siteId', 'attribute']);
         };
 
-        if ($element instanceof Entry && $element->getIsRevision()) {
+        if (isset($previousAuthorIds, $authorsChanged) && $updatedCanonical instanceof Entry) {
+            if (! $authorsChanged && $updatedCanonical->getAuthorIds() !== $previousAuthorIds) {
+                $saveAttribute((object) [
+                    'siteId' => $element->siteId,
+                    'attribute' => 'authorIds',
+                    'propagated' => false,
+                    'userId' => $newAttributes['revisionCreatorId'] ?? currentUser()?->getCraftUserId(),
+                ]);
+            }
             $changedAttributes->where('attribute', 'authorIds')->each($saveAttribute);
             $changedAttributes = $changedAttributes->where('attribute', '!=', 'authorIds');
         }

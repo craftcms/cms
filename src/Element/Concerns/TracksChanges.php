@@ -132,9 +132,7 @@ trait TracksChanges
 
         // Outdated attributes are the ones that changed on the *canonical* element
         // since this derivative was created (or last merged).
-        return $this->_outdatedAttributes ??= DB::table(Table::CHANGEDATTRIBUTES)
-            ->where('elementId', $this->getCanonicalId())
-            ->where('siteId', $this->siteId)
+        return $this->_outdatedAttributes ??= $this->changedAttributesQuery($this->getCanonicalId())
             ->when(
                 value: $this->dateLastMerged,
                 callback: fn (Builder $query) => $query->where('dateUpdated', '>=', Query::prepareDateForDb($this->dateLastMerged)),
@@ -154,17 +152,22 @@ trait TracksChanges
             return [];
         }
 
-        return $this->_modifiedAttributes ??= DB::table(Table::CHANGEDATTRIBUTES)
-            ->where('elementId', $this->id)
+        return $this->_modifiedAttributes ??= $this->changedAttributesQuery($this->id)
+            ->pluck('attribute')
+            ->flip()
+            ->all();
+    }
+
+    private function changedAttributesQuery(?int $elementId): Builder
+    {
+        return DB::table(Table::CHANGEDATTRIBUTES)
+            ->where('elementId', $elementId)
             ->where(function (Builder $query): void {
                 $query->where('siteId', $this->siteId);
                 if ($this instanceof Entry && $this->sectionId && $this->getIsDraft()) {
                     $query->orWhere('attribute', 'authorIds');
                 }
-            })
-            ->pluck('attribute')
-            ->flip()
-            ->all();
+            });
     }
 
     public function isAttributeDirty(string $name): bool

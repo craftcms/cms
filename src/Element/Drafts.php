@@ -176,6 +176,20 @@ readonly class Drafts
 
             $draft = $this->elements->duplicateElement($canonical, $newAttributes);
 
+            if ($canonical instanceof Entry && $canonical->sectionId && $draft instanceof Entry
+                && Arr::hasAny($newAttributes, ['authorId', 'authorIds', 'author', 'authors'])
+                && $draft->getAuthorIds() !== $canonical->getAuthorIds()
+            ) {
+                DB::table(Table::CHANGEDATTRIBUTES)->upsert([
+                    'elementId' => $draft->id,
+                    'siteId' => $draft->siteId,
+                    'attribute' => 'authorIds',
+                    'dateUpdated' => Query::prepareDateForDb($draft->dateUpdated),
+                    'propagated' => false,
+                    'userId' => $creatorId,
+                ], ['elementId', 'siteId', 'attribute']);
+            }
+
             // Trashed nested elements keep their placements, so restoring them can't add them to the draft
             DB::table(Table::ELEMENTS_OWNERS)->insertUsing(
                 columns: ['elementId', 'ownerId', 'sortOrder'],
