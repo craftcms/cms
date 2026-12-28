@@ -14,7 +14,8 @@ concurrency:
 jobs:
   playwright:
     name: playwright
-    runs-on: ubuntu-latest
+    # Playwright 1.59 can’t install Chromium on Ubuntu 26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
