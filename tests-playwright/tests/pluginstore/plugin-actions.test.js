@@ -4,6 +4,9 @@ const {test, expect} = require('../../index');
 test.describe.configure({mode: 'serial'});
 
 test.describe('Plugin Actions', () => {
+  // Composer installs and removes the plugin from Packagist
+  test.describe.configure({timeout: 4 * 60 * 1000});
+
   test.afterAll(async ({craftSetup}) => {
     await craftSetup.cleanAll();
   });
@@ -27,30 +30,18 @@ test.describe('Plugin Actions', () => {
     // Try the plugin
     await page.click('.plugin-editions-edition button:has-text("Try")');
 
-    // Go through the install process
-    const status = page.locator('#status');
-    await expect(status).toContainText('Checking environment');
-    await page.waitForResponse(
-      (response) => response.url().includes('precheck'),
-      {timeout: 30 * 1000}
-    ); //craft4.test/index.php?p=admin%2Factions%2Fpluginstore%2Finstall%2Fprecheck
-    await expect(status).toContainText(
-      'Updating Composer dependencies (this may take a minute)…'
-    );
-    await page.waitForResponse(
-      (response) => response.url().includes('composer-install'),
-      {timeout: 30 * 1000}
-    ); //craft4.test/index.php?p=admin%2Factions%2Fpluginstore%2Finstall%2Fcomposer-install
-    await expect(status).toContainText('Installing the plugin');
-    await page.waitForResponse(
-      (response) => response.url().includes('craft-install'),
-      {timeout: 30 * 1000}
-    ); //craft4.test/index.php?p=admin%2Factions%2Fpluginstore%2Finstall%2Fcraft-install
-    await expect(status).toContainText('All done!');
+    // The updater's intermediate statuses can pass too quickly to assert, so wait for it to finish
+    await expect(page.locator('#status')).toContainText('All done!', {
+      timeout: 3 * 60 * 1000,
+    });
+    // Let the updater's redirect happen before navigating
+    await page.locator('#status').waitFor({state: 'detached'});
+    await page.goto('./settings/plugins');
+    await expect(page.locator('tr[data-handle="seomatic"]')).toBeVisible();
   });
 
   test('Uninstall and remove the plugin', async ({page, baseURL}) => {
-    page.goto('./settings/plugins');
+    await page.goto('./settings/plugins');
 
     // Uninstall the plugin
     const menuBtnSelector = 'tr[data-handle="seomatic"] button.menubtn';
@@ -82,23 +73,9 @@ test.describe('Plugin Actions', () => {
     await removeBtn.waitFor();
     await page.click(removeBtnSelector);
 
-    const status = page.locator('#status');
-    await expect(status).toContainText('Checking environment');
-    await page.waitForResponse(
-      (response) => response.url().includes('precheck'),
-      {timeout: 30 * 1000}
-    ); //craft4.test/index.php?p=admin%2Factions%2Fpluginstore%2Fremove%2Fprecheck
-    await expect(status).toContainText(
-      'Updating Composer dependencies (this may take a minute)…'
-    );
-    await page.waitForResponse(
-      (response) => response.url().includes('composer-remove'),
-      {timeout: 30 * 1000}
-    ); //craft4.test/index.php?p=admin%2Factions%2Fpluginstore%2Fremove%2Fcomposer-remove
-    await expect(status).toContainText('The plugin was removed successfully.');
-    await page.waitForResponse(
-      (response) => response.url().includes('finish'),
-      {timeout: 30 * 1000}
-    ); //craft4.test/index.php?p=admin%2Factions%2Fpluginstore%2Fremove%2Ffinish
+    // The updater redirects to the plugin list once the plugin is removed
+    await expect(page.locator('#status')).toBeVisible();
+    await page.waitForURL('**/settings/plugins**', {timeout: 3 * 60 * 1000});
+    await expect(page.locator('tr[data-handle="seomatic"]')).toHaveCount(0);
   });
 });

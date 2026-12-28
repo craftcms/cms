@@ -9,7 +9,7 @@ test.describe('Component select input', () => {
       await page.goto('./settings/users/groups/new');
       await page.fill('#content input#name', name);
       await page.click('#action-buttons button[type="submit"]');
-      await page.waitForURL('**/settings/users');
+      await page.waitForURL(/\/settings\/users(\?|$)/);
     }
     await page.close();
   });

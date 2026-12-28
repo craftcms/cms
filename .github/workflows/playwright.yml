@@ -1,0 +1,48 @@
+name: playwright
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 5.x
+      - '5.13'
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: playwright-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  playwright:
+    name: playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # The test project requires this repo at its latest tag, from `git describe`
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: ddev/github-action-setup-ddev@v1
+        with:
+          autostart: false
+          version: 1.25.6
+      - name: Boot the test project
+        run: |
+          cp tests-playwright/.env.example tests-playwright/.env
+          npx craft-playwright boot
+          # boot exits 0 even when ddev fails, so check that Craft is up
+          curl -fsSk -o /dev/null https://playwright.ddev.site/admin/login
+      - name: Run tests
+        run: npx playwright test --reporter=list,github --trace=retain-on-failure
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7
