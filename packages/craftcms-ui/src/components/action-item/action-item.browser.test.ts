@@ -93,3 +93,26 @@ it('keeps focus on its own button when its spinner is clicked', async () => {
   expect(item.shadowRoot!.activeElement).toBe(control);
   expect(control.matches(':focus-visible')).toBe(true);
 });
+
+it.each([
+  ['a submenu’s chevron', 'submenu', '.action-item__submenu-icon'],
+  ['a shortcut', `shortcut='{"key":"S"}'`, 'craft-shortcut'],
+])('centers %s on the label', async (_, attribute, selector) => {
+  await import('../../styles/cp.css');
+  document.body.innerHTML = `<craft-action-item ${attribute}>Media</craft-action-item>`;
+  const item = document.querySelector<CraftActionItem>('craft-action-item')!;
+  await item.updateComplete;
+  const middle = (element: Element) => {
+    const rect = element.getBoundingClientRect();
+    return (rect.top + rect.bottom) / 2;
+  };
+  const suffix = item.shadowRoot!.querySelector(selector)!;
+
+  expect(suffix.getBoundingClientRect().height).toBeGreaterThan(0);
+  expect(
+    Math.abs(
+      middle(suffix) -
+        middle(item.shadowRoot!.querySelector('.action-item__label')!)
+    )
+  ).toBeLessThan(1);
+});

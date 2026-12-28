@@ -71,6 +71,9 @@ export default css`
 
   .action-item__suffix {
     align-self: center;
+    /* Centers a submenu's chevron, which is shorter than the line. */
+    display: flex;
+    align-items: center;
   }
 
   craft-shortcut {
