@@ -260,8 +260,28 @@ class ImageHelperTest extends TestCase
             [[333, 217], fopen($dirnameFile3 . '/_data/assets/files/example-jxl-container.jxl', 'rb')],
             [[640, 480], fopen($dirnameFile3 . '/_data/assets/files/example-jxl-ratio.jxl', 'rb')],
             [[128, 72], fopen($dirnameFile3 . '/_data/assets/files/example-jxl-div8.jxl', 'rb')],
+            [[1728, 2376], fopen($dirnameFile3 . '/_data/assets/files/random.tif', 'rb')],
+            [[37, 19], fopen($dirnameFile3 . '/_data/assets/files/example-tiff-big-endian.tif', 'rb')],
+            // A non-seekable stream is read forward to the IFD at the end of the file
+            [[1728, 2376], popen('cat ' . escapeshellarg($dirnameFile3 . '/_data/assets/files/random.tif'), 'rb')],
+            // LONG ImageWidth and ImageLength values
+            [[70000, 3], self::_memoryStream("MM\x00\x2A" . pack('Nn', 8, 2) . pack('nnNN', 256, 4, 1, 70000) . pack('nnNN', 257, 4, 1, 3))],
+            // BigTIFF
+            [false, self::_memoryStream("II\x2B\x00" . pack('vvP', 8, 0, 16))],
             [false, fopen($dirnameFile3 . '/_data/assets/files/craft-logo.svg', 'rb')],
         ];
+    }
+
+    /**
+     * @return resource
+     */
+    private static function _memoryStream(string $data)
+    {
+        $stream = fopen('php://memory', 'r+');
+        fwrite($stream, $data);
+        rewind($stream);
+
+        return $stream;
     }
 
     /**

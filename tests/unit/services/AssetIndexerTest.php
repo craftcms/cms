@@ -17,6 +17,7 @@ use craft\helpers\Db;
 use craft\helpers\FileHelper;
 use craft\helpers\StringHelper;
 use craft\models\AssetIndexingSession;
+use craft\test\mockclasses\fs\MockNonLocalFs;
 use craft\test\TestCase;
 use crafttests\fixtures\VolumesFolderFixture;
 use DateTime;
@@ -130,6 +131,39 @@ class AssetIndexerTest extends TestCase
         } finally {
             FileHelper::removeDirectory($fsPath);
         }
+    }
+
+    #[DataProvider('remoteImageProvider')]
+    public function testIndexingRemoteImagesWithoutCachingLeavesNoTempFiles(string $filename, int $width, int $height): void
+    {
+        $volume = Craft::$app->getVolumes()->getVolumeById(1000);
+        $fsPath = Craft::$app->getPath()->getTempPath() . '/asset-indexer-test-' . StringHelper::randomString(6);
+        $volume->setFs(new MockNonLocalFs(['handle' => 'assetIndexerTestRemote', 'path' => $fsPath]));
+        $tempFiles = fn (): array => FileHelper::findFiles(Craft::$app->getPath()->getTempPath(), ['recursive' => false]);
+
+        try {
+            $volume->write("images/$filename", file_get_contents(dirname(__DIR__, 2) . "/_data/assets/files/$filename"));
+            $before = $tempFiles();
+
+            $indexer = Craft::$app->getAssetIndexer();
+            $session = $indexer->createIndexingSession([$volume], isCli: true);
+            $asset = $indexer->indexFile($volume, "images/$filename", $session->id);
+
+            self::assertSame([$width, $height], [$asset->getWidth(), $asset->getHeight()]);
+            self::assertSame($before, $tempFiles());
+        } finally {
+            FileHelper::removeDirectory($fsPath);
+        }
+    }
+
+    public static function remoteImageProvider(): array
+    {
+        return [
+            // Read from the start of the file
+            ['random.tif', 1728, 2376],
+            // Downloaded, since its size can't be read from a stream
+            ['gng.svg', 100, 100],
+        ];
     }
 
     private function folderId(string $path): int
