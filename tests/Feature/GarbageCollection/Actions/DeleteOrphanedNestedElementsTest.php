@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Models\Element;
+use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\GarbageCollection\Actions\DeleteOrphanedNestedElements;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -38,7 +40,7 @@ it('deletes elements missing from elements_owners table', function () {
     $elementId2 = Element::factory()->create()->id;
     $validElementId = Element::factory()->create()->id;
 
-    $fieldId = Field::factory()->create()->id;
+    $fieldId = Field::factory()->create(['type' => Matrix::class])->id;
 
     // Create nested elements with field IDs
     createTestNestedElement($elementId1, $fieldId);
@@ -67,7 +69,7 @@ it('deletes elements with invalid field IDs', function () {
     $elementId2 = Element::factory()->create()->id;
     $validElementId = Element::factory()->create()->id;
 
-    $validFieldId = Field::factory()->create()->id;
+    $validFieldId = Field::factory()->create(['type' => Matrix::class])->id;
     $invalidFieldId = 99999; // Non-existent field ID
 
     // Create nested elements
@@ -101,10 +103,34 @@ it('deletes elements with invalid field IDs', function () {
     expect(DB::table(Table::ELEMENTS)->where('id', $validElementId)->exists())->toBeTrue();
 });
 
+it('deletes elements whose field can no longer own them', function (string $fieldType, bool $expectDeleted) {
+    $ownerId = Element::factory()->create()->id;
+    $nestedElementId = Element::factory()->create()->id;
+    $field = Field::factory()->create(['type' => Matrix::class]);
+
+    createTestNestedElement($nestedElementId, $field->id);
+    DB::table(Table::ELEMENTS_OWNERS)->insert([
+        'elementId' => $nestedElementId,
+        'ownerId' => $ownerId,
+        'sortOrder' => 1,
+    ]);
+
+    $field->update(['type' => $fieldType]);
+
+    $this->action->__invoke();
+
+    expect(DB::table(Table::ELEMENTS)->where('id', $nestedElementId)->exists())->toBe(! $expectDeleted);
+    expect(DB::table(Table::ELEMENTS)->where('id', $ownerId)->exists())->toBeTrue();
+})->with([
+    'changed to Plain Text' => [PlainText::class, true],
+    'still Matrix' => [Matrix::class, false],
+    'missing field type' => ['some\\uninstalled\\plugin\\Field', false],
+]);
+
 it('does not delete anything when no orphaned elements exist', function () {
     // Create valid test data
     $elementId = Element::factory()->create()->id;
-    $fieldId = Field::factory()->create()->id;
+    $fieldId = Field::factory()->create(['type' => Matrix::class])->id;
 
     $nestedElementId = createTestNestedElement($elementId, $fieldId);
 
