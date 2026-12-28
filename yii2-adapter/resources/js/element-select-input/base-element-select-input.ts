@@ -1137,6 +1137,14 @@ export class BaseElementSelectInput extends Base<BaseElementSelectInputSettings>
         referenceElementSiteId: this.settings.referenceElementSiteId,
         criteria: Object.assign({}, this.settings.criteria),
         multiSelect: this.settings.limit != 1,
+        branchLimit: this.settings.maintainHierarchy
+          ? this.settings.branchLimit
+          : null,
+        // A branch limit of one replaces what's related, so it doesn't count.
+        branchElementIds:
+          this.settings.maintainHierarchy && this.settings.branchLimit != 1
+            ? this.getSelectedElementIds()
+            : [],
         hideOnSelect: false,
         showSiteMenu: this.settings.showSiteMenu,
         siteIds: this.settings.siteIds,

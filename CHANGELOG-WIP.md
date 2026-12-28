@@ -203,6 +203,7 @@
 - Fixed an error that occurred on PHP 8.5 when loading Number fields with settings outside PHP’s integer range. ([#22123](https://github.com/craftcms/cms/pull/22123))
 - Fixed errors that could occur when editing or sorting entries after changing a field’s type or removing a link type. ([#22253](https://github.com/craftcms/cms/pull/22253))
 - Fixed a bug where changing a Dropdown field to Radio Buttons turned option group headings into options with blank values. ([#22247](https://github.com/craftcms/cms/pull/22247))
+- Relation fields that maintain hierarchy now disable elements in other branches within their selector modals once the branch limit is reached. ([#1847](https://github.com/craftcms/cms/issues/1847))
 
 ### Mail
 - Removed legacy `projectConfig.email` mail settings and mail transport adapter configuration in favor of Laravel's `mail` config and drivers.

@@ -576,4 +576,160 @@ describe('structure sources', () => {
     expect(rows[1]!.style.getPropertyValue('--structure-level')).toBe('2');
     expect(rows[0]!.querySelector('.cp-table-structure-toggle')).not.toBeNull();
   });
+
+  // https://github.com/craftcms/cms/issues/1847
+  describe('with a branch limit', () => {
+    const tree = [
+      ['Food', 1],
+      ['Fruit', 2],
+      ['Apple', 3],
+      ['Gala', 4],
+      ['Fuji', 4],
+      ['Banana', 3],
+      ['Cavendish', 4],
+      ['Veg', 2],
+      ['Drinks', 1],
+      ['Tea', 2],
+    ] as const;
+
+    function mountTree(
+      branchLimit: number,
+      {
+        branchElementIds = [] as number[],
+        mode = 'structure',
+      }: {branchElementIds?: number[]; mode?: string} = {}
+    ) {
+      const section = {
+        type: 'native',
+        key: 'section:abc',
+        label: 'Topics',
+        structureId: 1,
+      };
+      scope = effectScope();
+      const index = scope.run(() =>
+        useModalElementIndex({
+          action: 'element-selector-modals/body',
+          initial: indexData(undefined, {
+            source: section,
+            sources: [section],
+            viewState: {mode},
+            viewModes: [
+              {mode: 'structure', title: 'Structure', icon: 'structure'},
+              {mode: 'table', title: 'Table', icon: 'table'},
+            ],
+            structure: {id: 1, editable: false, maxLevels: null},
+            data: tree.map(([label, level], i) => ({
+              id: i + 1,
+              label,
+              title: label,
+              level,
+              hasDescendants: tree[i + 1] ? tree[i + 1]![1] > level : false,
+            })),
+          } as Partial<ContentIndexData>),
+          params: {elementType: 'Entry'},
+          branchLimit: () => branchLimit,
+          branchElementIds: () => branchElementIds,
+        })
+      )!;
+
+      const row = (label: string) =>
+        index.view.table
+          .getRowModel()
+          .rows.find(({original}) => original.label === label)!;
+
+      return {
+        index,
+        toggle: async (label: string, checked: boolean) => {
+          row(label).toggleSelected(checked);
+          await nextTick();
+        },
+        /** The rows that can't be selected right now. */
+        disabled: () =>
+          index.view.table
+            .getRowModel()
+            .rows.filter((r) => !r.getCanSelect())
+            .map(({original}) => original.label),
+        selected: () =>
+          index.selectedElements.value.map(({id}) => tree[id - 1]![0]).sort(),
+      };
+    }
+
+    it('keeps rows along the selected branch selectable, at every level', async () => {
+      const {toggle, disabled} = mountTree(1);
+      expect(disabled()).toEqual([]);
+
+      // A level-2 choice: both level-3 children stay open, other branches close
+      await toggle('Fruit', true);
+      expect(disabled()).toEqual(['Veg', 'Drinks', 'Tea']);
+
+      // A level-3 choice: its sibling's branch closes, its level-4 children stay open
+      await toggle('Apple', true);
+      expect(disabled()).toEqual([
+        'Banana',
+        'Cavendish',
+        'Veg',
+        'Drinks',
+        'Tea',
+      ]);
+
+      await toggle('Gala', true);
+      expect(disabled()).toEqual([
+        'Fuji',
+        'Banana',
+        'Cavendish',
+        'Veg',
+        'Drinks',
+        'Tea',
+      ]);
+
+      // Unchecking gives back each earlier state
+      await toggle('Gala', false);
+      expect(disabled()).toEqual([
+        'Banana',
+        'Cavendish',
+        'Veg',
+        'Drinks',
+        'Tea',
+      ]);
+      await toggle('Apple', false);
+      expect(disabled()).toEqual(['Veg', 'Drinks', 'Tea']);
+      await toggle('Fruit', false);
+      expect(disabled()).toEqual([]);
+    });
+
+    it('keeps other branches selectable until the limit is reached', async () => {
+      const {toggle, disabled} = mountTree(2);
+
+      await toggle('Apple', true);
+      expect(disabled()).toEqual([]);
+
+      await toggle('Drinks', true);
+      expect(disabled()).toEqual(['Banana', 'Cavendish', 'Veg']);
+    });
+
+    it('counts related elements toward the limit', async () => {
+      const {toggle, disabled} = mountTree(2, {branchElementIds: [4]});
+
+      await toggle('Banana', true);
+      expect(disabled()).toContain('Drinks');
+      expect(disabled()).not.toContain('Cavendish');
+    });
+
+    it('trims a select-all to the branches that fit, as the field would', async () => {
+      const {index, selected} = mountTree(1);
+
+      index.view.table.toggleAllRowsSelected(true);
+      await nextTick();
+      await nextTick();
+
+      expect(selected()).toEqual(['Apple', 'Food', 'Fruit', 'Gala']);
+    });
+
+    it('leaves a flat listing alone, which can’t show which rows share a branch', async () => {
+      const {toggle, disabled} = mountTree(1, {mode: 'table'});
+
+      await toggle('Fruit', true);
+      expect(disabled()).toEqual([]);
+    });
+  });
 });

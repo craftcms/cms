@@ -432,6 +432,13 @@
         defaultSource: props.control.props.defaultSource,
         defaultSourcePath: props.control.props.defaultSourcePath,
         multiSelect: replacing === null && remaining !== 1,
+        branchLimit: maintainHierarchy.value
+          ? (props.control.props.branchLimit ?? null)
+          : null,
+        // A branch limit of one replaces what's related, so it doesn't count.
+        branchElementIds: replacesBranch.value
+          ? []
+          : ids.value.filter((id) => id !== replacing),
         // Already-related elements can't be picked again — except the one being
         // replaced, which would otherwise disable the obvious no-op choice.
         disabledElementIds: [

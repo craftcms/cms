@@ -40,6 +40,46 @@ export function descendantIndexes(
   return indexes;
 }
 
+/**
+ * The IDs among `ids` that fit within `branchLimit` branches, in tree order,
+ * trimmed the way `Structures::applyBranchLimitToElements()` trims them: a
+ * branch is one ancestor-to-descendant path, and every ID from the first one
+ * past the limit on is dropped.
+ */
+export function idsWithinBranchLimit(
+  rows: ReadonlyArray<StructureRow>,
+  ids: ReadonlySet<string>,
+  branchLimit: number
+): Array<string> {
+  const kept: Array<string> = [];
+  let branches = 0;
+  let prevLevel: number | null = null;
+  // The shallowest row since the previous ID. While every row in between is
+  // deeper than it, the next ID is its descendant, on the same branch.
+  let shallowest = Infinity;
+
+  for (const row of rows) {
+    const level = levelOf(row);
+    shallowest = Math.min(shallowest, level);
+
+    if (!ids.has(String(row.id))) {
+      continue;
+    }
+
+    if (prevLevel === null || shallowest <= prevLevel) {
+      if (++branches > branchLimit) {
+        break;
+      }
+    }
+
+    kept.push(String(row.id));
+    prevLevel = level;
+    shallowest = Infinity;
+  }
+
+  return kept;
+}
+
 /** Indexes of the rows above `index` in its branch, nearest first. */
 export function ancestorIndexes(
   rows: ReadonlyArray<StructureRow>,

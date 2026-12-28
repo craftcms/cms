@@ -20,6 +20,9 @@
     initial: ContentIndexData;
     params: Record<string, unknown>;
     disabledElementIds?: number[];
+    /** See `useModalElementIndex`. */
+    branchLimit?: number | null;
+    branchElementIds?: number[];
     /** Picks folders rather than elements; see `useModalElementIndex`. */
     selectFolders?: boolean;
     disabledFolderIds?: number[];
@@ -50,6 +53,8 @@
     initial: props.initial,
     params: props.params,
     disabledElementIds: () => props.disabledElementIds ?? [],
+    branchLimit: () => props.branchLimit ?? null,
+    branchElementIds: () => props.branchElementIds ?? [],
     selectFolders: props.selectFolders,
     disabledFolderIds: () => props.disabledFolderIds ?? [],
     readOnly: props.readOnly,

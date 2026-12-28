@@ -160,6 +160,8 @@
       :initial="indexBody.props as any"
       :params="controller.indexParams()"
       :disabled-element-ids="disabledElementIds"
+      :branch-limit="controller.options.branchLimit"
+      :branch-element-ids="controller.options.branchElementIds"
       @selection-change="
         (elements: SelectedElement[]) => controller.setSelection(elements)
       "

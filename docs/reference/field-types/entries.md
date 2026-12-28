@@ -38,7 +38,7 @@ Entries fields have the following settings:
 
   When **enabled**, the following options become available:
 
-  - **Branch Limit** — How many distinct “branches” of a structure can be selected?
+  - **Branch Limit** — How many distinct “branches” of a structure can be selected? A branch is a single path down the structure, so an entry and its ancestors count as one branch, while two sibling entries count as two. Once the limit is reached, the selector’s structured table view disables entries in other branches.
 
   When **disabled**, these options are available:
 

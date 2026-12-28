@@ -1212,6 +1212,27 @@ describe('ElementSelectControl', () => {
       expect(root.querySelector('craft-reorder-button')).toBeNull();
     });
 
+    // https://github.com/craftcms/cms/issues/1847
+    it('hands the selector its branch limit and the related elements that count toward it', async () => {
+      const root = await mountHierarchy([1, 2], {branchLimit: 2});
+      (root.querySelector('[data-element-select-add]') as HTMLElement).click();
+      await flushSelector();
+      const [, settings] = stub.createElementSelectorModal.mock.calls[0]!;
+
+      expect(settings.branchLimit).toBe(2);
+      expect(settings.branchElementIds).toEqual([1, 2]);
+    });
+
+    it('counts nothing related toward a branch limit of 1, which replaces it', async () => {
+      const root = await mountHierarchy([1, 2], {branchLimit: 1});
+      (root.querySelector('[data-element-select-add]') as HTMLElement).click();
+      await flushSelector();
+      const [, settings] = stub.createElementSelectorModal.mock.calls[0]!;
+
+      expect(settings.branchLimit).toBe(1);
+      expect(settings.branchElementIds).toEqual([]);
+    });
+
     it('removes descendants along with their ancestor', async () => {
       const root = await mountHierarchy([1, 2, 3]);
       menuItem(menus(root)[0], 'Remove').click();

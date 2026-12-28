@@ -84,6 +84,14 @@ export interface ElementSelectorOptions {
   // — Selection rules —
   multiSelect?: boolean;
   disabledElementIds?: number[];
+  /**
+   * How many structure branches the selection may span, for relation fields
+   * that maintain hierarchy. Rows that would start another branch can't be
+   * selected once it's reached.
+   */
+  branchLimit?: number | null;
+  /** Elements already related that count toward `branchLimit`. */
+  branchElementIds?: number[];
   /** Add each selection to the disabled set, so it can't be picked twice. */
   disableElementsOnSelect?: boolean;
   hideOnSelect?: boolean;

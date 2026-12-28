@@ -60,6 +60,22 @@ it('gives a full field’s modal its container to return to', () => {
   expect(input.getModalSettings().triggerElement()).toBe(container());
 });
 
+// https://github.com/craftcms/cms/issues/1847
+it('hands its modal the branch limit and the elements that count toward it', () => {
+  const settings = boot({
+    maintainHierarchy: true,
+    branchLimit: 2,
+  }).getModalSettings();
+  expect(settings.branchLimit).toBe(2);
+  expect(settings.branchElementIds).toEqual([1, 2]);
+
+  // A branch limit of 1 replaces what's related
+  expect(
+    boot({maintainHierarchy: true, branchLimit: 1}).getModalSettings()
+      .branchElementIds
+  ).toEqual([]);
+});
+
 it("moves focus to the last chip's action menu once the field is full", () => {
   const input = boot({limit: 2});
   const invoker = input

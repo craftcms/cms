@@ -1,10 +1,11 @@
 import {actionClient, type ElementInfo} from '@craftcms/ui';
-import {computed} from 'vue';
+import {computed, watch} from 'vue';
 import {
   type ContentIndexData,
   type ElementIndexRow,
 } from '@/modules/elements/index/composables/useContentIndexData';
 import {useDetachedElementIndex} from '@/modules/elements/index/composables/useDetachedElementIndex';
+import {idsWithinBranchLimit} from '@/modules/elements/index/composables/useElementIndexStructure';
 import {isInteractiveClick} from '@/common/utils/dom';
 import type {ElementIndexItemBehavior} from '@/modules/elements/types/item-behavior';
 import type {ActionItemButton} from '@/common/types';
@@ -75,6 +76,14 @@ interface Options {
   /** Element ids that can't be selected (already related, self-relation). */
   disabledElementIds?: () => number[];
   /**
+   * How many structure branches the selection may span, for relation fields
+   * that maintain hierarchy. Once it's reached, rows that would start another
+   * branch can't be selected, while rows along the selected branches can.
+   */
+  branchLimit?: () => number | null;
+  /** Elements already related that count toward `branchLimit`. */
+  branchElementIds?: () => number[];
+  /**
    * Picks folders rather than elements, for the folder picker: folder rows
    * become selectable (bar `disabledFolderIds`), one at a time, and still open
    * from their title link or Enter.
@@ -98,6 +107,57 @@ export function useModalElementIndex(options: Options) {
     () => new Set(options.disabledFolderIds?.() ?? [])
   );
   const selectFolders = options.selectFolders ?? false;
+  /**
+   * The rows to measure branches against, once the index exists, or `null`
+   * when there's no branch limit or the listing isn't in tree order, such as
+   * a flat view or search results, which can't show which rows share a branch.
+   */
+  const branchRows = computed((): Row[] | null => {
+    const limit = options.branchLimit?.();
+
+    if (!limit || selectFolders) {
+      return null;
+    }
+
+    const {view} = index;
+
+    return view.mode.value === 'structure' &&
+      view.elementIndex.source?.structureId != null &&
+      !(index.payload.value as ModalIndexData).search
+      ? view.data.value
+      : null;
+  });
+
+  /** The selection with `extra` and the related elements counted toward the branch limit. */
+  function branchIds(extra: Array<string | number> = []): Set<string> {
+    return new Set(
+      [
+        ...index.view.selection.selectedIds.value,
+        ...(options.branchElementIds?.() ?? []),
+        ...extra,
+      ].map(String)
+    );
+  }
+
+  /**
+   * Whether `row` can be selected within the branch limit: it's already
+   * selected, so it can be deselected, or selecting it starts no branch past
+   * the limit.
+   */
+  function fitsBranchLimit(row: Row): boolean {
+    const rows = branchRows.value;
+
+    if (!rows || branchIds().has(String(row.id))) {
+      return true;
+    }
+
+    const ids = branchIds([row.id]);
+
+    return (
+      idsWithinBranchLimit(rows, ids, options.branchLimit!()!).length ===
+      rows.filter((r) => ids.has(String(r.id))).length
+    );
+  }
   // The folder the modal opened in, such as an Assets field's upload location,
   // is where it starts rather than where it stays: it seeds the query that
   // switching sources and opening folders update.
@@ -119,12 +179,14 @@ export function useModalElementIndex(options: Options) {
     readOnly: options.readOnly,
     storageKey: options.storageKey,
     onError: options.onError,
-    enableRowSelection: (row) =>
+    enableRowSelection: (row): boolean =>
       !options.readOnly &&
       (selectFolders
         ? Boolean(row.isFolder) &&
           !disabledFolderIds.value.has(Number(row.folderId))
-        : !row.isFolder && !disabledIds.value.has(Number(row.id))),
+        : !row.isFolder &&
+          !disabledIds.value.has(Number(row.id)) &&
+          fitsBranchLimit(row)),
     // A move has one destination.
     multiSelect: !selectFolders,
     structure: true,
@@ -136,6 +198,38 @@ export function useModalElementIndex(options: Options) {
   index.restore();
 
   const {table} = index.view;
+
+  // Selecting several rows at once, as select-all and Shift-click ranges do,
+  // checks each row against the selection before it, so it can go over the
+  // limit. Trim the excess right away, as the server would, so the modal
+  // shows what the field will get.
+  watch(index.view.selection.selectedIds, () => {
+    const rows = branchRows.value;
+
+    if (!rows) {
+      return;
+    }
+
+    const ids = branchIds();
+    const kept = new Set(
+      idsWithinBranchLimit(rows, ids, options.branchLimit!()!)
+    );
+    const dropped = rows.filter(
+      (row) => ids.has(String(row.id)) && !kept.has(String(row.id))
+    );
+
+    if (dropped.length) {
+      table.setRowSelection((current) => {
+        const next = {...current};
+
+        for (const row of dropped) {
+          delete next[String(row.id)];
+        }
+
+        return next;
+      });
+    }
+  });
 
   /** The trail from the volume root to the folder on screen, for assets. */
   const folderBreadcrumbs = computed(
