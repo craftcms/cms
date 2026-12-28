@@ -9,11 +9,13 @@
 namespace crafttests\unit\elements\db;
 
 use Codeception\Attribute\DataProvider;
+use Craft;
 use craft\db\Table;
 use craft\elements\Asset;
 use craft\helpers\Db;
 use craft\test\TestCase;
 use crafttests\fixtures\AssetFixture;
+use crafttests\fixtures\SitesFixture;
 
 /**
  * Unit tests for AssetQuery.
@@ -26,10 +28,25 @@ class AssetQueryTest extends TestCase
     public function _fixtures(): array
     {
         return [
+            'sites' => [
+                'class' => SitesFixture::class,
+            ],
             'assets' => [
                 'class' => AssetFixture::class,
             ],
         ];
+    }
+
+    public function testUniqueFullTextSearchAcrossSites(): void
+    {
+        $db = Craft::$app->getDb();
+        if (!$db->getIsMysql() || $db->getIsMaria()) {
+            $this->markTestSkipped('Requires MySQL full-text search.');
+        }
+
+        $db->createCommand("SET SESSION optimizer_switch = 'semijoin=off,materialization=off'")->execute();
+        $query = Asset::find()->site('*')->status(null)->search('shinybrad')->unique();
+        self::assertEqualsCanonicalizing(['shinybrad.png', 'shinybrad2.png'], $query->select('assets.filename')->column());
     }
 
     #[DataProvider('nestedSizeDataProvider')]
