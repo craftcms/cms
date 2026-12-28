@@ -1598,6 +1598,22 @@ class Elements extends Component
             ->where(['elementId' => $element->id])
             ->all();
 
+        if (
+            $element instanceof Entry && $element->sectionId && $element->getIsRevision() &&
+            $canonical instanceof Entry && $element->getAuthorIds() !== $canonical->getAuthorIds()
+        ) {
+            $siteIds = array_column(ElementHelper::supportedSitesForElement($canonical), 'siteId');
+            $authorChanges = array_filter($changedAttributes, fn ($change) => $change['attribute'] === 'authorIds');
+            foreach (array_diff($siteIds, array_column($authorChanges, 'siteId')) as $siteId) {
+                $changedAttributes[] = [
+                    'siteId' => $siteId,
+                    'attribute' => 'authorIds',
+                    'propagated' => $siteId !== $element->siteId,
+                    'userId' => $newAttributes['revisionCreatorId'] ?? Craft::$app->getUser()->getId(),
+                ];
+            }
+        }
+
         $changedFields = (new Query())
             ->select(['siteId', 'fieldId', 'layoutElementUid', 'propagated', 'userId'])
             ->from([Table::CHANGEDFIELDS])

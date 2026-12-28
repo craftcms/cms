@@ -203,10 +203,24 @@ class EntriesTest extends TestCase
         $this->tester->saveElement($entry);
         self::assertSame([[$this->userB->id, 1]], $this->_savedAuthors($entry->id));
 
-        $revision = Entry::find()->id($revisionId)->revisions()->status(null)->one();
-        $revisions->revertToRevision($revision, $this->userB->id);
+        sleep(1);
+        $drafts = Craft::$app->getDrafts();
+        $draft = $drafts->createDraft($entry, $this->userB->id);
+        self::assertSame([[$this->userB->id, 1]], $this->_savedAuthors($draft->id));
 
+        $revision = Entry::find()->id($revisionId)->revisions()->status(null)->one();
+        $state = Craft::$app->state;
+        Craft::$app->state = Craft::$app::STATE_AFTER_REQUEST;
+        try {
+            $revisions->revertToRevision($revision, $this->userB->id);
+        } finally {
+            Craft::$app->state = $state;
+        }
         self::assertSame([[$this->userA->id, 1]], $this->_savedAuthors($entry->id));
+
+        $draft = Entry::find()->draftId($draft->draftId)->status(null)->one();
+        $published = $drafts->applyDraft($draft);
+        self::assertSame([[$this->userA->id, 1]], $this->_savedAuthors($published->id));
     }
 
     /**
