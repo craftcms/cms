@@ -48,7 +48,7 @@ class ArgumentHandlerTest extends TestCase
         $gql->flushCaches();
         Cms::config()->gql->enableCaching = false;
 
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function (RegisterGqlQueriesEvent $event) {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function (RegisterGqlQueriesEvent $event): void {
             $event->queries['integrationQuery'] = [
                 'type' => Type::string(),
                 'args' => [
@@ -57,7 +57,7 @@ class ArgumentHandlerTest extends TestCase
                     'result' => Type::int(),
                     'wipeInitial' => Type::boolean(),
                 ],
-                'resolve' => function ($source, array $arguments, $context, ResolveInfo $resolveInfo) {
+                'resolve' => function ($source, array $arguments, $context, ResolveInfo $resolveInfo): string|false {
                     if (!empty($context['argumentManager'])) {
                         $arguments = $context['argumentManager']->prepareArguments($arguments);
                     }

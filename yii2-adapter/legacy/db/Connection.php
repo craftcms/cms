@@ -80,7 +80,7 @@ class Connection extends DatabaseConnection
 
     public static function registerEvents(): void
     {
-        EventFacade::listen(function (BackupCreating $event) {
+        EventFacade::listen(function (BackupCreating $event): void {
             $db = Craft::$app->getDb();
             if ($event->connection->getName() !== $db->getLaravelConnection()->getName()) {
                 return;
@@ -97,7 +97,7 @@ class Connection extends DatabaseConnection
             $event->ignoreTables = self::_normalizeLegacyTableNames($yiiEvent->ignoreTables ?? []);
         });
 
-        EventFacade::listen(function (BackupCreated $event) {
+        EventFacade::listen(function (BackupCreated $event): void {
             $db = Craft::$app->getDb();
             if ($event->connection->getName() !== $db->getLaravelConnection()->getName()) {
                 return;
@@ -111,7 +111,7 @@ class Connection extends DatabaseConnection
             ]));
         });
 
-        EventFacade::listen(function (BackupRestoring $event) {
+        EventFacade::listen(function (BackupRestoring $event): void {
             $db = Craft::$app->getDb();
             if ($event->connection->getName() !== $db->getLaravelConnection()->getName()) {
                 return;
@@ -125,7 +125,7 @@ class Connection extends DatabaseConnection
             ]));
         });
 
-        EventFacade::listen(function (BackupRestored $event) {
+        EventFacade::listen(function (BackupRestored $event): void {
             $db = Craft::$app->getDb();
             if ($event->connection->getName() !== $db->getLaravelConnection()->getName()) {
                 return;

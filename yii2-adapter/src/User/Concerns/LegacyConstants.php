@@ -85,7 +85,7 @@ trait LegacyConstants
 
     public static function registerEvents(): void
     {
-        Event::listen(function(UserNameResolving $event) {
+        Event::listen(function(UserNameResolving $event): void {
             if (YiiEvent::hasHandlers(User::class, User::EVENT_DEFINE_NAME)) {
                 $yiiEvent = new DefineValueEvent();
                 $yiiEvent->sender = $event->user;
@@ -98,7 +98,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(UserFriendlyNameResolving $event) {
+        Event::listen(function(UserFriendlyNameResolving $event): void {
             if (YiiEvent::hasHandlers(User::class, User::EVENT_DEFINE_FRIENDLY_NAME)) {
                 $yiiEvent = new DefineValueEvent();
                 $yiiEvent->sender = $event->user;
@@ -111,7 +111,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(UserAuthenticating::class, function(UserAuthenticating $event) {
+        Event::listen(UserAuthenticating::class, function(UserAuthenticating $event): void {
             if (YiiEvent::hasHandlers(User::class, User::EVENT_BEFORE_AUTHENTICATE)) {
                 $yiiEvent = new AuthenticateUserEvent(['password' => $event->credentials['password'] ?? null]);
                 $yiiEvent->sender = $event->user;

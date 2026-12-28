@@ -31,7 +31,7 @@ function legacyMenuDescriptor(EntryElement $entry, string $label, ElementActionC
 }
 
 it('converts legacy event items into action menu descriptors', function(): void {
-    Event::on(LegacyEntry::class, LegacyEntry::EVENT_DEFINE_ACTION_MENU_ITEMS, function(DefineMenuItemsEvent $event) {
+    Event::on(LegacyEntry::class, LegacyEntry::EVENT_DEFINE_ACTION_MENU_ITEMS, function(DefineMenuItemsEvent $event): void {
         $event->items[] = ['label' => 'Docs', 'icon' => 'book', 'url' => 'https://example.com/docs', 'attributes' => ['target' => '_blank']];
         $event->items[] = [
             'label' => 'Sync',
@@ -60,7 +60,7 @@ it('converts legacy event items into action menu descriptors', function(): void 
 });
 
 it('converts legacy items with event actions into event behaviors', function(): void {
-    Event::on(LegacyEntry::class, LegacyEntry::EVENT_DEFINE_ACTION_MENU_ITEMS, function(DefineMenuItemsEvent $event) {
+    Event::on(LegacyEntry::class, LegacyEntry::EVENT_DEFINE_ACTION_MENU_ITEMS, function(DefineMenuItemsEvent $event): void {
         $event->items[] = [
             'label' => 'Open my editor',
             'action' => ['type' => 'event', 'name' => 'my-plugin:open', 'detail' => ['elementId' => 1]],
@@ -78,7 +78,7 @@ it('converts legacy items with event actions into event behaviors', function(): 
 });
 
 it('drops legacy items that rely on JavaScript', function(): void {
-    Event::on(LegacyEntry::class, LegacyEntry::EVENT_DEFINE_ACTION_MENU_ITEMS, function(DefineMenuItemsEvent $event) {
+    Event::on(LegacyEntry::class, LegacyEntry::EVENT_DEFINE_ACTION_MENU_ITEMS, function(DefineMenuItemsEvent $event): void {
         $event->items[] = ['id' => 'my-plugin-action', 'label' => 'Do the thing'];
     });
 
@@ -86,10 +86,10 @@ it('drops legacy items that rely on JavaScript', function(): void {
 });
 
 it('doesn’t blame project code for JavaScript items when several handlers could have added them', function(): void {
-    Event::on(LegacyEntry::class, LegacyEntry::EVENT_DEFINE_ACTION_MENU_ITEMS, function(DefineMenuItemsEvent $event) {
+    Event::on(LegacyEntry::class, LegacyEntry::EVENT_DEFINE_ACTION_MENU_ITEMS, function(DefineMenuItemsEvent $event): void {
         $event->items[] = ['id' => 'my-plugin-action', 'label' => 'Do the thing'];
     });
-    Event::on(LegacyEntry::class, LegacyEntry::EVENT_DEFINE_ACTION_MENU_ITEMS, function(DefineMenuItemsEvent $event) {
+    Event::on(LegacyEntry::class, LegacyEntry::EVENT_DEFINE_ACTION_MENU_ITEMS, function(DefineMenuItemsEvent $event): void {
         $event->items[] = ['label' => 'Docs', 'url' => 'https://example.com/docs'];
     });
 

@@ -712,7 +712,7 @@ class Entries extends Component
 
     public static function registerEvents(): void
     {
-        Event::listen(SectionSaving::class, function (SectionSaving $event) {
+        Event::listen(SectionSaving::class, function (SectionSaving $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_BEFORE_SAVE_SECTION)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_BEFORE_SAVE_SECTION, new SectionEvent([
                     'section' => $event->section,
@@ -721,7 +721,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(SectionSaved::class, function (SectionSaved $event) {
+        Event::listen(SectionSaved::class, function (SectionSaved $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_AFTER_SAVE_SECTION)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_AFTER_SAVE_SECTION, new SectionEvent([
                     'section' => $event->section,
@@ -730,7 +730,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(SectionDeleting::class, function (SectionDeleting $event) {
+        Event::listen(SectionDeleting::class, function (SectionDeleting $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_BEFORE_DELETE_SECTION)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_BEFORE_DELETE_SECTION, new SectionEvent([
                     'section' => $event->section,
@@ -738,7 +738,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(SectionDeletionApplying::class, function (SectionDeletionApplying $event) {
+        Event::listen(SectionDeletionApplying::class, function (SectionDeletionApplying $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_BEFORE_APPLY_SECTION_DELETE)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_BEFORE_APPLY_SECTION_DELETE, new SectionEvent([
                     'section' => $event->section,
@@ -746,7 +746,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(SectionDeleted::class, function (SectionDeleted $event) {
+        Event::listen(SectionDeleted::class, function (SectionDeleted $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_AFTER_DELETE_SECTION)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_AFTER_DELETE_SECTION, new SectionEvent([
                     'section' => $event->section,
@@ -754,7 +754,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(EntryTypeSaving::class, function (EntryTypeSaving $event) {
+        Event::listen(EntryTypeSaving::class, function (EntryTypeSaving $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_BEFORE_SAVE_ENTRY_TYPE)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_BEFORE_SAVE_ENTRY_TYPE, new EntryTypeEvent([
                     'entryType' => $event->entryType,
@@ -763,7 +763,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(EntryTypeSaved::class, function (EntryTypeSaved $event) {
+        Event::listen(EntryTypeSaved::class, function (EntryTypeSaved $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_AFTER_SAVE_ENTRY_TYPE)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_AFTER_SAVE_ENTRY_TYPE, new EntryTypeEvent([
                     'entryType' => $event->entryType,
@@ -772,7 +772,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(EntryTypeDeleting::class, function (EntryTypeDeleting $event) {
+        Event::listen(EntryTypeDeleting::class, function (EntryTypeDeleting $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_BEFORE_DELETE_ENTRY_TYPE)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_BEFORE_DELETE_ENTRY_TYPE, new EntryTypeEvent([
                     'entryType' => $event->entryType,
@@ -780,7 +780,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(EntryTypeDeletionApplying::class, function (EntryTypeDeletionApplying $event) {
+        Event::listen(EntryTypeDeletionApplying::class, function (EntryTypeDeletionApplying $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_BEFORE_APPLY_ENTRY_TYPE_DELETE)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_BEFORE_APPLY_ENTRY_TYPE_DELETE, new EntryTypeEvent([
                     'entryType' => $event->entryType,
@@ -788,7 +788,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(EntryTypeDeleted::class, function (EntryTypeDeleted $event) {
+        Event::listen(EntryTypeDeleted::class, function (EntryTypeDeleted $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_AFTER_DELETE_ENTRY_TYPE)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_AFTER_DELETE_ENTRY_TYPE, new EntryTypeEvent([
                     'entryType' => $event->entryType,
@@ -796,7 +796,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(EntryMovingToSection::class, function (EntryMovingToSection $event) {
+        Event::listen(EntryMovingToSection::class, function (EntryMovingToSection $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_BEFORE_MOVE_TO_SECTION)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_BEFORE_MOVE_TO_SECTION, new MoveEntryEvent([
                     'entry' => $event->entry,
@@ -805,7 +805,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(EntryMovedToSection::class, function (EntryMovedToSection $event) {
+        Event::listen(EntryMovedToSection::class, function (EntryMovedToSection $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_AFTER_MOVE_TO_SECTION)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_AFTER_MOVE_TO_SECTION, new MoveEntryEvent([
                     'entry' => $event->entry,

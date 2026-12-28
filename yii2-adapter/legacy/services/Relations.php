@@ -48,7 +48,7 @@ class Relations extends Component
             ->where('sourceId', $source->id)
             ->when(
                 $field->localizeRelations,
-                fn (Builder $query) => $query->where(function (Builder $query) use ($source) {
+                fn (Builder $query) => $query->where(function (Builder $query) use ($source): void {
                     $query->whereNull('sourceSiteId')
                         ->orWhere('sourceSiteId', $source->siteId);
                 }),

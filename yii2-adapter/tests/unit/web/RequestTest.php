@@ -248,7 +248,7 @@ class RequestTest extends TestCase
         $this->request->setBodyParams(['test' => 'RAAA']);
         self::assertSame('RAAA', $this->request->getRequiredParam('test'));
 
-        $this->tester->expectThrowable(BadRequestHttpException::class, function () {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function (): void {
             $this->request->getRequiredParam('not-a-param');
         });
     }
@@ -276,7 +276,7 @@ class RequestTest extends TestCase
     public function testGetRequiredQueryParam(): void
     {
         $this->request->setBodyParams(['bodyTest' => 'RAAA']);
-        $this->tester->expectThrowable(BadRequestHttpException::class, function () {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function (): void {
             $this->request->getRequiredQueryParam('bodyTest');
         });
 
@@ -290,7 +290,7 @@ class RequestTest extends TestCase
     public function testGetRequiredBodyParam(): void
     {
         $this->request->setQueryParams(['queryTest' => 'RAAA']);
-        $this->tester->expectThrowable(BadRequestHttpException::class, function () {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function (): void {
             $this->request->getRequiredBodyParam('queryTest');
         });
 

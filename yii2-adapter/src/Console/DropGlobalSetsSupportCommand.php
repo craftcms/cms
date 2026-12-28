@@ -41,7 +41,7 @@ class DropGlobalSetsSupportCommand extends Command
 
         $this->components->task(
             "Dropping <fg=cyan>$globalSetsTable</> table",
-            function() use ($globalSetsTable) {
+            function() use ($globalSetsTable): void {
                 Schema::dropIfExists($globalSetsTable);
             },
         );

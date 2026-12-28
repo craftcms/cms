@@ -16,7 +16,7 @@ use CraftCms\Yii2Adapter\Tests\DatabaseTestCase;
 
 uses(DatabaseTestCase::class);
 
-beforeEach(function() {
+beforeEach(function(): void {
     new ReflectionProperty(DeprecatedConcepts::class, 'supportsCategories')->setValue(null, true);
     new ReflectionProperty(DeprecatedConcepts::class, 'supportsTags')->setValue(null, true);
     Cms::config()->gql->enableCaching = false;
@@ -25,26 +25,26 @@ beforeEach(function() {
     $this->categories = Craft::$app->getCategories();
     $this->tags = Craft::$app->getTags();
 
-    Craft::$app->set('categories', Mockery::mock(LegacyCategories::class, function($mock) {
+    Craft::$app->set('categories', Mockery::mock(LegacyCategories::class, function($mock): void {
         $mock->shouldReceive('getAllGroups')->andReturn([
             new CategoryGroup(['id' => 1, 'uid' => 'topics-uid', 'name' => 'Topics', 'handle' => 'topics']),
         ]);
     })->makePartial());
-    Craft::$app->set('tags', Mockery::mock(LegacyTags::class, function($mock) {
+    Craft::$app->set('tags', Mockery::mock(LegacyTags::class, function($mock): void {
         $mock->shouldReceive('getAllTagGroups')->andReturn([
             new TagGroup(['id' => 1, 'uid' => 'keywords-uid', 'name' => 'Keywords', 'handle' => 'keywords']),
         ]);
     })->makePartial());
 });
 
-afterEach(function() {
+afterEach(function(): void {
     Craft::$app->set('categories', $this->categories);
     Craft::$app->set('tags', $this->tags);
     DeprecatedConcepts::resetSupport();
     app(Gql::class)->flushCaches();
 });
 
-it('registers query-only schema components for category and tag groups', function() {
+it('registers query-only schema components for category and tag groups', function(): void {
     $components = app(Gql::class)->getAllSchemaComponents();
     $queries = array_merge(...array_values($components['queries']));
     $mutations = array_merge(...array_values($components['mutations']));
@@ -53,7 +53,7 @@ it('registers query-only schema components for category and tag groups', functio
         ->and($mutations)->not->toHaveKeys(['settings.categorygroups:read', 'settings.taggroups:read']);
 });
 
-it('only adds group fields when their component is in the schema', function(Closure $getFields, string $component) {
+it('only adds group fields when their component is in the schema', function(Closure $getFields, string $component): void {
     $gql = app(Gql::class);
 
     $gql->setActiveSchema(new GqlSchema(['scope' => []]));
@@ -67,7 +67,7 @@ it('only adds group fields when their component is in the schema', function(Clos
     'tag group' => [fn(): array => TagInterface::getFieldDefinitions(), 'settings.taggroups'],
 ]);
 
-it('queries category and tag groups at the top level', function() {
+it('queries category and tag groups at the top level', function(): void {
     $result = app(Gql::class)->executeQuery(new GqlSchema([
         'scope' => ['settings.categorygroups:read', 'settings.taggroups:read'],
     ]), '{ categoryGroups { handle } categoryGroup(uid: "topics-uid") { name } tagGroups { handle } tagGroup(handle: "missing") { handle } }');

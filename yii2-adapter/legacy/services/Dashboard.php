@@ -203,7 +203,7 @@ class Dashboard extends Component
     public static function registerEvents(): void
     {
         // Fire a 'beforeSaveWidget' event
-        Event::listen(WidgetSaving::class, function (WidgetSaving $event) {
+        Event::listen(WidgetSaving::class, function (WidgetSaving $event): void {
             Craft::$app->getDashboard()->trigger(self::EVENT_BEFORE_SAVE_WIDGET, $yiiEvent = new WidgetEvent([
                 'widget' => $event->widget,
                 'isNew' => $event->isNew,
@@ -213,7 +213,7 @@ class Dashboard extends Component
         });
 
         // Fire a 'afterSaveWidget' event
-        Event::listen(WidgetSaved::class, function (WidgetSaved $event) {
+        Event::listen(WidgetSaved::class, function (WidgetSaved $event): void {
             Craft::$app->getDashboard()->trigger(self::EVENT_AFTER_SAVE_WIDGET, $yiiEvent = new WidgetEvent([
                 'widget' => $event->widget,
                 'isNew' => $event->isNew,
@@ -221,14 +221,14 @@ class Dashboard extends Component
         });
 
         // Fire a 'beforeDeleteWidget' event
-        Event::listen(WidgetDeleting::class, function (WidgetDeleting $event) {
+        Event::listen(WidgetDeleting::class, function (WidgetDeleting $event): void {
             Craft::$app->getDashboard()->trigger(self::EVENT_BEFORE_DELETE_WIDGET, new WidgetEvent([
                 'widget' => $event->widget,
             ]));
         });
 
         // Fire an 'afterDeleteWidget' event
-        Event::listen(WidgetDeleted::class, function (WidgetDeleted $event) {
+        Event::listen(WidgetDeleted::class, function (WidgetDeleted $event): void {
             Craft::$app->getDashboard()->trigger(self::EVENT_AFTER_DELETE_WIDGET, new WidgetEvent([
                 'widget' => $event->widget,
             ]));

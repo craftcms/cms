@@ -106,7 +106,7 @@ it('tracks usage from plugins installed from a local path apart from the project
 });
 
 it('adds the plugin column to a table created without it', function(): void {
-    Schema::create(LooseEndsStore::TABLE, function(Blueprint $table) {
+    Schema::create(LooseEndsStore::TABLE, function(Blueprint $table): void {
         $table->increments('id');
         $table->string('key');
         $table->char('fingerprint', 40);

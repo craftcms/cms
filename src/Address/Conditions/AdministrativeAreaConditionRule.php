@@ -30,11 +30,7 @@ class AdministrativeAreaConditionRule extends BaseMultiSelectConditionRule imple
 {
     public static function isSelectableForCondition(ConditionInterface $condition): bool
     {
-        if (! $condition instanceof AddressCondition) {
-            return false;
-        }
-
-        return true;
+        return $condition instanceof AddressCondition;
     }
 
     public string $countryCode = 'US';

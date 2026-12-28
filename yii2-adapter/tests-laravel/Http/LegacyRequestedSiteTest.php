@@ -9,7 +9,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Update\Updates;
 use Illuminate\Http\Request as IlluminateRequest;
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->originalSiteEnvironment = getenv('CRAFT_SITE');
     $this->originalSiteServer = $_SERVER['CRAFT_SITE'] ?? null;
     $this->originalSiteEnv = $_ENV['CRAFT_SITE'] ?? null;
@@ -20,7 +20,7 @@ beforeEach(function() {
     Sites::setCurrentSite(null);
 });
 
-afterEach(function() {
+afterEach(function(): void {
     putenv($this->originalSiteEnvironment === false ? 'CRAFT_SITE' : "CRAFT_SITE={$this->originalSiteEnvironment}");
 
     if ($this->originalSiteServer === null) {
@@ -42,7 +42,7 @@ afterEach(function() {
     }
 });
 
-it('initializes control panel requests with a missing requested site during installation or updates', function(bool $installed, bool $header) {
+it('initializes control panel requests with a missing requested site during installation or updates', function(bool $installed, bool $header): void {
     Cms::setIsInstalled($installed);
     $this->mock(Updates::class)->shouldReceive('isCraftUpdatePending')->andReturn(true);
 
@@ -67,7 +67,7 @@ it('initializes control panel requests with a missing requested site during inst
     'header' => true,
 ]);
 
-it('resolves the site by URL when the requested site is missing during an update', function() {
+it('resolves the site by URL when the requested site is missing during an update', function(): void {
     Cms::setIsInstalled();
     $this->mock(Updates::class)->shouldReceive('isCraftUpdatePending')->andReturn(true);
     $_SERVER['CRAFT_SITE'] = 'missing';
@@ -86,7 +86,7 @@ it('resolves the site by URL when the requested site is missing during an update
         ->and($request->getPathInfo())->toBe('article');
 });
 
-it('rejects a missing requested site when Craft is installed and current', function() {
+it('rejects a missing requested site when Craft is installed and current', function(): void {
     Cms::setIsInstalled();
     $this->mock(Updates::class)->shouldReceive('isCraftUpdatePending')->andReturn(false);
     $_SERVER['CRAFT_SITE'] = 'missing';

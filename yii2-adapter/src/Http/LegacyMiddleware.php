@@ -103,7 +103,7 @@ class LegacyMiddleware
 
     public static function cleanup(): void
     {
-        app()->terminating(function() {
+        app()->terminating(function(): void {
             if (!Craft::$app) {
                 return;
             }

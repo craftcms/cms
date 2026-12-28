@@ -162,12 +162,12 @@ function legacyHookLayoutElement(string $uid = 'legacy-element'): LegacyFieldLay
     return new LegacyHookLayoutElement(['uid' => $uid]);
 }
 
-it('registers its private UI types', function() {
+it('registers its private UI types', function(): void {
     expect(app(UiNodeTypes::class)->types()->contains(LegacyHtmlField::class))->toBeTrue()
         ->and(app(UiControlTypes::class)->types()->contains(LegacyHtmlControl::class))->toBeTrue();
 });
 
-it('captures inline field hooks with their namespace and assets', function() {
+it('captures inline field hooks with their namespace and assets', function(): void {
     $field = new LegacyInlineHookField(['handle' => 'body']);
     $control = $field->uiControl(new FieldContext(
         path: 'body',
@@ -183,7 +183,7 @@ it('captures inline field hooks with their namespace and assets', function() {
         ->and($props['fragment']['bodyHtml'])->toContain('window.inlineHookLoaded = true;');
 });
 
-it('preserves public and protected custom field HTML hooks through inline UI rendering', function(string $type) {
+it('preserves public and protected custom field HTML hooks through inline UI rendering', function(string $type): void {
     $field = new $type(['handle' => 'body', 'uid' => 'inline-field']);
     $layoutElement = Mockery::mock(CustomField::class);
     $layoutElement->shouldReceive('showInForm', 'editable')->andReturn(true);
@@ -208,7 +208,7 @@ it('preserves public and protected custom field HTML hooks through inline UI ren
     'protected hook' => [InlineProtectedHtmlOverrideField::class],
 ]);
 
-it('eagerly captures namespaced HTML and assets into a JSON-safe payload', function() {
+it('eagerly captures namespaced HTML and assets into a JSON-safe payload', function(): void {
     $component = Mockery::mock(LegacySettingsContract::class);
     $component->expects('getSettingsHtml')->andReturnUsing(function(): string {
         HtmlStack::css('.legacy-field { color: red; }');
@@ -233,7 +233,7 @@ it('eagerly captures namespaced HTML and assets into a JSON-safe payload', funct
         ->and(json_encode($payload, JSON_THROW_ON_ERROR))->toBeString();
 });
 
-it('composes an explicit namespace with the active namespace', function() {
+it('composes an explicit namespace with the active namespace', function(): void {
     $component = Mockery::mock(LegacySettingsContract::class);
     $component->expects('getSettingsHtml')->andReturnUsing(fn(): string => sprintf(
         '<input id="title" name="title"><script data-namespace="%s"></script>',
@@ -253,7 +253,7 @@ it('composes an explicit namespace with the active namespace', function() {
         ->and($html)->toContain('data-namespace="outer[settings]"');
 });
 
-it('round-trips zero, one, and multiple named roots through a flat map', function(string $html, array $flat, array $expanded) {
+it('round-trips zero, one, and multiple named roots through a flat map', function(string $html, array $flat, array $expanded): void {
     $legacyHtml = app(LegacyHtml::class);
 
     expect($legacyHtml->parse($html))->toBe($flat)
@@ -277,7 +277,7 @@ it('round-trips zero, one, and multiple named roots through a flat map', functio
     ],
 ]);
 
-it('reads a field’s value from the flat input map its HTML captured', function(array $captured, string $handle, mixed $expected, ?string $paramNamespace = null) {
+it('reads a field’s value from the flat input map its HTML captured', function(array $captured, string $handle, mixed $expected, ?string $paramNamespace = null): void {
     expect(app(LegacyHtml::class)->capturedFieldValue($captured, $handle, $paramNamespace))->toBe($expected);
 })->with([
     'a value with nested fields named like the field, at its param namespace' => [
@@ -314,7 +314,7 @@ it('reads a field’s value from the flat input map its HTML captured', function
     ],
 ]);
 
-it('reads editable table rows from their UI payload', function() {
+it('reads editable table rows from their UI payload', function(): void {
     $legacyHtml = app(LegacyHtml::class);
     $html = '<input type="hidden" name="fields[hours]" value="">' . FormFields::editableTableHtml([
         'name' => 'fields[hours]',
@@ -333,7 +333,7 @@ it('reads editable table rows from their UI payload', function() {
         ->toBe(['fields' => ['hours' => [2 => ['open' => '08:15'], 0 => ['open' => '']]]]);
 });
 
-it('maps legacy field modes to their established hooks', function(LegacyHtmlMode $mode, string $expected, ControlMode $controlMode) {
+it('maps legacy field modes to their established hooks', function(LegacyHtmlMode $mode, string $expected, ControlMode $controlMode): void {
     $field = new LegacyHookField();
     $element = Mockery::mock(Entry::class);
 
@@ -362,7 +362,7 @@ it('maps legacy field modes to their established hooks', function(LegacyHtmlMode
     'disabled' => [LegacyHtmlMode::Disabled, 'editable', ControlMode::Disabled],
 ]);
 
-it('omits null hooks and reports capture failures', function() {
+it('omits null hooks and reports capture failures', function(): void {
     $legacyHtml = app(LegacyHtml::class);
 
     expect($legacyHtml->capture('__legacy', fn(): null => null))->toBeNull()
@@ -370,7 +370,7 @@ it('omits null hooks and reports capture failures', function() {
         ->toThrow(\RuntimeException::class, 'plugin failed');
 });
 
-it('implements replacement UI operations through legacy hooks', function() {
+it('implements replacement UI operations through legacy hooks', function(): void {
     $settings = new LegacySettingsComponent()->settingsUi(new UiContext(
         namespace: 'settings',
         mode: ControlMode::ReadOnly,
@@ -392,7 +392,7 @@ it('implements replacement UI operations through legacy hooks', function() {
         ->toContain('name="nested[block][fields][legacy]"', 'disabled');
 });
 
-it('wraps legacy plugin settings HTML in a UI', function(ControlMode $mode, bool $disabled) {
+it('wraps legacy plugin settings HTML in a UI', function(ControlMode $mode, bool $disabled): void {
     $context = new UiContext(namespace: 'settings', mode: $mode);
     $ui = new LegacySettingsPlugin('legacy-settings')->settingsUi($context);
     $payload = app(UiResolver::class)->resolve($ui, $context);
@@ -410,7 +410,7 @@ it('wraps legacy plugin settings HTML in a UI', function(ControlMode $mode, bool
     'read-only' => [ControlMode::ReadOnly, true],
 ]);
 
-it('preserves legacy hooks on public field aliases', function() {
+it('preserves legacy hooks on public field aliases', function(): void {
     if (!class_exists(LegacyPlainTextField::class, false)) {
         class LegacyPlainTextField extends PlainText
         {
@@ -436,7 +436,7 @@ it('preserves legacy hooks on public field aliases', function() {
         ->and($control->props()['fragment']['html'])->toContain('built-in-alias');
 });
 
-it('renders the core control for built-in field subclasses that don’t render their own input', function() {
+it('renders the core control for built-in field subclasses that don’t render their own input', function(): void {
     $context = fn(bool $inline = false): FieldContext => new FieldContext(path: ['fields', 'body'], ui: new UiContext(), inline: $inline);
 
     expect(new class(['handle' => 'tone']) extends Color {
@@ -445,7 +445,7 @@ it('renders the core control for built-in field subclasses that don’t render t
         ->and(new InlineHtmlOverrideField(['handle' => 'body'])->uiControl($context(true)))->toBeInstanceOf(LegacyHtmlControl::class);
 });
 
-it('preserves legacy hooks on each built-in field alias', function(string $fieldClass) {
+it('preserves legacy hooks on each built-in field alias', function(string $fieldClass): void {
     expect(method_exists($fieldClass, 'getSettingsHtml'))->toBeTrue()
         ->and(method_exists($fieldClass, 'getInputHtml'))->toBeTrue()
         ->and(method_exists($fieldClass, 'getStaticHtml'))->toBeTrue();
@@ -483,7 +483,7 @@ it('preserves legacy hooks on each built-in field alias', function(string $field
     'users' => Users::class,
 ]);
 
-it('preserves nullable settings and renderer-native static output on built-in aliases', function(string $viewMode) {
+it('preserves nullable settings and renderer-native static output on built-in aliases', function(string $viewMode): void {
     expect(new MissingField()->settingsUi())->toBeNull()
         ->and(new MissingField()->getSettingsHtml())->toBeNull();
 
@@ -502,14 +502,14 @@ it('preserves nullable settings and renderer-native static output on built-in al
     'cards grid' => Matrix::VIEW_MODE_CARDS_GRID,
 ]);
 
-it('preserves FieldLayout createForm on its public alias', function() {
+it('preserves FieldLayout createForm on its public alias', function(): void {
     $layout = LegacyFieldLayout::make(Entry::class);
 
     expect(LegacyFieldLayout::hasMacro('createForm'))->toBeTrue()
         ->and($layout->createForm())->toBeInstanceOf(FieldLayoutForm::class);
 });
 
-it('renders the same captured fragment through PHP and restores its assets to the page stack', function() {
+it('renders the same captured fragment through PHP and restores its assets to the page stack', function(): void {
     $node = app(LegacyHtml::class)->capture(
         path: '__legacy',
         hook: function(): string {
@@ -527,7 +527,7 @@ it('renders the same captured fragment through PHP and restores its assets to th
         ->and(HtmlStack::bodyHtml())->toContain('window.legacyBody = true');
 });
 
-it('compiles legacy FieldLayout elements into namespaced multi-root HTML islands', function() {
+it('compiles legacy FieldLayout elements into namespaced multi-root HTML islands', function(): void {
     $layoutElement = legacyHookLayoutElement();
     $layout = FieldLayout::make(Entry::class)
         ->tab('Content', fn(FieldLayoutTab $tab): FieldLayoutTab => $tab->add($layoutElement));
@@ -580,7 +580,7 @@ it('compiles legacy FieldLayout elements into namespaced multi-root HTML islands
         ->and($rendered->filter('[aria-invalid="true"] .error-list')->text())->toContain('Title is invalid.');
 });
 
-it('maps UI modes onto legacy FieldLayout HTML', function(ControlMode $mode, bool $static) {
+it('maps UI modes onto legacy FieldLayout HTML', function(ControlMode $mode, bool $static): void {
     $layout = FieldLayout::make(Entry::class)
         ->tab('Content', fn(FieldLayoutTab $tab): FieldLayoutTab => $tab->add(legacyHookLayoutElement()));
     $layout->getTabs()[0]->uid = 'content-tab';
@@ -607,7 +607,7 @@ it('maps UI modes onto legacy FieldLayout HTML', function(ControlMode $mode, boo
     'disabled' => [ControlMode::Disabled, true],
 ]);
 
-it('translates legacy FieldLayout tab order and static mode mutations', function() {
+it('translates legacy FieldLayout tab order and static mode mutations', function(): void {
     $layout = FieldLayout::make(Entry::class)
         ->tab('First', fn(FieldLayoutTab $tab): FieldLayoutTab => $tab->add(legacyHookLayoutElement('first-element')))
         ->tab('Second', fn(FieldLayoutTab $tab): FieldLayoutTab => $tab->add(legacyHookLayoutElement('second-element')));
@@ -615,7 +615,7 @@ it('translates legacy FieldLayout tab order and static mode mutations', function
     $layout->getTabs()[1]->uid = 'second-tab';
 
     $dispatches = 0;
-    YiiEvent::on(LegacyFieldLayout::class, LegacyFieldLayout::EVENT_CREATE_FORM, function($event) use (&$dispatches) {
+    YiiEvent::on(LegacyFieldLayout::class, LegacyFieldLayout::EVENT_CREATE_FORM, function($event) use (&$dispatches): void {
         $dispatches++;
         $event->tabs = array_reverse($event->tabs);
         $event->tabs[] = new FieldLayoutTab([
@@ -640,12 +640,12 @@ it('translates legacy FieldLayout tab order and static mode mutations', function
         ->and($payload->nodes[2]->children[0]->control?->path)->toBe(['__legacyFieldLayout', 'added-element']);
 });
 
-it('rejects legacy mutations of removed FieldLayout renderer bookkeeping', function() {
+it('rejects legacy mutations of removed FieldLayout renderer bookkeeping', function(): void {
     $layout = FieldLayout::make(Entry::class)
         ->tab('Content', fn(FieldLayoutTab $tab): FieldLayoutTab => $tab->add(legacyHookLayoutElement()));
     $layout->getTabs()[0]->uid = 'content-tab';
 
-    YiiEvent::on(LegacyFieldLayout::class, LegacyFieldLayout::EVENT_CREATE_FORM, function($event) {
+    YiiEvent::on(LegacyFieldLayout::class, LegacyFieldLayout::EVENT_CREATE_FORM, function($event): void {
         $event->form->tabIdPrefix = 'plugin';
     });
 

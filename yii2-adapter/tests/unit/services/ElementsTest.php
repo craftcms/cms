@@ -94,7 +94,7 @@ class ElementsTest extends TestCase
         Auth::login($user);
         Craft::$app->getUser()->setIdentity(new IdentityWrapper($user));
 
-        $this->elements->on(Elements::EVENT_AUTHORIZE_VIEW, function (AuthorizationCheckEvent $event) use ($user) {
+        $this->elements->on(Elements::EVENT_AUTHORIZE_VIEW, function (AuthorizationCheckEvent $event) use ($user): void {
             self::assertSame($user->id, $event->user->id);
             $event->authorized = true;
         });
@@ -108,7 +108,7 @@ class ElementsTest extends TestCase
         $user = $this->_getUser();
         $entry->draftId = 100;
 
-        $this->elements->on(Elements::EVENT_AUTHORIZE_SAVE, function (AuthorizationCheckEvent $event) use ($user) {
+        $this->elements->on(Elements::EVENT_AUTHORIZE_SAVE, function (AuthorizationCheckEvent $event) use ($user): void {
             self::assertSame($user->id, $event->user->id);
             $event->authorized = true;
         });

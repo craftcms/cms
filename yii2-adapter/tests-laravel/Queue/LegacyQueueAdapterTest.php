@@ -32,7 +32,7 @@ class ProgressTrackingLegacyJob implements JobInterface
     }
 }
 
-it('can be instantiated with a LegacyJobWrapper', function() {
+it('can be instantiated with a LegacyJobWrapper', function(): void {
     $legacyJob = new ProgressTrackingLegacyJob();
     $wrapper = new LegacyJobWrapper($legacyJob);
     $adapter = new LegacyQueueAdapter($wrapper);
@@ -40,7 +40,7 @@ it('can be instantiated with a LegacyJobWrapper', function() {
     expect($adapter)->toBeInstanceOf(LegacyQueueAdapter::class);
 });
 
-it('has setProgress method', function() {
+it('has setProgress method', function(): void {
     $legacyJob = new ProgressTrackingLegacyJob();
     $wrapper = new LegacyJobWrapper($legacyJob);
     $adapter = new LegacyQueueAdapter($wrapper);
@@ -48,7 +48,7 @@ it('has setProgress method', function() {
     expect(method_exists($adapter, 'setProgress'))->toBeTrue();
 });
 
-it('forwards setProgress to wrapper updateProgress', function() {
+it('forwards setProgress to wrapper updateProgress', function(): void {
     $legacyJob = new ProgressTrackingLegacyJob();
     $wrapper = new LegacyJobWrapper($legacyJob);
     $adapter = new LegacyQueueAdapter($wrapper);
@@ -60,7 +60,7 @@ it('forwards setProgress to wrapper updateProgress', function() {
     expect(true)->toBeTrue();
 });
 
-it('allows legacy jobs to call setProgress during execution', function() {
+it('allows legacy jobs to call setProgress during execution', function(): void {
     $legacyJob = new class() implements JobInterface {
         public bool $progressCalled = false;
 

@@ -901,7 +901,7 @@ class LooseEndsChecks
         $key = 'yii2-loose-ends:craftnet:' . sha1(Cms::VERSION . '|' . Json::encode($packages));
 
         try {
-            return Cache::remember($key, 3600, function() {
+            return Cache::remember($key, 3600, function(): array {
                 $plugins = app(Api::class)->request('GET', 'yii2-adapter-info')->json('plugins');
 
                 return is_array($plugins) ? $plugins : [];

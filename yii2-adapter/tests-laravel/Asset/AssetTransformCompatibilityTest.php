@@ -726,7 +726,7 @@ it('provides deprecated Volume transform filesystem methods through the adapter'
 });
 
 it('creates legacy editor thumbnails from remote originals and cleans temporary copies', function(): void {
-    Storage::extend('legacy-thumbnail-remote', function($app, array $config) {
+    Storage::extend('legacy-thumbnail-remote', function($app, array $config): FilesystemAdapter {
         $adapter = new LocalFilesystemAdapter($config['root']);
 
         return new FilesystemAdapter(new Flysystem($adapter), $adapter, $config);

@@ -8,16 +8,16 @@ use Illuminate\Support\Facades\Process;
 
 uses(TestCase::class);
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->database = storage_path('migrate-table-commands-test.sqlite');
     File::delete($this->database);
 });
 
-afterEach(function() {
+afterEach(function(): void {
     File::delete($this->database);
 });
 
-it('runs the table migration commands through `php craft` when admin changes are disallowed', function(string $command, string $migrationsTable, string $table, string $column, string $prefix) {
+it('runs the table migration commands through `php craft` when admin changes are disallowed', function(string $command, string $migrationsTable, string $table, string $column, string $prefix): void {
     $pdo = new PDO("sqlite:{$this->database}");
     $pdo->exec($migrationsTable);
     $pdo->exec('CREATE TABLE sessions (id integer PRIMARY KEY, userId integer NOT NULL, token char(100) NOT NULL)');

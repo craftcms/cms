@@ -17,6 +17,7 @@ use CraftCms\Cms\Field\Contracts\MergeableFieldInterface;
 use CraftCms\Cms\Field\Contracts\SortableFieldInterface;
 use CraftCms\Cms\Gql\Types\Money as MoneyType;
 use CraftCms\Cms\Support\Facades\I18N;
+use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Money as MoneyHelper;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Ui\Contracts\Control;
@@ -307,7 +308,7 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
     }
 
     #[Override]
-    public function normalizeValue(mixed $value, ?ElementInterface $element): MoneyLibrary|null|false
+    public function normalizeValue(mixed $value, ?ElementInterface $element): MoneyLibrary|string|null|false
     {
         if ($value instanceof MoneyLibrary) {
             return $value;
@@ -332,7 +333,12 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
                 'currency' => $this->currency,
             ];
 
-            return MoneyHelper::toMoney($value);
+            try {
+                return MoneyHelper::toMoney($value);
+            } catch (ParserException) {
+                // Keep text that isn't an amount as is, so validation rejects it and forms show it again
+                return is_string($value['value']) ? $value['value'] : false;
+            }
         }
 
         // If it's not a string, bail
@@ -366,11 +372,10 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
     #[Override]
     public function serializeValue(mixed $value, ?ElementInterface $element = null): ?string
     {
-        if (! $value) {
+        if (! $value instanceof MoneyLibrary) {
             return null;
         }
 
-        /** @var MoneyLibrary $value */
         return $value->getAmount();
     }
 
@@ -441,7 +446,7 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
     #[Override]
     public function prepareForElementValidation(mixed $value): mixed
     {
-        if ($value && ! $value instanceof MoneyLibrary) {
+        if (is_array($value)) {
             $currency = ! $value['currency'] instanceof Currency ? new Currency($value['currency']) : $value['currency'];
             $value = new MoneyLibrary($value['value'], $currency);
         }
@@ -473,6 +478,11 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
     #[Override]
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
+        // Input that isn't an amount is kept as entered until it fails validation, so show it as text
+        if (is_string($value)) {
+            return Html::encode($value);
+        }
+
         return MoneyHelper::toString($value) ?: '';
     }
 

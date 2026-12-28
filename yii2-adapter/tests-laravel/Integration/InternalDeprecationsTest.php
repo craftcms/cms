@@ -20,7 +20,7 @@ use yii\validators\InlineValidator;
 
 uses(DatabaseTestCase::class);
 
-afterEach(function() {
+afterEach(function(): void {
     DeprecatedConcepts::resetSupport();
 });
 
@@ -29,7 +29,7 @@ function loggedDeprecationKeys(): array
     return collect(Deprecator::getRequestLogs())->pluck('key')->all();
 }
 
-it('reads general config settings without the deprecated config service getter', function() {
+it('reads general config settings without the deprecated config service getter', function(): void {
     $source = sys_get_temp_dir() . '/craft-copy-' . bin2hex(random_bytes(8));
     $destination = "$source-copy";
     mkdir($source);
@@ -48,13 +48,13 @@ it('reads general config settings without the deprecated config service getter',
     }
 });
 
-it('registers its routes without reading renamed config settings', function() {
+it('registers its routes without reading renamed config settings', function(): void {
     require dirname(__DIR__, 2) . '/routes/web.php';
 
     expect(array_filter(loggedDeprecationKeys(), fn(string $key): bool => str_ends_with($key, '::cpTrigger')))->toBe([]);
 });
 
-it('copies a core component’s errors without the deprecated error getter', function() {
+it('copies a core component’s errors without the deprecated error getter', function(): void {
     $layout = new FieldLayout();
     $layout->errors()->add('tabs', 'Invalid tabs.');
     $model = new class() extends Model {
@@ -107,7 +107,7 @@ function createTagGroupWithTags(array $titles): array
     return ['groupId' => $groupId, 'tagIds' => $tagIds];
 }
 
-it('validates tag title uniqueness without deprecated query or error methods', function() {
+it('validates tag title uniqueness without deprecated query or error methods', function(): void {
     ['groupId' => $groupId, 'tagIds' => [$existingId]] = createTagGroupWithTags(['Paris']);
     $siteId = Sites::getPrimarySite()->id;
 
@@ -125,7 +125,7 @@ it('validates tag title uniqueness without deprecated query or error methods', f
         ->and(loggedDeprecationKeys())->not->toContain('ElementQuery-andWhere', Tag::class . '->addError');
 });
 
-it('searches for tags shortest first without deprecated ordering', function() {
+it('searches for tags shortest first without deprecated ordering', function(): void {
     ['groupId' => $groupId] = createTagGroupWithTags(['Parisian', 'Paris', 'Parisiana']);
     $this->actingAs(User::factory()->admin()->create());
 

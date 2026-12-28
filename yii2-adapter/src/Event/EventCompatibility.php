@@ -146,7 +146,7 @@ readonly class EventCompatibility
          */
         Cp::registerEvents();
 
-        Event::listen(function(EditionChanged $event) {
+        Event::listen(function(EditionChanged $event): void {
             /** @var Application $craft */
             $craft = app('Craft');
 
@@ -161,7 +161,7 @@ readonly class EventCompatibility
             ]));
         });
 
-        Event::listen(function(Authenticated $event) {
+        Event::listen(function(Authenticated $event): void {
             if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }
@@ -172,7 +172,7 @@ readonly class EventCompatibility
             app('Craft')->getUser()->setIdentity(new IdentityWrapper($user));
         });
 
-        Event::listen(function(Login $event) {
+        Event::listen(function(Login $event): void {
             if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }
@@ -183,7 +183,7 @@ readonly class EventCompatibility
             app('Craft')->getUser()->setIdentity(new IdentityWrapper($user));
         });
 
-        Event::listen(Logout::class, function(Logout $event) {
+        Event::listen(Logout::class, function(Logout $event): void {
             if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }
@@ -191,7 +191,7 @@ readonly class EventCompatibility
             app('Craft')->getUser()->setIdentity(null);
         });
 
-        Event::listen(function(TagsInvalidated $event) {
+        Event::listen(function(TagsInvalidated $event): void {
             YiiTagDependency::invalidate(Craft::$app->getCache(), $event->tags);
         });
 

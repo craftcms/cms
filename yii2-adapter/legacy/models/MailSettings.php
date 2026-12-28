@@ -98,7 +98,7 @@ class MailSettings extends Model
         $rules[] = [['fromEmail', 'replyToEmail'], 'email'];
         $rules[] = [['template'], TemplateValidator::class];
 
-        $rules[] = [['siteOverrides'], function () {
+        $rules[] = [['siteOverrides'], function (): void {
             foreach ($this->siteOverrides as $siteUid => $overrides) {
                 foreach (['fromEmail', 'replyToEmail'] as $key) {
                     if (isset($overrides[$key]) && !str_starts_with($overrides[$key], '$')) {

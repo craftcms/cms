@@ -47,7 +47,7 @@ trait LegacyRelatedToConditionRule
     /** @return array<int, array{value: class-string<ElementInterface>, label: string}> */
     private function _elementTypeOptions(): array
     {
-        return app(Fields::class)->getRelationalFieldTypes()->map(function(string $field) {
+        return app(Fields::class)->getRelationalFieldTypes()->map(function(string $field): array {
             /** @var class-string<BaseRelationField> $field */
             $elementType = $field::elementType();
 

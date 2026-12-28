@@ -35,18 +35,18 @@ class TestGqlTokenBehavior extends Behavior
     }
 }
 
-afterEach(function() {
+afterEach(function(): void {
     Event::off(LegacyGqlToken::class, LegacyGqlToken::EVENT_DEFINE_BEHAVIORS);
 });
 
-test('legacy gql token extends the new data class and exposes the define behaviors event constant', function() {
+test('legacy gql token extends the new data class and exposes the define behaviors event constant', function(): void {
     $token = new LegacyGqlToken();
 
     expect($token)->toBeInstanceOf(GqlToken::class)
         ->and(LegacyGqlToken::EVENT_DEFINE_BEHAVIORS)->toBe('defineBehaviors');
 });
 
-test('gql token data supports manual behavior attachment and delegated access via macros', function() {
+test('gql token data supports manual behavior attachment and delegated access via macros', function(): void {
     $token = new GqlToken();
 
     $token->attachBehavior('test:gql-token', TestGqlTokenBehavior::class);
@@ -62,8 +62,8 @@ test('gql token data supports manual behavior attachment and delegated access vi
     expect($token->getFoo())->toBe('baz');
 });
 
-test('gql token data lazily attaches behaviors defined via the legacy define behaviors event', function() {
-    Event::on(LegacyGqlToken::class, LegacyGqlToken::EVENT_DEFINE_BEHAVIORS, function(DefineBehaviorsEvent $event) {
+test('gql token data lazily attaches behaviors defined via the legacy define behaviors event', function(): void {
+    Event::on(LegacyGqlToken::class, LegacyGqlToken::EVENT_DEFINE_BEHAVIORS, function(DefineBehaviorsEvent $event): void {
         $event->behaviors['event:gql-token'] = TestGqlTokenBehavior::class;
     });
 

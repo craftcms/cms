@@ -33,7 +33,7 @@ class CompareLegacyNotesField extends LegacyField
 
 uses(DatabaseTestCase::class);
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->actingAs(User::factory()->admin()->create());
 });
 
@@ -73,7 +73,7 @@ function comparedTours(string $fieldType, bool $aIsTour): array
     return [$a, $b];
 }
 
-it('edits only B’s side of two entries whose legacy fields would share their ids', function() {
+it('edits only B’s side of two entries whose legacy fields would share their ids', function(): void {
     $notes = Field::factory()->create(['name' => 'Notes', 'handle' => 'notes', 'type' => CompareLegacyNotesField::class]);
     [$a, $b] = [
         EntryModel::factory()->withFieldLayout(FieldLayout::factory()->forField($notes))->create(),
@@ -87,7 +87,7 @@ it('edits only B’s side of two entries whose legacy fields would share their i
             ->where('to.editor.canonicalId', $b->id));
 });
 
-it('edits only B’s side when A’s legacy field is one a condition shows only once it’s edited', function() {
+it('edits only B’s side when A’s legacy field is one a condition shows only once it’s edited', function(): void {
     [$a, $b] = comparedTours(CompareLegacyNotesField::class, aIsTour: false);
 
     $this->get(route('craft.cp.elements.compare-elements', ['fromId' => $a->id, 'toId' => $b->id], false))
@@ -97,7 +97,7 @@ it('edits only B’s side when A’s legacy field is one a condition shows only 
             ->where('to.editor.canonicalId', $b->id));
 });
 
-it('edits both sides of two entries without legacy fields', function() {
+it('edits both sides of two entries without legacy fields', function(): void {
     [$a, $b] = comparedTours(PlainText::class, aIsTour: false);
 
     $this->get(route('craft.cp.elements.compare-elements', ['fromId' => $a->id, 'toId' => $b->id], false))

@@ -38,7 +38,7 @@ use CraftCms\Cms\View\TemplateRoots;
 use CraftCms\Yii2Adapter\Event\EventCompatibility;
 use Illuminate\Support\Collection;
 
-afterEach(function() {
+afterEach(function(): void {
     YiiEvent::off(LegacyUserPermissions::class, LegacyUserPermissions::EVENT_REGISTER_PERMISSIONS);
     YiiEvent::off(LegacyView::class, LegacyView::EVENT_REGISTER_CP_TEMPLATE_ROOTS);
     YiiEvent::off(LegacyView::class, LegacyView::EVENT_REGISTER_SITE_TEMPLATE_ROOTS);
@@ -52,14 +52,14 @@ afterEach(function() {
     ClearCaches::flushState();
 });
 
-it('exposes native fields after repeated legacy event registration', function() {
+it('exposes native fields after repeated legacy event registration', function(): void {
     $registry = new NativeFields(app());
     app()->instance(NativeFields::class, $registry);
 
     YiiEvent::on(
         craft\models\FieldLayout::class,
         craft\models\FieldLayout::EVENT_DEFINE_NATIVE_FIELDS,
-        function(DefineFieldLayoutFieldsEvent $event) {
+        function(DefineFieldLayoutFieldsEvent $event): void {
             $event->fields = [EntryTitleField::class];
         },
     );
@@ -70,7 +70,7 @@ it('exposes native fields after repeated legacy event registration', function() 
     expect($registry->apply(new FieldLayout()))->toBe([EntryTitleField::class]);
 });
 
-it('exposes keyed cache options to legacy reducers', function() {
+it('exposes keyed cache options to legacy reducers', function(): void {
     ClearCaches::add('modern', [
         'label' => 'Modern',
         'action' => static fn(): null => null,
@@ -81,7 +81,7 @@ it('exposes keyed cache options to legacy reducers', function() {
     YiiEvent::on(
         LegacyClearCaches::class,
         LegacyClearCaches::EVENT_REGISTER_CACHE_OPTIONS,
-        function(RegisterCacheOptionsEvent $event) use (&$modernOptionWasVisible) {
+        function(RegisterCacheOptionsEvent $event) use (&$modernOptionWasVisible): void {
             $modernOptionWasVisible = collect($event->options)->contains('key', 'modern');
             $event->options = [[
                 'key' => 'legacy',
@@ -98,14 +98,14 @@ it('exposes keyed cache options to legacy reducers', function() {
         ->and($modernOptionWasVisible)->toBeTrue();
 });
 
-it('exposes cache tags to legacy reducers', function() {
+it('exposes cache tags to legacy reducers', function(): void {
     ClearCaches::addTag('modern', 'Modern');
     LegacyClearCaches::registerEvents();
 
     YiiEvent::on(
         LegacyClearCaches::class,
         LegacyClearCaches::EVENT_REGISTER_TAG_OPTIONS,
-        function(RegisterCacheOptionsEvent $event) {
+        function(RegisterCacheOptionsEvent $event): void {
             expect($event->options)->toContain(['tag' => 'modern', 'label' => 'Modern']);
             $event->options = [['tag' => 'legacy', 'label' => 'Legacy']];
         },
@@ -114,14 +114,14 @@ it('exposes cache tags to legacy reducers', function() {
     expect(ClearCaches::tagOptions())->toBe([['tag' => 'legacy', 'label' => 'Legacy']]);
 });
 
-it('exposes keyed settings to legacy reducers', function() {
+it('exposes keyed settings to legacy reducers', function(): void {
     app(Settings::class)->registerSetting('Modules', 'modern', fn(): array => ['label' => 'Modern']);
     $modernSettingWasVisible = false;
 
     YiiEvent::on(
         LegacyCp::class,
         LegacyCp::EVENT_REGISTER_CP_SETTINGS,
-        function(RegisterCpSettingsEvent $event) use (&$modernSettingWasVisible) {
+        function(RegisterCpSettingsEvent $event) use (&$modernSettingWasVisible): void {
             $modernSettingWasVisible = $event->settings['Modules']['modern'] === ['label' => 'Modern'];
             $event->settings = ['Legacy' => ['replacement' => ['label' => 'Replacement']]];
         },
@@ -132,7 +132,7 @@ it('exposes keyed settings to legacy reducers', function() {
     ])->and($modernSettingWasVisible)->toBeTrue();
 });
 
-it('uses the legacy read-only settings event', function() {
+it('uses the legacy read-only settings event', function(): void {
     $config = app(GeneralConfig::class);
     $allowAdminChanges = $config->allowAdminChanges;
     $config->allowAdminChanges = false;
@@ -141,7 +141,7 @@ it('uses the legacy read-only settings event', function() {
     YiiEvent::on(
         LegacyCp::class,
         LegacyCp::EVENT_REGISTER_READ_ONLY_CP_SETTINGS,
-        function(RegisterCpSettingsEvent $event) {
+        function(RegisterCpSettingsEvent $event): void {
             $event->settings = ['Legacy' => ['readonly' => ['label' => 'Readonly replacement']]];
         },
     );
@@ -156,10 +156,10 @@ it('uses the legacy read-only settings event', function() {
     }
 });
 
-it('does not resolve system messages while finalizing startup registrations', function() {
+it('does not resolve system messages while finalizing startup registrations', function(): void {
     YiiEvent::off(LegacyUserPermissions::class, LegacyUserPermissions::EVENT_REGISTER_PERMISSIONS);
     $factoryCalls = 0;
-    app(SystemMessages::class)->register('modern', function() use (&$factoryCalls) {
+    app(SystemMessages::class)->register('modern', function() use (&$factoryCalls): SystemMessage {
         $factoryCalls++;
 
         return new SystemMessage([
@@ -181,9 +181,9 @@ it('does not resolve system messages while finalizing startup registrations', fu
     expect($factoryCalls)->toBe(0);
 });
 
-it('does not resolve permissions without legacy event handlers', function() {
+it('does not resolve permissions without legacy event handlers', function(): void {
     YiiEvent::off(LegacyUserPermissions::class, LegacyUserPermissions::EVENT_REGISTER_PERMISSIONS);
-    app()->instance(UserPermissions::class, Mockery::mock(UserPermissions::class, function($mock) {
+    app()->instance(UserPermissions::class, Mockery::mock(UserPermissions::class, function($mock): void {
         $mock->shouldNotReceive('getAllPermissions');
     }));
 
@@ -192,7 +192,7 @@ it('does not resolve permissions without legacy event handlers', function() {
     expect(app(UserPermissions::class))->toBeInstanceOf(UserPermissions::class);
 });
 
-it('exposes registered system messages to the legacy replacement event', function() {
+it('exposes registered system messages to the legacy replacement event', function(): void {
     I18N::shouldReceive('getSiteLocaleIds')->andReturn(collect([app()->getLocale()]));
     I18N::shouldReceive('translate')->andReturnUsing(fn(string $message): string => $message);
 
@@ -209,7 +209,7 @@ it('exposes registered system messages to the legacy replacement event', functio
     YiiEvent::on(
         LegacySystemMessages::class,
         LegacySystemMessages::EVENT_REGISTER_MESSAGES,
-        function(RegisterEmailMessagesEvent $event) use (&$modernMessageWasVisible) {
+        function(RegisterEmailMessagesEvent $event) use (&$modernMessageWasVisible): void {
             $modernMessageWasVisible = collect($event->messages)->contains(
                 fn(array $message): bool => $message['key'] === 'modern',
             );
@@ -229,7 +229,7 @@ it('exposes registered system messages to the legacy replacement event', functio
         ->and($modernMessageWasVisible)->toBeTrue();
 });
 
-it('preserves the missing primary site failure for direct system message reads', function() {
+it('preserves the missing primary site failure for direct system message reads', function(): void {
     I18N::shouldReceive('getSiteLocaleIds')->andReturn(Collection::make());
     Sites::shouldReceive('getPrimarySite')->andThrow(new SiteNotFoundException('No primary site exists'));
 
@@ -237,13 +237,13 @@ it('preserves the missing primary site failure for direct system message reads',
         ->toThrow(SiteNotFoundException::class, 'No primary site exists');
 });
 
-it('exposes registered permission groups to the legacy resolving event', function() {
+it('exposes registered permission groups to the legacy resolving event', function(): void {
     YiiEvent::off(LegacyUserPermissions::class, LegacyUserPermissions::EVENT_REGISTER_PERMISSIONS);
 
-    app()->instance(Plugins::class, Mockery::mock(Plugins::class, function($mock) {
+    app()->instance(Plugins::class, Mockery::mock(Plugins::class, function($mock): void {
         $mock->shouldReceive('getAllPlugins')->andReturn([]);
     }));
-    app()->instance(Utilities::class, Mockery::mock(Utilities::class, function($mock) {
+    app()->instance(Utilities::class, Mockery::mock(Utilities::class, function($mock): void {
         $mock->shouldReceive('getAllUtilityTypes')->andReturn(Collection::make());
     }));
     UserGroups::shouldReceive('getAllGroups')->andReturn(Collection::make());
@@ -267,7 +267,7 @@ it('exposes registered permission groups to the legacy resolving event', functio
     YiiEvent::on(
         LegacyUserPermissions::class,
         LegacyUserPermissions::EVENT_REGISTER_PERMISSIONS,
-        function(RegisterUserPermissionsEvent $event) use (&$eventCalls, &$modernGroupWasVisible) {
+        function(RegisterUserPermissionsEvent $event) use (&$eventCalls, &$modernGroupWasVisible): void {
             $eventCalls++;
             $modernGroupWasVisible = collect($event->permissions)->contains(
                 fn(array $group): bool => $group['heading'] === 'Modern plugin',
@@ -296,12 +296,12 @@ it('exposes registered permission groups to the legacy resolving event', functio
 it('adds legacy template roots without replacing modern roots', function(
     TemplateMode $mode,
     string $legacyEvent,
-) {
+): void {
     YiiEvent::off(LegacyView::class, $legacyEvent);
 
     app(TemplateRoots::class)->register($mode, 'modern', '/modern');
 
-    YiiEvent::on(LegacyView::class, $legacyEvent, function(RegisterTemplateRootsEvent $event) {
+    YiiEvent::on(LegacyView::class, $legacyEvent, function(RegisterTemplateRootsEvent $event): void {
         $event->roots = ['legacy' => '/legacy'];
     });
 

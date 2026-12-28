@@ -291,7 +291,7 @@ class Auth extends Component
 
     public static function registerEvents(): void
     {
-        Event::listen(SettingPassword::class, function (SettingPassword $event) {
+        Event::listen(SettingPassword::class, function (SettingPassword $event): void {
             if ($event->status === Password::PASSWORD_RESET) {
                 return;
             }

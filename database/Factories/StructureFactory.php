@@ -28,7 +28,7 @@ class StructureFactory extends Factory
     #[Override]
     public function configure(): self
     {
-        return $this->afterCreating(function (Structure $structure) {
+        return $this->afterCreating(function (Structure $structure): void {
             $element = new StructureElement([
                 'structureId' => $structure->id,
                 'elementId' => Element::factory()->create()->id,

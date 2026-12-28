@@ -1,6 +1,7 @@
 <?php
 
 use craft\helpers\App;
+use craft\i18n\Formatter;
 use craft\i18n\Locale;
 use craft\i18n\MessageFormatter;
 use craft\i18n\PhpMessageSource;
@@ -272,7 +273,7 @@ return [
             return Craft::createObject($config);
         },
 
-        'formatter' => function () {
+        'formatter' => function (): Formatter {
             return \craft\i18n\Locale::fromNewLocale(I18N::getFormattingLocale())->getFormatter();
         },
 

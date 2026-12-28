@@ -70,7 +70,7 @@ class Dispatcher extends \yii\log\Dispatcher
             static::TARGET_WEB,
             static::TARGET_CONSOLE,
             static::TARGET_QUEUE,
-        ])->mapWithKeys(function ($name) use ($isConsoleRequest) {
+        ])->mapWithKeys(function ($name) use ($isConsoleRequest): array {
             $allowLineBreaks = Env::normalizeBooleanValue(Env::get('CRAFT_LOG_ALLOW_LINE_BREAKS') ?? app()->hasDebugModeEnabled());
             $config = $this->monologTargetConfig + [
                 'class' => MonologTarget::class,
