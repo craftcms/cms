@@ -192,39 +192,20 @@ class EntriesTest extends TestCase
         self::assertSame(['postDate'], $revisionAttributes($entry));
     }
 
-    public static function draftAuthorEdits(): array
-    {
-        return [
-            ['revision'],
-            ['draft'],
-            ['live'],
-        ];
-    }
-
-    #[DataProvider('draftAuthorEdits')]
-    public function testPublishingADraftMergesAuthorsAcrossSites(string $change): void
+    public function testRevertingAnEntryRestoresItsAuthorsInOrder(): void
     {
         $revisions = Craft::$app->getRevisions();
-        $entryType = $this->entries->getEntryTypeById(1000);
-        $siteA = Craft::$app->getSites()->getPrimarySite()->id;
-        $siteB = Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
-        $section = $this->_makeSection('articles', Section::TYPE_CHANNEL, $entryType, [$siteA => null, $siteB => null]);
+        $section = $this->entryA->getSection();
+        $maxAuthors = $section->maxAuthors;
+        $section->maxAuthors = 2;
         try {
-            foreach ([$this->userA, $this->userB] as $author) {
-                Craft::$app->getUserPermissions()->saveUserPermissions($author->id, ["viewEntries:$section->uid"]);
-            }
-            $entry = $this->_makeEntry($section, $entryType, 'article', $siteA);
-            $entry->getSection()->maxAuthors = 2;
+            $entry = Entry::find()->id($this->entryA->id)->one();
             $entry->setAuthorIds([$this->userB->id, $this->userA->id]);
             $this->tester->saveElement($entry);
             $authors = [[$this->userB->id, 1], [$this->userA->id, 2]];
             self::assertSame($authors, $this->_savedAuthors($entry->id));
             $revisionId = $revisions->createRevision(Entry::find()->id($entry->id)->one(), $this->userB->id, force: true);
             self::assertSame($authors, $this->_savedAuthors($revisionId));
-            $revision = Entry::find()->id($revisionId)->revisions()->status(null)->one();
-            $canonical = $revision->getCanonical();
-            self::assertInstanceOf(Entry::class, $canonical);
-            self::assertSame([$this->userB->id, $this->userA->id], $canonical->getAuthorIds());
 
             $entry->setAuthorIds([$this->userB->id]);
             $this->tester->saveElement($entry);
@@ -234,129 +215,35 @@ class EntriesTest extends TestCase
             $drafts = Craft::$app->getDrafts();
             $draft = $drafts->createDraft($entry, $this->userB->id);
             self::assertSame([[$this->userB->id, 1]], $this->_savedAuthors($draft->id));
-            if ($change === 'draft') {
-                $draft->setAuthorIds([$this->userA->id]);
-                self::assertTrue(Craft::$app->getElements()->saveElement($draft, propagate: false));
-                self::assertSame([[$this->userA->id, 1]], $this->_savedAuthors($draft->id));
-            }
 
-            if ($change === 'live') {
-                $entry->setAuthorIds([$this->userB->id, $this->userA->id]);
-                self::assertTrue(Craft::$app->getElements()->saveElement($entry, propagate: false));
-            } else {
+            $revision = Entry::find()->id($revisionId)->revisions()->status(null)->one();
+            $state = Craft::$app->state;
+            Craft::$app->state = Craft::$app::STATE_AFTER_REQUEST;
+            try {
                 $revisions->revertToRevision($revision, $this->userB->id);
+            } finally {
+                Craft::$app->state = $state;
             }
             self::assertSame($authors, $this->_savedAuthors($entry->id));
 
-            $draft = Entry::find()->draftId($draft->draftId)->siteId($siteB)->status(null)->one();
-            self::assertSame([$change === 'draft' ? $this->userA->id : $this->userB->id], $draft->getAuthorIds());
+            $draft = Entry::find()->draftId($draft->draftId)->status(null)->one();
+            self::assertSame([$this->userB->id], $draft->getAuthorIds());
             $published = $drafts->applyDraft($draft);
-            self::assertSame($change === 'draft' ? [[$this->userA->id, 1]] : $authors, $this->_savedAuthors($published->id));
+            self::assertSame($authors, $this->_savedAuthors($published->id));
         } finally {
-            $this->entries->deleteSection($section);
+            $section->maxAuthors = $maxAuthors;
         }
     }
 
-    public static function derivativeTypes(): array
+    public function testRevertingARevisionMissingRequiredAuthorsKeepsTheLiveAuthors(): void
     {
-        return [
-            ['draft'],
-            ['publish'],
-            ['revision'],
-        ];
-    }
-
-    #[DataProvider('derivativeTypes')]
-    public function testMissingRequiredAuthorsDoNotReplaceLiveAuthors(string $type): void
-    {
-        $entry = $this->entryA;
-        $drafts = Craft::$app->getDrafts();
         $revisions = Craft::$app->getRevisions();
-        sleep(1);
-        $id = $type === 'revision'
-            ? $revisions->createRevision($entry, $this->userB->id, force: true)
-            : $drafts->createDraft($entry, $this->userB->id)->id;
-        Db::delete(Table::ENTRIES_AUTHORS, ['entryId' => $id]);
-        self::assertSame([], $this->_savedAuthors($id));
-        $entry->title = 'Updated title';
-        $this->tester->saveElement($entry);
-
-        $user = Craft::$app->getUser();
-        $identity = $user->getIdentity();
-        $user->setIdentity($this->userB);
-        try {
-            if ($type === 'revision') {
-                $revisions->revertToRevision(Entry::find()->id($id)->revisions()->status(null)->one(), $this->userB->id);
-            } else {
-                $draft = Entry::find()->id($id)->drafts()->status(null)->one();
-                if ($type === 'publish') {
-                    $draft->applyingDraft = true;
-                    $draft->title = 'Draft title';
-                    $draft->setFieldValue('plainTextField', 'Draft text');
-                    $draft->setScenario(Entry::SCENARIO_LIVE);
-                    $this->tester->saveElement($draft);
-                    $draft->applyingDraft = false;
-                    self::assertSame([$this->userA->id], $draft->getAuthorIds());
-                    self::assertSame('Draft title', Entry::find()->id($id)->drafts()->status(null)->one()->title);
-                }
-                $drafts->applyDraft($draft);
-                if ($type === 'publish') {
-                    self::assertSame('Draft title', Entry::find()->id($entry->id)->status(null)->one()->title);
-                }
-            }
-        } finally {
-            $user->setIdentity($identity);
-        }
-        self::assertSame([[$this->userA->id, 1]], $this->_savedAuthors($entry->id));
-    }
-
-    public static function authorOverrideScopes(): array
-    {
-        return [
-            'global' => [false],
-            'site' => [true],
-        ];
-    }
-
-    #[DataProvider('authorOverrideScopes')]
-    public function testPublishingADraftHonorsAnExplicitAuthor(bool $siteOverride): void
-    {
-        $drafts = Craft::$app->getDrafts();
-        sleep(1);
-        $draft = $drafts->createDraft($this->entryA, $this->userB->id);
-        Db::delete(Table::ENTRIES_AUTHORS, ['entryId' => $draft->id]);
-        $draft = Entry::find()->draftId($draft->draftId)->status(null)->one();
-        $attributes = $siteOverride
-            ? ['siteAttributes' => [$draft->siteId => ['authorIds' => [$this->userB->id]]]]
-            : ['authorId' => $this->userB->id];
-        $published = $drafts->applyDraft($draft, $attributes);
-        self::assertSame([[$this->userB->id, 1]], $this->_savedAuthors($published->id));
-    }
-
-    #[DataProvider('authorOverrideScopes')]
-    public function testClearingAuthorsOnDraftCreationCarriesOverToOtherDrafts(bool $siteOverride): void
-    {
-        $drafts = Craft::$app->getDrafts();
-        $entry = $this->entryA;
-        $section = $entry->getSection();
-        $minAuthors = $section->minAuthors;
-        $section->minAuthors = 0;
-        try {
-            sleep(1);
-            $older = $drafts->createDraft($entry, $this->userA->id);
-            $attributes = ['authorIds' => []];
-            if ($siteOverride) {
-                $attributes = ['siteAttributes' => [$entry->siteId => $attributes]];
-            }
-            $draft = $drafts->createDraft($entry, $this->userB->id, newAttributes: $attributes);
-            self::assertSame([], $this->_savedAuthors($draft->id));
-            $drafts->applyDraft(Entry::find()->draftId($draft->draftId)->status(null)->one());
-            self::assertSame([], $this->_savedAuthors($entry->id));
-            $published = $drafts->applyDraft(Entry::find()->draftId($older->draftId)->status(null)->one());
-            self::assertSame([], $this->_savedAuthors($published->id));
-        } finally {
-            $section->minAuthors = $minAuthors;
-        }
+        $revisionId = $revisions->createRevision($this->entryA, $this->userB->id, force: true);
+        Db::delete(Table::ENTRIES_AUTHORS, ['entryId' => $revisionId]);
+        self::assertSame([], $this->_savedAuthors($revisionId));
+        $revision = Entry::find()->id($revisionId)->revisions()->status(null)->one();
+        $revisions->revertToRevision($revision, $this->userB->id);
+        self::assertSame([[$this->userA->id, 1]], $this->_savedAuthors($this->entryA->id));
     }
 
     /**

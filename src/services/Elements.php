@@ -1598,15 +1598,23 @@ class Elements extends Component
             ->where(['elementId' => $element->id])
             ->all();
 
-        if ($element instanceof Entry && $element->sectionId && $canonical instanceof Entry) {
-            $previousAuthorIds = $canonical->getAuthorIds();
-            $authorsChanged = in_array('authorIds', array_column($changedAttributes, 'attribute'), true);
-            $allowEmpty = $element->getIsDraft() ? $authorsChanged : $element->getSection()->minAuthors === 0;
-            $attributes = $newAttributes + ($newAttributes['siteAttributes'][$element->siteId] ?? []);
-            if (!$allowEmpty && $element->getAuthorIds() === [] &&
-                !array_intersect(['authorId', 'authorIds', 'author', 'authors'], array_keys($attributes))
-            ) {
-                $newAttributes['authorIds'] = $previousAuthorIds;
+        if (
+            $element instanceof Entry && $element->sectionId && $element->getIsRevision() &&
+            $canonical instanceof Entry && $element->getAuthorIds() !== $canonical->getAuthorIds()
+        ) {
+            if ($element->getAuthorIds() === [] && $element->getSection()->minAuthors > 0) {
+                $newAttributes['authorIds'] ??= $canonical->getAuthorIds();
+            } else {
+                $siteIds = array_column(ElementHelper::supportedSitesForElement($canonical), 'siteId');
+                $authorChanges = array_filter($changedAttributes, fn ($change): bool => $change['attribute'] === 'authorIds');
+                foreach (array_diff($siteIds, array_column($authorChanges, 'siteId')) as $siteId) {
+                    $changedAttributes[] = [
+                        'siteId' => $siteId,
+                        'attribute' => 'authorIds',
+                        'propagated' => $siteId !== $element->siteId,
+                        'userId' => $newAttributes['revisionCreatorId'] ?? Craft::$app->getUser()->getId(),
+                    ];
+                }
             }
         }
 
@@ -1665,38 +1673,19 @@ class Elements extends Component
 
         $updatedCanonical = $this->duplicateElement($element, $newAttributes);
 
-        $timestamp = Db::prepareDateForDb($updatedCanonical->dateUpdated);
-        $saveAttribute = static function (array $attribute) use ($canonical, $timestamp): void {
-            Db::upsert(Table::CHANGEDATTRIBUTES, [
-                'elementId' => $canonical->id,
-                'siteId' => $attribute['siteId'],
-                'attribute' => $attribute['attribute'],
-                'dateUpdated' => $timestamp,
-                'propagated' => $attribute['propagated'],
-                'userId' => $attribute['userId'],
-            ]);
-        };
+        Craft::$app->onAfterRequest(function () use ($canonical, $updatedCanonical, $changedAttributes, $changedFields): void {
+            // Update change tracking for the canonical element
+            $timestamp = Db::prepareDateForDb($updatedCanonical->dateUpdated);
 
-        if (isset($previousAuthorIds, $authorsChanged) && $updatedCanonical instanceof Entry) {
-            if (!$authorsChanged && $updatedCanonical->getAuthorIds() !== $previousAuthorIds) {
-                $saveAttribute([
-                    'siteId' => $element->siteId,
-                    'attribute' => 'authorIds',
-                    'propagated' => false,
-                    'userId' => $newAttributes['revisionCreatorId'] ?? Craft::$app->getUser()->getId(),
-                ]);
-            }
-            foreach ($changedAttributes as $key => $attribute) {
-                if ($attribute['attribute'] === 'authorIds') {
-                    $saveAttribute($attribute);
-                    unset($changedAttributes[$key]);
-                }
-            }
-        }
-
-        Craft::$app->onAfterRequest(function () use ($canonical, $timestamp, $saveAttribute, $changedAttributes, $changedFields): void {
             foreach ($changedAttributes as $attribute) {
-                $saveAttribute($attribute);
+                Db::upsert(Table::CHANGEDATTRIBUTES, [
+                    'elementId' => $canonical->id,
+                    'siteId' => $attribute['siteId'],
+                    'attribute' => $attribute['attribute'],
+                    'dateUpdated' => $timestamp,
+                    'propagated' => $attribute['propagated'],
+                    'userId' => $attribute['userId'],
+                ]);
             }
 
             foreach ($changedFields as $field) {
@@ -1914,7 +1903,7 @@ class Elements extends Component
     /**
      * @template T of ElementInterface
      * @param T $element the element to duplicate
-     * @param array $newAttributes any attributes to apply to the duplicate. This can contain a `siteAttributes` key,
+     * @param array<string, mixed> $newAttributes any attributes to apply to the duplicate. This can contain a `siteAttributes` key,
      * set to an array of site-specific attribute array, indexed by site IDs.
      * @param bool $placeInStructure whether to position the cloned element after the original one in its structure.
      * (This will only happen if the duplicated element is canonical.)
@@ -1943,7 +1932,7 @@ class Elements extends Component
 
         // Ensure all fields have been normalized
         $element->getFieldValues();
-        if ($element instanceof Entry && $element->sectionId) {
+        if ($element instanceof Entry && $element->sectionId && !isset($newAttributes['id'])) {
             $element->getAuthorIds();
         }
 

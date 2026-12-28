@@ -2835,20 +2835,8 @@ JS;
 
         $section = $this->getSection();
         if (
-            $section?->minAuthors > 0 && $this->getIsDraft() && $this->getIsDerivative() &&
-            !$this->duplicateOf && !$this->mergingCanonicalChanges && $this->getAuthorIds() === [] &&
-            !(new Query())->from(Table::ENTRIES_AUTHORS)->where(['entryId' => $this->id])->exists() &&
-            !(new Query())->from(Table::CHANGEDATTRIBUTES)->where(['elementId' => $this->id, 'attribute' => 'authorIds'])->exists() &&
-            ($canonical = $this->getCanonical()) instanceof self && $canonical !== $this
-        ) {
-            $this->setAuthorIds($canonical->getAuthorIds());
-            $this->_oldAuthorIds = $this->getAuthorIds();
-        }
-
-        if (
             $section?->type !== Section::TYPE_SINGLE &&
             $section?->minAuthors === 1 &&
-            !$this->mergingCanonicalChanges &&
             empty($this->getAuthors())
         ) {
             $user = Craft::$app->getUser()->getIdentity();

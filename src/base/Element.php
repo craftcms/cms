@@ -4726,7 +4726,13 @@ JS,
         }
 
         if (!isset($this->_outdatedAttributes)) {
-            $query = $this->_changedAttributesQuery($this->getCanonicalId());
+            $query = (new Query())
+                ->select(['attribute'])
+                ->from([Table::CHANGEDATTRIBUTES])
+                ->where([
+                    'elementId' => $this->getCanonicalId(),
+                    'siteId' => $this->siteId,
+                ]);
 
             if ($this->dateLastMerged) {
                 $query->andWhere(['>=', 'dateUpdated', Db::prepareDateForDb($this->dateLastMerged)]);
@@ -4749,22 +4755,16 @@ JS,
             return [];
         }
 
-        $this->_modifiedAttributes ??= array_flip($this->_changedAttributesQuery($this->id)->column());
-
-        return $this->_modifiedAttributes;
-    }
-
-    private function _changedAttributesQuery(?int $elementId): Query
-    {
-        $condition = ['siteId' => $this->siteId];
-        if ($this instanceof Entry && $this->sectionId && $this->getIsDraft()) {
-            $condition = ['or', $condition, ['attribute' => 'authorIds']];
-        }
-        return (new Query())
+        $this->_modifiedAttributes ??= array_flip((new Query())
             ->select(['attribute'])
             ->from([Table::CHANGEDATTRIBUTES])
-            ->where(['elementId' => $elementId])
-            ->andWhere($condition);
+            ->where([
+                'elementId' => $this->id,
+                'siteId' => $this->siteId,
+            ])
+            ->column());
+
+        return $this->_modifiedAttributes;
     }
 
     public function isAttributeDirty(string $name): bool

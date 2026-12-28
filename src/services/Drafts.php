@@ -16,7 +16,6 @@ use craft\behaviors\EventBehavior;
 use craft\db\Connection;
 use craft\db\Query;
 use craft\db\Table;
-use craft\elements\Entry;
 use craft\errors\InvalidElementException;
 use craft\events\DraftEvent;
 use craft\events\ModelEvent;
@@ -190,21 +189,6 @@ SQL,
             ], true);
 
             $draft = Craft::$app->getElements()->duplicateElement($canonical, $newAttributes);
-
-            $attributes = $newAttributes + ($newAttributes['siteAttributes'][$draft->siteId] ?? []);
-            if ($canonical instanceof Entry && $canonical->sectionId && $draft instanceof Entry &&
-                array_intersect(['authorId', 'authorIds', 'author', 'authors'], array_keys($attributes)) &&
-                $draft->getAuthorIds() !== $canonical->getAuthorIds()
-            ) {
-                Db::upsert(Table::CHANGEDATTRIBUTES, [
-                    'elementId' => $draft->id,
-                    'siteId' => $draft->siteId,
-                    'attribute' => 'authorIds',
-                    'dateUpdated' => Db::prepareDateForDb($draft->dateUpdated),
-                    'propagated' => false,
-                    'userId' => $creatorId,
-                ]);
-            }
 
             $transaction->commit();
         } catch (Throwable $e) {
