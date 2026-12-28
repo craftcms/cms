@@ -44,6 +44,11 @@ export interface SlideoutControl {
    * {@link close}. Returns `false` when the opener didn't register one.
    */
   saved(result?: SlideoutSaveResult): boolean;
+  /**
+   * Whether the slideout is waiting on its opener's `beforeClose` to close.
+   * Don't save meanwhile: `beforeClose` may be deleting what's being edited.
+   */
+  readonly closing: boolean;
 }
 
 /** Closing the slideout the caller is in, or `null` on a full page. */
@@ -53,5 +58,8 @@ export function useSlideoutControl(): SlideoutControl | null {
   return {
     close: (options) => slideout.close(options),
     saved: (result) => slideout.saved(result),
+    get closing() {
+      return Boolean(slideout.instance.closing);
+    },
   };
 }

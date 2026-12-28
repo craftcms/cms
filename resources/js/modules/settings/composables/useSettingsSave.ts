@@ -74,7 +74,7 @@ export interface UseSettingsSaveOptions<T extends object> {
 }
 
 interface SettingsSaveSlideout {
-  instance: Pick<SlideoutInstance, 'containerId'>;
+  instance: Pick<SlideoutInstance, 'containerId' | 'closing'>;
   close(options?: {force?: boolean}): void;
   reload(options?: SlideoutReloadOptions): Promise<void>;
   saved(result?: SlideoutSaveResult): boolean;
@@ -175,6 +175,11 @@ export function useSettingsSave<T extends object>(
       ? 'errors'
       : true,
   }: FormSaveOptions = {}) {
+    // Closing may be deleting what it would save
+    if (slideout?.instance.closing) {
+      return;
+    }
+
     options.onBeforeSave?.();
 
     const submitOptions = redirect
@@ -197,6 +202,11 @@ export function useSettingsSave<T extends object>(
      * usual 422 — `asJsonFailure()` picks it.
      */
     async function submitInSlideout(retried = false): Promise<void> {
+      // It started closing while the save was being prepared
+      if (slideout!.instance.closing) {
+        return;
+      }
+
       const route = actionOverride ?? action();
       const routeIsString = Object(route).constructor === String;
 

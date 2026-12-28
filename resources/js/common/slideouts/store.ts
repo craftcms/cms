@@ -96,6 +96,24 @@ export function setSlideoutDirtyCheck(
 }
 
 /**
+ * Per-panel waits for the screen's own saves already on their way, registered
+ * by screens that save in the background. A user-initiated close awaits them
+ * before its `beforeClose` hook, which may delete what the screen was saving.
+ */
+const settlers = new Map<string, () => Promise<unknown> | null>();
+
+export function setSlideoutSettle(
+  id: string,
+  settle: (() => Promise<unknown> | null) | null
+): void {
+  if (settle) {
+    settlers.set(id, settle);
+  } else {
+    settlers.delete(id);
+  }
+}
+
+/**
  * Panels whose screens are saving. They stay open until the save finishes, so
  * its result isn't lost with them, except when closed with `force`.
  */
@@ -112,7 +130,9 @@ export function setSlideoutBusy(id: string, busy: boolean): void {
 function anyDirty(ids: string[]): boolean {
   return ids.some((id) => {
     try {
-      return dirtyChecks.get(id)?.() ?? false;
+      return Boolean(
+        findSlideout(id)?.confirmClose?.() || dirtyChecks.get(id)?.()
+      );
     } catch {
       // A broken predicate must not wedge the panel shut.
       return false;
@@ -174,6 +194,8 @@ export async function openSlideout(
     returnFocus: options.returnFocus,
     onSaved: options.onSaved ?? null,
     onClosed: options.onClosed ?? null,
+    confirmClose: options.confirmClose,
+    beforeClose: options.beforeClose,
     nestedOwnerId: options.nestedOwnerId,
     prepareNestedOwner: options.prepareNestedOwner,
     width: options.width ?? null,
@@ -231,6 +253,8 @@ export async function openSlideoutWith(
     returnFocus: options.returnFocus,
     onSaved: options.onSaved ?? null,
     onClosed: options.onClosed ?? null,
+    confirmClose: options.confirmClose,
+    beforeClose: options.beforeClose,
     nestedOwnerId: options.nestedOwnerId,
     width: options.width ?? null,
   });
@@ -322,9 +346,13 @@ function discardPanels(
     return false;
   }
 
-  if (!force && anyDirty(ids)) {
-    return confirmDiscard().then(
-      (confirmed) => confirmed && discardPanels(ids, {force: true})
+  if (!force && (anyDirty(ids) || anyBeforeClose(ids))) {
+    const confirmed = anyDirty(ids) ? confirmDiscard() : Promise.resolve(true);
+    return confirmed.then(
+      async (confirmed) =>
+        confirmed &&
+        (await runBeforeClose(ids)) &&
+        discardPanels(ids, {force: true})
     );
   }
 
@@ -396,13 +424,89 @@ export function closeSlideout(
   if (!force && anyDirty(closing)) {
     return confirmDiscard().then((confirmed) => {
       if (confirmed) {
-        void closeSlideout(id, {force: true});
+        return finishClosing(id, closing);
       }
     });
   }
 
+  if (!force) {
+    return finishClosing(id, closing);
+  }
+
   void discardPanels(panelsAbove(id), {force: true});
   removePanel(id);
+}
+
+/** Closes panels the user chose to close, once their `beforeClose` hooks let them. */
+function finishClosing(id: string, closing: string[]): void | Promise<void> {
+  if (!anyBeforeClose(closing)) {
+    return closeSlideout(id, {force: true});
+  }
+
+  return runBeforeClose(closing).then((closed) => {
+    if (closed) {
+      void closeSlideout(id, {force: true});
+    }
+  });
+}
+
+function anyBeforeClose(ids: string[]): boolean {
+  return ids.some((id) => findSlideout(id)?.beforeClose);
+}
+
+/**
+ * Runs the panels' `beforeClose` hooks, innermost first. Resolves with false
+ * if one vetoes, which leaves that panel and the ones below it open.
+ */
+async function runBeforeClose(ids: string[]): Promise<boolean> {
+  // A save can start while the discard prompt is open
+  if (anyBusy(ids)) {
+    return false;
+  }
+
+  // Busy, so they can't be closed again meanwhile, and closing, so their
+  // screens stop saving
+  const closing = ids.map(findSlideout);
+  ids.forEach((id) => setSlideoutBusy(id, true));
+  closing.forEach((panel) => panel && (panel.closing = true));
+
+  let closed = false;
+
+  try {
+    // Every closing screen's saves, including an owner's, which can write its
+    // nested elements, land before any hook deletes one
+    const settling = ids
+      .map((id) => settlers.get(id)?.())
+      .filter((saving) => saving);
+    if (settling.length) {
+      await Promise.all(settling);
+    }
+
+    for (const id of [...ids].reverse()) {
+      const beforeClose = findSlideout(id)?.beforeClose;
+
+      if (beforeClose && (await beforeClose()) === false) {
+        // The panels above it already let go. Removing them innermost first
+        // leaves focus with the opener of the lowest, in the surviving panel.
+        for (const above of panelsAbove(id).reverse()) {
+          removePanel(above);
+        }
+        return false;
+      }
+    }
+
+    closed = true;
+    return true;
+  } finally {
+    ids.forEach((id) => setSlideoutBusy(id, false));
+    // Departing panels stay closing until they're gone, so their screens
+    // don't save what the user just discarded
+    if (!closed) {
+      closing.forEach(
+        (panel) => panel && findSlideout(panel.id) && (panel.closing = false)
+      );
+    }
+  }
 }
 
 function removePanel(id: string, {restoreFocus = true} = {}): void {
@@ -415,6 +519,7 @@ function removePanel(id: string, {restoreFocus = true} = {}): void {
   const [panel] = panels.splice(index, 1);
   if (panel) leaving.push(panel);
   dirtyChecks.delete(id);
+  settlers.delete(id);
   busyPanels.delete(id);
   panel?.onClosed?.();
 

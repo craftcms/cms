@@ -31,6 +31,7 @@ import {
   useScreenPageProps,
   type ScreenPageProps,
 } from '@/common/composables/screen';
+import {setSlideoutBusy, setSlideoutSettle} from '@/common/slideouts/store';
 import {useSlideout} from '@/common/slideouts/useSlideout';
 import type {FormSaveOptions} from '@/common/types';
 import type {UiChangeKind, UiPayload, UiValues} from '@/modules/ui/types';
@@ -601,7 +602,11 @@ export function useElementEditor({
     draftId: props.draftId,
     isProvisional: props.isProvisionalDraft,
     enabled: () =>
-      props.canAutosave && !props.readOnly && !releaseDraftLocked.value,
+      props.canAutosave &&
+      !props.readOnly &&
+      !releaseDraftLocked.value &&
+      // Closing may be deleting the draft
+      !slideout?.instance.closing,
     reuseUi: () => canReuseUis(shownUi()),
     transform: (data) =>
       requestValues(
@@ -660,6 +665,29 @@ export function useElementEditor({
     isProvisionalDraft: () => draftIsProvisional.value,
     updatedTimestamps: props.updatedTimestamps,
   });
+
+  if (slideout) {
+    const panelId = slideout.instance.id;
+
+    // A close waits out a save, which may be creating what the close deletes
+    watch(
+      () => form.processing,
+      (processing) => setSlideoutBusy(panelId, processing)
+    );
+    // and autosaves already on their way
+    setSlideoutSettle(panelId, () => autosave.settle());
+    onScopeDispose(() => setSlideoutSettle(panelId, null));
+
+    // Autosave what changed meanwhile, if the panel stayed open
+    watch(
+      () => slideout.instance.closing,
+      (closing) => {
+        if (!closing && autosave.hasPendingChanges.value) {
+          void autosave.save();
+        }
+      }
+    );
+  }
 
   // Other tabs that reorder these nested elements
   onScopeDispose(

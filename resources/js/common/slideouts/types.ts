@@ -24,6 +24,12 @@ export interface SlideoutInstance {
   onSaved: ((result: SlideoutSaveResult) => void) | null;
   /** See {@link OpenSlideoutOptions.onClosed}. */
   onClosed: (() => void) | null;
+  /** See {@link OpenSlideoutOptions.confirmClose}. */
+  confirmClose?: () => boolean;
+  /** See {@link OpenSlideoutOptions.beforeClose}. */
+  beforeClose?: () => Promise<boolean | void>;
+  /** Whether the panel is waiting on its `beforeClose` to close. */
+  closing?: boolean;
   /** Derivative owner for a nested element being edited within its owner's draft. */
   nestedOwnerId?: number;
   /** Called immediately before saving, never just for opening the editor. */
@@ -89,6 +95,17 @@ export interface OpenSlideoutOptions {
   onSaved?: (result: SlideoutSaveResult) => void;
   /** Called once the panel is gone, however it was closed. */
   onClosed?: () => void;
+  /**
+   * Whether closing the panel should ask first, even though its screen has no
+   * unsaved changes. For openers that discard something when it closes.
+   */
+  confirmClose?: () => boolean;
+  /**
+   * Called when the user closes the panel, after any prompt and before it
+   * closes. The panel stays open while it runs, and stays open if it resolves
+   * with false. Forced closes skip it.
+   */
+  beforeClose?: () => Promise<boolean | void>;
 }
 
 export interface SlideoutController {

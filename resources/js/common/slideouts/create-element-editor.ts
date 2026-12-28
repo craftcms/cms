@@ -25,6 +25,10 @@ export interface CreateElementEditorSettings {
   onSubmit?: ((event: ElementEditorSubmitEvent) => void) | null;
   onSaveElement?: ((data: UiValues) => void) | null;
   onClose?: (() => void) | null;
+  /** `openSlideout()`'s `confirmClose` option. */
+  confirmClose?: () => boolean;
+  /** `openSlideout()`'s `beforeClose` option. */
+  beforeClose?: () => Promise<boolean | void>;
 }
 
 export interface ElementEditorSubmitEvent {
@@ -87,6 +91,8 @@ export class ElementEditorPanel extends Base {
         settings.onClose?.();
         this.trigger('close');
       },
+      confirmClose: settings.confirmClose,
+      beforeClose: settings.beforeClose,
     }).then((panel) => {
       this.panel = panel;
 

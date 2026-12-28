@@ -62,11 +62,13 @@ const {
   setSlideoutPageLoader,
   setSlideoutDirtyCheck,
   setSlideoutBusy,
+  setSlideoutSettle,
   slideoutPanels,
 } = await import('./store');
 const {registerPanel, stackedPanels, unregisterPanel} =
   await import('./panel-stack');
 const SlideoutPanel = (await import('./SlideoutPanel.vue')).default;
+const {useSlideoutControl} = await import('./useSlideout');
 const LayoutSlot = (await import('@/common/components/LayoutSlot.vue')).default;
 const {useAppLayout} = await import('@/common/composables/useAppLayout');
 
@@ -582,6 +584,221 @@ describe('discarding unsaved changes', () => {
 
     await closeSlideout(panel.id);
 
+    expect(slideoutPanels().map((p) => p.id)).toEqual([panel.id]);
+  });
+
+  it('prompts before closing a clean panel when its opener asks to confirm', async () => {
+    confirmSpy.mockResolvedValue(false);
+    let confirmClose = true;
+    const panel = (await openSlideout('/a', {
+      confirmClose: () => confirmClose,
+    }))!;
+
+    await closeSlideout(panel.id);
+
+    expect(confirmSpy).toHaveBeenCalledOnce();
+    expect(slideoutPanels().map((p) => p.id)).toEqual([panel.id]);
+
+    confirmClose = false;
+    await closeSlideout(panel.id);
+
+    expect(confirmSpy).toHaveBeenCalledOnce();
+    expect(slideoutPanels()).toHaveLength(0);
+  });
+
+  it('stays open while beforeClose runs, and when it resolves with false', async () => {
+    let finish!: (result: boolean) => void;
+    const beforeClose = vi.fn(
+      () => new Promise<boolean>((resolve) => (finish = resolve))
+    );
+    const panel = (await openSlideout('/a', {beforeClose}))!;
+
+    const closing = closeSlideout(panel.id);
+    void closeSlideout(panel.id);
+    expect(beforeClose).toHaveBeenCalledOnce();
+    expect(slideoutPanels().map((p) => p.id)).toEqual([panel.id]);
+
+    finish(false);
+    await closing;
+    expect(slideoutPanels().map((p) => p.id)).toEqual([panel.id]);
+
+    const closingAgain = closeSlideout(panel.id);
+    finish(true);
+    await closingAgain;
+    expect(slideoutPanels()).toHaveLength(0);
+  });
+
+  it('marks the panel closing, and settles its saves, before beforeClose runs', async () => {
+    const calls: string[] = [];
+    let finishSave!: () => void;
+    let panel!: NonNullable<Awaited<ReturnType<typeof openSlideout>>>;
+    panel = (await openSlideout('/a', {
+      beforeClose: async () => {
+        calls.push(`beforeClose closing=${panel.closing}`);
+        return false;
+      },
+    }))!;
+    setSlideoutSettle(panel.id, () => {
+      calls.push(`settle closing=${panel.closing}`);
+      return new Promise<void>((resolve) => (finishSave = resolve));
+    });
+
+    const closing = closeSlideout(panel.id);
+    await Promise.resolve();
+    expect(calls).toEqual(['settle closing=true']);
+
+    finishSave();
+    await closing;
+    expect(calls).toEqual(['settle closing=true', 'beforeClose closing=true']);
+    expect(panel.closing).toBe(false);
+  });
+
+  it('settles every closing panel’s saves before any beforeClose runs', async () => {
+    const calls: string[] = [];
+    let finishOwnerSave!: () => void;
+    const owner = (await openSlideout('/a'))!;
+    setSlideoutSettle(owner.id, () => {
+      calls.push('owner settle');
+      return new Promise<void>((resolve) => (finishOwnerSave = resolve));
+    });
+    await openSlideout('/b', {
+      opener: openerInPanel(owner.id),
+      beforeClose: async () => {
+        calls.push('nested beforeClose');
+      },
+    });
+
+    const closing = closeSlideout(owner.id);
+    await Promise.resolve();
+    expect(calls).toEqual(['owner settle']);
+
+    finishOwnerSave();
+    await closing;
+    expect(calls).toEqual(['owner settle', 'nested beforeClose']);
+    expect(slideoutPanels()).toHaveLength(0);
+  });
+
+  it('skips beforeClose when a save starts while the prompt is open', async () => {
+    let answer!: (confirmed: boolean) => void;
+    confirmSpy.mockImplementation(
+      () => new Promise<boolean>((resolve) => (answer = resolve))
+    );
+    const beforeClose = vi.fn(async () => true);
+    const panel = await openDirty('/a', {beforeClose});
+
+    const closing = closeSlideout(panel.id);
+    setSlideoutBusy(panel.id, true);
+    answer(true);
+    await closing;
+
+    expect(beforeClose).not.toHaveBeenCalled();
+    expect(slideoutPanels().map((p) => p.id)).toEqual([panel.id]);
+  });
+
+  it('tells the screen it’s closing while beforeClose runs', async () => {
+    let control = null as ReturnType<typeof useSlideoutControl>;
+    fetchSlideoutPage.mockResolvedValue({
+      component: defineComponent({
+        setup() {
+          control = useSlideoutControl();
+          return () => h('div');
+        },
+      }),
+      props: {},
+      url: '/a',
+    });
+    let finish!: (result: boolean) => void;
+    const panel = (await openSlideout('/a', {
+      beforeClose: () => new Promise<boolean>((resolve) => (finish = resolve)),
+    }))!;
+    mount(defineComponent({render: () => h(SlideoutPanel, {instance: panel})}));
+    await vi.waitFor(() => expect(control).not.toBeNull());
+    const screen = required(control, 'Expected the screen’s control.');
+
+    expect(screen.closing).toBe(false);
+    const closing = closeSlideout(panel.id);
+    await vi.waitFor(() => expect(screen.closing).toBe(true));
+
+    finish(false);
+    await closing;
+    expect(screen.closing).toBe(false);
+  });
+
+  it('keeps a closed panel marked closing through its teardown', async () => {
+    let closingWhenClosed: boolean | undefined;
+    const panel = (await openSlideout('/a', {
+      beforeClose: async () => {},
+      onClosed: () => (closingWhenClosed = panel.closing),
+    }))!;
+
+    await closeSlideout(panel.id);
+
+    expect(slideoutPanels()).toHaveLength(0);
+    expect(closingWhenClosed).toBe(true);
+  });
+
+  it('runs the beforeClose hooks of nested panels closed with their parent, innermost first', async () => {
+    const calls: string[] = [];
+    const first = (await openSlideout('/a', {
+      beforeClose: async () => {
+        calls.push('first');
+        return false;
+      },
+    }))!;
+    const opener = openerInPanel(first.id);
+    const focus = vi.spyOn(opener, 'focus');
+    await openSlideout('/b', {
+      opener,
+      beforeClose: async () => {
+        calls.push('nested');
+      },
+    });
+
+    await closeSlideout(first.id);
+
+    expect(calls).toEqual(['nested', 'first']);
+    // The parent vetoed, so only the nested panel, whose hook let go, closed,
+    // and focus went back to the parent
+    expect(slideoutPanels().map((p) => p.id)).toEqual([first.id]);
+    expect(focus).toHaveBeenCalled();
+  });
+
+  it('runs beforeClose before replacing a panel, and keeps it when the hook vetoes', async () => {
+    let result = false;
+    const beforeClose = vi.fn(async () => result);
+    await openSlideout('/a', {
+      opener: document.createElement('button'),
+      beforeClose,
+    });
+
+    const second = await openSlideout('/b', {
+      opener: document.createElement('button'),
+    });
+
+    expect(beforeClose).toHaveBeenCalledOnce();
+    expect(second).toBeNull();
+    expect(slideoutPanels().map((p) => p.href)).toEqual(['/a']);
+
+    result = true;
+    await openSlideout('/b', {opener: document.createElement('button')});
+
+    expect(beforeClose).toHaveBeenCalledTimes(2);
+    expect(slideoutPanels().map((p) => p.href)).toEqual(['/b']);
+  });
+
+  it('honors confirmClose and beforeClose on locally-built panels', async () => {
+    confirmSpy.mockResolvedValue(true);
+    const beforeClose = vi.fn(async () => false);
+    const panel = (await openSlideoutWith(
+      defineComponent({render: () => null}),
+      {},
+      {confirmClose: () => true, beforeClose}
+    ))!;
+
+    await closeSlideout(panel.id);
+
+    expect(confirmSpy).toHaveBeenCalledOnce();
+    expect(beforeClose).toHaveBeenCalledOnce();
     expect(slideoutPanels().map((p) => p.id)).toEqual([panel.id]);
   });
 

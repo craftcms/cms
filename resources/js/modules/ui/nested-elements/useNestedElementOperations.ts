@@ -11,6 +11,7 @@ import {
 import {broadcast, onBroadcast} from '@/common/craft/broadcast';
 import CreateElementController from '@/actions/CraftCms/Cms/Http/Controllers/Elements/CreateElementController';
 import EditElementController from '@/actions/CraftCms/Cms/Http/Controllers/Elements/EditElementController';
+import ElementDraftsController from '@/actions/CraftCms/Cms/Http/Controllers/Elements/ElementDraftsController';
 import NestedElementsController from '@/actions/CraftCms/Cms/Http/Controllers/NestedElementsController';
 import {useAnnouncer} from '@/common/composables/useAnnouncer';
 import type {Selectable} from '@/common/composables/useSelectable';
@@ -37,7 +38,7 @@ import {
   type NestedElement,
 } from './nested-elements';
 import {useUiPreview} from '../uiPreview';
-import {showNotice} from '@/modules/messages/messages';
+import {showError, showNotice} from '@/modules/messages/messages';
 
 export interface NestedElementQuickEdit {
   readonly longPress: true;
@@ -456,7 +457,9 @@ export function useNestedElementOperations(
         draftId: data.element.draftId,
       };
       let firstSave = true;
+      let created = false;
       const onSaved = (draft: boolean) => {
+        created ||= !draft;
         onChildSaved(draft, firstSave);
         firstSave = false;
       };
@@ -472,10 +475,36 @@ export function useNestedElementOperations(
       await openSlideout(editUrl, {
         opener,
         onSaved: ({draft}: SlideoutSaveResult = {}) => onSaved(Boolean(draft)),
+        // Closing it without creating the element deletes it
+        confirmClose: () => !firstSave && !created,
+        beforeClose: async () => created || (await discardCreated(editParams)),
       });
 
       return options.refreshCreatedElementOnOpen === false ? false : undefined;
     });
+  }
+
+  /** Resolves with whether the draft was deleted. */
+  async function discardCreated(
+    params: Record<string, string | number | null>
+  ): Promise<boolean> {
+    try {
+      await actionClient.post(ElementDraftsController.destroy.url(), params);
+    } catch (cause) {
+      showError(
+        nestedElementsErrorMessage(
+          cause,
+          t('Could not update nested elements.')
+        )
+      );
+      return false;
+    }
+
+    draftRefresh.stop();
+    refreshPreviews();
+    void refreshAfterChildSave(true);
+
+    return true;
   }
 
   async function paste(beforeId?: number): Promise<void> {
