@@ -295,6 +295,21 @@ it('still resolves fields the type doesn’t define when they have no arguments'
         ]);
 });
 
+it('still skips fields that an object type doesn’t define', function () {
+    $articles = createResolverEntryFixture('articles');
+    EntryModel::factory()->forSection($articles['section'])->forEntryType($articles['entryType'])->createElement();
+
+    $gql = app(Gql::class);
+    $gql->setActiveSchema(new GqlSchema(['scope' => ["sections.{$articles['section']->uid}:read"]]));
+
+    // The schema can't read any volumes, so its `Query` type doesn't define `assets`, and GraphQL never resolves it
+    // or the fields within it
+    $result = $gql->executeQuery($gql->getActiveSchema(), '{ entries(section: "articles") { id } assets(limit: 1) { url(width: 100) } }');
+
+    expect($result['errors'] ?? [])->toBe([])
+        ->and(array_keys($result['data']))->toBe(['entries']);
+});
+
 it('doesn’t let relatedToEntries criteria call query builder methods', function (string $key) {
     $articles = createResolverEntryFixture('articles');
 
