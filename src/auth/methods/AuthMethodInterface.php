@@ -136,7 +136,7 @@ interface AuthMethodInterface extends ComponentInterface
      * This will be called from [[\craft\services\Auth::verify()]], which can be passed any number of arguments
      * which will be forwarded onto this method. (See [[getAuthFormHtml()]] for a full walkthrough of how it works.)
      *
-     * @param mixed $args,... Any arguments passed to [[\craft\services\Auth::verify()]]
+     * @param mixed ...$args Any arguments passed to [[\craft\services\Auth::verify()]]
      * @return bool Whether the user should be authenticated.
      */
     public function verify(mixed ...$args): bool;
