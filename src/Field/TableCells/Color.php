@@ -32,11 +32,12 @@ class Color extends TableCell
             return $value;
         }
 
+        $value = parent::normalizeValue($value, $fromRequest);
         if (! $value || $value === '#') {
             return null;
         }
 
-        $value = strtolower((string) parent::normalizeValue($value, $fromRequest));
+        $value = strtolower((string) $value);
         if ($value[0] !== '#') {
             $value = '#'.$value;
         }

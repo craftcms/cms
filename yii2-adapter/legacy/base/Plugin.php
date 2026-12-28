@@ -383,7 +383,6 @@ class Plugin extends Module implements PluginInterface
         return $laravelPath;
     }
 
-    /** {@inheritdoc} */
     public static function create(array $config): PluginInterface
     {
         // Merge in the plugin’s dynamic config

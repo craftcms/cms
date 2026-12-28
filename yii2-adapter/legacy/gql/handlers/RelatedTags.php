@@ -27,9 +27,6 @@ class RelatedTags extends RelationArgumentHandler
         return $this->getIds(Tag::class, $argumentValue);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function elementResolverClass(): ?string
     {
         return TagResolver::class;

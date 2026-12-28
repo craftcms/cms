@@ -2052,6 +2052,7 @@ abstract class ContentIndexViewModel extends ViewModel
         if (
             static::RENDER_CONTEXT === ElementSources::CONTEXT_MODAL ||
             ($this->viewState()['static'] ?? false) ||
+            $element->trashed ||
             Gate::denies('save', $element)
         ) {
             return [];

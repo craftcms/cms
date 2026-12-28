@@ -242,7 +242,7 @@ it('offers the @transform directive permission on the schema screen when the leg
     Session::passwordConfirmed();
 
     $this->get(action([SchemasController::class, 'create']))
-        ->assertInertia(fn(AssertableInertia $page) => $page
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
             ->where('permissions', fn($permissions) => collect($permissions)
                 ->pluck('permissions')
                 ->contains(fn(array $groupPermissions): bool => array_key_exists('directive:transform', $groupPermissions))));

@@ -39,9 +39,6 @@ abstract class ConfigurableComponent extends Component implements ConfigurableCo
      */
     public const EVENT_DEFINE_SETTINGS_ATTRIBUTES = 'defineSettingsAttributes';
 
-    /**
-     * {@inheritdoc}
-     */
     public function settingsAttributes(): array
     {
         // By default, include all public, non-static properties that were not defined in an abstract class
@@ -64,9 +61,6 @@ abstract class ConfigurableComponent extends Component implements ConfigurableCo
         return $names;
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function getSettings(): array
     {
         $settings = [];
@@ -85,17 +79,11 @@ abstract class ConfigurableComponent extends Component implements ConfigurableCo
         return $settings;
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function getSettingsHtml(): ?string
     {
         return null;
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         // Just return the settings HTML with disabled inputs by default

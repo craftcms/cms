@@ -309,7 +309,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * @param string|null $defaultClass
      * @throws InvalidConfigException
      */
     protected function normalizeCallback(mixed $callback, string $defaultClass = null): ?callable

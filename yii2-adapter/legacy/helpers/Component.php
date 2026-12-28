@@ -96,7 +96,6 @@ class Component extends ComponentHelper
      * Return all DateTime attributes for given model.
      *
      * @param Model|ElementInterface $model
-     * @return array
      */
     public static function datetimeAttributes(object $model): array
     {

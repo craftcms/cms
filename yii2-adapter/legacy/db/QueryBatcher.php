@@ -37,9 +37,6 @@ class QueryBatcher implements Batchable
     ) {
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function count(): int
     {
         try {
@@ -61,9 +58,6 @@ class QueryBatcher implements Batchable
         return $count;
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function getSlice(int $offset, int $limit): iterable
     {
         /** @var YiiQuery|Builder $query */

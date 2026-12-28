@@ -15,6 +15,8 @@ use CraftCms\Cms\Http\Middleware\RequireEdition;
 use CraftCms\Cms\Route\Routes as CraftRoutes;
 use CraftCms\Cms\Site\Sites;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Route;
 
 $routes = app(CraftRoutes::class);
@@ -65,7 +67,7 @@ if (OAuth::isAvailable()) {
 }
 
 if (! is_null(Cms::config()->routing->setPasswordRequestPath)) {
-    Route::allowDuringMaintenance()->rootOnly()->get('.well-known/change-password', function (Sites $sites) {
+    Route::allowDuringMaintenance()->rootOnly()->get('.well-known/change-password', function (Sites $sites): Redirector|RedirectResponse {
         $uri = Cms::config()->routing->getSetPasswordRequestPath($sites->getCurrentSite()->handle);
 
         abort_if(is_null($uri), 404);

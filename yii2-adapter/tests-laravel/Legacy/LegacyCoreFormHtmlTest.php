@@ -166,7 +166,7 @@ it('renders the complete legacy Table settings UI with its namespace and effecti
             return parent::getSettingsHtml() . '<input name="pluginOption" value="Custom">';
         }
     };
-    $html = InputNamespace::namespaceInputs(fn() => $mode === ControlMode::Editable
+    $html = InputNamespace::namespaceInputs(fn(): ?string => $mode === ControlMode::Editable
         ? $field->getSettingsHtml()
         : $field->getReadOnlySettingsHtml(), 'plugin[settings]');
     $crawler = new Crawler($html);

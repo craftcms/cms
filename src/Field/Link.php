@@ -19,6 +19,7 @@ use CraftCms\Cms\Field\Contracts\InputSchemaFieldInterface;
 use CraftCms\Cms\Field\Contracts\MergeableFieldInterface;
 use CraftCms\Cms\Field\Contracts\TracksReferencesFieldInterface;
 use CraftCms\Cms\Field\Data\LinkData;
+use CraftCms\Cms\Field\Data\MissingLinkData;
 use CraftCms\Cms\Field\LinkTypes\BaseElementLinkType;
 use CraftCms\Cms\Field\LinkTypes\BaseLinkType;
 use CraftCms\Cms\Field\LinkTypes\Url as UrlType;
@@ -280,10 +281,30 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
             return $resolver->localize($value, $element);
         }
 
+        if (is_array($value) && is_string($value['type'] ?? null) && ! isset(self::types()[$value['type']])) {
+            return is_string($value['value'] ?? null) && $value['value'] !== '' ? new MissingLinkData($value) : null;
+        }
+
         $link = $resolver->normalize($value);
 
         if ($link !== null && $link !== $value && $element !== null && isset($this->id, $this->handle) && self::canEagerLoad($link)) {
             $this->setEagerLoader($link, $element, $this->id, $this->handle);
+        }
+
+        return $link;
+    }
+
+    #[Override]
+    public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
+    {
+        $link = $this->normalizeValue($value, $element);
+        if ($link instanceof MissingLinkData && $element && isset($this->handle)) {
+            // The picker can only remove an unavailable link, but it posts empty attributes for it.
+            $saved = $element->getFieldValue($this->handle);
+            if ($saved instanceof MissingLinkData && $saved->getType() === $link->getType() &&
+                $saved->serialize()['value'] === $link->serialize()['value']) {
+                return $saved;
+            }
         }
 
         return $link;
@@ -307,12 +328,6 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
             $valuesByType = [];
             foreach ($element->elementQueryResult as $sibling) {
                 if ($sibling->getFieldLayout()?->getFieldByHandle($handle)?->id !== $fieldId) {
-                    continue;
-                }
-
-                // Leave a link of an unknown type for its own element to report
-                $value = $sibling instanceof Element ? $sibling->getCustomFieldRawValue($handle) : null;
-                if (is_array($value) && ! isset(self::types()[$value['type'] ?? UrlType::id()])) {
                     continue;
                 }
 
@@ -433,8 +448,19 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
     public function getElementRules(ElementInterface $element): array
     {
         return [
-            function (string $attribute, ?LinkData $value, Closure $fail): void {
+            function (string $attribute, ?LinkData $value, Closure $fail) use ($element): void {
                 if ($value === null) {
+                    return;
+                }
+                if ($value instanceof MissingLinkData) {
+                    $source = $element->propagatingFrom ?? $element;
+                    $changed = $source instanceof Element && $source->resaving
+                        ? in_array($this->handle, $source->getExplicitlyDirtyFields(), true)
+                        : $source->isFieldDirty($this->handle);
+                    if ($changed) {
+                        $fail(t('This link type is no longer available.'));
+                    }
+
                     return;
                 }
                 $error = $this->linkResolver()->validate($value, ':attribute');

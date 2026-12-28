@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Route;
 use Workbench\App\Http\Controllers\ChipsController;
 use Workbench\App\Http\Controllers\ErrorPagesController;
@@ -35,9 +37,9 @@ Route::middleware(['craft', 'craft.cp', 'auth', 'can:accessCp'])
         Route::get('workbench/chips', ChipsController::class)
             ->name('workbench.chips');
         // Section landing URLs, so a section and its first page get nav ids of their own.
-        Route::get('workbench/special-pages', fn () => redirect(cp_url('workbench/special-pages/dbupdate')));
-        Route::get('workbench/error-pages', fn () => redirect(cp_url('workbench/error-pages/404')));
-        Route::get('workbench/ported-pages', fn () => redirect(cp_url('workbench/ported-pages/updater-progress')));
+        Route::get('workbench/special-pages', fn (): Redirector|RedirectResponse => redirect(cp_url('workbench/special-pages/dbupdate')));
+        Route::get('workbench/error-pages', fn (): Redirector|RedirectResponse => redirect(cp_url('workbench/error-pages/404')));
+        Route::get('workbench/ported-pages', fn (): Redirector|RedirectResponse => redirect(cp_url('workbench/ported-pages/updater-progress')));
         Route::get('workbench/special-pages/{page}', SpecialPagesController::class)
             ->whereIn('page', SpecialPagesController::pages())
             ->name('workbench.special-pages');

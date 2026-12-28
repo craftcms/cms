@@ -7,6 +7,8 @@ use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Date;
 use CraftCms\Cms\Field\Field;
 use CraftCms\Cms\Field\FieldTypes;
+use CraftCms\Cms\Field\Number;
+use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Query;
 use Illuminate\Support\Facades\DB;
@@ -55,6 +57,29 @@ test('PostgreSQL custom fields compare and sort by their numeric dbType', functi
     'decimal' => ['decimal(12,3)', [10.5, -2.25, 4.75, 2.125]],
     'float' => [Query::TYPE_FLOAT, [10.5, -2.25, 4.75, 2.125]],
     'double' => [Query::TYPE_DOUBLE, ['10.1234567890123', -2.25, 4.75, 2.125]],
+]);
+
+test('PostgreSQL sorts incompatible values as null after changing a field to Number', function (int $decimals, string $incompatible) {
+    if (DB::getDriverName() !== 'pgsql') {
+        $this->markTestSkipped('PostgreSQL numeric field regression.');
+    }
+
+    $entry = EntryModel::factory()->withField('quantity', PlainText::class, value: $incompatible)->createElementWithFields()->element;
+    $ids = [$entry->id];
+    foreach (['5555555555', '9'] as $value) {
+        $next = Elements::duplicateElement($entry);
+        $next->setFieldValue('quantity', $value);
+        expect(Elements::saveElement($next))->toBeTrue();
+        $ids[] = $next->id;
+    }
+
+    $field = new Number(['decimals' => $decimals]);
+    $field->layoutElement = $entry->getFieldLayout()->getFieldByHandle('quantity')->layoutElement;
+    expect(Entry::find()->id($ids)->orderBy($field->getValueSql())->ids())->toBe([$ids[2], $ids[1], $ids[0]]);
+})->with([
+    'text' => [0, 'unknown'],
+    'fraction in a whole number field' => [0, '1.5'],
+    'text in a decimal field' => [2, 'unknown'],
 ]);
 
 test('Date fields extract nested UTC values for comparisons and sorting', function (bool $showTimeZone) {

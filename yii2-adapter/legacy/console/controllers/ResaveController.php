@@ -486,7 +486,7 @@ class ResaveController extends Controller
             dispatch(new ResaveElements(
                 elementType: $elementType,
                 criteria: $criteria,
-                withFields: array_map(fn (FieldInterface $field) => $field->handle, $this->withFields),
+                withFields: array_map(fn (FieldInterface $field): ?string => $field->handle, $this->withFields),
                 updateSearchIndex: $this->updateSearchIndex,
                 set: $this->set,
                 to: $this->to,
@@ -624,7 +624,7 @@ class ResaveController extends Controller
                                 $fields = [$element->getFieldLayout()?->getFieldByHandle($this->set)];
                             } else {
                                 $fields = array_map(
-                                    fn (FieldInterface $field) => $element->getFieldLayout()?->getFieldByUid($field->uid),
+                                    fn (FieldInterface $field): ?\CraftCms\Cms\Field\Contracts\FieldInterface => $element->getFieldLayout()?->getFieldByUid($field->uid),
                                     $this->withFields,
                                 );
                             }

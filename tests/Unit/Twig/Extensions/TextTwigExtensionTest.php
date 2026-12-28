@@ -50,6 +50,21 @@ describe('TextTwigExtension', function () {
         expect($extension->truncateFilter('Hello world', 8))->toStartWith('Hello');
     });
 
+    it('removes punctuation in case transforms', function () {
+        $extension = new TextTwigExtension($this->pageLifecycle, $this->env);
+
+        expect($extension->camelFilter('Hello, world!'))->toBe('helloWorld');
+        expect($extension->pascalFilter('Hello, world!'))->toBe('HelloWorld');
+        expect($extension->snakeFilter('Hello, world!'))->toBe('hello_world');
+        expect($extension->kebabFilter('foo bar?'))->toBe('foo-bar');
+        expect($extension->snakeFilter('https://example.com/hello-world-dash'))->toBe('https_example_com_hello_world_dash');
+        expect($extension->camelFilter('https://example.com/hello-world-dash'))->toBe('httpsExampleComHelloWorldDash');
+        expect($extension->camelFilter('ßeta test'))->toBe('ßetaTest');
+        expect($extension->camelFilter('!?'))->toBe('');
+        expect($extension->snakeFilter('fooBar'))->toBe('foo_bar');
+        expect($extension->kebabFilter('fooBar', lower: false))->toBe('foo-Bar');
+    });
+
     it('supports language-aware case transforms', function () {
         $extension = new TextTwigExtension($this->pageLifecycle, $this->env);
 

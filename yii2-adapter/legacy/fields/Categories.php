@@ -49,9 +49,6 @@ class Categories extends BaseRelationField
         return 'sitemap';
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public static function elementType(): string
     {
         return Category::class;
@@ -84,14 +81,8 @@ class Categories extends BaseRelationField
         return sprintf('\\%1$s<\\%3$s>|\\%2$s<int, \\%3$s>', CategoryQuery::class, ElementCollection::class, Category::class);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public bool $allowMultipleSources = false;
 
-    /**
-     * {@inheritdoc}
-     */
     public function __construct(array $config = [])
     {
         // allow categories to limit selection if `maintainHierarchy` isn't checked

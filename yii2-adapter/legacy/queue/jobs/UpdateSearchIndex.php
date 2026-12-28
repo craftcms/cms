@@ -52,9 +52,6 @@ class UpdateSearchIndex extends BaseJob
      */
     public bool $queued = false;
 
-    /**
-     * {@inheritdoc}
-     */
     public function execute($queue): void
     {
         new \CraftCms\Cms\Search\Jobs\UpdateSearchIndex(
@@ -66,9 +63,6 @@ class UpdateSearchIndex extends BaseJob
         )->handle();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     protected function defaultDescription(): ?string
     {
         return I18N::prep('Updating search indexes');
