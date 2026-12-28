@@ -352,12 +352,17 @@ class Folders
             throw new AssetOperationException(t("It\u{2019}s not possible to rename the top folder of a Volume."));
         }
 
-        $conflictingFolder = $this->findFolder([
+        if ($newName === $folder->name) {
+            return $newName;
+        }
+
+        // Skip the folder itself, so it can change only the case of its name on case-insensitive databases
+        $folderExists = $this->findFolders([
             'parentId' => $folder->parentId,
             'name' => $newName,
-        ]);
+        ])->contains(fn (VolumeFolder $conflictingFolder): bool => $conflictingFolder->id !== $folder->id);
 
-        if ($conflictingFolder) {
+        if ($folderExists) {
             throw new FsObjectExistsException(t('A folder with the name “{folderName}” already exists in the folder.', [
                 'folderName' => $newName,
             ]));

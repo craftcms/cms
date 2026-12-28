@@ -379,6 +379,24 @@ it('preserves visibility when renaming an asset within its volume', function (st
         ->and(Asset::findOne($asset->id)->filename)->toBe('renamed.txt');
 })->with(['root' => '', 'subpath' => 'uploads/']);
 
+it('renames an asset when only the case of its filename changes', function () {
+    $disk = Storage::fake('test-disk');
+    config()->set('filesystems.disks.test-disk.root', $disk->path(''));
+    $volume = Volume::factory()->create(['disk' => 'test-disk']);
+    $folder = app(Folders::class)->getRootFolderByVolumeId($volume->id);
+    $asset = AssetModel::factory()->createElement([
+        'volumeId' => $volume->id,
+        'folderId' => $folder->id,
+        'filename' => 'report.txt',
+        'kind' => FileKind::Text->value,
+    ]);
+    $disk->put('report.txt', 'contents');
+
+    expect($this->assets->moveAsset($asset, $folder, 'Report.txt'))->toBeTrue()
+        ->and($disk->get('Report.txt'))->toBe('contents')
+        ->and(Asset::findOne($asset->id)->filename)->toBe('Report.txt');
+});
+
 it('uses the disk native move when renaming within a volume', function () {
     $disk = Storage::fake('test-disk');
     config()->set('filesystems.disks.test-disk.root', $disk->path(''));

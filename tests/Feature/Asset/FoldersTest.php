@@ -497,6 +497,28 @@ it('refreshes lookups after updating and deleting an existing folder record', fu
         ->and($this->folders->getRootFolderByVolumeId($volume->id)->id)->not->toBe($model->id);
 });
 
+it('renames a folder when only the case of its name changes', function () {
+    $volume = Volume::factory()->create(['disk' => 'test-disk']);
+    $disk = Storage::disk('test-disk');
+    $disk->deleteDirectory('');
+    $disk->makeDirectory('testfolder');
+    $folder = new VolumeFolder([
+        'name' => 'testfolder',
+        'parentId' => $this->folders->getRootFolderByVolumeId($volume->id)->id,
+        'volumeId' => $volume->id,
+        'path' => 'testfolder/',
+    ]);
+    $this->folders->storeFolderModel($folder);
+
+    try {
+        expect($this->folders->renameFolderById($folder->id, 'Testfolder'))->toBe('Testfolder')
+            ->and($this->folders->getFolderById($folder->id)->path)->toBe('Testfolder/')
+            ->and($disk->directoryExists('Testfolder'))->toBeTrue();
+    } finally {
+        $disk->deleteDirectory('');
+    }
+});
+
 it('renames subfolders whose paths differ in case from the renamed folder', function () {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $root = $this->folders->getRootFolderByVolumeId($volume->id);

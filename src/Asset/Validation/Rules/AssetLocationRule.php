@@ -8,9 +8,12 @@ use Closure;
 use CraftCms\Cms\Asset\AssetsHelper;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Support\Facades\Assets as AssetsService;
 use CraftCms\Cms\Support\Facades\Folders;
+use CraftCms\Cms\Support\Query;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Support\Facades\DB;
 
 use function CraftCms\Cms\t;
 
@@ -72,7 +75,22 @@ readonly class AssetLocationRule implements ValidationRule
         }
 
         $filename = AssetsHelper::prepareAssetName($filename);
-        $suggestedFilename = AssetsService::getNameReplacementInFolder($filename, $folderId);
+
+        // A new filename that only changes the case would conflict with the asset itself, so check other assets instead
+        if (
+            ! $hasNewFolderId &&
+            $this->asset->id &&
+            mb_strtolower($filename) === mb_strtolower((string) $this->asset->{$this->filenameAttribute}) &&
+            ! DB::table(Table::ASSETS)
+                ->where('folderId', $folderId)
+                ->where('id', '!=', $this->asset->id)
+                ->whereParam('filename', Query::escapeParam($filename), caseInsensitive: true)
+                ->exists()
+        ) {
+            $suggestedFilename = $filename;
+        } else {
+            $suggestedFilename = AssetsService::getNameReplacementInFolder($filename, $folderId);
+        }
 
         if ($suggestedFilename !== $filename) {
             $this->asset->{$this->conflictingFilenameAttribute} = $filename;
