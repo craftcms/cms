@@ -16,7 +16,10 @@ use craft\elements\Category;
 use craft\elements\Entry;
 use craft\elements\Tag;
 use craft\events\EntrifyCategoriesEvent;
+use craft\events\EntrifyTagsEvent;
 use craft\fields\Categories;
+use craft\fields\Entries;
+use craft\fields\Tags;
 use craft\models\CategoryGroup;
 use craft\models\CategoryGroup_SiteSettings;
 use craft\models\EntryType;
@@ -126,6 +129,53 @@ class EntrifyControllerTest extends ConsoleTest
             ->run();
 
         $this->assertEntrySources('Tags', $tag->id);
+    }
+
+    public function testTagsEventWithConvertedField(): void
+    {
+        $group = new TagGroup([
+            'name' => 'Entrify Test',
+            'handle' => 'entrifyTest',
+        ]);
+        self::assertTrue(Craft::$app->getTags()->saveTagGroup($group));
+        $field = new Tags([
+            'name' => 'Entrify Test',
+            'handle' => 'entrifyTest',
+            'source' => "taggroup:$group->uid",
+        ]);
+        self::assertTrue(Craft::$app->getFields()->saveField($field));
+        $path = sprintf('%s.%s', ProjectConfig::PATH_FIELDS, $field->uid);
+        $config = Craft::$app->getProjectConfig()->get($path);
+
+        $events = [];
+        $handler = function (EntrifyTagsEvent $event) use (&$events): void {
+            $events[] = $event;
+        };
+        Event::on(EntrifyController::class, EntrifyController::EVENT_ENTRIFY_TAGS, $handler);
+
+        try {
+            $this->consoleCommand('entrify/tags', [
+                $group->handle,
+                'author' => TestSetup::USERNAME,
+                'interactive' => false,
+            ], true)
+                ->confirm('Delete the “Entrify Test” tag group?', true, true)
+                ->confirm('Convert it to an Entries field?', true, true)
+                ->exitCode(ExitCode::OK)
+                ->run();
+            self::assertSame(Entries::class, Craft::$app->getProjectConfig()->get("$path.type"));
+        } finally {
+            Event::off(EntrifyController::class, EntrifyController::EVENT_ENTRIFY_TAGS, $handler);
+            Craft::$app->getFields()->deleteFieldById($field->id);
+        }
+
+        $section = Craft::$app->getEntries()->getSectionByHandle('entrifyTest');
+        self::assertCount(1, $events);
+        self::assertSame($group->id, $events[0]->tagGroup->id);
+        self::assertSame($section->id, $events[0]->section->id);
+        self::assertSame($this->entryType->id, $events[0]->entryType->id);
+        // The event has the field's config from before it was converted
+        self::assertSame([[$path, $config]], $events[0]->fields);
     }
 
     public function testCategoriesEventWithReadOnlyProjectConfig(): void
