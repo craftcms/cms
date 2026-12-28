@@ -13,6 +13,7 @@ use craft\behaviors\DraftBehavior;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\CmsEdition;
+use craft\helpers\Gql;
 use craft\helpers\StringHelper;
 use craft\models\GqlSchema;
 use craft\test\TestCase;
@@ -193,6 +194,19 @@ class AuthenticatedSchemaTest extends TestCase
         self::assertNull(Entry::find()->id($this->ownEntry->id)->one());
     }
 
+    public function testExplicitDraftCreatorDoesNotReplaceTheEntryAuthor(): void
+    {
+        $admin = User::find()->admin()->one();
+        Craft::$app->getUser()->setIdentity(null);
+
+        $result = $this->execute(Gql::createFullAccessSchema(), "mutation { createDraft(id: {$this->ownEntry->id}, creatorId: $admin->id) }");
+        self::assertSame([], $result['errors'] ?? []);
+
+        $draft = Entry::find()->draftId($result['data']['createDraft'])->draftCreator($admin)->status(null)->one();
+        self::assertInstanceOf(Entry::class, $draft);
+        self::assertSame([$this->user->id], $draft->getAuthorIds());
+    }
+
     public function testDraftsAreLimitedToUserPermissions(): void
     {
         Craft::$app->getUserPermissions()->saveUserPermissions($this->user->id, [
@@ -215,6 +229,22 @@ class AuthenticatedSchemaTest extends TestCase
 
         $result = $this->execute($schema, '{ entries(section: "withUri1", title: "With URL 1") { drafts { draftName } } }');
         self::assertSame([], $result['data']['entries'][0]['drafts']);
+
+        $drafts->createDraft($this->ownEntry, $admin->id, 'Another draft');
+        $revisionId = Craft::$app->getRevisions()->createRevision($this->ownEntry, force: true);
+        $result = $this->execute($schema, <<<GQL
+mutation {
+  saved: save_test1_test1_Entry(id: {$this->ownEntry->id}, plainTextField: "Updated") {
+    drafts { draftName }
+    revisions { id }
+    otherSite: revisions(siteId: 123456) { id }
+  }
+}
+GQL);
+        self::assertSame([], $result['errors'] ?? []);
+        self::assertSame([['draftName' => 'My draft']], $result['data']['saved']['drafts']);
+        self::assertContains(['id' => (string)$revisionId], $result['data']['saved']['revisions']);
+        self::assertSame([], $result['data']['saved']['otherSite']);
 
         // Drafts are created for the authenticated user, regardless of creatorId
         $result = $this->execute($schema, "mutation { createDraft(id: {$this->ownEntry->id}, name: \"New\", creatorId: $admin->id) }");

@@ -18,6 +18,7 @@ use craft\events\DefineFieldKeywordsEvent;
 use craft\events\DefineMenuItemsEvent;
 use craft\events\FieldElementEvent;
 use craft\events\FieldEvent;
+use craft\fields\Number;
 use craft\gql\types\QueryArgument;
 use craft\helpers\ArrayHelper;
 use craft\helpers\DateTimeHelper;
@@ -986,6 +987,14 @@ JS, [
                 Schema::TYPE_INTEGER => 'INTEGER',
                 default => null,
             };
+
+            if ($this instanceof Number) {
+                $pattern = $castType === 'INTEGER'
+                    ? '^[+-]?[0-9]+$'
+                    : '^[+-]?(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$';
+                $sql = "substring(trim($sql) from '$pattern')";
+                $castType = 'DECIMAL';
+            }
         }
 
         if ($castType !== null) {

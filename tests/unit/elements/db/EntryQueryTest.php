@@ -8,8 +8,12 @@
 
 namespace crafttests\unit\elements\db;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Table;
+use craft\elements\conditions\HasUrlConditionRule;
+use craft\elements\conditions\TitleConditionRule;
+use craft\elements\conditions\UriConditionRule;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\CmsEdition;
@@ -35,6 +39,79 @@ class EntryQueryTest extends TestCase
                 'class' => EntryFixture::class,
             ],
         ];
+    }
+
+    #[DataProvider('textAttributes')]
+    public function testEmptyTextAttribute(string $attribute): void
+    {
+        $ids = Entry::find()->limit(3)->ids();
+        [$empty, $null, $filled] = $ids;
+        Db::update(Table::ELEMENTS_SITES, [$attribute => ''], ['elementId' => $empty]);
+        Db::update(Table::ELEMENTS_SITES, [$attribute => null], ['elementId' => $null]);
+        Db::update(Table::ELEMENTS_SITES, [$attribute => 'example'], ['elementId' => $filled]);
+
+        self::assertEqualsCanonicalizing([$empty, $null], Entry::find()->id($ids)->$attribute(':empty:')->ids());
+        self::assertSame([$filled], Entry::find()->id($ids)->$attribute(':notempty:')->ids());
+    }
+
+    public static function textAttributes(): array
+    {
+        return [
+            ['title'],
+            ['slug'],
+            ['uri'],
+        ];
+    }
+
+    #[DataProvider('titleRuleValues')]
+    public function testTitleRule(string $title, string $value, string $operator = '=', ?string $nearMatch = null): void
+    {
+        [$id, $otherId] = Entry::find()->limit(2)->ids();
+        Db::update(Table::ELEMENTS_SITES, ['title' => $title], ['elementId' => $id]);
+        if ($nearMatch !== null) {
+            Db::update(Table::ELEMENTS_SITES, ['title' => $nearMatch], ['elementId' => $otherId]);
+        }
+
+        $query = Entry::find();
+        $rule = new TitleConditionRule(['operator' => $operator, 'value' => $value]);
+        $rule->modifyQuery($query);
+        self::assertSame([$id], $query->ids());
+    }
+
+    public static function titleRuleValues(): array
+    {
+        return [
+            ['not a, B', 'not a, B'],
+            ['A, B*', 'A\, B\*'],
+            ['*', '*'],
+            [':empty:', ':empty:'],
+            [':notempty:', ':notempty:'],
+            ['and then', 'and th', 'bw'],
+            ['ends in not a, B*', 'not a, B*', 'ew', 'ends in not a, Bx'],
+            ['has not a, B* inside', 'not a, B*', '**', 'has not a, Bx inside'],
+        ];
+    }
+
+    public function testUriRuleWithComma(): void
+    {
+        $id = Entry::find()->one()->id;
+        Db::update(Table::ELEMENTS_SITES, ['uri' => 'foo,bar'], ['elementId' => $id]);
+
+        $query = Entry::find();
+        $rule = new UriConditionRule(['value' => 'foo,bar']);
+        $rule->modifyQuery($query);
+        self::assertSame([$id], $query->ids());
+    }
+
+    public function testEmptyUriHasNoUrl(): void
+    {
+        $entry = Entry::find()->one();
+        $entry->uri = '';
+        $rule = new HasUrlConditionRule(['value' => false]);
+        self::assertTrue($rule->matchElement($entry));
+
+        $entry->uri = Entry::HOMEPAGE_URI;
+        self::assertFalse($rule->matchElement($entry));
     }
 
     public function testAuthorIds(): void
@@ -64,9 +141,9 @@ class EntryQueryTest extends TestCase
     }
 
     /**
-     * @dataProvider ownDraftsDataProvider
      * @param string[] $permissions
      */
+    #[DataProvider('ownDraftsDataProvider')]
     public function testEditableAndSavableMatchOwnDraftsOfPeerEntries(string $param, string $ability, array $permissions): void
     {
         Craft::$app->edition = CmsEdition::Pro;

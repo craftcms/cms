@@ -1057,7 +1057,6 @@ class UsersController extends Controller
 
     /**
      * Manually activates a user account. Only admins have access.
-     *
      */
     public function actionActivateUser(): ?Response
     {

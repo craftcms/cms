@@ -3158,6 +3158,8 @@ Craft.BaseElementIndex = Garnish.Base.extend(
 
       if (Garnish.hasAttr($option, 'data-trashed')) {
         this.trashed = true;
+        this.inlineEditing = false;
+        this.$elements.removeClass('inline-editing');
         queryParam = 'trashed';
       } else if (Garnish.hasAttr($option, 'data-drafts')) {
         this.drafts = true;

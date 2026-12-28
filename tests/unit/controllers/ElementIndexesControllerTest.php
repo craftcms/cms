@@ -70,6 +70,25 @@ class ElementIndexesControllerTest extends TestCase
         self::assertSame('Changed', $this->entry('Changed')->title);
     }
 
+    public function testTrashedRowsHaveNoInlineInputs(): void
+    {
+        Craft::$app->getRequest()->setIsCpRequest(true);
+        $entry = $this->entry('Theories of life');
+        $table = fn (bool $trashed): string => Entry::indexHtml(
+            Entry::find()->id($entry->id)->status(null)->trashed($trashed),
+            [],
+            ['mode' => 'table', 'tableColumns' => ['slug'], 'inlineEditing' => true, 'nestedInputNamespace' => 'inline'],
+            '*', 'embedded-index', true, true, false,
+        );
+
+        $name = "inline[element-$entry->id][slug]";
+        self::assertStringContainsString($name, $table(false));
+        self::assertTrue(Craft::$app->getElements()->deleteElement($entry));
+        $html = $table(true);
+        self::assertStringContainsString($entry->title, $html);
+        self::assertStringNotContainsString($name, $html);
+    }
+
     #[DataProvider('forgedIdDataProvider')]
     public function testSaveElementsWithForgedId(string $attribute): void
     {

@@ -310,9 +310,6 @@ class UserElementTest extends TestCase
         self::assertTrue((bool)$row['passwordResetRequired']);
     }
 
-    /**
-     *
-     */
     public function testNotAllowedToSwitchStatusValues(): void
     {
         // Change locked

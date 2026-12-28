@@ -581,9 +581,7 @@ class UsersControllerTest extends TestCase
         return array_map(fn (UserGroup $group): ?int => $group->id, Craft::$app->getUserGroups()->getGroupsByUserId($userId));
     }
 
-    /**
-     * @dataProvider passwordResetRequirementActionsDataProvider
-     */
+    #[DataProvider('passwordResetRequirementActionsDataProvider')]
     public function testPasswordResetRequirementActionsRejectGetRequests(string $action, bool $initialValue): void
     {
         $user = $this->createPasswordResetTestUser($initialValue);
@@ -604,9 +602,7 @@ class UsersControllerTest extends TestCase
         self::assertSame($initialValue, (bool)User::find()->id($user->id)->status(null)->one()->passwordResetRequired);
     }
 
-    /**
-     * @dataProvider passwordResetRequirementActionsDataProvider
-     */
+    #[DataProvider('passwordResetRequirementActionsDataProvider')]
     public function testPasswordResetRequirementActionsAcceptPostRequests(string $action, bool $initialValue): void
     {
         $user = $this->createPasswordResetTestUser($initialValue);

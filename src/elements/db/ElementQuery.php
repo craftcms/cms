@@ -1680,15 +1680,15 @@ class ElementQuery extends Query implements ElementQueryInterface
             if (is_string($this->title)) {
                 $this->title = Db::escapeCommas($this->title);
             }
-            $this->subQuery->andWhere(Db::parseParam('elements_sites.title', $this->title, '=', true));
+            $this->subQuery->andWhere(Db::parseParam('elements_sites.title', $this->title, '=', true, Schema::TYPE_STRING));
         }
 
         if ($this->slug) {
-            $this->subQuery->andWhere(Db::parseParam('elements_sites.slug', $this->slug));
+            $this->subQuery->andWhere(Db::parseParam('elements_sites.slug', $this->slug, columnType: Schema::TYPE_STRING));
         }
 
         if ($this->uri) {
-            $this->subQuery->andWhere(Db::parseParam('elements_sites.uri', $this->uri, '=', true));
+            $this->subQuery->andWhere(Db::parseParam('elements_sites.uri', $this->uri, '=', true, Schema::TYPE_STRING));
         }
 
         $this->_applyRelatedToParam();
@@ -3409,6 +3409,13 @@ class ElementQuery extends Query implements ElementQueryInterface
 
             if ($searchQuery === false) {
                 throw new QueryAbortedException();
+            }
+
+            // MySQL can skip matches when it runs MATCH once per element row.
+            // DISTINCT prevents it from merging the full-text search back into the correlated subquery.
+            $db = Craft::$app->getDb();
+            if ($db->getIsMysql() && !$db->getIsMaria() && str_contains($searchQuery->getRawSql(), 'MATCH(')) {
+                $searchQuery = (new Query())->from(['matches' => $searchQuery->select(['elementId'])->distinct()]);
             }
 
             $this->subQuery->andWhere([

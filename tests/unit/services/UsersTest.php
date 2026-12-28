@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Query;
 use craft\db\Table;
@@ -612,9 +613,7 @@ class UsersTest extends TestCase
         self::assertSame($this->activeUser->id, $this->users->ensureUserByEmail(' active@user.com ')->id);
     }
 
-    /**
-     * @dataProvider ensureUserByEmailPatternDataProvider
-     */
+    #[DataProvider('ensureUserByEmailPatternDataProvider')]
     public function testEnsureUserByEmailRejectsQueryParamPatterns(string $email): void
     {
         $this->expectException(InvalidArgumentException::class);

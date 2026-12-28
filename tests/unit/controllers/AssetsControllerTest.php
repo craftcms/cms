@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\controllers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\AssetsController;
 use craft\elements\Asset;
@@ -70,7 +71,7 @@ class AssetsControllerTest extends TestCase
         (new AssetsController('assets', Craft::$app))->actionEditImage();
     }
 
-    /** @dataProvider invalidEditProvider */
+    #[DataProvider('invalidEditProvider')]
     public function testSaveImageRejectsInvalidEdits(string $filename, array $params): void
     {
         if ($filename === 'drawing.svg') {
@@ -280,9 +281,7 @@ class AssetsControllerTest extends TestCase
         self::assertSame('Changed by POST', Asset::find()->id($asset->id)->one()->title);
     }
 
-    /**
-     * @dataProvider renameFolderFailureDataProvider
-     */
+    #[DataProvider('renameFolderFailureDataProvider')]
     public function testRenameFolderReturnsFailureResponse(string $folder, string $newName, string $error): void
     {
         $assetsService = Craft::$app->getAssets();

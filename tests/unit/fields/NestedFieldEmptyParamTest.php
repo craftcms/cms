@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\fields;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
@@ -101,9 +102,8 @@ class NestedFieldEmptyParamTest extends TestCase
 
     /**
      * GraphQL passes `[QueryArgument]` arguments as lists, so `:notempty:` arrives as `[':notempty:']`.
-     *
-     * @dataProvider fieldHandleDataProvider
      */
+    #[DataProvider('fieldHandleDataProvider')]
     public function testEmptyParamsMatchAsStringOrOneItemList(string $handle): void
     {
         $filled = $this->_saveEntry('testEmptyParamOwner');

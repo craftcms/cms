@@ -100,23 +100,14 @@ class BaseBatchedElementJobTestJob extends BaseBatchedElementJob
 {
     public const EVENT_NAME = 'testDeferredBulkOpEvent';
 
-    /**
-     * @inheritdoc
-     */
     protected function loadData(): Batchable
     {
         return new class() implements Batchable {
-            /**
-             * @inheritdoc
-             */
             public function count(): int
             {
                 return 2;
             }
 
-            /**
-             * @inheritdoc
-             */
             public function getSlice(int $offset, int $limit): iterable
             {
                 return array_slice([1, 2], $offset, $limit);
@@ -129,9 +120,6 @@ class BaseBatchedElementJobTestJob extends BaseBatchedElementJob
      */
     public ?array $triggerEvent = null;
 
-    /**
-     * @inheritdoc
-     */
     protected function processItem(mixed $item): void
     {
         if ($this->triggerEvent === null || in_array($item, $this->triggerEvent, true)) {

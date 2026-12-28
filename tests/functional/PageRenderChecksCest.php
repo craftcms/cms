@@ -8,6 +8,7 @@
 
 namespace crafttests\functional;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Example;
 use Craft;
 use craft\elements\User;
@@ -39,9 +40,7 @@ class PageRenderChecksCest
         Craft::$app->edition = CmsEdition::Pro;
     }
 
-    /**
-     * @dataProvider pagesDataProvider
-     */
+    #[DataProvider('pagesDataProvider')]
     public function test200Page(FunctionalTester $I, Example $example): void
     {
         $I->amOnPage('/' . $this->cpTrigger . $example['url']);

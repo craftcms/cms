@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\Field;
 use craft\base\FieldInterface;
@@ -67,9 +68,7 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
         parent::_after();
     }
 
-    /**
-     * @dataProvider newEntryDataProvider
-     */
+    #[DataProvider('newEntryDataProvider')]
     public function testNewEntryCopiesEveryContentBlockValue(string $translationMethod, PropagationMethod $propagationMethod, bool $sharesChildren): void
     {
         $this->createFixture($translationMethod, $propagationMethod);
@@ -95,9 +94,7 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider existingEntryDataProvider
-     */
+    #[DataProvider('existingEntryDataProvider')]
     public function testFirstContentBlockOfExistingEntryOnlyPropagatesSharedValues(string $translationMethod, PropagationMethod $propagationMethod, ?string $expectedText, array $expectedChildTitles, bool $sharesChildren): void
     {
         $this->createFixture($translationMethod, $propagationMethod);
@@ -128,9 +125,7 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider existingContentBlockDataProvider
-     */
+    #[DataProvider('existingContentBlockDataProvider')]
     public function testExistingContentBlockOnlyPropagatesSharedValues(string $translationMethod, PropagationMethod $propagationMethod, string $expectedText, array $expectedChildTitles): void
     {
         $this->createFixture($translationMethod, $propagationMethod);
@@ -185,9 +180,7 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
         self::assertNotSame($otherSiteBlock['childIds'], $newSiteBlock['childIds']);
     }
 
-    /**
-     * @dataProvider propagateRequiredDataProvider
-     */
+    #[DataProvider('propagateRequiredDataProvider')]
     public function testFirstContentBlockOfExistingEntryPropagatesRequiredValuesWhenAsked(bool $propagateRequired, ?string $expectedText): void
     {
         $this->createFixture(Field::TRANSLATION_METHOD_SITE, PropagationMethod::None, true);
@@ -204,6 +197,62 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
         return [
             'propagating required values' => [true, 'other site text'],
             'not propagating required values' => [false, null],
+        ];
+    }
+
+    /**
+     * Deleting an entry for a site its section still propagates to brings the entry back there with the content of
+     * the site it’s resaved from, the way its own fields come back, so its content block should come back the same way.
+     */
+    #[DataProvider('deleteForSiteDataProvider')]
+    public function testDeletingEntryForSiteItStillPropagatesToRestoresContentBlockFromRemainingSite(string $translationMethod, PropagationMethod $propagationMethod): void
+    {
+        $this->createFixture($translationMethod, $propagationMethod);
+        $entryId = $this->saveEntry($this->primarySiteId, null, 'primary text', 'Primary child');
+        $this->saveEntry($this->otherSiteId, $entryId, 'other site text', 'Other site child');
+        $primaryBlock = $this->contentBlockInSite($entryId, $this->primarySiteId);
+
+        Craft::$app->getElements()->deleteElementForSite(Entry::find()->id($entryId)->siteId($this->otherSiteId)->status(null)->one());
+
+        $otherSiteBlock = $this->contentBlockInSite($entryId, $this->otherSiteId);
+        self::assertSame($primaryBlock, $this->contentBlockInSite($entryId, $this->primarySiteId));
+        self::assertSame($primaryBlock['blockId'], $otherSiteBlock['blockId']);
+        self::assertSame($primaryBlock['text'], $otherSiteBlock['text']);
+        self::assertSame($primaryBlock['childTitles'], $otherSiteBlock['childTitles']);
+    }
+
+    /**
+     * Deleting an entry for a site its section lets entries leave removes its content block from that site only.
+     */
+    #[DataProvider('deleteForSiteDataProvider')]
+    public function testDeletingEntryForSiteRemovesContentBlockFromThatSiteOnly(string $translationMethod, PropagationMethod $propagationMethod): void
+    {
+        $this->createFixture($translationMethod, $propagationMethod);
+        $this->section->propagationMethod = PropagationMethod::Custom;
+        if (!Craft::$app->getEntries()->saveSection($this->section)) {
+            throw new RuntimeException('Could not save section.');
+        }
+        $entryId = $this->saveEntry($this->primarySiteId, null, 'primary text', 'Primary child', enabledForOtherSite: true);
+        $this->saveEntry($this->otherSiteId, $entryId, 'other site text', 'Other site child');
+        $primaryBlock = $this->contentBlockInSite($entryId, $this->primarySiteId);
+
+        Craft::$app->getElements()->deleteElementForSite(Entry::find()->id($entryId)->siteId($this->otherSiteId)->status(null)->one());
+
+        self::assertNull(Entry::find()->id($entryId)->siteId($this->otherSiteId)->status(null)->one());
+        self::assertSame($primaryBlock, $this->contentBlockInSite($entryId, $this->primarySiteId));
+        self::assertSame(
+            [$this->primarySiteId],
+            ContentBlockElement::find()->id($primaryBlock['blockId'])->site('*')->status(null)->select(['elements_sites.siteId'])->column(),
+        );
+    }
+
+    public static function deleteForSiteDataProvider(): array
+    {
+        return [
+            'field translated for each site, entries not propagated' => [Field::TRANSLATION_METHOD_SITE, PropagationMethod::None],
+            'field not translated, entries propagated to all sites' => [Field::TRANSLATION_METHOD_NONE, PropagationMethod::All],
+            'field translated for each site, entries propagated to all sites' => [Field::TRANSLATION_METHOD_SITE, PropagationMethod::All],
+            'field not translated, entries not propagated' => [Field::TRANSLATION_METHOD_NONE, PropagationMethod::None],
         ];
     }
 
@@ -291,7 +340,7 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
         }
     }
 
-    private function saveEntry(int $siteId, ?int $entryId = null, ?string $text = null, ?string $childTitle = null, bool $propagateRequired = false): int
+    private function saveEntry(int $siteId, ?int $entryId = null, ?string $text = null, ?string $childTitle = null, bool $propagateRequired = false, bool $enabledForOtherSite = false): int
     {
         if ($entryId) {
             $entry = Entry::find()->id($entryId)->siteId($siteId)->status(null)->one();
@@ -301,6 +350,9 @@ class ContentBlockExistingOwnerSitesTest extends TestCase
             $entry->typeId = $this->entryType->id;
             $entry->siteId = $siteId;
             $entry->title = 'Test Entry';
+            if ($enabledForOtherSite) {
+                $entry->setEnabledForSite([$this->primarySiteId => true, $this->otherSiteId => true]);
+            }
         }
 
         if ($text !== null) {

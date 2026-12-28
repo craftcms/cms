@@ -1598,6 +1598,26 @@ class Elements extends Component
             ->where(['elementId' => $element->id])
             ->all();
 
+        if (
+            $element instanceof Entry && $element->sectionId && $element->getIsRevision() &&
+            $canonical instanceof Entry && $element->getAuthorIds() !== $canonical->getAuthorIds()
+        ) {
+            if ($element->getAuthorIds() === [] && $element->getSection()->minAuthors > 0) {
+                $newAttributes['authorIds'] ??= $canonical->getAuthorIds();
+            } else {
+                $siteIds = array_column(ElementHelper::supportedSitesForElement($canonical), 'siteId');
+                $authorChanges = array_filter($changedAttributes, fn ($change): bool => $change['attribute'] === 'authorIds');
+                foreach (array_diff($siteIds, array_column($authorChanges, 'siteId')) as $siteId) {
+                    $changedAttributes[] = [
+                        'siteId' => $siteId,
+                        'attribute' => 'authorIds',
+                        'propagated' => $siteId !== $element->siteId,
+                        'userId' => $newAttributes['revisionCreatorId'] ?? Craft::$app->getUser()->getId(),
+                    ];
+                }
+            }
+        }
+
         $changedFields = (new Query())
             ->select(['siteId', 'fieldId', 'layoutElementUid', 'propagated', 'userId'])
             ->from([Table::CHANGEDFIELDS])
@@ -1883,7 +1903,7 @@ class Elements extends Component
     /**
      * @template T of ElementInterface
      * @param T $element the element to duplicate
-     * @param array $newAttributes any attributes to apply to the duplicate. This can contain a `siteAttributes` key,
+     * @param array<string, mixed> $newAttributes any attributes to apply to the duplicate. This can contain a `siteAttributes` key,
      * set to an array of site-specific attribute array, indexed by site IDs.
      * @param bool $placeInStructure whether to position the cloned element after the original one in its structure.
      * (This will only happen if the duplicated element is canonical.)
@@ -1912,6 +1932,9 @@ class Elements extends Component
 
         // Ensure all fields have been normalized
         $element->getFieldValues();
+        if ($element instanceof Entry && $element->sectionId && !isset($newAttributes['id'])) {
+            $element->getAuthorIds();
+        }
 
         // Create our first clone for the $element’s site
         $mainClone = clone $element;
@@ -1971,7 +1994,7 @@ class Elements extends Component
         }
 
         // If we are duplicating a draft as another draft, create a new draft row
-        if ($mainClone->draftId && $mainClone->draftId === $element->draftId) {
+        if (!$asUnpublishedDraft && $mainClone->draftId && $mainClone->draftId === $element->draftId) {
             /** @var ElementInterface&DraftBehavior $element */
             /** @var DraftBehavior $draftBehavior */
             $draftBehavior = $mainClone->getBehavior('draft');
@@ -2716,6 +2739,10 @@ class Elements extends Component
                 DateTimeHelper::pause();
 
                 if ($element->hardDelete) {
+                    // Remove drafts and revisions first. Otherwise PostgreSQL can null their elements' canonicalId after
+                    // cascading away their draft or revision rows, which violates the draftId or revisionId foreign key.
+                    Db::delete(Table::DRAFTS, ['canonicalId' => $element->id]);
+                    Db::delete(Table::REVISIONS, ['canonicalId' => $element->id]);
                     Db::delete(Table::ELEMENTS, [
                         'id' => $element->id,
                     ]);

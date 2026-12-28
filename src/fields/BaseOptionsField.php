@@ -306,6 +306,9 @@ abstract class BaseOptionsField extends Field implements
                 $option['isOptgroup'] = true;
                 $option['label'] = ArrayHelper::remove($option, 'optgroup');
             }
+            if (!static::$optgroups && !empty($option['isOptgroup'])) {
+                continue;
+            }
             $rows[] = $option;
         }
 

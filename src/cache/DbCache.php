@@ -21,7 +21,6 @@ use yii\caching\DbCache as YiiDbCache;
 use yii\db\PdoValue;
 
 /**
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.4.14
  */

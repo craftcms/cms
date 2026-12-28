@@ -13,6 +13,7 @@ use Craft;
 use craft\base\Renderable;
 use craft\elements\Entry;
 use craft\elements\User;
+use craft\fields\Link;
 use craft\test\TestCase;
 use craft\web\twig\AllowedInSandbox;
 use craft\web\twig\SecurityPolicy;
@@ -62,6 +63,14 @@ class SecurityPolicyTest extends TestCase
 
         self::expectException(SecurityError::class);
         $view->renderSandboxedString('{{ attribute(_context, "foo") }}');
+    }
+
+    public function testMissingLinkTypeInSandbox(): void
+    {
+        $link = (new Link())->normalizeValue(['type' => 'retired', 'value' => 'opaque'], null);
+        self::assertSame('retired', $this->renderSandboxedString('{{ link.type }}', ['link' => $link]));
+        self::expectException(SecurityNotAllowedMethodError::class);
+        $this->renderSandboxedString('{{ link.serialize() }}', ['link' => $link]);
     }
 
     public function testRenderTagIsAllowedWithinSandbox(): void
