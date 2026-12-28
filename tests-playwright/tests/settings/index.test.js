@@ -26,7 +26,7 @@ test.describe('Settings', () => {
     await expect(page.locator('#content h2')).toContainText([
       'System',
       'Content',
-      'Media',
+      'Extend',
     ]);
 
     const settingsItems = [

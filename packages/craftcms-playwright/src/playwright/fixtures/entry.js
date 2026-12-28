@@ -46,7 +46,10 @@ class Entry {
   async saveRootEntryAndContinueEditing(page) {
     const url = this.prepElementCreatedEditUrl(page.url());
     await page.keyboard.press('Escape');
+    // The current URL already matches `url`, so wait for the save's page load first.
+    const loaded = page.waitForEvent('load');
     await page.keyboard.press('ControlOrMeta+S');
+    await loaded;
     await page.waitForURL(url);
     await this.waitForAutosaveToComplete(page);
   }
