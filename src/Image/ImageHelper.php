@@ -806,7 +806,9 @@ class ImageHelper
 
         if ($width !== null || $height !== null) {
             // Without a viewBox, use the known dimension for both, so the image is square
-            return [$width ?? $height, $height ?? $width];
+            $size = max(1, $width ?? $height);
+
+            return [$size, $size];
         }
 
         return [100, 100];
