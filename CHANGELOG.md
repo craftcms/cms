@@ -52,6 +52,7 @@
 - Fixed a bug where changing a section’s propagation method could leave entries without authors in some sites. ([#22173](https://github.com/craftcms/cms/pull/22173))
 - Fixed a bug where changing a structure section’s propagation method could cause child entries to lose their parent’s URI. ([#22119](https://github.com/craftcms/cms/pull/22119))
 - Fixed a bug where queued search index updates skipped archived elements. ([#22153](https://github.com/craftcms/cms/pull/22153))
+- Fixed a bug where elements could still match search keywords from deleted fields. ([#22246](https://github.com/craftcms/cms/pull/22246))
 - Fixed a bug where unsaved drafts could be submitted for review. ([#22160](https://github.com/craftcms/cms/pull/22160))
 - Fixed an error that occurred when editing entries inline with the Authors column visible if the source included nested entries. ([#22082](https://github.com/craftcms/cms/pull/22082))
 - Fixed a bug where “Save as a new entry” could fail with a slug error for untitled entries in multi-site sections. ([#22163](https://github.com/craftcms/cms/pull/22163))
