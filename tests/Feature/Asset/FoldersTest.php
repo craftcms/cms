@@ -21,6 +21,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Events\ElementDeleting;
+use CraftCms\Cms\Filesystem\Exceptions\FsObjectExistsException;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Folders as FoldersFacade;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -515,6 +516,35 @@ it('renames a folder when only the case of its name changes', function () {
             ->and($this->folders->getFolderById($folder->id)->path)->toBe('Testfolder/')
             ->and($disk->get('Testfolder/sub/report.txt'))->toBe('contents')
             ->and($disk->directories(''))->toBe(['Testfolder']);
+    } finally {
+        $disk->deleteDirectory('');
+    }
+});
+
+it('leaves a folder in place when a file has the case variant of its name', function () {
+    $volume = Volume::factory()->create(['disk' => 'test-disk']);
+    $disk = Storage::disk('test-disk');
+    $disk->deleteDirectory('');
+    $disk->put('testfolder/report.txt', 'contents');
+
+    if ($disk->directoryExists('TESTFOLDER')) {
+        $disk->deleteDirectory('');
+        $this->markTestSkipped('A file and a directory can only differ in case on case-sensitive storage.');
+    }
+
+    $disk->put('Testfolder', 'file');
+    $folder = new VolumeFolder([
+        'name' => 'testfolder',
+        'parentId' => $this->folders->getRootFolderByVolumeId($volume->id)->id,
+        'volumeId' => $volume->id,
+        'path' => 'testfolder/',
+    ]);
+    $this->folders->storeFolderModel($folder);
+
+    try {
+        expect(fn () => $this->folders->renameFolderById($folder->id, 'Testfolder'))->toThrow(FsObjectExistsException::class)
+            ->and($disk->get('testfolder/report.txt'))->toBe('contents')
+            ->and($this->folders->getFolderById($folder->id)->path)->toBe('testfolder/');
     } finally {
         $disk->deleteDirectory('');
     }

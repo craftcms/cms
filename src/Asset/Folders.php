@@ -731,6 +731,11 @@ class Folders
         // On case-insensitive storage, both paths point to the same directory, which would be deleted once its files
         // were moved, so move them through a temporary directory instead
         if (mb_strtolower($targetPath) === mb_strtolower($sourcePath)) {
+            // A file at the target would stop the second move after the first had already emptied the source
+            if ($disk->fileExists($targetPath)) {
+                throw new FsObjectExistsException("A file already exists at path: $targetPath");
+            }
+
             // Use a short name, since appending to a long one could exceed the filesystem's name limit
             $parentPath = str_contains($sourcePath, '/') ? substr($sourcePath, 0, strrpos($sourcePath, '/') + 1) : '';
             $tempPath = $parentPath.Str::random(16);
