@@ -459,6 +459,11 @@ function anyBeforeClose(ids: string[]): boolean {
  * if one vetoes, which leaves that panel and the ones below it open.
  */
 async function runBeforeClose(ids: string[]): Promise<boolean> {
+  // A save can start while the discard prompt is open
+  if (anyBusy(ids)) {
+    return false;
+  }
+
   // Busy, so they can't be closed again meanwhile, and closing, so their
   // screens stop saving
   const closing = ids.map(findSlideout);

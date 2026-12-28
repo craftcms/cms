@@ -678,6 +678,23 @@ describe('discarding unsaved changes', () => {
     expect(slideoutPanels()).toHaveLength(0);
   });
 
+  it('skips beforeClose when a save starts while the prompt is open', async () => {
+    let answer!: (confirmed: boolean) => void;
+    confirmSpy.mockImplementation(
+      () => new Promise<boolean>((resolve) => (answer = resolve))
+    );
+    const beforeClose = vi.fn(async () => true);
+    const panel = await openDirty('/a', {beforeClose});
+
+    const closing = closeSlideout(panel.id);
+    setSlideoutBusy(panel.id, true);
+    answer(true);
+    await closing;
+
+    expect(beforeClose).not.toHaveBeenCalled();
+    expect(slideoutPanels().map((p) => p.id)).toEqual([panel.id]);
+  });
+
   it('tells the screen it’s closing while beforeClose runs', async () => {
     let control = null as ReturnType<typeof useSlideoutControl>;
     fetchSlideoutPage.mockResolvedValue({
