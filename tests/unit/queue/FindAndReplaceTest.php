@@ -8,10 +8,14 @@ use craft\db\Table;
 use craft\elements\Entry;
 use craft\events\IndexKeywordsEvent;
 use craft\fieldlayoutelements\CustomField;
+use craft\helpers\App;
+use craft\mutex\Mutex;
 use craft\queue\jobs\FindAndReplace;
+use craft\queue\Queue as DatabaseQueue;
 use craft\services\Search;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
+use PDO;
 use RuntimeException;
 use yii\queue\sync\Queue;
 
@@ -72,6 +76,53 @@ class FindAndReplaceTest extends TestCase
 
         $queue->run();
         self::assertTrue(Entry::find()->title('Origins of life multi-author')->exists());
+    }
+
+    public function testReleasingTheJobDuringIndexingRollsBackTheBatch(): void
+    {
+        $db = Craft::$app->getDb();
+        $mutex = Craft::$app->getMutex();
+        $other = clone $db;
+        // The reservation needs to be visible outside Codeception's transaction.
+        $db->getTransaction()->rollBack();
+        $other->pdo = new PDO($db->dsn, $db->username, $db->password);
+        $config = App::dbMutexConfig();
+        Craft::$app->set('mutex', new Mutex(['mutex' => ['db' => $db] + $config]));
+        $queue = new DatabaseQueue(['channel' => 'replace']);
+        $queue->on(DatabaseQueue::EVENT_AFTER_ERROR, static fn ($event): never => throw $event->error);
+        $otherQueue = new DatabaseQueue(['channel' => 'replace', 'db' => $other, 'mutex' => ['db' => $other] + $config]);
+        $search = Craft::$app->getSearch();
+        $entry = Entry::find()->title('Theories of life')->one();
+        $key = "searchindex:$entry->id:$entry->siteId";
+        $id = $queue->push(new FindAndReplace(['find' => 'Theories of life', 'replace' => 'Origins of life']));
+        $released = false;
+        $listener = static function (IndexKeywordsEvent $event) use ($otherQueue, $id, $key, &$released): void {
+            if (!$released) {
+                self::assertSame('Origins of life', $event->element->title);
+                self::assertTrue($otherQueue->isReserved($id));
+                self::assertFalse($otherQueue->mutex->acquire($key));
+                $otherQueue->release($id);
+                self::assertFalse($otherQueue->isReserved($id));
+                $released = true;
+            }
+        };
+        $search->on(Search::EVENT_BEFORE_INDEX_KEYWORDS, $listener);
+        try {
+            $queue->executeJob($id);
+            self::assertTrue($released);
+            self::assertTrue($otherQueue->mutex->acquire($key));
+            $otherQueue->mutex->release($key);
+            self::assertSame('Theories of life', (new Query())
+                ->select('title')
+                ->from(Table::ELEMENTS_SITES)
+                ->where(['elementId' => $entry->id])
+                ->scalar($other));
+        } finally {
+            $search->off(Search::EVENT_BEFORE_INDEX_KEYWORDS, $listener);
+            Craft::$app->set('mutex', $mutex);
+            $otherQueue->release($id);
+            $other->close();
+        }
     }
 
     public function testRollsBackWhenAnotherWorkerIsIndexingTheEntry(): void

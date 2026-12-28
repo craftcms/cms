@@ -116,7 +116,12 @@ class FindAndReplace extends BaseBatchedJob
             return;
         }
 
-        $this->transaction ??= Craft::$app->getDb()->beginTransaction();
+        if (!$this->transaction) {
+            // MySQL's default snapshot would hide a reservation released by another worker.
+            $db = Craft::$app->getDb();
+            $this->transaction = $db->beginTransaction($db->getIsMysql() && !$db->getTransaction() ? Transaction::READ_COMMITTED : null);
+        }
+
         Db::update(Table::ELEMENTS_SITES, [
             'title' => $title,
             'content' => $content,
