@@ -3411,6 +3411,13 @@ class ElementQuery extends Query implements ElementQueryInterface
                 throw new QueryAbortedException();
             }
 
+            // MySQL can skip matches when it runs MATCH once per element row.
+            // DISTINCT prevents it from merging the full-text search back into the correlated subquery.
+            $db = Craft::$app->getDb();
+            if ($db->getIsMysql() && !$db->getIsMaria() && str_contains($searchQuery->getRawSql(), 'MATCH(')) {
+                $searchQuery = (new Query())->from(['matches' => $searchQuery->select(['elementId'])->distinct()]);
+            }
+
             $this->subQuery->andWhere([
                 'elements.id' => $searchQuery->select(['elementId']),
             ]);
