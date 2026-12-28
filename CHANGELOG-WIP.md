@@ -186,3 +186,4 @@
 - Fixed a bug where condition rules for fields missing from the condition’s field layouts could exclude elements or cause errors. ([#22028](https://github.com/craftcms/cms/pull/22028))
 - Fixed a bug where only the last chart on a control panel page redrew when the window was resized. ([#4457](https://github.com/craftcms/cms/issues/4457))
 - Fixed a bug where choosing a suggestion in an autosuggest field didn’t fire `input` or `change` events. ([#14633](https://github.com/craftcms/cms/issues/14633), [#22272](https://github.com/craftcms/cms/pull/22272))
+- Fixed a bug where the `camel` and `snake` Twig filters weren’t removing punctuation. They now also keep acronyms together (`XMLHttpRequest` → `xml_http_request`), and `snake` replaces hyphens with underscores. ([#5870](https://github.com/craftcms/cms/issues/5870), [#7173](https://github.com/craftcms/cms/issues/7173))
