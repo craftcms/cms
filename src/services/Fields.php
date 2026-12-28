@@ -67,9 +67,11 @@ use craft\helpers\Cp;
 use craft\helpers\Db;
 use craft\helpers\Json as JsonHelper;
 use craft\helpers\ProjectConfig as ProjectConfigHelper;
+use craft\helpers\Queue;
 use craft\helpers\StringHelper;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
+use craft\queue\jobs\UpdateSearchIndex;
 use craft\records\Field as FieldRecord;
 use craft\records\FieldLayout as FieldLayoutRecord;
 use DateTime;
@@ -775,7 +777,9 @@ class Fields extends Component
                 ->softDelete(Table::FIELDS, ['id' => $fieldRecord->id])
                 ->execute();
 
+            $owners = [];
             if ($fieldRecord->searchable) {
+                $owners = $this->_indexedFieldOwners($fieldRecord->id);
                 $this->_deleteFieldKeywords($fieldRecord->id);
             }
 
@@ -789,6 +793,8 @@ class Fields extends Component
 
         // Clear caches
         $this->_fields = null;
+        $this->_layouts = null;
+        Craft::$app->getEntries()->refreshEntryTypes();
 
         // Update the field version
         $this->updateFieldVersion();
@@ -802,6 +808,48 @@ class Fields extends Component
 
         // Invalidate all element caches
         Craft::$app->getElements()->invalidateAllCaches();
+
+        foreach ($owners as $type => $ids) {
+            foreach (array_chunk($ids, 100) as $batch) {
+                Queue::push(new UpdateSearchIndex([
+                    'elementType' => $type,
+                    'elementId' => $batch,
+                ]), 2048);
+            }
+        }
+    }
+
+    /** @return array<class-string<ElementInterface>, list<int>> */
+    private function _indexedFieldOwners(int $fieldId): array
+    {
+        $ownership = Table::ELEMENTS_OWNERS;
+        $index = Table::SEARCHINDEX;
+        $owners = (new Query())
+            ->select(['id', 'type'])
+            ->from(Table::ELEMENTS)
+            ->where(<<<SQL
+                [[id]] IN (
+                    WITH RECURSIVE owners AS (
+                        SELECT o.[[ownerId]] AS id FROM $ownership o
+                        JOIN $index s ON s.[[elementId]] = o.[[elementId]]
+                        WHERE s.attribute = 'field' AND s.[[fieldId]] = :fieldId
+                        UNION
+                        SELECT o.[[ownerId]] FROM $ownership o
+                        JOIN owners ON owners.id = o.[[elementId]]
+                    )
+                    SELECT id FROM owners
+                )
+                SQL, [':fieldId' => $fieldId])
+            ->pairs();
+
+        $byType = [];
+        foreach ($owners as $id => $type) {
+            if (is_subclass_of($type, ElementInterface::class)) {
+                $byType[$type][] = (int)$id;
+            }
+        }
+
+        return $byType;
     }
 
     /**
