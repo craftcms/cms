@@ -57,6 +57,8 @@
 - Fixed a bug where the “Choose a site” page could be empty when creating an entry. ([#22213](https://github.com/craftcms/cms/pull/22213))
 - Fixed a bug where changing a section’s propagation method could leave entries without authors in some sites. ([#22173](https://github.com/craftcms/cms/pull/22173))
 - Fixed a bug where changing a structure section’s propagation method could cause child entries to lose their parent’s URI. ([#22119](https://github.com/craftcms/cms/pull/22119))
+- Fixed a bug where search results and cached content could still show the old text after running the Find and Replace utility. ([#22249](https://github.com/craftcms/cms/pull/22249))
+- Fixed a bug where the Find and Replace utility could miss accented characters in field values on SQLite. ([#22249](https://github.com/craftcms/cms/pull/22249))
 - Fixed a bug where queued search index updates skipped archived elements. ([#22153](https://github.com/craftcms/cms/pull/22153))
 - Fixed a bug where elements could still match search keywords from deleted fields. ([#22246](https://github.com/craftcms/cms/pull/22246))
 - Fixed a bug where unsaved drafts could be submitted for review. ([#22160](https://github.com/craftcms/cms/pull/22160))
