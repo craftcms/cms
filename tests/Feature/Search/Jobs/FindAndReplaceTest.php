@@ -3,12 +3,18 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
+use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\Search\Events\KeywordsIndexing;
 use CraftCms\Cms\Search\Jobs\FindAndReplace;
+use CraftCms\Cms\Support\Facades\Search;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
 it('provides a description with find and replace values', function () {
@@ -23,28 +29,60 @@ it('provides a description with find and replace values', function () {
         ->and($description)->toContain('new');
 });
 
-it('replaces text in element titles', function () {
-    Entry::factory()->create();
-    $entry = EntryElement::find()->one();
+it('refreshes cached entries and search results after replacing a title', function () {
+    $entryId = Entry::factory()->indexed()->title('Hello World')->create()->getKey();
+    $cachedTitle = fn () => EntryElement::find()->id($entryId)->cache()->one()->title;
 
-    // Update the title to contain our search text
-    DB::table(Table::ELEMENTS_SITES)
-        ->where('elementId', $entry->id)
-        ->update(['title' => 'Hello World Title']);
+    expect($cachedTitle())->toBe('Hello World')
+        ->and(EntryElement::find()->search('title:World')->ids())->toBe([$entryId]);
 
-    $job = new FindAndReplace(
-        find: 'World',
-        replace: 'Universe',
-    );
+    new FindAndReplace('World', 'Universe')->handle();
 
-    $job->handle();
+    expect($cachedTitle())->toBe('Hello Universe')
+        ->and(EntryElement::find()->search('title:World')->ids())->toBeEmpty()
+        ->and(EntryElement::find()->search('title:Universe')->ids())->toBe([$entryId]);
+});
 
-    // Verify the replacement occurred
-    $updated = DB::table(Table::ELEMENTS_SITES)
-        ->where('elementId', $entry->id)
-        ->first();
+it('replaces accented text in a searchable field', function () {
+    $entry = Entry::factory()
+        ->withField('body', PlainText::class, value: 'Un Éclair')
+        ->createElementWithFields(['title' => 'Menu'])->element;
 
-    expect($updated->title)->toBe('Hello Universe Title');
+    new FindAndReplace('Éclair', 'Croissant')->handle();
+
+    expect(EntryElement::findOne($entry->id)->getFieldValue('body'))->toBe('Un Croissant')
+        ->and(EntryElement::find()->search('body:Croissant')->ids())->toBe([$entry->id]);
+});
+
+it('rolls back the replacement if indexing fails', function () {
+    $id = Entry::factory()->indexed()->title('Sunflower')->create()->getKey();
+    Event::listen(KeywordsIndexing::class, fn () => throw new RuntimeException('Indexing failed'));
+
+    expect(fn () => new FindAndReplace('Sunflower', 'Bluebell')->handle())
+        ->toThrow(RuntimeException::class, 'Indexing failed');
+
+    expect(EntryElement::findOne($id)->title)->toBe('Sunflower')
+        ->and(EntryElement::find()->search('title:Sunflower')->ids())->toBe([$id]);
+});
+
+it('updates search results for an entry and its draft when a shared nested entry changes', function () {
+    $type = EntryType::factory()->withFieldLayout()->create(['handle' => 'flower', 'hasTitleField' => true]);
+    $owner = Entry::factory()
+        ->withField('flowers', Matrix::class, ['entryTypes' => [$type->getKey()]], value: [
+            'new1' => ['type' => 'flower', 'title' => 'Sunflower'],
+        ])
+        ->createElementWithFields()->element;
+
+    $draft = app(Drafts::class)->createDraft($owner);
+    Search::indexElementAttributes($draft);
+    $matches = fn (string $term) => EntryElement::find()->drafts(null)->search("flowers:$term")->ids();
+
+    expect($matches('Sunflower'))->toEqualCanonicalizing([$owner->id, $draft->id]);
+
+    new FindAndReplace('Sunflower', 'Bluebell')->handle();
+
+    expect($matches('Sunflower'))->toBeEmpty()
+        ->and($matches('Bluebell'))->toEqualCanonicalizing([$owner->id, $draft->id]);
 });
 
 it('leaves content unchanged when the find string is empty', function () {
