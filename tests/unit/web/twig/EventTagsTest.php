@@ -118,6 +118,30 @@ class EventTagsTest extends TestCase
         $this->assertOutputOnce($html, ['window.r_page=1;', 'window.r_inc=1;', '.r-inc{}']);
     }
 
+    public function testWarmTemplateCacheWithEventTags(): void
+    {
+        // Cached beginBody() and endBody() placeholders are replayed without calling the tags, so their events
+        // fire when the page ends
+        $templates = [
+            'page' => self::page(
+                begin: "{% cache globally using key 'event-tags-test-begin' %}{{ beginBody() }}{% endcache %}",
+                main: self::reg('page'),
+                end: "{% cache globally using key 'event-tags-test-end' %}{{ endBody() }}{% endcache %}",
+            ),
+        ];
+
+        $this->renderPage($templates);
+        $html = $this->view->renderPageTemplate('page');
+
+        $this->assertOutputOnce($html, [
+            '<!--begin-body-event-->',
+            '<!--end-body-event-->',
+            'window.r_page=1;',
+        ]);
+        self::assertLessThan(strpos($html, '<main>'), strpos($html, '<!--begin-body-event-->'));
+        self::assertGreaterThan(strpos($html, '</main>'), strpos($html, '<!--end-body-event-->'));
+    }
+
     public function testCaughtNestedPageFailure(): void
     {
         // A nested page that fails after calling endBody() doesn’t keep the outer page’s endBody() from firing

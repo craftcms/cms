@@ -2193,8 +2193,23 @@ JS;
         // Only keep the first placeholder for each event tag, so the page’s HTML isn’t output twice, and output the
         // events’ HTML next to it (see https://github.com/craftcms/cms/issues/11533)
         $page = array_key_last($this->_firedEventTags);
-        $eventHtml = $page !== null ? $this->_firedEventTags[$page] : [];
         $content = ob_get_contents();
+
+        if ($page !== null) {
+            // Fire events for placeholders that were output without calling their event tags, such as from a
+            // warm {% cache %} block, and load any asset bundles they registered
+            foreach ([
+                'beginBody' => [self::PH_BODY_BEGIN, self::EVENT_BEGIN_BODY],
+                'endBody' => [self::PH_BODY_END, self::EVENT_END_BODY],
+            ] as $name => [$placeholder, $event]) {
+                if (!isset($this->_firedEventTags[$page][$name]) && str_contains($content, $placeholder)) {
+                    $this->_fireEventTag($name, $event);
+                }
+            }
+            $this->registerAllAssetFiles();
+        }
+
+        $eventHtml = $page !== null ? $this->_firedEventTags[$page] : [];
         $deduped = $content;
         foreach ([
             [self::PH_HEAD, '', ''],
