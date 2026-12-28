@@ -169,6 +169,32 @@ class ImageHelperTest extends TestCase
         self::assertSame($expected, Image::imageSizeByStream($stream));
     }
 
+    public function testImageSizeByStreamReadsTiffFromNonSeekableStream(): void
+    {
+        // The IFD is at the end of the file, so the pipe is read forward to it
+        $process = proc_open(
+            [PHP_BINARY, '-r', 'readfile($argv[1]);', dirname(__DIR__, 2) . '/_data/assets/files/random.tif'],
+            [1 => ['pipe', 'w']],
+            $pipes,
+        );
+
+        try {
+            self::assertFalse(stream_get_meta_data($pipes[1])['seekable']);
+            self::assertSame([1728, 2376], Image::imageSizeByStream($pipes[1]));
+        } finally {
+            fclose($pipes[1]);
+            proc_close($process);
+        }
+    }
+
+    public function testImageSizeByStreamReadsTiffAfterOtherData(): void
+    {
+        $stream = self::_memoryStream('prefix' . file_get_contents(dirname(__DIR__, 2) . '/_data/assets/files/random.tif'));
+        fseek($stream, 6);
+
+        self::assertSame([1728, 2376], Image::imageSizeByStream($stream));
+    }
+
     public function testImageSizeByStreamUsesPrimaryIsoBmffProperty(): void
     {
         self::assertSame([640, 480], Image::imageSizeByStream(self::_isoBmffTestStream(
@@ -262,12 +288,12 @@ class ImageHelperTest extends TestCase
             [[128, 72], fopen($dirnameFile3 . '/_data/assets/files/example-jxl-div8.jxl', 'rb')],
             [[1728, 2376], fopen($dirnameFile3 . '/_data/assets/files/random.tif', 'rb')],
             [[37, 19], fopen($dirnameFile3 . '/_data/assets/files/example-tiff-big-endian.tif', 'rb')],
-            // A non-seekable stream is read forward to the IFD at the end of the file
-            [[1728, 2376], popen('cat ' . escapeshellarg($dirnameFile3 . '/_data/assets/files/random.tif'), 'rb')],
             // LONG ImageWidth and ImageLength values
             [[70000, 3], self::_memoryStream("MM\x00\x2A" . pack('Nn', 8, 2) . pack('nnNN', 256, 4, 1, 70000) . pack('nnNN', 257, 4, 1, 3))],
-            // BigTIFF
-            [false, self::_memoryStream("II\x2B\x00" . pack('vvP', 8, 0, 16))],
+            // An ImageWidth with two values, whose value field holds an offset
+            [false, self::_memoryStream("MM\x00\x2A" . pack('Nn', 8, 2) . pack('nnNN', 256, 4, 2, 70000) . pack('nnNN', 257, 4, 1, 3))],
+            // BigTIFF, with a directory that would otherwise be readable
+            [false, self::_memoryStream("II\x2B\x00" . pack('Vv', 8, 2) . pack('vvVV', 256, 4, 1, 640) . pack('vvVV', 257, 4, 1, 480))],
             [false, fopen($dirnameFile3 . '/_data/assets/files/craft-logo.svg', 'rb')],
         ];
     }

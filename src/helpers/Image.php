@@ -686,7 +686,7 @@ class Image
      * Returns a TIFF’s dimensions from the first image file directory (IFD).
      *
      * Writers often put the IFD after the image data, so it’s read by seeking when the stream allows it,
-     * or else by reading forward up to [[MAX_IMAGE_SIZE_STREAM_BYTES]].
+     * or else by reading forward through the first [[MAX_IMAGE_SIZE_STREAM_BYTES]] bytes.
      *
      * @param resource $stream A stream positioned right after the 2-byte byte order mark
      * @return array{int,int}|null
@@ -710,9 +710,12 @@ class Image
             return null;
         }
 
+        $seekable = stream_get_meta_data($stream)['seekable'];
+
         if ($ifdOffset > 8) {
-            if (stream_get_meta_data($stream)['seekable']) {
-                if (fseek($stream, $ifdOffset) !== 0) {
+            if ($seekable) {
+                // Offsets are relative to the start of the TIFF header, 8 bytes back
+                if (fseek($stream, $ifdOffset - 8, SEEK_CUR) !== 0) {
                     return null;
                 }
             } elseif ($ifdOffset > self::MAX_IMAGE_SIZE_STREAM_BYTES) {
@@ -727,7 +730,12 @@ class Image
             return null;
         }
 
-        $entries = stream_get_contents($stream, unpack($short, $entryCount)[1] * 12);
+        $entriesLength = unpack($short, $entryCount)[1] * 12;
+        if (!$seekable && $ifdOffset + 2 + $entriesLength > self::MAX_IMAGE_SIZE_STREAM_BYTES) {
+            return null;
+        }
+
+        $entries = stream_get_contents($stream, $entriesLength);
         $width = null;
         $height = null;
 
@@ -739,6 +747,11 @@ class Image
             $tag = unpack($short, substr($entry, 0, 2))[1];
             if ($tag !== 256 && $tag !== 257) {
                 continue;
+            }
+
+            // With more than one value, the value field would hold an offset to them rather than a dimension
+            if (unpack($long, substr($entry, 4, 4))[1] !== 1) {
+                return null;
             }
 
             // ImageWidth and ImageLength are SHORT (3) or LONG (4) values, stored at the start of the value field
