@@ -121,7 +121,7 @@ class AssetLocationValidator extends Validator
             !$hasNewFolderId &&
             $model->id &&
             !isset($model->tempFilePath) &&
-            mb_strtolower($filename) === mb_strtolower((string)$model->{$this->filenameAttribute}) &&
+            mb_convert_case($filename, MB_CASE_FOLD) === mb_convert_case((string)$model->{$this->filenameAttribute}, MB_CASE_FOLD) &&
             !(new Query())
                 ->from(['assets' => Table::ASSETS])
                 ->innerJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[assets.id]]')
