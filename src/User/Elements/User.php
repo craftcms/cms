@@ -1170,6 +1170,15 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     {
         $this->getAddressManager()->restoreNestedElements($this);
 
+        // Restore the photo if it was trashed along with the user
+        if ($this->photoId) {
+            $photo = Asset::find()->id($this->photoId)->status(null)->trashed()->one();
+
+            if ($photo) {
+                Elements::restoreElement($photo);
+            }
+        }
+
         parent::afterRestore();
     }
 
@@ -2474,6 +2483,21 @@ XML;
         }
 
         $this->getAddressManager()->deleteNestedElements($this, $this->hardDelete);
+
+        if ($this->photoId) {
+            if ($this->hardDelete) {
+                // The photo may already be in the trash with the user
+                $photo = Asset::find()->id($this->photoId)->status(null)->trashed(null)->one();
+
+                if ($photo) {
+                    Elements::deleteElement($photo, true);
+                }
+            } elseif (Cms::config()->assets->getTrashDisk() !== null) {
+                // The trash disk keeps the photo’s file, so the photo can be restored along with the user. Otherwise
+                // the photo stays until the user is hard-deleted, either directly or by garbage collection.
+                Elements::deleteElementById($this->photoId, Asset::class);
+            }
+        }
 
         return true;
     }
