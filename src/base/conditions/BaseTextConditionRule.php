@@ -18,9 +18,6 @@ use yii\base\InvalidConfigException;
  */
 abstract class BaseTextConditionRule extends BaseConditionRule
 {
-    /**
-     * @inheritdoc
-     */
     public string $operator = self::OPERATOR_EQ;
 
     /**
@@ -28,14 +25,14 @@ abstract class BaseTextConditionRule extends BaseConditionRule
      */
     public string $value = '';
 
-    /**
-     * @inheritdoc
-     */
     protected bool $reloadOnOperatorChange = true;
 
     /**
-     * @inheritdoc
+     * @var bool Whether [[matchValue()]] should ignore case when comparing whole values, as the rule’s query does. Substring operators always ignore case.
+     * @since 5.12.7
      */
+    protected bool $caseInsensitive = false;
+
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [
@@ -59,8 +56,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
 
     /**
      * Returns the operators that should be allowed for this rule.
-     *
-     * @return array
      */
     protected function operators(): array
     {
@@ -70,6 +65,7 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             self::OPERATOR_BEGINS_WITH,
             self::OPERATOR_ENDS_WITH,
             self::OPERATOR_CONTAINS,
+            self::OPERATOR_NOT_CONTAINS,
             self::OPERATOR_NOT_EMPTY,
             self::OPERATOR_EMPTY,
             self::OPERATOR_IN,
@@ -79,17 +75,12 @@ abstract class BaseTextConditionRule extends BaseConditionRule
 
     /**
      * Returns the input type that should be used.
-     *
-     * @return string
      */
     protected function inputType(): string
     {
         return 'text';
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(): string
     {
         // don't show the value input if the condition checks for empty/notempty
@@ -97,7 +88,7 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             return '';
         }
 
-        if (in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN])) {
+        if (in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN], true)) {
             return Cp::selectizeHtml($this->inputOptions());
         }
 
@@ -109,7 +100,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
     /**
      * Returns the input options that should be used.
      *
-     * @return array
      * @since 4.3.0
      */
     protected function inputOptions(): array
@@ -120,13 +110,13 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             'class' => 'flex-grow flex-shrink',
         ];
 
-        if (in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN])) {
+        if (in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN], true)) {
             $values = Json::decodeIfJson($this->value);
             $values = is_array($values) ? array_values($values) : [];
 
             return [...$defaults, ...[
                 'values' => $values,
-                'options' => array_map(fn($v) => ['value' => $v, 'label' => $v], $values),
+                'options' => array_map(fn ($v): array => ['value' => $v, 'label' => $v], $values),
                 'multi' => true,
                 'allowEmptyOption' => true,
                 'selectizeOptions' => [
@@ -147,9 +137,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [
@@ -159,8 +146,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
 
     /**
      * Returns the rule’s value, prepped for [[Db::parseParam()]] based on the selected operator.
-     *
-     * @return array|string|null
      */
     protected function paramValue(): string|array|null
     {
@@ -183,21 +168,17 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             return null;
         }
 
-        $value = Db::escapeParam($this->value);
-
         return match ($this->operator) {
-            self::OPERATOR_BEGINS_WITH => "$value*",
-            self::OPERATOR_ENDS_WITH => "*$value",
-            self::OPERATOR_CONTAINS => "*$value*",
-            default => "$this->operator $value",
+            self::OPERATOR_BEGINS_WITH => '= ' . Db::escapeParamValue($this->value, substring: true) . '*',
+            self::OPERATOR_ENDS_WITH => '*' . Db::escapeParamValue($this->value, substring: true),
+            self::OPERATOR_CONTAINS => '*' . Db::escapeParamValue($this->value, substring: true) . '*',
+            self::OPERATOR_NOT_CONTAINS => '!= *' . Db::escapeParamValue($this->value, substring: true) . '*',
+            default => "$this->operator " . Db::escapeParamValue($this->value),
         };
     }
 
     /**
      * Returns whether the condition rule matches the given value.
-     *
-     * @param mixed $value
-     * @return bool
      */
     protected function matchValue(mixed $value): bool
     {
@@ -212,18 +193,25 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             return true;
         }
 
+        $normalize = fn (mixed $v): mixed => $this->caseInsensitive && is_string($v) ? mb_strtolower($v) : $v;
+        // Substring operators compare case-insensitively on their own
+        $normalizedValue = $normalize($value);
+        $ruleValue = $normalize($this->value);
+
         return match ($this->operator) {
-            self::OPERATOR_EQ => $value == $this->value,
-            self::OPERATOR_NE => $value != $this->value,
-            self::OPERATOR_LT => $value < $this->value,
-            self::OPERATOR_LTE => $value <= $this->value,
-            self::OPERATOR_GT => $value > $this->value,
-            self::OPERATOR_GTE => $value >= $this->value,
+            self::OPERATOR_EQ => $normalizedValue == $ruleValue,
+            // SQL never matches NULL with !=
+            self::OPERATOR_NE => $value !== null && $normalizedValue != $ruleValue,
+            self::OPERATOR_LT => $normalizedValue < $ruleValue,
+            self::OPERATOR_LTE => $normalizedValue <= $ruleValue,
+            self::OPERATOR_GT => $normalizedValue > $ruleValue,
+            self::OPERATOR_GTE => $normalizedValue >= $ruleValue,
             self::OPERATOR_BEGINS_WITH => is_string($value) && StringHelper::startsWith($value, $this->value, false),
             self::OPERATOR_ENDS_WITH => is_string($value) && StringHelper::endsWith($value, $this->value, false),
             self::OPERATOR_CONTAINS => is_string($value) && StringHelper::contains($value, $this->value, false),
-            self::OPERATOR_IN => in_array($value, Json::decodeIfJson($this->value)),
-            self::OPERATOR_NOT_IN => !in_array($value, Json::decodeIfJson($this->value)),
+            self::OPERATOR_NOT_CONTAINS => is_string($value) && !StringHelper::contains($value, $this->value, false),
+            self::OPERATOR_IN => in_array($normalizedValue, array_map($normalize, (array)Json::decodeIfJson($this->value))),
+            self::OPERATOR_NOT_IN => !in_array($normalizedValue, array_map($normalize, (array)Json::decodeIfJson($this->value))),
             default => throw new InvalidConfigException("Invalid operator: $this->operator"),
         };
     }
@@ -231,8 +219,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
     /**
      * Returns whether the given value should be considered empty.
      *
-     * @param mixed $value
-     * @return bool
      * @since 5.6.11
      */
     protected function isEmpty(mixed $value): bool

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,8 +12,6 @@ use craft\gql\types\QueryArgument;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Arguments
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
@@ -41,8 +40,6 @@ abstract class Arguments
 
     /**
      * Returns arguments defined by the content fields.
-     *
-     * @return array
      */
     public static function getContentArguments(): array
     {

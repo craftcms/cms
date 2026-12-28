@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,14 +26,9 @@ class UserAttributesMapper extends BaseObject implements UserMapInterface
      */
     public array $_attributes = [];
 
-    /**
-     * @var string
-     */
     public string $defaultAttributeClass = IdpAttributeUserMapper::class;
 
     /**
-     * @param array $attributes
-     * @return $this
      * @throws InvalidConfigException
      */
     public function setAttributes(array $attributes): static
@@ -44,11 +40,6 @@ class UserAttributesMapper extends BaseObject implements UserMapInterface
         return $this;
     }
 
-    /**
-     * @param User $user
-     * @param mixed $data
-     * @return User
-     */
     public function __invoke(User $user, mixed $data): User
     {
         foreach ($this->_attributes as $map) {

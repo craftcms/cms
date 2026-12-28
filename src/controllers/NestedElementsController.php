@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -30,9 +31,6 @@ class NestedElementsController extends Controller
     private string $attribute;
     private ElementQueryInterface|ElementCollection $nestedElements;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -61,8 +59,6 @@ class NestedElementsController extends Controller
 
     /**
      * Moves the given elements to a new starting offset
-     *
-     * @return Response
      */
     public function actionReorder(): Response
     {
@@ -78,7 +74,7 @@ class NestedElementsController extends Controller
             throw new ForbiddenHttpException('User is not authorized to perform this action');
         }
 
-        $ids = array_map(fn($id) => (int)$id, $this->request->getRequiredBodyParam('elementIds'));
+        $ids = array_map(fn ($id): int => (int)$id, $this->request->getRequiredBodyParam('elementIds'));
         $offset = $this->request->getRequiredBodyParam('offset');
 
         Craft::$app->getElements()->reorderNestedElements($this->owner, $this->nestedElements, $ids, $offset);
@@ -90,8 +86,6 @@ class NestedElementsController extends Controller
 
     /**
      * Deletes a given element.
-     *
-     * @return Response
      */
     public function actionDelete(): Response
     {
@@ -106,7 +100,7 @@ class NestedElementsController extends Controller
                 ->one();
         } else {
             $element = $this->nestedElements->first(
-                fn(ElementInterface $element) => (
+                fn (ElementInterface $element): bool => (
                     $element->id === $elementId ||
                     $element->getCanonicalId() === $elementId
                 )
@@ -131,6 +125,15 @@ class NestedElementsController extends Controller
             ]);
             $success = true;
         } else {
+            // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
+            if (
+                $element->getIsCanonical() &&
+                !$element->getIsDraft() &&
+                !$elementsService->canSaveCanonical($element)
+            ) {
+                throw new ForbiddenHttpException('User not authorized to delete this element.');
+            }
+
             $success = $elementsService->deleteElement($element);
         }
 

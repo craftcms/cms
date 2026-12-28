@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -34,9 +35,6 @@ class Structure extends Model
      */
     public ?string $uid = null;
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -46,8 +44,6 @@ class Structure extends Model
 
     /**
      * Returns whether elements in this structure can be sorted by the current user.
-     *
-     * @return bool
      */
     public function getIsSortable(): bool
     {

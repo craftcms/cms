@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -36,8 +37,7 @@ class FsListing extends Model
     private string $basename;
 
     /**
-     * @var string Type of listing. Can be "file" or "dir".
-     * @phpstan-var 'file'|'dir'
+     * @var 'file'|'dir' Type of listing. Can be "file" or "dir".
      */
     private string $type;
 
@@ -51,9 +51,6 @@ class FsListing extends Model
      */
     private ?int $dateModified = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         foreach ($config as $property => $value) {
@@ -63,52 +60,34 @@ class FsListing extends Model
             $this->{$property} = $value;
         }
 
-        parent::__construct([]);
+        parent::__construct();
     }
 
-    /**
-     * @return string
-     */
     public function getType(): string
     {
         return $this->type;
     }
 
-    /**
-     * @return string
-     */
     public function getDirname(): string
     {
         return $this->dirname;
     }
 
-    /**
-     * @return string
-     */
     public function getBasename(): string
     {
         return $this->basename;
     }
 
-    /**
-     * @return int|null
-     */
     public function getFileSize(): ?int
     {
         return $this->type !== 'dir' ? $this->fileSize : null;
     }
 
-    /**
-     * @return int|null
-     */
     public function getDateModified(): ?int
     {
         return $this->dateModified;
     }
 
-    /**
-     * @return string
-     */
     public function getUri(): string
     {
         return ($this->dirname ? "$this->dirname/" : '') . $this->basename;
@@ -117,9 +96,7 @@ class FsListing extends Model
     /**
      * Adjust the listing's URI by adding or removing provided string to/from the start of the URI
      *
-     * @param string $string
      * @param string $type Either 'sub' or 'add'
-     * @return string
      * @since 5.0.0
      */
     public function getAdjustedUri(string $string = '', string $type = 'sub'): string
@@ -139,8 +116,6 @@ class FsListing extends Model
 
     /**
      * Return true if this listing is a directory.
-     *
-     * @return bool
      */
     public function getIsDir(): bool
     {

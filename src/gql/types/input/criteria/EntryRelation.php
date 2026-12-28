@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,23 +14,18 @@ use craft\gql\GqlEntityRegistry;
 use GraphQL\Type\Definition\InputObjectType;
 
 /**
- * Class EntryRelation
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.4.0
  */
 class EntryRelation extends InputObjectType
 {
-    /**
-     * @return mixed
-     */
     public static function getType(): mixed
     {
         $typeName = 'EntryRelationCriteriaInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): InputObjectType => new InputObjectType([
             'name' => $typeName,
-            'fields' => fn() => [
+            'fields' => fn (): array => [
                 ...EntryArguments::getArguments(),
                 ...EntryArguments::getContentArguments(),
                 ...RelationCriteria::getArguments(),

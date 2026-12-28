@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,7 +13,6 @@ use ResourceBundle;
 use yii\base\Exception;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -60,9 +60,6 @@ class I18N extends \yii\i18n\I18N
 
     /**
      * Returns a locale by its ID.
-     *
-     * @param string $localeId
-     * @return Locale
      */
     public function getLocaleById(string $localeId): Locale
     {
@@ -100,7 +97,7 @@ class I18N extends \yii\i18n\I18N
             }
 
             // Merge in any custom aliases
-            if (!empty($this->_localeAliases)) {
+            if ($this->_localeAliases !== []) {
                 $allLocaleIds = array_merge($allLocaleIds, array_flip(array_keys($this->_localeAliases)));
                 ksort($allLocaleIds);
             }
@@ -172,7 +169,6 @@ class I18N extends \yii\i18n\I18N
 
     /**
      * Defines the list of supported app locale IDs.
-     *
      */
     private function _defineAppLocales(): void
     {
@@ -184,6 +180,7 @@ class I18N extends \yii\i18n\I18N
             'en-US' => true,
             'ar' => true,
             'cs' => true,
+            'cy' => true,
             'da' => true,
             'de' => true,
             'de-CH' => true,
@@ -195,11 +192,14 @@ class I18N extends \yii\i18n\I18N
             'fr' => true,
             'fr-CA' => true,
             'he' => true,
+            'hr' => true,
             'hu' => true,
+            'id' => true,
             'is' => true,
             'it' => true,
             'ja' => true,
             'ko' => true,
+            'ky' => true,
             'nb' => true,
             'nl' => true,
             'nn' => true,
@@ -229,8 +229,6 @@ class I18N extends \yii\i18n\I18N
     /**
      * Returns whether the given locale ID is a supported app locale ID.
      *
-     * @param string $localeId
-     * @return bool
      * @since 3.6.0
      */
     public function validateAppLocaleId(string $localeId): bool
@@ -306,8 +304,6 @@ class I18N extends \yii\i18n\I18N
 
     /**
      * Returns a list of locales that are editable by the current user.
-     *
-     * @return array
      */
     public function getEditableLocales(): array
     {
@@ -329,8 +325,6 @@ class I18N extends \yii\i18n\I18N
 
     /**
      * Returns an array of the editable locale IDs.
-     *
-     * @return array
      */
     public function getEditableLocaleIds(): array
     {
@@ -344,9 +338,6 @@ class I18N extends \yii\i18n\I18N
         return $localeIds;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function translate($category, $message, $params, $language): ?string
     {
         $translation = parent::translate($category, $message, $params, $language);
@@ -375,14 +366,10 @@ class I18N extends \yii\i18n\I18N
     /**
      * Returns whether [[translate()]] should wrap translations with `@` characters,
      * per the `translationDebugOutput` config setting.
-     *
-     * @return bool
      */
     private function _shouldAddTranslationDebugOutput(): bool
     {
-        if (!isset($this->_translationDebugOutput)) {
-            $this->_translationDebugOutput = Craft::$app->getConfig()->getGeneral()->translationDebugOutput;
-        }
+        $this->_translationDebugOutput ??= Craft::$app->getConfig()->getGeneral()->translationDebugOutput;
 
         return $this->_translationDebugOutput;
     }

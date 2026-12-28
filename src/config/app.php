@@ -3,14 +3,16 @@
 return [
     'id' => 'CraftCMS',
     'name' => 'Craft CMS',
-    'version' => '5.11.1',
-    'schemaVersion' => '5.11.0.2',
+    'version' => '5.12.8',
+    'schemaVersion' => '5.13.0.4',
     'minVersionRequired' => '4.5.0',
     'basePath' => dirname(__DIR__), // Defines the @app alias
     'runtimePath' => '@storage/runtime', // Defines the @runtime alias
     'controllerNamespace' => 'craft\controllers',
 
     'components' => [
+        'oauth' => ['class' => craft\services\OAuth::class],
+        'mcp' => ['class' => craft\services\Mcp::class],
         'addresses' => [
             'class' => craft\services\Addresses::class,
         ],
@@ -26,7 +28,7 @@ return [
         'assetIndexer' => [
             'class' => craft\services\AssetIndexer::class,
         ],
-        'assetManager' => function() {
+        'assetManager' => function () {
             $config = craft\helpers\App::assetManagerConfig();
             return Craft::createObject($config);
         },
@@ -44,6 +46,9 @@ return [
         ],
         'dashboard' => [
             'class' => craft\services\Dashboard::class,
+        ],
+        'deletionBlockers' => [
+            'class' => craft\services\DeletionBlockers::class,
         ],
         'deprecator' => [
             'class' => craft\services\Deprecator::class,
@@ -75,6 +80,9 @@ return [
         'gql' => [
             'class' => craft\services\Gql::class,
         ],
+        'icons' => [
+            'class' => craft\services\Icons::class,
+        ],
         'images' => [
             'class' => craft\services\Images::class,
         ],
@@ -92,6 +100,9 @@ return [
         ],
         'plugins' => [
             'class' => craft\services\Plugins::class,
+        ],
+        'personalAccessTokens' => [
+            'class' => craft\services\PersonalAccessTokens::class,
         ],
         'pluginStore' => [
             'class' => craft\services\PluginStore::class,
@@ -141,6 +152,9 @@ return [
         ],
         'updates' => [
             'class' => craft\services\Updates::class,
+        ],
+        'uploads' => [
+            'class' => craft\services\Uploads::class,
         ],
         'urlManager' => [
             'class' => craft\web\UrlManager::class,
@@ -215,38 +229,38 @@ return [
         // Dynamically configured components
         // -------------------------------------------------------------------------
 
-        'cache' => function() {
+        'cache' => function () {
             $config = craft\helpers\App::cacheConfig();
             return Craft::createObject($config);
         },
 
-        'db' => function() {
+        'db' => function () {
             $config = craft\helpers\App::dbConfig();
             return Craft::createObject($config);
         },
 
-        'db2' => function() {
+        'db2' => function () {
             $config = craft\helpers\App::dbConfig();
             return Craft::createObject($config);
         },
 
-        'formatter' => fn() => Craft::$app->getFormattingLocale()->getFormatter(),
+        'formatter' => fn () => Craft::$app->getFormattingLocale()->getFormatter(),
 
-        'formattingLocale' => fn() => craft\helpers\App::createFormattingLocale(),
+        'formattingLocale' => craft\helpers\App::createFormattingLocale(...),
 
-        'locale' => fn() => Craft::$app->getI18n()->getLocaleById(Craft::$app->language),
+        'locale' => fn () => Craft::$app->getI18n()->getLocaleById(Craft::$app->language),
 
-        'mailer' => function() {
+        'mailer' => function () {
             $config = craft\helpers\App::mailerConfig();
             return Craft::createObject($config);
         },
 
-        'projectConfig' => function() {
+        'projectConfig' => function () {
             $config = craft\helpers\App::projectConfigConfig();
             return Craft::createObject($config);
         },
 
-        'view' => function() {
+        'view' => function () {
             $config = craft\helpers\App::viewConfig();
             return Craft::createObject($config);
         },

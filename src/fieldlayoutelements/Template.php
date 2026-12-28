@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -26,9 +27,6 @@ class Template extends BaseUiElement
 {
     private static Environment $twig;
 
-    /**
-     * @return Environment
-     */
     private static function twig(): Environment
     {
         if (!isset(self::$twig)) {
@@ -54,25 +52,16 @@ class Template extends BaseUiElement
      */
     public string $templateMode = View::TEMPLATE_MODE_SITE;
 
-    /**
-     * @inheritdoc
-     */
     protected function selectorLabel(): string
     {
         return $this->template ?: Craft::t('app', 'Template');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function selectorIcon(): ?string
     {
         return 'file-code';
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function selectorLabelAttributes(): array
     {
         $attr = parent::selectorLabelAttributes();
@@ -82,25 +71,16 @@ class Template extends BaseUiElement
         return $attr;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function hasCustomWidth(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function hasSettings()
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function settingsHtml(): ?string
     {
         return Cp::autosuggestFieldHtml([
@@ -115,9 +95,6 @@ class Template extends BaseUiElement
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         if (!$this->template) {
@@ -149,9 +126,6 @@ class Template extends BaseUiElement
         return Html::tag('div', $content, $this->containerAttributes($element, $static));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function alwaysRefresh(): bool
     {
         return true;
@@ -159,10 +133,6 @@ class Template extends BaseUiElement
 
     /**
      * Renders an error message.
-     *
-     * @param string $error
-     * @param string $errorClass
-     * @return string
      */
     private function _error(string $error, string $errorClass): string
     {

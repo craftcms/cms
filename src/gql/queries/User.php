@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -15,23 +16,29 @@ use craft\helpers\Gql as GqlHelper;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class User
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class User extends Query
 {
-    /**
-     * @inheritdoc
-     */
     public static function getQueries(bool $checkToken = true): array
     {
-        if ($checkToken && !GqlHelper::canQueryUsers()) {
-            return [];
+        $queries = [];
+
+        // Only authenticated requests have a current user
+        if (GqlHelper::getSchemaUser()) {
+            $queries['currentUser'] = [
+                'type' => UserInterface::getType(),
+                'resolve' => UserResolver::class . '::resolveOne',
+                'description' => 'This query is used to query for the user that authenticated the request.',
+            ];
         }
 
-        return [
+        if ($checkToken && !GqlHelper::canQueryUsers()) {
+            return $queries;
+        }
+
+        return $queries + [
             'users' => [
                 'type' => Type::listOf(UserInterface::getType()),
                 'args' => UserArguments::getArguments(),

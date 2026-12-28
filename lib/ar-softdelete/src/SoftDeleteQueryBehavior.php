@@ -185,7 +185,7 @@ class SoftDeleteQueryBehavior extends Behavior
      */
     public function filterDeleted($deleted)
     {
-        if ($deleted === '' || $deleted === null || $deleted === []) {
+        if (in_array($deleted, ['', null, []], true)) {
             return $this->notDeleted();
         }
 
@@ -259,7 +259,7 @@ class SoftDeleteQueryBehavior extends Behavior
                 } elseif (!is_scalar($value) && is_callable($value)) {
                     $restoreValue = null;
                 } else {
-                    throw new InvalidConfigException('Unable to automatically determine not delete condition, "' . get_class($this) . '::$notDeletedCondition" should be explicitly set.');
+                    throw new InvalidConfigException('Unable to automatically determine not delete condition, "' . static::class . '::$notDeletedCondition" should be explicitly set.');
                 }
 
                 $condition[$attribute] = $restoreValue;

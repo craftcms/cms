@@ -16,9 +16,6 @@ use yii\base\InvalidConfigException;
  */
 abstract class BaseMultiSelectConditionRule extends BaseConditionRule
 {
-    /**
-     * @inheritdoc
-     */
     public string $operator = self::OPERATOR_IN;
 
     /**
@@ -32,9 +29,6 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
      */
     protected bool $includeEmptyOperators = false;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -46,8 +40,6 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
 
     /**
      * Returns the operators that should be allowed for this rule.
-     *
-     * @return array
      */
     protected function operators(): array
     {
@@ -57,7 +49,8 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
         ];
 
         if ($this->includeEmptyOperators) {
-            array_push($operators, self::OPERATOR_NOT_EMPTY, self::OPERATOR_EMPTY);
+            $operators[] = self::OPERATOR_NOT_EMPTY;
+            $operators[] = self::OPERATOR_EMPTY;
         }
 
         return $operators;
@@ -83,9 +76,6 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [
@@ -98,17 +88,13 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
      *
      * Options can be expressed as value/label pairs, or as arrays with `value` and `label` keys.
      *
-     * @return string[]|array[]
-     * @phpstan-return string[]|array{value:string,label:string}[]
+     * @return string[]|array{value:string,label:string}[]
      */
     abstract protected function options(): array;
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(): string
     {
-        if (!in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN])) {
+        if (!in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN], true)) {
             return '';
         }
 
@@ -126,9 +112,6 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
             ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [
@@ -140,11 +123,10 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
      * Returns the rule’s value, prepped for [[Db::parseParam()]] based on the selected operator.
      *
      * @param callable|null $normalizeValue Method for normalizing a given selected value.
-     * @return string|array|null
      */
     protected function paramValue(?callable $normalizeValue = null): string|array|null
     {
-        if (in_array($this->operator, [self::OPERATOR_EMPTY, self::OPERATOR_NOT_EMPTY])) {
+        if (in_array($this->operator, [self::OPERATOR_EMPTY, self::OPERATOR_NOT_EMPTY], true)) {
             return match ($this->operator) {
                 self::OPERATOR_NOT_EMPTY => ':notempty:',
                 self::OPERATOR_EMPTY => ':empty:',
@@ -162,7 +144,7 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
             $values[] = Db::escapeParam($value);
         }
 
-        if (!$values) {
+        if ($values === []) {
             return null;
         }
 
@@ -177,11 +159,10 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
      * Returns whether the condition rule matches the given value.
      *
      * @param string|string[]|null $value
-     * @return bool
      */
     protected function matchValue(array|string|null $value): bool
     {
-        if (in_array($this->operator, [self::OPERATOR_EMPTY, self::OPERATOR_NOT_EMPTY])) {
+        if (in_array($this->operator, [self::OPERATOR_EMPTY, self::OPERATOR_NOT_EMPTY], true)) {
             return match ($this->operator) {
                 self::OPERATOR_EMPTY => empty($value),
                 self::OPERATOR_NOT_EMPTY => !empty($value),

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,7 +8,8 @@
 
 namespace crafttests\unit\gql;
 
-use Craft as Craft;
+use Codeception\Attribute\DataProvider;
+use Craft;
 use craft\elements\Entry;
 use craft\errors\GqlException;
 use craft\fields\Date;
@@ -35,12 +37,9 @@ class ScalarTypesTest extends TestCase
     /**
      * Test the serialization of scalar data types
      *
-     * @dataProvider serializationDataProvider
-     * @param ScalarType $type
-     * @param mixed $testValue
-     * @param mixed $match
      * @throws Error
      */
+    #[DataProvider('serializationDataProvider')]
     public function testSerialization(ScalarType $type, mixed $testValue, mixed $match): void
     {
         self::assertSame($match, $type->serialize($testValue));
@@ -49,13 +48,9 @@ class ScalarTypesTest extends TestCase
     /**
      * Test parsing a value provided as a query variable
      *
-     * @dataProvider parsingValueDataProvider
-     * @param ScalarType $type
-     * @param mixed $testValue
-     * @param mixed $match
-     * @param string|null $exceptionThrown
      * @throws Error
      */
+    #[DataProvider('parsingValueDataProvider')]
     public function testParsingValue(ScalarType $type, mixed $testValue, mixed $match, ?string $exceptionThrown = null): void
     {
         if ($exceptionThrown) {
@@ -82,13 +77,9 @@ class ScalarTypesTest extends TestCase
     /**
      * Test parsing a value provided as a query variable
      *
-     * @dataProvider parsingLiteralDataProvider
-     * @param ScalarType $type
-     * @param ValueNode $testValue
-     * @param mixed $match
-     * @param string|null $exceptionThrown
      * @throws Exception
      */
+    #[DataProvider('parsingLiteralDataProvider')]
     public function testParsingLiteral(ScalarType $type, ValueNode $testValue, mixed $match, ?string $exceptionThrown = null): void
     {
         if ($exceptionThrown) {
@@ -122,7 +113,7 @@ class ScalarTypesTest extends TestCase
         ]);
         $resolver = $dateField->getContentGqlType()['resolve'];
         $element = $this->make(Entry::class, [
-            'getFieldValue' => fn() => clone $dateTime,
+            'getFieldValue' => fn (): \DateTime => clone $dateTime,
         ]);
 
         $settingValue = Craft::$app->getConfig()->getGeneral()->setGraphqlDatesToSystemTimeZone;

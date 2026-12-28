@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,14 +21,11 @@ use craft\services\ProjectConfig;
  */
 class ReadOnlyProjectConfigData extends Model
 {
-    protected array $data;
-
     /** @since 4.4.17 */
     protected ProjectConfig $projectConfig;
 
-    public function __construct(array $data = [], ?ProjectConfig $projectConfig = null, array $config = [])
+    public function __construct(protected array $data = [], ?ProjectConfig $projectConfig = null, array $config = [])
     {
-        $this->data = $data;
         $this->projectConfig = $projectConfig ?? Craft::$app->getProjectConfig();
 
         parent::__construct($config);
@@ -37,7 +35,6 @@ class ReadOnlyProjectConfigData extends Model
      * Get a stored data value for a path.
      *
      * @param string|string[] $path
-     * @return mixed
      */
     public function get(array|string $path): mixed
     {
@@ -46,8 +43,6 @@ class ReadOnlyProjectConfigData extends Model
 
     /**
      * Export the data to an array.
-     *
-     * @return array
      */
     public function export(): array
     {

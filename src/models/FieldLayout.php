@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -173,8 +174,6 @@ class FieldLayout extends Model
     /**
      * Creates a new field layout from the given config.
      *
-     * @param array $config
-     * @return self
      * @since 3.1.0
      */
     public static function createFromConfig(array $config): self
@@ -184,7 +183,7 @@ class FieldLayout extends Model
 
         if (is_array($tabConfigs)) {
             $layout->setTabs(array_values(array_map(
-                fn(array $tabConfig) => FieldLayoutTab::createFromConfig(['layout' => $layout] + $tabConfig),
+                fn (array $tabConfig): FieldLayoutTab => FieldLayoutTab::createFromConfig(['layout' => $layout] + $tabConfig),
                 $tabConfigs,
             )));
         } else {
@@ -264,35 +263,28 @@ class FieldLayout extends Model
     private ?array $_indexedCustomFields = null;
 
     /**
-     * @var array|null
      * @see getGeneratedFields()
      * @see setGeneratedFields()
      */
     private ?array $_generatedFields = null;
 
     /**
-     * @var array
      * @see getCardView()
      * @see setCardView()
      */
     private array $_cardView;
 
     /**
-     * @var array
      * @see cardAttributes()
      */
     private array $_cardAttributes;
 
     /**
-     * @var string
      * @see getCardThumbAlignment()
      * @see setCardThumbAlignment()
      */
     private string $_cardThumbAlignment;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -319,9 +311,6 @@ class FieldLayout extends Model
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -357,7 +346,7 @@ class FieldLayout extends Model
 
         $generatedFields = $this->getGeneratedFields();
 
-        if (!empty($generatedFields)) {
+        if ($generatedFields !== []) {
             $validator = new HandleValidator([
                 'reservedWords' => [
                     ...Field::RESERVED_HANDLES,
@@ -416,8 +405,7 @@ class FieldLayout extends Model
     /**
      * Sets the layout’s tabs.
      *
-     * @param array $tabs An array of the layout’s tabs, which can either be FieldLayoutTab objects or arrays defining the tab’s attributes.
-     * @phpstan-param array<array|FieldLayoutTab> $tabs
+     * @param array<array|FieldLayoutTab> $tabs An array of the layout’s tabs, which can either be FieldLayoutTab objects or arrays defining the tab’s attributes.
      */
     public function setTabs(array $tabs): void
     {
@@ -461,7 +449,7 @@ class FieldLayout extends Model
             }
         }
 
-        if (!empty($missingFields)) {
+        if ($missingFields !== []) {
             $this->prependElements($missingFields);
         }
 
@@ -472,7 +460,6 @@ class FieldLayout extends Model
     /**
      * Returns the layout’s generated fields.
      *
-     * @return array
      * @since 5.8.0
      */
     public function getGeneratedFields(): array
@@ -483,7 +470,6 @@ class FieldLayout extends Model
     /**
      * Returns a generated field by its UUID.
      *
-     * @return array|null
      * @since 5.8.0
      */
     public function getGeneratedFieldByUid(string $uid): ?array
@@ -570,7 +556,7 @@ class FieldLayout extends Model
     {
         $validOptions = ['start', 'end'];
 
-        if (!in_array($alignment, $validOptions)) {
+        if (!in_array($alignment, $validOptions, true)) {
             $alignment = null;
         }
 
@@ -686,8 +672,6 @@ class FieldLayout extends Model
     /**
      * Returns whether a field is included in the layout by a callback or its attribute
      *
-     * @param callable|string $filter
-     * @return bool
      * @since 3.5.0
      */
     public function isFieldIncluded(callable|string $filter): bool
@@ -703,29 +687,20 @@ class FieldLayout extends Model
     /**
      * Returns whether UI Element is included in the field layout.
      *
-     * @param callable $filter
-     * @return bool
      * @since 5.7.12
      */
     public function isUiElementIncluded(callable $filter): bool
     {
-        $element = $this->_element(fn(FieldLayoutElement $layoutElement) => (
+        $element = $this->_element(fn (FieldLayoutElement $layoutElement): bool => (
             $layoutElement instanceof BaseUiElement &&
             $filter($layoutElement)
         ));
-
-        if (!$element) {
-            return false;
-        }
-
-        return true;
+        return (bool)$element;
     }
 
     /**
      * Returns a field that’s included in the layout by a callback or its attribute name.
      *
-     * @param callable|string $filter
-     * @return BaseField
      * @throws InvalidArgumentException if the field isn’t included
      * @since 3.5.0
      */
@@ -733,11 +708,11 @@ class FieldLayout extends Model
     {
         if (is_string($filter)) {
             $attribute = $filter;
-            $filter = fn(BaseField $field) => $field->attribute() === $attribute;
+            $filter = fn (BaseField $field): bool => $field->attribute() === $attribute;
         }
 
         /** @var BaseField|null $field */
-        $field = $this->_element(fn(FieldLayoutElement $layoutElement) => (
+        $field = $this->_element(fn (FieldLayoutElement $layoutElement): bool => (
             $layoutElement instanceof BaseField &&
             $filter($layoutElement)
         ));
@@ -752,14 +727,13 @@ class FieldLayout extends Model
     /**
      * Returns all fields in the layout that match a given callback.
      *
-     * @param callable $filter
      * @return BaseField[]
      * @throws InvalidArgumentException if the field isn’t included
      * @since 5.8.0
      */
     public function getFields(callable $filter): array
     {
-        return iterator_to_array($this->_elements(fn(FieldLayoutElement $layoutElement) => (
+        return iterator_to_array($this->_elements(fn (FieldLayoutElement $layoutElement): bool => (
             $layoutElement instanceof BaseField &&
             $filter($layoutElement)
         )));
@@ -768,13 +742,12 @@ class FieldLayout extends Model
     /**
      * Returns the field layout’s config.
      *
-     * @return array|null
      * @since 3.1.0
      */
     public function getConfig(): ?array
     {
         $tabConfigs = array_map(
-            fn(FieldLayoutTab $tab) => $tab->getConfig(),
+            fn (FieldLayoutTab $tab): array => $tab->getConfig(),
             $this->getTabs(),
         );
 
@@ -782,7 +755,7 @@ class FieldLayout extends Model
         $cardViewConfig = $this->getCardView();
         $cardThumbAlignment = $this->getCardThumbAlignment();
 
-        if (empty($generatedFields) && empty($tabConfigs) && empty($cardViewConfig)) {
+        if ($generatedFields === [] && $tabConfigs === [] && $cardViewConfig === []) {
             // no point bothering with the thumb alignment if we don't have the card view
             return null;
         }
@@ -829,21 +802,17 @@ class FieldLayout extends Model
     /**
      * Returns a layout element by its UID.
      *
-     * @param string $uid
-     * @return FieldLayoutElement|null
      * @since 5.0.0
      */
     public function getElementByUid(string $uid): ?FieldLayoutElement
     {
-        $filter = fn(FieldLayoutElement $layoutElement) => $layoutElement->uid === $uid;
+        $filter = fn (FieldLayoutElement $layoutElement): bool => $layoutElement->uid === $uid;
         return $this->_element($filter);
     }
 
     /**
      * Returns a layout element by its `layoutElement:<UUID>` key.
      *
-     * @param string $key
-     * @return FieldLayoutElement|null
      * @since 5.9.0
      */
     public function getElementByKey(string $key): ?FieldLayoutElement
@@ -902,7 +871,7 @@ class FieldLayout extends Model
      */
     public function getElementsByType(string $class): array
     {
-        $filter = fn(FieldLayoutElement $layoutElement) => $layoutElement instanceof $class;
+        $filter = fn (FieldLayoutElement $layoutElement): bool => $layoutElement instanceof $class;
         return iterator_to_array($this->_elements($filter));
     }
 
@@ -911,13 +880,12 @@ class FieldLayout extends Model
      *
      * @template T
      * @param class-string<T> $class
-     * @param ElementInterface $element
      * @return T[]
      * @since 4.0.0
      */
     public function getVisibleElementsByType(string $class, ElementInterface $element): array
     {
-        $filter = fn(FieldLayoutElement $layoutElement) => $layoutElement instanceof $class;
+        $filter = fn (FieldLayoutElement $layoutElement): bool => $layoutElement instanceof $class;
         return iterator_to_array($this->_elements($filter, $element));
     }
 
@@ -931,7 +899,7 @@ class FieldLayout extends Model
      */
     public function getFirstElementByType(string $class): ?FieldLayoutElement
     {
-        $filter = fn(FieldLayoutElement $layoutElement) => $layoutElement instanceof $class;
+        $filter = fn (FieldLayoutElement $layoutElement): bool => $layoutElement instanceof $class;
         return $this->_element($filter);
     }
 
@@ -940,13 +908,12 @@ class FieldLayout extends Model
      *
      * @template T of FieldLayoutElement
      * @param class-string<T> $class
-     * @param ElementInterface $element
      * @return T|null The layout element, or `null` if none were found
      * @since 4.0.0
      */
     public function getFirstVisibleElementByType(string $class, ElementInterface $element): ?FieldLayoutElement
     {
-        $filter = fn(FieldLayoutElement $layoutElement) => $layoutElement instanceof $class;
+        $filter = fn (FieldLayoutElement $layoutElement): bool => $layoutElement instanceof $class;
         return $this->_element($filter, $element);
     }
 
@@ -959,7 +926,7 @@ class FieldLayout extends Model
     public function getCustomFieldElements(): array
     {
         return Collection::make($this->getElementsByType(CustomField::class))
-            ->filter(function(CustomField $layoutElement) {
+            ->filter(function (CustomField $layoutElement): bool {
                 try {
                     $layoutElement->getField();
                 } catch (FieldNotFoundException) {
@@ -974,13 +941,12 @@ class FieldLayout extends Model
     /**
      * Returns the visible layout elements representing custom fields, taking conditions into account.
      *
-     * @param ElementInterface $element
      * @return CustomField[]
      * @since 4.1.4
      */
     public function getVisibleCustomFieldElements(ElementInterface $element): array
     {
-        return iterator_to_array($this->_elements(function(FieldLayoutElement $layoutElement) {
+        return iterator_to_array($this->_elements(function (FieldLayoutElement $layoutElement): bool {
             if (!$layoutElement instanceof CustomField) {
                 return false;
             }
@@ -998,13 +964,12 @@ class FieldLayout extends Model
     /**
      * Returns the editable layout elements representing custom fields, taking conditions into account.
      *
-     * @param ElementInterface $element
      * @return CustomField[]
      * @since 5.9.4
      */
     public function getEditableCustomFieldElements(ElementInterface $element): array
     {
-        return iterator_to_array($this->_elements(function(FieldLayoutElement $layoutElement) use ($element) {
+        return iterator_to_array($this->_elements(function (FieldLayoutElement $layoutElement) use ($element): bool {
             if (!$layoutElement instanceof CustomField) {
                 return false;
             }
@@ -1062,7 +1027,6 @@ class FieldLayout extends Model
     /**
      * Returns the custom fields included in the layout, taking visibility conditions into account.
      *
-     * @param ElementInterface $element
      * @return FieldInterface[]
      * @since 4.0.0
      */
@@ -1074,14 +1038,13 @@ class FieldLayout extends Model
     /**
      * Returns the custom fields included in the layout, taking editability conditions into account.
      *
-     * @param ElementInterface $element
      * @return FieldInterface[]
      * @since 5.7.0
      */
     public function getEditableCustomFields(ElementInterface $element): array
     {
         return $this->_customFields(
-            fn(CustomField $layoutElement) => $layoutElement->editable($element),
+            fn (CustomField $layoutElement): bool => $layoutElement->editable($element),
             $element,
         );
     }
@@ -1089,7 +1052,6 @@ class FieldLayout extends Model
     /**
      * Returns the field layout’s designated thumbnail field.
      *
-     * @return BaseField|null
      * @since 5.0.0
      * @deprecated in 5.9.6. [[hasThumbField()]] or [[getThumbHtmlForElement()]] should be used instead.
      */
@@ -1115,7 +1077,6 @@ class FieldLayout extends Model
     /**
      * Returns whether the field layout has a thumbnail field.
      *
-     * @return bool
      * @since 5.9.6
      */
     public function hasThumbField(): bool
@@ -1131,10 +1092,7 @@ class FieldLayout extends Model
     /**
      * Returns the card body HTML for a given card element key.
      *
-     * @param string $key
-     * @param ElementInterface $element
      * @param int $size The maximum width and height the thumbnail should have.
-     * @return string|null
      * @since 5.9.6
      */
     public function getThumbHtmlForElement(string $key, ElementInterface $element, int $size): ?string
@@ -1191,7 +1149,6 @@ class FieldLayout extends Model
     /**
      * Returns the custom fields that should be used in element card bodies.
      *
-     * @param ElementInterface|null $element
      * @return BaseField[]
      * @since 5.0.0
      * @deprecated in 5.9.0
@@ -1200,7 +1157,7 @@ class FieldLayout extends Model
     {
         $cardViewItems = array_flip($this->getCardView());
         /** @var BaseField[] */
-        return iterator_to_array($this->_elements(fn(FieldLayoutElement $layoutElement) => (
+        return iterator_to_array($this->_elements(fn (FieldLayoutElement $layoutElement): bool => (
             $layoutElement instanceof BaseField &&
             $layoutElement->previewable() &&
             (isset($cardViewItems[$layoutElement->attribute()]) || isset($cardViewItems["layoutElement:$layoutElement->uid"]))
@@ -1210,7 +1167,6 @@ class FieldLayout extends Model
     /**
      * Returns the attributes that should be used in element card bodies.
      *
-     * @return array
      * @since 5.5.0
      * @deprecated in 5.9.0
      */
@@ -1221,12 +1177,12 @@ class FieldLayout extends Model
         // filter only the selected attributes
         $attributes = array_filter(
             $this->type::cardAttributes($this),
-            fn($cardAttribute, $key) => isset($cardViewItems[$key]),
+            fn ($cardAttribute, $key): bool => isset($cardViewItems[$key]),
             ARRAY_FILTER_USE_BOTH
         );
 
         // ensure we have value set too (not just the label)
-        array_walk($attributes, function(&$attribute, $key) {
+        array_walk($attributes, function (&$attribute, $key): void {
             $attribute['value'] = $key;
         });
 
@@ -1236,7 +1192,6 @@ class FieldLayout extends Model
     /**
      * Returns the fields and attributes that should be used in element card bodies in the correct order.
      *
-     * @param ElementInterface|null $element
      * @param array $cardElements (deprecated)
      * @return array<string,array{html:string}>
      * @since 5.5.0
@@ -1260,8 +1215,6 @@ class FieldLayout extends Model
     /**
      * Returns the card body HTML for a given card element key.
      *
-     * @param string $key
-     * @param ElementInterface|null $element
      * @since 5.9.0
      */
     public function getCardBodyHtmlForElement(string $key, ?ElementInterface $element = null): ?string
@@ -1382,15 +1335,13 @@ class FieldLayout extends Model
     }
 
     /**
-     * @param callable|null $filter
-     * @param ElementInterface|null $element
      * @return FieldInterface[]
      */
     private function _customFields(?callable $filter = null, ?ElementInterface $element = null): array
     {
         return array_map(
-            fn(CustomField $layoutElement) => $layoutElement->getField(),
-            iterator_to_array($this->_elements(function(FieldLayoutElement $layoutElement) use ($filter) {
+            fn (CustomField $layoutElement): FieldInterface => $layoutElement->getField(),
+            iterator_to_array($this->_elements(function (FieldLayoutElement $layoutElement) use ($filter): bool {
                 if (
                     !$layoutElement instanceof CustomField ||
                     ($filter && !$filter($layoutElement))
@@ -1414,7 +1365,6 @@ class FieldLayout extends Model
      * Returns a custom field by its ID.
      *
      * @param int $id The field ID.
-     * @return FieldInterface|null
      * @since 5.0.0
      */
     public function getFieldById(int $id): ?FieldInterface
@@ -1432,7 +1382,6 @@ class FieldLayout extends Model
      * Returns a custom field by its UUID.
      *
      * @param string $uid The field UUID.
-     * @return FieldInterface|null
      * @since 5.0.0
      */
     public function getFieldByUid(string $uid): ?FieldInterface
@@ -1450,11 +1399,10 @@ class FieldLayout extends Model
      * Returns a custom field by its handle.
      *
      * @param string $handle The field handle.
-     * @return FieldInterface|null
      */
     public function getFieldByHandle(string $handle): ?FieldInterface
     {
-        $this->_indexedCustomFields ??= Arr::keyBy($this->getCustomFields(), fn(FieldInterface $field) => $field->handle);
+        $this->_indexedCustomFields ??= Arr::keyBy($this->getCustomFields(), fn (FieldInterface $field): ?string => $field->handle);
         return $this->_indexedCustomFields[$handle] ?? null;
     }
 
@@ -1471,7 +1419,6 @@ class FieldLayout extends Model
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
      * @param array $config The [[FieldLayoutForm]] config
-     * @return FieldLayoutForm
      * @since 3.5.0
      */
     public function createForm(?ElementInterface $element = null, bool $static = false, array $config = []): FieldLayoutForm
@@ -1539,7 +1486,7 @@ class FieldLayout extends Model
                         $layoutElements[] = [$layoutElement, $isConditional, true, $isStatic];
                         $hasVisibleFields = true;
                     } else {
-                        $html = $view->namespaceInputs(fn() => $layoutElement->formHtml($element, $isStatic) ?? '', $namespace);
+                        $html = $view->namespaceInputs(fn () => $layoutElement->formHtml($element, $isStatic) ?? '', $namespace);
 
                         if ($html) {
                             $errorKey = null;
@@ -1590,21 +1537,11 @@ class FieldLayout extends Model
         return $form;
     }
 
-    /**
-     * @param callable $filter
-     * @param ElementInterface|null $element
-     * @return FieldLayoutElement|null
-     */
     private function _element(callable $filter, ?ElementInterface $element = null): ?FieldLayoutElement
     {
         return $this->_elements($filter, $element)->current();
     }
 
-    /**
-     * @param callable|null $filter
-     * @param ElementInterface|null $element
-     * @return Generator
-     */
     private function _elements(?callable $filter = null, ?ElementInterface $element = null): Generator
     {
         foreach ($this->getTabs() as $tab) {
@@ -1628,6 +1565,7 @@ class FieldLayout extends Model
      */
     public function reset(): void
     {
-        $this->_customFields = $this->_indexedCustomFields = null;
+        $this->_customFields = null;
+        $this->_indexedCustomFields = null;
     }
 }

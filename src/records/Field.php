@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,6 +22,8 @@ use yii2tech\ar\softdelete\SoftDeleteBehavior;
  * @property string $context Context
  * @property string|null $columnSuffix
  * @property string $instructions Instructions
+ * @property string|null $tip Tip
+ * @property string|null $warning Warning
  * @property bool $searchable Searchable
  * @property string $translationMethod Translation method
  * @property string $translationKeyFormat Translation key format
@@ -34,14 +37,8 @@ class Field extends ActiveRecord
 {
     use SoftDeleteTrait;
 
-    /**
-     * @var string|null
-     */
     private ?string $_oldHandle = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -60,18 +57,12 @@ class Field extends ActiveRecord
 
     /**
      * Returns the old handle.
-     *
-     * @return string|null
      */
     public function getOldHandle(): ?string
     {
         return $this->_oldHandle;
     }
 
-    /**
-     * @inheritdoc
-     * @return string
-     */
     public static function tableName(): string
     {
         return Table::FIELDS;

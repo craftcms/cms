@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\config\GeneralConfig;
 use craft\elements\Entry;
 use craft\helpers\DateTimeHelper;
@@ -23,14 +25,7 @@ use DateTime;
  */
 class TypecastHelperTest extends TestCase
 {
-    /**
-     * @dataProvider scalarPropertiesDataProvider
-     *
-     * @param string $class
-     * @param string $property
-     * @param mixed $expected
-     * @param mixed $value
-     */
+    #[DataProvider('scalarPropertiesDataProvider')]
     public function testScalarProperties(string $class, string $property, mixed $expected, mixed $value): void
     {
         $config = [
@@ -75,9 +70,6 @@ class TypecastHelperTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public function testDateTimeProperties(): void
     {
         $now = DateTimeHelper::now();
@@ -94,9 +86,6 @@ class TypecastHelperTest extends TestCase
         self::assertNull($config['expiryDate']);
     }
 
-    /**
-     *
-     */
     public function testEnumProperties(): void
     {
         $config = [

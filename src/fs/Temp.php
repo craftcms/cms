@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,38 +18,22 @@ use Craft;
  */
 class Temp extends Local
 {
-    /**
-     * @inheritdoc
-     */
     public bool $hasUrls = false;
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return 'Temp';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // Config normalization
-        if (!isset($config['path'])) {
-            $config['path'] = Craft::$app->getPath()->getTempAssetUploadsPath();
-        }
-        if (!isset($config['name'])) {
-            $config['name'] = Craft::t('app', 'Temporary Uploads');
-        }
+        $config['path'] ??= Craft::$app->getPath()->getTempAssetUploadsPath();
+        $config['name'] ??= Craft::t('app', 'Temporary Uploads');
 
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return null;

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,9 +8,11 @@
 
 namespace crafttests\unit\services\images;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\helpers\FileHelper;
+use craft\helpers\Image as ImageHelper;
 use craft\helpers\StringHelper;
 use craft\image\Svg;
 use craft\services\Images;
@@ -26,34 +29,18 @@ use yii\base\Exception;
  */
 class ImagesTest extends TestCase
 {
-    /**
-     * @var Images
-     */
     protected Images $images;
 
-    /**
-     * @var string
-     */
     protected string $path;
 
-    /**
-     * @var string
-     */
     protected string $sandboxPath;
 
-    /**
-     * @dataProvider checkMemoryForImageDataProvider
-     * @param bool $expected
-     * @param string $filePath
-     */
+    #[DataProvider('checkMemoryForImageDataProvider')]
     public function testCheckMemoryForImage(bool $expected, string $filePath): void
     {
         self::assertSame($expected, $this->images->checkMemoryForImage($this->path . $filePath));
     }
 
-    /**
-     *
-     */
     public function testLoadImageSvg(): void
     {
         $path = $this->path . 'svg-pcts.svg';
@@ -107,9 +94,6 @@ class ImagesTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testRotateImageByExifData(): void
     {
         $this->_skipIfNoImagick();
@@ -129,6 +113,70 @@ class ImagesTest extends TestCase
         $this->images->cleanImage($this->sandboxPath . 'image-rotated-180.jpg');
         $currentExif = $this->images->getExifData($this->sandboxPath . 'image-rotated-180.jpg');
         self::assertArrayNotHasKey('ifd0.Orientation', $currentExif);
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testCleanImageKeepsIndexedPngPixels(): void
+    {
+        $this->_skipIfNoImagick();
+
+        if (!extension_loaded('gd')) {
+            $this->markTestSkipped('Need GD to create the indexed PNG.');
+        }
+
+        $path = $this->sandboxPath . 'indexed.png';
+        $image = imagecreate(200, 50);
+        for ($x = 0; $x < 200; $x++) {
+            imageline($image, $x, 0, $x, 49, imagecolorallocate($image, $x, 255 - $x, intdiv($x, 2)));
+        }
+        imagepng($image, $path);
+        $source = new Imagick($path);
+
+        $this->images->cleanImage($path);
+        $this->images->cleanImage($path);
+
+        $cleaned = new Imagick($path);
+
+        self::assertSame(3, ord(file_get_contents($path, false, null, 25, 1)));
+        self::assertSame(200, $source->getImageColors());
+        self::assertSame(200, $cleaned->getImageColors());
+        self::assertSame($source->getImageSignature(), $cleaned->getImageSignature());
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testCleanImageKeepsGreyscalePngPixels(): void
+    {
+        $this->_skipIfNoImagick();
+
+        $path = $this->sandboxPath . 'greyscale.png';
+        $height = 1000;
+        $pixels = '';
+        for ($y = 0; $y < $height; $y++) {
+            $pixels .= "\0" . pack('n', $y * 65);
+        }
+        $chunk = fn (string $type, string $data): string => pack('N', strlen($data)) . $type . $data . pack('N', crc32($type . $data));
+        file_put_contents($path, "\x89PNG\r\n\x1a\n" .
+            $chunk('IHDR', pack('NNCCCCC', 1, $height, 16, 0, 0, 0, 0)) .
+            $chunk('IDAT', gzcompress($pixels)) .
+            $chunk('IEND', ''));
+        $source = new Imagick($path);
+
+        $this->images->cleanImage($path);
+        $this->images->cleanImage($path);
+
+        $cleaned = new Imagick($path);
+
+        $pngInfo = ImageHelper::pngImageInfo($path);
+        $levels = fn (Imagick $image): array => $image->exportImagePixels(0, 0, 1, $height, 'I', Imagick::PIXEL_SHORT);
+
+        self::assertSame(16, $pngInfo['bit-depth']);
+        self::assertContains($pngInfo['color'], [0, 4]);
+        self::assertSame($height, $source->getImageColors());
+        self::assertSame($levels($source), $levels($cleaned));
     }
 
     /**
@@ -186,7 +234,6 @@ class ImagesTest extends TestCase
     }
 
     /**
-     * @return array
      * @todo Can we get this to fail?
      */
     public static function checkMemoryForImageDataProvider(): array
@@ -197,14 +244,11 @@ class ImagesTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
         $this->path = dirname(__DIR__, 3) . '/_data/assets/files/';
-        $this->sandboxPath = dirname(__DIR__) . '/images/sandbox/';
+        $this->sandboxPath = __DIR__ . '/../images/sandbox/';
 
         $this->images = Craft::$app->getImages();
 
@@ -220,20 +264,14 @@ class ImagesTest extends TestCase
         copy($this->path . 'example-gif.gif', $this->sandboxPath . 'example-gif.gif');
     }
 
-    /**
-     *
-     */
-    private function _skipIfNoImagick()
+    private function _skipIfNoImagick(): void
     {
         if (!($this->images->getIsImagick())) {
             $this->markTestSkipped('Need Imagick to test this function.');
         }
     }
 
-    /**
-     *
-     */
-    private function _skipIfNoExif()
+    private function _skipIfNoExif(): void
     {
         if (!extension_loaded('exif')) {
             $this->markTestSkipped('Need ext-exif to test this function.');

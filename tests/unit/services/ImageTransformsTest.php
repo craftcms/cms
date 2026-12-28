@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\DateTimeHelper;
 use craft\helpers\ImageTransforms;
 use craft\models\ImageTransform;
@@ -16,12 +18,8 @@ class ImageTransformsTest extends TestCase
 {
     /**
      * Makes sure that extending transform correctly updates it.
-     *
-     * @dataProvider extendTransformDataProvider
-     * @param ImageTransform $transform
-     * @param array $parameters
-     * @param array $resultCheck
      */
+    #[DataProvider('extendTransformDataProvider')]
     public function testExtendTransform(ImageTransform $transform, array $parameters, array $resultCheck): void
     {
         $extendedTransform = ImageTransforms::extendTransform($transform, $parameters);
@@ -62,7 +60,7 @@ class ImageTransformsTest extends TestCase
                 ['width' => 200, 'height' => 200, 'format' => 'jpg', 'handle' => null],
             ],
             [
-                new ImageTransform(['width' => 200, 'height' => 200, 'id' => 88, 'uid' => 100, 'handle' => 'square', 'parameterChangeTime' => DateTimeHelper::currentUTCDateTime()]),
+                new ImageTransform(['width' => 200, 'height' => 200, 'id' => 88, 'uid' => '100', 'handle' => 'square', 'parameterChangeTime' => DateTimeHelper::currentUTCDateTime()]),
                 ['format' => 'jpg'],
                 ['width' => 200, 'height' => 200, 'format' => 'jpg', 'handle' => null, 'id' => null, 'uid' => null, 'parameterChangeTime' => null],
             ],

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -9,6 +10,7 @@ namespace craft\controllers\pluginstore;
 
 use Craft;
 use craft\controllers\BaseUpdaterController;
+use yii\web\NotFoundHttpException;
 
 /**
  * RemoveController handles the plugin removal workflow.
@@ -19,11 +21,13 @@ use craft\controllers\BaseUpdaterController;
  */
 class RemoveController extends BaseUpdaterController
 {
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
+        // Plugin removals never install Composer packages
+        if ($action->id === self::ACTION_COMPOSER_INSTALL) {
+            throw new NotFoundHttpException();
+        }
+
         if (!parent::beforeAction($action)) {
             return false;
         }
@@ -34,17 +38,11 @@ class RemoveController extends BaseUpdaterController
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function pageTitle(): string
     {
         return Craft::t('app', 'Plugin Uninstaller');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function initialData(): array
     {
         return [
@@ -52,11 +50,12 @@ class RemoveController extends BaseUpdaterController
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function initialState(bool $force = false): array
     {
+        if (($state = $this->composerUnavailableState()) !== null) {
+            return $state;
+        }
+
         // Make sure we can find composer.json
         if (!$this->ensureComposerJson()) {
             return $this->noComposerJsonState();
@@ -65,9 +64,6 @@ class RemoveController extends BaseUpdaterController
         return $this->actionState(self::ACTION_COMPOSER_REMOVE);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function postComposerInstallState(): array
     {
         return $this->actionState(self::ACTION_FINISH, [
@@ -75,9 +71,6 @@ class RemoveController extends BaseUpdaterController
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function returnUrl(): string
     {
         return 'settings/plugins';

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,12 +12,11 @@ use Craft;
 use craft\base\Field;
 use craft\behaviors\FieldLayoutBehavior;
 use craft\errors\GqlException;
+use craft\helpers\Gql as GqlHelper;
 use craft\models\FieldLayout;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Generator
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.0
  */
@@ -24,9 +24,6 @@ abstract class Generator
 {
     /**
      * Get content fields for a given context.
-     *
-     * @param mixed $context
-     * @return array
      */
     protected static function getContentFields(mixed $context): array
     {
@@ -45,9 +42,21 @@ abstract class Generator
         if ($layout) {
             foreach ($layout->getCustomFields() as $contentField) {
                 /** @var Field $contentField */
-                if ($contentField->includeInGqlSchema($schema)) {
-                    $contentFieldGqlTypes[$contentField->handle] = $contentField->getContentGqlType();
+                if (!$contentField->includeInGqlSchema($schema)) {
+                    continue;
                 }
+
+                $definition = $contentField->getContentGqlType();
+
+                // Respect field layout conditions for schemas authenticated as a user
+                if ($schema->user) {
+                    if (!GqlHelper::isFieldVisibleToUser($contentField)) {
+                        continue;
+                    }
+                    $definition = GqlHelper::guardContentFieldDefinition($contentField, $definition);
+                }
+
+                $contentFieldGqlTypes[$contentField->handle] = $definition;
             }
     
             foreach ($layout->getGeneratedFields() as $generatedField) {

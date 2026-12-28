@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\fields;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\base\ElementInterface;
@@ -23,25 +25,14 @@ use Money\Currency;
  */
 class MoneyTest extends TestCase
 {
-    /**
-     * @var Money
-     */
     public Money $field;
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->field = new Money();
     }
 
-    /**
-     * @dataProvider constructorDataProvider
-     * @param array $config
-     * @param array $expected
-     * @return void
-     */
+    #[DataProvider('constructorDataProvider')]
     public function testConstruct(array $config, array $expected): void
     {
         $moneyField = new Money($config);
@@ -51,29 +42,17 @@ class MoneyTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider normalizeValueDataProvider
-     * @param mixed $money
-     * @param string $value
-     * @param string|null $defaultValue
-     * @param ElementInterface|null $element
-     */
+    #[DataProvider('normalizeValueDataProvider')]
     public function testNormalizeValue(mixed $money, string $value, ?string $defaultValue, ?ElementInterface $element): void
     {
         $this->field->defaultValue = $defaultValue !== null ? (float)$defaultValue : null;
         $normalized = $this->field->normalizeValue($money, $element);
 
         self::assertInstanceOf(\Money\Money::class, $normalized);
-        self::assertEquals($value, $normalized->getAmount());
+        self::assertSame($value, $normalized->getAmount());
     }
 
-    /**
-     * @dataProvider getTableAttributeHtmlDataProvider
-     * @param mixed $value
-     * @param string $expected
-     * @param string|null $locale
-     * @return void
-     */
+    #[DataProvider('getTableAttributeHtmlDataProvider')]
     public function testGetTableAttributeHtml(mixed $value, string $expected, ?string $locale = null): void
     {
         if ($locale) {
@@ -83,19 +62,14 @@ class MoneyTest extends TestCase
 
         $html = $this->field->getPreviewHtml($value, new Entry());
 
-        self::assertEquals($expected, $html);
+        self::assertSame($expected, $html);
 
         if ($locale) {
             Craft::$app->getFormattingLocale()->id = $oldLocaleId;
         }
     }
 
-    /**
-     * @dataProvider serializeValueDataProvider
-     * @param \Money\Money|null $value
-     * @param string|null $expected
-     * @return void
-     */
+    #[DataProvider('serializeValueDataProvider')]
     public function testSerializeValue(?\Money\Money $value, ?string $expected): void
     {
         $serialized = $this->field->serializeValue($value);
@@ -173,6 +147,7 @@ class MoneyTest extends TestCase
         return [
             [new \Money\Money('100', new Currency('USD')), '$1.00', null],
             ['$1.00', '$1.00', null],
+            ['<b>12</b>', '&lt;b&gt;12&lt;/b&gt;', null],
             [new \Money\Money('100', new Currency('USD')), "US$\xc2\xa01,00", 'nl'],
         ];
     }

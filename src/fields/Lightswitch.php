@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,6 +14,7 @@ use craft\base\DefaultableFieldInterface;
 use craft\base\ElementInterface;
 use craft\base\Field;
 use craft\base\InlineEditableFieldInterface;
+use craft\base\InputSchemaFieldInterface;
 use craft\base\MergeableFieldInterface;
 use craft\base\SortableFieldInterface;
 use craft\elements\Entry;
@@ -36,51 +38,34 @@ class Lightswitch extends Field implements
     SortableFieldInterface,
     MergeableFieldInterface,
     CrossSiteCopyableFieldInterface,
-    DefaultableFieldInterface
+    DefaultableFieldInterface,
+    InputSchemaFieldInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Lightswitch');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'toggle-on';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function isRequirable(): bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return 'bool';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): string
     {
         return Schema::TYPE_BOOLEAN;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function queryCondition(array $instances, mixed $value, array &$params): array
     {
         $valueSql = static::valueSql($instances);
@@ -118,9 +103,6 @@ class Lightswitch extends Field implements
      */
     public bool $showLabelsInCards = false;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -131,17 +113,11 @@ class Lightswitch extends Field implements
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -183,39 +159,25 @@ class Lightswitch extends Field implements
             ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getDefaultValue(): bool
     {
         return $this->default;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
-        return $this->_inputHtmlInternal($value, $element, false);
+        return $this->_inputHtmlInternal($value, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStaticHtml(mixed $value, ?ElementInterface $element = null): string
     {
-        return $this->_inputHtmlInternal($value, $element, true);
+        return $this->_inputHtmlInternal($value, true);
     }
 
     /**
      * Render html for both static and interactive lightswitch field
-     *
-     * @param mixed $value
-     * @param ElementInterface|null $element
-     * @param bool $static
-     * @return string
      */
-    private function _inputHtmlInternal(mixed $value, ?ElementInterface $element, bool $static): string
+    private function _inputHtmlInternal(mixed $value, bool $static): string
     {
         $id = $this->getInputId();
         return Craft::$app->getView()->renderTemplate('_includes/forms/lightswitch.twig', [
@@ -230,37 +192,25 @@ class Lightswitch extends Field implements
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         // If this is a new entry, look for a default option
-        if ($value === null) {
-            $value = $this->default;
-        }
+        $value ??= $this->default;
 
         return (bool)$value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return LightswitchFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlType(): Type|array
     {
         return Type::boolean();
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array
@@ -273,7 +223,6 @@ class Lightswitch extends Field implements
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlQueryArgumentType(): Type|array
@@ -284,9 +233,6 @@ class Lightswitch extends Field implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         $canShowLabel = ($value && $this->onLabel) || (!$value && $this->offLabel);
@@ -330,9 +276,6 @@ class Lightswitch extends Field implements
             ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -340,5 +283,13 @@ class Lightswitch extends Field implements
         }
 
         return $this->getPreviewHtml($value, $element ?? new Entry(['viewMode' => 'cards']));
+    }
+
+    /**
+     * @since 5.12.0
+     */
+    public function getInputSchema(): array
+    {
+        return ['type' => 'boolean'];
     }
 }

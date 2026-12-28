@@ -31,30 +31,23 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     protected const OPERATOR_BEGINS_WITH = 'bw';
     protected const OPERATOR_ENDS_WITH = 'ew';
     protected const OPERATOR_CONTAINS = '**';
+    /** @since 5.13.0 */
+    protected const OPERATOR_NOT_CONTAINS = '!**';
     protected const OPERATOR_IN = 'in';
     protected const OPERATOR_NOT_IN = 'ni';
     protected const OPERATOR_EMPTY = 'empty';
     protected const OPERATOR_NOT_EMPTY = 'notempty';
 
-    /**
-     * @inheritdoc
-     */
     public static function supportsProjectConfig(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getLabelHint(): ?string
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function showLabelHint(): bool
     {
         return false;
@@ -75,61 +68,40 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
      */
     protected bool $reloadOnOperatorChange = false;
 
-    /**
-     * @var ConditionInterface
-     */
     private ConditionInterface $_condition;
 
     /**
-     * @var bool
      * @see getAutofocus()
      * @see setAutofocus()
      */
     private bool $_autofocus = false;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
 
-        if (!isset($this->uid)) {
-            $this->uid = StringHelper::UUID();
-        }
+        $this->uid ??= StringHelper::UUID();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getCondition(): ConditionInterface
     {
         return $this->_condition;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setCondition(ConditionInterface $condition): void
     {
         $this->_condition = $condition;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getGroupLabel(): ?string
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         $config = [
-            'class' => get_class($this),
+            'class' => static::class,
             'uid' => $this->uid,
         ];
 
@@ -142,8 +114,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
 
     /**
      * Returns the operators that should be allowed for this rule.
-     *
-     * @return array
      */
     protected function operators(): array
     {
@@ -152,8 +122,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
 
     /**
      * Returns the input HTML.
-     *
-     * @return string
      */
     protected function inputHtml(): string
     {
@@ -162,9 +130,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
 
     /**
      * Returns the option label for a given operator.
-     *
-     * @param string $operator
-     * @return string
      */
     protected function operatorLabel(string $operator): string
     {
@@ -178,6 +143,7 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
             self::OPERATOR_BEGINS_WITH => Craft::t('app', 'begins with'),
             self::OPERATOR_ENDS_WITH => Craft::t('app', 'ends with'),
             self::OPERATOR_CONTAINS => Craft::t('app', 'contains'),
+            self::OPERATOR_NOT_CONTAINS => Craft::t('app', 'does not contain'),
             self::OPERATOR_IN => Craft::t('app', 'is one of'),
             self::OPERATOR_NOT_IN => Craft::t('app', 'is not one of'),
             self::OPERATOR_EMPTY => Craft::t('app', 'is empty'),
@@ -186,9 +152,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHtml(): string
     {
         $operators = $this->operators();
@@ -204,7 +167,7 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
                         'id' => 'operator',
                         'name' => 'operator',
                         'value' => $this->operator,
-                        'options' => array_map(fn($operator) => ['value' => $operator, 'label' => $this->operatorLabel($operator)], $operators),
+                        'options' => array_map(fn ($operator): array => ['value' => $operator, 'label' => $this->operatorLabel($operator)], $operators),
                         'inputAttributes' => [
                             'hx' => [
                                 'post' => $this->reloadOnOperatorChange ? UrlHelper::actionUrl('conditions/render') : false,
@@ -218,31 +181,22 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
             Html::endTag('div');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return [
             [['uid', 'condition'], 'safe'],
             [
                 ['operator'],
-                fn() => in_array($this->operator, $this->operators(), true),
+                fn (): bool => in_array($this->operator, $this->operators(), true),
             ],
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getAutofocus(): bool
     {
         return $this->_autofocus;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setAutofocus(bool $autofocus = true): void
     {
         $this->_autofocus = $autofocus;

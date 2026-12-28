@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -30,7 +31,6 @@ use yii\web\NotFoundHttpException;
 /** @noinspection ClassOverridesFieldOfSuperClassInspection */
 
 /**
- * @inheritdoc
  * @property string $fullPath The full requested path, including the control panel trigger and pagination info.
  * @property array $segments The segments of the requested path.
  * @property int $pageNum The requested page number.
@@ -58,9 +58,6 @@ class Request extends \yii\web\Request
     public const CP_PATH_VERIFY_EMAIL = 'verify-email';
     public const CP_PATH_UPDATE = 'update';
 
-    /**
-     * @inheritdoc
-     */
     public $ipHeaders = [
         'Client-IP',
         'X-Forwarded-For',
@@ -77,31 +74,26 @@ class Request extends \yii\web\Request
     public int $maxPageNum = 100000;
 
     /**
-     * @var GeneralConfig|array|string
      * @since 3.5.10
      */
     public GeneralConfig|string|array $generalConfig;
 
     /**
-     * @var Sites|array|string|null
      * @since 3.5.10
      */
     public string|array|null|Sites $sites = 'sites';
 
     /**
-     * @var string
      * @see getFullPath()
      */
     private string $_fullPath;
 
     /**
-     * @var string
      * @see getPathInfo()
      */
     private string $_path;
 
     /**
-     * @var string
      * @see getFullUri()
      */
     private string $_fullUri;
@@ -111,30 +103,21 @@ class Request extends \yii\web\Request
      */
     private array $_segments;
 
-    /**
-     * @var int
-     */
     private int $_pageNum = 1;
 
-    /**
-     * @var bool|null
-     */
     private ?bool $_isCpRequest = null;
 
     /**
-     * @var bool
      * @see checkIfActionRequest()
      */
     private bool $_isActionRequest = false;
 
     /**
-     * @var bool
      * @see checkIfActionRequest()
      */
     private bool $_isLoginRequest = false;
 
     /**
-     * @var bool
      * @see checkIfActionRequest()
      */
     private bool $_checkedRequestType = false;
@@ -145,26 +128,18 @@ class Request extends \yii\web\Request
      */
     private ?array $_actionSegments = null;
 
-    /**
-     * @var bool
-     */
     private bool $_isLivePreview = false;
 
     /**
-     * @var bool|null
      * @phpstan-ignore property.unusedType
      */
     private ?bool $_isMobileBrowser = null;
 
     /**
-     * @var bool|null
      * @phpstan-ignore property.unusedType
      */
     private ?bool $_isMobileOrTabletBrowser = null;
 
-    /**
-     * @var string|null
-     */
     private ?string $_ipAddress = null;
 
     /**
@@ -173,19 +148,10 @@ class Request extends \yii\web\Request
      */
     private CookieCollection $_rawCookies;
 
-    /**
-     * @var string|null
-     */
     private ?string $_craftCsrfToken = null;
 
-    /**
-     * @var bool
-     */
     private bool $_encodedQueryParams = false;
 
-    /**
-     * @var bool
-     */
     private bool $_setBodyParams = false;
 
     /**
@@ -201,20 +167,15 @@ class Request extends \yii\web\Request
     private ?bool $_hadToken = null;
 
     /**
-     * @var string|null
      * @see getToken()
      */
     public ?string $_token = null;
 
     /**
-     * @var array|null
      * @see getTokenRoute()
      */
     public ?array $_tokenRoute = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -345,8 +306,6 @@ class Request extends \yii\web\Request
      * Returns the full request path, whether that came from the path info or the path query parameter.
      *
      * Leading and trailing slashes will be removed.
-     *
-     * @return string
      */
     public function getFullPath(): string
     {
@@ -396,7 +355,6 @@ class Request extends \yii\web\Request
     /**
      * Returns the full requested URI.
      *
-     * @return string
      * @since 3.5.0
      */
     public function getFullUri(): string
@@ -503,7 +461,6 @@ class Request extends \yii\web\Request
     /**
      * Returns whether the request initially had a token.
      *
-     * @return bool
      * @since 3.6.0
      */
     public function getHadToken(): bool
@@ -545,7 +502,6 @@ class Request extends \yii\web\Request
     /**
      * Sets the token value.
      *
-     * @param string|null $token
      * @since 3.6.0
      */
     public function setToken(?string $token): void
@@ -559,7 +515,6 @@ class Request extends \yii\web\Request
     /**
      * Returns whether there is an invalid token on the request.
      *
-     * @return bool
      * @since 5.9.0
      */
     public function getHasInvalidToken(): bool
@@ -586,7 +541,7 @@ class Request extends \yii\web\Request
             return;
         }
 
-        if (!preg_match('/^[A-Za-z0-9_-]+$/', $token)) {
+        if (!is_string($token) || !preg_match('/^[A-Za-z0-9_-]+$/', $token)) {
             $this->_hasInvalidToken = true;
             return;
         }
@@ -608,6 +563,10 @@ class Request extends \yii\web\Request
      * Tokens must be sent either as a query string param named after the <config5:siteToken> config setting
      * (`siteToken` by default), or an `X-Craft-Site-Token` HTTP header on the request.
      *
+     * Valid tokens are hashed with [[\craft\services\Security::hashData()]], and contain a site ID and the
+     * Unix timestamp they were created at, separated by a colon (`<siteId>:<timestamp>`). They expire once
+     * the <config5:defaultTokenDuration> has passed.
+     *
      * @return string|null The token, or `null` if there isn’t one.
      * @since 3.6.0
      */
@@ -619,7 +578,6 @@ class Request extends \yii\web\Request
     /**
      * Returns whether the request has a valid site token.
      *
-     * @return bool
      * @since 4.4.6
      */
     public function hasValidSiteToken(): bool
@@ -647,7 +605,6 @@ class Request extends \yii\web\Request
     /**
      * Sets whether the control panel was requested.
      *
-     * @param bool|null $isCpRequest
      * @since 3.5.0
      */
     public function setIsCpRequest(?bool $isCpRequest = null): void
@@ -687,7 +644,6 @@ class Request extends \yii\web\Request
     /**
      * Overrides whether this request should be treated as an action request.
      *
-     * @param bool $isActionRequest
      * @see checkIfActionRequest()
      * @since 3.7.8
      */
@@ -699,7 +655,6 @@ class Request extends \yii\web\Request
     /**
      * Returns whether this was a Login request.
      *
-     * @return bool
      * @since 3.2.0
      */
     public function getIsLoginRequest(): bool
@@ -722,12 +677,12 @@ class Request extends \yii\web\Request
     /**
      * Returns the `x-craft-preview` param value, if passed.
      *
-     * @return string|null
      * @since 5.10.6
      */
     public function getPreviewParam(): ?string
     {
-        return $this->getQueryParam('x-craft-preview') ?? $this->getQueryParam('x-craft-live-preview') ?? $this->getHeaders()->get('X-Craft-Preview-Token');
+        $value = $this->getQueryParam('x-craft-preview') ?? $this->getQueryParam('x-craft-live-preview') ?? $this->getHeaders()->get('X-Craft-Preview-Token');
+        return is_string($value) ? $value : null;
     }
 
     /**
@@ -746,21 +701,21 @@ class Request extends \yii\web\Request
      * {% set isPreviewRequest = craft.app.request.isPreview %}
      * ```
      *
-     * @return bool
      * @since 3.2.1
      */
     public function getIsPreview(): bool
     {
-        $previewParamValue = $this->getPreviewParam();
-        if (!$previewParamValue) {
-            return false;
-        }
-        if (!Craft::$app->getSecurity()->validateData($previewParamValue)) {
+        if ($this->getToken() === null) {
             return false;
         }
 
-        // If there's a token but it expired, they're looking at the live site
-        return !$this->getHadToken() || $this->getToken() !== null;
+        // Preview tokens identify previews on their own, including action requests made from preview pages
+        if (($this->getTokenRoute()[0] ?? null) === 'preview/preview') {
+            return true;
+        }
+
+        $previewParamValue = $this->getPreviewParam();
+        return $previewParamValue && Craft::$app->getSecurity()->validateData($previewParamValue) !== false;
     }
 
     /**
@@ -788,8 +743,6 @@ class Request extends \yii\web\Request
 
     /**
      * Sets whether this is a Live Preview request.
-     *
-     * @param bool $isLivePreview
      */
     public function setIsLivePreview(bool $isLivePreview): void
     {
@@ -799,7 +752,6 @@ class Request extends \yii\web\Request
     /**
      * Returns the MIME type of the request, extracted from the request’s content type.
      *
-     * @return string|null
      * @since 3.5.0
      */
     public function getMimeType(): ?string
@@ -821,7 +773,6 @@ class Request extends \yii\web\Request
     /**
      * Returns whether the request’s MIME type is `application/graphql`.
      *
-     * @return bool
      * @since 3.5.0
      */
     public function getIsGraphql(): bool
@@ -832,7 +783,6 @@ class Request extends \yii\web\Request
     /**
      * Returns whether the request’s MIME type is `application/json`.
      *
-     * @return bool
      * @since 3.5.0
      */
     public function getIsJson(): bool
@@ -886,9 +836,6 @@ class Request extends \yii\web\Request
         return $property;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBodyParams(): array
     {
         if ($this->_setBodyParams === false) {
@@ -907,9 +854,6 @@ class Request extends \yii\web\Request
         return parent::getBodyParams();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setBodyParams($values)
     {
         parent::setBodyParams($values);
@@ -1027,9 +971,6 @@ class Request extends \yii\web\Request
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getQueryParams(): array
     {
         if ($this->_encodedQueryParams === false) {
@@ -1043,7 +984,6 @@ class Request extends \yii\web\Request
     /**
      * Returns the named GET parameters, without the path parameter.
      *
-     * @return array
      * @since 5.0.0
      */
     public function getQueryParamsWithoutPath(): array
@@ -1232,7 +1172,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @inheritdoc
      * @param int $filterOptions bitwise disjunction of flags that should be
      * passed to [filter_var()](https://php.net/manual/en/function.filter-var.php)
      * when validating the IP address. Options include `FILTER_FLAG_IPV4`,
@@ -1242,11 +1181,28 @@ class Request extends \yii\web\Request
     {
         if (!isset($this->_ipAddress)) {
             foreach ($this->ipHeaders as $ipHeader) {
-                if ($this->headers->has($ipHeader)) {
-                    foreach (explode(',', $this->headers->get($ipHeader)) as $ip) {
-                        if ($ip = $this->_validateIp($ip, $filterOptions)) {
-                            return $this->_ipAddress = $ip;
-                        }
+                // Only read IP headers if the connection comes from a host that's trusted for them
+                if (!$this->_trustsHeader(parent::getRemoteIP(), $ipHeader) || !$this->headers->has($ipHeader)) {
+                    continue;
+                }
+
+                // Work backwards through the list, past any proxies trusted for this header, and ignore
+                // anything before the first untrusted or invalid entry, since the client could have set that
+                $ips = [];
+                foreach (array_reverse(explode(',', $this->headers->get($ipHeader))) as $ip) {
+                    $ip = $this->_validateIp($ip, 0);
+                    if ($ip === null) {
+                        break;
+                    }
+                    $ips[] = $ip;
+                    if (!$this->_trustsHeader($ip, $ipHeader)) {
+                        break;
+                    }
+                }
+
+                foreach (array_reverse($ips) as $ip) {
+                    if ($ip = $this->_validateIp($ip, $filterOptions)) {
+                        return $this->_ipAddress = $ip;
                     }
                 }
             }
@@ -1258,7 +1214,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @inheritdoc
      * @param int $filterOptions bitwise disjunction of flags that should be
      * passed to [filter_var()](https://php.net/manual/en/function.filter-var.php)
      * when validating the IP address. Options include `FILTER_FLAG_IPV4`,
@@ -1327,7 +1282,6 @@ class Request extends \yii\web\Request
     /**
      * Returns the `Bearer` token value from the `X-Craft-Authorization` or `Authorization` header, if present.
      *
-     * @return string|null
      * @since 5.1.0
      */
     public function getBearerToken(): ?string
@@ -1337,7 +1291,7 @@ class Request extends \yii\web\Request
             ?? [];
 
         foreach ($authHeaders as $authHeader) {
-            $authValues = array_map('trim', explode(',', $authHeader));
+            $authValues = array_map(trim(...), explode(',', $authHeader));
 
             foreach ($authValues as $authValue) {
                 if (preg_match('/^Bearer\s+(.+)$/i', $authValue, $matches)) {
@@ -1347,6 +1301,29 @@ class Request extends \yii\web\Request
         }
 
         return null;
+    }
+
+    protected function resolveRequestUri()
+    {
+        // Ignore the `X-Rewrite-Url` header. Only ISAPI_Rewrite sent it, and only for PHP's ISAPI module,
+        // which PHP no longer has, so any value Craft receives is client-supplied.
+        if (isset($_SERVER['REQUEST_URI'])) {
+            $requestUri = $_SERVER['REQUEST_URI'];
+            if ($requestUri !== '' && $requestUri[0] !== '/') {
+                return preg_replace('/^(http|https):\/\/[^\/]+/i', '', $requestUri);
+            }
+            return $requestUri;
+        }
+
+        if (isset($_SERVER['ORIG_PATH_INFO'])) {
+            $requestUri = $_SERVER['ORIG_PATH_INFO'];
+            if (!empty($_SERVER['QUERY_STRING'])) {
+                $requestUri .= '?' . $_SERVER['QUERY_STRING'];
+            }
+            return $requestUri;
+        }
+
+        throw new InvalidConfigException('Unable to determine the request URI.');
     }
 
     /**
@@ -1422,11 +1399,55 @@ class Request extends \yii\web\Request
     }
 
     /**
+     * @inheritdoc
+     *
+     * Requests that come from the same origin are accepted without a CSRF token. When the
+     * <config5:csrfOriginOnly> config setting is enabled, CSRF tokens aren’t checked at all.
+     */
+    public function validateCsrfToken($clientSuppliedToken = null): bool
+    {
+        if (
+            !$this->enableCsrfValidation ||
+            in_array($this->getMethod(), $this->csrfTokenSafeMethods, true) ||
+            $this->_isSameOrigin()
+        ) {
+            return true;
+        }
+
+        if (Craft::$app->getConfig()->getGeneral()->csrfOriginOnly) {
+            return false;
+        }
+
+        return parent::validateCsrfToken($clientSuppliedToken);
+    }
+
+    /**
+     * Returns whether the browser says the request comes from the same origin.
+     *
+     * Browsers only send `Sec-Fetch-Site` to HTTPS and `localhost` origins, so `Origin` is checked
+     * for requests without it, such as from plain-HTTP local dev sites like `http://my-site.test`.
+     */
+    private function _isSameOrigin(): bool
+    {
+        $secFetchSite = $this->getHeaders()->get('Sec-Fetch-Site');
+        if ($secFetchSite !== null) {
+            return $secFetchSite === 'same-origin';
+        }
+
+        $origin = $this->getHeaders()->get('Origin');
+        if ($origin === null || $origin === 'null') {
+            return false;
+        }
+
+        $hostInfo = $this->getHostInfo();
+        return $hostInfo !== null && strcasecmp(rtrim($origin, '/'), $hostInfo) === 0;
+    }
+
+    /**
      * Returns whether the request will accept a given content type.
      *
      * @param string $contentType The MIME type. Can include `*` as a wildcard character,
      * to check for a range of MIME types, e.g. `application/*+json`.
-     * @return bool
      */
     public function accepts(string $contentType): bool
     {
@@ -1469,7 +1490,7 @@ class Request extends \yii\web\Request
 
         if (str_contains($contentType, '*')) {
             $parts = explode('*', $contentType);
-            $pattern = sprintf('/^%s$/', implode('.*', array_map(fn(string $part) => preg_quote($part, '/'), $parts)));
+            $pattern = sprintf('/^%s$/', implode('.*', array_map(fn (string $part): string => preg_quote($part, '/'), $parts)));
             foreach ($acceptableContentTypes as $mime) {
                 if (preg_match($pattern, $mime)) {
                     return true;
@@ -1482,8 +1503,6 @@ class Request extends \yii\web\Request
 
     /**
      * Returns whether the request will accept a JSON response.
-     *
-     * @return bool
      */
     public function getAcceptsJson(): bool
     {
@@ -1493,7 +1512,6 @@ class Request extends \yii\web\Request
     /**
      * Returns whether the request primarily wants a JSON response.
      *
-     * @return bool
      * @since 5.9.11
      */
     public function getWantsJson(): bool
@@ -1504,7 +1522,6 @@ class Request extends \yii\web\Request
     /**
      * Returns whether the request will accept an image response.
      *
-     * @return bool
      * @since 3.5.0
      */
     public function getAcceptsImage(): bool
@@ -1515,7 +1532,6 @@ class Request extends \yii\web\Request
     /**
      * Returns whether the request primarily wants an image response.
      *
-     * @return bool
      * @since 5.9.11
      */
     public function getWantsImage(): bool
@@ -1526,7 +1542,6 @@ class Request extends \yii\web\Request
     /**
      * Returns the normalized content type.
      *
-     * @return string|null
      * @since 3.3.8
      */
     public function getNormalizedContentType(): ?string
@@ -1540,7 +1555,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @inheritdoc
      * @internal Based on \yii\web\Request::resolve(), but we don't modify $_GET/$this->_queryParams in the process.
      */
     public function resolve(): array
@@ -1605,9 +1619,6 @@ class Request extends \yii\web\Request
 
     /**
      * Gets whether the CSRF token is valid for the current user or not
-     *
-     * @param string $token
-     * @return bool
      */
     protected function csrfTokenValidForCurrentUser(string $token): bool
     {
@@ -1644,7 +1655,6 @@ class Request extends \yii\web\Request
     /**
      * Returns the segments of a given path.
      *
-     * @param string $path
      * @return string[]
      */
     private function _segments(string $path): array
@@ -1654,9 +1664,6 @@ class Request extends \yii\web\Request
 
     /**
      * Normalizes a URI path by trimming leading/trailing slashes and removing double slashes.
-     *
-     * @param string $path
-     * @return string
      */
     private function _normalizePath(string $path): string
     {
@@ -1666,8 +1673,6 @@ class Request extends \yii\web\Request
     /**
      * Returns the site that most closely matches the requested URL.
      *
-     * @param int|null $siteScore
-     * @return Site
      * @throws BadRequestHttpException if a site token was sent, but the site doesn’t exist
      * @throws SiteNotFoundException if no sites exist
      */
@@ -1695,7 +1700,7 @@ class Request extends \yii\web\Request
 
         $sites = $this->sites->getAllSites(false);
 
-        if (empty($sites)) {
+        if ($sites === []) {
             throw new SiteNotFoundException('No sites exist');
         }
 
@@ -1712,7 +1717,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @return Site|null
      * @throws BadRequestHttpException
      */
     private function _validateSiteToken(): ?Site
@@ -1721,9 +1725,13 @@ class Request extends \yii\web\Request
         if ($siteToken === null) {
             return null;
         }
-        $siteId = Craft::$app->getSecurity()->validateData($siteToken);
-        if (!is_numeric($siteId)) {
+        $data = Craft::$app->getSecurity()->validateData($siteToken);
+        [$siteId, $timestamp] = array_pad(explode(':', (string)$data, 2), 2, null);
+        if (!is_numeric($siteId) || !is_numeric($timestamp)) {
             throw new BadRequestHttpException('Invalid site token');
+        }
+        if (time() - (int)$timestamp > $this->generalConfig->defaultTokenDuration) {
+            throw new BadRequestHttpException('Expired site token');
         }
         $site = $this->sites->getSiteById((int)$siteId, true);
         if (!$site) {
@@ -1734,9 +1742,6 @@ class Request extends \yii\web\Request
 
     /**
      * Scores a site to determine how close of a match it is for the current request.
-     *
-     * @param Site $site
-     * @return int
      */
     private function _scoreSite(Site $site): int
     {
@@ -1756,9 +1761,6 @@ class Request extends \yii\web\Request
 
     /**
      * Scores a URL to determine how close of a match it is for the current request.
-     *
-     * @param string $url
-     * @return int
      */
     private function _scoreUrl(string $url): int
     {
@@ -1818,8 +1820,6 @@ class Request extends \yii\web\Request
 
     /**
      * Returns the query string path.
-     *
-     * @return string
      */
     private function _getQueryStringPath(): string
     {
@@ -1898,26 +1898,26 @@ class Request extends \yii\web\Request
             $specialPaths = [
                 [
                     $this->_isCpRequest ? self::CP_PATH_LOGIN : $this->generalConfig->getLoginPath(),
-                    function() {
+                    function (): array {
                         $this->_isLoginRequest = true;
                         return ['users', 'login'];
                     },
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_LOGOUT : $this->generalConfig->getLogoutPath(),
-                    fn() => ['users', 'logout'],
+                    fn (): array => ['users', 'logout'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_SET_PASSWORD : $this->generalConfig->getSetPasswordPath(),
-                    fn() => ['users', 'set-password'],
+                    fn (): array => ['users', 'set-password'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_VERIFY_EMAIL : $this->generalConfig->getVerifyEmailPath(),
-                    fn() => ['users', 'verify-email'],
+                    fn (): array => ['users', 'verify-email'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_UPDATE : null,
-                    fn() => ['updater', 'index'],
+                    fn (): array => ['updater', 'index'],
                 ],
             ];
 
@@ -1932,10 +1932,6 @@ class Request extends \yii\web\Request
         return false;
     }
 
-    /**
-     * @param array $things
-     * @return array
-     */
     private function _utf8AllTheThings(array $things): array
     {
         foreach ($things as $key => $value) {
@@ -1945,10 +1941,6 @@ class Request extends \yii\web\Request
         return $things;
     }
 
-    /**
-     * @param mixed $value
-     * @return mixed
-     */
     private function _utf8Value(mixed $value): mixed
     {
         if (is_array($value)) {
@@ -1966,11 +1958,6 @@ class Request extends \yii\web\Request
      * Returns the named parameter value.
      *
      * The name may include dots, to specify the path to a nested param.
-     *
-     * @param string|null $name
-     * @param mixed $defaultValue
-     * @param array $params
-     * @return mixed
      */
     private function _getParam(?string $name, mixed $defaultValue, array $params): mixed
     {
@@ -1982,14 +1969,33 @@ class Request extends \yii\web\Request
         return ArrayHelper::getValue($params, $name, $defaultValue);
     }
 
-    /**
-     * @param string $ip
-     * @param int $filterOptions
-     * @return string|null
-     */
     private function _validateIp(string $ip, int $filterOptions): ?string
     {
         $ip = trim($ip);
         return filter_var($ip, FILTER_VALIDATE_IP, $filterOptions) !== false ? $ip : null;
+    }
+
+    /**
+     * Returns whether [[trustedHosts]] trusts the given header from the given IP.
+     */
+    private function _trustsHeader(?string $ip, string $header): bool
+    {
+        if ($ip === null || $this->trustedHosts === []) {
+            return false;
+        }
+
+        $validator = $this->getIpValidator();
+        foreach ($this->trustedHosts as $cidr => $headers) {
+            if (!is_array($headers)) {
+                $cidr = $headers;
+                $headers = null;
+            }
+            $validator->setRanges($cidr);
+            if ($validator->validate($ip)) {
+                return $headers === null || in_array(strtolower($header), array_map(strtolower(...), $headers), true);
+            }
+        }
+
+        return false;
     }
 }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -44,11 +45,13 @@ use craft\fieldlayoutelements\users\EmailField;
 use craft\fieldlayoutelements\users\FullNameField as UserFullNameField;
 use craft\fieldlayoutelements\users\PhotoField;
 use craft\fieldlayoutelements\users\UsernameField;
+use craft\fields\Link;
 use craft\helpers\App;
 use craft\helpers\Db;
 use craft\helpers\FileHelper;
 use craft\helpers\Markdown as MarkdownHelper;
 use craft\helpers\Session;
+use craft\helpers\Template as TemplateHelper;
 use craft\i18n\Formatter;
 use craft\i18n\I18N;
 use craft\i18n\Locale;
@@ -72,6 +75,7 @@ use craft\services\Composer;
 use craft\services\Conditions;
 use craft\services\Config;
 use craft\services\Dashboard;
+use craft\services\DeletionBlockers;
 use craft\services\Deprecator;
 use craft\services\Drafts;
 use craft\services\Elements;
@@ -82,9 +86,11 @@ use craft\services\Fs;
 use craft\services\Gc;
 use craft\services\Globals;
 use craft\services\Gql;
+use craft\services\Icons;
 use craft\services\Images;
 use craft\services\ImageTransforms;
 use craft\services\Path;
+use craft\services\PersonalAccessTokens;
 use craft\services\Plugins;
 use craft\services\PluginStore;
 use craft\services\ProjectConfig;
@@ -101,6 +107,7 @@ use craft\services\Tags;
 use craft\services\TemplateCaches;
 use craft\services\Tokens;
 use craft\services\Updates;
+use craft\services\Uploads;
 use craft\services\UserGroups;
 use craft\services\UserPermissions;
 use craft\services\Users;
@@ -133,8 +140,6 @@ use yii\queue\Queue;
 use yii\web\ServerErrorHttpException;
 
 /**
- * ApplicationTrait
- *
  * @property bool $isInstalled Whether Craft is installed
  * @property-read Addresses $addresses The addresses service
  * @property-read Announcements $announcements The announcements service
@@ -150,6 +155,7 @@ use yii\web\ServerErrorHttpException;
  * @property-read Connection $db The database connection component
  * @property-read Connection $db2 The database connection component used for mutex locks and element bulk op records
  * @property-read Dashboard $dashboard The dashboard service
+ * @property-read DeletionBlockers $deletionBlockers The deletion blockers service
  * @property-read Deprecator $deprecator The deprecator service
  * @property-read Drafts $drafts The drafts service
  * @property-read ElementSources $elementSources The element sources service
@@ -162,6 +168,7 @@ use yii\web\ServerErrorHttpException;
  * @property-read Globals $globals The globals service
  * @property-read Gql $gql The GraphQl service
  * @property-read I18N $i18n The internationalization (i18n) component
+ * @property-read Icons $icons The icons service
  * @property-read Images $images The images service
  * @property-read ImageTransforms $imageTransforms The image transforms service
  * @property-read Locale $formattingLocale The Locale object that should be used to define the formatter
@@ -171,6 +178,7 @@ use yii\web\ServerErrorHttpException;
  * @property-read MigrationManager $migrator The application’s migration manager
  * @property-read Mutex $mutex The application’s mutex service
  * @property-read Path $path The path service
+ * @property-read PersonalAccessTokens $personalAccessTokens The personal access tokens service
  * @property-read PluginStore $pluginStore The plugin store service
  * @property-read Plugins $plugins The plugins service
  * @property-read ProjectConfig $projectConfig The project config service
@@ -188,6 +196,7 @@ use yii\web\ServerErrorHttpException;
  * @property-read TemplateCaches $templateCaches The template caches service
  * @property-read Tokens $tokens The tokens service
  * @property-read Updates $updates The updates service
+ * @property-read Uploads $uploads The uploads service
  * @property-read UrlManager $urlManager The URL manager for this application
  * @property-read UserGroups $userGroups The user groups service
  * @property-read UserPermissions $userPermissions The user permissions service
@@ -254,9 +263,6 @@ trait ApplicationTrait
      */
     public ?array $apiParams = null;
 
-    /**
-     * @var bool|null
-     */
     private ?bool $_isInstalled = null;
 
     /**
@@ -266,25 +272,17 @@ trait ApplicationTrait
     private bool $_isInitialized = false;
 
     /**
-     * @var bool
      * @see getIsMultiSite()
      */
     private bool $_isMultiSite;
 
     /**
-     * @var bool
      * @see getIsMultiSite()
      */
     private bool $_isMultiSiteWithTrashed;
 
-    /**
-     * @var Info|null
-     */
     private ?Info $_info = null;
 
-    /**
-     * @var bool
-     */
     private bool $_gettingLanguage = false;
 
     /**
@@ -304,7 +302,6 @@ trait ApplicationTrait
     /**
      * Returns the application ID combined with the environment name.
      *
-     * @return string
      * @since 5.4.0
      * @see id
      * @see env
@@ -314,9 +311,6 @@ trait ApplicationTrait
         return $this->env ? sprintf('%s--%s', $this->id, $this->env) : $this->id;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setVendorPath($path): void
     {
         parent::setVendorPath($path);
@@ -340,9 +334,6 @@ trait ApplicationTrait
         Craft::setAlias('@bower/yii2-pjax', $assetsPath . '/yii2pjax/dist');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getRuntimePath(): string
     {
         if (!isset($this->_runtimePath)) {
@@ -355,9 +346,6 @@ trait ApplicationTrait
         return $this->_runtimePath;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setRuntimePath($path): void
     {
         $this->_runtimePath = Craft::getAlias($path);
@@ -383,9 +371,7 @@ trait ApplicationTrait
 
         $this->_gettingLanguage = true;
 
-        if ($useUserLanguage === null) {
-            $useUserLanguage = $this->getRequest()->getIsCpRequest();
-        }
+        $useUserLanguage ??= $this->getRequest()->getIsCpRequest();
 
         $this->language = $this->getTargetLanguage($useUserLanguage);
         setlocale(
@@ -401,7 +387,6 @@ trait ApplicationTrait
      * Returns the target app language.
      *
      * @param bool $useUserLanguage Whether the user’s preferred language should be used.
-     * @return string
      */
     public function getTargetLanguage(bool $useUserLanguage = true): string
     {
@@ -438,7 +423,6 @@ trait ApplicationTrait
      * Returns whether Craft is installed.
      *
      * @param bool $strict Whether to ignore the cached value and explicitly check from the default schema.
-     * @return bool
      */
     public function getIsInstalled(bool $strict = false): bool
     {
@@ -486,8 +470,6 @@ trait ApplicationTrait
 
     /**
      * Sets Craft's record of whether it's installed
-     *
-     * @param bool|null $value
      */
     public function setIsInstalled(?bool $value = true): void
     {
@@ -497,7 +479,6 @@ trait ApplicationTrait
     /**
      * Returns the installed schema version.
      *
-     * @return string
      * @since 3.2.0
      * @deprecated in 4.0.0
      */
@@ -509,7 +490,6 @@ trait ApplicationTrait
     /**
      * Returns whether Craft has been fully initialized.
      *
-     * @return bool
      * @since 3.0.13
      */
     public function getIsInitialized(): bool
@@ -522,7 +502,6 @@ trait ApplicationTrait
      *
      * If Craft is already fully initialized, the callback will be invoked immediately.
      *
-     * @param callable $callback
      * @since 4.3.5
      */
     public function onInit(callable $callback): void
@@ -530,7 +509,7 @@ trait ApplicationTrait
         if ($this->_isInitialized) {
             $callback();
         } else {
-            $this->on(WebApplication::EVENT_INIT, function() use ($callback) {
+            $this->on(WebApplication::EVENT_INIT, function () use ($callback): void {
                 $callback();
             });
         }
@@ -541,7 +520,6 @@ trait ApplicationTrait
      *
      * If the request is already ending, the callback will be invoked immediately.
      *
-     * @param callable $callback
      * @since 4.5.11
      */
     public function onAfterRequest(callable $callback): void
@@ -557,10 +535,7 @@ trait ApplicationTrait
         }
     }
 
-    /**
-     * @inheritdoc
-     */
-    public function trigger($name, Event $event = null)
+    public function trigger($name, ?Event $event = null)
     {
         // call the onAfterRequest() callbacks directly
         if ($name === self::EVENT_AFTER_REQUEST && !empty($this->afterRequestCallbacks)) {
@@ -580,7 +555,6 @@ trait ApplicationTrait
      *
      * @param bool $refresh Whether to ignore the cached result and check again
      * @param bool $withTrashed Whether to factor in soft-deleted sites
-     * @return bool
      */
     public function getIsMultiSite(bool $refresh = false, bool $withTrashed = false): bool
     {
@@ -610,7 +584,6 @@ trait ApplicationTrait
     /**
      * Returns the installed Craft CMS edition’s ID.
      *
-     * @return int
      * @deprecated in 5.0.0. [[$edition]] should be used instead.
      */
     public function getEdition(): int
@@ -621,7 +594,6 @@ trait ApplicationTrait
     /**
      * Returns the name of the Craft edition.
      *
-     * @return string
      * @deprecated in 5.0.0. [[$edition]] should be used instead.
      */
     public function getEditionName(): string
@@ -632,7 +604,6 @@ trait ApplicationTrait
     /**
      * Returns the handle of the Craft edition.
      *
-     * @return string
      * @since 4.4.0
      * @deprecated in 5.0.0. [[$edition]] should be used instead.
      */
@@ -643,8 +614,6 @@ trait ApplicationTrait
 
     /**
      * Returns the edition Craft is actually licensed to run in.
-     *
-     * @return CmsEdition|null
      */
     public function getLicensedEdition(): ?CmsEdition
     {
@@ -660,7 +629,6 @@ trait ApplicationTrait
     /**
      * Returns the name of the edition Craft is actually licensed to run in.
      *
-     * @return string|null
      * @deprecated in 5.0.0. [[getLicensedEdition()]] should be used instead.
      */
     public function getLicensedEditionName(): ?string
@@ -670,8 +638,6 @@ trait ApplicationTrait
 
     /**
      * Returns whether Craft is running with the wrong edition.
-     *
-     * @return bool
      */
     public function getHasWrongEdition(): bool
     {
@@ -687,7 +653,6 @@ trait ApplicationTrait
      * Sets the installed Craft CMS edition.
      *
      * @param CmsEdition|int $edition The edition to set.
-     * @return bool
      */
     public function setEdition(CmsEdition|int $edition): bool
     {
@@ -737,8 +702,6 @@ trait ApplicationTrait
 
     /**
      * Returns whether Craft is eligible to be upgraded to a different edition.
-     *
-     * @return bool
      */
     public function getCanUpgradeEdition(): bool
     {
@@ -763,7 +726,6 @@ trait ApplicationTrait
      * Returns whether Craft is running on a domain that is eligible to test
      * unlicensed Craft and plugin editions/updates.
      *
-     * @return bool
      * @internal
      */
     public function getCanTestEditions(): bool
@@ -788,8 +750,6 @@ trait ApplicationTrait
 
     /**
      * Returns the system's UID.
-     *
-     * @return string|null
      */
     public function getSystemUid(): ?string
     {
@@ -799,7 +759,6 @@ trait ApplicationTrait
     /**
      * Returns whether the system is currently live.
      *
-     * @return bool
      * @since 3.1.0
      */
     public function getIsLive(): bool
@@ -814,7 +773,6 @@ trait ApplicationTrait
     /**
      * Returns whether someone is currently performing a system update.
      *
-     * @return bool
      * @see enableMaintenanceMode()
      * @see disableMaintenanceMode()
      */
@@ -824,9 +782,6 @@ trait ApplicationTrait
     }
 
     /**
-     * Enables Maintenance Mode.
-     *
-     * @return bool
      * @see getIsInMaintenanceMode()
      * @see disableMaintenanceMode()
      */
@@ -836,9 +791,6 @@ trait ApplicationTrait
     }
 
     /**
-     * Disables Maintenance Mode.
-     *
-     * @return bool
      * @see getIsInMaintenanceMode()
      * @see disableMaintenanceMode()
      */
@@ -851,7 +803,6 @@ trait ApplicationTrait
      * Returns the info model, or just a particular attribute.
      *
      * @param bool $throwException Whether an exception should be thrown if the `info` table doesn't exist
-     * @return Info
      * @throws DbException if the `info` table doesn’t exist yet and `$throwException` is `true`
      * @throws ServerErrorHttpException if the info table is missing its row
      */
@@ -891,7 +842,7 @@ trait ApplicationTrait
         if (!$this->_waitingToSaveInfo) {
             $this->_waitingToSaveInfo = true;
 
-            $this->onAfterRequest(function() {
+            $this->onAfterRequest(function (): void {
                 $this->saveInfoAfterRequestHandler();
             });
         }
@@ -915,15 +866,11 @@ trait ApplicationTrait
     /**
      * Updates the info row.
      *
-     * @param Info $info
      * @param string[]|null $attributeNames The attributes to save
-     * @return bool
      */
     public function saveInfo(Info $info, ?array $attributeNames = null): bool
     {
-        if ($attributeNames === null) {
-            $attributeNames = ['version', 'schemaVersion', 'maintenance', 'configVersion', 'fieldVersion'];
-        }
+        $attributeNames ??= ['version', 'schemaVersion', 'maintenance', 'configVersion', 'fieldVersion'];
 
         if (!$info->validate($attributeNames)) {
             return false;
@@ -957,7 +904,6 @@ trait ApplicationTrait
     /**
      * Returns the system name.
      *
-     * @return string
      * @since 3.1.4
      */
     public function getSystemName(): string
@@ -978,8 +924,6 @@ trait ApplicationTrait
 
     /**
      * Returns the Yii framework version.
-     *
-     * @return string
      */
     public function getYiiVersion(): string
     {
@@ -989,7 +933,6 @@ trait ApplicationTrait
     /**
      * Returns whether the DB connection settings are valid.
      *
-     * @return bool
      * @internal Don't even think of moving this check into Connection->init().
      */
     public function getIsDbConnectionValid(): bool
@@ -1155,12 +1098,22 @@ trait ApplicationTrait
      * This helps avoid erratic behavior when locks are used during transactions
      * (see https://makandracards.com/makandra/17437-mysql-careful-when-using-database-locks-in-transactions).
      *
-     * @return Connection
      * @since 5.3.0
      */
     public function getDb2(): Connection
     {
         return $this->get('db2');
+    }
+
+    /**
+     * Returns the deletion blockers service.
+     *
+     * @return DeletionBlockers The deletion blockers service
+     * @since 5.13.0
+     */
+    public function getDeletionBlockers(): DeletionBlockers
+    {
+        return $this->get('deletionBlockers');
     }
 
     /**
@@ -1187,7 +1140,6 @@ trait ApplicationTrait
     /**
      * Returns the variable dumper.
      *
-     * @return AbstractDumper
      * @since 4.4.2
      */
     public function getDumper(): AbstractDumper
@@ -1259,7 +1211,6 @@ trait ApplicationTrait
     /**
      * Returns the locale that should be used to define the formatter.
      *
-     * @return Locale
      * @since 3.6.0
      */
     public function getFormattingLocale(): Locale
@@ -1296,6 +1247,17 @@ trait ApplicationTrait
     public function getGql(): Gql
     {
         return $this->get('gql');
+    }
+
+    /**
+     * Returns the icons service.
+     *
+     * @return Icons The icons service
+     * @since 5.12.0
+     */
+    public function getIcons(): Icons
+    {
+        return $this->get('icons');
     }
 
     /**
@@ -1346,6 +1308,23 @@ trait ApplicationTrait
     public function getMutex(): Mutex
     {
         return $this->get('mutex');
+    }
+
+    /** Returns the shared OAuth authorization service. @since 5.12.0 */
+    public function getOAuth(): \craft\services\OAuth
+    {
+        return $this->get('oauth');
+    }
+
+    /**
+     * Returns the personal access tokens service.
+     *
+     * @return PersonalAccessTokens The personal access tokens service
+     * @since 5.12.0
+     */
+    public function getPersonalAccessTokens(): PersonalAccessTokens
+    {
+        return $this->get('personalAccessTokens');
     }
 
     /**
@@ -1512,6 +1491,17 @@ trait ApplicationTrait
     }
 
     /**
+     * Returns the uploads service.
+     *
+     * @return Uploads The uploads service
+     * @since 5.13.0
+     */
+    public function getUploads(): Uploads
+    {
+        return $this->get('uploads');
+    }
+
+    /**
      * Returns the user groups service.
      *
      * @return UserGroups The user groups service
@@ -1584,7 +1574,7 @@ trait ApplicationTrait
         ColumnSchemaBuilder::$typeCategoryMap[Schema::TYPE_ENUM] = ColumnSchemaBuilder::CATEGORY_STRING;
 
         // Register Collection::set() as an alias of put() - with support for bulk-setting values
-        Collection::macro('set', function(mixed $values) {
+        Collection::macro('set', function (mixed $values): Collection {
             assert($this instanceof Collection);
             if (is_array($values)) {
                 foreach ($values as $key => $value) {
@@ -1597,9 +1587,15 @@ trait ApplicationTrait
         });
 
         // Register Collection::one() as an alias of first(), for consistency with yii\db\Query.
-        Collection::macro('one', function() {
+        Collection::macro('one', function () {
             assert($this instanceof Collection);
             return $this->first(...func_get_args());
+        });
+
+        // Register Collection::render() for rendering collections of Renderable objects
+        Collection::macro('render', function (array $variables = []): \Twig\Markup {
+            assert($this instanceof Collection);
+            return TemplateHelper::render($this, $variables);
         });
 
         // Set the Craft edition
@@ -1619,7 +1615,7 @@ trait ApplicationTrait
         $this->updateTargetLanguage($isCpRequest);
 
         // Register the variable dumper
-        VarDumper::setHandler(function($var) {
+        VarDumper::setHandler(function ($var): void {
             $cloner = new VarCloner();
             $cloner->addCasters(ReflectionCaster::UNSET_CLOSURE_FILE_INFO);
             $this->getDumper()->dump($cloner->cloneVar($var));
@@ -1652,6 +1648,9 @@ trait ApplicationTrait
 
         // Register field layout listeners
         $this->_registerFieldLayoutListener();
+
+        // Keep eager-loaded Link field elements on the fields’ values
+        Event::on(Element::class, Element::EVENT_SET_EAGER_LOADED_ELEMENTS, [Link::class, 'handleSetEagerLoadedElements']);
 
         // Register all the listeners for config items
         $this->_registerConfigListeners();
@@ -1699,9 +1698,6 @@ trait ApplicationTrait
 
     /**
      * Enables or disables Maintenance Mode
-     *
-     * @param bool $value
-     * @return bool
      */
     private function _setMaintenanceMode(bool $value): bool
     {
@@ -1717,8 +1713,6 @@ trait ApplicationTrait
      * Tries to find a language match with the browser’s preferred language(s).
      *
      * If not uses the app’s sourceLanguage.
-     *
-     * @return string
      */
     private function _getFallbackLanguage(): string
     {
@@ -1755,7 +1749,7 @@ trait ApplicationTrait
      */
     private function _registerFieldLayoutListener(): void
     {
-        Event::on(FieldLayout::class, FieldLayout::EVENT_DEFINE_NATIVE_FIELDS, function(DefineFieldLayoutFieldsEvent $event) {
+        Event::on(FieldLayout::class, FieldLayout::EVENT_DEFINE_NATIVE_FIELDS, function (DefineFieldLayoutFieldsEvent $event): void {
             /** @var FieldLayout $fieldLayout */
             $fieldLayout = $event->sender;
 
@@ -1866,7 +1860,7 @@ trait ApplicationTrait
             ->onUpdate(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN, $this->_proxy('gql', 'handleChangedPublicToken'));
 
         // Prune deleted sites from site settings
-        Event::on(Sites::class, Sites::EVENT_AFTER_DELETE_SITE, function(DeleteSiteEvent $event) {
+        Event::on(Sites::class, Sites::EVENT_AFTER_DELETE_SITE, function (DeleteSiteEvent $event): void {
             if (!Craft::$app->getProjectConfig()->getIsApplyingExternalChanges()) {
                 $this->getRoutes()->handleDeletedSite($event);
                 $this->getCategories()->pruneDeletedSite($event);
@@ -1883,11 +1877,10 @@ trait ApplicationTrait
      *
      * @param string $id The component ID
      * @param string $method The method name
-     * @return callable
      */
     private function _proxy(string $id, string $method): callable
     {
-        return function() use ($id, $method) {
+        return function () use ($id, $method) {
             return $this->get($id)->$method(...func_get_args());
         };
     }
@@ -1895,7 +1888,6 @@ trait ApplicationTrait
     /**
      * Set Craft's edition
      *
-     * @return void
      * @throws Exception
      */
     private function _setCraftEdition(): void
@@ -1907,7 +1899,6 @@ trait ApplicationTrait
     /**
      * Ensure that edition is set.
      *
-     * @return void
      * @throws Exception
      * @since 5.8.18
      */

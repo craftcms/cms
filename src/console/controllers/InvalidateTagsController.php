@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,8 +26,6 @@ class InvalidateTagsController extends Controller
 {
     /**
      * Lists the caches that can be cleared.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {
@@ -55,7 +54,6 @@ class InvalidateTagsController extends Controller
     /**
      * Clear all caches.
      *
-     * @return int
      * @throws InvalidRouteException
      * @throws Exception
      */
@@ -69,9 +67,6 @@ class InvalidateTagsController extends Controller
         return ExitCode::OK;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineActions(): array
     {
         $actions = parent::defineActions();

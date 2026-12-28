@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,24 +13,16 @@ use Twig\Token;
 use Twig\TokenParser\AbstractTokenParser;
 
 /**
- * Class NamespaceTokenParser
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
 class NamespaceTokenParser extends AbstractTokenParser
 {
-    /**
-     * @inheritdoc
-     */
     public function getTag(): string
     {
         return 'namespace';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parse(Token $token): NamespaceNode
     {
         $lineno = $token->getLine();
@@ -44,17 +37,13 @@ class NamespaceTokenParser extends AbstractTokenParser
             $stream->next();
         }
         $stream->expect(Token::BLOCK_END_TYPE);
-        $nodes['body'] = $this->parser->subparse([$this, 'decideNamespaceEnd'], true);
+        $nodes['body'] = $this->parser->subparse($this->decideNamespaceEnd(...), true);
         $stream->expect(Token::BLOCK_END_TYPE);
 
         return new NamespaceNode($nodes, $attributes, $lineno);
     }
 
 
-    /**
-     * @param Token $token
-     * @return bool
-     */
     public function decideNamespaceEnd(Token $token): bool
     {
         return $token->test('endnamespace');

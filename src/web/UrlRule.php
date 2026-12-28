@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,7 +14,6 @@ use craft\helpers\StringHelper;
 use craft\validators\HandleValidator;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -22,7 +22,6 @@ class UrlRule extends \yii\web\UrlRule
     /**
      * Returns an array of regex tokens supported by URL rules.
      *
-     * @return array
      * @since 5.6.0
      */
     public static function regexTokens(): array
@@ -36,7 +35,7 @@ class UrlRule extends \yii\web\UrlRule
         return [
             '{handle}' => sprintf('(?:%s)', HandleValidator::$handlePattern),
             // Reference: http://www.regular-expressions.info/unicode.html
-            '{slug}' => sprintf('(?:[\p{L}\p{N}\p{M}%s]+)', preg_quote(implode($slugChars), '/')),
+            '{slug}' => sprintf('(?:[\p{L}\p{N}\p{M}%s]+)', preg_quote(implode('', $slugChars), '/')),
             '{uid}' => sprintf('(?:%s)', StringHelper::UUID_PATTERN),
         ];
     }
@@ -51,11 +50,6 @@ class UrlRule extends \yii\web\UrlRule
      */
     public array $params = [];
 
-    /**
-     * Constructor.
-     *
-     * @param array $config
-     */
     public function __construct(array $config = [])
     {
         // Add support for a 'template' config option, which acts as a shortcut for templates/render?template=foo
@@ -82,9 +76,6 @@ class UrlRule extends \yii\web\UrlRule
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parseRequest($manager, $request)
     {
         /** @var UrlManager $manager */

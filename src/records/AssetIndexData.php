@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -30,9 +31,6 @@ use yii\db\ActiveQueryInterface;
  */
 class AssetIndexData extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     */
     public function rules(): array
     {
         return [
@@ -44,10 +42,6 @@ class AssetIndexData extends ActiveRecord
         ];
     }
 
-    /**
-     * @inheritdoc
-     * @return string
-     */
     public static function tableName(): string
     {
         return Table::ASSETINDEXDATA;

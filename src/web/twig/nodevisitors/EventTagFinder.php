@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,13 +26,10 @@ use Twig\Node\PrintNode;
 class EventTagFinder extends BaseEventTagVisitor
 {
     public function __construct(
-        private EventTagAdder $eventTagAdder,
+        private readonly EventTagAdder $eventTagAdder,
     ) {
     }
 
-    /**
-     * @inheritdoc
-     */
     public function enterNode(Node $node, Environment $env): Node
     {
         // Ignore if we're not rendering a page template
@@ -84,23 +82,17 @@ class EventTagFinder extends BaseEventTagVisitor
 
         if ($node instanceof PrintNode) {
             // Switch it to a {% do %} tag, since the functions do their own `echo`ing
-            $node = new DoNode($expression, $expression->getTemplateLine());
+            return new DoNode($expression, $expression->getTemplateLine());
         }
 
         return $node;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function leaveNode(Node $node, Environment $env): ?Node
     {
         return $node;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPriority(): int
     {
         // This needs to run before EventTagAdder

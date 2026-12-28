@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -60,9 +61,6 @@ class GraphqlController extends Controller
      */
     public ?string $expiry = null;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -86,7 +84,6 @@ class GraphqlController extends Controller
     /**
      * Lists all GraphQL schemas.
      *
-     * @return int
      * @since 3.7.15
      */
     public function actionListSchemas(): int
@@ -109,8 +106,6 @@ class GraphqlController extends Controller
 
     /**
      * Prints a given GraphQL schema.
-     *
-     * @return int
      */
     public function actionPrintSchema(): int
     {
@@ -131,8 +126,6 @@ class GraphqlController extends Controller
 
     /**
      * Dumps a given GraphQL schema to a file.
-     *
-     * @return int
      */
     public function actionDumpSchema(): int
     {
@@ -158,7 +151,6 @@ class GraphqlController extends Controller
      * Creates a new authorization token for a schema.
      *
      * @param string $schemaUid The schema UUID
-     * @return int
      * @since 3.7.15
      */
     public function actionCreateToken(string $schemaUid): int
@@ -191,7 +183,7 @@ class GraphqlController extends Controller
         } elseif ($this->interactive && $this->confirm('Set an expiry date?')) {
             $expiryDate = $this->prompt('Expiry date:', [
                 'required' => true,
-                'validator' => fn(string $input): bool => DateTimeHelper::toDateTime($input) !== false,
+                'validator' => fn (string $input): bool => DateTimeHelper::toDateTime($input) !== false,
             ]);
             $token->expiryDate = DateTimeHelper::toDateTime($expiryDate);
         }
@@ -211,7 +203,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @return GqlSchema|null
      * @throws BadRequestHttpException
      * @throws Exception
      */

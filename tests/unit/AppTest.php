@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\helpers\ArrayHelper;
@@ -25,11 +27,10 @@ use yii\base\InvalidConfigException;
 class AppTest extends TestCase
 {
     /**
-     * @dataProvider craftAppGetMethodsDataProvider
-     * @param string $instance
-     * @param array $map
      * @throws InvalidConfigException
+     * @param array<int, mixed> $map
      */
+    #[DataProvider('craftAppGetMethodsDataProvider')]
     public function testCraftAppGetMethods(string $instance, array $map): void
     {
         $func = $map[0];
@@ -39,9 +40,6 @@ class AppTest extends TestCase
         self::assertInstanceOf($instance, Craft::$app->{$map[1]});
     }
 
-    /**
-     * @return array
-     */
     public static function craftAppGetMethodsDataProvider(): array
     {
         $content = TestSetup::getCraftServiceMap();

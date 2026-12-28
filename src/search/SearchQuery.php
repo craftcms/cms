@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,15 +19,16 @@ use craft\helpers\StringHelper;
 class SearchQuery
 {
     /**
-     * @var string
+     * @var string[] The only term option names that may be set via `$defaultTermOptions`.
      */
-    private string $_query;
+    private const ALLOWED_DEFAULT_TERM_OPTIONS = ['subLeft', 'subRight', 'exclude', 'exact'];
+
+    private readonly string $_query;
 
     /**
-     * @var array
-     * @phpstan-var array{subLeft:bool,subRight:bool,exclude:bool,exact:bool}
+     * @var array{subLeft:bool,subRight:bool,exclude:bool,exact:bool}
      */
-    private array $_defaultTermOptions;
+    private readonly array $_defaultTermOptions;
 
     /**
      * @var array<SearchQueryTerm|SearchQueryTermGroup>
@@ -34,21 +36,20 @@ class SearchQuery
     private array $_tokens = [];
 
     /**
-     * Constructor
-     *
-     * @param string $query
-     * @param array $defaultTermOptions
-     * @phpstan-param array{subLeft?:bool,subRight?:bool,exclude?:bool,exact?:bool} $defaultTermOptions
+     * @param array{subLeft?:bool,subRight?:bool,exclude?:bool,exact?:bool} $defaultTermOptions
      */
     public function __construct(string $query, array $defaultTermOptions = [])
     {
         $this->_query = $query;
-        $this->_defaultTermOptions = $defaultTermOptions + [
-                'subLeft' => false,
-                'subRight' => true,
-                'exclude' => false,
-                'exact' => false,
-            ];
+        $this->_defaultTermOptions = array_intersect_key(
+            $defaultTermOptions,
+            array_flip(self::ALLOWED_DEFAULT_TERM_OPTIONS),
+        ) + [
+            'subLeft' => false,
+            'subRight' => true,
+            'exclude' => false,
+            'exact' => false,
+        ];
 
         $this->_parse();
     }
@@ -65,8 +66,6 @@ class SearchQuery
 
     /**
      * Returns the given query.
-     *
-     * @return string
      */
     public function getQuery(): string
     {
@@ -151,6 +150,11 @@ class SearchQuery
                 $term->subRight = false;
             }
 
+            if ($token === '') {
+                // Only an explicit wildcard can enable subLeft for an empty token.
+                $term->subLeft ??= false;
+            }
+
             // If either subLeft or subRight have been enabled, make sure the other is set to false if not also set
             // overriding whatever the default subLeft/subRight term options are.
             // (see https://github.com/craftcms/cms/discussions/10613)
@@ -161,9 +165,7 @@ class SearchQuery
 
             // Now apply the default options
             foreach ($this->_defaultTermOptions as $name => $value) {
-                if (!isset($term->$name)) {
-                    $term->$name = $value;
-                }
+                $term->$name ??= $value;
             }
 
             $term->term = $token;

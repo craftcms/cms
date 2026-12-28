@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,21 +26,17 @@ use yii\console\ExitCode;
  */
 class UpdateStatusesController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public bool $isolated = true;
 
     /**
      * Updates statically-stored entry statuses.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {
         $now = Db::prepareDateForDb(DateTimeHelper::now());
         $elementsService = Craft::$app->getElements();
 
+        // An entry without a post date is pending, whatever its expiry date, as in Entry::getStatus()
         $conditions = [
             Entry::STATUS_LIVE => [
                 'and',
@@ -50,10 +47,14 @@ class UpdateStatusesController extends Controller
                     ['>', 'entries.expiryDate', $now],
                 ],
             ],
-            Entry::STATUS_PENDING => ['>', 'entries.postDate', $now],
+            Entry::STATUS_PENDING => [
+                'or',
+                ['entries.postDate' => null],
+                ['>', 'entries.postDate', $now],
+            ],
             Entry::STATUS_EXPIRED => [
                 'and',
-                ['not', ['entries.expiryDate' => null]],
+                ['<=', 'entries.postDate', $now],
                 ['<=', 'entries.expiryDate', $now],
             ],
         ];
@@ -66,16 +67,16 @@ class UpdateStatusesController extends Controller
                 ->andWhere(['not', ['status' => $status]])
                 ->andWhere($condition);
 
-            $this->do("Updating $status entries", function() use ($elementsService, $query) {
+            $this->do("Updating $status entries", function () use ($elementsService, $query): void {
                 $count = (int)$query->count();
 
-                $beforeCallback = function(MultiElementActionEvent $e) use ($query, $count) {
+                $beforeCallback = function (MultiElementActionEvent $e) use ($query, $count): void {
                     if ($e->query === $query) {
                         $this->stdout(Console::indentStr() . "    - [$e->position/$count] Updating entry ({$e->element->id}) ... ");
                     }
                 };
 
-                $afterCallback = function(MultiElementActionEvent $e) use ($query, &$fail) {
+                $afterCallback = function (MultiElementActionEvent $e) use ($query, &$fail): void {
                     if ($e->query === $query) {
                         if ($e->exception) {
                             $this->stdout('error: ' . $e->exception->getMessage() . PHP_EOL, Console::FG_RED);

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,8 +24,6 @@ interface Iconic
      * the path to an SVG file, or raw SVG markup.
      *
      * System icons can be found in `src/icons/solid/`.
-     *
-     * @return string|null
      */
     public function getIcon(): ?string;
 }

@@ -5,16 +5,8 @@ namespace craft\auth\passkeys;
 use Cose\Algorithm\Manager;
 use Cose\Algorithm\Signature\ECDSA\ES256;
 use Cose\Algorithm\Signature\ECDSA\ES256K;
-use Cose\Algorithm\Signature\ECDSA\ES384;
-use Cose\Algorithm\Signature\ECDSA\ES512;
-use Cose\Algorithm\Signature\EdDSA\Ed256;
-use Cose\Algorithm\Signature\EdDSA\Ed512;
 use Cose\Algorithm\Signature\RSA\PS256;
-use Cose\Algorithm\Signature\RSA\PS384;
-use Cose\Algorithm\Signature\RSA\PS512;
 use Cose\Algorithm\Signature\RSA\RS256;
-use Cose\Algorithm\Signature\RSA\RS384;
-use Cose\Algorithm\Signature\RSA\RS512;
 use Cose\Algorithms;
 use Symfony\Component\Serializer\SerializerInterface;
 use Webauthn\AttestationStatement\AttestationObjectLoader;
@@ -37,7 +29,7 @@ use Webauthn\PublicKeyCredentialParameters;
  */
 class WebauthnServer
 {
-    private CeremonyStepManagerFactory $csmFactory;
+    private readonly CeremonyStepManagerFactory $csmFactory;
     private ?SerializerInterface $serializer = null;
     private ?CredentialRepository $credentialRepository = null;
 
@@ -53,7 +45,6 @@ class WebauthnServer
      *
      * > Note that you should only use the none one unless you have specific needs.
      *
-     * @return AttestationStatementSupportManager
      * @see https://webauthn-doc.spomky-labs.com/pure-php/the-hard-way#supported-attestation-statement-types
      */
     public function getAttestationStatementManager(): AttestationStatementSupportManager
@@ -68,7 +59,6 @@ class WebauthnServer
     /**
      * Returns the object that will load the Attestation statements received from the devices.
      *
-     * @return AttestationObjectLoader
      * @see https://webauthn-doc.spomky-labs.com/pure-php/the-hard-way#attestation-object-loader
      * @deprecated in 5.9.16
      */
@@ -79,14 +69,10 @@ class WebauthnServer
 
     /**
      * Returns the credential repository.
-     *
-     * @return CredentialRepository
      */
     public function getCredentialRepository(): CredentialRepository
     {
-        if ($this->credentialRepository === null) {
-            $this->credentialRepository = new CredentialRepository();
-        }
+        $this->credentialRepository ??= new CredentialRepository();
 
         return $this->credentialRepository;
     }
@@ -94,7 +80,6 @@ class WebauthnServer
     /**
      * Return the Symphony Serializer that will deal with serialization/deserialization of data.
      *
-     * @return SerializerInterface
      * @see https://webauthn-doc.spomky-labs.com/v/v4.8/pure-php/input-loading#the-serializer
      */
     public function getSerializer(): SerializerInterface
@@ -112,7 +97,6 @@ class WebauthnServer
     /**
      * Returns the object that deals with extensions.
      *
-     * @return ExtensionOutputCheckerHandler
      * @see https://webauthn-doc.spomky-labs.com/pure-php/the-hard-way#extension-output-checker-handler
      */
     public function getExtensionOutputCheckerHandler(): ExtensionOutputCheckerHandler
@@ -123,7 +107,6 @@ class WebauthnServer
     /**
      * Returns a list of cryptographic algorithms to perform data verification based on cryptographic signatures.
      *
-     * @return Manager
      * @see https://webauthn-doc.spomky-labs.com/pure-php/the-hard-way#algorithm-manager
      */
     public function getAlgorithmManager(): Manager
@@ -132,26 +115,14 @@ class WebauthnServer
             ->add(
                 ES256::create(),
                 ES256K::create(),
-                ES384::create(),
-                ES512::create(),
-
                 RS256::create(),
-                RS384::create(),
-                RS512::create(),
-
                 PS256::create(),
-                PS384::create(),
-                PS512::create(),
-
-                Ed256::create(),
-                Ed512::create(),
             );
     }
 
     /**
      * Returns the object that will be used to validate the Attestation Responses.
      *
-     * @return AuthenticatorAttestationResponseValidator
      * @see https://webauthn-doc.spomky-labs.com/pure-php/the-hard-way#authenticator-attestation-response-validator
      */
     public function getAuthenticatorAttestationResponseValidator(): AuthenticatorAttestationResponseValidator
@@ -162,7 +133,6 @@ class WebauthnServer
     /**
      * Returns the object that will be used to validate the Assertion Responses.
      *
-     * @return AuthenticatorAssertionResponseValidator
      * @see https://webauthn-doc.spomky-labs.com/pure-php/the-hard-way#authenticator-assertion-response-validator
      */
     public function getAuthenticatorAssertionResponseValidator(): AuthenticatorAssertionResponseValidator
@@ -173,7 +143,6 @@ class WebauthnServer
     /**
      * COSE algorithms that the authenticators must use in the order of interest.
      *
-     * @return array
      * @see: https://webauthn-doc.spomky-labs.com/pure-php/authenticator-registration
      */
     public function getPublicKeyCredentialParametersList(): array
@@ -183,14 +152,11 @@ class WebauthnServer
             PublicKeyCredentialParameters::create('public-key', Algorithms::COSE_ALGORITHM_ES256),
             PublicKeyCredentialParameters::create('public-key', Algorithms::COSE_ALGORITHM_RS256),
             PublicKeyCredentialParameters::create('public-key', Algorithms::COSE_ALGORITHM_PS256),
-            PublicKeyCredentialParameters::create('public-key', Algorithms::COSE_ALGORITHM_ED256),
         ];
     }
 
     /**
      * Returns the object containing Authenticator Selection Criteria
-     *
-     * @return AuthenticatorSelectionCriteria
      */
     public function getPasskeyAuthenticatorSelectionCriteria(): AuthenticatorSelectionCriteria
     {

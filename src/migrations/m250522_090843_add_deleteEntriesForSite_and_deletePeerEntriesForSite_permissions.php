@@ -13,9 +13,6 @@ use craft\enums\PropagationMethod;
  */
 class m250522_090843_add_deleteEntriesForSite_and_deletePeerEntriesForSite_permissions extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $existingPermissions = array_keys($this->allPermissionNames());
@@ -33,33 +30,29 @@ class m250522_090843_add_deleteEntriesForSite_and_deletePeerEntriesForSite_permi
 
             $userIdsByPermission = [];
             foreach ($records as $record) {
-                if (!isset($userIdsByPermission[$record['name']])) {
-                    $userIdsByPermission[$record['name']] = [];
-                }
+                $userIdsByPermission[$record['name']] ??= [];
                 $userIdsByPermission[$record['name']][] = $record['userId'];
             }
 
-            if (!empty($userIdsByPermission)) {
-                foreach ($userIdsByPermission as $permission => $userIds) {
-                    // get section uid
-                    $sectionUid = str_replace($existingPermissionName, '', $permission);
-                    $section = Craft::$app->getEntries()->getSectionByUid($sectionUid);
-                    if ($section && $section->propagationMethod == PropagationMethod::Custom) {
-                        $insert = [];
+            foreach ($userIdsByPermission as $permission => $userIds) {
+                // get section uid
+                $sectionUid = str_replace($existingPermissionName, '', $permission);
+                $section = Craft::$app->getEntries()->getSectionByUid($sectionUid);
+                if ($section && $section->propagationMethod == PropagationMethod::Custom) {
+                    $insert = [];
 
-                        $this->insert(Table::USERPERMISSIONS, [
-                            'name' => $newPermissionName . ':' . $sectionUid,
-                        ]);
-                        $newPermissionId = $this->db->getLastInsertID(Table::USERPERMISSIONS);
+                    $this->insert(Table::USERPERMISSIONS, [
+                        'name' => $newPermissionName . ':' . $sectionUid,
+                    ]);
+                    $newPermissionId = $this->db->getLastInsertID(Table::USERPERMISSIONS);
 
-                        $userIds = array_unique($userIds);
+                    $userIds = array_unique($userIds);
 
-                        foreach ($userIds as $userId) {
-                            $insert[] = [$newPermissionId, $userId];
-                        }
-
-                        $this->batchInsert(Table::USERPERMISSIONS_USERS, ['permissionId', 'userId'], $insert);
+                    foreach ($userIds as $userId) {
+                        $insert[] = [$newPermissionId, $userId];
                     }
+
+                    $this->batchInsert(Table::USERPERMISSIONS_USERS, ['permissionId', 'userId'], $insert);
                 }
             }
 
@@ -87,9 +80,6 @@ class m250522_090843_add_deleteEntriesForSite_and_deletePeerEntriesForSite_permi
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         $existingPermissions = array_keys($this->allPermissionNames());
@@ -132,6 +122,9 @@ class m250522_090843_add_deleteEntriesForSite_and_deletePeerEntriesForSite_permi
         return true;
     }
 
+    /**
+     * @return array<string, string>
+     */
     private function allPermissionNames(): array
     {
         return [
@@ -140,7 +133,7 @@ class m250522_090843_add_deleteEntriesForSite_and_deletePeerEntriesForSite_permi
         ];
     }
 
-    private function newPermissionName($existingPermission): string
+    private function newPermissionName(int|string $existingPermission): string
     {
         $permissions = $this->allPermissionNames();
 

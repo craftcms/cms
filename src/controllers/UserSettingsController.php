@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -28,9 +29,6 @@ class UserSettingsController extends Controller
 {
     private bool $readOnly;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -59,9 +57,6 @@ class UserSettingsController extends Controller
     /**
      * Renders a user group’s edit screen.
      *
-     * @param int|null $groupId
-     * @param UserGroup|null $group
-     * @return Response
      * @since 5.1.0
      */
     public function actionEditGroup(?int $groupId = null, ?UserGroup $group = null): Response
@@ -117,9 +112,9 @@ class UserSettingsController extends Controller
                 'group' => $group,
                 'readOnly' => $this->readOnly,
             ])
-            ->prepareScreen(function(Response $response, string $containerId) use ($group) {
+            ->prepareScreen(function (Response $response, string $containerId) use ($group): void {
                 if ($group->id) {
-                    $this->view->registerJsWithVars(fn($containerId) => <<<JS
+                    $this->view->registerJsWithVars(fn ($containerId): string => <<<JS
 new Craft.ElevatedSessionForm('#' + $containerId, [
     '.user-permissions input[type="checkbox"]:not(:checked)'
 ]);
@@ -139,7 +134,6 @@ JS, [
     /**
      * Saves a user group.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      */
     public function actionSaveGroup(): ?Response
@@ -190,7 +184,7 @@ JS, [
             $permissions[] = 'accessCp';
         } elseif ($isNewGroup) {
             // assignNewUserGroup => assignUserGroup:<uid>
-            $assignNewGroupKey = array_search('assignNewUserGroup', $permissions);
+            $assignNewGroupKey = array_search('assignNewUserGroup', $permissions, true);
             if ($assignNewGroupKey !== false) {
                 $permissions[$assignNewGroupKey] = "assignUserGroup:$group->uid";
             }
@@ -207,8 +201,6 @@ JS, [
 
     /**
      * Deletes a user group.
-     *
-     * @return Response
      */
     public function actionDeleteGroup(): Response
     {
@@ -224,8 +216,6 @@ JS, [
 
     /**
      * Saves the system user settings.
-     *
-     * @return Response|null
      */
     public function actionSaveUserSettings(): ?Response
     {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -32,12 +33,12 @@ class ChartsController extends Controller
     /**
      * Returns the data needed to display a New Users chart.
      *
-     * @return Response
      * @throws Exception
      */
     public function actionGetNewUsersData(): Response
     {
         $this->requireCpRequest();
+        $this->requirePermission('viewUsers');
 
         $userGroupId = $this->request->getBodyParam('userGroupId');
         $startDateParam = $this->request->getRequiredBodyParam('startDate');

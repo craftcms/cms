@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,8 +13,6 @@ use craft\gql\GqlEntityRegistry;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class InterfaceType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
@@ -21,23 +20,15 @@ abstract class InterfaceType
 {
     /**
      * Returns the schema object name
-     *
-     * @return string
      */
     abstract public static function getName(): string;
 
     /**
      * Returns the associated type generator class.
-     *
-     * @return string
      */
     abstract public static function getTypeGenerator(): string;
 
     /**
-     * Resolve an element type name.
-     *
-     * @param Element $element
-     * @return string
      * @since 3.5.0
      */
     public static function resolveElementTypeName(Element $element): string
@@ -47,8 +38,6 @@ abstract class InterfaceType
 
     /**
      * List of fields for this type.
-     *
-     * @return array
      */
     public static function getFieldDefinitions(): array
     {

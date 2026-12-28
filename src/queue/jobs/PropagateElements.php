@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -47,21 +48,15 @@ class PropagateElements extends BaseBatchedElementJob
      */
     public bool $isNewSite = false;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
 
         if ($this->siteId !== null) {
-            $this->siteId = array_map(fn($siteId) => (int)$siteId, (array)$this->siteId);
+            $this->siteId = array_map(fn ($siteId): int => (int)$siteId, (array)$this->siteId);
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function loadData(): Batchable
     {
         $query = $this->elementType::find()
@@ -79,23 +74,23 @@ class PropagateElements extends BaseBatchedElementJob
         return new QueryBatcher($query);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function processItem(mixed $item): void
     {
         /** @var ElementInterface $item */
         $item->setScenario(Element::SCENARIO_ESSENTIALS);
         $item->newSiteIds = [];
         $item->isNewSite = $this->isNewSite;
-        $supportedSiteIds = array_map(fn($siteInfo) => $siteInfo['siteId'], ElementHelper::supportedSitesForElement($item));
+        $supportedSiteIds = array_map(fn (array $siteInfo) => $siteInfo['siteId'], ElementHelper::supportedSitesForElement($item));
         $elementSiteIds = $this->siteId !== null ? array_intersect($this->siteId, $supportedSiteIds) : $supportedSiteIds;
         $elementsService = Craft::$app->getElements();
 
         foreach ($elementSiteIds as $siteId) {
             if ($siteId !== $item->siteId) {
                 // Make sure the site element wasn't updated more recently than the main one
-                $siteElement = $elementsService->getElementById($item->id, get_class($item), $siteId);
+                $siteElement = $elementsService->getElementById($item->id, $item::class, $siteId, [
+                    'archived' => $item->archived,
+                    'trashed' => null,
+                ]);
                 if ($siteElement === null || $siteElement->dateUpdated < $item->dateUpdated) {
                     $elementsService->propagateElement($item, $siteId, $siteElement ?? false);
                 }
@@ -107,13 +102,10 @@ class PropagateElements extends BaseBatchedElementJob
         $item->afterPropagate(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Propagating {type}', [
-            'type' => $this->totalItems() == 1
+            'type' => $this->totalItems() === 1
                 ? $this->elementType::lowerDisplayName()
                 : $this->elementType::pluralLowerDisplayName(),
         ]);

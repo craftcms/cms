@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,17 +23,11 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class SwitchTokenParser extends AbstractTokenParser
 {
-    /**
-     * @inheritdoc
-     */
     public function getTag(): string
     {
         return 'switch';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parse(Token $token): SwitchNode
     {
         $lineno = $token->getLine();
@@ -70,7 +65,7 @@ class SwitchTokenParser extends AbstractTokenParser
                         }
                     }
                     $stream->expect(Token::BLOCK_END_TYPE);
-                    $body = $this->parser->subparse([$this, 'decideIfFork']);
+                    $body = $this->parser->subparse($this->decideIfFork(...));
                     $cases[] = new BaseNode([
                         'values' => new BaseNode($values),
                         'body' => $body,
@@ -78,7 +73,7 @@ class SwitchTokenParser extends AbstractTokenParser
                     break;
                 case 'default':
                     $stream->expect(Token::BLOCK_END_TYPE);
-                    $nodes['default'] = $this->parser->subparse([$this, 'decideIfEnd']);
+                    $nodes['default'] = $this->parser->subparse($this->decideIfEnd(...));
                     break;
                 case 'endswitch':
                     $end = true;
@@ -95,19 +90,11 @@ class SwitchTokenParser extends AbstractTokenParser
         return new SwitchNode($nodes, [], $lineno);
     }
 
-    /**
-     * @param Token $token
-     * @return bool
-     */
     public function decideIfFork(Token $token): bool
     {
         return $token->test(['case', 'default', 'endswitch']);
     }
 
-    /**
-     * @param Token $token
-     * @return bool
-     */
     public function decideIfEnd(Token $token): bool
     {
         return $token->test(['endswitch']);

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,8 +12,6 @@ use Craft;
 use yii\base\InvalidArgumentException;
 
 /**
- * Class Json
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -21,8 +20,6 @@ class Json extends \yii\helpers\Json
     /**
      * Returns whether a string value looks like a JSON object or array.
      *
-     * @param string $str
-     * @return bool
      * @since 3.5.0
      */
     public static function isJsonObject(string $str): bool
@@ -31,7 +28,6 @@ class Json extends \yii\helpers\Json
     }
 
     /**
-     * @inheritdoc
      * @param int $options The encoding options. `JSON_UNESCAPED_UNICODE` is used by default.
      */
     public static function encode($value, $options = JSON_UNESCAPED_UNICODE)
@@ -79,16 +75,14 @@ class Json extends \yii\helpers\Json
 
         try {
             return static::decode(file_get_contents($file), $asArray);
-        } catch (InvalidArgumentException) {
-            throw new InvalidArgumentException("`$file` doesn’t contain valid JSON.");
+        } catch (InvalidArgumentException $e) {
+            throw new InvalidArgumentException("`$file` doesn’t contain valid JSON.", previous: $e);
         }
     }
 
     /**
      * Detects and returns the indentation sequence used by the given JSON string.
      *
-     * @param string $json
-     * @return string
      * @since 5.0.0
      */
     public static function detectIndent(string $json): string
@@ -134,15 +128,12 @@ class Json extends \yii\helpers\Json
     /**
      * Re-indents JSON with the given indentation string.
      *
-     * @param string $json
-     * @param string $indent
-     * @return string
      * @since 5.7.0
      */
     public static function reindent(string $json, string $indent = '  '): string
     {
         if ($indent !== '    ') {
-            return preg_replace_callback('/^ {4,}/m', fn(array $match) => strtr($match[0], ['    ' => $indent]), $json);
+            return preg_replace_callback('/^ {4,}/m', fn (array $match): string => strtr($match[0], ['    ' => $indent]), $json);
         }
         return $json;
     }

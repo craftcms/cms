@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\models\UserGroup;
 use craft\records\UserGroup as UserGroupRecord;
 use craft\test\TestCase;
@@ -23,9 +25,6 @@ use yii\db\ActiveQueryInterface;
  */
 class UniqueValidatorTest extends TestCase
 {
-    /**
-     * @var UniqueValidator
-     */
     protected UniqueValidator $uniqueValidator;
 
     public function _fixtures(): array
@@ -37,21 +36,14 @@ class UniqueValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider uniqueValidatorValidateDataProvider
-     * @param string $attribute
-     * @param int|null $id
-     * @param array $config
-     * @param bool $mustValidate
-     * @param array $modelConfig
-     */
+    #[DataProvider('uniqueValidatorValidateDataProvider')]
     public function testValidation(string $attribute, ?int $id = null, array $config = [], bool $mustValidate = true, array $modelConfig = []): void
     {
         $uniqueValidator = new UniqueValidator($config);
         if ($id) {
             $model = \Craft::$app->getUserGroups()->getGroupById($id);
 
-            if (!empty($modelConfig)) {
+            if ($modelConfig !== []) {
                 $model->setAttributes($modelConfig);
             }
         } else {
@@ -67,9 +59,6 @@ class UniqueValidatorTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function uniqueValidatorValidateDataProvider(): array
     {
         return [
@@ -81,15 +70,12 @@ class UniqueValidatorTest extends TestCase
 
             // Add extra filter to make sure it passes validation
             'not-unique-extra-filter' => ['handle', 1000, ['targetClass' => UserGroupRecord::class, 'filter' => ['not', ['description' => null]]], true, ['handle' => 'group2']],
-            'not-unique-closure-filter' => ['handle', 1000, ['targetClass' => UserGroupRecord::class, 'filter' => fn(ActiveQueryInterface $query) => $query->andWhere(['not', ['description' => null]])], true, ['handle' => 'group2']],
+            'not-unique-closure-filter' => ['handle', 1000, ['targetClass' => UserGroupRecord::class, 'filter' => fn (ActiveQueryInterface $query) => $query->andWhere(['not', ['description' => null]])], true, ['handle' => 'group2']],
             'new-not-unique-extra-filter' => ['handle', null, ['targetClass' => UserGroupRecord::class, 'filter' => ['not', ['description' => null]]], true, ['handle' => 'group2']],
-            'new-not-unique-closure-filter' => ['handle', null, ['targetClass' => UserGroupRecord::class, 'filter' => fn(ActiveQueryInterface $query) => $query->andWhere(['not', ['description' => null]])], true, ['handle' => 'group2']],
+            'new-not-unique-closure-filter' => ['handle', null, ['targetClass' => UserGroupRecord::class, 'filter' => fn (ActiveQueryInterface $query) => $query->andWhere(['not', ['description' => null]])], true, ['handle' => 'group2']],
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->uniqueValidator = new UniqueValidator();

@@ -1441,6 +1441,20 @@ Craft.CP = Garnish.Base.extend(
       }
     },
 
+    hideSiteCrumbMenuItem: function (siteId) {
+      const menuItem = document.querySelector(
+        `#site-crumb-menu a[data-site-id="${siteId}"]`
+      );
+      if (menuItem) {
+        const li = menuItem.closest('li');
+        li.classList.add('hidden');
+        const group = li.closest('.menu-group');
+        if (group && !group.querySelector('li:not(.hidden)')) {
+          group.classList.add('hidden');
+        }
+      }
+    },
+
     setSiteCrumbMenuItemStatus: function (siteId, status) {
       const menuItem = document.querySelector(
         `#site-crumb-menu a[data-site-id="${siteId}"]`
@@ -1590,7 +1604,10 @@ Craft.CP = Garnish.Base.extend(
 
     _getUpdates: function (includeDetails) {
       return new Promise((resolve, reject) => {
-        Craft.sendApiRequest('GET', 'updates')
+        Craft.sendApiRequest('GET', 'updates', {
+          // Older Craft versions can't handle securityAdvisories, so the API only includes them on request
+          params: {includeSecurityAdvisories: 1},
+        })
           .then((updates) => {
             this._cacheUpdates(updates, includeDetails)
               .then((data) => {

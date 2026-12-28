@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,19 +18,10 @@ use craft\web\View;
  */
 class AdminTableAsset extends AssetBundle
 {
-    /**
-     * @var bool
-     */
     private bool $useDevServer = false;
 
-    /**
-     * @var string
-     */
     private string $devServerBaseUrl = 'http://localhost:8082/';
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         $this->sourcePath = __DIR__ . '/dist/';
@@ -56,9 +48,6 @@ class AdminTableAsset extends AssetBundle
         parent::init();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function registerAssetFiles($view): void
     {
         parent::registerAssetFiles($view);

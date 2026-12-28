@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -31,7 +32,6 @@ class MailerController extends Controller
     public ?string $to = null;
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function options($actionID): array
@@ -46,7 +46,6 @@ class MailerController extends Controller
     /**
      * Tests sending an email with the current mailer settings.
      *
-     * @return int
      * @throws InvalidConfigException
      */
     public function actionTest(): int

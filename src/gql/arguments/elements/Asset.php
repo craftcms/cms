@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,16 +15,11 @@ use craft\gql\types\QueryArgument;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Asset
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class Asset extends ElementArguments
 {
-    /**
-     * @inheritdoc
-     */
     public static function getArguments(): array
     {
         return array_merge(parent::getArguments(), self::getContentArguments(), [
@@ -95,26 +91,17 @@ class Asset extends ElementArguments
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getContentArguments(): array
     {
         $volumeFieldArguments = Craft::$app->getGql()->getContentArguments(Craft::$app->getVolumes()->getAllVolumes(), AssetElement::class);
         return array_merge(parent::getContentArguments(), $volumeFieldArguments);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getDraftArguments(): array
     {
         return [];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getRevisionArguments(): array
     {
         return [];

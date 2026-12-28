@@ -251,6 +251,8 @@ Craft.EditableTable = Garnish.Base.extend(
         return;
       }
 
+      const index = this.$tbody.children('tr').index(row.$tr);
+
       this.sorter?.removeItems(row.$tr);
       row.$tr.remove();
 
@@ -263,8 +265,14 @@ Craft.EditableTable = Garnish.Base.extend(
         this.$table.addClass('hidden');
         this.$addRowBtn.focus();
       } else {
-        // Focus element in previous row
-        this.$tbody.find(':focusable').last().focus();
+        // Focus the row that took the deleted row's place (or the new last row)
+        const $row = this.$tbody
+          .children('tr')
+          .eq(Math.min(index, this.rowCount - 1));
+        const $deleteBtn = $row.find('button.delete:not(:disabled)');
+        ($deleteBtn.length ? $deleteBtn : $row.find(':focusable'))
+          .first()
+          .focus();
       }
 
       // onDeleteRow callback
@@ -535,6 +543,7 @@ Craft.EditableTable = Garnish.Base.extend(
                   name: name,
                   value: typeof value !== 'object' ? value : null,
                   small: true,
+                  sets: '*',
                 })
                 .appendTo($cell);
               break;
@@ -544,6 +553,7 @@ Craft.EditableTable = Garnish.Base.extend(
                 .createColorInput({
                   name: name,
                   value: typeof value !== 'object' ? value : null,
+                  alpha: col.alpha,
                   small: true,
                 })
                 .appendTo($cell);
@@ -806,7 +816,12 @@ Craft.EditableTable.Row = Garnish.Base.extend(
             {tdIndex: i, type: col.type},
             'handleKeypress'
           );
-          this.addListener($input, 'input', {type: col.type}, 'validateValue');
+          this.addListener(
+            $input,
+            'input',
+            {type: col.type, localized: !!col.locale},
+            'validateValue'
+          );
           $input.trigger('input');
 
           if (col.type !== 'multiline') {
@@ -1097,7 +1112,7 @@ Craft.EditableTable.Row = Garnish.Base.extend(
       }
 
       if (ev.data.type === 'number') {
-        Craft.filterNumberInputVal(ev.currentTarget);
+        Craft.filterNumberInputVal(ev.currentTarget, ev.data.localized);
         return;
       }
 

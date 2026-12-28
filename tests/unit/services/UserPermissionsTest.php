@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -8,6 +9,7 @@
 namespace crafttests\unit\services;
 
 use Craft;
+use craft\db\Table;
 use craft\elements\User;
 use craft\enums\CmsEdition;
 use craft\errors\WrongEditionException;
@@ -15,6 +17,8 @@ use craft\events\RegisterUserPermissionsEvent;
 use craft\events\UserGroupPermissionsEvent;
 use craft\events\UserPermissionsEvent;
 use craft\helpers\ArrayHelper;
+use craft\helpers\Db;
+use craft\services\ProjectConfig;
 use craft\services\UserPermissions;
 use craft\test\TestCase;
 use crafttests\fixtures\GlobalSetFixture;
@@ -35,14 +39,8 @@ use yii\db\Exception as YiiDbException;
  */
 class UserPermissionsTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var UserPermissions
-     */
     protected UserPermissions $userPermissions;
 
     public function _fixtures(): array
@@ -70,14 +68,11 @@ class UserPermissionsTest extends TestCase
     }
 
 
-    /**
-     *
-     */
     public function testGetAllPermissions(): void
     {
         $permissions = [];
 
-        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_REGISTER_PERMISSIONS, function() use (&$permissions) {
+        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_REGISTER_PERMISSIONS, function () use (&$permissions): void {
             $permissions = $this->userPermissions->getAllPermissions();
         }, RegisterUserPermissionsEvent::class);
 
@@ -147,7 +142,7 @@ class UserPermissionsTest extends TestCase
             $this->userPermissions->doesUserHavePermission($user->id, 'invalidPermission')
         );
 
-        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_AFTER_SAVE_USER_PERMISSIONS, function() use ($user) {
+        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_AFTER_SAVE_USER_PERMISSIONS, function () use ($user): void {
             $this->userPermissions->saveUserPermissions($user->id, ['viewUsers']);
         }, UserPermissionsEvent::class);
 
@@ -158,7 +153,7 @@ class UserPermissionsTest extends TestCase
             $this->userPermissions->doesUserHavePermission($user->id, 'editUsers')
         );
 
-        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_AFTER_SAVE_USER_PERMISSIONS, function() use ($user) {
+        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_AFTER_SAVE_USER_PERMISSIONS, function () use ($user): void {
             $this->userPermissions->saveUserPermissions($user->id, ['viewUsers', 'editUsers']);
         }, UserPermissionsEvent::class);
 
@@ -166,7 +161,20 @@ class UserPermissionsTest extends TestCase
             $this->userPermissions->doesUserHavePermission($user->id, 'editUsers')
         );
         self::assertTrue(
+            $this->userPermissions->doesUserHavePermission($user->id, 'EDITUSERS')
+        );
+        self::assertTrue(
             $this->userPermissions->doesUserHavePermission($user->id, 'accessCp')
+        );
+
+        // Permissions removed outside the service are picked up after a reset
+        Db::delete(Table::USERPERMISSIONS_USERS, ['userId' => $user->id]);
+        self::assertTrue(
+            $this->userPermissions->doesUserHavePermission($user->id, 'editUsers')
+        );
+        $this->userPermissions->reset();
+        self::assertFalse(
+            $this->userPermissions->doesUserHavePermission($user->id, 'editUsers')
         );
     }
 
@@ -206,7 +214,7 @@ class UserPermissionsTest extends TestCase
     public function testChangedGroupPermissions(): void
     {
         // Setup user and craft
-        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_AFTER_SAVE_GROUP_PERMISSIONS, function() {
+        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_AFTER_SAVE_GROUP_PERMISSIONS, function (): void {
             $this->userPermissions->saveGroupPermissions(1000, ['accessCp']);
         }, UserGroupPermissionsEvent::class);
 
@@ -228,10 +236,29 @@ class UserPermissionsTest extends TestCase
         self::assertFalse($this->userPermissions->doesUserHavePermission($user->id, 'utility:updates'));
     }
 
-
     /**
-     * @inheritdoc
+     * @see https://github.com/craftcms/cms/issues/20595
      */
+    public function testSaveTeamGroupPermissions(): void
+    {
+        Craft::$app->edition = CmsEdition::Team;
+
+        // getTeamGroup() creates the group in the database only
+        $group = Craft::$app->getUserGroups()->getTeamGroup();
+        $path = ProjectConfig::PATH_USER_GROUPS . '.' . $group->uid;
+        self::assertNull(Craft::$app->getProjectConfig()->get($path));
+
+        $this->userPermissions->saveGroupPermissions($group->id, ['viewUsers']);
+
+        self::assertEquals([
+            'description' => null,
+            'handle' => $group->handle,
+            'name' => $group->name,
+            'permissions' => ['viewusers'],
+        ], Craft::$app->getProjectConfig()->get($path));
+    }
+
+
     protected function _before(): void
     {
         Craft::$app->edition = CmsEdition::Pro;

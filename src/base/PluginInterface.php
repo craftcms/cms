@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -65,7 +66,6 @@ interface PluginInterface
      *
      * The resulting config will be passed to `\Craft::createObject()` to instantiate the plugin.
      *
-     * @return array
      * @since 4.0.0
      */
     public static function config(): array;
@@ -87,13 +87,11 @@ interface PluginInterface
 
     /**
      * Installs the plugin.
-     *
      */
     public function install(): void;
 
     /**
      * Uninstalls the plugin.
-     *
      */
     public function uninstall(): void;
 
@@ -172,7 +170,6 @@ interface PluginInterface
      * {% set selectedSubnavItem = 'orders' %}
      * ```
      *
-     * @return array|null
      * @see PluginTrait::$hasCpSection
      * @see Cp::nav()
      */

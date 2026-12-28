@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,25 +13,30 @@ use craft\base\Element;
 use craft\base\ElementActionInterface;
 use craft\base\ElementInterface;
 use craft\base\Field;
+use craft\base\FieldInterface;
 use craft\base\NestedElementInterface;
 use craft\db\Query;
 use craft\db\Table;
+use craft\elements\Entry;
 use craft\elements\User as UserElement;
 use craft\errors\FieldNotFoundException;
+use craft\errors\GqlException;
+use craft\errors\InvalidFieldException;
 use craft\errors\OperationAbortedException;
 use craft\fieldlayoutelements\CustomField;
+use craft\helpers\Gql as GqlHelper;
 use craft\i18n\Locale;
 use craft\services\ElementSources;
+use craft\web\View;
 use DateTime;
 use Throwable;
+use Twig\Extension\CoreExtension;
 use Twig\Markup;
 use yii\base\Exception;
 use yii\base\InvalidConfigException;
 use yii\base\NotSupportedException;
 
 /**
- * Class ElementHelper
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -38,12 +44,16 @@ class ElementHelper
 {
     private const URI_MAX_LENGTH = 255;
 
+    /**
+     * How many levels of owners [[publicOwnerCondition()]] checks. Nested elements deeper than this don't match.
+     */
+    private const PUBLIC_OWNER_MAX_DEPTH = 5;
+
     private static ?UserElement $provisionalDraftUser = null;
 
     /**
      * Generates a new temporary slug.
      *
-     * @return string
      * @since 3.2.2
      */
     public static function tempSlug(): string
@@ -54,8 +64,6 @@ class ElementHelper
     /**
      * Returns whether the given slug is temporary.
      *
-     * @param string|null $slug
-     * @return bool
      * @since 3.2.2
      */
     public static function isTempSlug(?string $slug): bool
@@ -70,8 +78,6 @@ class ElementHelper
     /**
      * Returns whether a string contains a temporary slug.
      *
-     * @param string|null $str
-     * @return bool
      * @since 5.11.0
      */
     public static function containsTempSlug(?string $str): bool
@@ -95,7 +101,6 @@ class ElementHelper
      * @param bool|null $ascii Whether the slug should be converted to ASCII. If null, it will depend on
      * the <config5:limitAutoSlugsToAscii> config setting value.
      * @param string|null $language The language to pull ASCII character mappings for, if needed
-     * @return string
      * @since 3.5.0
      */
     public static function generateSlug(string $str, ?bool $ascii = null, ?string $language = null): string
@@ -108,17 +113,14 @@ class ElementHelper
             $slug = StringHelper::toAscii($slug, $language);
         }
 
-        return static::normalizeSlug($slug);
+        return static::normalizeSlug($slug, $language);
     }
 
     /**
-     * Normalizes a slug.
-     *
-     * @param string $slug
-     * @return string
+     * @param string|null $language The slug’s langauge
      * @since 3.5.0
      */
-    public static function normalizeSlug(string $slug): string
+    public static function normalizeSlug(string $slug, ?string $language = null): string
     {
         // Special case for the homepage
         if ($slug === Element::HOMEPAGE_URI) {
@@ -134,7 +136,7 @@ class ElementHelper
         // Make it lowercase
         $generalConfig = Craft::$app->getConfig()->getGeneral();
         if (!$generalConfig->allowUppercaseInSlug) {
-            $slug = mb_strtolower($slug);
+            $slug = StringHelper::toLowerCase($slug, $language);
         }
 
         // Get the "words". Split on anything that is not alphanumeric or allowed punctuation
@@ -147,7 +149,6 @@ class ElementHelper
     /**
      * Sets the URI on an element using a given URL format, tweaking its slug if necessary to ensure it's unique.
      *
-     * @param ElementInterface $element
      * @throws OperationAbortedException if a unique URI could not be found
      */
     public static function setUniqueUri(ElementInterface $element): void
@@ -220,11 +221,51 @@ class ElementHelper
     }
 
     /**
+     * Runs a callback with dates shown in the system time zone, rather than the logged-in user’s preferred time zone,
+     * so URIs don’t depend on who saves the element.
+     */
+    private static function _withSystemTimeZone(callable $callback): mixed
+    {
+        $systemTimeZone = App::parseEnv(
+            Craft::$app->getConfig()->getGeneral()->timezone
+            ?? Craft::$app->getProjectConfig()->get('system.timeZone')
+            ?? (ini_get('date.timezone') ?: 'UTC')
+        );
+        $timeZone = Craft::$app->getTimeZone();
+
+        if ($systemTimeZone === $timeZone) {
+            return $callback();
+        }
+
+        $formatter = Craft::$app->getFormatter();
+        $formatterTimeZone = $formatter->timeZone;
+        // Get the site Twig environment in site mode, so it gets site extensions if this creates it
+        $view = Craft::$app->getView();
+        $templateMode = $view->getTemplateMode();
+        $view->setTemplateMode(View::TEMPLATE_MODE_SITE);
+        try {
+            /** @var CoreExtension $core */
+            $core = $view->getTwig()->getExtension(CoreExtension::class);
+        } finally {
+            $view->setTemplateMode($templateMode);
+        }
+        $twigTimeZone = $core->getTimezone();
+
+        Craft::$app->setTimeZone($systemTimeZone);
+        $formatter->timeZone = $systemTimeZone;
+        $core->setTimezone($systemTimeZone);
+
+        try {
+            return $callback();
+        } finally {
+            Craft::$app->setTimeZone($timeZone);
+            $formatter->timeZone = $formatterTimeZone;
+            $core->setTimezone($twigTimeZone);
+        }
+    }
+
+    /**
      * Renders and normalizes a given element URI Format.
-     *
-     * @param string $uriFormat
-     * @param ElementInterface $element
-     * @return string
      */
     private static function _renderUriFormat(string $uriFormat, ElementInterface $element): string
     {
@@ -246,7 +287,9 @@ class ElementHelper
             }
         }
 
-        $uri = Craft::$app->getView()->renderObjectTemplate($uriFormat, $element, $variables);
+        $uri = self::_withSystemTimeZone(
+            fn () => Craft::$app->getView()->renderObjectTemplate($uriFormat, $element, $variables),
+        );
 
         // Remove any leading/trailing/double slashes
         return preg_replace('/^\/+|(?<=\/)\/+|\/+$/', '', $uri);
@@ -254,10 +297,6 @@ class ElementHelper
 
     /**
      * Tests a given element URI for uniqueness.
-     *
-     * @param string $testUri
-     * @param ElementInterface $element
-     * @return bool
      */
     private static function _isUniqueUri(string $testUri, ElementInterface $element): bool
     {
@@ -310,9 +349,6 @@ class ElementHelper
 
     /**
      * Returns whether a given URL format has a proper {slug} tag.
-     *
-     * @param string $uriFormat
-     * @return bool
      */
     public static function doesUriFormatHaveSlugTag(string $uriFormat): bool
     {
@@ -341,7 +377,7 @@ class ElementHelper
                 ];
             } else {
                 if (!isset($site['siteId'])) {
-                    throw new Exception('Missing "siteId" key in ' . get_class($element) . '::getSupportedSites()');
+                    throw new Exception('Missing "siteId" key in ' . $element::class . '::getSupportedSites()');
                 }
                 $site['siteId'] = (int)$site['siteId'];
             }
@@ -376,8 +412,8 @@ class ElementHelper
     public static function siteStatusesForElement(ElementInterface $element, bool $editableOnly = false): array
     {
         $supportedSites = static::supportedSitesForElement($element, true);
-        $propagatedSites = array_values(array_filter($supportedSites, fn($site) => $site['propagate']));
-        $propagatedSiteIds = array_map(fn($site) => $site['siteId'], $propagatedSites);
+        $propagatedSites = array_values(array_filter($supportedSites, fn (array $site): mixed => $site['propagate']));
+        $propagatedSiteIds = array_map(fn (array $site) => $site['siteId'], $propagatedSites);
 
         if ($editableOnly) {
             $propagatedSiteIds = array_intersect($propagatedSiteIds, Craft::$app->getSites()->getEditableSiteIds());
@@ -386,7 +422,7 @@ class ElementHelper
         if (!$element->enabled || !$element->id) {
             // If the element isn't saved yet, assume other sites will share its current status
             $defaultStatus = !$element->id && $element->enabled && $element->getEnabledForSite();
-            return array_combine($propagatedSiteIds, array_map(fn() => $defaultStatus, $propagatedSiteIds));
+            return array_combine($propagatedSiteIds, array_map(fn (): bool => $defaultStatus, $propagatedSiteIds));
         }
 
         $siteStatusesQuery = $element::find()
@@ -400,14 +436,12 @@ class ElementHelper
             ->asArray()
             ->select(['elements_sites.siteId', 'elements_sites.enabled']);
 
-        return array_map(fn($enabled) => (bool)$enabled, $siteStatusesQuery->pairs());
+        return array_map(fn ($enabled): bool => (bool)$enabled, $siteStatusesQuery->pairs());
     }
 
     /**
      * Returns whether changes should be tracked for the given element.
      *
-     * @param ElementInterface $element
-     * @return bool
      * @since 3.7.4
      */
     public static function shouldTrackChanges(ElementInterface $element): bool
@@ -424,9 +458,6 @@ class ElementHelper
 
     /**
      * Returns whether the given element is editable by the current user, taking user permissions into account.
-     *
-     * @param ElementInterface $element
-     * @return bool
      */
     public static function isElementEditable(ElementInterface $element): bool
     {
@@ -449,9 +480,6 @@ class ElementHelper
 
     /**
      * Returns the editable site IDs for a given element, taking user permissions into account.
-     *
-     * @param ElementInterface $element
-     * @return array
      */
     public static function editableSiteIdsForElement(ElementInterface $element): array
     {
@@ -476,8 +504,6 @@ class ElementHelper
     /**
      * Returns the root owner of a given element.
      *
-     * @param ElementInterface $element
-     * @return ElementInterface
      * @since 3.2.0
      * @deprecated in 5.4.0. Use [[ElementInterface::getRootOwner()]] instead.
      */
@@ -489,8 +515,6 @@ class ElementHelper
     /**
      * Returns the root element of a given element, unless the element or any of its owners are not canonical.
      *
-     * @param ElementInterface $element
-     * @return ElementInterface|null
      * @since 5.0.0
      */
     public static function rootElementIfCanonical(ElementInterface $element): ?ElementInterface
@@ -512,8 +536,6 @@ class ElementHelper
     /**
      * Returns whether the given element (or its root element if a block element) is a draft.
      *
-     * @param ElementInterface $element
-     * @return bool
      * @since 3.7.0
      */
     public static function isDraft(ElementInterface $element): bool
@@ -536,8 +558,6 @@ class ElementHelper
     /**
      * Returns whether the given element (or its root element if a block element) is a revision.
      *
-     * @param ElementInterface $element
-     * @return bool
      * @since 3.7.0
      */
     public static function isRevision(ElementInterface $element): bool
@@ -560,8 +580,6 @@ class ElementHelper
     /**
      * Returns whether the given element (or its root element if a block element) is a draft or revision.
      *
-     * @param ElementInterface $element
-     * @return bool
      * @since 3.2.0
      */
     public static function isDraftOrRevision(ElementInterface $element): bool
@@ -584,8 +602,6 @@ class ElementHelper
     /**
      * Returns whether the given element (or its root element if a block element) is a canonical element.
      *
-     * @param ElementInterface $element
-     * @return bool
      * @since 3.7.17
      */
     public static function isCanonical(ElementInterface $element): bool
@@ -596,9 +612,6 @@ class ElementHelper
     /**
      * Returns whether the given nested element primarily belongs to the given owner element’s canonical element.
      *
-     * @param NestedElementInterface $element
-     * @param ElementInterface $owner
-     * @return bool
      * @since 5.10.0
      */
     public static function belongsToCanonicalOwner(NestedElementInterface $element, ElementInterface $owner): bool
@@ -613,14 +626,12 @@ class ElementHelper
         }
 
         // try again with the owner's canonical element, in case it is also a derivative
-        return static::belongsToCanonicalOwner($element, $owner->getCanonical());
+        return static::belongsToCanonicalOwner($element, $owner->getCanonical(true));
     }
 
     /**
      * Returns whether the given element (or its root element if a block element) is a derivative of another element.
      *
-     * @param ElementInterface $element
-     * @return bool
      * @since 3.7.17
      */
     public static function isDerivative(ElementInterface $element): bool
@@ -631,8 +642,6 @@ class ElementHelper
     /**
      * Returns whether the given derivative element is outdated compared to its canonical element.
      *
-     * @param ElementInterface $element
-     * @return bool
      * @since 3.7.12
      */
     public static function isOutdated(ElementInterface $element): bool
@@ -659,7 +668,6 @@ class ElementHelper
      *
      * @param ElementInterface $element The source/draft/revision element
      * @param bool $anySite Whether the source element can be retrieved in any site
-     * @return ElementInterface
      * @since 3.3.0
      * @deprecated in 3.7.0. Use [[ElementInterface::getCanonical()]] instead.
      */
@@ -696,8 +704,6 @@ class ElementHelper
     /**
      * Returns the root level source key for a given source key/path
      *
-     * @param string $sourceKey
-     * @return string
      * @since 3.7.25.1
      */
     public static function rootSourceKey(string $sourceKey): string
@@ -743,7 +749,7 @@ class ElementHelper
             }
 
             // Is that the end of the path?
-            if (empty($path)) {
+            if ($path === []) {
                 // Is this a nested source?
                 if (isset($rootSource)) {
                     $source['type'] = $rootSource['type'];
@@ -754,9 +760,7 @@ class ElementHelper
             }
 
             // Prepare for searching nested sources
-            if ($rootSource === null) {
-                $rootSource = $source;
-            }
+            $rootSource ??= $source;
             $sources = $source['nested'] ?? [];
         }
 
@@ -775,8 +779,6 @@ class ElementHelper
     /**
      * Returns the description of a field’s translation support.
      *
-     * @param string $translationMethod
-     * @return string|null
      * @since 3.5.0
      */
     public static function translationDescription(string $translationMethod): ?string
@@ -793,10 +795,6 @@ class ElementHelper
      * Returns the translation key for an element title or custom field, based on the given translation method
      * and translation key format.
      *
-     * @param ElementInterface $element
-     * @param string $translationMethod
-     * @param string|null $translationKeyFormat
-     * @return string
      * @since 3.5.0
      */
     public static function translationKey(ElementInterface $element, string $translationMethod, ?string $translationKeyFormat = null): string
@@ -822,9 +820,6 @@ class ElementHelper
     /**
      * Returns whether the attribute on the given element is empty.
      *
-     * @param ElementInterface $element
-     * @param string $attribute
-     * @return bool
      * @since 4.2.6
      */
     public static function isAttributeEmpty(ElementInterface $element, string $attribute): bool
@@ -853,7 +848,6 @@ class ElementHelper
      * Returns the HTML for a given attribute value, to be shown in table and card views.
      *
      * @param mixed $value The field value
-     * @return string
      * @since 5.0.0
      */
     public static function attributeHtml(mixed $value): string
@@ -896,8 +890,6 @@ class ElementHelper
     /**
      * Returns the HTML for a link attribute based on provided URL.
      *
-     * @param string|null $url
-     * @return string
      * @since 5.5.0
      */
     public static function linkAttributeHtml(?string $url): string
@@ -918,9 +910,6 @@ class ElementHelper
     /**
      * Returns the HTML for URI attribute based on a value (text) and a URL it's supposed to link to.
      *
-     * @param string|null $value
-     * @param string|null $url
-     * @return string
      * @since 5.5.0
      */
     public static function uriAttributeHtml(?string $value, ?string $url): string
@@ -937,7 +926,6 @@ class ElementHelper
     /**
      * Returns the searchable attributes for a given element, ensuring that `slug` and `title` are included.
      *
-     * @param ElementInterface $element
      * @return string[]
      * @since 4.6.0
      */
@@ -954,9 +942,7 @@ class ElementHelper
     /**
      * Returns a generic editor URL for the given element.
      *
-     * @param ElementInterface $element
      * @param bool $withParams Whether to include the necessary query string params
-     * @return string
      * @since 5.0.0
      */
     public static function elementEditorUrl(ElementInterface $element, bool $withParams = true): string
@@ -977,9 +963,6 @@ class ElementHelper
     /**
      * Ensures the given element edit URL includes the necessary query string params.
      *
-     * @param string $url
-     * @param ElementInterface $element
-     * @return string
      * @since 5.0.0
      */
     public static function addElementEditorUrlParams(string $url, ElementInterface $element): string
@@ -1002,8 +985,6 @@ class ElementHelper
     /**
      * Returns the URL that users should be redirected to after editing the given element.
      *
-     * @param ElementInterface $element
-     * @return string
      * @since 5.2.0
      */
     public static function postEditUrl(ElementInterface $element): string
@@ -1022,8 +1003,6 @@ class ElementHelper
     /**
      * Returns a generic URL for viewing an element’s revisions.
      *
-     * @param ElementInterface $element
-     * @return string
      * @since 5.9.7
      */
     public static function elementRevisionsUrl(ElementInterface $element): string
@@ -1040,8 +1019,6 @@ class ElementHelper
     /**
      * Returns an element action’s JavaScript configuration.
      *
-     * @param ElementActionInterface $action
-     * @return array
      * @since 5.0.0
      */
     public static function actionConfig(ElementActionInterface $action): array
@@ -1064,16 +1041,14 @@ class ElementHelper
      * If no partial template exists for an element, its string representation will be output instead.
      *
      * @param ElementInterface[] $elements
-     * @param array $variables
-     * @return Markup
      * @throws InvalidConfigException
      * @throws NotSupportedException
      * @since 5.0.0
+     * @deprecated in 5.12.0. [[\craft\helpers\Template::render()]] should be used instead.
      */
     public static function renderElements(array $elements, array $variables = []): Markup
     {
-        $output = array_map(fn(ElementInterface $element) => (string)$element->render($variables), $elements);
-        return new Markup(implode("\n", $output), Craft::$app->charset);
+        return Template::render($elements, $variables);
     }
 
     /**
@@ -1128,7 +1103,7 @@ class ElementHelper
     {
         $drafts = self::provisionalDrafts($elements);
 
-        if (empty($drafts)) {
+        if ($drafts === []) {
             return;
         }
 
@@ -1166,10 +1141,10 @@ class ElementHelper
         // (don't just exclude derivative elements though! see https://github.com/craftcms/cms/issues/16626)
         $canonicalElements = array_filter(
             $elements,
-            fn(ElementInterface $element) => !$element->getIsDraft() && !$element->getIsRevision(),
+            fn (ElementInterface $element): bool => !$element->getIsDraft() && !$element->getIsRevision(),
         );
 
-        if (empty($canonicalElements)) {
+        if ($canonicalElements === []) {
             return [];
         }
 
@@ -1188,8 +1163,8 @@ class ElementHelper
     /**
      * Returns whether the given element is a multi-site element.
      *
-     * @param ElementInterface $element
-     * @return bool
+     * Saved elements must also exist in at least one other supported site.
+     *
      * @throws Exception
      * @since 5.8.0
      */
@@ -1201,14 +1176,32 @@ class ElementHelper
             return false;
         }
 
-        $propSites = array_filter($supportedSites, fn($site) => $site['propagate']);
-        return count($propSites) > 1;
+        $propSites = array_filter($supportedSites, fn (array $site): mixed => $site['propagate']);
+        if (count($propSites) <= 1) {
+            return false;
+        }
+
+        if (!$element->id) {
+            return true;
+        }
+
+        $otherSiteIds = array_values(array_filter(
+            array_map(fn (array $site) => $site['siteId'], $propSites),
+            fn (int $siteId): bool => $siteId !== $element->siteId,
+        ));
+
+        return (new Query())
+            ->from(Table::ELEMENTS_SITES)
+            ->where([
+                'elementId' => $element->id,
+                'siteId' => $otherSiteIds,
+            ])
+            ->exists();
     }
 
     /**
      * Sets user to be used for swapping in provisional drafts.
      *
-     * @param UserElement|null $user
      * @since 5.8.0
      */
     public static function setProvisionalDraftUser(?UserElement $user): void
@@ -1217,11 +1210,20 @@ class ElementHelper
     }
 
     /**
+     * Returns the user set by [[setProvisionalDraftUser()]], if any.
+     *
+     * @since 5.13.0
+     */
+    public static function getProvisionalDraftUser(): ?UserElement
+    {
+        return self::$provisionalDraftUser;
+    }
+
+    /**
      * Removes values from a posted element query criteria, which would typically not be user-editable.
      *
-     * @param array $criteria
-     * @return array
      * @since 5.9.9
+     * @param array<string, mixed> $criteria
      */
     public static function cleanseQueryCriteria(array $criteria): array
     {
@@ -1240,6 +1242,163 @@ class ElementHelper
             $criteria['with'],
             $criteria['withQueries'],
         );
+
+        if (isset($criteria['search']) && !is_string($criteria['search'])) {
+            unset($criteria['search']);
+        }
+
         return $criteria;
+    }
+
+    /**
+     * Sets custom field values on an element from request data, mirroring
+     * [[ElementInterface::setFieldValuesFromRequest()]]: only fields that are visible and editable for the element
+     * are set.
+     *
+     * Values for fields that aren’t in the element’s field layout are ignored.
+     *
+     * @param array $values The field values, indexed by field handle
+     * @return string[] The handles of fields in the layout that weren’t set, because they aren’t editable
+     * @internal
+     */
+    public static function setEditableFieldValuesFromRequest(ElementInterface $element, array $values): array
+    {
+        $fieldLayout = $element->getFieldLayout();
+        if (!$fieldLayout) {
+            return [];
+        }
+
+        $layoutHandles = array_map(fn (FieldInterface $field): ?string => $field->handle, $fieldLayout->getCustomFields());
+        $values = array_intersect_key($values, array_flip($layoutHandles));
+
+        // Run through this multiple times, in case any fields become visible or editable as a result of other field
+        // value changes
+        do {
+            $processedAnyFields = false;
+
+            foreach ($fieldLayout->getEditableCustomFields($element) as $field) {
+                if (array_key_exists($field->handle, $values)) {
+                    $element->setFieldValueFromRequest($field->handle, $values[$field->handle]);
+                    unset($values[$field->handle]);
+                    $processedAnyFields = true;
+                }
+            }
+        } while ($processedAnyFields && $values !== []);
+
+        return array_map(strval(...), array_keys($values));
+    }
+
+    /**
+     * Sets custom field values on a nested element from request data submitted with its owner.
+     *
+     * Fields that aren’t visible and editable for the nested element are ignored, like they are for top-level
+     * elements. For GraphQL requests authenticated as a user, an error is thrown for them instead. GraphQL requests
+     * made with a schema token can set any field.
+     *
+     * @param array $values The field values, indexed by field handle
+     * @internal
+     */
+    public static function setNestedFieldValuesFromRequest(ElementInterface $element, array $values): void
+    {
+        try {
+            $gqlSchema = Craft::$app->getGql()->getActiveSchema();
+        } catch (GqlException) {
+            $gqlSchema = null;
+        }
+
+        if ($gqlSchema?->user) {
+            GqlHelper::populateFieldValues($element, $values);
+            return;
+        }
+
+        if ($gqlSchema) {
+            foreach ($values as $fieldHandle => $fieldValue) {
+                try {
+                    $element->setFieldValueFromRequest($fieldHandle, $fieldValue);
+                } catch (InvalidFieldException) {
+                }
+            }
+            return;
+        }
+
+        self::setEditableFieldValuesFromRequest($element, $values);
+    }
+
+    /**
+     * Returns an element query condition that the nested element in `$elementIdColumn` has at least one owner that
+     * is public: not trashed, not a draft or revision unless allowed, and unless inactive owners are allowed,
+     * enabled, not archived, enabled in the queried site and (for entries) live. An owner that's nested itself
+     * needs a public owner too.
+     *
+     * The condition refers to the element query's `elements_sites.siteId` column, so add it with `andWhere()`.
+     *
+     * @param string $elementIdColumn The column with the nested element's ID
+     * @param bool $allowDrafts Whether owners may be drafts
+     * @param bool $allowRevisions Whether owners may be revisions
+     * @param bool $allowInactive Whether owners may be disabled, archived, pending or expired
+     * @return array{string, Query}
+     * @internal
+     */
+    public static function publicOwnerCondition(
+        string $elementIdColumn,
+        bool $allowDrafts,
+        bool $allowRevisions,
+        bool $allowInactive,
+        int $depth = 1,
+    ): array {
+        $ownership = "public_owners_$depth";
+        $owners = "public_owner_elements_$depth";
+        $ownerSites = "public_owner_sites_$depth";
+        $ownerEntries = "public_owner_entries_$depth";
+        $ownerOwnership = "public_owner_owners_$depth";
+
+        $query = (new Query())
+            ->from([$ownership => Table::ELEMENTS_OWNERS])
+            ->innerJoin([$owners => Table::ELEMENTS], "[[$owners.id]] = [[$ownership.ownerId]]")
+            ->where("[[$ownership.elementId]] = [[$elementIdColumn]]")
+            ->andWhere(["$owners.dateDeleted" => null]);
+
+        if (!$allowDrafts) {
+            $query->andWhere(["$owners.draftId" => null]);
+        }
+
+        if (!$allowRevisions) {
+            $query->andWhere(["$owners.revisionId" => null]);
+        }
+
+        if (!$allowInactive) {
+            // Round "now" up to the end of the minute, as EntryQuery::statusCondition() does
+            $now = new DateTime();
+            $now->setTime((int)$now->format('H'), (int)$now->format('i'), 59);
+            $now = Db::prepareDateForDb($now);
+            $query
+                ->innerJoin([$ownerSites => Table::ELEMENTS_SITES], "[[$ownerSites.elementId]] = [[$owners.id]] AND [[$ownerSites.siteId]] = [[elements_sites.siteId]]")
+                ->leftJoin([$ownerEntries => Table::ENTRIES], "[[$ownerEntries.id]] = [[$owners.id]]")
+                ->andWhere([
+                    "$owners.enabled" => true,
+                    "$owners.archived" => false,
+                    "$ownerSites.enabled" => true,
+                ])
+                ->andWhere(['or',
+                    ["$ownerEntries.id" => null],
+                    // Match EntryQuery::statusCondition(), which uses the stored status when statuses are static
+                    Craft::$app->getConfig()->getGeneral()->staticStatuses
+                        ? ["$ownerEntries.status" => Entry::STATUS_LIVE]
+                        : ['and',
+                            ['<=', "$ownerEntries.postDate", $now],
+                            ['or', ["$ownerEntries.expiryDate" => null], ['>', "$ownerEntries.expiryDate", $now]],
+                        ],
+                ]);
+        }
+
+        $ownerIsNested = (new Query())
+            ->from([$ownerOwnership => Table::ELEMENTS_OWNERS])
+            ->where("[[$ownerOwnership.elementId]] = [[$owners.id]]");
+
+        $query->andWhere($depth < self::PUBLIC_OWNER_MAX_DEPTH
+            ? ['or', ['not exists', $ownerIsNested], self::publicOwnerCondition("$owners.id", $allowDrafts, $allowRevisions, $allowInactive, $depth + 1)]
+            : ['not exists', $ownerIsNested]);
+
+        return ['exists', $query];
     }
 }

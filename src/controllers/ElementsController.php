@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -107,9 +108,6 @@ class ElementsController extends Controller
     private bool $_deleteProvisionalDraft;
     private ?bool $_updateSearchIndexImmediately = null;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -163,11 +161,6 @@ class ElementsController extends Controller
         return true;
     }
 
-    /**
-     * @param string $name
-     * @param mixed $default
-     * @return mixed
-     */
     private function _param(string $name, mixed $default = null): mixed
     {
         $value = ArrayHelper::remove($this->_attributes, $name) ?? $this->request->getQueryParam($name);
@@ -180,9 +173,6 @@ class ElementsController extends Controller
     /**
      * Redirects to an element’s edit page.
      *
-     * @param int|null $elementId
-     * @param string|null $elementUid
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -220,7 +210,6 @@ class ElementsController extends Controller
     /**
      * Creates a new element and redirects to its edit page.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -263,9 +252,6 @@ class ElementsController extends Controller
     /**
      * Returns an element edit screen.
      *
-     * @param ElementInterface|null $element
-     * @param int|null $elementId
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @since 4.0.0
@@ -331,10 +317,10 @@ class ElementsController extends Controller
         $sitesService = Craft::$app->getSites();
         $supportedSites = ElementHelper::supportedSitesForElement($element, true);
         $allEditableSiteIds = $sitesService->getEditableSiteIds();
-        $propSites = array_values(array_filter($supportedSites, fn($site) => $site['propagate']));
+        $propSites = array_values(array_filter($supportedSites, fn (array $site): mixed => $site['propagate']));
         $propSiteIds = array_column($propSites, 'siteId');
         $propEditableSiteIds = array_intersect($propSiteIds, $allEditableSiteIds);
-        $addlEditableSites = array_values(array_filter($supportedSites, fn($site) => !$site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)));
+        $addlEditableSites = array_values(array_filter($supportedSites, fn (array $site): bool => !$site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)));
         $canEditMultipleSites = count($propEditableSiteIds) > 1 || $addlEditableSites;
 
         // Permissions
@@ -400,9 +386,9 @@ class ElementsController extends Controller
 
         $notice = null;
         if ($element->isProvisionalDraft) {
-            $notice = fn() => $this->_draftNotice();
+            $notice = fn (): string => $this->_draftNotice();
         } elseif ($isRevision) {
-            $notice = fn() => $this->_revisionNotice($element::lowerDisplayName());
+            $notice = fn (): string => $this->_revisionNotice($element::lowerDisplayName());
         }
 
         if ($element->enabled && $element->id) {
@@ -416,12 +402,12 @@ class ElementsController extends Controller
             ->docTitle($docTitle)
             ->title($title)
             ->site($element::isLocalized() ? $element->getSite() : null)
-            ->selectableSites(array_map(fn(int $siteId) => [
+            ->selectableSites(array_map(fn (int $siteId): array => [
                 'site' => $sitesService->getSiteById($siteId),
                 'status' => isset($enabledSiteIds[$siteId]) ? 'enabled' : 'disabled',
             ], $propEditableSiteIds))
             ->crumbs($this->_crumbs($element))
-            ->contextMenuItems(fn() => $this->_contextMenuItems(
+            ->contextMenuItems(fn (): array => $this->_contextMenuItems(
                 $element,
                 $isUnpublishedDraft,
                 $canCreateDrafts,
@@ -433,7 +419,7 @@ class ElementsController extends Controller
                 ($this->_isSlideout() ? '' : Html::tag('div', options: ['class' => 'flex-grow'])) .
                 Html::tag('div', options: ['class' => 'activity-container']),
             )
-            ->additionalButtonsHtml(fn() => $this->_additionalButtons(
+            ->additionalButtonsHtml(fn (): string => $this->_additionalButtons(
                 $element,
                 $canonical,
                 $isRevision,
@@ -447,19 +433,19 @@ class ElementsController extends Controller
                 $isUnpublishedDraft,
                 $isDraft
             ))
-            ->actionMenuItems(fn() => $this->_actionMenuItems($element, $previewTargets))
+            ->actionMenuItems(fn (): array => $this->_actionMenuItems($element, $previewTargets))
             ->noticeHtml($notice)
-            ->errorSummary(fn() => $this->_errorSummary($element))
+            ->errorSummary(fn (): string => $this->_errorSummary($element))
             ->prepareScreen(
-                fn(Response $response, string $containerId) => $this->_prepareEditor(
+                fn (Response $response, string $containerId) => $this->_prepareEditor(
                     $element,
                     $isUnpublishedDraft,
                     $canSave,
                     $response,
                     $containerId,
-                    fn(?FieldLayoutForm $form) => $this->_editorContent($element, $canSave, $form),
-                    fn(?FieldLayoutForm $form) => $this->_editorSidebar($element, $mergeCanonicalChanges, $canSave),
-                    fn(?FieldLayoutForm $form) => [
+                    fn (?FieldLayoutForm $form): string => $this->_editorContent($element, $canSave, $form),
+                    fn (?FieldLayoutForm $form): string => $this->_editorSidebar($element, $mergeCanonicalChanges, $canSave),
+                    fn (?FieldLayoutForm $form): array => [
                         'additionalSites' => $addlEditableSites,
                         'canCreateDrafts' => $canCreateDrafts,
                         'canEditMultipleSites' => $canEditMultipleSites,
@@ -467,9 +453,10 @@ class ElementsController extends Controller
                         'canSaveCanonical' => $canSaveCanonical,
                         'elementId' => $element->id,
                         'canonicalId' => $canonical->id,
+                        'cpEditUrl' => $element->getCpEditUrl(),
                         'draftId' => $element->draftId,
                         'draftName' => $isDraft ? $element->draftName : null,
-                        'elementType' => get_class($element),
+                        'elementType' => $element::class,
                         'enablePreview' => $enablePreview,
                         'enabledForSite' => $element->enabled && $enabledForSite,
                         'hashedCpEditUrl' => $security->hashData('{cpEditUrl}'),
@@ -478,14 +465,14 @@ class ElementsController extends Controller
                         'isUnpublishedDraft' => $isUnpublishedDraft,
                         'previewTargets' => $previewTargets,
                         'previewToken' => $previewToken,
-                        'hashedPreviewToken' => $previewToken ? $security->hashData($previewToken) : null,
+                        'hashedPreviewToken' => $previewToken ? $security->hashData("preview:$previewToken:$user->id") : null,
                         'previewParamValue' => $previewTargets ? $security->hashData(StringHelper::randomString(10)) : null,
                         'revisionId' => $element->revisionId,
                         'fieldId' => $element instanceof NestedElementInterface ? $element->getField()?->id : null,
                         'ownerId' => $element instanceof NestedElementInterface ? $element->getOwnerId() : null,
                         'siteId' => $element->siteId,
                         'siteStatuses' => $siteStatuses,
-                        'siteToken' => (!Craft::$app->getIsLive() || !$element->getSite()->enabled) ? $security->hashData((string)$element->siteId) : null,
+                        'siteToken' => (!Craft::$app->getIsLive() || !$element->getSite()->enabled) ? $security->hashData(sprintf('%s:%s', $element->siteId, time())) : null,
                         'visibleLayoutElements' => $form?->getVisibleElements() ?? [],
                         'staticLayoutElements' => $form?->getStaticElements() ?? [],
                         'updatedTimestamp' => $element->dateUpdated?->getTimestamp(),
@@ -537,7 +524,6 @@ class ElementsController extends Controller
     /**
      * Displays a standalone Live Preview editor for an element.
      *
-     * @param int $elementId
      * @since 5.6.0
      */
     public function actionPreview(int $elementId): Response
@@ -564,14 +550,14 @@ class ElementsController extends Controller
         // Screen prep
         $redirectUrl = $this->request->getValidatedQueryParam('returnUrl') ?? ElementHelper::postEditUrl($element);
 
-        $this->getView()->registerJsWithVars(fn(
+        $this->getView()->registerJsWithVars(fn (
             $elementType,
             $elementId,
             $draftId,
             $revisionId,
             $siteId,
             $redirectUrl,
-        ) => <<<JS
+        ): string => <<<JS
 (() => {
   const preview = new Craft.Preview({
     elementType: $elementType,
@@ -604,7 +590,6 @@ JS, [
     /**
      * Copies field/attribute values on an element from one site to another.
      *
-     * @return Response
      * @since 5.6.0
      */
     public function actionCopyValuesFromSite(): Response
@@ -656,7 +641,7 @@ JS, [
         }
 
         $view = $this->getView();
-        $html = $view->namespaceInputs(fn() => $layoutElement->formHtml($element), $namespace);
+        $html = $view->namespaceInputs(fn (): ?string => $layoutElement->formHtml($element), $namespace);
 
         if ($html) {
             $html = Html::modifyTagAttributes($html, [
@@ -676,8 +661,6 @@ JS, [
     /**
      * Returns an element revisions index screen.
      *
-     * @param int $elementId
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @since 4.4.0
@@ -698,11 +681,11 @@ JS, [
         }
 
         if ($element->getIsUnpublishedDraft()) {
-            throw new BadRequestHttpException('Unpublished drafts don\'t have revisions');
+            throw new BadRequestHttpException("Unpublished drafts don't have revisions");
         }
 
         if (!$element->hasRevisions()) {
-            throw new BadRequestHttpException('Element doesn\'t have revisions');
+            throw new BadRequestHttpException("Element doesn't have revisions");
         }
 
         return $this->asCpScreen()
@@ -732,7 +715,6 @@ JS, [
     /**
      * Returns the page title and document title that should be used for Edit Element pages.
      *
-     * @param ElementInterface $element
      * @return string[]
      * @since 3.7.0
      */
@@ -816,7 +798,7 @@ JS, [
                 ->orderBy(['dateUpdated' => SORT_DESC])
                 ->with(['draftCreator'])
                 ->collect()
-                ->filter(fn(ElementInterface $draft) => $elementsService->canView($draft, $user))
+                ->filter(fn (ElementInterface $draft) => $elementsService->canView($draft, $user))
                 ->all();
         } else {
             $drafts = [];
@@ -849,7 +831,7 @@ JS, [
         // if we're viewing a revision, make sure it's in the list
         if (
             $element->getIsRevision() &&
-            !ArrayHelper::contains($revisions, fn(ElementInterface $revision) => $revision->id === $element->id)
+            !ArrayHelper::contains($revisions, fn (ElementInterface $revision): bool => $revision->id === $element->id)
         ) {
             $revisions[] = $element;
         }
@@ -906,7 +888,7 @@ JS, [
             $items[] = [
                 'heading' => Craft::t('app', 'Drafts'),
                 'listAttributes' => ['class' => ['revision-group-drafts']],
-                'items' => array_map(function($draft) use ($element, $formatter, $cpEditUrl, $baseParams) {
+                'items' => array_map(function ($draft) use ($element, $formatter, $cpEditUrl, $baseParams): array {
                     /** @var ElementInterface&DraftBehavior $draft */
                     $creator = $draft->getCreator();
                     $timestamp = $formatter->asTimestamp($draft->dateUpdated, Locale::LENGTH_SHORT, true);
@@ -937,7 +919,7 @@ JS, [
             $items[] = [
                 'heading' => Craft::t('app', 'Recent Revisions'),
                 'listAttributes' => ['class' => ['revision-group-revisions']],
-                'items' => array_map(function($revision) use ($element, $formatter, $cpEditUrl, $baseParams) {
+                'items' => array_map(function ($revision) use ($element, $formatter, $cpEditUrl, $baseParams): array {
                     /** @var ElementInterface&RevisionBehavior $revision */
                     $creator = $revision->getCreator();
                     $timestamp = $formatter->asTimestamp($revision->dateCreated, Locale::LENGTH_SHORT, true);
@@ -1092,7 +1074,7 @@ JS, [
         callable $contentFn,
         callable $sidebarFn,
         callable $jsSettingsFn,
-    ) {
+    ): void {
         $fieldLayout = $element->getFieldLayout();
         $form = $fieldLayout?->createForm($element, !$canSave, [
             'registerDeltas' => true,
@@ -1148,13 +1130,13 @@ JS, [
         $settings = $jsSettingsFn($form);
 
         if ($this->_isSlideout()) {
-            $this->view->registerJsWithVars(fn($settings) => <<<JS
+            $this->view->registerJsWithVars(fn ($settings): string => <<<JS
 $('#$containerId').data('elementEditorSettings', $settings);
 JS, [
                 $settings,
             ]);
         } else {
-            $this->view->registerJsWithVars(fn($settings) => <<<JS
+            $this->view->registerJsWithVars(fn ($settings): string => <<<JS
 new Craft.ElementEditor($('#$containerId'), $settings);
 JS, [
                 $settings,
@@ -1188,9 +1170,6 @@ JS, [
 
     /**
      * Return html for errors summary box
-     *
-     * @param ElementInterface $element
-     * @return string
      */
     private function _errorSummary(ElementInterface $element): string
     {
@@ -1261,13 +1240,11 @@ JS, [
                         }
                     }
 
-                    if ($errorItem !== null) {
-                        $errorsList[] = $errorItem;
-                    }
+                    $errorsList[] = $errorItem;
                 }
             }
 
-            if (!empty($errorsList)) {
+            if ($errorsList !== []) {
                 $heading = Craft::t('app', 'Found {num, number} {num, plural, =1{error} other{errors}}', [
                     'num' => count($errorsList),
                 ]);
@@ -1324,10 +1301,6 @@ JS, [
 
     /**
      * Returns an array of action menu items for the element.
-     *
-     * @param ElementInterface $element
-     * @param array $previewTargets
-     * @return array
      */
     private function _actionMenuItems(ElementInterface $element, array $previewTargets): array
     {
@@ -1335,11 +1308,11 @@ JS, [
             return [];
         }
 
-        $hideViewAction = !empty($previewTargets) && !$this->_isSlideout();
+        $hideViewAction = $previewTargets !== [] && !$this->_isSlideout();
 
         return array_filter(
             $element->getActionMenuItems(),
-            function(array $item) use ($hideViewAction) {
+            function (array $item) use ($hideViewAction): bool {
                 // filter out "Edit" item - no point showing edit action on the edit page,
                 if (str_starts_with($item['id'] ?? '', 'action-edit-')) {
                     return false;
@@ -1348,19 +1321,13 @@ JS, [
                 // and "View in a new tab" item, if we have at least one preview target, and it's not a slideout
                 // as that action is already covered by the "View" button;
                 // (https://github.com/craftcms/cms/issues/16556)
-                if ($hideViewAction && str_starts_with($item['id'] ?? '', 'action-view-')) {
-                    return false;
-                }
-
-                return true;
+                return !$hideViewAction || !str_starts_with($item['id'] ?? '', 'action-view-');
             },
         );
     }
 
     /**
      * Returns whether this is for a slideout.
-     *
-     * @return bool
      */
     private function _isSlideout(): bool
     {
@@ -1409,7 +1376,6 @@ JS, [
     /**
      * Saves an element.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -1435,13 +1401,14 @@ JS, [
 
         // Check save permissions before and after applying POST params to the element
         // in case the request was tampered with.
-        if (!$elementsService->canSave($element, $user)) {
+        // (A draft that shares a nested element can't authorize adding it to, or changing it in, a live owner.)
+        if (!$elementsService->canSaveWithOwners($element, $user)) {
             throw new ForbiddenHttpException('User not authorized to save this element.');
         }
 
         $this->_applyParamsToElement($element);
 
-        if (!$elementsService->canSave($element, $user)) {
+        if (!$elementsService->canSaveWithOwners($element, $user)) {
             throw new ForbiddenHttpException('User not authorized to save this element.');
         }
 
@@ -1515,7 +1482,6 @@ JS, [
     /**
      * Saves a nested element for a derivative of its owner.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -1554,7 +1520,15 @@ JS, [
 
         // Get the new owner and make sure it's a derivative element,
         // and that its canonical element is the nested element's primary owner
-        $owner = $elementsService->getElementById($this->_newOwnerId, siteId: $element->siteId);
+        // (look in all sites, since non-localized nested elements like addresses always have the primary site ID,
+        // which the owner might not be saved in)
+        $owner = $elementsService->getElementById($this->_newOwnerId, siteId: '*', criteria: [
+            'preferSites' => array_filter([$this->_siteId, $element->siteId]),
+            'unique' => true,
+        ]);
+        if (!$owner) {
+            throw new BadRequestHttpException("Invalid owner ID: $this->_newOwnerId");
+        }
         if ($owner->getIsCanonical()) {
             throw new BadRequestHttpException('The owner element must be a derivative.');
         }
@@ -1584,18 +1558,13 @@ JS, [
         $transaction = $db->beginTransaction();
 
         try {
-            // Remove existing ownership data for the element within the canonical owner,
+            // Remove existing ownership data for the element within the canonical owner and its current primary owner
+            // (which is the canonical owner's own canonical element, if the owner is a derivative of a derivative),
             // and for its canonical element within the derivative
             Db::delete(Table::ELEMENTS_OWNERS, [
                 'or',
-                ['elementId' => $element->id, 'ownerId' => $owner->getCanonicalId()],
+                ['elementId' => $element->id, 'ownerId' => array_unique([$owner->getCanonicalId(), $element->getPrimaryOwnerId()])],
                 ['elementId' => $element->getCanonicalId(), 'ownerId' => $owner->id],
-            ]);
-
-            // Remove existing ownership data for the element within the canonical owner
-            Db::delete(Table::ELEMENTS_OWNERS, [
-                'elementId' => $element->id,
-                'ownerId' => $owner->getCanonicalId(),
             ]);
 
             // Remove the draft data, but preserve the canonicalId
@@ -1607,6 +1576,33 @@ JS, [
 
             if (!$elementsService->canSave($element, $user)) {
                 throw new ForbiddenHttpException('User not authorized to save this element.');
+            }
+
+            // Removing its draft data makes the element part of its owners' content, so the request can't change them
+            // (a posted primaryOwnerId could otherwise put it in a live owner the derivative doesn't authorize)
+            if ($element->getPrimaryOwnerId() !== $owner->id || $element->getOwnerId() !== $owner->id) {
+                throw new ForbiddenHttpException('The nested element’s owner can’t be changed.');
+            }
+
+            // It's also published in any other owner it was saved with, such as a live entry
+            // that an earlier draft save gave it as its primary owner
+            $otherOwnerIds = (new Query())
+                ->select('ownerId')
+                ->from(Table::ELEMENTS_OWNERS)
+                ->where(['elementId' => $element->id])
+                ->andWhere(['not', ['ownerId' => $owner->id]])
+                ->column();
+
+            foreach ($otherOwnerIds as $otherOwnerId) {
+                $otherOwner = $elementsService->getElementById((int)$otherOwnerId, siteId: '*', criteria: ['unique' => true]);
+                if (
+                    $otherOwner &&
+                    !$otherOwner->getIsDraft() &&
+                    $otherOwner->getIsCanonical() &&
+                    !$elementsService->canSaveCanonical($otherOwner, $user)
+                ) {
+                    throw new ForbiddenHttpException('User not authorized to save the nested element’s owners.');
+                }
             }
 
             if ($element->enabled && $element->getEnabledForSite()) {
@@ -1645,7 +1641,6 @@ JS, [
     /**
      * Duplicates an element.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -1708,6 +1703,8 @@ JS, [
                 $element,
                 $newAttributes,
                 asUnpublishedDraft: $asUnpublishedDraft,
+                // keep track of what the source draft changed, so the new draft can be applied correctly
+                copyModifiedFields: $isExplicitDraft && !$asUnpublishedDraft,
             );
         } catch (InvalidElementException $e) {
             return $this->_asFailure($e->element, Craft::t('app', 'Couldn’t duplicate {type}.', [
@@ -1731,7 +1728,6 @@ JS, [
     /**
      * Duplicates multiple elements with the given new attributes.
      *
-     * @return Response|null
      * @since 5.7.0
      */
     public function actionBulkDuplicate(): ?Response
@@ -1752,9 +1748,9 @@ JS, [
 
         $newElementInfo = [];
 
-        $result = Craft::$app->getDb()->transaction(function() use ($elementInfo, $newAttributes, &$newElementInfo) {
+        $result = Craft::$app->getDb()->transaction(function () use ($elementInfo, $newAttributes, &$newElementInfo) {
             $elementsService = Craft::$app->getElements();
-            return $elementsService->ensureBulkOp(function() use ($elementInfo, $newAttributes, &$newElementInfo, $elementsService) {
+            return $elementsService->ensureBulkOp(function () use ($elementInfo, $newAttributes, &$newElementInfo, $elementsService): ?Response {
                 foreach ($elementInfo as $info) {
                     $element = $this->_element($info);
 
@@ -1818,7 +1814,6 @@ JS, [
     /**
      * Deletes an element.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @since 4.0.0
@@ -1844,7 +1839,16 @@ JS, [
         $elementsService = Craft::$app->getElements();
         $user = static::currentUser();
 
-        if (!$elementsService->canDelete($element, $user)) {
+        if (
+            !$elementsService->canDelete($element, $user) ||
+            // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
+            (
+                $element instanceof NestedElementInterface &&
+                $element->getPrimaryOwnerId() &&
+                $element->getIsCanonical() &&
+                !$elementsService->canSaveCanonical($element, $user)
+            )
+        ) {
             throw new ForbiddenHttpException('User not authorized to delete this element.');
         }
 
@@ -1862,7 +1866,6 @@ JS, [
     /**
      * Deletes an element for a single site.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @since 4.0.0
@@ -1886,6 +1889,10 @@ JS, [
             throw new ForbiddenHttpException('User not authorized to delete the element for this site.');
         }
 
+        if (!ElementHelper::isMultiSite($element)) {
+            throw new BadRequestHttpException('Elements can’t be deleted for the only site they exist in.');
+        }
+
         if ($element->isProvisionalDraft) {
             $canonical = $element->getCanonical();
 
@@ -1895,6 +1902,10 @@ JS, [
 
             if ($canonical && !$elementsService->canDeleteForSite($canonical)) {
                 throw new ForbiddenHttpException('User not authorized to delete the element for this site.');
+            }
+
+            if ($canonical && !ElementHelper::isMultiSite($canonical)) {
+                throw new BadRequestHttpException('Elements can’t be deleted for the only site they exist in.');
             }
         } else {
             $canonical = null;
@@ -1915,7 +1926,6 @@ JS, [
     /**
      * Validates an element.
      *
-     * @return Response|null
      * @since 5.8.0
      */
     public function actionValidate(): ?Response
@@ -1954,7 +1964,6 @@ JS, [
     /**
      * Saves a draft.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -2013,7 +2022,7 @@ JS, [
         $draftElementIds = [];
         $draftElementUids = [];
         $draftsService = Craft::$app->getDrafts();
-        $draftsService->on(Drafts::EVENT_AFTER_CREATE_DRAFT, function(DraftEvent $event) use (&$draftElementIds,  &$draftElementUids) {
+        $draftsService->on(Drafts::EVENT_AFTER_CREATE_DRAFT, function (DraftEvent $event) use (&$draftElementIds,  &$draftElementUids): void {
             $draftElementIds[$event->canonical->id] = $event->draft->id;
             $draftElementUids[$event->canonical->uid] = $event->draft->uid;
         });
@@ -2027,7 +2036,8 @@ JS, [
                 /** @var Element|DraftBehavior $element */
                 $draft = $draftsService->createDraft($element, $user->id, null, null, [], $this->_provisional);
                 $draft->setCanonical($element);
-                $element = $this->element = $draft;
+                $element = $draft;
+                $this->element = $draft;
             }
 
             // keep track of the original field layout ID, in case it changes here
@@ -2057,6 +2067,11 @@ JS, [
             }
 
             $transaction->commit();
+        } catch (InvalidElementException $e) {
+            $transaction->rollBack();
+            return $this->_asFailure($e->element, StringHelper::upperCaseFirst(Craft::t('app', 'Couldn’t save {type}.', [
+                'type' => Craft::t('app', 'draft'),
+            ])));
         } catch (Throwable $e) {
             $transaction->rollBack();
             throw $e;
@@ -2077,6 +2092,7 @@ JS, [
             'modifiedAttributes' => $element->getModifiedAttributes(),
             'draftElementIds' => $draftElementIds,
             'draftElementUids' => $draftElementUids,
+            'canDeleteForSite' => $elementsService->canDeleteForSite($element, $user),
         ];
 
         if ($this->request->getIsCpRequest()) {
@@ -2108,7 +2124,6 @@ JS, [
     /**
      * Ensures that a provisional draft exists for the element, unless it’s already a draft.
      *
-     * @return Response
      * @since 5.0.0
      */
     public function actionEnsureDraft(): Response
@@ -2166,7 +2181,6 @@ JS, [
     /**
      * Applies a draft to its canonical element.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -2327,7 +2341,6 @@ JS, [
     /**
      * Deletes a draft.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @since 4.0.0
@@ -2384,7 +2397,6 @@ JS, [
     /**
      * Reverts an element’s content to a revision.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @since 4.0.0
@@ -2407,7 +2419,7 @@ JS, [
 
         $user = static::currentUser();
 
-        if (!Craft::$app->getElements()->canSave($element->getCanonical(true), $user)) {
+        if (!Craft::$app->getElements()->canSaveCanonical($element, $user)) {
             throw new ForbiddenHttpException('User not authorized to save this element.');
         }
 
@@ -2422,7 +2434,6 @@ JS, [
     /**
      * Returns an element’s missing field layout components.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -2483,6 +2494,9 @@ JS, [
         return $this->_asSuccess('Field layout updated.', $element, $data, true);
     }
 
+    /**
+     * @param array<string, bool> $formConfig
+     */
     private function _fieldLayoutData(ElementInterface $element, array $formConfig = []): array
     {
         $view = Craft::$app->getView();
@@ -2526,7 +2540,7 @@ JS, [
         $tabs = $form->getTabMenu();
         if (count($tabs) > 1) {
             $selectedTab = isset($tabs[$this->_selectedTab]) ? $this->_selectedTab : null;
-            $tabHtml = $view->namespaceInputs(fn() => $view->renderTemplate('_includes/tabs.twig', [
+            $tabHtml = $view->namespaceInputs(fn () => $view->renderTemplate('_includes/tabs.twig', [
                 'tabs' => $tabs,
                 'selectedTab' => $selectedTab,
             ], View::TEMPLATE_MODE_CP), $namespace);
@@ -2545,7 +2559,6 @@ JS, [
     /**
      * Returns any recent activity for an element, and records that the user is viewing the element.
      *
-     * @return Response
      * @since 4.5.0
      */
     public function actionRecentActivity(): Response
@@ -2566,7 +2579,7 @@ JS, [
         $elementsService->trackActivity($element, ElementActivity::TYPE_VIEW, $currentUser);
 
         return $this->asJson([
-            'activity' => array_map(function(ElementActivity $record) use ($element) {
+            'activity' => array_map(function (ElementActivity $record) use ($element): array {
                 $recordIsCanonical = $record->element->getIsCanonical() || $record->element->isProvisionalDraft;
                 $recordIsCanonicalAndPublished = $recordIsCanonical && !$record->element->getIsUnpublishedDraft();
                 $isSameOrUpstream = $element->id === $record->element->id || $recordIsCanonical;
@@ -2601,16 +2614,14 @@ JS, [
             }, $activity),
             'updatedTimestamp' => $element->dateUpdated->getTimestamp(),
             'canonicalUpdatedTimestamp' => $element->getCanonical()->dateUpdated->getTimestamp(),
+            'updatedBySelf' => $elementsService->isTouchedByUser($element, $currentUser->id),
+            'canonicalUpdatedBySelf' => $elementsService->isTouchedByUser($element->getCanonical(), $currentUser->id),
         ]);
     }
 
     /**
      * Returns the requested element, populated with any posted attributes.
      *
-     * @param array|null $elementInfo
-     * @param bool $checkForProvisionalDraft
-     * @param bool $strictSite
-     * @return ElementInterface|Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      */
@@ -2675,7 +2686,8 @@ JS, [
                 $preferSites = [$site->id];
             }
         } else {
-            $siteId = $preferSites = null;
+            $siteId = null;
+            $preferSites = null;
         }
 
         // Loading an existing element?
@@ -2752,16 +2764,7 @@ JS, [
     }
 
     /**
-     * @param int|null $elementId
-     * @param string|null $elementUid
-     * @param int|null $fieldId
-     * @param int|null $ownerId
-     * @param bool $checkForProvisionalDraft
      * @param class-string<ElementInterface> $elementType
-     * @param User $user
-     * @param int|array|null $siteId
-     * @param array|null $preferSites
-     * @return ElementInterface|null
      */
     private function _elementById(
         ?int $elementId,
@@ -2850,9 +2853,6 @@ JS, [
 
     /**
      * @param class-string<ElementInterface> $elementType
-     * @param int|null $fieldId
-     * @param int|null $ownerId
-     * @return ElementQueryInterface
      */
     private function _elementQuery(string $elementType, ?int $fieldId, ?int $ownerId): ElementQueryInterface
     {
@@ -2880,7 +2880,8 @@ JS, [
         $this->_validateElementType($this->_elementType);
 
         /** @var ElementInterface $element */
-        $element = $this->element = Craft::createObject($this->_elementType);
+        $element = Craft::createObject($this->_elementType);
+        $this->element = $element;
         if (isset($this->_siteId) && $element::isLocalized()) {
             $element->siteId = $this->_siteId;
         }
@@ -2917,7 +2918,6 @@ JS, [
     /**
      * Applies the request params to the given element.
      *
-     * @param ElementInterface $element
      * @throws ForbiddenHttpException
      */
     private function _applyParamsToElement(ElementInterface $element): void
@@ -2990,10 +2990,6 @@ JS, [
      * Returns whether an element can be saved by the given user.
      *
      * If the element is a provisional draft, the canonical element will be used instead.
-     *
-     * @param ElementInterface $element
-     * @param User $user
-     * @return bool
      */
     private function _canSave(ElementInterface $element, User $user): bool
     {

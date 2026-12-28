@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -10,19 +11,22 @@ namespace craft\gql\base;
 use Craft;
 use craft\base\Element;
 use craft\base\ElementInterface;
+use craft\base\NestedElementInterface;
+use craft\elements\Tag;
 use craft\errors\GqlException;
 use craft\events\MutationPopulateElementEvent;
+use craft\helpers\Gql;
+use GraphQL\Error\Error;
 use GraphQL\Error\UserError;
 use GraphQL\Type\Definition\FieldArgument;
 use GraphQL\Type\Definition\InputObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use GraphQL\Type\Definition\WrappingType;
+use yii\base\InvalidArgumentException;
 use yii\web\ServerErrorHttpException;
 
 /**
- * Class MutationResolver
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
@@ -91,13 +95,17 @@ abstract class ElementMutationResolver extends MutationResolver
      *
      * @template T of ElementInterface
      * @param T $element
-     * @param array $arguments
-     * @param ResolveInfo|null $resolveInfo
      * @return T
      * @throws GqlException if data not found.
+     * @param array<string, mixed> $arguments
      */
     protected function populateElementWithData(ElementInterface $element, array $arguments, ?ResolveInfo $resolveInfo = null): ElementInterface
     {
+        // Make sure an authenticated user can save the element before it’s modified
+        if ($element->id) {
+            $this->requireUserAuthorization($element, 'save');
+        }
+
         $normalized = false;
 
         if ($resolveInfo) {
@@ -122,15 +130,28 @@ abstract class ElementMutationResolver extends MutationResolver
             $element = $event->element;
         }
 
+        // For authenticated requests, custom field values are set after everything else, so field layout conditions
+        // can be evaluated against the populated element
+        $authenticated = Gql::getSchemaUser() !== null;
+        $fieldValues = [];
+
         foreach ($arguments as $argument => $value) {
             if (isset($contentFields[$argument])) {
                 if (!$normalized) {
                     $value = $this->normalizeValue($argument, $value);
                 }
-                $element->setFieldValueFromRequest($argument, $value);
+                if ($authenticated) {
+                    $fieldValues[$argument] = $value;
+                } else {
+                    $element->setFieldValueFromRequest($argument, $value);
+                }
             } elseif ($element->canSetProperty($argument)) {
                 $element->{$argument} = $value;
             }
+        }
+
+        if ($fieldValues !== []) {
+            Gql::populateFieldValues($element, $fieldValues);
         }
 
         // Fire an 'afterMutationPopulateElement' event
@@ -147,14 +168,12 @@ abstract class ElementMutationResolver extends MutationResolver
     }
 
     /**
-     * Save an element.
-     *
-     * @param ElementInterface $element
-     * @return ElementInterface
      * @throws UserError if validation errors.
      */
     protected function saveElement(ElementInterface $element): ElementInterface
     {
+        $this->requireUserAuthorization($element, 'save');
+
         /** @var Element $element */
         if ($element->enabled && $element->getScenario() == Element::SCENARIO_DEFAULT) {
             $element->setScenario(Element::SCENARIO_LIVE);
@@ -191,11 +210,82 @@ abstract class ElementMutationResolver extends MutationResolver
     }
 
     /**
-     * Normalize argument values in a recursive manner
+     * Ensures that the user an authenticated schema was created for (if any) is authorized to perform an action on
+     * an element, and throws an exception if not.
      *
-     * @param ResolveInfo $resolveInfo
-     * @param array $mutationArguments
-     * @return array
+     * @param string $action `save`, `saveCanonical`, `delete`, or `createDrafts`
+     * @throws Error
+     * @since 5.12.0
+     */
+    protected function requireUserAuthorization(ElementInterface $element, string $action): void
+    {
+        $user = Gql::getSchemaUser();
+        if (!$user) {
+            return;
+        }
+
+        // Tags aren't available to authenticated requests, and anyone can save them,
+        // so they can't authorize changes to their nested elements, at any depth
+        if ($this->hasTagOwner($element)) {
+            throw new Error('Unable to perform the action.');
+        }
+
+        $elementsService = Craft::$app->getElements();
+        // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
+        $canChangeCanonical = fn (): bool => (
+            !$element instanceof NestedElementInterface ||
+            !$element->getPrimaryOwnerId() ||
+            !$element->getIsCanonical() ||
+            $element->getIsDraft() ||
+            $elementsService->canSaveCanonical($element, $user)
+        );
+        $authorized = match ($action) {
+            // (a draft that shares a nested element can't authorize adding it to, or changing it in, a live owner)
+            'save' => $elementsService->canSaveWithOwners($element, $user),
+            'saveCanonical' => $elementsService->canSaveCanonical($element, $user),
+            'delete' => $elementsService->canDelete($element, $user) && $canChangeCanonical(),
+            'createDrafts' => $elementsService->canCreateDrafts($element, $user),
+            default => throw new InvalidArgumentException("Invalid action: $action"),
+        };
+
+        if (!$authorized) {
+            throw new Error('Unable to perform the action.');
+        }
+    }
+
+    /**
+     * Returns whether a nested element's owners, at any depth, include a tag.
+     */
+    private function hasTagOwner(ElementInterface $element): bool
+    {
+        $checked = [];
+        $queue = [$element];
+
+        while ($element = array_shift($queue)) {
+            if (!$element instanceof NestedElementInterface) {
+                continue;
+            }
+
+            foreach ([$element->getOwner(), $element->getPrimaryOwner(), ...$element->getOwners(['revisions' => false])] as $owner) {
+                if (!$owner) {
+                    continue;
+                }
+                if ($owner instanceof Tag) {
+                    return true;
+                }
+                $key = $owner->id ? "id:$owner->id" : 'object:' . spl_object_id($owner);
+                if (!isset($checked[$key])) {
+                    $checked[$key] = true;
+                    $queue[] = $owner;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Normalize argument values in a recursive manner
      */
     protected function recursivelyNormalizeArgumentValues(ResolveInfo $resolveInfo, array $mutationArguments): array
     {
@@ -204,10 +294,6 @@ abstract class ElementMutationResolver extends MutationResolver
 
     /**
      * Traverse an argument list recursively and normalize the values.
-     *
-     * @param array $argumentDefinitions
-     * @param array $mutationArguments
-     * @return array
      */
     private function _traverseAndNormalizeArguments(array $argumentDefinitions, array $mutationArguments): array
     {

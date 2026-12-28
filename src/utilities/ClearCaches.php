@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,6 +17,7 @@ use craft\helpers\Db;
 use craft\helpers\FileHelper;
 use craft\web\assets\clearcaches\ClearCachesAsset;
 use Exception;
+use Throwable;
 use yii\base\Event;
 use yii\base\InvalidArgumentException;
 
@@ -54,33 +56,21 @@ class ClearCaches extends Utility
      */
     public const EVENT_REGISTER_TAG_OPTIONS = 'registerTagOptions';
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Caches');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function id(): string
     {
         return 'clear-caches';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return 'trash';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function contentHtml(): string
     {
         $cacheOptions = [];
@@ -105,7 +95,7 @@ class ClearCaches extends Utility
         $view = Craft::$app->getView();
 
         $view->registerAssetBundle(ClearCachesAsset::class);
-        $view->registerJs('new Craft.ClearCachesUtility(\'clear-caches\');');
+        $view->registerJs("new Craft.ClearCachesUtility('clear-caches');");
 
         return $view->renderTemplate('_components/utilities/ClearCaches.twig', [
             'cacheOptions' => $cacheOptions,
@@ -115,8 +105,6 @@ class ClearCaches extends Utility
 
     /**
      * Returns all cache options
-     *
-     * @return array
      */
     public static function cacheOptions(): array
     {
@@ -135,7 +123,7 @@ class ClearCaches extends Utility
                 'key' => 'asset',
                 'label' => Craft::t('app', 'Asset caches'),
                 'info' => Craft::t('app', 'Local copies of remote images, generated thumbnails'),
-                'action' => function() use ($pathService) {
+                'action' => function () use ($pathService): void {
                     $dirs = [
                         $pathService->getAssetSourcesPath(false),
                         $pathService->getAssetsIconsPath(false),
@@ -172,7 +160,7 @@ class ClearCaches extends Utility
                 'info' => Craft::t('app', 'Contents of {path}', [
                     'path' => sprintf('`%s/`', Craft::$app->getConfig()->getGeneral()->resourceBasePath),
                 ]),
-                'action' => function() {
+                'action' => function (): void {
                     $assetManager = Craft::$app->getAssetManager();
                     $request = Craft::$app->getRequest();
 
@@ -223,6 +211,27 @@ class ClearCaches extends Utility
                 },
             ],
             [
+                'key' => 'html-purifier',
+                'label' => Craft::t('app', 'HTML Purifier caches'),
+                'info' => Craft::t('app', 'Contents of {path}', [
+                    'path' => sprintf('`%s/`', FileHelper::relativePath($pathService->getHtmlPurifierCachePath(false), Craft::getAlias('@root'))),
+                ]),
+                'action' => function () use ($pathService): void {
+                    // Keep the directory itself, which requests that are purifying may be using
+                    try {
+                        FileHelper::clearDirectory($pathService->getHtmlPurifierCachePath(false));
+                    } catch (InvalidArgumentException) {
+                        // the directory doesn't exist
+                    }
+
+                    // Craft before 5.13, and yii\helpers\HtmlPurifier, cache them directly in storage/runtime/
+                    $runtimePath = $pathService->getRuntimePath();
+                    foreach (['HTML', 'CSS', 'URI'] as $type) {
+                        FileHelper::removeDirectory($runtimePath . DIRECTORY_SEPARATOR . $type);
+                    }
+                },
+            ],
+            [
                 'key' => 'temp-files',
                 'label' => Craft::t('app', 'Temp files'),
                 'info' => Craft::t('app', 'Contents of {path}', [
@@ -234,7 +243,7 @@ class ClearCaches extends Utility
                 'key' => 'transform-indexes',
                 'label' => Craft::t('app', 'Asset transform index'),
                 'info' => Craft::t('app', 'Record of generated image transforms'),
-                'action' => function() {
+                'action' => function (): void {
                     Craft::$app->getDb()->createCommand()
                         ->truncateTable(Table::IMAGETRANSFORMINDEX)
                         ->execute();
@@ -243,7 +252,7 @@ class ClearCaches extends Utility
             [
                 'key' => 'asset-indexing-data',
                 'label' => Craft::t('app', 'Asset indexing data'),
-                'action' => function() {
+                'action' => function (): void {
                     Craft::$app->getDb()->createCommand()
                         ->truncateTable(Table::ASSETINDEXDATA)
                         ->execute();
@@ -264,9 +273,46 @@ class ClearCaches extends Utility
     }
 
     /**
+     * Clears the caches with the given keys, or all of them when `$keys` is `'*'`.
+     *
+     * @param string[]|string $keys The cache option keys, or `'*'`
+     * @return string[] The keys of the caches that were cleared
+     * @since 5.12.0
+     */
+    public static function clear(array|string $keys): array
+    {
+        $cleared = [];
+
+        foreach (static::cacheOptions() as $cacheOption) {
+            if (is_array($keys) && !in_array($cacheOption['key'], $keys, true)) {
+                continue;
+            }
+
+            $action = $cacheOption['action'];
+
+            if (is_string($action)) {
+                try {
+                    FileHelper::clearDirectory($action);
+                } catch (InvalidArgumentException) {
+                    // the directory doesn't exist
+                } catch (Throwable $e) {
+                    Craft::warning("Could not clear the directory $action: " . $e->getMessage(), __METHOD__);
+                }
+            } elseif (isset($cacheOption['params'])) {
+                call_user_func_array($action, $cacheOption['params']);
+            } else {
+                $action();
+            }
+
+            $cleared[] = $cacheOption['key'];
+        }
+
+        return $cleared;
+    }
+
+    /**
      * Returns all cache tag invalidation options.
      *
-     * @return array
      * @since 3.5.0
      */
     public static function tagOptions(): array

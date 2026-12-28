@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -10,14 +11,13 @@ namespace craft\web\twig\nodes\expressions\binaries;
 use craft\web\twig\Extension;
 use Twig\Compiler;
 use Twig\Node\Expression\Binary\AbstractBinary;
+use Twig\Node\Expression\ReturnBoolInterface;
 
 /**
- * Class HasEveryBinary
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.4.3
  */
-class HasEveryBinary extends AbstractBinary
+class HasEveryBinary extends AbstractBinary implements ReturnBoolInterface
 {
     public function compile(Compiler $compiler): void
     {
@@ -26,7 +26,7 @@ class HasEveryBinary extends AbstractBinary
             ->subcompile($this->getNode('left'))
             ->raw(', ')
             ->subcompile($this->getNode('right'))
-            ->raw(', $this->env->hasExtension(\Twig\Extension\SandboxExtension::class) && $this->env->getExtension(\Twig\Extension\SandboxExtension::class)->isSandboxed($this->source))')
+            ->raw(', $this->env->hasExtension(\Twig\Extension\SandboxExtension::class) && $this->env->getExtension(\Twig\Extension\SandboxExtension::class)->getChecker()->isSandboxed($this->source))')
         ;
     }
 

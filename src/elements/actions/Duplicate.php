@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -39,9 +40,6 @@ class Duplicate extends ElementAction
      */
     public ?string $successMessage = null;
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return $this->deep
@@ -50,13 +48,12 @@ class Duplicate extends ElementAction
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getTriggerHtml(): ?string
     {
         // Only enable for duplicatable elements, per canDuplicate()
-        Craft::$app->getView()->registerJsWithVars(fn($type, $attr) => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn ($type, $attr): string => <<<JS
 (() => {
   new Craft.ElementActionTrigger({
     type: $type,
@@ -85,9 +82,6 @@ JS, [
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function performAction(ElementQueryInterface $query): bool
     {
         if ($this->deep) {
@@ -115,11 +109,7 @@ JS, [
     }
 
     /**
-     * @param ElementQueryInterface $query
      * @param array<int|string, bool> $duplicatedElementIds
-     * @param int $successCount
-     * @param int $failCount
-     * @param ElementInterface|null $newParent
      */
     private function _duplicateElements(ElementQueryInterface $query, int &$successCount, int &$failCount, array &$duplicatedElementIds = [], ?ElementInterface $newParent = null): void
     {

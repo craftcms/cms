@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -31,9 +32,6 @@ class LanguageValidator extends Validator
      */
     public ?string $notAllowed = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         if (!isset($this->notAllowed)) {
@@ -47,9 +45,6 @@ class LanguageValidator extends Validator
         parent::init();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateAttribute($model, $attribute): void
     {
         $original = $model->$attribute;
@@ -74,9 +69,6 @@ class LanguageValidator extends Validator
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateValue($value): ?array
     {
         if ($this->onlySiteLanguages) {

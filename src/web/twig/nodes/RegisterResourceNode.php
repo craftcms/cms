@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -8,22 +9,19 @@
 namespace craft\web\twig\nodes;
 
 use craft\web\View;
+use Twig\Attribute\YieldReady;
 use Twig\Compiler;
 use Twig\Node\Node;
 use Twig\Node\NodeCaptureInterface;
 use yii\base\NotSupportedException;
 
 /**
- * Class RegisterResourceNode
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
+#[YieldReady]
 class RegisterResourceNode extends Node implements NodeCaptureInterface
 {
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $method = $this->getAttribute('method');
@@ -36,10 +34,13 @@ class RegisterResourceNode extends Node implements NodeCaptureInterface
         $compiler->addDebugInfo($this);
 
         if ($this->getAttribute('capture')) {
+            $capture = new CaptureNode($value, $this->getTemplateLine());
+            $var = $compiler->getVarName();
             $compiler
-                ->write("ob_start();\n")
-                ->subcompile($value)
-                ->write("$method(ob_get_clean()");
+                ->write("\$$var = ")
+                ->subcompile($capture)
+                ->raw("\n")
+                ->write("$method(\$$var");
         } else {
             $compiler
                 ->write("$method(")

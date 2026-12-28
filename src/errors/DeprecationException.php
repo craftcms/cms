@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,15 +19,6 @@ use yii\base\Exception;
  */
 class DeprecationException extends Exception
 {
-    /**
-     * Constructor
-     *
-     * @param string $message
-     * @param string|null $file
-     * @param int|null $line
-     * @param int $code
-     * @param Throwable|null $previous
-     */
     public function __construct(string $message = '', ?string $file = null, ?int $line = null, int $code = 0, ?Throwable $previous = null)
     {
         if ($file !== null) {
@@ -40,9 +32,6 @@ class DeprecationException extends Exception
         parent::__construct($message, $code, $previous);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getName(): string
     {
         return 'Deprecation Error';

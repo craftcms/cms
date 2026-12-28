@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,6 +13,7 @@ use craft\base\CrossSiteCopyableFieldInterface;
 use craft\base\ElementInterface;
 use craft\base\Field;
 use craft\base\InlineEditableFieldInterface;
+use craft\base\InputSchemaFieldInterface;
 use craft\base\MergeableFieldInterface;
 use craft\elements\Entry;
 use craft\fields\conditions\TextFieldConditionRule;
@@ -27,35 +29,23 @@ use yii\db\Schema;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-class Email extends Field implements InlineEditableFieldInterface, MergeableFieldInterface, CrossSiteCopyableFieldInterface
+class Email extends Field implements InlineEditableFieldInterface, MergeableFieldInterface, CrossSiteCopyableFieldInterface, InputSchemaFieldInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Email');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'at';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return 'string|null';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): string
     {
         return Schema::TYPE_STRING;
@@ -66,9 +56,6 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
      */
     public ?string $placeholder = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         if (($config['placeholder'] ?? null) === '') {
@@ -77,17 +64,11 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -106,25 +87,16 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
-    public function normalizeValue(mixed $value, ElementInterface $element = null): mixed
+    public function normalizeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
         return $value !== '' ? $value : null;
     }
 
-    /**
-     * @inheritdoc
-     */
-    public function serializeValue(mixed $value, ElementInterface $element = null): mixed
+    public function serializeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
-        return $value !== null ? StringHelper::idnToUtf8Email($value) : null;
+        return is_string($value) ? StringHelper::idnToUtf8Email($value) : null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         return Craft::$app->getView()->renderTemplate('_includes/forms/text.twig', [
@@ -134,13 +106,10 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
             'name' => $this->handle,
             'inputmode' => 'email',
             'placeholder' => Craft::t('site', $this->placeholder),
-            'value' => $value,
+            'value' => is_string($value) ? $value : null,
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -149,29 +118,20 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return TextFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
-        if (!$value) {
+        if (!is_string($value) || $value === '') {
             return '';
         }
         $value = Html::encode($value);
         return "<a href=\"mailto:$value\">$value</a>";
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -179,5 +139,13 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
         }
 
         return $this->getPreviewHtml($value, $element ?? new Entry());
+    }
+
+    /**
+     * @since 5.12.0
+     */
+    public function getInputSchema(): array
+    {
+        return ['type' => 'string', 'format' => 'email'];
     }
 }

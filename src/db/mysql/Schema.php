@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,7 +26,6 @@ use yii\base\NotSupportedException;
 use yii\db\Exception;
 
 /**
- * @inheritdoc
  * @method TableSchema|null getTableSchema($name, $refresh = false) Obtains the schema information for the named table.
  * @property Connection $db
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -38,9 +38,6 @@ class Schema extends \yii\db\mysql\Schema
     public const TYPE_LONGTEXT = 'longtext';
     public const TYPE_ENUM = 'enum';
 
-    /**
-     * @inheritdoc
-     */
     public $columnSchemaClass = ColumnSchema::class;
 
     /**
@@ -53,9 +50,6 @@ class Schema extends \yii\db\mysql\Schema
      */
     public ?string $tempMyCnfPath = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -70,7 +64,6 @@ class Schema extends \yii\db\mysql\Schema
      * Returns whether a table supports 4-byte characters.
      *
      * @param string $table The table to check
-     * @return bool
      * @throws InvalidArgumentException if $table is invalid
      * @since 5.0.0
      */
@@ -91,9 +84,6 @@ class Schema extends \yii\db\mysql\Schema
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function findTableNames($schema = ''): array
     {
         $sql = 'SHOW FULL TABLES';
@@ -124,8 +114,6 @@ class Schema extends \yii\db\mysql\Schema
     /**
      * Quotes a database name for use in a query.
      *
-     * @param string $name
-     * @return string
      * @deprecated in 5.4.0
      */
     public function quoteDatabaseName(string $name): string
@@ -197,7 +185,7 @@ class Schema extends \yii\db\mysql\Schema
     public function getDefaultBackupCommand(?array $ignoreTables = null): string
     {
         $baseCommand = (new ShellCommand('mysqldump'))
-            ->addArg('--defaults-file=', $this->_createDumpConfigFile())
+            ->addArg('--defaults-file=', $this->_createDumpConfigFile('mysqldump'))
             ->addArg('--add-drop-table')
             ->addArg('--comments')
             ->addArg('--create-options')
@@ -266,7 +254,7 @@ class Schema extends \yii\db\mysql\Schema
     {
         $commandFromConfig = Craft::$app->getConfig()->getGeneral()->restoreCommand;
         $command = (new ShellCommand('mysql'))
-            ->addArg('--defaults-file=', $this->_createDumpConfigFile())
+            ->addArg('--defaults-file=', $this->_createDumpConfigFile('mysql'))
             ->addArg('{database}');
 
         if ($commandFromConfig instanceof \Closure) {
@@ -303,7 +291,7 @@ class Schema extends \yii\db\mysql\Schema
         if (preg_match_all($regexp, $sql, $matches, PREG_SET_ORDER)) {
             foreach ($matches as $match) {
                 $indexName = str_replace(['`', '"'], '', $match[2]);
-                $indexColumns = array_map('trim', explode(',', str_replace(['`', '"'], '', $match[3])));
+                $indexColumns = array_map(trim(...), explode(',', str_replace(['`', '"'], '', $match[3])));
                 $indexes[$indexName] = [
                     'columns' => $indexColumns,
                     'unique' => !empty($match[1]),
@@ -337,7 +325,6 @@ class Schema extends \yii\db\mysql\Schema
 
     /**
      * @param array $info
-     * @return ColumnSchema
      */
     protected function loadColumnSchema($info): ColumnSchema
     {
@@ -412,8 +399,8 @@ SQL;
             $regexp = '/FOREIGN KEY\s+\(([^\)]+)\)\s+REFERENCES\s+([^\(^\s]+)\s*\(([^\)]+)\)(?:\s+ON DELETE (\w+))?(?:\s+ON UPDATE (\w+))?/mi';
             if (preg_match_all($regexp, $sql, $matches, PREG_SET_ORDER)) {
                 foreach ($matches as $i => $match) {
-                    $fks = array_map('trim', explode(',', str_replace(['`', '"'], '', $match[1])));
-                    $pks = array_map('trim', explode(',', str_replace(['`', '"'], '', $match[3])));
+                    $fks = array_map(trim(...), explode(',', str_replace(['`', '"'], '', $match[1])));
+                    $pks = array_map(trim(...), explode(',', str_replace(['`', '"'], '', $match[3])));
                     $constraint = [str_replace(['`', '"'], '', $match[2])];
                     foreach ($fks as $k => $name) {
                         $constraint[$name] = $pks[$k];
@@ -455,10 +442,11 @@ SQL;
     /**
      * Creates a temporary my.cnf file based on the DB config settings.
      *
+     * @param string $program The program that the my.cnf file will be used with (`mysqldump` or `mysql`)
      * @return string The path to the my.cnf file
      * @throws ErrorException
      */
-    private function _createDumpConfigFile(): string
+    private function _createDumpConfigFile(string $program): string
     {
         $this->tempMyCnfPath = FileHelper::normalizePath(sys_get_temp_dir()) . DIRECTORY_SEPARATOR . StringHelper::randomString(12) . '.cnf';
 
@@ -477,14 +465,33 @@ SQL;
         }
 
         // Certificates
-        if (isset($this->db->attributes[PDO::MYSQL_ATTR_SSL_CA])) {
-            $contents .= PHP_EOL . 'ssl_ca=' . $this->db->attributes[PDO::MYSQL_ATTR_SSL_CA];
-        }
-        if (isset($this->db->attributes[PDO::MYSQL_ATTR_SSL_CERT])) {
-            $contents .= PHP_EOL . 'ssl_cert=' . $this->db->attributes[PDO::MYSQL_ATTR_SSL_CERT];
-        }
-        if (isset($this->db->attributes[PDO::MYSQL_ATTR_SSL_KEY])) {
-            $contents .= PHP_EOL . 'ssl_key=' . $this->db->attributes[PDO::MYSQL_ATTR_SSL_KEY];
+        if (
+            isset($this->db->attributes[PDO::MYSQL_ATTR_SSL_CA]) ||
+            (defined('PDO::MYSQL_ATTR_SSL_CAPATH') && isset($this->db->attributes[PDO::MYSQL_ATTR_SSL_CAPATH])) ||
+            isset($this->db->attributes[PDO::MYSQL_ATTR_SSL_CERT]) ||
+            isset($this->db->attributes[PDO::MYSQL_ATTR_SSL_KEY]) ||
+            (defined('PDO::MYSQL_ATTR_SSL_CIPHER') && isset($this->db->attributes[PDO::MYSQL_ATTR_SSL_CIPHER]))
+        ) {
+            if (isset($this->db->attributes[PDO::MYSQL_ATTR_SSL_CA])) {
+                $contents .= PHP_EOL . 'ssl_ca=' . $this->db->attributes[PDO::MYSQL_ATTR_SSL_CA];
+            }
+            if (defined('PDO::MYSQL_ATTR_SSL_CAPATH') && isset($this->db->attributes[PDO::MYSQL_ATTR_SSL_CAPATH])) {
+                $contents .= PHP_EOL . 'ssl_capath=' . $this->db->attributes[PDO::MYSQL_ATTR_SSL_CAPATH];
+            }
+            if (isset($this->db->attributes[PDO::MYSQL_ATTR_SSL_CERT])) {
+                $contents .= PHP_EOL . 'ssl_cert=' . $this->db->attributes[PDO::MYSQL_ATTR_SSL_CERT];
+            }
+            if (isset($this->db->attributes[PDO::MYSQL_ATTR_SSL_KEY])) {
+                $contents .= PHP_EOL . 'ssl_key=' . $this->db->attributes[PDO::MYSQL_ATTR_SSL_KEY];
+            }
+            if (defined('PDO::MYSQL_ATTR_SSL_CIPHER') && isset($this->db->attributes[PDO::MYSQL_ATTR_SSL_CIPHER])) {
+                $contents .= PHP_EOL . 'ssl_cipher=' . $this->db->attributes[PDO::MYSQL_ATTR_SSL_CIPHER];
+            }
+        } else {
+            // The db connection wasn't explicitly configured with SSL attributes, but the normal
+            // my.cnf file chain (which --defaults-file causes mysqldump/mysql to ignore) might
+            // still specify them, so carry those over.
+            $contents .= $this->_sslDefaultsFromConfigFiles($program);
         }
 
         FileHelper::writeToFile($this->tempMyCnfPath, '');
@@ -496,10 +503,83 @@ SQL;
     }
 
     /**
+     * Returns SSL/TLS my.cnf directives based on whatever the normal MySQL config file chain
+     * (e.g. `/etc/my.cnf`, `~/.my.cnf`) would otherwise provide, since those files are ignored
+     * once `--defaults-file` is passed to `mysqldump`/`mysql`.
+     *
+     * @param string $program The program whose defaults should be checked (`mysqldump` or `mysql`)
+     */
+    private function _sslDefaultsFromConfigFiles(string $program): string
+    {
+        $shellCommand = (new ShellCommand($program))->addArg('--print-defaults');
+
+        // If we don't have proc_open, maybe we've got exec
+        if (!function_exists('proc_open') && function_exists('exec')) {
+            $shellCommand->useExec = true;
+        }
+
+        if (!$shellCommand->execute()) {
+            return '';
+        }
+
+        return $this->_sslDirectivesFromPrintDefaults($shellCommand->getOutput() ?? '');
+    }
+
+    /**
+     * Returns SSL/TLS my.cnf directives from the given `--print-defaults` output.
+     */
+    private function _sslDirectivesFromPrintDefaults(string $output): string
+    {
+        // The output looks like:
+        //
+        //     mysqldump would have been started with the following arguments:
+        //     --ssl-ca=/path/to/ca.pem --ssl-verify-server-cert=0 --skip-ssl ...
+        //
+        // Values aren't quoted, so split on whitespace that is followed by `--` (rather than on all whitespace),
+        // so values containing spaces stay intact.
+        $pos = strpos($output, '--');
+        if ($pos === false) {
+            return '';
+        }
+
+        $tokens = preg_split('/\s+(?=--)/', trim(substr($output, $pos)), -1, PREG_SPLIT_NO_EMPTY);
+
+        $contents = '';
+
+        foreach ($tokens as $token) {
+            if (!preg_match('/^--([\w-]+)(?:=(.*))?$/s', trim($token), $match)) {
+                continue;
+            }
+
+            // Option names can use dashes or underscores, and can be prefixed with modifiers like `skip-` and `loose-`
+            $name = strtolower(str_replace('_', '-', $match[1]));
+            $baseName = preg_replace('/^(?:loose-)?(?:skip-|disable-|enable-)?/', '', $name);
+            if (!preg_match('/^(ssl|tls)(-|$)/', $baseName)) {
+                continue;
+            }
+
+            if (!isset($match[2])) {
+                $contents .= PHP_EOL . $name;
+                continue;
+            }
+
+            $value = trim($match[2], "\"'");
+
+            // Ignore redacted values
+            if (preg_match('/^\*+$/', $value)) {
+                continue;
+            }
+
+            // Backslashes are escape characters in option files (e.g. within Windows paths)
+            $contents .= PHP_EOL . $name . '=' . str_replace('\\', '\\\\', $value);
+        }
+
+        return $contents;
+    }
+
+    /**
      * Returns the row format for the given table, if known.
      *
-     * @param string $table
-     * @return string|null
      * @throws Exception
      * @since 5.9.6
      */
@@ -516,8 +596,6 @@ SQL;
     /**
      * Sets the row format for the given table.
      *
-     * @param string $table
-     * @param string $rowFormat
      * @throws Exception
      * @since 5.9.6
      */

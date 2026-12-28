@@ -9,6 +9,7 @@ use craft\elements\conditions\ElementConditionInterface;
 use craft\elements\conditions\ElementConditionRuleInterface;
 use craft\elements\db\ElementQueryInterface;
 use craft\helpers\Db;
+use craft\helpers\Json;
 use yii\base\InvalidConfigException;
 use yii\db\Schema;
 
@@ -22,6 +23,8 @@ use yii\db\Schema;
  */
 class GeneratedFieldConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface
 {
+    protected bool $caseInsensitive = true;
+
     /**
      * The generated field’s UUID.
      */
@@ -29,9 +32,6 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
 
     private array|false $field;
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         return [
@@ -40,9 +40,6 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getLabel(): string
     {
         $field = $this->getFieldConfig();
@@ -52,17 +49,11 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
         return $field['name'];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getGroupLabel(): ?string
     {
         return Craft::t('app', 'Fields');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExclusiveQueryParams(): array
     {
         $field = $this->getFieldConfig();
@@ -80,9 +71,6 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
         return [$handle];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         $field = $this->getFieldConfig();
@@ -100,9 +88,6 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
         $query->andWhere(Db::parseParam($valueSql, $value, caseInsensitive: true, columnType: Schema::TYPE_JSON));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function matchElement(ElementInterface $element): bool
     {
         $field = $this->getFieldConfig();
@@ -110,12 +95,13 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
             return true;
         }
         $value = $element->getGeneratedFieldValues()[$field['handle']] ?? null;
+        // Numbers and booleans are stored as JSON, and queries compare them as text
+        if (is_scalar($value) && !is_string($value)) {
+            $value = Json::encode($value);
+        }
         return $this->matchValue($value);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [

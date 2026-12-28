@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -51,8 +52,6 @@ class Routes extends Component
 
     /**
      * Returns the routes defined in `config/routes.php`
-     *
-     * @return array
      */
     public function getConfigFileRoutes(): array
     {
@@ -92,8 +91,6 @@ class Routes extends Component
 
     /**
      * Returns the routes defined in the project config.
-     *
-     * @return array
      */
     public function getProjectConfigRoutes(): array
     {
@@ -217,8 +214,6 @@ class Routes extends Component
     /**
      * Deletes a route by its ID.
      *
-     * @param string $routeUid
-     * @return bool
      * @since 3.1.0
      */
     public function deleteRouteByUid(string $routeUid): bool
@@ -252,8 +247,6 @@ class Routes extends Component
 
     /**
      * Handle a deleted site when it affects existing routes
-     *
-     * @param DeleteSiteEvent $event
      */
     public function handleDeletedSite(DeleteSiteEvent $event): void
     {
@@ -268,21 +261,25 @@ class Routes extends Component
     }
 
     /**
-     * Updates the route order.
-     *
      * @param array $routeUids An array of each of the route UIDs, in their new order.
      */
     public function updateRouteOrder(array $routeUids): void
     {
-        foreach ($routeUids as $order => $routeUid) {
-            Craft::$app->getProjectConfig()->set(ProjectConfig::PATH_ROUTES . '.' . $routeUid . '.sortOrder', $order + 1, 'Reorder routes');
+        $projectConfig = Craft::$app->getProjectConfig();
+        $routes = $projectConfig->get(ProjectConfig::PATH_ROUTES) ?? [];
+        $sortOrder = 1;
+
+        foreach ($routeUids as $routeUid) {
+            if (!is_string($routeUid) || !isset($routes[$routeUid])) {
+                continue;
+            }
+
+            $projectConfig->set(ProjectConfig::PATH_ROUTES . '.' . $routeUid . '.sortOrder', $sortOrder++, 'Reorder routes');
         }
     }
 
     /**
      * Return the current max sort order for routes.
-     *
-     * @return int
      */
     private function _getMaxSortOrder(): int
     {

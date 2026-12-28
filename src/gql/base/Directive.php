@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,8 +12,6 @@ use GraphQL\Type\Definition\Directive as GqlDirective;
 use GraphQL\Type\Definition\ResolveInfo;
 
 /**
- * Class Directive
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
@@ -39,7 +38,6 @@ abstract class Directive extends GqlDirective
      * @param mixed $value The value that was resolved
      * @param array $arguments for the directive
      * @param ResolveInfo $resolveInfo resolve info object
-     * @return mixed
      */
     abstract public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed;
 }

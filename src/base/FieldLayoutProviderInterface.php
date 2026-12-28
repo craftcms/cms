@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,8 +21,6 @@ interface FieldLayoutProviderInterface extends Grippable
 {
     /**
      * Returns the field layout defined by this component.
-     *
-     * @return FieldLayout
      */
     public function getFieldLayout(): FieldLayout;
 }

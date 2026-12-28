@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\test\TestCase;
 use craft\validators\UsernameValidator;
 use yii\base\NotSupportedException;
@@ -20,17 +22,12 @@ use yii\base\NotSupportedException;
  */
 class UsernameValidatorTest extends TestCase
 {
-    /**
-     * @var UsernameValidator
-     */
     protected UsernameValidator $usernameValidator;
 
     /**
-     * @dataProvider validateValueDataProvider
-     * @param array|null $expected
-     * @param string|null $value
      * @throws NotSupportedException
      */
+    #[DataProvider('validateValueDataProvider')]
     public function testValidateValue(?array $expected, ?string $value): void
     {
         self::assertSame($expected, $this->usernameValidator->validateValue($value));
@@ -47,9 +44,6 @@ class UsernameValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->usernameValidator = new UsernameValidator();

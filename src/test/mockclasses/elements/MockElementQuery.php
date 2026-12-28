@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,6 +17,7 @@ use craft\helpers\StringHelper;
 /**
  * MockElementQuery is used to mimic element queries and mock their results
  *
+ * @extends ElementQuery<array-key, ExampleElement>
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5
  */
@@ -25,31 +27,24 @@ class MockElementQuery extends ElementQuery
 
     /**
      * The "elements" to return when invoking `one()` or `all()`
-     *
-     * @var array
      */
     protected array $returnValues = [];
 
     /**
      * The element query properties
-     *
-     * @var array
      */
     protected array $properties = [];
 
-    /**
-     * MockElementQuery constructor.
-     */
     public function __construct()
     {
-        parent::__construct(ExampleElement::class, []);
+        parent::__construct(ExampleElement::class);
     }
 
     /**
      * Generate a more specific query class for the provided element type class.
      *
      * @param class-string<ElementInterface> $elementClass
-     * @return ElementQuery
+     * @return ElementQuery<array-key, ElementInterface>
      */
     public static function generateSpecificQueryClass(string $elementClass): ElementQuery
     {
@@ -75,12 +70,6 @@ class MockElementQuery extends ElementQuery
         return $instance;
     }
 
-    /**
-     * Set the return values.
-     *
-     * @param array $values
-     * @return static
-     */
     public function setReturnValues(array $values = []): static
     {
         $this->returnValues = $values;
@@ -102,7 +91,6 @@ class MockElementQuery extends ElementQuery
      * Check if a property has been set already.
      *
      * @param string $name
-     * @return bool
      */
     public function __isset($name): bool
     {
@@ -125,7 +113,6 @@ class MockElementQuery extends ElementQuery
      *
      * @param string $name
      * @param array $params
-     * @return static
      */
     public function __call($name, $params): static
     {
@@ -137,18 +124,14 @@ class MockElementQuery extends ElementQuery
      * Return all the return values.
      *
      * @param mixed $db
-     * @return array
      */
     public function all($db = null): array
     {
         return $this->returnValues;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function one($db = null): mixed
     {
-        return !empty($this->returnValues) ? reset($this->returnValues) : null;
+        return $this->returnValues !== [] ? reset($this->returnValues) : null;
     }
 }

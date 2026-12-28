@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,8 +12,6 @@ use cebe\markdown\Parser;
 use yii\helpers\Markdown as YiiMarkdown;
 
 /**
- * Class MailerHelper
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.10.0
  */

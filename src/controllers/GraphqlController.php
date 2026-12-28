@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,6 +26,8 @@ use craft\web\Controller;
 use craft\web\ErrorHandler;
 use craft\web\Response;
 use DateTimeZone;
+use GuzzleHttp\Psr7\ServerRequest;
+use League\OAuth2\Server\Exception\OAuthServerException;
 use Throwable;
 use yii\base\Exception;
 use yii\base\InvalidArgumentException;
@@ -34,6 +37,7 @@ use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response as YiiResponse;
+use yii\web\UnauthorizedHttpException;
 
 /**
  * The GqlController class is a controller that handles various GraphQL related tasks.
@@ -43,18 +47,16 @@ use yii\web\Response as YiiResponse;
  */
 class GraphqlController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = ['api'];
 
-    /**
-     * @inheritdoc
-     */
     public $defaultAction = 'api';
 
     /**
-     * @inheritdoc
+     * @var string[] The scopes of the request’s OAuth access token, once it’s authenticated
+     */
+    private array $_oauthScopes;
+
+    /**
      * @throws NotFoundHttpException
      */
     public function beforeAction($action): bool
@@ -65,6 +67,22 @@ class GraphqlController extends Controller
 
         if ($action->id === 'api') {
             $this->enableCsrfValidation = false;
+
+            // Authenticate OAuth access tokens before the base controller's checks, so their users go through the
+            // same checks as any other signed-in request, including control panel access for control panel requests.
+            // Preflight requests stay anonymous, and admins' X-Craft-Gql-Schema requests are handled by _schema().
+            // OAuth access tokens are JWTs, whereas GraphQL tokens never contain dots.
+            $bearerToken = $this->request->getBearerToken();
+            if (
+                !$this->request->getIsOptions() &&
+                !$this->request->getHeaders()->has('x-craft-gql-schema') &&
+                $bearerToken &&
+                substr_count($bearerToken, '.') === 2
+            ) {
+                $this->response->format = YiiResponse::FORMAT_JSON;
+                $this->_authenticateOAuth();
+                $this->allowAnonymous = self::ALLOW_ANONYMOUS_NEVER;
+            }
         }
 
         if (!parent::beforeAction($action)) {
@@ -77,7 +95,6 @@ class GraphqlController extends Controller
     /**
      * Performs a GraphQL query.
      *
-     * @return YiiResponse
      * @throws BadRequestHttpException
      * @throws GqlException
      * @throws ForbiddenHttpException
@@ -87,12 +104,12 @@ class GraphqlController extends Controller
         // Add CORS headers
         $headers = $this->response->getHeaders();
         $headers->setDefault('Access-Control-Allow-Credentials', 'true');
-        $headers->setDefault('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Craft-Authorization, X-Craft-Token');
+        $headers->setDefault('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Craft-Authorization, X-Craft-Gql-Token, X-Craft-Token');
 
         $generalConfig = Craft::$app->getConfig()->getGeneral();
         if (is_array($generalConfig->allowedGraphqlOrigins)) {
             if (($origins = $this->request->getOrigin()) !== null) {
-                $origins = ArrayHelper::filterEmptyStringsFromArray(array_map('trim', explode(',', $origins)));
+                $origins = ArrayHelper::filterEmptyStringsFromArray(array_map(trim(...), explode(',', $origins)));
                 foreach ($origins as $origin) {
                     if (in_array($origin, $generalConfig->allowedGraphqlOrigins)) {
                         $headers->setDefault('Access-Control-Allow-Origin', $origin);
@@ -118,7 +135,9 @@ class GraphqlController extends Controller
 
         $this->_enforceSiteAccess($schema);
 
-        $query = $operationName = $variables = null;
+        $query = null;
+        $operationName = null;
+        $variables = null;
 
         // Check the body if it's a POST request
         if ($this->request->getIsPost()) {
@@ -161,7 +180,7 @@ class GraphqlController extends Controller
                 }
             }
 
-            if (empty($queries)) {
+            if ($queries === []) {
                 $singleQuery = true;
                 $queries[] = [null, null, null];
             }
@@ -242,8 +261,6 @@ class GraphqlController extends Controller
     /**
      * Returns the requested GraphQL schema
      *
-     * @param GqlService $gqlService
-     * @return GqlSchema
      * @throws ForbiddenHttpException
      * @throws BadRequestHttpException
      */
@@ -263,6 +280,12 @@ class GraphqlController extends Controller
                 throw new BadRequestHttpException('Invalid X-Craft-Gql-Schema header');
             }
             return $schema;
+        }
+
+        // OAuth requests were authenticated by beforeAction(). When an X-Craft-Gql-Token header is present, its token
+        // determines the schema, so the access token only logs the user in.
+        if (isset($this->_oauthScopes) && !$requestHeaders->has('x-craft-gql-token')) {
+            return $gqlService->getSchemaForUser(static::currentUser(), in_array(GqlService::SCOPE_WRITE, $this->_oauthScopes, true));
         }
 
         $token = $this->_token($gqlService);
@@ -289,8 +312,58 @@ class GraphqlController extends Controller
         return $token->getSchema();
     }
 
+    /**
+     * Authenticates the request’s OAuth access token, and sets its user as the identity for the request.
+     *
+     * @throws UnauthorizedHttpException
+     */
+    private function _authenticateOAuth(): void
+    {
+        $oauth = Craft::$app->getOAuth();
+        $session = Craft::$app->getUser();
+        $session->enableSession = false;
+        $session->enableAutoLogin = false;
+        $session->setIdentity(null);
+
+        try {
+            $user = $oauth->authenticate(ServerRequest::fromGlobals(), 'graphql', scopes: $scopes);
+        } catch (OAuthServerException|InvalidConfigException $e) {
+            if ($e instanceof InvalidConfigException && $oauth->hasKeys()) {
+                throw $e;
+            }
+
+            $this->response->getHeaders()->set('WWW-Authenticate', sprintf(
+                'Bearer error="invalid_token", resource_metadata="%s"',
+                $oauth->resourceMetadataUrl('graphql'),
+            ));
+            $message = $e instanceof OAuthServerException ? $e->getMessage() : 'Invalid access token.';
+            throw new UnauthorizedHttpException($message, previous: $e);
+        }
+
+        // Set the user as the identity for the request, so permission checks and element queries apply to them
+        $session->setIdentity($user);
+        $this->_oauthScopes = $scopes;
+    }
+
     private function _token(GqlService $gqlService): ?GqlToken
     {
+        // A GraphQL token in an X-Craft-Gql-Token header takes precedence, so requests can pair it with an OAuth
+        // access token in the Authorization header
+        $headerToken = $this->request->getHeaders()->get('x-craft-gql-token');
+        if ($headerToken !== null) {
+            try {
+                $token = $gqlService->getTokenByAccessToken($headerToken);
+            } catch (InvalidArgumentException) {
+                $token = null;
+            }
+
+            if (!$token?->getIsValid()) {
+                throw new BadRequestHttpException('Invalid X-Craft-Gql-Token header');
+            }
+
+            return $token;
+        }
+
         $bearerToken = $this->request->getBearerToken();
 
         if ($bearerToken) {
@@ -312,9 +385,6 @@ class GraphqlController extends Controller
 
     /**
      * Returns the public token, if it exists and is valid.
-     *
-     * @param GqlService $gqlService
-     * @return GqlToken|null
      */
     private function _publicToken(GqlService $gqlService): ?GqlToken
     {
@@ -332,8 +402,6 @@ class GraphqlController extends Controller
     /**
      * Enforce site access based on used schema.
      *
-     * @param GqlSchema $schema
-     * @return void
      * @throws ForbiddenHttpException
      * @throws \craft\errors\SiteNotFoundException
      */
@@ -341,7 +409,7 @@ class GraphqlController extends Controller
     {
         $sitesService = Craft::$app->getSites();
         $allowedSites = GqlHelper::getAllowedSites($schema);
-        $allowedSiteIds = array_flip(array_map(fn(Site $site) => $site->id, $allowedSites));
+        $allowedSiteIds = array_flip(array_map(fn (Site $site): ?int => $site->id, $allowedSites));
 
         // check if schema has access to the current site
         $currentSite = $sitesService->getCurrentSite();
@@ -369,7 +437,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @return YiiResponse
      * @throws ForbiddenHttpException
      * @throws InvalidConfigException
      * @throws BadRequestHttpException
@@ -420,7 +487,6 @@ class GraphqlController extends Controller
     /**
      * Redirects to the GraphQL Schemas/Tokens page in the control panel.
      *
-     * @return YiiResponse
      * @throws NotFoundHttpException if this isn't a control panel request
      * @throws ForbiddenHttpException if the logged-in user isn't an admin
      * @since 3.5.0
@@ -442,7 +508,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @return YiiResponse
      * @throws ForbiddenHttpException
      * @since 3.4.0
      */
@@ -457,9 +522,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @param int|null $tokenId
-     * @param GqlToken|null $token
-     * @return YiiResponse
      * @throws ForbiddenHttpException
      * @throws NotFoundHttpException
      * @since 3.4.0
@@ -478,6 +540,11 @@ class GraphqlController extends Controller
 
             if (!$token || $token->getIsPublic()) {
                 throw new NotFoundHttpException('Token not found');
+            }
+
+            // Keep a new token's access token when it's sent back after failing validation
+            if (!$token->id) {
+                $accessToken = $token->accessToken;
             }
 
             $title = trim($token->name ?? '') ?: Craft::t('app', 'Edit GraphQL Token');
@@ -502,7 +569,7 @@ class GraphqlController extends Controller
             }
         }
 
-        if ($token->id && !$token->schemaId && !empty($schemaOptions)) {
+        if ($token->id && !$token->schemaId && $schemaOptions !== []) {
             // Add a blank option to the top so it's clear no schema is currently selected
             array_unshift($schemaOptions, [
                 'label' => '',
@@ -510,16 +577,15 @@ class GraphqlController extends Controller
             ]);
         }
 
-        return $this->renderTemplate('graphql/tokens/_edit.twig', compact(
-            'token',
-            'title',
-            'accessToken',
-            'schemaOptions'
-        ));
+        return $this->renderTemplate('graphql/tokens/_edit.twig', [
+            'token' => $token,
+            'title' => $title,
+            'accessToken' => $accessToken,
+            'schemaOptions' => $schemaOptions,
+        ]);
     }
 
     /**
-     * @return YiiResponse|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws NotFoundHttpException
@@ -551,11 +617,7 @@ class GraphqlController extends Controller
         $token->enabled = (bool)$this->request->getRequiredBodyParam('enabled');
         $token->schemaId = $this->request->getBodyParam('schema');
 
-        if (($expiryDate = $this->request->getBodyParam('expiryDate')) !== null) {
-            $token->expiryDate = DateTimeHelper::toDateTime($expiryDate) ?: null;
-        }
-
-        if (!$gqlService->saveToken($token)) {
+        if (!$this->_setTokenExpiryDate($token) || !$gqlService->saveToken($token)) {
             return $this->asFailure(
                 Craft::t('app', 'Couldn’t save token.'),
                 routeParams: [
@@ -568,7 +630,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @return YiiResponse
      * @throws BadRequestHttpException
      * @since 3.4.0
      */
@@ -587,7 +648,6 @@ class GraphqlController extends Controller
 
 
     /**
-     * @return YiiResponse
      * @throws ForbiddenHttpException
      * @since 3.4.0
      */
@@ -598,9 +658,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @param int|null $schemaId
-     * @param GqlSchema|null $schema
-     * @return YiiResponse
      * @throws ForbiddenHttpException
      * @throws NotFoundHttpException
      * @since 3.4.0
@@ -626,20 +683,15 @@ class GraphqlController extends Controller
             $title = trim($schema->name) ?: Craft::t('app', 'Create a new GraphQL Schema');
         }
 
-        return $this->renderTemplate('graphql/schemas/_edit.twig', compact(
-            'schema',
-            'title'
-        ));
+        return $this->renderTemplate('graphql/schemas/_edit.twig', ['schema' => $schema, 'title' => $title]);
     }
 
     /**
-     * @param GqlSchema|null $schema
-     * @return YiiResponse
      * @throws ForbiddenHttpException
      * @throws NotFoundHttpException
      * @since 3.4.0
      */
-    public function actionEditPublicSchema(?GqlSchema $schema = null): YiiResponse
+    public function actionEditPublicSchema(?GqlSchema $schema = null, ?GqlToken $token = null): YiiResponse
     {
         $this->requireAdmin();
 
@@ -649,18 +701,17 @@ class GraphqlController extends Controller
             $schema = $gqlService->getPublicSchema();
         }
 
-        $token = $gqlService->getPublicToken();
+        $token ??= $gqlService->getPublicToken();
         $title = Craft::t('app', 'Edit the public GraphQL schema');
 
-        return $this->renderTemplate('graphql/schemas/_edit.twig', compact(
-            'schema',
-            'token',
-            'title'
-        ));
+        return $this->renderTemplate('graphql/schemas/_edit.twig', [
+            'schema' => $schema,
+            'token' => $token,
+            'title' => $title,
+        ]);
     }
 
     /**
-     * @return YiiResponse|null
      * @throws ForbiddenHttpException
      * @throws NotFoundHttpException
      * @since 3.4.0
@@ -675,6 +726,21 @@ class GraphqlController extends Controller
         $schema = $gqlService->getPublicSchema();
         $schema->scope = $this->request->getBodyParam('permissions') ?? [];
 
+        $token = $gqlService->getPublicToken();
+        $token->enabled = (bool)$this->request->getRequiredBodyParam('enabled');
+
+        // Check the expiry date before saving anything
+        if (!$this->_setTokenExpiryDate($token)) {
+            $this->setFailFlash(Craft::t('app', 'Couldn’t save public schema settings.'));
+
+            Craft::$app->getUrlManager()->setRouteParams([
+                'schema' => $schema,
+                'token' => $token,
+            ]);
+
+            return null;
+        }
+
         if (!$gqlService->saveSchema($schema)) {
             $this->setFailFlash(Craft::t('app', 'Couldn’t save schema.'));
 
@@ -684,13 +750,6 @@ class GraphqlController extends Controller
             ]);
 
             return null;
-        }
-
-        $token = $gqlService->getPublicToken();
-        $token->enabled = (bool)$this->request->getRequiredBodyParam('enabled');
-
-        if (($expiryDate = $this->request->getBodyParam('expiryDate')) !== null) {
-            $token->expiryDate = DateTimeHelper::toDateTime($expiryDate) ?: null;
         }
 
         if (!$gqlService->saveToken($token)) {
@@ -704,7 +763,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @return YiiResponse|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws NotFoundHttpException
@@ -750,7 +808,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @return YiiResponse
      * @throws BadRequestHttpException
      * @since 3.4.0
      */
@@ -768,7 +825,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @return YiiResponse
      * @throws BadRequestHttpException
      */
     public function actionFetchToken(): YiiResponse
@@ -791,9 +847,6 @@ class GraphqlController extends Controller
         ]);
     }
 
-    /**
-     * @return YiiResponse
-     */
     public function actionGenerateToken(): YiiResponse
     {
         $this->requirePostRequest();
@@ -805,11 +858,46 @@ class GraphqlController extends Controller
         ]);
     }
 
-    /**
-     * @return string
-     */
     private function _generateToken(): string
     {
         return Craft::$app->getSecurity()->generateRandomString(32);
+    }
+
+    /**
+     * Sets a token’s expiry date from the request, or adds an error to the token if the date can’t be read.
+     */
+    private function _setTokenExpiryDate(GqlToken $token): bool
+    {
+        $expiryDate = $this->request->getBodyParam('expiryDate');
+
+        if ($expiryDate === null) {
+            return true;
+        }
+
+        // A blank date clears the expiry, but one that can't be read mustn't
+        $parts = is_array($expiryDate)
+            ? [$expiryDate['datetime'] ?? null, $expiryDate['date'] ?? null, $expiryDate['time'] ?? null]
+            : [$expiryDate];
+        $filledParts = array_filter($parts, fn ($part): bool => $part !== null && $part !== '');
+
+        if ($filledParts === []) {
+            $token->expiryDate = null;
+            return true;
+        }
+
+        $expiryDateTime = DateTimeHelper::toDateTime($expiryDate);
+
+        // toDateTime() skips parts PHP considers empty, such as '0', and fills in the current date or midnight instead
+        if (array_filter($filledParts, fn ($part): bool => empty($part)) || $expiryDateTime === false) {
+            $token->addError('expiryDate', Craft::t('yii', 'The format of {attribute} is invalid.', [
+                'attribute' => $token->getAttributeLabel('expiryDate'),
+            ]));
+
+            return false;
+        }
+
+        $token->expiryDate = $expiryDateTime;
+
+        return true;
     }
 }

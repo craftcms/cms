@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,17 +22,11 @@ use craft\helpers\Html;
  */
 class MyDrafts extends Widget
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'My Drafts');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function allowMultipleInstances(): bool
     {
         return false;
@@ -42,17 +37,11 @@ class MyDrafts extends Widget
      */
     public int $limit = 10;
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return 'scribble';
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -60,9 +49,6 @@ class MyDrafts extends Widget
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return Cp::textFieldHtml([
@@ -75,9 +61,6 @@ class MyDrafts extends Widget
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBodyHtml(): ?string
     {
         /** @var Entry[] $drafts */

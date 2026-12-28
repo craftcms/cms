@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -30,7 +31,6 @@ interface Actionable
      * 'showInChips' => false,
      * ```
      *
-     * @return array
      * @see Cp::disclosureMenu()
      */
     public function getActionMenuItems(): array;

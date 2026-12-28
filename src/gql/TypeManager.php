@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,13 +8,11 @@
 
 namespace craft\gql;
 
-use Craft as Craft;
+use Craft;
 use craft\base\Component;
 use craft\events\DefineGqlTypeFieldsEvent;
 
 /**
- * Class TypeManager
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.4.0
  */
@@ -53,9 +52,6 @@ class TypeManager extends Component
     /**
      * Prepare field definitions for a GraphQL type by giving plugins a chance to modify them.
      *
-     * @param array $fields
-     * @param string $typeName
-     * @return array
      * @deprecated in 4.0.0. Use [[craft\services\Gql::prepareFieldDefinitions()|`Craft::$app->getGql()->prepareFieldDefinitions()`]] instead.
      */
     public static function prepareFieldDefinitions(array $fields, string $typeName): array
@@ -76,10 +72,6 @@ class TypeManager extends Component
 
     /**
      * Register field definitions for a given type and give plugins a chance to modify them.
-     *
-     * @param array $fields
-     * @param string $typeName
-     * @return array
      */
     public function registerFieldDefinitions(array $fields, string $typeName): array
     {

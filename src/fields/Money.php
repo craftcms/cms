@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,6 +14,7 @@ use craft\base\DefaultableFieldInterface;
 use craft\base\ElementInterface;
 use craft\base\Field;
 use craft\base\InlineEditableFieldInterface;
+use craft\base\InputSchemaFieldInterface;
 use craft\base\MergeableFieldInterface;
 use craft\base\SortableFieldInterface;
 use craft\elements\Entry;
@@ -20,6 +22,7 @@ use craft\fields\conditions\MoneyFieldConditionRule;
 use craft\gql\types\Money as MoneyType;
 use craft\helpers\Cp;
 use craft\helpers\Db;
+use craft\helpers\Html;
 use craft\helpers\MoneyHelper;
 use craft\validators\MoneyValidator;
 use GraphQL\Type\Definition\Type;
@@ -45,19 +48,14 @@ class Money extends Field implements
     SortableFieldInterface,
     MergeableFieldInterface,
     CrossSiteCopyableFieldInterface,
-    DefaultableFieldInterface
+    DefaultableFieldInterface,
+    InputSchemaFieldInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Money');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return self::currencyIcon(Craft::$app->getLocale()->getDefaultCurrency());
@@ -78,9 +76,6 @@ class Money extends Field implements
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s', MoneyLibrary::class);
@@ -116,14 +111,8 @@ class Money extends Field implements
      */
     public ?int $size = null;
 
-    /**
-     * @var ISOCurrencies
-     */
-    private ISOCurrencies $_isoCurrencies;
+    private readonly ISOCurrencies $_isoCurrencies;
 
-    /**
-     * Constructor
-     */
     public function __construct($config = [])
     {
         $this->_isoCurrencies = new ISOCurrencies();
@@ -144,9 +133,6 @@ class Money extends Field implements
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -164,25 +150,16 @@ class Money extends Field implements
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getIcon(): ?string
     {
         return self::currencyIcon($this->currency);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -205,34 +182,22 @@ class Money extends Field implements
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): string
     {
         return Schema::TYPE_DECIMAL;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function queryCondition(array $instances, mixed $value, array &$params): ?array
     {
         $valueSql = static::valueSql($instances);
         return Db::parseMoneyParam($valueSql, $instances[0]->currency, $value);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getDefaultValue(): float|int|null
     {
         return $this->defaultValue;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value instanceof MoneyLibrary) {
@@ -258,7 +223,12 @@ class Money extends Field implements
                 'currency' => $this->currency,
             ];
 
-            return MoneyHelper::toMoney($value);
+            try {
+                return MoneyHelper::toMoney($value);
+            } catch (ParserException) {
+                // Keep text that isn't an amount as is, so validation rejects it and forms show it again
+                return is_string($value['value']) ? $value['value'] : false;
+            }
         }
 
         // If it's not a string, bail
@@ -285,26 +255,15 @@ class Money extends Field implements
         return new MoneyLibrary($value, new Currency($this->currency));
     }
 
-    /**
-     * @param mixed $value
-     * @param ElementInterface|null $element
-     * @return string|null
-     */
-    public function serializeValue(mixed $value, ElementInterface $element = null): ?string
+    public function serializeValue(mixed $value, ?ElementInterface $element = null): ?string
     {
-        if (!$value) {
+        if (!$value instanceof MoneyLibrary) {
             return null;
         }
 
-        /** @var MoneyLibrary $value */
         return $value->getAmount();
     }
 
-    /**
-     * @param mixed $value
-     * @param string|null $currency
-     * @return string|null
-     */
     private function _normalizeNumber(mixed $value, ?string $currency = null): ?string
     {
         if ($value === '') {
@@ -328,9 +287,6 @@ class Money extends Field implements
         return $money->getAmount();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         $view = Craft::$app->getView();
@@ -373,7 +329,6 @@ class Money extends Field implements
     }
 
     /**
-     * @return string
      * @since 5.0.0
      */
     public function currencyLabel(): string
@@ -385,8 +340,6 @@ class Money extends Field implements
     }
 
     /**
-     * @param Currency|null $currency
-     * @return int
      * @since 5.0.0
      */
     public function subunits(?Currency $currency = null): int
@@ -395,9 +348,6 @@ class Money extends Field implements
         return $this->_isoCurrencies->subunitFor($currency);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -405,25 +355,21 @@ class Money extends Field implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return MoneyFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
+        // Input that isn't an amount is kept as entered until it fails validation, so show it as text
+        if (is_string($value)) {
+            return Html::encode($value);
+        }
+
         return MoneyHelper::toString($value) ?: '';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -433,17 +379,11 @@ class Money extends Field implements
         return $this->getPreviewHtml($value, $element ?? new Entry());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlType(): Type|array
     {
         return MoneyType::getType();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlMutationArgumentType(): Type|array
     {
         return [
@@ -451,5 +391,13 @@ class Money extends Field implements
             'type' => MoneyType::getType(),
             'description' => $this->instructions,
         ];
+    }
+
+    /**
+     * @since 5.12.0
+     */
+    public function getInputSchema(): array
+    {
+        return ['type' => 'number'];
     }
 }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,9 +17,6 @@ namespace craft\test\mockclasses\components;
  */
 class ExtendedComponentExample extends ComponentExample
 {
-    /**
-     * @return string
-     */
     public static function displayName(): string
     {
         return 'Extended component example';

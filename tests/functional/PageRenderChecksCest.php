@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\functional;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Example;
 use Craft;
 use craft\elements\User;
@@ -22,20 +24,11 @@ use FunctionalTester;
  */
 class PageRenderChecksCest
 {
-    /**
-     * @var string
-     */
     public string $cpTrigger;
 
-    /**
-     * @var User|null
-     */
     public ?User $currentUser = null;
 
-    /**
-     * @param FunctionalTester $I
-     */
-    public function _before(FunctionalTester $I)
+    public function _before(FunctionalTester $I): void
     {
         $this->currentUser = User::find()
             ->admin()
@@ -47,12 +40,8 @@ class PageRenderChecksCest
         Craft::$app->edition = CmsEdition::Pro;
     }
 
-    /**
-     * @param FunctionalTester $I
-     * @param Example $example
-     * @dataProvider pagesDataProvider
-     */
-    public function test200Page(FunctionalTester $I, Example $example)
+    #[DataProvider('pagesDataProvider')]
+    public function test200Page(FunctionalTester $I, Example $example): void
     {
         $I->amOnPage('/' . $this->cpTrigger . $example['url']);
         $I->seeInTitle($example['title']);
@@ -70,7 +59,7 @@ class PageRenderChecksCest
     }
 
     /**
-     * @return array
+     * @return array<int, array<string, array<int, array<string, string>>|string>>
      */
     protected function pagesDataProvider(): array
     {
@@ -145,7 +134,13 @@ class PageRenderChecksCest
             [
                 'url' => '/settings/assets', 'title' => 'Volumes - Asset Settings', 'extraContent' => [
                 ['rendered' => 'New volume'],
+                ['rendered' => 'Filesystems'],
                 ['rendered' => 'Image Transforms'],
+            ],
+            ],
+            [
+                'url' => '/settings/assets/filesystems', 'title' => 'Filesystems - Asset Settings', 'extraContent' => [
+                ['rendered' => 'New filesystem'],
             ],
             ],
             [

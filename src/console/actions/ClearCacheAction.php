@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,7 +18,6 @@ use yii\console\ExitCode;
 use yii\helpers\Console;
 
 /**
- * @inheritdoc
  * @property ClearCachesController $controller
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.37
@@ -29,20 +29,12 @@ class ClearCacheAction extends Action
      */
     public $action;
 
-    /**
-     * @var string
-     */
     public string $label;
 
-    /**
-     * @var array|null
-     */
     public ?array $params = null;
 
     /**
      * Clears the caches.
-     *
-     * @return int
      */
     public function run(): int
     {

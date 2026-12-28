@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,28 +25,18 @@ use yii\db\Exception;
  */
 class UserActionCest
 {
-    /**
-     * @var string
-     */
     public string $cpTrigger;
 
-    /**
-     * @var User|null
-     */
     public ?User $activeUser = null;
 
-    /**
-     * @var User|null
-     */
     public ?User $currentUser = null;
 
     /**
-     * @param FunctionalTester $I
      * @throws Throwable
      * @throws WrongEditionException
      * @throws Exception
      */
-    public function _before(FunctionalTester $I)
+    public function _before(FunctionalTester $I): void
     {
         $this->currentUser = User::find()
             ->admin()

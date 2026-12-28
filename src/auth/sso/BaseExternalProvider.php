@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -48,7 +49,7 @@ abstract class BaseExternalProvider extends BaseProvider
      * }
      * ```
      */
-    public $idpUniqueIdentifier = null;
+    public $idpUniqueIdentifier;
 
     /**
      * The callable should return a Craft User.
@@ -62,7 +63,7 @@ abstract class BaseExternalProvider extends BaseProvider
      * }
      * ```
      */
-    public $findUser = null;
+    public $findUser;
 
     /**
      * The callable should return a Craft User.
@@ -78,7 +79,7 @@ abstract class BaseExternalProvider extends BaseProvider
      * }
      * ```
      */
-    public $populateUser = null;
+    public $populateUser;
 
     /**
      * @var callable|null
@@ -94,7 +95,7 @@ abstract class BaseExternalProvider extends BaseProvider
      * }
      * ```
      */
-    public $assignUserGroups = null;
+    public $assignUserGroups;
 
     /**
      * The URL that we will re-direct the user to for authentication
@@ -116,9 +117,6 @@ abstract class BaseExternalProvider extends BaseProvider
         return UrlHelper::actionUrl('sso/response', ['provider' => $this->handle], null, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSiteLoginHtml(?string $label = null, ?string $url = null): string
     {
         return Html::a($label ?: Craft::t('app', 'Sign in with {name}', [
@@ -126,9 +124,6 @@ abstract class BaseExternalProvider extends BaseProvider
         ]), $url ?: $this->getRequestUrl());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getCpLoginHtml(?string $label = null, ?string $url = null): string
     {
         return Html::a($label ?: Craft::t('app', 'Sign in with {name}', [
@@ -139,9 +134,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * @param array $data
-     * @param string|null $idpIdentifier
-     * @return User|null
      * @throws \yii\base\InvalidConfigException
      */
     protected function findUser(array $data, ?string $idpIdentifier = null): ?User
@@ -150,7 +142,7 @@ abstract class BaseExternalProvider extends BaseProvider
         if ($idpIdentifier) {
             $user = Craft::$app->getSso()->findUser(
                 $this,
-                (string) $idpIdentifier
+                $idpIdentifier
             );
 
             if ($user) {
@@ -175,9 +167,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * @param User $user
-     * @param array $data
-     * @return User
      * @throws \Throwable
      * @throws \craft\errors\ElementNotFoundException
      * @throws \yii\base\Exception
@@ -218,9 +207,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * @param User $user
-     * @param array $data
-     * @return bool
      * @throws \Throwable
      */
     private function assignUserToGroups(User $user, array $data): bool
@@ -255,7 +241,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * @param User $user
      * @throws \Throwable
      */
     private function enableUser(User $user): void
@@ -283,9 +268,6 @@ abstract class BaseExternalProvider extends BaseProvider
     /**
      * Find or create, populate and sync a provider resource user to Craft User
      *
-     * @param array $data
-     * @param string|null $idpIdentifier
-     * @return User
      * @throws \Throwable
      * @throws \craft\errors\ElementNotFoundException
      * @throws \yii\base\Exception
@@ -304,14 +286,6 @@ abstract class BaseExternalProvider extends BaseProvider
         );
     }
 
-    /**
-     * Populate a User
-     *
-     * @param User $user
-     * @param array $data
-     *
-     * @return User
-     */
     protected function populateUser(User $user, array $data): User
     {
         // Populate user via callable
@@ -323,6 +297,7 @@ abstract class BaseExternalProvider extends BaseProvider
         $event = new SsoEvent([
             'user' => $user,
             'provider' => $this,
+            // @phpstan-ignore mspirkovYii2.baseObjectInstantiationValidation (Object option "sender" for craft\events\SsoEvent must be object|null, array given.)
             'sender' => $data,
         ]);
 
@@ -332,14 +307,9 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * Normalize a callback
-     *
-     * @param mixed $callback
-     * @param string|null $defaultClass
-     * @return callable|null
      * @throws \yii\base\InvalidConfigException
      */
-    protected function normalizeCallback(mixed $callback, string $defaultClass = null): ?callable
+    protected function normalizeCallback(mixed $callback, ?string $defaultClass = null): ?callable
     {
         if (is_callable($callback)) {
             return $callback;

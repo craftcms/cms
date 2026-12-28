@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -8,6 +9,7 @@
 namespace craft\errors;
 
 use craft\base\ElementInterface;
+use Throwable;
 use yii\base\Exception;
 
 /**
@@ -19,20 +21,13 @@ use yii\base\Exception;
 class ElementException extends Exception
 {
     /**
-     * @var ElementInterface The element
-     */
-    public ElementInterface $element;
-
-    /**
-     * Constructor.
-     *
      * @param ElementInterface $element The element
      * @param string|null $message The error message
      * @param int $code The error code
+     * @param Throwable|null $previous The previous exception
      */
-    public function __construct(ElementInterface $element, ?string $message = null, int $code = 0)
+    public function __construct(public ElementInterface $element, ?string $message = null, int $code = 0, ?Throwable $previous = null)
     {
-        $this->element = $element;
-        parent::__construct($message, $code);
+        parent::__construct($message, $code, $previous);
     }
 }

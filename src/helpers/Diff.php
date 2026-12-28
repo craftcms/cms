@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,11 +21,8 @@ class Diff
     /**
      * Generates a diff for two values, represented as YAML.
      *
-     * @param mixed $from
-     * @param mixed $to
      * @param int $indent The indent size that nested values should have
      * @param int $contextLines The number of lines to show before and after changes
-     * @return string
      */
     public static function diff(mixed $from, mixed $to, int $indent = 2, int $contextLines = 3): string
     {
@@ -76,10 +74,6 @@ class Diff
     }
 
     /**
-     * @param mixed$from
-     * @param mixed $to
-     * @param int $indent
-     * @param int $level
      * @return array[]
      */
     private static function _diff(mixed $from, mixed $to, int $indent, int $level): array
@@ -91,12 +85,11 @@ class Diff
         ) {
             if (static::compare($from, $to)) {
                 return self::_buildLinesForValue($from, $indent, $level);
-            } else {
-                $lines = [];
-                array_push($lines, ...self::_buildLinesForValue($from, $indent, $level, '-'));
-                array_push($lines, ...self::_buildLinesForValue($to, $indent, $level, '+'));
-                return $lines;
             }
+            $lines = [];
+            array_push($lines, ...self::_buildLinesForValue($from, $indent, $level, '-'));
+            array_push($lines, ...self::_buildLinesForValue($to, $indent, $level, '+'));
+            return $lines;
         }
 
         $lines = [];
@@ -106,7 +99,7 @@ class Diff
         foreach ($from as $key => $value) {
             // Do both arrays have this key?
             if (array_key_exists($key, $to)) {
-                $toPos = array_search($key, $toKeys);
+                $toPos = array_search($key, $toKeys, true);
 
                 // Output any keys in $to that come before this one
                 if ($toPos > $toCursor) {
@@ -124,7 +117,7 @@ class Diff
 
         // Output any remaining $to keys
         $newKeys = array_slice($toKeys, $toCursor);
-        if (!empty($newKeys)) {
+        if ($newKeys !== []) {
             array_push($lines, ...self::_buildLinesForValue(ArrayHelper::filter($to, $newKeys), $indent, $level, '+'));
         }
 
@@ -151,10 +144,7 @@ class Diff
      *
      * If the values are both arrays, they will be compared recursively.
      *
-     * @param mixed $a
-     * @param mixed $b
      * @param bool $strict Whether strict comparisons should be used
-     * @return bool
      * @since 3.6.0
      */
     public static function compare(mixed $a, mixed $b, bool $strict = true): bool

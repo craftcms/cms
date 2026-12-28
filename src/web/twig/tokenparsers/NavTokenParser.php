@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,17 +22,11 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class NavTokenParser extends AbstractTokenParser
 {
-    /**
-     * @inheritdoc
-     */
     public function getTag(): string
     {
         return 'nav';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parse(Token $token): NavNode
     {
         $lineno = $token->getLine();
@@ -42,7 +37,7 @@ class NavTokenParser extends AbstractTokenParser
         $seq = $this->parser->parseExpression();
         $stream->expect(Token::BLOCK_END_TYPE);
 
-        $upperBody = $this->parser->subparse([$this, 'decideNavFork']);
+        $upperBody = $this->parser->subparse($this->decideNavFork(...));
         $lowerBody = new BaseNode();
         $indent = new BaseNode();
         $outdent = new BaseNode();
@@ -53,68 +48,46 @@ class NavTokenParser extends AbstractTokenParser
             $stream->expect(Token::BLOCK_END_TYPE);
 
             if ($nextValue === 'ifchildren') {
-                $indent = $this->parser->subparse([
-                    $this,
-                    'decideChildrenFork',
-                ], true);
+                $indent = $this->parser->subparse($this->decideChildrenFork(...), true);
                 $stream->expect(Token::BLOCK_END_TYPE);
-                $outdent = $this->parser->subparse([
-                    $this,
-                    'decideChildrenEnd',
-                ], true);
+                $outdent = $this->parser->subparse($this->decideChildrenEnd(...), true);
                 $stream->expect(Token::BLOCK_END_TYPE);
             }
 
-            $lowerBody = $this->parser->subparse([$this, 'decideNavEnd'], true);
+            $lowerBody = $this->parser->subparse($this->decideNavEnd(...), true);
         }
 
         $stream->expect(Token::BLOCK_END_TYPE);
 
         if (count($targets) > 1) {
+            /** @var AssignContextVariable $keyTarget */
             $keyTarget = $targets->getNode('0');
-            $keyTarget = new AssignContextVariable($keyTarget->getAttribute('name'), $keyTarget->getTemplateLine());
+            /** @var AssignContextVariable $valueTarget */
             $valueTarget = $targets->getNode('1');
-            $valueTarget = new AssignContextVariable($valueTarget->getAttribute('name'), $valueTarget->getTemplateLine());
         } else {
             $keyTarget = new AssignContextVariable('_key', $lineno);
+            /** @var AssignContextVariable $valueTarget */
             $valueTarget = $targets->getNode('0');
-            $valueTarget = new AssignContextVariable($valueTarget->getAttribute('name'), $valueTarget->getTemplateLine());
         }
 
         return new NavNode($keyTarget, $valueTarget, $seq, $upperBody, $lowerBody, $indent, $outdent, $lineno);
     }
 
-    /**
-     * @param Token $token
-     * @return bool
-     */
     public function decideNavFork(Token $token): bool
     {
         return $token->test(['ifchildren', 'children', 'endnav']);
     }
 
-    /**
-     * @param Token $token
-     * @return bool
-     */
     public function decideChildrenFork(Token $token): bool
     {
         return $token->test('children');
     }
 
-    /**
-     * @param Token $token
-     * @return bool
-     */
     public function decideChildrenEnd(Token $token): bool
     {
         return $token->test('endifchildren');
     }
 
-    /**
-     * @param Token $token
-     * @return bool
-     */
     public function decideNavEnd(Token $token): bool
     {
         return $token->test('endnav');

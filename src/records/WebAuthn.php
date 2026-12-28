@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -26,18 +27,11 @@ use yii\db\ActiveQueryInterface;
  */
 class WebAuthn extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     * @return string
-     */
     public static function tableName(): string
     {
         return Table::WEBAUTHN;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function rules(): array
     {
         return [

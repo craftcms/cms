@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,10 +13,11 @@ use craft\base\ElementInterface;
 use craft\elements\conditions\ElementCondition;
 use craft\elements\conditions\ElementConditionInterface;
 use craft\errors\InvalidTypeException;
-use craft\helpers\Component;
 use craft\services\ElementSources;
 use craft\web\Controller;
+use yii\base\InvalidArgumentException;
 use yii\web\BadRequestHttpException;
+use yii\web\ForbiddenHttpException;
 
 /**
  * The BaseElementsController class provides some common methods for [[ElementsController]] and [[ElementIndexesController]].
@@ -26,9 +28,6 @@ use yii\web\BadRequestHttpException;
  */
 abstract class BaseElementsController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -57,7 +56,7 @@ abstract class BaseElementsController extends Controller
                 throw new InvalidTypeException($class, ElementInterface::class);
             }
         } catch (InvalidTypeException $e) {
-            throw new BadRequestHttpException($e->getMessage());
+            throw new BadRequestHttpException($e->getMessage(), previous: $e);
         }
 
         return $class;
@@ -65,8 +64,6 @@ abstract class BaseElementsController extends Controller
 
     /**
      * Returns the context that this controller is being called in.
-     *
-     * @return string
      */
     protected function context(): string
     {
@@ -76,24 +73,23 @@ abstract class BaseElementsController extends Controller
     /**
      * Returns the condition that should be applied to the element query.
      *
-     * @return ElementConditionInterface|null
      * @since 5.9.0
      */
     protected function condition(): ?ElementConditionInterface
     {
-        /** @var array|null $conditionConfig */
-        /** @phpstan-var array{class:class-string<ElementConditionInterface>}|null $conditionConfig */
+        /** @var array|string|null $conditionConfig */
+        /** @phpstan-var array{class:class-string<ElementConditionInterface>}|string|null $conditionConfig */
         $conditionConfig = $this->request->getBodyParam('condition');
 
         if (!$conditionConfig) {
             return null;
         }
 
-        if (is_array($conditionConfig)) {
-            $conditionConfig = Component::cleanseConfig($conditionConfig);
+        try {
+            $condition = Craft::$app->getConditions()->createConditionFromRequest($conditionConfig);
+        } catch (InvalidArgumentException $e) {
+            throw new BadRequestHttpException($e->getMessage(), previous: $e);
         }
-
-        $condition = Craft::$app->getConditions()->createCondition($conditionConfig);
 
         if ($condition instanceof ElementCondition) {
             $referenceElementId = $this->request->getBodyParam('referenceElementId');
@@ -104,11 +100,18 @@ abstract class BaseElementsController extends Controller
                 if ($ownerId) {
                     $criteria['ownerId'] = $ownerId;
                 }
-                $condition->referenceElement = Craft::$app->getElements()->getElementById(
+                $referenceElement = Craft::$app->getElements()->getElementById(
                     (int)$referenceElementId,
                     siteId: $siteId,
                     criteria: $criteria,
                 );
+
+                // Condition rules can render Twig templates with the reference element
+                if ($referenceElement && !Craft::$app->getElements()->canView($referenceElement)) {
+                    throw new ForbiddenHttpException('User not authorized to view the reference element.');
+                }
+
+                $condition->referenceElement = $referenceElement;
             }
         }
 

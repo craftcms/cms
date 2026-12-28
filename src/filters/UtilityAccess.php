@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -29,9 +30,6 @@ class UtilityAccess extends ActionFilter
      */
     public string $utility;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!Craft::$app->getUtilities()->checkAuthorization($this->utility)) {

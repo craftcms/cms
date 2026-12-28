@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,8 +22,6 @@ class Routes
 {
     /**
      * Returns the routes defined in the control panel.
-     *
-     * @return array
      */
     public function getProjectConfigRoutes(): array
     {

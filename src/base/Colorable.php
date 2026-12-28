@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,8 +21,6 @@ interface Colorable
 {
     /**
      * Returns the HTML for the component’s thumbnail, if it has one.
-     *
-     * @return Color|null
      */
     public function getColor(): ?Color;
 }

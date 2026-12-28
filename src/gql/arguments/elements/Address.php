@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -15,16 +16,11 @@ use craft\gql\types\QueryArgument;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Address
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0
  */
 class Address extends ElementArguments
 {
-    /**
-     * @inheritdoc
-     */
     public static function getArguments(): array
     {
         return array_merge(parent::getArguments(), self::getContentArguments(), [
@@ -46,9 +42,6 @@ class Address extends ElementArguments
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getContentArguments(): array
     {
         $contentArguments = [];
@@ -64,9 +57,6 @@ class Address extends ElementArguments
         return array_merge(parent::getContentArguments(), $contentArguments);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getRevisionArguments(): array
     {
         return [];

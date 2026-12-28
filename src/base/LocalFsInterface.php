@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,8 +18,6 @@ interface LocalFsInterface
 {
     /**
      * Return the root path of the FS.
-     *
-     * @return string
      */
     public function getRootPath(): string;
 }

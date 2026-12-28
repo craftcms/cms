@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use craft\helpers\Search;
 use craft\test\TestCase;
@@ -21,21 +23,14 @@ use craft\test\TestCase;
 class SearchHelperTest extends TestCase
 {
     /**
-     * @dataProvider normalizeKeywordsDataProviders
-     * @param string $expected
      * @param string|string[] $str
-     * @param array $ignore
-     * @param bool $processCharMap
-     * @param string|null $language
      */
+    #[DataProvider('normalizeKeywordsDataProviders')]
     public function testNormalizeKeywords(string $expected, array|string $str, array $ignore = [], bool $processCharMap = true, ?string $language = null): void
     {
         self::assertSame($expected, Search::normalizeKeywords($str, $ignore, $processCharMap, $language));
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeKeywordsDataProviders(): array
     {
         return [
@@ -55,7 +50,7 @@ class SearchHelperTest extends TestCase
             ['test', 'test👍'],
             // https://github.com/craftcms/cms/issues/5214
             ['a doggs tale', 'A Dogg’s Tale'],
-            ['a doggs tale', 'A Dogg\'s Tale'],
+            ['a doggs tale', "A Dogg's Tale"],
             // https://github.com/craftcms/cms/issues/5631
             ['foo bar baz', '<p>Foo</p><p>Bar<br>Baz</p>'],
             // https://github.com/craftcms/cms/issues/12467

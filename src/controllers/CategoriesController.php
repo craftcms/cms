@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -40,9 +41,6 @@ class CategoriesController extends Controller
      */
     public const EVENT_PREVIEW_CATEGORY = 'previewCategory';
 
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = ['view-shared-category'];
 
     // Category Groups
@@ -50,8 +48,6 @@ class CategoriesController extends Controller
 
     /**
      * Category groups index.
-     *
-     * @return Response
      */
     public function actionGroupIndex(): Response
     {
@@ -70,7 +66,6 @@ class CategoriesController extends Controller
      *
      * @param int|null $groupId The category group’s ID, if editing an existing group.
      * @param CategoryGroup|null $categoryGroup The category group being edited, if there were any validation errors.
-     * @return Response
      * @throws NotFoundHttpException if the requested category group cannot be found
      */
     public function actionEditCategoryGroup(?int $groupId = null, ?CategoryGroup $categoryGroup = null): Response
@@ -128,7 +123,6 @@ class CategoriesController extends Controller
     /**
      * Save a category group.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      */
     public function actionSaveGroup(): ?Response
@@ -196,8 +190,6 @@ class CategoriesController extends Controller
 
     /**
      * Deletes a category group.
-     *
-     * @return Response
      */
     public function actionDeleteCategoryGroup(): Response
     {
@@ -219,7 +211,6 @@ class CategoriesController extends Controller
      * Displays the category index page.
      *
      * @param string|null $groupHandle The category group’s handle.
-     * @return Response
      * @throws ForbiddenHttpException if the user is not permitted to edit categories
      */
     public function actionCategoryIndex(?string $groupHandle = null): Response
@@ -240,7 +231,6 @@ class CategoriesController extends Controller
      * Creates a new unpublished draft and redirects to its edit page.
      *
      * @param string $groupHandle The group’s handle
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -326,7 +316,6 @@ class CategoriesController extends Controller
     /**
      * Saves an category.
      *
-     * @return Response|null
      * @throws ServerErrorHttpException
      * @deprecated in 4.0.0
      */
@@ -405,7 +394,6 @@ class CategoriesController extends Controller
     /**
      * Fetches or creates a Category.
      *
-     * @return Category
      * @throws BadRequestHttpException if the requested category group doesn't exist
      * @throws NotFoundHttpException if the requested category cannot be found
      */
@@ -440,8 +428,6 @@ class CategoriesController extends Controller
 
     /**
      * Enforces all Edit Category permissions.
-     *
-     * @param Category $category
      */
     private function _enforceEditCategoryPermissions(Category $category): void
     {
@@ -457,8 +443,6 @@ class CategoriesController extends Controller
 
     /**
      * Populates an Category with post data.
-     *
-     * @param Category $category
      */
     private function _populateCategoryModel(Category $category): void
     {

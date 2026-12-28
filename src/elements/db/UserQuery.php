@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -47,9 +48,6 @@ class UserQuery extends ElementQuery
      */
     public const STATUS_CREDENTIALED = 'credentialed';
 
-    /**
-     * @inheritdoc
-     */
     protected array $defaultOrderBy;
 
     // General parameters
@@ -240,9 +238,6 @@ class UserQuery extends ElementQuery
      */
     public bool $withGroups = false;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct(string $elementType, array $config = [])
     {
         parent::__construct($elementType, $config);
@@ -254,9 +249,6 @@ class UserQuery extends ElementQuery
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __set($name, $value)
     {
         if ($name === 'group') {
@@ -456,14 +448,15 @@ class UserQuery extends ElementQuery
             $value = $group;
         }
 
-        if (Db::normalizeParam($value, fn($item) => $item instanceof UserGroup ? $item->id : null)) {
+        if (Db::normalizeParam($value, fn ($item): ?int => $item instanceof UserGroup ? $item->id : null)) {
             $this->groupId = $value;
         } else {
-            $operator = QueryParam::extractOperator($value);
+            $values = QueryParam::toArray($value);
+            $operator = QueryParam::extractOperator($values);
             $this->groupId = (new Query())
                 ->select(['id'])
                 ->from([Table::USERGROUPS])
-                ->where(Db::parseParam('handle', $value))
+                ->where(Db::parseParam('handle', $values))
                 ->column();
             if ($this->groupId && $operator !== null) {
                 array_unshift($this->groupId, $operator);
@@ -861,7 +854,6 @@ class UserQuery extends ElementQuery
     /**
      * Narrows the query results to users who are the author of the given entry.
      *
-     * @param Entry|null $value
      * @return static self reference
      * @uses $authorOf
      * @since 5.0.0
@@ -948,9 +940,6 @@ class UserQuery extends ElementQuery
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function beforePrepare(): bool
     {
         if (!parent::beforePrepare()) {
@@ -978,6 +967,7 @@ class UserQuery extends ElementQuery
             'users.lastLoginDate',
             'users.lockoutDate',
             'users.hasDashboard',
+            'users.passwordResetRequired',
         ]);
 
         // todo: cleanup after next breakpoint
@@ -1053,7 +1043,7 @@ class UserQuery extends ElementQuery
                 ) {
                     $groupIdOperator = 'not exists';
                     array_shift($groupIdCheck);
-                    if (empty($groupIdCheck)) {
+                    if ($groupIdCheck === []) {
                         continue;
                     }
                 } else {
@@ -1135,9 +1125,6 @@ class UserQuery extends ElementQuery
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function statusCondition(string $status): mixed
     {
         return match ($status) {
@@ -1220,9 +1207,6 @@ class UserQuery extends ElementQuery
         $this->subQuery->andWhere($condition);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterPopulate(array $elements): array
     {
         /** @var User[] $elements */

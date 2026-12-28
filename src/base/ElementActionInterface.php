@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -53,8 +54,6 @@ interface ElementActionInterface extends ConfigurableComponentInterface
      *
      * If this is overridden, ensure you configure the `Craft.ElementActionTrigger`
      * JavaScript object with a `triggerId` setting, set to the same value.
-     *
-     * @return string
      */
     public function getTriggerId(): string;
 

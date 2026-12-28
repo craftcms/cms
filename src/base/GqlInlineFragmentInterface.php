@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,15 +18,11 @@ interface GqlInlineFragmentInterface
 {
     /**
      * Get the field context for all subfields in this fragment.
-     *
-     * @return string
      */
     public function getFieldContext(): string;
 
     /**
      * Get the eager loading prefix for all subfields in this fragment.
-     *
-     * @return string
      */
     public function getEagerLoadingPrefix(): string;
 }

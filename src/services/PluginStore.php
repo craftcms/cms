@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -65,8 +66,7 @@ class PluginStore extends Component
 
     /**
      * Saves the OAuth token.
-     *
-     * @param array $tokenArray
+     * @param array<string, mixed> $tokenArray
      */
     public function saveToken(array $tokenArray): void
     {
@@ -115,8 +115,6 @@ class PluginStore extends Component
 
     /**
      * Returns the OAuth token.
-     *
-     * @return CraftIdToken|null
      */
     public function getToken(): ?CraftIdToken
     {
@@ -167,9 +165,6 @@ class PluginStore extends Component
 
     /**
      * Deletes the token from its user ID.
-     *
-     * @param int $userId
-     * @return bool
      */
     public function deleteTokenByUserId(int $userId): bool
     {
@@ -188,12 +183,10 @@ class PluginStore extends Component
 
     /**
      * Returns the token by user ID.
-     *
-     * @param int $userId
-     * @return CraftIdToken|null
      */
     public function getTokenByUserId(int $userId): ?CraftIdToken
     {
+        // @phpstan-ignore mspirkovYii2.activeRecordConditionValidation (Unknown attribute "provider" for ActiveRecord craft\records\CraftIdToken in findOne() condition.)
         $record = OauthTokenRecord::findOne(['userId' => $userId, 'provider' => 'craftid']);
 
         if (!$record) {

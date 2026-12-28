@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,6 +18,7 @@ use craft\helpers\ArrayHelper;
 use craft\helpers\Db;
 use craft\models\FieldLayout;
 use craft\test\DbFixtureTrait;
+use craft\test\ElementFixtureTrait;
 use yii\log\Logger;
 use yii\test\DbFixture;
 use yii\test\FileFixtureTrait;
@@ -33,10 +35,8 @@ abstract class BaseElementFixture extends DbFixture
 {
     use FileFixtureTrait;
     use DbFixtureTrait;
+    use ElementFixtureTrait;
 
-    /**
-     * @var array
-     */
     protected array $siteIds = [];
 
     /**
@@ -44,9 +44,6 @@ abstract class BaseElementFixture extends DbFixture
      */
     private array $_elements = [];
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -56,9 +53,6 @@ abstract class BaseElementFixture extends DbFixture
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function load(): void
     {
         $fieldsService = Craft::$app->getFields();
@@ -124,9 +118,6 @@ abstract class BaseElementFixture extends DbFixture
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function unload(): void
     {
         $this->checkIntegrity(true);
@@ -143,23 +134,16 @@ abstract class BaseElementFixture extends DbFixture
      * Get element model.
      *
      * @param string $key The key of the element in the [[$dataFile|data file]].
-     * @return ElementInterface|null
      */
     public function getElement(string $key): ?ElementInterface
     {
         return $this->_elements[$key] ?? null;
     }
 
-    /**
-     * Creates an element.
-     */
     abstract protected function createElement(): ElementInterface;
 
     /**
      * Populates an element’s attributes.
-     *
-     * @param ElementInterface $element
-     * @param array $attributes
      */
     protected function populateElement(ElementInterface $element, array $attributes): void
     {
@@ -169,19 +153,6 @@ abstract class BaseElementFixture extends DbFixture
     }
 
     /**
-     * Saves an element.
-     *
-     * @param ElementInterface $element The element to be saved
-     * @return bool Whether the save was successful
-     */
-    protected function saveElement(ElementInterface $element): bool
-    {
-        return Craft::$app->getElements()->saveElement($element, true, true, false);
-    }
-
-    /**
-     * Deletes an element.
-     *
      * @param ElementInterface $element The element to be deleted
      * @return bool Whether the deletion was successful
      */

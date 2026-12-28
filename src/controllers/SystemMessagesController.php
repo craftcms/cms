@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,9 +26,6 @@ use yii\web\Response;
  */
 class SystemMessagesController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         return array_merge(parent::behaviors(), [
@@ -38,9 +36,6 @@ class SystemMessagesController extends Controller
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -54,8 +49,6 @@ class SystemMessagesController extends Controller
 
     /**
      * Returns the HTML for a system email message modal.
-     *
-     * @return Response
      */
     public function actionGetMessageModal(): Response
     {
@@ -80,8 +73,6 @@ class SystemMessagesController extends Controller
 
     /**
      * Saves a system email message.
-     *
-     * @return Response
      */
     public function actionSaveMessage(): Response
     {

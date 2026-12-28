@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -8,6 +9,7 @@
 namespace craft\queue\jobs;
 
 use Craft;
+use craft\base\Element;
 use craft\base\ElementInterface;
 use craft\i18n\Translation;
 use craft\queue\BaseJob;
@@ -48,9 +50,6 @@ class UpdateSearchIndex extends BaseJob
      */
     public bool $queued = false;
 
-    /**
-     * @inheritdoc
-     */
     public function execute($queue): void
     {
         $searchService = Craft::$app->getSearch();
@@ -68,7 +67,7 @@ class UpdateSearchIndex extends BaseJob
             ->provisionalDrafts(null)
             ->id($this->elementId)
             ->siteId($this->siteId)
-            ->status(null)
+            ->status([Element::STATUS_ENABLED, Element::STATUS_DISABLED, Element::STATUS_ARCHIVED])
             ->all();
         $total = count($elements);
 
@@ -78,9 +77,6 @@ class UpdateSearchIndex extends BaseJob
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Updating search indexes');

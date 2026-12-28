@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,9 +21,6 @@ use yii\base\Event;
  */
 class EventTriggeringComponent extends Component
 {
-    /**
-     * Triggers an event.
-     */
     public function triggerEvent(): void
     {
         $event = new Event();

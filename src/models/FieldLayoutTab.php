@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -36,8 +37,6 @@ class FieldLayoutTab extends FieldLayoutComponent
     /**
      * Creates a new field layout tab from the given config.
      *
-     * @param array $config
-     * @return self
      * @since 3.5.0
      */
     public static function createFromConfig(array $config): self
@@ -49,7 +48,6 @@ class FieldLayoutTab extends FieldLayoutComponent
     /**
      * Returns the label HTML that should be displayed within field layout designers.
      *
-     * @return string
      * @since 5.1.0
      */
     public function labelHtml(): string
@@ -59,7 +57,7 @@ class FieldLayoutTab extends FieldLayoutComponent
                 'class' => 'fld-tab__name',
             ]) .
             ($this->hasConditions() ? Html::tag('div', Cp::iconSvg('diamond'), [
-                'class' => array_filter(array_merge(['cp-icon', 'puny', 'orange'])),
+                'class' => ['cp-icon', 'puny', 'orange'],
                 'title' => Craft::t('app', 'This tab is conditional'),
                 'aria' => ['label' => Craft::t('app', 'This tab is conditional')],
             ]) : '');
@@ -68,8 +66,8 @@ class FieldLayoutTab extends FieldLayoutComponent
     /**
      * Updates a field layout tab’s config to the new format.
      *
-     * @param array $config
      * @since 3.5.0
+     * @param array<string, mixed> $config
      */
     public static function updateConfig(array &$config): void
     {
@@ -112,7 +110,6 @@ class FieldLayoutTab extends FieldLayoutComponent
     public ?int $sortOrder = null;
 
     /**
-     * @var FieldLayout
      * @see getLayout()
      * @see setLayout()
      */
@@ -125,9 +122,6 @@ class FieldLayoutTab extends FieldLayoutComponent
      */
     private array $_elements = [];
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -143,9 +137,6 @@ class FieldLayoutTab extends FieldLayoutComponent
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -153,9 +144,6 @@ class FieldLayoutTab extends FieldLayoutComponent
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -165,17 +153,11 @@ class FieldLayoutTab extends FieldLayoutComponent
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function hasSettings()
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function settingsHtml(): ?string
     {
         return Cp::textFieldHtml([
@@ -189,14 +171,11 @@ class FieldLayoutTab extends FieldLayoutComponent
     /**
      * Returns the field layout tab’s config.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getConfig(): array
     {
-        if (!isset($this->uid)) {
-            $this->uid = StringHelper::UUID();
-        }
+        $this->uid ??= StringHelper::UUID();
 
         $config = $this->toArray(['name', 'uid', 'userCondition', 'elementCondition']);
         $config['elements'] = $this->getElementConfigs();
@@ -213,10 +192,8 @@ class FieldLayoutTab extends FieldLayoutComponent
     {
         $elementConfigs = [];
         foreach ($this->getElements() as $layoutElement) {
-            if (!isset($layoutElement->uid)) {
-                $layoutElement->uid = StringHelper::UUID();
-            }
-            $elementConfigs[] = ['type' => get_class($layoutElement)] + $layoutElement->toArray();
+            $layoutElement->uid ??= StringHelper::UUID();
+            $elementConfigs[] = ['type' => $layoutElement::class] + $layoutElement->toArray();
         }
         return $elementConfigs;
     }
@@ -268,8 +245,7 @@ class FieldLayoutTab extends FieldLayoutComponent
     /**
      * Sets the tab’s layout elements.
      *
-     * @param array $elements
-     * @phpstan-param array<FieldLayoutElement|array{type:class-string<FieldLayoutElement>}> $elements
+     * @param array<FieldLayoutElement|array{type:class-string<FieldLayoutElement>}> $elements
      * @since 4.0.0
      */
     public function setElements(array $elements): void
@@ -308,8 +284,6 @@ class FieldLayoutTab extends FieldLayoutComponent
 
     /**
      * Returns the tab’s HTML ID.
-     *
-     * @return string
      */
     public function getHtmlId(): string
     {
@@ -329,8 +303,6 @@ class FieldLayoutTab extends FieldLayoutComponent
     /**
      * Returns whether the given element has any validation errors for the custom fields included in this tab.
      *
-     * @param ElementInterface $element
-     * @return bool
      * @since 3.4.0
      */
     public function elementHasErrors(ElementInterface $element): bool

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Craft console bootstrap file.
  *

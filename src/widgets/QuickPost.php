@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,17 +25,11 @@ use craft\models\Section;
  */
 class QuickPost extends Widget
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Quick Post');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return 'file-circle-plus';
@@ -62,20 +57,15 @@ class QuickPost extends Widget
     public ?string $customTitle = null;
 
     /**
-     * @var Section|false
      * @see section()
      */
     private Section|false $_section;
 
     /**
-     * @var EntryType|false
      * @see entryType()
      */
     private EntryType|false $_entryType;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // If we're saving the widget settings, all of the section-specific
@@ -99,9 +89,6 @@ class QuickPost extends Widget
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -110,9 +97,6 @@ class QuickPost extends Widget
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         // Find the sections the user has permission to create entries in
@@ -135,9 +119,6 @@ class QuickPost extends Widget
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTitle(): ?string
     {
         if (isset($this->customTitle)) {
@@ -154,9 +135,6 @@ class QuickPost extends Widget
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBodyHtml(): ?string
     {
         $section = $this->section();
@@ -177,7 +155,7 @@ class QuickPost extends Widget
         $buttonId = sprintf('quickpost%s', mt_rand());
 
         $view = Craft::$app->getView();
-        $view->registerJsWithVars(fn($buttonId, $params, $elementType) => <<<JS
+        $view->registerJsWithVars(fn ($buttonId, $params, $elementType): string => <<<JS
 (() => {
   const button = $('#' + $buttonId);
   button.on('activate', async () => {
@@ -258,7 +236,7 @@ JS, [
             if (isset($this->section)) {
                 $section = ArrayHelper::firstWhere(
                     Craft::$app->getEntries()->getEditableSections(),
-                    fn(Section $section) => $section->id === $this->section,
+                    fn (Section $section): bool => $section->id === $this->section,
                 );
             } else {
                 $section = null;
@@ -276,7 +254,7 @@ JS, [
             if ($section && isset($this->entryType)) {
                 $entryType = ArrayHelper::firstWhere(
                     $section->getEntryTypes(),
-                    fn(EntryType $entryType) => $entryType->id === $this->entryType,
+                    fn (EntryType $entryType): bool => $entryType->id === $this->entryType,
                 );
             } else {
                 $entryType = null;

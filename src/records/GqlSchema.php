@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,10 +23,6 @@ use craft\db\Table;
  */
 class GqlSchema extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     * @return string
-     */
     public static function tableName(): string
     {
         return Table::GQLSCHEMAS;

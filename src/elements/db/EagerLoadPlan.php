@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,8 +12,6 @@ use Closure;
 use yii\base\BaseObject;
 
 /**
- * Class EagerLoadPlan
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
@@ -64,4 +63,20 @@ class EagerLoadPlan extends BaseObject
      * @since 5.0.0
      */
     public bool $lazy = false;
+
+    /**
+     * @var int[]|null Restricts the site(s) elements get eager-loaded from.
+     *
+     * If `criteria['siteId']` is also specified, the actual sites will be the intersection of
+     * this property and the criteria.
+     *
+     * @since 5.11.2
+     */
+    public ?array $siteIds = null;
+
+    /**
+     * @var Closure|null Applies constraints after mapping criteria have been configured.
+     * @since 5.12.0
+     */
+    public ?Closure $configureQuery = null;
 }

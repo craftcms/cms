@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -26,9 +27,6 @@ use Exception;
  */
 class TokenTest extends TestCase
 {
-    /**
-     * @var Tokens
-     */
     protected Tokens $token;
 
     /**
@@ -47,7 +45,7 @@ class TokenTest extends TestCase
         self::assertSame(1, $tokenRec->usageLimit);
         self::assertSame(0, $tokenRec->usageCount);
         self::assertSame($dt->format('Y-m-d H:i:s'), $tokenRec->expiryDate);
-        self::assertEquals(32, strlen($token));
+        self::assertSame(32, strlen($token));
 
         $tokenRec->delete();
     }
@@ -77,9 +75,6 @@ class TokenTest extends TestCase
         $tokenRec->delete();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();

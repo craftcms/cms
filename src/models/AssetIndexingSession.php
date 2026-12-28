@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -51,8 +52,6 @@ class AssetIndexingSession extends Model
 
     /**
      * Whether this session runs in CLI.
-     *
-     * @var bool
      */
     public bool $isCli = false;
 

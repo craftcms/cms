@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -39,6 +40,18 @@ trait FieldTrait
     public ?string $instructions = null;
 
     /**
+     * @var string|null The field’s default tip text
+     * @since 5.12.0
+     */
+    public ?string $tip = null;
+
+    /**
+     * @var string|null The field’s default warning text
+     * @since 5.12.0
+     */
+    public ?string $warning = null;
+
+    /**
      * @var bool Whether the field's values should be registered as search keywords on the elements.
      */
     public bool $searchable = false;
@@ -51,8 +64,7 @@ trait FieldTrait
     public ?string $describedBy = null;
 
     /**
-     * @var string The field’s translation method
-     * @phpstan-var Field::TRANSLATION_METHOD_*
+     * @var Field::TRANSLATION_METHOD_* The field’s translation method
      */
     public string $translationMethod = Field::TRANSLATION_METHOD_NONE;
 

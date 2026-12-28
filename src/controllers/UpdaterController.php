@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,6 +17,7 @@ use Symfony\Component\Process\Process;
 use Throwable;
 use yii\base\NotSupportedException;
 use yii\web\BadRequestHttpException;
+use yii\web\ForbiddenHttpException;
 use yii\web\Response;
 
 /**
@@ -35,9 +37,6 @@ class UpdaterController extends BaseUpdaterController
     public const ACTION_RESTORE_DB = 'restore-db';
     public const ACTION_MIGRATE = 'migrate';
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -49,13 +48,25 @@ class UpdaterController extends BaseUpdaterController
             $this->requirePermission('performUpdates');
         }
 
+        if (
+            in_array($action->id, [self::ACTION_COMPOSER_INSTALL, self::ACTION_COMPOSER_REMOVE, self::ACTION_REVERT], true) &&
+            (
+                !Craft::$app->getConfig()->getGeneral()->allowUpdates ||
+                !Craft::$app->getConfig()->getGeneral()->allowAdminChanges
+            )
+        ) {
+            throw new ForbiddenHttpException('Updates are disabled.');
+        }
+
+        if ($action->id === self::ACTION_REVERT && $this->legacyData) {
+            $this->requirePermission('performUpdates');
+        }
+
         return true;
     }
 
     /**
      * Forces the update even if Craft is already in Maintenance Mode.
-     *
-     * @return Response
      */
     public function actionForceUpdate(): Response
     {
@@ -64,8 +75,6 @@ class UpdaterController extends BaseUpdaterController
 
     /**
      * Backup the database.
-     *
-     * @return Response
      */
     public function actionBackup(): Response
     {
@@ -102,7 +111,6 @@ class UpdaterController extends BaseUpdaterController
     /**
      * Restores the database.
      *
-     * @return Response
      * @deprecated in 5.8.4
      */
     public function actionRestoreDb(): Response
@@ -112,15 +120,17 @@ class UpdaterController extends BaseUpdaterController
 
     /**
      * Reverts the site to its previous Composer package versions.
-     *
-     * @return Response
      */
     public function actionRevert(): Response
     {
+        if (($state = $this->composerUnavailableState(self::ACTION_REVERT)) !== null) {
+            return $this->send($state);
+        }
+
         $output = '';
 
         try {
-            Craft::$app->getComposer()->install($this->data['current'], function($type, $buffer) use (&$output) {
+            Craft::$app->getComposer()->install($this->data['current'], function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -137,8 +147,6 @@ class UpdaterController extends BaseUpdaterController
 
     /**
      * Ensures Craft still meets the minimum system requirements
-     *
-     * @return Response
      */
     public function actionServerCheck(): Response
     {
@@ -155,7 +163,7 @@ class UpdaterController extends BaseUpdaterController
             }
         }
 
-        if (!empty($errors)) {
+        if ($errors !== []) {
             Craft::warning("The server doesn't meet Craft's new requirements:\n - " . implode("\n - ", $errors), __METHOD__);
             return $this->send([
                 'error' => Craft::t('app', 'The server doesn’t meet Craft’s new requirements:') . ' ' . implode(', ', $errors),
@@ -181,8 +189,6 @@ class UpdaterController extends BaseUpdaterController
 
     /**
      * Runs pending migrations.
-     *
-     * @return Response
      */
     public function actionMigrate(): Response
     {
@@ -192,20 +198,14 @@ class UpdaterController extends BaseUpdaterController
             $handles = array_merge($this->data['migrate']);
         }
 
-        return $this->runMigrations($handles) ?? $this->sendFinished();
+        return $this->runMigrations($handles) ?? $this->sendUpdateLicenseInfo();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function pageTitle(): string
     {
         return Craft::t('app', 'Updater');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function initialData(): array
     {
         // Set the things to install, if any
@@ -255,9 +255,6 @@ class UpdaterController extends BaseUpdaterController
         return $data;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function initialState(bool $force = false): array
     {
         // Is there anything to install/update?
@@ -279,8 +276,14 @@ class UpdaterController extends BaseUpdaterController
         }
 
         // If there's anything to install, make sure we can find composer.json
-        if (!empty($this->data['install']) && !$this->ensureComposerJson()) {
-            return $this->noComposerJsonState();
+        if (!empty($this->data['install'])) {
+            if (($state = $this->composerUnavailableState()) !== null) {
+                return $state;
+            }
+
+            if (!$this->ensureComposerJson()) {
+                return $this->noComposerJsonState();
+            }
         }
 
         // Enable maintenance mode
@@ -296,9 +299,6 @@ class UpdaterController extends BaseUpdaterController
         return $this->actionState($nextAction);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function postComposerInstallState(): array
     {
         // Was this after a revert?
@@ -313,17 +313,12 @@ class UpdaterController extends BaseUpdaterController
 
     /**
      * Returns the return URL that should be passed with a finished state.
-     *
-     * @return string
      */
     protected function returnUrl(): string
     {
         return $this->data['returnUrl'] ?? Craft::$app->getConfig()->getGeneral()->getPostCpLoginRedirect();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function actionStatus(string $action): string
     {
         return match ($action) {
@@ -336,9 +331,13 @@ class UpdaterController extends BaseUpdaterController
         };
     }
 
-    /**
-     * @inheritdoc
-     */
+    protected function sendUpdateLicenseInfo(): Response
+    {
+        // The update is done, so don't keep the site in maintenance mode while the API request runs
+        Craft::$app->disableMaintenanceMode();
+        return parent::sendUpdateLicenseInfo();
+    }
+
     protected function sendFinished(array $state = []): Response
     {
         // Disable maintenance mode
@@ -350,8 +349,6 @@ class UpdaterController extends BaseUpdaterController
     /**
      * Parses the 'install` param and returns handle => version pairs.
      *
-     * @param array $installParam
-     * @return array
      * @throws BadRequestHttpException
      */
     private function _parseInstallParam(array $installParam): array
@@ -372,9 +369,6 @@ class UpdaterController extends BaseUpdaterController
     /**
      * Returns whether Craft/a plugin can be updated to a given version.
      *
-     * @param string $handle
-     * @param string $toVersion
-     * @return bool
      * @throws BadRequestHttpException if the handle is invalid
      */
     private function _canUpdate(string $handle, string $toVersion): bool

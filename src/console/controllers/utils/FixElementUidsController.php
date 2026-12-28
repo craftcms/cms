@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,8 +26,6 @@ class FixElementUidsController extends Controller
 {
     /**
      * Ensures all elements UIDs are unique.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {

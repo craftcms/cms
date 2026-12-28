@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -863,9 +864,6 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function beforePrepare(): bool
     {
         if (!parent::beforePrepare()) {
@@ -899,7 +897,7 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
         $this->normalizeNestedElementParams();
 
         // Only join the elements_owners table if fieldId is specified
-        if (!empty($this->fieldId)) {
+        if (isset($this->fieldId)) {
             $this->applyNestedElementParams('addresses.fieldId', 'addresses.primaryOwnerId');
         } elseif (isset($this->primaryOwnerId) || isset($this->ownerId)) {
             // User addresses don't get rows in the elements_owners table
@@ -968,9 +966,11 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
+    protected function mustHaveField(): bool
+    {
+        return false;
+    }
+
     protected function fieldLayouts(): array
     {
         return [

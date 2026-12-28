@@ -10,6 +10,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub;
 use Craft;
 use craft\helpers\Image;
@@ -28,14 +29,8 @@ use yii\log\Logger;
  */
 class ImageHelperTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     *
-     */
     public function testConstants(): void
     {
         self::assertSame(3, Image::EXIF_IFD0_ROTATE_180);
@@ -44,30 +39,15 @@ class ImageHelperTest extends TestCase
     }
 
     /**
-     * @dataProvider calculateMissingDimensionDataProvider
      * @param int[] $expected
-     * @param int|float|null $targetWidth
-     * @param int|float|null $targetHeight
-     * @param int|float $sourceWidth
-     * @param int|float $sourceHeight
      */
+    #[DataProvider('calculateMissingDimensionDataProvider')]
     public function testCalculateMissingDimension(array $expected, float|int|null $targetWidth, float|int|null $targetHeight, float|int $sourceWidth, float|int $sourceHeight): void
     {
         self::assertSame($expected, Image::calculateMissingDimension($targetWidth, $targetHeight, $sourceWidth, $sourceHeight));
     }
 
-    /**
-     * @param int $expectedWidth
-     * @param int $expectedHeight
-     * @param int $sourceWidth
-     * @param int $sourceHeight
-     * @param int|null $transformWidth
-     * @param int|null $transformHeight
-     * @param string $mode
-     * @param bool $upscale
-     * @return void
-     * @dataProvider targetDimensionsDataProvider
-     */
+    #[DataProvider('targetDimensionsDataProvider')]
     public function testTargetDimensions(
         int $expectedWidth,
         int $expectedHeight,
@@ -141,50 +121,30 @@ class ImageHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider canManipulateAsImageDataProvider
-     * @param bool $expected
-     * @param string $extension
-     */
+    #[DataProvider('canManipulateAsImageDataProvider')]
     public function testCanManipulateAsImage(bool $expected, string $extension): void
     {
         self::assertSame($expected, Image::canManipulateAsImage($extension));
     }
 
-    /**
-     *
-     */
     public function testWebSafeFormats(): void
     {
         self::assertSame(['jpg', 'jpeg', 'gif', 'png', 'svg', 'webp', 'avif'], Image::webSafeFormats());
     }
 
-    /**
-     * @dataProvider pngImageInfoDataProvider
-     * @param array|false $expected
-     * @param string $file
-     */
+    #[DataProvider('pngImageInfoDataProvider')]
     public function testPngImageInfo(array|false $expected, string $file): void
     {
         self::assertSame($expected, Image::pngImageInfo($file));
     }
 
-    /**
-     * @dataProvider canHaveExitDataProvider
-     * @param bool $expected
-     * @param string $filePath
-     */
+    #[DataProvider('canHaveExitDataProvider')]
     public function testCanHaveExifData(bool $expected, string $filePath): void
     {
         self::assertSame($expected, Image::canHaveExifData($filePath));
     }
 
-    /**
-     * @dataProvider imageSizeDataProvider
-     * @param array $expected
-     * @param string $filePath
-     * @param bool $skipIfGd
-     */
+    #[DataProvider('imageSizeDataProvider')]
     public function testImageSize(array $expected, string $filePath, bool $skipIfGd): void
     {
         if ($skipIfGd && Craft::$app->getImages()->getIsGd()) {
@@ -194,21 +154,16 @@ class ImageHelperTest extends TestCase
         self::assertSame($expected, Image::imageSize($filePath));
     }
 
-    /**
-     * @dataProvider parseSvgSizeProvider
-     * @param array $expected
-     * @param string $svg
-     */
+    #[DataProvider('parseSvgSizeProvider')]
     public function testParseSvgSize(array $expected, string $svg): void
     {
         self::assertSame($expected, Image::parseSvgSize($svg));
     }
 
     /**
-     * @dataProvider imageSizeByStreamDataProvider
-     * @param array|false $expected
      * @param resource $stream
      */
+    #[DataProvider('imageSizeByStreamDataProvider')]
     public function testImageSizeByStream(array|false $expected, $stream): void
     {
         self::assertSame($expected, Image::imageSizeByStream($stream));
@@ -229,28 +184,52 @@ class ImageHelperTest extends TestCase
         )));
     }
 
-    /**
-     *
-     */
+    public function testAltTextByStream(): void
+    {
+        $iptc = "Photoshop 3.0\x008BIM\x04\x04\0\0" . pack('N', 12) . "\x1C\x02\x78" . pack('n', 7) . 'Caption';
+        $iptc = "\xFF\xED" . pack('n', strlen($iptc) + 2) . $iptc;
+        $xmp = static fn (string $description): string => "\xFF\xE1" . pack('n', 31 + strlen($description)) . "http://ns.adobe.com/xap/1.0/\0" . $description;
+        $withoutAlt = $xmp('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>Someone</dc:creator></rdf:Description></rdf:RDF></x:xmpmeta>');
+        $withAlt = $xmp('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:description>Description</dc:description></rdf:Description></rdf:RDF></x:xmpmeta>');
+        $filler = "\xFF\xE2" . pack('n', 65000) . str_repeat("\0", 64998);
+        $stream = static function (string $contents) {
+            $stream = fopen('php://memory', 'r+');
+            fwrite($stream, $contents);
+            rewind($stream);
+            return $stream;
+        };
+
+        // XMP without alt text falls back to the IPTC caption
+        self::assertSame('Caption', Image::altTextByStream($stream("\xFF\xD8$withoutAlt$iptc\xFF\xDA")));
+        // So does an empty XMP packet
+        self::assertSame('Caption', Image::altTextByStream($stream("\xFF\xD8" . $xmp(" \n") . "$iptc\xFF\xDA")));
+        // Fill bytes before a marker are skipped
+        self::assertSame('Description', Image::altTextByStream($stream("\xFF\xD8\xFF\xFF\xFF$withAlt\xFF\xDA")));
+        // Metadata after the image data or past the read limit is ignored
+        self::assertNull(Image::altTextByStream($stream("\xFF\xD8\xFF\xDA\0\x02$withAlt")));
+        self::assertNull(Image::altTextByStream($stream("\xFF\xD8" . str_repeat($filler, 9) . "$withAlt\xFF\xDA")));
+        self::assertSame('Description', Image::altTextByStream($stream("\xFF\xD8" . str_repeat($filler, 8) . "$withAlt\xFF\xDA")));
+        self::assertNull(Image::altTextByStream(fopen(dirname(__FILE__, 3) . '/_data/assets/files/google.png', 'rb')));
+    }
+
     public function testNoResourceImageByStreamExceptions(): void
     {
-        $this->tester->expectThrowable(TypeError::class, function() {
+        $this->tester->expectThrowable(TypeError::class, function (): void {
             /** @phpstan-ignore-next-line */
             Image::imageSizeByStream(1);
         });
     }
 
     /**
-     * @dataProvider exceptionTriggeringImageByStreamDataProvider
-     * @param string $errorLogMessage
      * @param resource $input
      * @throws Exception
      */
+    #[DataProvider('exceptionTriggeringImageByStreamDataProvider')]
     public function testImageByStreamException(string $errorLogMessage, $input): void
     {
         Craft::setLogger(
             Stub::make(Logger::class, [
-                'log' => function($message) use ($errorLogMessage) {
+                'log' => function ($message) use ($errorLogMessage): void {
                     self::assertContains($message, [$errorLogMessage, 'Roll back transaction']);
                 },
             ])
@@ -260,9 +239,6 @@ class ImageHelperTest extends TestCase
         self::assertSame([], $result);
     }
 
-    /**
-     * @return array
-     */
     public static function imageSizeByStreamDataProvider(): array
     {
         $dirnameFile3 = dirname(__FILE__, 3);
@@ -271,12 +247,19 @@ class ImageHelperTest extends TestCase
             [[400, 300], fopen($dirnameFile3 . '/_data/assets/files/example-gif.gif', 'rb')],
             [[960, 640], fopen($dirnameFile3 . '/_data/assets/files/background.jpg', 'rb')],
             [[200, 200], fopen($dirnameFile3 . '/_data/assets/files/google.png', 'rb')],
+            [[33, 21], fopen($dirnameFile3 . '/_data/assets/files/example-bmp.bmp', 'rb')],
+            [[40, 30], fopen($dirnameFile3 . '/_data/assets/files/example-bmp-bottom-up.bmp', 'rb')],
+            [[5, 3], fopen($dirnameFile3 . '/_data/assets/files/example-bmp-core.bmp', 'rb')],
             [[320, 240], fopen($dirnameFile3 . '/_data/assets/files/example-webp.webp', 'rb')],
             [[640, 480], fopen($dirnameFile3 . '/_data/assets/files/example-webp-lossless.webp', 'rb')],
             [[800, 600], fopen($dirnameFile3 . '/_data/assets/files/example-webp-alpha.webp', 'rb')],
             [[572, 428], fopen($dirnameFile3 . '/_data/assets/files/example-heic.heic', 'rb')],
             [[128, 72], fopen($dirnameFile3 . '/_data/assets/files/example-heif.heif', 'rb')],
             [[640, 480], fopen($dirnameFile3 . '/_data/assets/files/example-avif.avif', 'rb')],
+            [[333, 217], fopen($dirnameFile3 . '/_data/assets/files/example-jxl.jxl', 'rb')],
+            [[333, 217], fopen($dirnameFile3 . '/_data/assets/files/example-jxl-container.jxl', 'rb')],
+            [[640, 480], fopen($dirnameFile3 . '/_data/assets/files/example-jxl-ratio.jxl', 'rb')],
+            [[128, 72], fopen($dirnameFile3 . '/_data/assets/files/example-jxl-div8.jxl', 'rb')],
             [false, fopen($dirnameFile3 . '/_data/assets/files/craft-logo.svg', 'rb')],
         ];
     }
@@ -307,8 +290,8 @@ class ImageHelperTest extends TestCase
         }
 
         $iprp = self::_isoBmffBox('ipco', $ipco);
-        if (!empty($primaryPropertyIndices)) {
-            $iprp .= self::_isoBmffFullBox('ipma', pack('NnC', 1, 1, count($primaryPropertyIndices)) . implode('', array_map('chr', $primaryPropertyIndices)));
+        if ($primaryPropertyIndices !== []) {
+            $iprp .= self::_isoBmffFullBox('ipma', pack('NnC', 1, 1, count($primaryPropertyIndices)) . implode('', array_map(chr(...), $primaryPropertyIndices)));
         }
 
         return self::_isoBmffBox('ftyp', 'avif' . pack('N', 0) . 'avif') .
@@ -328,9 +311,6 @@ class ImageHelperTest extends TestCase
         return pack('N', strlen($content) + 8) . $type . $content;
     }
 
-    /**
-     * @return array
-     */
     public static function exceptionTriggeringImageByStreamDataProvider(): array
     {
         $dirnameFile3 = dirname(__FILE__, 3);
@@ -343,10 +323,7 @@ class ImageHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
-    public function parseSvgSizeProvider(): array
+    public static function parseSvgSizeProvider(): array
     {
         return [
             [[140, 41], file_get_contents(dirname(__FILE__, 3) . '/_data/assets/files/craft-logo.svg')],
@@ -358,9 +335,6 @@ class ImageHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function imageSizeDataProvider(): array
     {
         return [
@@ -371,9 +345,6 @@ class ImageHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function canHaveExitDataProvider(): array
     {
         return [
@@ -388,7 +359,6 @@ class ImageHelperTest extends TestCase
     }
 
     /**
-     * @return array
      * @todo Test empty unpack() function and invalid IHDR chunks and INVALID color value. See coverage for more.
      */
     public static function pngImageInfoDataProvider(): array
@@ -414,9 +384,6 @@ class ImageHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function calculateMissingDimensionDataProvider(): array
     {
         return [
@@ -433,9 +400,6 @@ class ImageHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function canManipulateAsImageDataProvider(): array
     {
         return [
@@ -443,6 +407,7 @@ class ImageHelperTest extends TestCase
             [true, 'jpeg'],
             [true, 'gif'],
             [true, 'png'],
+            [true, 'bmp'],
             [true, 'svg'],
             [true, 'SVG'],
             [false, '.SVG'],

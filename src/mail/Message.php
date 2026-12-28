@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -93,9 +94,7 @@ class Message extends \yii\symfonymailer\Message
                 $this->siteId = $to->affiliatedSiteId;
             }
 
-            if (!isset($this->language)) {
-                $this->language = $to->getPreferredLanguage();
-            }
+            $this->language ??= $to->getPreferredLanguage();
 
             $this->variables['user'] = $to;
         }

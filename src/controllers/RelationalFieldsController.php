@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -27,7 +28,6 @@ class RelationalFieldsController extends Controller
      * Returns HTML for a structured elements field input based on a given list
      * of selected element ids.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      */

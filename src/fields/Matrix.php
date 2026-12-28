@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -51,6 +52,7 @@ use craft\helpers\Queue;
 use craft\helpers\StringHelper;
 use craft\i18n\Translation;
 use craft\models\EntryType;
+use craft\models\FieldLayout;
 use craft\queue\jobs\ApplyNewPropagationMethod;
 use craft\queue\jobs\ResaveElements;
 use craft\validators\ArrayValidator;
@@ -93,25 +95,16 @@ class Matrix extends Field implements
     /** @since 5.0.0 */
     public const VIEW_MODE_INDEX = 'index';
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Matrix');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'binary';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function supportedTranslationMethods(): array
     {
         // Don't ever automatically propagate values to other sites.
@@ -120,25 +113,16 @@ class Matrix extends Field implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|\\%s<\\%s>', EntryQuery::class, ElementCollection::class, Entry::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): array|string|null
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function queryCondition(array $instances, mixed $value, array &$params): array
     {
         /** @var self $field */
@@ -156,6 +140,11 @@ class Matrix extends Field implements
                 "[[elements_owners_$ns.ownerId]]" => new Expression('[[elements.id]]'),
             ]);
 
+        // GraphQL arguments and params like `[':notempty:']` arrive as one-item lists
+        if (is_array($value) && count($value) === 1) {
+            $value = reset($value);
+        }
+
         if ($value === 'not :empty:') {
             $value = ':notempty:';
         }
@@ -170,7 +159,7 @@ class Matrix extends Field implements
                 $ids = is_string($ids) ? StringHelper::split($ids) : [$ids];
             }
 
-            $ids = array_map(fn($id) => $id instanceof Entry ? $id->id : (int)$id, $ids);
+            $ids = array_map(fn ($id): ?int => $id instanceof Entry ? $id->id : (int)$id, $ids);
 
             $existsQuery->andWhere(["entries_$ns.id" => $ids]);
         }
@@ -182,12 +171,11 @@ class Matrix extends Field implements
      * Returns the “Default Table Columns” options for the given entry types.
      *
      * @param EntryType[] $entryTypes
-     * @return array
      * @since 5.0.0
      */
     public static function defaultTableColumnOptions(array $entryTypes): array
     {
-        $fieldLayouts = array_map(fn(EntryType $entryType) => $entryType->getFieldLayout(), $entryTypes);
+        $fieldLayouts = array_map(fn (EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), $entryTypes);
         $elementSources = Craft::$app->getElementSources();
         $tableColumns = array_merge(
             $elementSources->getAvailableTableAttributes(Entry::class),
@@ -220,8 +208,7 @@ class Matrix extends Field implements
     public bool $enableVersioning = false;
 
     /**
-     * @var string The view mode
-     * @phpstan-var self::VIEW_MODE_*
+     * @var self::VIEW_MODE_* The view mode
      * @since 5.0.0
      */
     public string $viewMode = self::VIEW_MODE_CARDS;
@@ -303,9 +290,6 @@ class Matrix extends Field implements
      */
     private NestedElementManager $_entryManager;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -335,9 +319,6 @@ class Matrix extends Field implements
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -368,35 +349,26 @@ class Matrix extends Field implements
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function settingsAttributes(): array
     {
         return ArrayHelper::withoutValue(parent::settingsAttributes(), 'localizeEntries');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettings(): array
     {
         $settings = parent::getSettings();
         $settings['entryTypes'] = array_map(
-            fn(EntryType $entryType) => $entryType->getUsageConfig(),
+            fn (EntryType $entryType): array => $entryType->getUsageConfig(),
             $this->getEntryTypes(),
         );
         return $settings;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
         $rules[] = [['entryTypes'], ArrayValidator::class, 'min' => 1, 'skipOnEmpty' => false];
-        $rules[] = [['siteSettings'], fn() => $this->validateSiteSettings()];
+        $rules[] = [['siteSettings'], $this->validateSiteSettings(...)];
         $rules[] = [['minEntries', 'maxEntries'], 'integer', 'min' => 0];
         $rules[] = [['viewMode'], 'in', 'range' => [
             self::VIEW_MODE_CARDS,
@@ -438,7 +410,7 @@ class Matrix extends Field implements
         if (!isset($this->_entryManager)) {
             $this->_entryManager = new NestedElementManager(
                 Entry::class,
-                fn(ElementInterface $owner) => $this->createEntryQuery($owner),
+                fn (ElementInterface $owner): EntryQuery => $this->createEntryQuery($owner),
                 [
                     'field' => $this,
                     'criteria' => [
@@ -469,7 +441,6 @@ class Matrix extends Field implements
      * Returns the available entry types for the given owner element.
      *
      * @param Entry[] $value
-     * @param ElementInterface|null $element
      * @return EntryType[]
      * @since 5.0.0
      */
@@ -488,7 +459,7 @@ class Matrix extends Field implements
             $entryTypes = $event->entryTypes;
         }
 
-        if (empty($entryTypes)) {
+        if ($entryTypes === []) {
             throw new InvalidConfigException('At least one entry type is required.');
         }
 
@@ -504,33 +475,29 @@ class Matrix extends Field implements
     {
         $entriesService = Craft::$app->getEntries();
         $this->_entryTypes = array_values(array_filter(array_map(
-            fn($entryType) => $entriesService->getEntryType($entryType),
+            fn ($entryType) => $entriesService->getEntryType($entryType),
             $entryTypes,
         )));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayoutProviders(): array
     {
         return $this->getEntryTypes();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getUriFormatForElement(NestedElementInterface $element): ?string
     {
         $site = $element->getSite();
         return $this->siteSettings[$site->uid]['uriFormat'] ?? null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getRouteForElement(NestedElementInterface $element): mixed
     {
+        // Make sure that the entry is actually live
+        if (!$element->previewing && $element->getStatus() !== Entry::STATUS_LIVE) {
+            return null;
+        }
+
         $site = $element->getSite();
 
         return [
@@ -543,9 +510,6 @@ class Matrix extends Field implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSupportedSitesForElement(NestedElementInterface $element): array
     {
         try {
@@ -561,18 +525,12 @@ class Matrix extends Field implements
         return $this->entryManager()->getSupportedSiteIds($owner);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canViewElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
         return $owner && Craft::$app->getElements()->canView($owner, $user);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canSaveElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
@@ -598,9 +556,6 @@ class Matrix extends Field implements
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDuplicateElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
@@ -613,23 +568,12 @@ class Matrix extends Field implements
         return !$this->maxEntriesReached($owner);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDeleteElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
-
-        if (!$owner || !Craft::$app->getElements()->canSave($element->getOwner(), $user)) {
-            return false;
-        }
-
-        return true;
+        return $owner && Craft::$app->getElements()->canSave($element->getOwner(), $user);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDeleteElementForSite(NestedElementInterface $element, User $user): ?bool
     {
         return false;
@@ -659,17 +603,11 @@ class Matrix extends Field implements
         return $value->count();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -697,7 +635,7 @@ class Matrix extends Field implements
             $view->startJsBuffer();
             $namespace = $view->getNamespace();
             $view->setNamespace(null);
-            $entryTypeSelectHtml = $view->namespaceInputs(fn() => Cp::entryTypeSelectHtml([
+            $entryTypeSelectHtml = $view->namespaceInputs(fn (): string => Cp::entryTypeSelectHtml([
                 ...$entryTypeSelectConfig,
                 'id' => 'TEMP_ID',
             ]), $namespace);
@@ -717,24 +655,18 @@ class Matrix extends Field implements
             'defaultCreateButtonLabel' => $this->defaultCreateButtonLabel(),
             'indexViewModes' => array_filter(
                 Entry::indexViewModes(),
-                fn(array $viewMode) => !($viewMode['structuresOnly'] ?? false),
+                fn (array $viewMode): bool => !($viewMode['structuresOnly'] ?? false),
             ),
             'baseIconsUrl' => "$bundle->baseUrl/images/view-modes",
             'readOnly' => $readOnly,
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         return $this->_normalizeValueInternal($value, $element, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
         return $this->_normalizeValueInternal($value, $element, true);
@@ -767,15 +699,17 @@ class Matrix extends Field implements
 
     private function createEntryQuery(?ElementInterface $owner): EntryQuery
     {
-        $query = Entry::find();
+        $query = Entry::find()
+            ->fieldId($this->id)
+            ->siteId($owner->siteId ?? null);
 
         // Existing element?
         if ($owner && $owner->id) {
             $query->attachBehavior(self::class, new EventBehavior([
-                ElementQuery::EVENT_BEFORE_PREPARE => function(
+                ElementQuery::EVENT_BEFORE_PREPARE => function (
                     CancelableEvent $event,
                     EntryQuery $query,
-                ) use ($owner) {
+                ) use ($owner): void {
                     $query->owner($owner);
 
                     // Clear out id=false if this query was populated previously
@@ -798,16 +732,9 @@ class Matrix extends Field implements
             $query->id = false;
         }
 
-        $query
-            ->fieldId($this->id)
-            ->siteId($owner->siteId ?? null);
-
         return $query;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         /** @var EntryQuery|ElementCollection $value */
@@ -830,9 +757,6 @@ class Matrix extends Field implements
         return $serialized;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValueForDb(mixed $value, ElementInterface $element): mixed
     {
         /** @var EntryQuery|ElementCollection $value */
@@ -855,41 +779,26 @@ class Matrix extends Field implements
         return $serialized;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function copyValue(ElementInterface $from, ElementInterface $to): void
     {
         // We'll do it later from afterElementPropagate()
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return EmptyFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getIsTranslatable(?ElementInterface $element): bool
     {
         return $this->entryManager()->getIsTranslatable($element);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTranslationDescription(?ElementInterface $element): ?string
     {
         return $this->entryManager()->getTranslationDescription($element);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function actionMenuItems(): array
     {
         if ($this->maxEntries !== 1) {
@@ -904,7 +813,7 @@ class Matrix extends Field implements
 
         $parentItems = parent::actionMenuItems();
 
-        if (!empty($items) && !empty($parentItems)) {
+        if ($items !== [] && $parentItems !== []) {
             return [
                 ...$items,
                 ['type' => 'hr'],
@@ -937,7 +846,7 @@ class Matrix extends Field implements
                 'type' => Entry::pluralLowerDisplayName(),
             ])),
         ];
-        $view->registerJsWithVars(fn($expandAllId, $collapseAllId, $fieldId) => <<<JS
+        $view->registerJsWithVars(fn ($expandAllId, $collapseAllId, $fieldId): string => <<<JS
 (() => {
   const field = $('#' + $fieldId);
   const expandBtn = $('#' + $expandAllId);
@@ -979,15 +888,12 @@ JS, [
 
     private function cardViewActionMenuItems(): array
     {
-        $items = [];
-
-        // Copy
-        $items[] = $this->copyAction(
-            Entry::pluralLowerDisplayName(),
-            ' > .nested-element-cards > .elements > li > .element',
-        );
-
-        return $items;
+        return [
+            $this->copyAction(
+                Entry::pluralLowerDisplayName(),
+                ' > .nested-element-cards > .elements > li > .element',
+            ),
+        ];
     }
 
     private function copyAction(string $type, string $entrySelector): array
@@ -1000,7 +906,7 @@ JS, [
             'fieldId' => $this->id,
         ]);
 
-        $view->registerJsWithVars(fn($id, $fieldId, $entrySelector) => <<<JS
+        $view->registerJsWithVars(fn ($id, $fieldId, $entrySelector): string => <<<JS
 (() => {
   const btn = $('#' + $id);
   const field = $('#' + $fieldId);
@@ -1053,7 +959,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
@@ -1061,9 +966,6 @@ JS, [
         return $this->inputHtmlInternal($value, $element, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         return $this->inputHtmlInternal($value, $element, true);
@@ -1073,7 +975,7 @@ JS, [
     {
         return match ($this->viewMode) {
             self::VIEW_MODE_BLOCKS => $this->blockInputHtml($value, $element, $static),
-            default => Html::tag('div', $this->nestedElementManagerHtml($element, $static), [
+            default => Html::tag('div', $this->nestedElementManagerHtml($value, $element, $static), [
                 'id' => $this->getInputId(),
             ]),
         };
@@ -1112,7 +1014,7 @@ JS, [
         $entryTypes = $this->getEntryTypesForField($value, $element);
 
         // Get the entry types data
-        $entryTypeInfo = array_map(fn(EntryType $entryType) => [
+        $entryTypeInfo = array_map(fn (EntryType $entryType): array => [
             'id' => $entryType->id,
             'handle' => $entryType->handle,
             'name' => Craft::t('site', $entryType->name),
@@ -1200,16 +1102,35 @@ JS;
         ]);
     }
 
-    private function nestedElementManagerHtml(?ElementInterface $owner, bool $static = false): string
+    private function nestedElementManagerHtml(EntryQuery|ElementCollection|null $value, ?ElementInterface $owner, bool $static = false): string
     {
-        $entryTypes = $this->getEntryTypes();
+        if ($this->hasEventHandlers(self::EVENT_DEFINE_ENTRY_TYPES)) {
+            if ($owner?->hasEagerLoadedElements($this->handle)) {
+                $value = $owner->getEagerLoadedElements($this->handle);
+            }
+
+            if ($value instanceof ElementCollection) {
+                $value = $value->all();
+            } elseif ($value instanceof EntryQuery) {
+                $value = $value->getCachedResult() ?? (clone $value)
+                    ->status(null)
+                    ->limit(null)
+                    ->all();
+            }
+
+            /** @var Entry[]|null $value */
+            $entryTypes = $this->getEntryTypesForField($value ?? [], $owner);
+        } else {
+            $entryTypes = $this->getEntryTypes();
+        }
+
         $config = [
             'showInGrid' => $this->viewMode === self::VIEW_MODE_CARDS_GRID,
             'prevalidate' => false,
         ];
 
         if (!$static) {
-            $entryTypeIdsJs = Json::encode(array_map(fn(EntryType $entryType) => $entryType->id, $entryTypes));
+            $entryTypeIdsJs = Json::encode(array_map(fn (EntryType $entryType): ?int => $entryType->id, $entryTypes));
             $config += [
                 'selectable' => true,
                 'sortable' => true,
@@ -1225,7 +1146,7 @@ JS;
   return true;
 }
 JS,
-                'createAttributes' => array_map(fn(EntryType $entryType) => [
+                'createAttributes' => array_map(fn (EntryType $entryType): array => [
                     'group' => $entryType->group,
                     'icon' => $entryType->icon,
                     'color' => $entryType->color,
@@ -1244,7 +1165,7 @@ JS,
             }
         }
 
-        if (in_array($this->viewMode, [self::VIEW_MODE_CARDS, self::VIEW_MODE_CARDS_GRID])) {
+        if (in_array($this->viewMode, [self::VIEW_MODE_CARDS, self::VIEW_MODE_CARDS_GRID], true)) {
             return $this->entryManager()->getCardsHtml($owner, $config);
         }
 
@@ -1253,7 +1174,7 @@ JS,
                 ElementIndexViewMode::Cards,
                 $this->includeTableView ? ElementIndexViewMode::Table : null,
             ]),
-            'showHeaderColumn' => ArrayHelper::contains($entryTypes, fn(EntryType $entryType) => (
+            'showHeaderColumn' => ArrayHelper::contains($entryTypes, fn (EntryType $entryType): bool => (
                 $entryType->hasTitleField ||
                 $entryType->titleFormat ||
                 ($entryType->uiLabelFormat && $entryType->uiLabelFormat !== '{title}')
@@ -1261,10 +1182,10 @@ JS,
             'pageSize' => $this->pageSize ?? 50,
             'storageKey' => sprintf('field:%s', $this->uid),
             'defaultViewMode' => $this->defaultIndexViewMode,
-            'defaultTableColumns' => array_map(fn(string $attribute) => [$attribute], $this->defaultTableColumns),
+            'defaultTableColumns' => array_map(fn (string $attribute): array => [$attribute], $this->defaultTableColumns),
             // field layouts are needed in the read-only (static) mode
             // so that you can choose to show columns representing the custom fields when using index view mode with table view
-            'fieldLayouts' => array_map(fn(EntryType $entryType) => $entryType->getFieldLayout(), $entryTypes),
+            'fieldLayouts' => array_map(fn (EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), $entryTypes),
         ];
 
         return $this->entryManager()->getIndexHtml($owner, $config);
@@ -1285,23 +1206,17 @@ JS,
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [
             [
-                fn(ElementInterface $element) => $this->validateEntries($element),
+                $this->validateEntries(...),
                 'on' => [Element::SCENARIO_ESSENTIALS, Element::SCENARIO_DEFAULT, Element::SCENARIO_LIVE],
                 'skipOnEmpty' => false,
             ],
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         /** @var EntryQuery|ElementCollection $value */
@@ -1328,7 +1243,11 @@ JS,
 
             foreach ($entries as $entry) {
                 /** @var Entry $entry */
-                $entry->setOwner($element);
+                // A new owner’s other sites start with its entries, which keep their own owner so validating them
+                // doesn’t give them another site’s URI
+                if ($entry->siteId === $element->siteId) {
+                    $entry->setOwner($element);
+                }
 
                 if (!$entry->enabled) {
                     $entry->setScenario(Element::SCENARIO_ESSENTIALS);
@@ -1346,7 +1265,7 @@ JS,
                 }
             }
 
-            if (!empty($invalidEntryIds)) {
+            if ($invalidEntryIds !== []) {
                 // Just in case the entries weren't already cached
                 $value->setCachedResult($entries);
                 $element->addInvalidNestedElementIds($invalidEntryIds);
@@ -1388,16 +1307,12 @@ JS,
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
         return $this->entryManager()->getSearchKeywords($element);
     }
 
     /**
-     * @inheritdoc
      * @return EagerLoadingMap|null|false
      */
     public function getEagerLoadingMap(array $sourceElements): array|null|false
@@ -1435,17 +1350,14 @@ JS,
                 // only include revisions if any of the source elements is a revision
                 // see https://github.com/craftcms/cms/issues/14448 and https://github.com/craftcms/cms/issues/17324
                 'revisions' => Collection::make($sourceElements)
-                    ->contains(fn($sourceElement) => $sourceElement->getIsRevision()),
+                    ->contains(fn ($sourceElement) => $sourceElement->getIsRevision()),
             ],
-            'createElement' => fn(EntryQuery $query, array $result, ElementInterface $sourceElement) => $query
+            'createElement' => fn (EntryQuery $query, array $result, ElementInterface $sourceElement): ElementInterface => $query
                 ->owner($sourceElement)
                 ->createElement($result),
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canMergeFrom(FieldInterface $outgoingField, ?string &$reason): bool
     {
         if (!$outgoingField instanceof self) {
@@ -1454,19 +1366,16 @@ JS,
         }
 
         // Make sure this field has all the entry types the outgoing field has
-        $outgoingEntryTypeIds = array_map(fn(EntryType $entryType) => $entryType->id, $outgoingField->getEntryTypes());
-        $persistentEntryTypeIds = array_map(fn(EntryType $entryType) => $entryType->id, $this->getEntryTypes());
+        $outgoingEntryTypeIds = array_map(fn (EntryType $entryType): ?int => $entryType->id, $outgoingField->getEntryTypes());
+        $persistentEntryTypeIds = array_map(fn (EntryType $entryType): ?int => $entryType->id, $this->getEntryTypes());
         $missingEntryTypeIds = array_diff($outgoingEntryTypeIds, $persistentEntryTypeIds);
-        if (!empty($missingEntryTypeIds)) {
+        if ($missingEntryTypeIds !== []) {
             $reason = "$this->name doesn’t have all of the entry types that $outgoingField->name does.";
             return false;
         }
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterMergeFrom(FieldInterface $outgoingField)
     {
         Db::update(DbTable::ENTRIES, ['fieldId' => $this->id], ['fieldId' => $outgoingField->id]);
@@ -1474,7 +1383,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getContentGqlType(): Type|array
@@ -1498,9 +1406,6 @@ JS,
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getEagerLoadingGqlConditions(): ?array
     {
         return [
@@ -1509,7 +1414,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array
@@ -1518,7 +1422,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidArgumentException
      * @since 3.3.0
      */
@@ -1538,9 +1441,6 @@ JS,
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     public function afterSave(bool $isNew): void
     {
         // If the propagation method or an entry URI format just changed, resave all the entries
@@ -1569,7 +1469,7 @@ JS,
                     }
                 }
 
-                if (!empty($resaveSiteIds)) {
+                if ($resaveSiteIds !== []) {
                     Queue::push(new ResaveElements([
                         'description' => Translation::prep('app', 'Resaving {name} entries', [
                             'name' => $this->name,
@@ -1592,9 +1492,6 @@ JS,
         parent::afterSave($isNew);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterElementPropagate(ElementInterface $element, bool $isNew): void
     {
         $this->entryManager()->maintainNestedElements($element, $isNew);
@@ -1604,7 +1501,6 @@ JS,
     /**
      * Handles nested entry saves.
      *
-     * @param BulkElementsEvent $event
      * @since 5.0.0
      */
     public function afterSaveEntries(BulkElementsEvent $event): void
@@ -1616,9 +1512,9 @@ JS,
             // Tell the browser to collapse any new entry IDs
             $collapsedIds = Collection::make($event->elements)
                 /** @phpstan-ignore-next-line */
-                ->filter(fn(Entry $entry) => $entry->collapsed)
+                ->filter(fn (Entry $entry): bool => $entry->collapsed)
                 /** @phpstan-ignore-next-line */
-                ->map(fn(Entry $entry) => $entry->id)
+                ->map(fn (Entry $entry): ?int => $entry->id)
                 ->all();
 
             if (!empty($collapsedIds)) {
@@ -1631,9 +1527,6 @@ JS,
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeElementDelete(ElementInterface $element): bool
     {
         if (!parent::beforeElementDelete($element)) {
@@ -1646,9 +1539,6 @@ JS,
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeElementDeleteForSite(ElementInterface $element): bool
     {
         $elementsService = Craft::$app->getElements();
@@ -1666,9 +1556,6 @@ JS,
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterElementRestore(ElementInterface $element): void
     {
         // Also restore any entries for this element
@@ -1680,7 +1567,7 @@ JS,
     /**
      * Creates an array of entries based on the given serialized data.
      *
-     * @param array $value The raw field value
+     * @param array<string, mixed> $value The raw field value
      * @param ElementInterface $element The element the field is associated with
      * @param bool $fromRequest Whether the data came from the request post data
      * @return Entry[]
@@ -1701,7 +1588,7 @@ JS,
             // strip out the `uid:` key prefixes
             if (isset($value['entries'])) {
                 $value['entries'] = array_combine(
-                    array_map(fn(string $key) => StringHelper::removeLeft($key, 'uid:'), array_keys($value['entries'])),
+                    array_map(fn (string $key): string => StringHelper::removeLeft($key, 'uid:'), array_keys($value['entries'])),
                     array_values($value['entries']),
                 );
             }
@@ -1724,8 +1611,8 @@ JS,
         if ($uids) {
             // Get the canonical entry UUIDs in case the data was posted with them
             $derivatives = Collection::make($oldEntriesById)
-                ->filter(fn(Entry $entry) => $entry->getIsDerivative())
-                ->keyBy(fn(Entry $entry) => $entry->getCanonicalId());
+                ->filter(fn (Entry $entry): bool => $entry->getIsDerivative())
+                ->keyBy(fn (Entry $entry): ?int => $entry->getCanonicalId());
 
             if ($derivatives->isNotEmpty()) {
                 $canonicalUids = (new Query())
@@ -1882,15 +1769,16 @@ JS,
                 }
             }
 
-            if (isset($entryData['fields'])) {
-                foreach ($entryData['fields'] as $fieldHandle => $fieldValue) {
-                    try {
-                        if ($fromRequest) {
-                            $entry->setFieldValueFromRequest($fieldHandle, $fieldValue);
-                        } else {
+            if (is_array($entryData['fields'] ?? null)) {
+                if ($fromRequest) {
+                    // Respect field layout conditions
+                    ElementHelper::setNestedFieldValuesFromRequest($entry, $entryData['fields']);
+                } else {
+                    foreach ($entryData['fields'] as $fieldHandle => $fieldValue) {
+                        try {
                             $entry->setFieldValue($fieldHandle, $fieldValue);
+                        } catch (InvalidFieldException) {
                         }
-                    } catch (InvalidFieldException) {
                     }
                 }
             }

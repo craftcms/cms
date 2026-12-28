@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,22 +21,14 @@ use yii\mail\MessageInterface;
 use yii\web\Application;
 
 /**
- * Class CraftConnector
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2.0
  */
 class CraftConnector extends Yii2
 {
-    /**
-     * @var array
-     */
     protected array $emails = [];
 
-    /**
-     * @inheritdoc
-     */
     public function getEmails(): array
     {
         return $this->emails;
@@ -44,8 +37,6 @@ class CraftConnector extends Yii2
     /**
      * We override to prevent a bug with the matching of user agent and session.
      *
-     * @param mixed $user
-     * @param bool $disableRequiredUserAgent
      * @throws ConfigurationException
      */
     public function findAndLoginUser(mixed $user, bool $disableRequiredUserAgent = true): void
@@ -62,14 +53,11 @@ class CraftConnector extends Yii2
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function mockMailer(array $config): array
     {
         $config = parent::mockMailer($config);
         $config['components']['mailer'] = array_merge($config['components']['mailer'], [
-            'class' => TestMailer::class, 'callback' => function(MessageInterface $message) {
+            'class' => TestMailer::class, 'callback' => function (MessageInterface $message): void {
                 $this->emails[] = $message;
             },
         ]);
@@ -78,7 +66,6 @@ class CraftConnector extends Yii2
     }
 
     /**
-     * @param Application $app
      * @throws InvalidPluginException
      */
     protected function resetRequest(Application $app): void
@@ -91,7 +78,7 @@ class CraftConnector extends Yii2
 
         /** @var Module $module */
         foreach (Craft::$app->getModules(true) as $module) {
-            $moduleClass = get_class($module);
+            $moduleClass = $module::class;
             $moduleId = $module->id;
 
             if ($module instanceof PluginInterface) {
@@ -113,9 +100,6 @@ class CraftConnector extends Yii2
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function resetApplication($closeSession = true): void
     {
         parent::resetApplication($closeSession);
@@ -133,7 +117,7 @@ class CraftConnector extends Yii2
      *
      * @inheritDoc
      */
-    public function startApp(\yii\log\Logger $logger = null): void
+    public function startApp(?\yii\log\Logger $logger = null): void
     {
         parent::startApp($logger);
 

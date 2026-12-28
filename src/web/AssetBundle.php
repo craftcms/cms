@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -9,14 +10,8 @@ namespace craft\web;
 
 use Craft;
 
-/**
- * @inheritdoc
- */
 class AssetBundle extends \yii\web\AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public function init()
     {
         parent::init();
@@ -29,25 +24,22 @@ class AssetBundle extends \yii\web\AssetBundle
     /**
      * Prepend dev server to resources if required
      *
-     * @return void
      * @since 3.7.22
      */
     private function _updateResourcePaths(): void
     {
         if (!empty($this->js)) {
-            $this->js = array_map([$this, '_prependDevServer'], $this->js);
+            $this->js = array_map($this->_prependDevServer(...), $this->js);
         }
 
         if (!empty($this->css)) {
-            $this->css = array_map([$this, '_prependDevServer'], $this->css);
+            $this->css = array_map($this->_prependDevServer(...), $this->css);
         }
     }
 
     /**
      * Prefix the string with the dev server host if the dev server is running.
      *
-     * @param array|string $filePath
-     * @return string|array
      * @since 3.7.22
      */
     private function _prependDevServer(array|string $filePath): array|string

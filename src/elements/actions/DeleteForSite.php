@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,6 +14,7 @@ use craft\base\ElementAction;
 use craft\base\ElementInterface;
 use craft\elements\db\ElementQueryInterface;
 use craft\helpers\Db;
+use craft\helpers\ElementHelper;
 
 /**
  * Delete represents a “Delete for site” element action.
@@ -35,13 +37,10 @@ class DeleteForSite extends ElementAction
      */
     public ?string $successMessage = null;
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
         // Only enable for deletable elements, per canDelete()
-        Craft::$app->getView()->registerJsWithVars(fn($type) => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn ($type): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,
@@ -61,25 +60,16 @@ JS, [static::class]);
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Delete for site');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function isDestructive(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfirmationMessage(): ?string
     {
         return $this->confirmationMessage ?? Craft::t('app', 'Are you sure you want to delete the selected {type} for this site?', [
@@ -87,19 +77,17 @@ JS, [static::class]);
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function performAction(ElementQueryInterface $query): bool
     {
         $elementsService = Craft::$app->getElements();
         $user = Craft::$app->getUser()->getIdentity();
 
         foreach (Db::batch($query) as $elements) {
-            // Ignore any elements the user doesn’t have permission to delete
-            $elements = array_filter($elements, fn(ElementInterface $element) => (
+            // Ignore any elements the user doesn’t have permission to delete, or that only exist in this site
+            $elements = array_filter($elements, fn (ElementInterface $element): bool => (
                 $elementsService->canView($element, $user) &&
-                $elementsService->canDeleteForSite($element, $user)
+                $elementsService->canDeleteForSite($element, $user) &&
+                ElementHelper::isMultiSite($element)
             ));
 
             $elementsService->deleteElementsForSite($elements);

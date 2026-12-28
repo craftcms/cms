@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace craft\web\twig\nodes;
 
+use Twig\Attribute\YieldReady;
 use Twig\Compiler;
 use Twig\Node\Expression\AbstractExpression;
 use Twig\Node\Expression\Variable\AssignContextVariable;
@@ -19,25 +21,11 @@ use Twig\Node\Node;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
+#[YieldReady]
 class NavNode extends ForNode
 {
-    /**
-     * @var NavItem_Node|null
-     */
     protected ?NavItem_Node $navItemNode = null;
 
-    /**
-     * NavNode constructor.
-     *
-     * @param AssignContextVariable $keyTarget
-     * @param AssignContextVariable $valueTarget
-     * @param AbstractExpression $seq
-     * @param Node $upperBody
-     * @param Node|null $lowerBody
-     * @param Node|null $indent
-     * @param Node|null $outdent
-     * @param int $lineno
-     */
     public function __construct(AssignContextVariable $keyTarget, AssignContextVariable $valueTarget, AbstractExpression $seq, Node $upperBody, ?Node $lowerBody, ?Node $indent, ?Node $outdent, int $lineno)
     {
         $this->navItemNode = new NavItem_Node($valueTarget, $indent, $outdent, $lowerBody, $lineno);
@@ -46,9 +34,6 @@ class NavNode extends ForNode
         parent::__construct($keyTarget, $valueTarget, $seq, null, $body, null, $lineno);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         // Remember what 'nav' was set to before

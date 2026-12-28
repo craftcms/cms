@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,16 +13,11 @@ use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class TableRow
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class TableRow extends ObjectType
 {
-    /**
-     * @inheritdoc
-     */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         $fieldName = $resolveInfo->fieldName;
@@ -32,9 +28,7 @@ class TableRow extends ObjectType
     /**
      * Take an array of columns and return fields prepared for GraphQL object definition.
      *
-     * @param array $columns
      * @param bool $includeHandles Whether columns also should be present by their field handles.
-     * @return array
      */
     public static function prepareRowFieldDefinition(array $columns, bool $includeHandles = true): array
     {

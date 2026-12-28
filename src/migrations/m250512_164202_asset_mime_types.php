@@ -10,18 +10,12 @@ use craft\db\Table;
  */
 class m250512_164202_asset_mime_types extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $this->addColumn(Table::ASSETS, 'mimeType', $this->string()->after('filename'));
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         if ($this->db->columnExists(Table::ASSETS, 'mimeType')) {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -26,17 +27,11 @@ use Twig\NodeVisitor\NodeVisitorInterface;
  */
 class Profiler implements NodeVisitorInterface
 {
-    /**
-     * @inheritdoc
-     */
     public function enterNode(Node $node, Environment $env): Node
     {
         return $node;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function leaveNode(Node $node, Environment $env): ?Node
     {
         if ($node instanceof ModuleNode) {
@@ -68,9 +63,6 @@ class Profiler implements NodeVisitorInterface
         return $node;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPriority(): int
     {
         return 0;

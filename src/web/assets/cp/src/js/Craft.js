@@ -6,12 +6,19 @@ import * as d3 from 'd3';
 /** global: jQuery */
 /** global: d3FormatLocaleDefinition */
 
-// Use old jQuery prefilter behavior
+// Use old jQuery prefilter behavior, which expands `<div/>` to `<div></div>`
 // see https://jquery.com/upgrade-guide/3.5/
+// Only the `/>` changes. Tag names exclude quotes, so the added end tag can't
+// close an attribute value, and raw text elements are left alone, so it can't
+// end their text early.
 var rxhtmlTag =
-  /<(?!area|br|col|embed|hr|img|input|link|meta|param)(([a-z][^\/\0>\x20\t\r\n\f]*)[^>]*)\/>/gi;
+  /<(?!area|br|col|embed|hr|img|input|link|meta|param)(([a-z][^\/\0>\x20\t\r\n\f"'<]*)[^>]*)\/>/gi;
+var rxrawTextTag =
+  /^(?:iframe|noembed|noframes|noscript|plaintext|script|style|textarea|title|xmp)$/i;
 jQuery.htmlPrefilter = function (html) {
-  return html.replace(rxhtmlTag, '<$1></$2>');
+  return html.replace(rxhtmlTag, function (match, tag, name) {
+    return rxrawTextTag.test(name) ? match : '<' + tag + '></' + name + '>';
+  });
 };
 
 // Set all the standard Craft.* stuff
@@ -145,11 +152,17 @@ $.extend(Craft, {
         pos = close;
       }
       if (depth === 0) {
+        // Split at the first two commas only, like PHP's explode(',', $token, 3),
+        // so commas in plural and select options (including nested arguments)
+        // stay in the format
+        const parts = chars
+          .slice(start + 1, pos)
+          .join('')
+          .split(',');
         tokens.push(
-          chars
-            .slice(start + 1, pos)
-            .join('')
-            .split(',', 3)
+          parts.length > 3
+            ? parts.slice(0, 2).concat(parts.slice(2).join(','))
+            : parts
         );
         start = pos + 1;
         tokens.push(chars.slice(start, open).join(''));
@@ -165,6 +178,35 @@ $.extend(Craft, {
     }
 
     return tokens;
+  },
+
+  /**
+   * Returns the CLDR plural category (`zero`, `one`, `two`, `few`, `many`, or `other`) for a number in the current language.
+   *
+   * @param {number} n
+   * @returns {string}
+   */
+  _pluralCategory: function (n) {
+    if (this._pluralRulesLanguage !== Craft.language) {
+      this._pluralRulesLanguage = Craft.language;
+      this._pluralRules = null;
+      // Try the full language, then without its region
+      for (const language of [
+        Craft.language,
+        `${Craft.language}`.split(/[-_]/)[0],
+      ]) {
+        try {
+          this._pluralRules = new Intl.PluralRules(language);
+          break;
+        } catch (e) {}
+      }
+    }
+
+    if (this._pluralRules) {
+      return this._pluralRules.select(n);
+    }
+
+    return n === 1 ? 'one' : 'other';
   },
 
   _parseToken: function (token, args) {
@@ -235,7 +277,7 @@ $.extend(Craft, {
           }
           let plural = this._tokenizePattern(token[2]);
           const c = plural.length;
-          let message = false;
+          const branches = Object.create(null);
           let offset = 0;
           for (let i = 0; i + 1 < c; i++) {
             if (
@@ -258,23 +300,29 @@ $.extend(Craft, {
                 .join('')
                 .trim();
             }
-            if (
-              (message === false && selector === 'other') ||
-              (selector[0] === '=' &&
-                parseInt(
-                  selectorChars.slice(1, 1 + selectorChars.length).join('')
-                ) === arg) ||
-              (selector === 'one' && arg - offset === 1)
-            ) {
-              message = (
-                typeof plural[i] === 'string' ? [plural[i]] : plural[i]
-              )
-                .map((p) => {
-                  return p.replace('#', arg - offset);
-                })
-                .join(',');
+            // As in ICU, the first branch for each selector wins
+            if (!(selector in branches)) {
+              branches[selector] = plural[i];
             }
           }
+
+          // Exact matches compare the argument itself; keywords use it minus the offset
+          const n = arg - offset;
+          let branch = Object.entries(branches).find(
+            ([selector]) =>
+              selector[0] === '=' && parseInt(selector.substring(1)) === arg
+          )?.[1];
+          if (branch === undefined) {
+            branch = branches[this._pluralCategory(n)] ?? branches.other;
+          }
+          let message =
+            branch === undefined
+              ? false
+              : (typeof branch === 'string' ? [branch] : branch)
+                  .map((p) => {
+                    return p.replace('#', n);
+                  })
+                  .join(',');
           if (message === false) {
             return false;
           }
@@ -1239,8 +1287,14 @@ $.extend(Craft, {
       grouped[name] = [];
     }
 
-    const encodeURIComponentExceptEqualChar = (o) =>
-      encodeURIComponent(o).replace('%3D', '=');
+    // Encode the name and value separately, keeping the `=` between them
+    const encodeURIComponentExceptEqualChar = (o) => {
+      const i = o.indexOf('=');
+      if (i === -1) {
+        return encodeURIComponent(o);
+      }
+      return `${encodeURIComponent(o.substring(0, i))}=${encodeURIComponent(o.substring(i + 1))}`;
+    };
 
     params = params.map((p) => decodeURIComponent(p));
 
@@ -2296,8 +2350,11 @@ $.extend(Craft, {
    * @returns {Uploader}
    */
   createUploader: function (fsType, $container, settings) {
-    const func =
-      typeof this._uploaderClasses[fsType] !== 'undefined'
+    // Filesystems that implement TemporaryUploadUrlInterface always use upload
+    // sessions, so their uploads skip Craft's request size limits
+    const func = Craft.uploadSessionFsTypes.includes(fsType)
+      ? Craft.UploadSessionUploader
+      : typeof this._uploaderClasses[fsType] !== 'undefined'
         ? this._uploaderClasses[fsType]
         : Craft.Uploader;
 
@@ -2747,17 +2804,30 @@ $.extend(Craft, {
    * @param {string} [options.action] The `action` param value override
    * @param {string} [options.redirect] The `redirect` param value override
    * @param {string} [options.confirm] A confirmation message that should be shown to the user before submit
+   * @param {Object} [options.deletionBlockers] The subject `type` and `id` that `Craft.DeletionBlockersModal` should check before submit. If it shows any blockers, `confirm` isn’t shown.
    * @param {Object} [options.params] Additional params that should be added to the form, defined as name/value pairs
    * @param {Object} [options.data] Additional data to be passed to the submit event
    * @param {boolean} [options.retainScroll] Whether the scroll position should be stored and reapplied on the next page load
    * @param {boolean} [options.requireElevatedSession] Whether an elevated session is required
    */
-  submitForm: function ($form, options) {
+  submitForm: async function ($form, options) {
     if (typeof options === 'undefined') {
       options = {};
     }
 
-    if (options.confirm && !confirm(options.confirm)) {
+    let confirmed = false;
+    if (options.deletionBlockers) {
+      const modal = new Craft.DeletionBlockersModal(
+        options.deletionBlockers.type,
+        options.deletionBlockers.id
+      );
+      if (!(await modal.run())) {
+        return;
+      }
+      confirmed = modal.confirmed;
+    }
+
+    if (!confirmed && options.confirm && !confirm(options.confirm)) {
       return;
     }
 
@@ -2839,12 +2909,13 @@ $.extend(Craft, {
   filterInputVal: function (input, regex) {
     const $input = $(input);
     const val = $input.val();
-    let selectionStart = $input[0].selectionStart;
+    const start = $input[0].selectionStart;
+    let selectionStart = start;
     let newVal = '';
     for (let i = 0; i < val.length; i++) {
       if (val[i].match(regex)) {
         newVal += val[i];
-      } else if (i < selectionStart) {
+      } else if (i < start) {
         selectionStart--;
       }
     }
@@ -2857,10 +2928,16 @@ $.extend(Craft, {
   /**
    * Reduces an input’s value to numeric characters.
    * @param {jQuery|HTMLElement} input
-   * @param {RegExp} regex
+   * @param {boolean} [localized=false] Whether the value is formatted for a locale, which may write it with its own
+   * digits, spaces, separators, minus signs, and direction marks
    */
-  filterNumberInputVal: function (input) {
-    this.filterInputVal(input, /[0-9.,\-]/);
+  filterNumberInputVal: function (input, localized = false) {
+    this.filterInputVal(
+      input,
+      localized
+        ? /[\p{Nd}\p{Zs}.,'’\u066b\u066c\u061c\u200e\u200f\u2212-]/u
+        : /[0-9.,\-]/
+    );
   },
 
   /**
@@ -3252,6 +3329,7 @@ $.extend($.fn, {
 
       Craft.submitForm($form, {
         confirm: $btn.data('confirm'),
+        deletionBlockers: $btn.data('deletion-blockers'),
         action: $btn.data('action'),
         redirect: $btn.data('redirect'),
         retainScroll: Garnish.hasAttr($btn, 'data-retain-scroll'),

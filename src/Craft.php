@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -40,9 +41,6 @@ class Craft extends Yii
      */
     private static array $_baseCookieConfig;
 
-    /**
-     * @inheritdoc
-     */
     public static function getAlias($alias, $throwException = true)
     {
         // @app/icons/file.svg => @appicons/file.svg
@@ -54,15 +52,13 @@ class Craft extends Yii
     }
 
     /**
-     * @inheritdoc
      * @template T
      * @param class-string<T>|array{class:class-string<T>}|array{__class:class-string<T>}|callable():T $type
-     * @param array $params
      * @return T
      */
     public static function createObject($type, array $params = [])
     {
-        if (is_array($type) && isset($type['__class']) && isset($type['class'])) {
+        if (is_array($type) && array_key_exists('__class', $type) && array_key_exists('class', $type)) {
             throw new InvalidConfigException('`__class` and `class` cannot both be specified.');
         }
 
@@ -83,7 +79,6 @@ class Craft extends Yii
      * $value2 = Craft::parseEnv('@webroot');
      * ```
      *
-     * @param string|null $str
      * @return string|null|false The parsed value, or the original value if it didn’t
      * reference an environment variable or alias.
      * @since 3.1.0
@@ -104,8 +99,6 @@ class Craft extends Yii
      * $status = Craft::parseBooleanEnv('$SYSTEM_STATUS') ?? false;
      * ```
      *
-     * @param mixed $value
-     * @return bool|null
      * @since 3.7.22
      * @deprecated in 3.7.29. [[App::parseBooleanEnv()]] should be used instead.
      */
@@ -233,8 +226,12 @@ class Craft extends Yii
         $filePath = $compiledClassesPath . DIRECTORY_SEPARATOR . "CustomFieldBehavior_$storedFieldVersion.php";
 
         if ($fieldVersionExists && file_exists($filePath)) {
-            include $filePath;
-            return;
+            // With opcache.enable_file_override, file_exists() can return true for a deleted file that's still
+            // cached, and with opcache.validate_permission the include then fails. If it does, regenerate the file.
+            if ((@include $filePath) !== false && class_exists(CustomFieldBehavior::class, false)) {
+                return;
+            }
+            FileHelper::invalidate($filePath);
         }
 
         [$fields, $generatedFieldHandles] = self::_fields();
@@ -281,12 +278,6 @@ class Craft extends Yii
     }
 
     /**
-     * @param array $fieldHandles
-     * @param array $generatedFieldHandles
-     * @param array $fieldTypes
-     * @param string|null $filePath
-     * @param bool $write
-     * @param bool $load
      * @throws \yii\base\ErrorException
      */
     private static function _generateCustomFieldBehavior(
@@ -363,7 +354,7 @@ EOD;
             $basename = basename($filePath);
             $time = DateTimeHelper::currentTimeStamp() - 10;
             FileHelper::clearDirectory($dir, [
-                'filter' => function(string $path) use ($basename, $time): bool {
+                'filter' => function (string $path) use ($basename, $time): bool {
                     $b = basename($path);
                     return (
                         $b !== $basename &&
@@ -404,7 +395,7 @@ EOD;
 
         // Sort custom fields by handle
         // Note: we can't use array_multisort here! https://github.com/craftcms/cms/issues/17556
-        usort($fields, fn(FieldInterface $a, FieldInterface $b) => $a->handle <=> $b->handle);
+        usort($fields, fn (FieldInterface $a, FieldInterface $b): int => $a->handle <=> $b->handle);
 
         return [$fields, array_keys($generatedFieldHandles)];
     }
@@ -413,7 +404,6 @@ EOD;
      * Creates a Guzzle client configured with the given array merged with any default values in config/guzzle.php.
      *
      * @param array $config Guzzle client config settings
-     * @return Client
      */
     public static function createGuzzleClient(array $config = []): Client
     {
@@ -440,4 +430,4 @@ EOD;
     }
 }
 
-spl_autoload_register([Craft::class, 'autoload'], true, true);
+spl_autoload_register(Craft::autoload(...), true, true);

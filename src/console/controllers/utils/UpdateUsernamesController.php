@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,8 +25,6 @@ class UpdateUsernamesController extends Controller
 {
     /**
      * Updates all users’ usernames to ensure they match their email address.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {

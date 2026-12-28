@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,8 +18,6 @@ use TypeError;
 use yii\base\InvalidArgumentException;
 
 /**
- * Class Image
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -26,6 +25,11 @@ class Image
 {
     // Bounds metadata scans for formats whose dimensions aren't in fixed header bytes.
     private const MAX_IMAGE_SIZE_STREAM_BYTES = 1024 * 1024;
+    // Bounds JPEG metadata reads. EXIF, XMP, ICC and Photoshop segments are each at most 64KB.
+    private const MAX_METADATA_STREAM_BYTES = 512 * 1024;
+    private const JXL_CONTAINER_SIGNATURE = "\x00\x00\x00\x0CJXL \x0D\x0A\x87\x0A";
+    // Bytes needed to parse a JPEG XL SizeHeader (68 bits max), plus the 2-byte codestream signature
+    private const JXL_SIZE_HEADER_BYTES = 11;
 
     /** @since 5.6.0 */
     public const EXIF_IFD0_ROTATE_0 = 1;
@@ -44,10 +48,6 @@ class Image
     /**
      * Calculates a missing target dimension for an image.
      *
-     * @param float|int|null $targetWidth
-     * @param float|int|null $targetHeight
-     * @param float|int $sourceWidth
-     * @param float|int $sourceHeight
      * @return int[] Array of the width and height.
      */
     public static function calculateMissingDimension(float|int|null $targetWidth, float|int|null $targetHeight, float|int $sourceWidth, float|int $sourceHeight): array
@@ -79,15 +79,10 @@ class Image
      * Returns the target image width and height for an image, based on its transform type and constraints,
      * and whether the source image should be upscaled.
      *
-     * @param int $sourceWidth
-     * @param int $sourceHeight
-     * @param int|null $transformWidth
-     * @param int|null $transformHeight
      * @param string $mode The transform mode (`crop`, `fit`, `letterbox` or `stretch`)
      * @param bool|null $upscale Whether to upscale the image to fill the transform dimensions.
      * Defaults to the `upscaleImages` config setting.
-     * @return int[]
-     * @phpstan-return array{int,int}
+     * @return array{int,int}
      * @since 3.7.55
      */
     public static function targetDimensions(
@@ -136,9 +131,6 @@ class Image
 
     /**
      * Returns whether an image extension is considered manipulatable.
-     *
-     * @param string $extension
-     * @return bool
      */
     public static function canManipulateAsImage(string $extension): bool
     {
@@ -171,8 +163,6 @@ class Image
     /**
      * Returns whether an extension is web-safe.
      *
-     * @param string $extension
-     * @return bool
      * @since 4.3.6
      */
     public static function isWebSafe(string $extension): bool
@@ -247,7 +237,6 @@ class Image
      * Returns whether an image can have EXIF information embedded.
      *
      * @param string $filePath the file path to check.
-     * @return bool
      */
     public static function canHaveExifData(string $filePath): bool
     {
@@ -258,8 +247,6 @@ class Image
 
     /**
      * Clean an image provided by path from all malicious code and the like.
-     *
-     * @param string $imagePath
      */
     public static function cleanImageByPath(string $imagePath): void
     {
@@ -274,8 +261,7 @@ class Image
      * Returns the size of an image based on its file path.
      *
      * @param string $filePath The path to the image
-     * @return array [width, height]
-     * @phpstan-return array{int,int}
+     * @return array{int,int} [width, height]
      */
     public static function imageSize(string $filePath): array
     {
@@ -297,7 +283,6 @@ class Image
      * Determines image dimensions by a stream pointing to the start of the image.
      *
      * @param resource $stream
-     * @return array|false
      * @throws TypeError
      */
     public static function imageSizeByStream($stream): array|false
@@ -385,6 +370,13 @@ class Image
                     $dimensions = array_values($data);
 
                     break;
+                // Maybe BMP
+                case '424D':
+                    $dimensions = self::_bmpSize(stream_get_contents($stream, 24));
+                    if ($dimensions === null) {
+                        return false;
+                    }
+                    break;
                 // Maybe WebP
                 case '5249':
                     $buffer = hex2bin($signature);
@@ -394,13 +386,28 @@ class Image
 
                     $dimensions = self::_webpSizeByStream($stream, $buffer);
                     break;
+                // Maybe JPEG XL (bare codestream)
+                case 'FF0A':
+                    $dimensions = self::_jxlCodestreamSize(hex2bin($signature) . stream_get_contents($stream, self::JXL_SIZE_HEADER_BYTES - 2));
+                    if ($dimensions === null) {
+                        return false;
+                    }
+                    break;
                 default:
                     $buffer = hex2bin($signature);
                     if ($buffer === false) {
                         return false;
                     }
 
-                    $dimensions = self::_isoBmffSizeByStream($stream, $buffer);
+                    $buffer .= stream_get_contents($stream, 12 - strlen($buffer));
+
+                    // Maybe JPEG XL (ISO BMFF container)
+                    if ($buffer === self::JXL_CONTAINER_SIGNATURE) {
+                        $dimensions = self::_jxlContainerSizeByStream($stream);
+                    } else {
+                        $dimensions = self::_isoBmffSizeByStream($stream, $buffer);
+                    }
+
                     if ($dimensions === null) {
                         return false;
                     }
@@ -410,6 +417,141 @@ class Image
         }
 
         return $dimensions;
+    }
+
+    /**
+     * Returns a JPEG’s alt text from its XMP or IPTC metadata, reading only the segments before the image data.
+     *
+     * XMP’s `Iptc4xmpCore:AltTextAccessibility` or `dc:description` is used first, then IPTC’s Caption/Abstract,
+     * the same as for uploaded images. Other formats return `null`, since their metadata can follow the image data.
+     *
+     * @param resource $stream
+     * @internal
+     */
+    public static function altTextByStream($stream): ?string
+    {
+        if (!is_resource($stream)) {
+            throw new TypeError('Argument passed should be a resource.');
+        }
+
+        if (stream_get_contents($stream, 2) !== "\xFF\xD8") {
+            return null;
+        }
+
+        $xmp = null;
+        $iptc = null;
+        $bytesRead = 2;
+
+        while ($xmp === null || $iptc === null) {
+            if (stream_get_contents($stream, 1) !== "\xFF") {
+                break;
+            }
+
+            // Markers can be preceded by any number of 0xFF fill bytes
+            $type = 0xFF;
+            while ($type === 0xFF && $bytesRead <= self::MAX_METADATA_STREAM_BYTES) {
+                $byte = fgetc($stream);
+                if ($byte === false) {
+                    break 2;
+                }
+                $type = ord($byte);
+                $bytesRead++;
+            }
+
+            $lengthBytes = stream_get_contents($stream, 2);
+
+            if ($lengthBytes === false || strlen($lengthBytes) < 2) {
+                break;
+            }
+
+            $length = unpack('n', $lengthBytes)[1] - 2;
+            $bytesRead += 3 + $length;
+
+            // Stop at the image data, at the end of the file, or once the read would pass the limit
+            if ($type === 0xDA || $type === 0xD9 || $length < 0 || $bytesRead > self::MAX_METADATA_STREAM_BYTES) {
+                break;
+            }
+
+            $segment = $length ? stream_get_contents($stream, $length) : '';
+
+            if ($segment === false || strlen($segment) < $length) {
+                break;
+            }
+
+            if ($type === 0xE1 && $xmp === null && str_starts_with($segment, "http://ns.adobe.com/xap/1.0/\0")) {
+                $xmp = substr($segment, 29);
+            } elseif ($type === 0xED && $iptc === null && str_starts_with($segment, "Photoshop 3.0\0")) {
+                $iptc = $segment;
+            }
+        }
+
+        return ($xmp !== null ? self::altTextFromXmp($xmp) : null)
+            ?? ($iptc !== null ? self::altTextFromIptc($iptc) : null);
+    }
+
+    /**
+     * Returns alt text from an XMP packet: `Iptc4xmpCore:AltTextAccessibility`, then `dc:description`.
+     *
+     * @internal
+     */
+    public static function altTextFromXmp(string $xmp): ?string
+    {
+        $xmp = trim($xmp, "\0 \t\n\r");
+        // loadXML() throws on an empty string
+        if ($xmp === '') {
+            return null;
+        }
+
+        $dom = new \DOMDocument();
+        if (!@$dom->loadXML($xmp)) {
+            return null;
+        }
+
+        $xpath = new \DOMXPath($dom);
+        $xpath->registerNamespace('rdf', 'http://www.w3.org/1999/02/22-rdf-syntax-ns#');
+        $xpath->registerNamespace('dc', 'http://purl.org/dc/elements/1.1/');
+        $xpath->registerNamespace('Iptc4xmpCore', 'http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/');
+        $xpath->registerNamespace('Iptc4xmpExt', 'http://iptc.org/std/Iptc4xmpExt/2008-02-29/');
+
+        foreach ([
+            // Iptc4xmpCore:AltTextAccessibility (LangAlt rdf:Alt/rdf:li structure)
+            '//Iptc4xmpCore:AltTextAccessibility/rdf:Alt/rdf:li',
+            '//Iptc4xmpExt:AltTextAccessibility/rdf:Alt/rdf:li',
+            '//Iptc4xmpCore:AltTextAccessibility[not(rdf:Alt)]',
+            '//Iptc4xmpExt:AltTextAccessibility[not(rdf:Alt)]',
+            // dc:description as an rdf:Alt structure, then as a plain string value
+            '//dc:description/rdf:Alt/rdf:li',
+            '//dc:description[not(rdf:Alt)]',
+        ] as $query) {
+            $nodes = $xpath->query($query);
+            if ($nodes !== false) {
+                foreach ($nodes as $node) {
+                    $value = trim($node->textContent);
+                    if ($value !== '') {
+                        return $value;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Returns the Caption/Abstract (field 2:120) from IPTC data, such as a JPEG’s APP13 segment.
+     *
+     * @internal
+     */
+    public static function altTextFromIptc(string $iptc): ?string
+    {
+        $values = iptcparse($iptc);
+
+        if (empty($values['2#120'])) {
+            return null;
+        }
+
+        $value = trim(implode(' ', $values['2#120']));
+        return $value !== '' ? $value : null;
     }
 
     /**
@@ -497,7 +639,7 @@ class Image
      */
     private static function _isoBmffSizeByStream($stream, string $buffer): ?array
     {
-        $buffer .= stream_get_contents($stream, 10);
+        $buffer .= stream_get_contents($stream, 12 - strlen($buffer));
         if (strlen($buffer) < 12 || substr($buffer, 4, 4) !== 'ftyp') {
             return null;
         }
@@ -530,6 +672,163 @@ class Image
         }
 
         return null;
+    }
+
+    /**
+     * Returns a BMP’s dimensions from the bytes following its 2-byte signature.
+     *
+     * @return array{int,int}|null
+     */
+    private static function _bmpSize(string $buffer): ?array
+    {
+        // The DIB header starts after the remaining 12 bytes of the file header, and begins with its own size
+        if (strlen($buffer) < 16) {
+            return null;
+        }
+
+        $dibHeaderSize = unpack('V', substr($buffer, 12, 4))[1];
+
+        if ($dibHeaderSize === 12) {
+            // BITMAPCOREHEADER (OS/2 1.x): unsigned 16-bit dimensions
+            $width = unpack('v', substr($buffer, 16, 2))[1];
+            $height = unpack('v', substr($buffer, 18, 2))[1];
+        } elseif ($dibHeaderSize >= 40 && strlen($buffer) >= 24) {
+            // BITMAPINFOHEADER and later: signed 32-bit dimensions, where a negative height means top-down
+            [$width, $height] = array_map(
+                fn (int $value): int => $value >= 0x80000000 ? $value - 0x100000000 : $value,
+                array_values(unpack('V2', substr($buffer, 16, 8))),
+            );
+            $height = abs($height);
+        } else {
+            return null;
+        }
+
+        if ($width <= 0 || $height <= 0) {
+            return null;
+        }
+
+        return [$width, $height];
+    }
+
+    /**
+     * Reads the beginning of the codestream out of a JPEG XL container’s `jxlc`/`jxlp` boxes,
+     * and returns its dimensions.
+     *
+     * @param resource $stream A stream positioned right after the container signature box
+     * @return array{int,int}|null
+     */
+    private static function _jxlContainerSizeByStream($stream): ?array
+    {
+        $codestream = '';
+        $bytesRead = 12;
+
+        while (strlen($codestream) < self::JXL_SIZE_HEADER_BYTES) {
+            $header = stream_get_contents($stream, 8);
+            if (strlen($header) < 8) {
+                return null;
+            }
+
+            $size = unpack('N', substr($header, 0, 4))[1];
+            $type = substr($header, 4, 4);
+            $bytesRead += 8;
+
+            if ($size === 1) {
+                // 64-bit box size
+                $largeSize = stream_get_contents($stream, 8);
+                if (strlen($largeSize) < 8) {
+                    return null;
+                }
+                $bytesRead += 8;
+                $contentSize = unpack('J', $largeSize)[1] - 16;
+            } elseif ($size === 0) {
+                // Box extends to the end of the file
+                $contentSize = PHP_INT_MAX;
+            } else {
+                $contentSize = $size - 8;
+            }
+
+            if ($contentSize < 0) {
+                return null;
+            }
+
+            if ($type === 'jxlc' || $type === 'jxlp') {
+                if ($type === 'jxlp') {
+                    // Skip the partial codestream box index
+                    if ($contentSize < 4 || strlen(stream_get_contents($stream, 4)) < 4) {
+                        return null;
+                    }
+                    $contentSize -= 4;
+                }
+
+                $chunk = stream_get_contents($stream, min($contentSize, self::JXL_SIZE_HEADER_BYTES - strlen($codestream)));
+                $codestream .= $chunk;
+
+                // jxlc holds the full codestream, so there's nothing more to read
+                if ($type === 'jxlc' || strlen($chunk) < $contentSize) {
+                    break;
+                }
+            } else {
+                if ($size === 0 || $bytesRead + $contentSize > self::MAX_IMAGE_SIZE_STREAM_BYTES) {
+                    return null;
+                }
+
+                if ($contentSize > 0 && strlen(stream_get_contents($stream, $contentSize)) < $contentSize) {
+                    return null;
+                }
+            }
+
+            $bytesRead += $contentSize;
+        }
+
+        return self::_jxlCodestreamSize($codestream);
+    }
+
+    /**
+     * Parses the SizeHeader at the beginning of a JPEG XL codestream (ISO/IEC 18181-1 §A.3.1).
+     *
+     * Note that the returned dimensions don’t account for the image’s orientation, consistent with JPEG.
+     *
+     * @param string $codestream The beginning of the codestream, including its signature
+     * @return array{int,int}|null
+     */
+    private static function _jxlCodestreamSize(string $codestream): ?array
+    {
+        if (strlen($codestream) < self::JXL_SIZE_HEADER_BYTES || !str_starts_with($codestream, "\xFF\x0A")) {
+            return null;
+        }
+
+        // Bits are packed least-significant-bit first
+        $position = 16;
+        $read = function (int $bits) use ($codestream, &$position): int {
+            $value = 0;
+            for ($i = 0; $i < $bits; $i++, $position++) {
+                $bit = (ord($codestream[$position >> 3]) >> ($position & 7)) & 1;
+                $value |= $bit << $i;
+            }
+            return $value;
+        };
+        $readSize = fn (): int => $read([9, 13, 18, 30][$read(2)]) + 1;
+
+        $div8 = $read(1) === 1;
+        $height = $div8 ? ($read(5) + 1) * 8 : $readSize();
+        $ratio = $read(3);
+
+        if ($ratio === 0) {
+            $width = $div8 ? ($read(5) + 1) * 8 : $readSize();
+        } else {
+            [$numerator, $denominator] = [
+                1 => [1, 1],
+                2 => [12, 10],
+                3 => [4, 3],
+                4 => [3, 2],
+                5 => [16, 9],
+                6 => [5, 4],
+                7 => [2, 1],
+            ][$ratio];
+            $width = intdiv($height * $numerator, $denominator);
+        }
+
+        return [$width, $height];
     }
 
     /**
@@ -724,8 +1023,7 @@ class Image
      * Parses SVG data and determines its size (normalized to pixels).
      *
      * @param string $svg The SVG data
-     * @return array [width, height]
-     * @phpstan-return array{int,int}
+     * @return array{int,int} [width, height]
      */
     public static function parseSvgSize(string $svg): array
     {
@@ -756,8 +1054,6 @@ class Image
     /**
      * Clean EXIF data from an image loaded inside an Imagick instance, taking
      * care not to wipe the ICC profile.
-     *
-     * @param Imagick $imagick
      */
     public static function cleanExifDataFromImagickImage(Imagick $imagick): void
     {
@@ -783,7 +1079,6 @@ class Image
     /**
      * Returns the multiplier that should be used to convert an image size unit to pixels.
      *
-     * @param string $unit
      * @return float The multiplier
      */
     private static function _getSizeUnitMultiplier(string $unit): float

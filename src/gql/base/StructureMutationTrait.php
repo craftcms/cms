@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,16 +14,13 @@ use craft\base\ElementInterface;
 use GraphQL\Error\Error;
 
 /**
- * Trait StructureMutationTrait
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
 trait StructureMutationTrait
 {
     /**
-     * @param ElementInterface $element
-     * @param array $arguments
+     * @param array<string, mixed> $arguments
      */
     protected function performStructureOperations(ElementInterface $element, array $arguments): void
     {
@@ -50,12 +48,6 @@ trait StructureMutationTrait
         }
     }
 
-    /**
-     * Get the related element.
-     *
-     * @param int $elementId
-     * @return ElementInterface
-     */
     protected function getRelatedElement(int $elementId): ElementInterface
     {
         $relatedElement = Craft::$app->getElements()->getElementById($elementId, null, '*');

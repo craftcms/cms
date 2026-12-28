@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -9,7 +10,7 @@ namespace craft\utilities;
 
 use Craft;
 use craft\base\Utility;
-use craft\web\assets\prismjs\PrismJsAsset;
+use craft\web\assets\highlight\HighlightAsset;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -20,41 +21,29 @@ use Symfony\Component\Yaml\Yaml;
  */
 class ProjectConfig extends Utility
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Project Config');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function id(): string
     {
         return 'project-config';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return 'gear';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function contentHtml(): string
     {
         $projectConfig = Craft::$app->getProjectConfig();
         $areChangesPending = $projectConfig->areChangesPending(force: true);
         $view = Craft::$app->getView();
+        $view->registerAssetBundle(HighlightAsset::class);
 
         if ($areChangesPending) {
-            $view->registerAssetBundle(PrismJsAsset::class);
             $view->registerTranslations('app', [
                 'Show all changes',
             ]);

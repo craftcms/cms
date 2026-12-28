@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -10,8 +11,6 @@ namespace craft\console;
 use craft\events\ExceptionEvent;
 
 /**
- * Class ErrorHandler
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.7.18
  */
@@ -22,9 +21,6 @@ class ErrorHandler extends \yii\console\ErrorHandler
      */
     public const EVENT_BEFORE_HANDLE_EXCEPTION = 'beforeHandleException';
 
-    /**
-     * @inheritdoc
-     */
     public function handleException($exception): void
     {
         // Fire a 'beforeHandleException' event

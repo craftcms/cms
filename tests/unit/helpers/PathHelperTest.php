@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\Path;
 use craft\test\TestCase;
 
@@ -19,11 +21,7 @@ use craft\test\TestCase;
  */
 class PathHelperTest extends TestCase
 {
-    /**
-     * @dataProvider ensurePathIsContainedDataProvider
-     * @param bool $expected
-     * @param string $path
-     */
+    #[DataProvider('ensurePathIsContainedDataProvider')]
     public function testEnsurePathIsContained(bool $expected, string $path): void
     {
         self::assertSame($expected, Path::ensurePathIsContained($path));

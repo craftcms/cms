@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -98,9 +99,7 @@ final class Typecast
                 }
                 return;
             case self::TYPE_ARRAY:
-                if ($value === null) {
-                    $value = [];
-                }
+                $value ??= [];
                 if (is_array($value)) {
                     return;
                 }
@@ -139,7 +138,6 @@ final class Typecast
                     is_scalar($value) &&
                     is_subclass_of($typeName, BackedEnum::class)
                 ) {
-                    /** @var BackedEnum $typeName */
                     $value = $typeName::from($value);
                 }
         }
@@ -181,7 +179,7 @@ final class Typecast
 
     private static function resolveUnionType(ReflectionUnionType $type): array|false
     {
-        $names = array_map(fn(ReflectionNamedType $t) => $t->getName(), $type->getTypes());
+        $names = array_map(fn (ReflectionNamedType $t): string => $t->getName(), $type->getTypes());
 
         sort($names);
 

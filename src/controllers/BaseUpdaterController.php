@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -38,10 +39,11 @@ abstract class BaseUpdaterController extends Controller
     public const ACTION_COMPOSER_INSTALL = 'composer-install';
     public const ACTION_COMPOSER_REMOVE = 'composer-remove';
     public const ACTION_FINISH = 'finish';
-
     /**
-     * @inheritdoc
+     * @since 5.12.6
      */
+    public const ACTION_UPDATE_LICENSE_INFO = 'update-license-info';
+
     protected array|bool|int $allowAnonymous = self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE;
 
     /**
@@ -50,7 +52,12 @@ abstract class BaseUpdaterController extends Controller
     protected array $data = [];
 
     /**
-     * @inheritdoc
+     * @var bool Whether the request’s data was signed with the global security key rather than the updater key.
+     * Responses are signed the same way, so the update can finish (or revert) whichever Craft version handles the next step.
+     */
+    protected bool $legacyData = false;
+
+    /**
      * @throws NotFoundHttpException if it’s not a control panel request
      * @throws BadRequestHttpException if there’s invalid data in the request
      */
@@ -68,11 +75,34 @@ abstract class BaseUpdaterController extends Controller
         }
 
         if ($action->id !== 'index') {
-            if (($data = $this->request->getValidatedBodyParam('data')) === null) {
+            $data = $this->request->getBodyParam('data');
+            if (!is_string($data)) {
                 throw new BadRequestHttpException();
             }
 
-            $this->data = Json::decode($data);
+            $security = Craft::$app->getSecurity();
+            $validated = $security->validateData($data, $this->_dataKey());
+
+            if ($validated === false) {
+                // Data signed with the global security key, by a Craft version that predates updater keys.
+                // Self-updates hit this once: Composer runs in the old process, and the next step runs on new code.
+                $validated = $security->validateData($data);
+                $this->legacyData = $validated !== false;
+            }
+
+            if ($validated === false) {
+                throw new BadRequestHttpException('Request contained invalid updater data.');
+            }
+
+            $this->data = Json::decode($validated);
+
+            // Anything can be signed with the global key, so don't let legacy data reach Composer anonymously
+            if (
+                $this->legacyData &&
+                in_array($action->id, [self::ACTION_COMPOSER_INSTALL, self::ACTION_COMPOSER_REMOVE], true)
+            ) {
+                $this->requirePermission('performUpdates');
+            }
         }
 
         return true;
@@ -81,7 +111,6 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Kicks off the update.
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionIndex(): Response
@@ -105,11 +134,16 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Ensures that PHP’s memory_limit and max_execution_time settings are high enough to run Composer.
      *
-     * @return Response
+     * @throws BadRequestHttpException if the updater data has no post-precheck state
      */
     public function actionPrecheck(): Response
     {
-        $postState = $this->data['postPrecheckState'];
+        $postState = $this->data['postPrecheckState'] ?? null;
+
+        // Only set when there was something to do, so data without it can't have come from a precheck
+        if (!is_array($postState)) {
+            throw new BadRequestHttpException('Request contained invalid updater data.');
+        }
 
         if (!App::testIniSet()) {
             $errors = [];
@@ -150,8 +184,6 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Rechecks for composer.json, if it couldn't be found in the initial state.
-     *
-     * @return Response
      */
     public function actionRecheckComposer(): Response
     {
@@ -160,17 +192,19 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Installs Composer dependencies.
-     *
-     * @return Response
      */
     public function actionComposerInstall(): Response
     {
+        if (($state = $this->composerUnavailableState(self::ACTION_COMPOSER_INSTALL)) !== null) {
+            return $this->send($state);
+        }
+
         // Preload JsonResponseFormatter because the Yii 2.0.44 version requires a newer version of yii\helper\BaseJson
         class_exists(JsonResponseFormatter::class);
         $output = '';
 
         try {
-            Craft::$app->getComposer()->install($this->data['requirements'], function($type, $buffer) use (&$output) {
+            Craft::$app->getComposer()->install($this->data['requirements'], function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -194,16 +228,18 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Removes Composer dependencies.
-     *
-     * @return Response
      */
     public function actionComposerRemove(): Response
     {
+        if (($state = $this->composerUnavailableState(self::ACTION_COMPOSER_REMOVE)) !== null) {
+            return $this->send($state);
+        }
+
         $packages = [$this->data['packageName']];
         $output = '';
 
         try {
-            Craft::$app->getComposer()->uninstall($packages, function($type, $buffer) use (&$output) {
+            Craft::$app->getComposer()->uninstall($packages, function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -220,9 +256,20 @@ abstract class BaseUpdaterController extends Controller
     }
 
     /**
-     * Finishes the update process.
+     * Sends the new Craft and plugin versions to the Craft API, then finishes.
      *
-     * @return Response
+     * A failed API request is logged, and doesn’t keep the update from finishing.
+     *
+     * @since 5.12.6
+     */
+    public function actionUpdateLicenseInfo(): Response
+    {
+        Craft::$app->getUpdates()->refreshLicenseInfo();
+        return $this->sendFinished();
+    }
+
+    /**
+     * Finishes the update process.
      */
     public function actionFinish(): Response
     {
@@ -237,15 +284,11 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Returns the page title
-     *
-     * @return string
      */
     abstract protected function pageTitle(): string;
 
     /**
      * Returns the initial data.
-     *
-     * @return array
      */
     abstract protected function initialData(): array;
 
@@ -253,7 +296,6 @@ abstract class BaseUpdaterController extends Controller
      * Returns the initial state for the updater JS.
      *
      * @param bool $force Whether to go through with the update even if Maintenance Mode is enabled
-     * @return array
      */
     abstract protected function initialState(bool $force = false): array;
 
@@ -261,7 +303,6 @@ abstract class BaseUpdaterController extends Controller
      * Returns the real initial state for the updater JS.
      *
      * @param bool $force Whether to go through with the update even if Maintenance Mode is enabled
-     * @return array
      */
     final protected function realInitialState(bool $force = false): array
     {
@@ -282,15 +323,12 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Returns the state data for after [[actionComposerInstall()]] is done.
-     *
-     * @return array
      */
     abstract protected function postComposerInstallState(): array;
 
     /**
      * Returns the return URL provided by the `return` body param, if it’s a valid URL.
      *
-     * @return string|null
      * @throws BadRequestHttpException if the `return` body param isn’t a valid URL.
      * @since 3.7.17
      */
@@ -308,10 +346,26 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Returns the return URL that should be passed with a finished state.
-     *
-     * @return string
      */
     abstract protected function returnUrl(): string;
+
+    /**
+     * Returns a retryable state if system Composer is unavailable.
+     */
+    protected function composerUnavailableState(string $retryAction = self::ACTION_RECHECK_COMPOSER): ?array
+    {
+        $error = Craft::$app->getComposer()->getUnavailableReason();
+        if ($error === null) {
+            return null;
+        }
+
+        return [
+            'error' => $error,
+            'options' => [
+                $this->actionOption(Craft::t('app', 'Try again'), $retryAction, ['submit' => true]),
+            ],
+        ];
+    }
 
     /**
      * Ensures that composer.json can be found.
@@ -331,14 +385,13 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Returns the initial state if composer.json couldn't be found.
      *
-     * @return array
      * @see ensureComposerJson()
      */
     protected function noComposerJsonState(): array
     {
         return [
             'error' => Craft::t('app', 'Your composer.json file could not be located. Try setting the CRAFT_COMPOSER_PATH constant in index.php to its location on the server.'),
-            'errorDetails' => 'define(\'CRAFT_COMPOSER_PATH\', \'path/to/composer.json\');',
+            'errorDetails' => "define('CRAFT_COMPOSER_PATH', 'path/to/composer.json');",
             'options' => [
                 $this->actionOption(Craft::t('app', 'Try again'), self::ACTION_RECHECK_COMPOSER, ['submit' => true]),
             ],
@@ -348,8 +401,7 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Sends a state response.
      *
-     * @param array $state
-     * @return Response
+     * @param array<string, mixed> $state
      */
     protected function send(array $state = []): Response
     {
@@ -363,8 +415,6 @@ abstract class BaseUpdaterController extends Controller
      * Sends a "next action" state response.
      *
      * @param string $nextAction The next action that should be run
-     * @param array $state
-     * @return Response
      */
     protected function sendNextAction(string $nextAction, array $state = []): Response
     {
@@ -374,9 +424,6 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Sends a "finished" state response.
-     *
-     * @param array $state
-     * @return Response
      */
     protected function sendFinished(array $state = []): Response
     {
@@ -385,13 +432,26 @@ abstract class BaseUpdaterController extends Controller
     }
 
     /**
+     * Sends a response that updates the license info as its own step, then finishes.
+     *
+     * Use this instead of [[sendFinished()]] once Craft or plugins have been migrated, installed, or enabled.
+     *
+     * @since 5.12.6
+     */
+    protected function sendUpdateLicenseInfo(): Response
+    {
+        // The next step refreshes it, so this request doesn't need to
+        Craft::$app->getUpdates()->cancelPendingLicenseInfoRefresh();
+        return $this->sendNextAction(self::ACTION_UPDATE_LICENSE_INFO);
+    }
+
+    /**
      * Sends an "error" state response for a Composer error
      *
      * @param string $error The status message to show
      * @param Throwable $e The exception that was thrown
      * @param string $output The Composer output
-     * @param array $state
-     * @return Response
+     * @param array<string, mixed> $state
      */
     protected function sendComposerError(string $error, Throwable $e, string $output, array $state = []): Response
     {
@@ -416,10 +476,7 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Returns an option definition that kicks off a new action.
      *
-     * @param string $label
-     * @param string $action
-     * @param array $state
-     * @return array
+     * @param array<string, mixed> $state
      */
     protected function actionOption(string $label, string $action, array $state = []): array
     {
@@ -430,17 +487,13 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Sets the state info for the given next action.
      *
-     * @param string $nextAction
-     * @param array $state
-     * @return array
+     * @param array<string, mixed> $state
      */
     protected function actionState(string $nextAction, array $state = []): array
     {
         $state['nextAction'] = $nextAction;
 
-        if (!isset($state['status'])) {
-            $state['status'] = $this->actionStatus($nextAction);
-        }
+        $state['status'] ??= $this->actionStatus($nextAction);
 
         return $state;
     }
@@ -448,8 +501,6 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Returns the status message for the given action.
      *
-     * @param string $action
-     * @return string
      * @throws Exception if $action isn't valid
      */
     protected function actionStatus(string $action): string
@@ -464,6 +515,7 @@ abstract class BaseUpdaterController extends Controller
                 'command' => '`composer remove`',
             ]),
             self::ACTION_FINISH => Craft::t('app', 'Finishing up…'),
+            self::ACTION_UPDATE_LICENSE_INFO => Craft::t('app', 'Updating license info…'),
             default => throw new Exception('Invalid action: ' . $action),
         };
     }
@@ -471,8 +523,7 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Sets the state info for when the job is done.
      *
-     * @param array $state
-     * @return array
+     * @param array<string, mixed> $state
      */
     protected function finishedState(array $state = []): array
     {
@@ -490,7 +541,6 @@ abstract class BaseUpdaterController extends Controller
      * Runs the migrations for a given list of handles.
      *
      * @param string[] $handles
-     * @return Response|null
      */
     protected function runMigrations(array $handles): ?Response
     {
@@ -503,14 +553,14 @@ abstract class BaseUpdaterController extends Controller
             $e = $e->getPrevious();
 
             if ($e instanceof MigrationException) {
-                /** @var Throwable|null $previous */
                 $previous = $e->getPrevious();
                 $migration = $e->migration;
                 $output = $e->output;
-                $error = get_class($migration) . ' migration failed' . ($previous ? ': ' . $previous->getMessage() : '.');
+                $error = $migration::class . ' migration failed' . ($previous ? ': ' . $previous->getMessage() : '.');
                 $e = $previous ?? $e;
             } else {
-                $migration = $output = null;
+                $migration = null;
+                $output = null;
                 $error = 'Migration failed: ' . $e->getMessage();
             }
 
@@ -535,12 +585,12 @@ abstract class BaseUpdaterController extends Controller
                 'subject' => $ownerName . ' update failure',
             ];
 
-            $eName = $e instanceof Exception ? $e->getName() : get_class($e);
+            $eName = $e instanceof Exception ? $e->getName() : $e::class;
 
             return $this->send([
                 'error' => Craft::t('app', 'One of {name}’s migrations failed.', ['name' => $ownerName]),
                 'errorDetails' => $eName . ': ' . $e->getMessage() .
-                    ($migration ? "\n\nMigration: " . get_class($migration) : '') .
+                    ($migration ? "\n\nMigration: " . $migration::class : '') .
                     ($output ? "\n\nOutput:\n\n" . $output : ''),
                 'options' => $options,
             ]);
@@ -552,8 +602,6 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Attempts to install a plugin by its handle.
      *
-     * @param string $handle
-     * @param string|null $edition
      * @return array Array with installation results
      */
     protected function installPlugin(string $handle, ?string $edition = null): array
@@ -572,13 +620,13 @@ abstract class BaseUpdaterController extends Controller
             $success = false;
             Craft::$app->set('response', $response);
             $this->response = $response;
-            $migration = $output = null;
+            $migration = null;
+            $output = null;
 
             if ($e instanceof MigrateException) {
                 /** @var Throwable $e */
                 $e = $e->getPrevious();
                 if ($e instanceof MigrationException) {
-                    /** @var Throwable|null $previous */
                     $previous = $e->getPrevious();
                     $migration = $e->migration;
                     $output = $e->output;
@@ -588,9 +636,9 @@ abstract class BaseUpdaterController extends Controller
 
             Craft::error('Plugin installation failed: ' . $e->getMessage(), __METHOD__);
 
-            $eName = $e instanceof YiiException ? $e->getName() : get_class($e);
+            $eName = $e instanceof YiiException ? $e->getName() : $e::class;
             $errorDetails = $eName . ': ' . $e->getMessage() .
-                ($migration ? "\n\nMigration: " . get_class($migration) : '') .
+                ($migration ? "\n\nMigration: " . $migration::class : '') .
                 ($output ? "\n\nOutput:\n\n" . $output : '');
         }
 
@@ -603,12 +651,29 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Returns the hashed data for JS.
-     *
-     * @return string
      */
     private function _hashedData(): string
     {
-        return Craft::$app->getSecurity()->hashData(Json::encode($this->data));
+        return Craft::$app->getSecurity()->hashData(
+            Json::encode($this->data),
+            $this->legacyData ? null : $this->_dataKey(),
+        );
+    }
+
+    /**
+     * Returns the key used to sign updater data.
+     *
+     * The key is derived from the security key and this controller’s ID, so values signed with
+     * `hashData()` elsewhere (e.g. via the `|hash` filter) can’t be passed off as updater data,
+     * and updater data from one controller can’t be replayed to another.
+     */
+    private function _dataKey(): string
+    {
+        return Craft::$app->getSecurity()->hkdf(
+            'sha256',
+            Craft::$app->getConfig()->getGeneral()->securityKey,
+            info: "craft-updater:$this->id",
+        );
     }
 
     /**
@@ -616,7 +681,6 @@ abstract class BaseUpdaterController extends Controller
      *
      * @param Throwable $e The exception that was thrown
      * @param string $output The Composer output
-     * @return string
      */
     private function _composerErrorDetails(Throwable $e, string $output): string
     {
@@ -632,8 +696,8 @@ abstract class BaseUpdaterController extends Controller
             $details[] = Craft::t('app', 'Composer output:') . ' ' . $output;
         }
 
-        if (empty($details)) {
-            $details[] = 'Exception of class ' . get_class($e) . ' was thrown.';
+        if ($details === []) {
+            $details[] = 'Exception of class ' . $e::class . ' was thrown.';
         }
 
         return implode("\n\n", $details);

@@ -11,9 +11,6 @@ use yii\db\Exception as DbException;
  */
 class m260120_120907_line_breaks_in_titles extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         if (!$this->db->columnExists(Table::ENTRYTYPES, 'allowLineBreaksInTitles')) {
@@ -36,9 +33,6 @@ class m260120_120907_line_breaks_in_titles extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         if ($this->db->columnExists(Table::ENTRYTYPES, 'allowLineBreaksInTitles')) {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,18 +8,23 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Query;
 use craft\db\Table;
+use craft\elements\Asset;
 use craft\elements\User;
 use craft\enums\CmsEdition;
 use craft\events\UserEvent;
 use craft\helpers\Db;
+use craft\helpers\Session;
 use craft\helpers\StringHelper;
 use craft\mail\Message;
 use craft\services\Users;
 use craft\test\EventItem;
 use craft\test\TestCase;
+use crafttests\fixtures\AssetFixture;
+use crafttests\fixtures\SitesFixture;
 use crafttests\fixtures\UserGroupsFixture;
 use DateTime;
 use DateTimeZone;
@@ -27,6 +33,7 @@ use ReflectionException;
 use Throwable;
 use UnitTester;
 use yii\base\Exception;
+use yii\base\InvalidArgumentException;
 use yii\base\NotSupportedException;
 use yii\db\Exception as YiiDbException;
 use yii\web\ServerErrorHttpException;
@@ -40,34 +47,16 @@ use yii\web\ServerErrorHttpException;
  */
 class UsersTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var Users
-     */
     protected Users $users;
 
-    /**
-     * @var User
-     */
     protected User $pendingUser;
 
-    /**
-     * @var User
-     */
     protected User $lockedUser;
 
-    /**
-     * @var User
-     */
     protected User $activeUser;
 
-    /**
-     * @var User
-     */
     protected User $suspendedUser;
 
     public function _fixtures(): array
@@ -76,12 +65,12 @@ class UsersTest extends TestCase
             'user-groups' => [
                 'class' => UserGroupsFixture::class,
             ],
+            'sites' => [
+                'class' => SitesFixture::class,
+            ],
         ];
     }
 
-    /**
-     *
-     */
     public function testUserCreation(): void
     {
         self::assertSame(User::STATUS_ACTIVE, $this->lockedUser->getStatus());
@@ -92,6 +81,24 @@ class UsersTest extends TestCase
         self::assertTrue($this->suspendedUser->suspended);
     }
 
+    public function testSaveUserAfterPhotoVolumeIsUnset(): void
+    {
+        $this->tester->haveFixtures(['assets' => AssetFixture::class]);
+        $photo = Asset::find()->filename('shinybrad.png')->one();
+        $config = Craft::$app->getProjectConfig();
+        $config->set('users.photoVolumeUid', $photo->getVolume()->uid);
+        $this->activeUser->setPhoto($photo);
+        $this->tester->saveElement($this->activeUser);
+
+        $config->set('users.photoVolumeUid', null);
+        $this->activeUser->firstName = 'Updated';
+        $this->tester->saveElement($this->activeUser);
+
+        $user = $this->getUser($this->activeUser->id);
+        self::assertSame('Updated', $user->firstName);
+        self::assertSame($photo->id, $user->photoId);
+    }
+
     /**
      * @throws Throwable
      */
@@ -100,6 +107,7 @@ class UsersTest extends TestCase
         $this->users->activateUser($this->pendingUser);
 
         $user = $this->getUser($this->pendingUser->id);
+        $this->assertInstanceOf(User::class, $user);
 
         self::assertSame(User::STATUS_ACTIVE, $user->getStatus());
         self::assertSame('jsmith', $user->username);
@@ -117,6 +125,7 @@ class UsersTest extends TestCase
         $this->users->activateUser($this->pendingUser);
 
         $user = $this->getUser($this->pendingUser->id);
+        $this->assertInstanceOf(User::class, $user);
 
         self::assertSame(User::STATUS_ACTIVE, $user->getStatus());
         self::assertSame('jsmith@gmail.com', $user->username);
@@ -138,6 +147,7 @@ class UsersTest extends TestCase
         $this->users->activateUser($this->pendingUser);
 
         $user = $this->getUser($this->pendingUser->id);
+        $this->assertInstanceOf(User::class, $user);
 
         self::assertSame(User::STATUS_ACTIVE, $user->getStatus());
         self::assertSame('jsmith', $user->username);
@@ -203,9 +213,6 @@ class UsersTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testUserGroupAssignment(): void
     {
         Craft::$app->edition = CmsEdition::Pro;
@@ -280,9 +287,6 @@ class UsersTest extends TestCase
         $this->tester->assertEqualDates($this, $user['lastInvalidLoginDate'], $dateTime->format('Y-m-d H:i:s'));
     }
 
-    /**
-     *
-     */
     public function testHandleInvalidLoginUserIpStore(): void
     {
         Craft::$app->getConfig()->getGeneral()->storeUserIps = true;
@@ -296,9 +300,6 @@ class UsersTest extends TestCase
         self::assertSame('127.0.0.1', $user['lastLoginAttemptIp']);
     }
 
-    /**
-     *
-     */
     public function testHandleInvalidLoginWithoutLimit(): void
     {
         Craft::$app->getConfig()->getGeneral()->maxInvalidLogins = false;
@@ -366,7 +367,7 @@ class UsersTest extends TestCase
         self::assertFalse((bool)$user['locked']);
 
         // Wrap this in an event check - because the EVENT_AFTER_LOCK_USER only get's thrown under specific circumstances.
-        $this->tester->expectEvent(Users::class, Users::EVENT_AFTER_LOCK_USER, function() use ($dateTime) {
+        $this->tester->expectEvent(Users::class, Users::EVENT_AFTER_LOCK_USER, function () use ($dateTime): void {
             // The user should now be locked out.
             $this->users->handleInvalidLogin($this->activeUser);
             $user = $this->getUserQuery($this->activeUser->id);
@@ -387,6 +388,123 @@ class UsersTest extends TestCase
         ]));
     }
 
+    public function testHandleInvalidLoginSendsAccountLockedEmail(): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $generalConfig->maxInvalidLogins = 2;
+        $generalConfig->invalidLoginWindowDuration = 3600;
+        $generalConfig->cooldownDuration = 300;
+        $generalConfig->setPasswordRequestPath = 'request-password';
+
+        try {
+            // The first invalid login doesn't lock the account, so no email
+            $this->users->handleInvalidLogin($this->activeUser);
+            self::assertCount(0, $this->tester->grabSentEmails());
+
+            // The second one locks it
+            $this->users->handleInvalidLogin($this->activeUser);
+            $emails = $this->tester->grabSentEmails();
+            self::assertCount(1, $emails);
+            /** @var Message $email */
+            $email = $emails[0];
+            self::assertSame('account_locked', $email->key);
+            self::assertSame([$this->activeUser->email => $this->activeUser->getName()], $email->getTo());
+            self::assertSame('Your account has been locked', $email->getSubject());
+            $body = $email->getSymfonyEmail()->getTextBody();
+            self::assertStringContainsString('You can try signing in again in 5 minutes, or [reset your password](', (string) $body);
+            // Users without control panel access get the setPasswordRequestPath page
+            self::assertStringContainsString('/request-password', (string) $body);
+            // The email doesn't replace any reset or activation code the user already has
+            self::assertNull($this->getUserQuery($this->activeUser->id)['verificationCode']);
+
+            // Further invalid logins while locked don't send another one
+            $this->users->handleInvalidLogin($this->activeUser);
+            self::assertCount(1, $this->tester->grabSentEmails());
+        } finally {
+            $generalConfig->setPasswordRequestPath = null;
+        }
+    }
+
+    public function testHandleInvalidLoginSkipsAccountLockedEmailForShortCooldown(): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $generalConfig->maxInvalidLogins = 2;
+        $generalConfig->cooldownDuration = 90;
+
+        $this->users->handleInvalidLogin($this->activeUser);
+        $this->users->handleInvalidLogin($this->activeUser);
+
+        self::assertTrue($this->activeUser->locked);
+        self::assertCount(0, $this->tester->grabSentEmails());
+    }
+
+    public function testAccountLockedEmailLinksToCpForgotPasswordForm(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 0;
+        $this->activeUser->admin = true;
+
+        $this->users->sendAccountLockedEmail($this->activeUser);
+        /** @var Message $email */
+        $email = $this->tester->grabLastSentEmail();
+        $body = $email->getSymfonyEmail()->getTextBody();
+        self::assertStringContainsString('An administrator will need to unlock your account before you can sign in again, or [reset your password](', (string) $body);
+        self::assertStringContainsString('/adminustriggerus/login?resetPassword=1', (string) $body);
+    }
+
+    public function testAccountLockedEmailUsesAffiliatedSite(): void
+    {
+        $this->tester->mockCraftMethods('request', [
+            'getIsSiteRequest' => false,
+            'getIsCpRequest' => true,
+        ]);
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        // Only the affiliated site has a Set Password Request page
+        $generalConfig->setPasswordRequestPath = [
+            Craft::$app->getSites()->getCurrentSite()->handle => null,
+            'testSite3' => 'request-password',
+        ];
+        $this->activeUser->affiliatedSiteId = Craft::$app->getSites()->getSiteByHandle('testSite3')->id;
+
+        try {
+            $this->users->sendAccountLockedEmail($this->activeUser);
+        } finally {
+            $generalConfig->setPasswordRequestPath = null;
+        }
+
+        /** @var Message $email */
+        $email = $this->tester->grabLastSentEmail();
+        self::assertStringContainsString('(https://domain.com/request-password)', (string) $email->getSymfonyEmail()->getTextBody());
+    }
+
+    public function testAccountLockedEmailFormatsCooldownInRecipientLanguage(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 300;
+        // Only users with control panel access have a preferred language
+        $this->activeUser->admin = true;
+        $this->activeUser->locked = true;
+        $this->activeUser->lockoutDate = new DateTime();
+        $this->users->saveUserPreferences($this->activeUser, ['language' => 'de']);
+
+        $this->users->sendAccountLockedEmail($this->activeUser);
+
+        /** @var Message $email */
+        $email = $this->tester->grabLastSentEmail();
+        self::assertSame('de', $email->language);
+        self::assertStringContainsString('5 Minuten', (string) $email->getSymfonyEmail()->getTextBody());
+    }
+
+    public function testAccountLockedEmailWithoutLink(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 0;
+
+        $this->users->sendAccountLockedEmail($this->activeUser);
+        /** @var Message $email */
+        $email = $this->tester->grabLastSentEmail();
+        $body = $email->getSymfonyEmail()->getTextBody();
+        self::assertStringContainsString('An administrator will need to unlock your account before you can sign in again.', (string) $body);
+        self::assertStringNotContainsString('reset your password', (string) $body);
+    }
+
     /**
      * @throws \Exception
      */
@@ -402,9 +520,6 @@ class UsersTest extends TestCase
         self::assertNotNull($user['lastLoginAttemptIp']);
     }
 
-    /**
-     *
-     */
     public function testHandleValidLoginIpCollection(): void
     {
         $this->tester->mockCraftMethods('request', [
@@ -504,12 +619,23 @@ class UsersTest extends TestCase
         );
     }
 
+    public function testConsolePasswordResetUrlForCpUser(): void
+    {
+        $this->tester->mockCraftMethods('request', [
+            'getIsConsoleRequest' => true,
+            'getIsCpRequest' => false,
+        ]);
 
-    /**
-     * @param string $desiredKey
-     * @param string $desiredLinkResult
-     */
-    protected function testUsersEmailFunctions(string $desiredKey, string $desiredLinkResult)
+        // Users without control panel access get the front-end path
+        self::assertStringContainsString('/setpassword?code=', $this->users->getPasswordResetUrl($this->activeUser));
+
+        // Users with control panel access get the control panel path
+        $this->activeUser->admin = true;
+        self::assertStringContainsString('/adminustriggerus/set-password?code=', $this->users->getPasswordResetUrl($this->activeUser));
+    }
+
+
+    protected function testUsersEmailFunctions(string $desiredKey, string $desiredLinkResult): void
     {
         /* @var Message $lastEmail */
         $lastEmail = $this->tester->grabLastSentEmail();
@@ -520,7 +646,7 @@ class UsersTest extends TestCase
         );
     }
 
-    protected function ensurePasswordValidationReturns(bool $result)
+    protected function ensurePasswordValidationReturns(bool $result): void
     {
         $this->tester->mockCraftMethods('security', [
             'validatePassword' => $result,
@@ -528,9 +654,6 @@ class UsersTest extends TestCase
     }
 
     /**
-     * @param array $collumns
-     * @param array $conditions
-     * @return int
      * @throws YiiDbException
      */
     protected function updateUser(array $collumns, array $conditions): int
@@ -541,10 +664,6 @@ class UsersTest extends TestCase
             ->execute();
     }
 
-    /**
-     * @param int|null $userId
-     * @return array|null
-     */
     protected function getUserQuery(?int $userId): ?array
     {
         return (new Query())
@@ -554,18 +673,120 @@ class UsersTest extends TestCase
             ->one();
     }
 
-    /**
-     * @param int|null $userId
-     * @return User|null
-     */
     protected function getUser(?int $userId): ?User
     {
         return Craft::$app->getUsers()->getUserById($userId);
     }
 
     /**
-     * @inheritdoc
+     * If nobody is logged in, there’s no session to preserve, so all of the user’s sessions should go.
      */
+    public function testDestroyOtherSessions(): void
+    {
+        $this->_insertSession($this->activeUser->id, 'token-a');
+        $this->_insertSession($this->activeUser->id, 'token-b');
+        $this->_insertSession($this->lockedUser->id, 'token-other');
+
+        $this->users->destroyOtherSessions($this->activeUser);
+
+        self::assertSame(0, $this->_sessionCount($this->activeUser->id));
+
+        // Other users’ sessions should be left alone
+        self::assertSame(1, $this->_sessionCount($this->lockedUser->id));
+    }
+
+    /**
+     * The session the request was made from should survive, so users don’t sign themselves out.
+     */
+    public function testDestroyOtherSessionsPreservesCurrentSession(): void
+    {
+        $this->_insertSession($this->activeUser->id, 'token-current');
+        $this->_insertSession($this->activeUser->id, 'token-stale');
+
+        // Sign the user in, with `token-current` as their session token
+        $userSession = Craft::$app->getUser();
+        $userSession->setIdentity($this->activeUser);
+        Session::reset();
+        $this->tester->mockCraftMethods('session', [
+            'getHasSessionId' => fn (): bool => true,
+            'get' => fn (string $key): string => 'token-current',
+        ]);
+
+        try {
+            $this->users->destroyOtherSessions($this->activeUser);
+
+            $tokens = (new Query())
+                ->select(['token'])
+                ->from([Table::SESSIONS])
+                ->where(['userId' => $this->activeUser->id])
+                ->column();
+
+            self::assertSame(['token-current'], array_map(trim(...), $tokens));
+        } finally {
+            $userSession->setIdentity(null);
+            Session::reset();
+        }
+    }
+
+    public function testEnsureUserByEmailMatchesExistingUser(): void
+    {
+        self::assertSame($this->activeUser->id, $this->users->ensureUserByEmail('active@user.com')->id);
+        self::assertSame($this->activeUser->id, $this->users->ensureUserByEmail(' active@user.com ')->id);
+    }
+
+    #[DataProvider('ensureUserByEmailPatternDataProvider')]
+    public function testEnsureUserByEmailRejectsQueryParamPatterns(string $email): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->users->ensureUserByEmail($email);
+    }
+
+    public static function ensureUserByEmailPatternDataProvider(): array
+    {
+        return [
+            ['*'],
+            ['active*'],
+            [':notempty:'],
+            ['not'],
+            ['and'],
+            ['or'],
+            ['or :notempty:'],
+            ['and not active@user.com'],
+            ['not active@user.com'],
+            ['not active@user.com,locked@user.com'],
+            ['active@user.com,locked@user.com'],
+        ];
+    }
+
+    public function testEnsureUserByEmailTreatsWildcardsLiterally(): void
+    {
+        $user = $this->users->ensureUserByEmail('*@user.com');
+
+        try {
+            self::assertNotSame($this->activeUser->id, $user->id);
+            self::assertSame('*@user.com', $user->email);
+            self::assertSame($user->id, $this->users->ensureUserByEmail('*@user.com')->id);
+        } finally {
+            Craft::$app->getElements()->deleteElement($user, true);
+        }
+    }
+
+    private function _insertSession(int $userId, string $token): void
+    {
+        Db::insert(Table::SESSIONS, [
+            'userId' => $userId,
+            'token' => $token,
+        ]);
+    }
+
+    private function _sessionCount(int $userId): int
+    {
+        return (int)(new Query())
+            ->from([Table::SESSIONS])
+            ->where(['userId' => $userId])
+            ->count();
+    }
+
     protected function _before(): void
     {
         parent::_before();
@@ -623,10 +844,7 @@ class UsersTest extends TestCase
         $this->tester->saveElement($this->activeUser);
     }
 
-    /**
-     * @inheritdoc
-     */
-    protected function _after()
+    protected function _after(): void
     {
         parent::_after();
 

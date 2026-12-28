@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -35,45 +36,40 @@ class Range extends Field implements
     MergeableFieldInterface,
     DefaultableFieldInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Range');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'slider';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return 'int|null';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): string
     {
         return Schema::TYPE_INTEGER;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function queryCondition(array $instances, mixed $value, array &$params): ?array
     {
         $valueSql = static::valueSql($instances);
         return Db::parseNumericParam($valueSql, $value, columnType: static::dbType());
+    }
+
+    /**
+     * Fractional min, max, or step settings save fractional values, which an integer cast would round or reject.
+     *
+     * @inheritdoc
+     */
+    protected function dbTypeForValueSql(): string
+    {
+        return Schema::TYPE_DECIMAL;
     }
 
     /**
@@ -101,9 +97,6 @@ class Range extends Field implements
      */
     public ?string $suffix = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         unset($config['numberInputSize']);
@@ -118,9 +111,6 @@ class Range extends Field implements
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -136,17 +126,11 @@ class Range extends Field implements
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -160,25 +144,16 @@ class Range extends Field implements
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function useFieldset(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getDefaultValue(): int|float|null
     {
         return $this->defaultValue;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value === null) {
@@ -191,10 +166,6 @@ class Range extends Field implements
         return $this->_normalizeNumber($value);
     }
 
-    /**
-     * @param mixed $value
-     * @return int|float|null
-     */
     private function _normalizeNumber(mixed $value): int|float|null
     {
         // Was this submitted with a locale ID?
@@ -218,9 +189,6 @@ class Range extends Field implements
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         return Cp::rangeHtml([
@@ -235,9 +203,6 @@ class Range extends Field implements
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -245,17 +210,11 @@ class Range extends Field implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return NumberFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         if ($value === null) {
@@ -265,40 +224,33 @@ class Range extends Field implements
         $formatted = Craft::$app->getFormatter()->asDecimal($value);
 
         if ($this->suffix) {
-            $formatted = $formatted . $this->suffix;
+            return $formatted . $this->suffix;
         }
 
         return $formatted;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
-            if ($this->step === 0) {
-                // Zero is not really a valid HTML `step` attribute value, and we definitely can’t divide by it:
-                $value = mt_rand($this->min, $this->max);
-            } else {
-                $value = mt_rand($this->min / $this->step, $this->max / $this->step) * $this->step;
+            // Zero and negative numbers aren’t valid HTML `step` attribute values:
+            $step = $this->step > 0 ? $this->step : 1;
+            $steps = floor(($this->max - $this->min) / $step);
+            // Include max when floating-point error put it just past the last whole step
+            if (abs($this->min + ($steps + 1) * $step - $this->max) <= 4 * PHP_FLOAT_EPSILON * max(abs($this->min), abs($this->max))) {
+                $steps++;
             }
+            $value = $this->min + mt_rand(0, (int)min(PHP_INT_MAX, $steps)) * $step;
         }
 
         return $this->getPreviewHtml($value, $element ?? new Entry());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlType(): Type|array
     {
         return NumberType::getType();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlMutationArgumentType(): Type|array
     {
         return [

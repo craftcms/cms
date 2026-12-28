@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -115,8 +116,6 @@ interface ConfigurableComponentInterface extends ComponentInterface
      *
      * The same principles also apply if you’re including your JavaScript code with
      * [[\craft\web\View::registerJs()]].
-     *
-     * @return string|null
      */
     public function getSettingsHtml(): ?string;
 
@@ -125,7 +124,6 @@ interface ConfigurableComponentInterface extends ComponentInterface
      *
      * This method is called to output settings when admin changes are disallowed.
      *
-     * @return string|null
      * @since 5.6.0
      */
     public function getReadOnlySettingsHtml(): ?string;

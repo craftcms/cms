@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -40,33 +41,21 @@ trait FieldConditionRuleTrait
      */
     private array $_fieldInstances;
 
-    /**
-     * @inheritdoc
-     */
     public function getGroupLabel(): ?string
     {
         return Craft::t('app', 'Fields');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldUid(): string
     {
         return $this->_fieldUid;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setFieldUid(string $uid): void
     {
         $this->_fieldUid = $uid;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setLayoutElementUid(?string $uid): void
     {
         $this->_layoutElementUid = $uid;
@@ -88,7 +77,7 @@ trait FieldConditionRuleTrait
 
             // Loop through all the layout's fields, and look for the selected field instance
             // and any other instances with the same label and handle
-            $this->_fieldInstances = [];
+            $fieldInstances = [];
             /** @var FieldInterface[] $potentialInstances */
             $potentialInstances = [];
             $selectedInstance = null;
@@ -114,7 +103,7 @@ trait FieldConditionRuleTrait
                             (isset($this->_layoutElementUid) && $field->layoutElement->uid === $this->_layoutElementUid) ||
                             (!isset($this->_layoutElementUid) && !isset($field->layoutElement->handle))
                         ) {
-                            $this->_fieldInstances[] = $field;
+                            $fieldInstances[] = $field;
 
                             if (isset($this->_layoutElementUid)) {
                                 $selectedInstance = $field;
@@ -127,7 +116,7 @@ trait FieldConditionRuleTrait
                 }
             }
 
-            if (empty($this->_fieldInstances)) {
+            if ($fieldInstances === []) {
                 if (!isset($this->_layoutElementUid)) {
                     throw new InvalidConfigException("Field $this->_fieldUid is not included in the available field layouts.");
                 }
@@ -137,7 +126,7 @@ trait FieldConditionRuleTrait
                 }
 
                 // Just go with the first one
-                $this->_fieldInstances[] = $first = array_shift($potentialInstances);
+                $fieldInstances[] = $first = array_shift($potentialInstances);
                 $selectedInstance = $first;
                 $selectedInstanceLabel = $first->layoutElement->label();
             }
@@ -148,9 +137,12 @@ trait FieldConditionRuleTrait
                     $field->handle === $selectedInstance->handle &&
                     $field->layoutElement->label() === $selectedInstanceLabel
                 ) {
-                    $this->_fieldInstances[] = $field;
+                    $fieldInstances[] = $field;
                 }
             }
+
+            // Only cache the instances once they're found, so a missing field keeps throwing an exception
+            $this->_fieldInstances = $fieldInstances;
         }
 
         return $this->_fieldInstances;
@@ -168,13 +160,12 @@ trait FieldConditionRuleTrait
             $expectedType = $expectedType['class'];
         }
 
-        return is_a($this, $expectedType);
+        return $this instanceof $expectedType;
     }
 
     /**
      * Returns the first custom field instance associated with this rule.
      *
-     * @return FieldInterface
      * @throws InvalidConfigException if [[fieldUid]] or [[layoutElementUid]] are invalid
      */
     protected function field(): FieldInterface
@@ -182,9 +173,6 @@ trait FieldConditionRuleTrait
         return $this->fieldInstances()[0];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), array_filter([
@@ -193,9 +181,6 @@ trait FieldConditionRuleTrait
         ]));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getLabel(): string
     {
         $instances = $this->fieldInstances();
@@ -205,25 +190,16 @@ trait FieldConditionRuleTrait
         return $instances[0]->layoutElement->label();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getLabelHint(): ?string
     {
         return $this->field()->handle;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function showLabelHint(): bool
     {
         return Craft::$app->getUser()->getIdentity()?->getPreference('showFieldHandles') ?? false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExclusiveQueryParams(): array
     {
         try {
@@ -239,9 +215,6 @@ trait FieldConditionRuleTrait
         return array_values(array_unique($params));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyQuery(QueryInterface $query): void
     {
         $value = $this->elementQueryParam();
@@ -261,9 +234,6 @@ trait FieldConditionRuleTrait
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function matchElement(ElementInterface $element): bool
     {
         try {
@@ -275,7 +245,7 @@ trait FieldConditionRuleTrait
 
         // index the field instance UUIDs
         $instanceUids = array_flip(
-            array_map(fn(FieldInterface $field) => $field->layoutElement->uid, $fieldInstances),
+            array_map(fn (FieldInterface $field): ?string => $field->layoutElement->uid, $fieldInstances),
         );
 
         foreach ($element->getFieldLayout()->getCustomFields() as $field) {
@@ -290,19 +260,10 @@ trait FieldConditionRuleTrait
         return false;
     }
 
-    /**
-     * @return mixed
-     */
     abstract protected function elementQueryParam(): mixed;
 
-    /**
-     * @return mixed
-     */
     abstract protected function matchFieldValue($value): bool;
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,6 +24,7 @@ use craft\records\CategoryGroup as CategoryGroupRecord;
 use craft\validators\HandleValidator;
 use craft\validators\UniqueValidator;
 use DateTime;
+use Stringable;
 
 /**
  * CategoryGroup model.
@@ -35,16 +37,14 @@ use DateTime;
 class CategoryGroup extends Model implements
     Chippable,
     CpEditable,
-    FieldLayoutProviderInterface
+    FieldLayoutProviderInterface,
+    Stringable
 {
     /** @since 3.7.0 */
     public const DEFAULT_PLACEMENT_BEGINNING = 'beginning';
     /** @since 3.7.0 */
     public const DEFAULT_PLACEMENT_END = 'end';
 
-    /**
-     * @inheritdoc
-     */
     public static function get(int|string $id): ?static
     {
         /** @phpstan-ignore-next-line */
@@ -82,8 +82,7 @@ class CategoryGroup extends Model implements
     public ?int $maxLevels = null;
 
     /**
-     * @var string Default placement
-     * @phpstan-var self::DEFAULT_PLACEMENT_BEGINNING|self::DEFAULT_PLACEMENT_END
+     * @var self::DEFAULT_PLACEMENT_BEGINNING|self::DEFAULT_PLACEMENT_END Default placement
      * @since 3.7.0
      */
     public string $defaultPlacement = self::DEFAULT_PLACEMENT_END;
@@ -104,9 +103,6 @@ class CategoryGroup extends Model implements
      */
     private array $_siteSettings;
 
-    /**
-     * @inheritdoc
-     */
     protected function defineBehaviors(): array
     {
         return [
@@ -117,25 +113,16 @@ class CategoryGroup extends Model implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getUiLabel(): string
     {
         return Craft::t('site', $this->name);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getCpEditUrl(): ?string
     {
         if (!$this->id || !Craft::$app->getUser()->getIsAdmin()) {
@@ -144,9 +131,6 @@ class CategoryGroup extends Model implements
         return UrlHelper::cpUrl("settings/categories/$this->id");
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -155,9 +139,6 @@ class CategoryGroup extends Model implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -174,8 +155,6 @@ class CategoryGroup extends Model implements
     }
 
     /**
-     * Validates the field layout.
-     *
      * @since 3.7.0
      */
     public function validateFieldLayout(): void
@@ -190,9 +169,6 @@ class CategoryGroup extends Model implements
         }
     }
 
-    /**
-     * Validates the site settings.
-     */
     public function validateSiteSettings(): void
     {
         foreach ($this->getSiteSettings() as $i => $siteSettings) {
@@ -204,25 +180,17 @@ class CategoryGroup extends Model implements
 
     /**
      * Use the translated category group's name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
         return Craft::t('site', $this->name) ?: static::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHandle(): ?string
     {
         return $this->handle;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayout(): FieldLayout
     {
         /** @var FieldLayoutBehavior $behavior */
@@ -260,7 +228,7 @@ class CategoryGroup extends Model implements
     {
         $this->_siteSettings = ArrayHelper::index(
             $siteSettings,
-            fn(CategoryGroup_SiteSettings $siteSettings) => $siteSettings->siteId,
+            fn (CategoryGroup_SiteSettings $siteSettings): ?int => $siteSettings->siteId,
         );
 
         foreach ($this->_siteSettings as $settings) {
@@ -271,7 +239,6 @@ class CategoryGroup extends Model implements
     /**
      * Returns the category group’s config.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getConfig(): array

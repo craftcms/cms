@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -29,7 +30,6 @@ use yii\base\NotSupportedException;
 use yii\db\Exception as DbException;
 
 /**
- * @inheritdoc
  * @property MysqlQueryBuilder|PgsqlQueryBuilder $queryBuilder The query builder for the current DB connection.
  * @property MysqlSchema|PgsqlSchema $schema The schema information for the database opened by this connection.
  * @property bool $supportsMb4 Whether the database supports 4+ byte characters.
@@ -88,8 +88,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Returns whether this is a MySQL (or MySQL-like) connection.
-     *
-     * @return bool
      */
     public function getIsMysql(): bool
     {
@@ -99,21 +97,16 @@ class Connection extends \yii\db\Connection
     /**
      * Returns whether this is a MariaDB connection.
      *
-     * @return bool
      * @since 5.0.0
      */
     public function getIsMaria(): bool
     {
-        if (!isset($this->_isMaria)) {
-            $this->_isMaria = $this->getIsMysql() && str_contains(strtolower($this->getSchema()->getServerVersion()), 'mariadb');
-        }
+        $this->_isMaria ??= $this->getIsMysql() && str_contains(strtolower($this->getSchema()->getServerVersion()), 'mariadb');
         return $this->_isMaria;
     }
 
     /**
      * Returns whether this is a PostgreSQL connection.
-     *
-     * @return bool
      */
     public function getIsPgsql(): bool
     {
@@ -123,7 +116,6 @@ class Connection extends \yii\db\Connection
     /**
      * Returns the human-facing driver label (MySQL, MariaDB, or PostgreSQL).
      *
-     * @return string
      * @since 4.4.1
      */
     public function getDriverLabel(): string
@@ -137,8 +129,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Returns whether the database supports 4+ byte characters.
-     *
-     * @return bool
      */
     public function getSupportsMb4(): bool
     {
@@ -155,8 +145,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Sets whether the database supports 4+ byte characters.
-     *
-     * @param bool $supportsMb4
      */
     public function setSupportsMb4(bool $supportsMb4): void
     {
@@ -164,7 +152,6 @@ class Connection extends \yii\db\Connection
     }
 
     /**
-     * @inheritdoc
      * @throws DbConnectException if there are any issues
      * @throws Throwable
      */
@@ -204,7 +191,6 @@ class Connection extends \yii\db\Connection
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.11
      */
     public function close(): void
@@ -216,7 +202,6 @@ class Connection extends \yii\db\Connection
     /**
      * Returns the path for a new backup file.
      *
-     * @return string
      * @since 3.0.38
      */
     public function getBackupFilePath(): string
@@ -225,7 +210,7 @@ class Connection extends \yii\db\Connection
         $systemName = FileHelper::sanitizeFilename(Craft::$app->getSystemName(), [
             'asciiOnly' => true,
         ]);
-        $systemName = str_replace(['\'', '"'], '', strtolower($systemName));
+        $systemName = str_replace(["'", '"'], '', strtolower($systemName));
         $version = Craft::$app->getInfo()->version ?? Craft::$app->getVersion();
         $filename = ($systemName ? "$systemName--" : '') . gmdate('Y-m-d-His') . "--v$version";
         $backupPath = Craft::$app->getPath()->getDbBackupPath();
@@ -299,7 +284,8 @@ class Connection extends \yii\db\Connection
 
         if ($backupCommand === false) {
             throw new Exception('Database not backed up because the backup command is false.');
-        } elseif ($backupCommand === null || $backupCommand instanceof \Closure) {
+        }
+        if ($backupCommand === null || $backupCommand instanceof \Closure) {
             $backupCommand = $this->getSchema()->getDefaultBackupCommand($ignoreTables);
         }
 
@@ -329,7 +315,7 @@ class Connection extends \yii\db\Connection
             );
 
             // Sort them by file modified time descending (newest first).
-            usort($files, static fn($a, $b) => filemtime($b) <=> filemtime($a));
+            usort($files, static fn ($a, $b): int => filemtime($b) <=> filemtime($a));
 
             if (count($files) >= $generalConfig->maxBackups) {
                 $backupsToDelete = array_slice($files, $generalConfig->maxBackups);
@@ -362,8 +348,17 @@ class Connection extends \yii\db\Connection
 
         if ($restoreCommand === false) {
             throw new Exception('Database not restored because the restore command is false.');
-        } elseif ($restoreCommand === null || $restoreCommand instanceof \Closure) {
+        }
+        if ($restoreCommand === null || $restoreCommand instanceof \Closure) {
             $restoreCommand = $this->getSchema()->getDefaultRestoreCommand();
+        }
+
+        // The search index’s trigram index needs pg_trgm. pg_restore’s --schema option leaves out extensions,
+        // and PostgreSQL 13 backups don’t include it, so install it before restoring.
+        if ($this->getIsPgsql()) {
+            /** @var PgsqlSchema $schema */
+            $schema = $this->getSchema();
+            $schema->ensureTrigramExtension();
         }
 
         // Create the shell command
@@ -380,10 +375,6 @@ class Connection extends \yii\db\Connection
         }
     }
 
-    /**
-     * @param string $name
-     * @return string
-     */
     public function quoteDatabaseName(string $name): string
     {
         return $this->getSchema()->quoteTableName($name);
@@ -391,10 +382,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Returns whether a table exists.
-     *
-     * @param string $table
-     * @param bool|null $refresh
-     * @return bool
      */
     public function tableExists(string $table, ?bool $refresh = null): bool
     {
@@ -411,17 +398,13 @@ class Connection extends \yii\db\Connection
     /**
      * Checks if a column exists in a table.
      *
-     * @param string $table
-     * @param string $column
-     * @param bool|null $refresh
-     * @return bool
      * @throws NotSupportedException if there is no support for the current driver type
      */
     public function columnExists(string $table, string $column, ?bool $refresh = null): bool
     {
-        // Default to refreshing the tables if Craft isn't installed yet
+        // Default to refreshing the table if Craft isn't installed yet
         if ($refresh || ($refresh === null && !Craft::$app->getIsInstalled())) {
-            $this->getSchema()->refresh();
+            $this->getSchema()->refreshTableSchema($table);
         }
 
         return isset($this->getTableSchema($table)->columns[$column]);
@@ -429,8 +412,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Generates a primary key name.
-     *
-     * @return string
      */
     public function getPrimaryKeyName(): string
     {
@@ -439,8 +420,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Generates a foreign key name.
-     *
-     * @return string
      */
     public function getForeignKeyName(): string
     {
@@ -449,8 +428,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Generates an index name.
-     *
-     * @return string
      */
     public function getIndexName(): string
     {
@@ -462,7 +439,6 @@ class Connection extends \yii\db\Connection
      *
      * If no transaction is currently active, the callback will be invoked immediately.
      *
-     * @param callable $callback
      * @since 4.5.12
      */
     public function onAfterTransaction(callable $callback): void
@@ -487,10 +463,7 @@ class Connection extends \yii\db\Connection
         };
     }
 
-    /**
-     * @inheritdoc
-     */
-    public function trigger($name, Event $event = null)
+    public function trigger($name, ?Event $event = null)
     {
         if (
             in_array($name, [self::EVENT_COMMIT_TRANSACTION, self::EVENT_ROLLBACK_TRANSACTION]) &&
@@ -506,9 +479,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Generates a FK, index, or PK name.
-     *
-     * @param string $prefix
-     * @return string
      */
     private function _objectName(string $prefix): string
     {
@@ -519,7 +489,6 @@ class Connection extends \yii\db\Connection
      * Creates a shell command set to the given string
      *
      * @param string $command The command to be executed
-     * @return ShellCommand
      */
     private function _createShellCommand(string $command): ShellCommand
     {
@@ -540,7 +509,6 @@ class Connection extends \yii\db\Connection
      *
      * @param string $command The command to parse tokens in
      * @param string $file The path to the backup file
-     * @return string
      */
     private function _parseCommandTokens(string $command, string $file): string
     {
@@ -562,7 +530,6 @@ class Connection extends \yii\db\Connection
     }
 
     /**
-     * @param ShellCommand $command
      * @throws ShellCommandException
      */
     private function _executeDatabaseShellCommand(ShellCommand $command): void
@@ -596,7 +563,7 @@ class Connection extends \yii\db\Connection
 
             // Redact the PGPASSWORD
             if ($this->getIsPgsql()) {
-                $execCommand = preg_replace_callback('/(PGPASSWORD=")([^"]+)"/i', fn($match) => $match[1] . str_repeat('•', strlen($match[2])) . '"', $execCommand);
+                $execCommand = preg_replace('/(PGPASSWORD=)(?:"[^"]*"|\'(?:[^\']|\'"\'"\')*\'|\S*)/i', '$1••••••••', $execCommand);
             }
 
             throw new ShellCommandException($execCommand, $command->getExitCode(), $command->getStdErr());

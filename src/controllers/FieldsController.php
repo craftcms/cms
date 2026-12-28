@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,12 +21,14 @@ use craft\base\FieldLayoutProviderInterface;
 use craft\base\Iconic;
 use craft\elements\GlobalSet;
 use craft\fieldlayoutelements\CustomField;
+use craft\fields\Matrix;
 use craft\fields\MissingField;
 use craft\fields\PlainText;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Component;
 use craft\helpers\Cp;
 use craft\helpers\Html;
+use craft\helpers\Json;
 use craft\helpers\StringHelper;
 use craft\helpers\Typecast;
 use craft\helpers\UrlHelper;
@@ -33,8 +36,15 @@ use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
 use craft\web\assets\fieldsettings\FieldSettingsAsset;
 use craft\web\Controller;
+use Money\Exception\ParserException;
+use Money\Exception\UnknownCurrencyException;
 use ReflectionException;
 use ReflectionProperty;
+use TypeError;
+use ValueError;
+use yii\base\InvalidArgumentException;
+use yii\base\InvalidConfigException;
+use yii\base\UnknownPropertyException;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
@@ -52,9 +62,6 @@ class FieldsController extends Controller
 {
     private bool $readOnly;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -84,7 +91,6 @@ class FieldsController extends Controller
      * @param int|null $fieldId The field’s ID, if editing an existing field
      * @param FieldInterface|null $field The field being edited, if there were any validation errors
      * @param string|null $type The field type to use by default
-     * @return Response
      */
     public function actionEditField(?int $fieldId = null, ?FieldInterface $field = null, ?string $type = null): Response
     {
@@ -105,9 +111,7 @@ class FieldsController extends Controller
             }
         }
 
-        if ($field === null) {
-            $field = $fieldsService->createField($type ?? PlainText::class);
-        }
+        $field ??= $fieldsService->createField($type ?? PlainText::class);
 
         // Supported translation methods
         // ---------------------------------------------------------------------
@@ -117,7 +121,7 @@ class FieldsController extends Controller
         $allFieldTypes = $fieldsService->getAllFieldTypes();
 
         foreach ($allFieldTypes as $class) {
-            if ($class === get_class($field) || $class::isSelectable()) {
+            if ($class === $field::class || $class::isSelectable()) {
                 $supportedTranslationMethods[$class] = $class::supportedTranslationMethods();
             }
         }
@@ -139,7 +143,7 @@ class FieldsController extends Controller
         $multiInstanceTypesOnly = (bool)$this->request->getParam('multiInstanceTypesOnly');
 
         foreach ($allFieldTypes as $class) {
-            $isCurrent = $class === ($field instanceof MissingField ? $field->expectedType : get_class($field));
+            $isCurrent = $class === ($field instanceof MissingField ? $field->expectedType : $field::class);
             $foundCurrent = $foundCurrent || $isCurrent;
 
             if (
@@ -222,10 +226,10 @@ class FieldsController extends Controller
         }
 
         $response
-                ->prepareScreen(function() {
+                ->prepareScreen(function (): void {
                     $view = Craft::$app->getView();
                     $view->registerAssetBundle(FieldSettingsAsset::class);
-                    $view->registerJsWithVars(fn($typeId, $settingsId, $namespace) => <<<JS
+                    $view->registerJsWithVars(fn ($typeId, $settingsId, $namespace): string => <<<JS
 new Craft.FieldSettingsToggle('#' + $typeId, '#' + $settingsId, $namespace, {
   wrapWithTypeClassDiv: true
 });
@@ -243,6 +247,7 @@ JS, [
                         'action' => 'fields/delete-field',
                         'redirect' => 'settings/fields',
                         'destructive' => true,
+                        'deletionBlockers' => ['type' => 'field', 'id' => $field->id],
                         'confirm' => Craft::t('app', 'Are you sure you want to delete “{name}”?', [
                             'name' => $field->name,
                         ]),
@@ -251,7 +256,7 @@ JS, [
             $response
                 ->metaSidebarHtml(Cp::metadataHtml([
                 Craft::t('app', 'ID') => $field->id,
-                Craft::t('app', 'Used by') => function() use ($fieldsService, $field) {
+                Craft::t('app', 'Used by') => function () use ($fieldsService, $field) {
                     $layouts = $fieldsService->findFieldUsages($field);
                     if (empty($layouts)) {
                         return Html::tag('i', Craft::t('app', 'No usages'));
@@ -259,8 +264,8 @@ JS, [
 
                     /** @var FieldLayout[][] $layoutsByType */
                     $layoutsByType = ArrayHelper::index($layouts,
-                        fn(FieldLayout $layout) => $layout->uid,
-                        [fn(FieldLayout $layout) => $layout->type ?? '__UNKNOWN__'],
+                        fn (FieldLayout $layout): string => $layout->uid,
+                        [fn (FieldLayout $layout): string => $layout->type ?? '__UNKNOWN__'],
                     );
                     /** @var FieldLayout[] $unknownLayouts */
                     $unknownLayouts = ArrayHelper::remove($layoutsByType, '__UNKNOWN__');
@@ -282,7 +287,7 @@ JS, [
                     unset($typeLayouts);
 
                     $labels = [];
-                    $items = array_map(function(FieldLayout $layout) use (&$labels) {
+                    $items = array_map(function (FieldLayout $layout) use (&$labels): string {
                         /** @var FieldLayoutProviderInterface&Chippable $provider */
                         $provider = $layout->provider;
                         $label = $labels[] = $provider->getUiLabel();
@@ -346,7 +351,6 @@ JS, [
     /**
      * Renders a field's settings.
      *
-     * @return Response
      * @since 3.4.22
      */
     public function actionRenderSettings(): Response
@@ -367,7 +371,7 @@ JS, [
             $settings = ArrayHelper::getValue($postedOldSettings, $oldNamespace, []);
 
             // Remove any settings that aren't defined by the same class between both types
-            $settings = array_filter($settings, function($attribute) use ($type, $oldType) {
+            $settings = array_filter($settings, function ($attribute) use ($type, $oldType): bool {
                 try {
                     $r1 = new ReflectionProperty($type, $attribute);
                     $r2 = new ReflectionProperty($oldType, $attribute);
@@ -398,7 +402,6 @@ JS, [
     /**
      * Saves a field.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      */
     public function actionSaveField(): ?Response
@@ -407,7 +410,27 @@ JS, [
 
         $fieldsService = Craft::$app->getFields();
         $type = $this->request->getRequiredBodyParam('type');
-        $fieldId = $this->request->getBodyParam('fieldId') ?: null;
+        $types = $this->request->getBodyParam('types', []);
+        if (!is_string($type) || trim($type) === '' || !is_array($types)) {
+            throw new BadRequestHttpException('Invalid field type.');
+        }
+
+        $settings = ArrayHelper::getValue($types, Html::id($type), []);
+        if (is_string($settings)) {
+            $settings = Json::decodeIfJson($settings);
+        }
+        if (!is_array($settings)) {
+            throw new BadRequestHttpException('Invalid field settings.');
+        }
+
+        $fieldId = $this->request->getBodyParam('fieldId');
+        if (is_string($fieldId)) {
+            $fieldId = $fieldId === '' ? null : filter_var($fieldId, FILTER_VALIDATE_INT);
+        }
+        if ($fieldId !== null && !is_int($fieldId)) {
+            throw new BadRequestHttpException('Invalid field ID.');
+        }
+        $fieldId = $fieldId ?: null;
 
         if ($fieldId) {
             $oldField = Craft::$app->getFields()->getFieldById($fieldId);
@@ -420,7 +443,7 @@ JS, [
             $fieldUid = null;
         }
 
-        $field = $fieldsService->createField([
+        $config = [
             'type' => $type,
             'id' => $fieldId,
             'uid' => $fieldUid,
@@ -428,11 +451,27 @@ JS, [
             'handle' => $this->request->getBodyParam('handle'),
             'columnSuffix' => $oldField->columnSuffix ?? null,
             'instructions' => $this->request->getBodyParam('instructions'),
+            'tip' => $this->request->getBodyParam('tip'),
+            'warning' => $this->request->getBodyParam('warning'),
             'searchable' => (bool)$this->request->getBodyParam('searchable', true),
             'translationMethod' => $this->request->getBodyParam('translationMethod', Field::TRANSLATION_METHOD_NONE),
             'translationKeyFormat' => $this->request->getBodyParam('translationKeyFormat'),
-            'settings' => $this->request->getBodyParam(sprintf('types.%s', Html::id($type))),
-        ]);
+            'settings' => $settings,
+        ];
+
+        try {
+            $field = $fieldsService->createField($config);
+        } catch (InvalidArgumentException|InvalidConfigException|ParserException|TypeError|UnknownCurrencyException|UnknownPropertyException|ValueError $e) {
+            throw new BadRequestHttpException('Invalid field settings.', previous: $e);
+        }
+
+        if ($field instanceof Matrix) {
+            foreach ($field->siteSettings as $siteSettings) {
+                if (!is_array($siteSettings) || (isset($siteSettings['uriFormat']) && !is_string($siteSettings['uriFormat']))) {
+                    throw new BadRequestHttpException('Invalid Matrix site settings.');
+                }
+            }
+        }
 
         if (!$fieldsService->saveField($field)) {
             return $this->asModelFailure($field, Craft::t('app', 'Couldn’t save field.'), 'field');
@@ -454,7 +493,6 @@ JS, [
     /**
      * Deletes a field.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ServerErrorHttpException
      */
@@ -495,7 +533,7 @@ JS, [
         $element = $this->_fldComponent();
         $namespace = StringHelper::randomString(10);
         $view = Craft::$app->getView();
-        $html = $view->namespaceInputs(fn() => $element->getSettingsHtml(), $namespace);
+        $html = $view->namespaceInputs(fn (): string => $element->getSettingsHtml(), $namespace);
 
         return $this->asJson([
             'settingsHtml' => $html,
@@ -508,7 +546,6 @@ JS, [
     /**
      * Applies a field layout tab’s settings.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @since 4.0.0
      */
@@ -526,7 +563,6 @@ JS, [
     /**
      * Applies a field layout element’s settings.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @since 4.0.0
      */
@@ -560,7 +596,7 @@ JS, [
         $selectorHtml = Cp::layoutElementSelectorHtml($element);
 
         return $this->asJson([
-            'config' => ['type' => get_class($element)] + $element->toArray(),
+            'config' => ['type' => $element::class] + $element->toArray(),
             'selectorHtml' => $selectorHtml,
         ]);
     }
@@ -568,7 +604,6 @@ JS, [
     /**
      * Returns data formatted for AdminTable vue component
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionTableData(): Response
@@ -622,7 +657,6 @@ JS, [
      * Returns the field layout component being edited, populated with the posted config/settings.
      *
      * @param array|null $settings The `settings` array that might have been posted
-     * @return FieldLayoutComponent
      */
     private function _fldComponent(?array &$settings = null): FieldLayoutComponent
     {

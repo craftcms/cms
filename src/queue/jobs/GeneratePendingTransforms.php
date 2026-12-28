@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -8,7 +9,6 @@
 namespace craft\queue\jobs;
 
 use Craft;
-use craft\elements\Asset;
 use craft\i18n\Translation;
 use craft\imagetransforms\ImageTransformer;
 use craft\queue\BaseJob;
@@ -23,9 +23,6 @@ use Throwable;
  */
 class GeneratePendingTransforms extends BaseJob
 {
-    /**
-     * @inheritdoc
-     */
     public function execute($queue): void
     {
         $transformer = Craft::createObject(ImageTransformer::class);
@@ -46,7 +43,7 @@ class GeneratePendingTransforms extends BaseJob
             if ($index && !$index->fileExists && !$index->inProgress) {
                 // Don't let an exception stop us from processing the rest
                 try {
-                    $asset = Asset::findOne(['id' => $index->assetId]);
+                    $asset = Craft::$app->getAssets()->getAssetById($index->assetId);
                     if ($asset) {
                         $transformer->getTransformUrl($asset, $index->getTransform(), true);
                     }
@@ -56,9 +53,6 @@ class GeneratePendingTransforms extends BaseJob
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Generating pending image transforms');

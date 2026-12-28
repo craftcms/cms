@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,14 +19,8 @@ use yii\validators\Validator;
  */
 class HandleValidator extends Validator
 {
-    /**
-     * @var string
-     */
     public static string $handlePattern = '[a-zA-Z][a-zA-Z0-9_]*';
 
-    /**
-     * @var array
-     */
     public static array $baseReservedWords = [
         'attribute',
         'attributeLabels',
@@ -49,14 +44,8 @@ class HandleValidator extends Validator
         'yes',
     ];
 
-    /**
-     * @var array
-     */
     public array $reservedWords = [];
 
-    /**
-     * @inheritdoc
-     */
     protected function validateValue($value): ?array
     {
         $message = null;
@@ -65,7 +54,7 @@ class HandleValidator extends Validator
             $message = $this->message ?? Craft::t('app', '“{handle}” isn’t a valid handle.');
         } else {
             $reservedWords = array_merge($this->reservedWords, static::$baseReservedWords);
-            $reservedWords = array_map('strtolower', $reservedWords);
+            $reservedWords = array_map(strtolower(...), $reservedWords);
             if (in_array(strtolower($value), $reservedWords, true)) {
                 $message = Craft::t('app', '“{handle}” is a reserved word.');
             }

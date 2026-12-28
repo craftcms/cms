@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -26,8 +27,6 @@ class AssetPreviewEvent extends Event
 
     /**
      * An AssetPreview handler
-     *
-     * @var AssetPreviewHandlerInterface|null $previewHandler
      */
     public ?AssetPreviewHandlerInterface $previewHandler = null;
 }

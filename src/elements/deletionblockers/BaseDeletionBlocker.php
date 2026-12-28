@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,9 +19,6 @@ use yii\base\BaseObject;
  */
 abstract class BaseDeletionBlocker extends BaseObject implements DeletionBlockerInterface
 {
-    /**
-     * Constructor
-     */
     public function __construct(
         protected readonly ElementCollection $elements,
         protected readonly bool $hardDelete,

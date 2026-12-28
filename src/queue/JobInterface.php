@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,8 +19,6 @@ interface JobInterface extends \yii\queue\JobInterface
 {
     /**
      * Returns the description that should be used for the job.
-     *
-     * @return string|null
      */
     public function getDescription(): ?string;
 

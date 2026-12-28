@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,13 +18,11 @@ use TheIconic\NameParser\LanguageInterface;
  */
 class CustomLanguage implements LanguageInterface
 {
-    private array $suffixes;
-    private array $salutations;
-    private array $lastNamePrefixes;
+    private readonly array $suffixes;
+    private readonly array $salutations;
+    private readonly array $lastNamePrefixes;
 
     /**
-     * Constructor
-     *
      * @param string[] $suffixes
      * @param string[] $salutations
      * @param string[] $lastNamePrefixes
@@ -35,6 +34,9 @@ class CustomLanguage implements LanguageInterface
         $this->lastNamePrefixes = $this->normalizeKeys($lastNamePrefixes);
     }
 
+    /**
+     * @param string[] $strings
+     */
     private function normalizeKeys(array $strings): array
     {
         $normalized = [];

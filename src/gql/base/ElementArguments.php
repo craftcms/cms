@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,8 +22,6 @@ use GraphQL\Type\Definition\InputObjectType;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class ElementArguments
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
@@ -34,9 +33,6 @@ abstract class ElementArguments extends Arguments
      */
     public const EVENT_DEFINE_ARGUMENTS = 'defineArguments';
 
-    /**
-     * @inheritdoc
-     */
     public static function getArguments(): array
     {
         $arguments = array_merge(parent::getArguments(), static::getDraftArguments(), static::getRevisionArguments(), static::getStatusArguments(), [
@@ -82,9 +78,9 @@ abstract class ElementArguments extends Arguments
             ],
             'searchTermOptions' => [
                 'name' => 'searchTermOptions',
-                'type' => GqlEntityRegistry::getOrCreate('SearchTermOptions', fn() => new InputObjectType([
+                'type' => GqlEntityRegistry::getOrCreate('SearchTermOptions', fn (): InputObjectType => new InputObjectType([
                     'name' => 'SearchTermOptions',
-                    'fields' => fn() => [
+                    'fields' => fn (): array => [
                         'subLeft' => [
                             'name' => 'subLeft',
                             'type' => Type::boolean(),
@@ -203,7 +199,7 @@ abstract class ElementArguments extends Arguments
         ]);
 
         if (Event::hasHandlers(self::class, self::EVENT_DEFINE_ARGUMENTS)) {
-            $event = new DefineGqlArgumentsEvent(compact('arguments'));
+            $event = new DefineGqlArgumentsEvent(['arguments' => $arguments]);
             Event::trigger(self::class, self::EVENT_DEFINE_ARGUMENTS, $event);
             return $event->arguments;
         }
@@ -214,7 +210,6 @@ abstract class ElementArguments extends Arguments
     /**
      * Return the various status arguments.
      *
-     * @return array
      * @since 3.6.7
      */
     public static function getStatusArguments(): array
@@ -244,8 +239,6 @@ abstract class ElementArguments extends Arguments
 
     /**
      * Return the arguments used for elements that support drafts.
-     *
-     * @return array
      */
     public static function getDraftArguments(): array
     {
@@ -290,7 +283,6 @@ abstract class ElementArguments extends Arguments
     /**
      * Return the arguments used for elements that support revisions.
      *
-     * @return array
      * @since 3.6.8
      */
     public static function getRevisionArguments(): array

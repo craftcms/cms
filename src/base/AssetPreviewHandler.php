@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,16 +18,8 @@ use craft\elements\Asset;
  */
 abstract class AssetPreviewHandler extends Component implements AssetPreviewHandlerInterface
 {
-    /**
-     * @var Asset
-     */
     public Asset $asset;
 
-    /**
-     * Constructor.
-     *
-     * @param Asset $asset
-     */
     public function __construct(Asset $asset)
     {
         parent::__construct([

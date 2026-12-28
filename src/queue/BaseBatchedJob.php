@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -9,6 +10,7 @@ namespace craft\queue;
 
 use Craft;
 use craft\base\Batchable;
+use craft\events\BulkOpEvent;
 use craft\helpers\ConfigHelper;
 use craft\helpers\Queue as QueueHelper;
 use craft\i18n\Translation;
@@ -62,9 +64,6 @@ abstract class BaseBatchedJob extends BaseJob
     private ?Batchable $_data = null;
     private ?int $_totalItems = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -80,50 +79,35 @@ abstract class BaseBatchedJob extends BaseJob
 
     /**
      * Loads the batchable data.
-     *
-     * @return Batchable
      */
     abstract protected function loadData(): Batchable;
 
     /**
      * Returns the batchable data.
-     *
-     * @return Batchable
      */
     final protected function data(): Batchable
     {
-        if (!isset($this->_data)) {
-            $this->_data = $this->loadData();
-        }
+        $this->_data ??= $this->loadData();
         return $this->_data;
     }
 
     /**
      * Returns the total number of items across all the batches.
-     *
-     * @return int
      */
     final protected function totalItems(): int
     {
-        if (!isset($this->_totalItems)) {
-            $this->_totalItems = $this->data()->count();
-        }
+        $this->_totalItems ??= $this->data()->count();
         return $this->_totalItems;
     }
 
     /**
      * Returns the total number of batches.
-     *
-     * @return int
      */
     final protected function totalBatches(): int
     {
         return (int)ceil($this->totalItems() / $this->batchSize);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function execute($queue): void
     {
         $items = $this->data()->getSlice($this->itemOffset, $this->batchSize);
@@ -151,6 +135,12 @@ abstract class BaseBatchedJob extends BaseJob
             $this->itemOffset++;
             $i++;
 
+            // Make sure the job is still reserved before continuing or spawning the next batch
+            if ($queue instanceof Queue && !$queue->isReserved($queue->getJobId())) {
+                $this->stopped();
+                return;
+            }
+
             // Make sure we're not getting uncomfortably close to the memory limit
             if ($startMemory !== null) {
                 $memory = memory_get_usage();
@@ -166,11 +156,6 @@ abstract class BaseBatchedJob extends BaseJob
             if ($this->ttr !== null && $runningTime + ($avgRunningTime * 2) > $this->ttr) {
                 break;
             }
-
-            // Make sure the job is still reserved before continuing
-            if ($queue instanceof Queue && !$queue->isReserved($queue->getJobId())) {
-                return;
-            }
         }
 
         $this->afterBatch();
@@ -179,6 +164,14 @@ abstract class BaseBatchedJob extends BaseJob
         if ($this->itemOffset < $this->totalItems()) {
             $nextJob = clone $this;
             $nextJob->batchIndex++;
+            // Store this batch’s deferred bulk operation events first, as another worker could take the next batch
+            // and end the bulk operation before this request ends
+            BulkOpEvent::storeTriggers();
+            // The next batch resumes the bulk operation, so nothing else on this worker, including the queue’s push
+            // handlers, should be tracked under it
+            if ($this instanceof BaseBatchedElementJob) {
+                Craft::$app->getElements()->suspendBulkOp($this->bulkOpKey);
+            }
             QueueHelper::push($nextJob, $this->priority, 0, $this->ttr, $queue);
         } else {
             $this->after();
@@ -187,8 +180,6 @@ abstract class BaseBatchedJob extends BaseJob
 
     /**
      * Processes an item.
-     *
-     * @param mixed $item
      */
     abstract protected function processItem(mixed $item): void;
 
@@ -211,6 +202,32 @@ abstract class BaseBatchedJob extends BaseJob
     }
 
     /**
+     * Does things when the job stops before the last item of the last batch, because
+     * it was released between items or failed without being retried automatically.
+     *
+     * It can be called before [[before()]] if the first batch fails while loading its items.
+     * A failed job can still be retried from the Queue Manager, which resumes it, so [[after()]]
+     * may be called after this.
+     *
+     * It isn't called if the process running the job crashes or exceeds its TTR.
+     *
+     * @since 5.13.0
+     */
+    protected function stopped(): void
+    {
+    }
+
+    /**
+     * Called by [[Queue::handleError()]] once the job has failed and won’t be retried automatically.
+     *
+     * @internal
+     */
+    public function handleFailure(): void
+    {
+        $this->stopped();
+    }
+
+    /**
      * Does things before the first item of the current batch.
      *
      * @since 5.0.0
@@ -228,9 +245,6 @@ abstract class BaseBatchedJob extends BaseJob
     {
     }
 
-    /**
-     * @inheritdoc
-     */
     final public function getDescription(): ?string
     {
         $description = $this->description ?? $this->defaultDescription();

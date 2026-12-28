@@ -24,38 +24,26 @@ use Exception;
 abstract class BaseDateRangeConditionRule extends BaseConditionRule
 {
     /**
-     * @var string
-     * @phpstan-var DateRange::TYPE_*
+     * @var DateRange::TYPE_*
      * @since 4.3.0
      */
     public string $rangeType = DateRange::TYPE_TODAY;
 
     /**
-     * @var string
-     * @phpstan-var DateRange::PERIOD_*
+     * @var DateRange::PERIOD_*
      * @since 4.3.0
      */
     public string $periodType = DateRange::PERIOD_DAYS_AGO;
 
     /**
-     * @var float|null
      * @since 4.3.0
      */
     public ?float $periodValue = null;
 
-    /**
-     * @var string|null
-     */
     private ?string $_startDate = null;
 
-    /**
-     * @var string|null
-     */
     private ?string $_endDate = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         if (
@@ -78,41 +66,26 @@ abstract class BaseDateRangeConditionRule extends BaseConditionRule
         parent::__construct($config);
     }
 
-    /**
-     * @return string|null
-     */
     public function getStartDate(): ?string
     {
         return $this->_startDate;
     }
 
-    /**
-     * @param mixed $value
-     */
     public function setStartDate(mixed $value): void
     {
         $this->_startDate = ($value ? DateTimeHelper::toIso8601($value) : null);
     }
 
-    /**
-     * @return string|null
-     */
     public function getEndDate(): ?string
     {
         return $this->_endDate;
     }
 
-    /**
-     * @param mixed $value
-     */
     public function setEndDate(mixed $value): void
     {
         $this->_endDate = ($value ? DateTimeHelper::toIso8601($value) : null);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [
@@ -125,7 +98,6 @@ abstract class BaseDateRangeConditionRule extends BaseConditionRule
     }
 
     /**
-     * @inheritdoc
      * @noinspection PhpNamedArgumentsWithChangedOrderInspection
      */
     protected function inputHtml(): string
@@ -137,9 +109,9 @@ abstract class BaseDateRangeConditionRule extends BaseConditionRule
                 DateRange::TYPE_BEFORE,
                 DateRange::TYPE_AFTER,
                 DateRange::TYPE_RANGE,
-            ])) {
+            ], true)) {
                 $index = 1;
-            } elseif (in_array($value, [self::OPERATOR_NOT_EMPTY, self::OPERATOR_EMPTY])) {
+            } elseif (in_array($value, [self::OPERATOR_NOT_EMPTY, self::OPERATOR_EMPTY], true)) {
                 $index = 2;
             } else {
                 $index = 0;
@@ -167,7 +139,7 @@ abstract class BaseDateRangeConditionRule extends BaseConditionRule
 
         $view = Craft::$app->getView();
         $view->registerJsWithVars(
-            fn($buttonId, $inputId) => <<<JS
+            fn ($buttonId, $inputId): string => <<<JS
 Garnish.requestAnimationFrame(() => {
   const \$button = $('#' + $buttonId);
   \$button.menubtn().data('menubtn').on('optionSelect', event => {
@@ -229,7 +201,7 @@ JS,
                         ])
                     )
                 );
-        } elseif (in_array($this->rangeType, [DateRange::TYPE_BEFORE, DateRange::TYPE_AFTER])) {
+        } elseif (in_array($this->rangeType, [DateRange::TYPE_BEFORE, DateRange::TYPE_AFTER], true)) {
             $periodValueId = 'period-value';
             $periodTypeId = 'period-type';
 
@@ -258,8 +230,6 @@ JS,
 
     /**
      * Returns the available range type options for the rule.
-     *
-     * @return array
      */
     protected function rangeTypeOptions(): array
     {
@@ -282,8 +252,6 @@ JS,
 
     /**
      * Returns the available period type options for the rule.
-     *
-     * @return array
      */
     protected function periodTypeOptions(): array
     {
@@ -297,9 +265,6 @@ JS,
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [
@@ -312,8 +277,6 @@ JS,
 
     /**
      * Returns the rule’s value, prepped for [[\craft\helpers\Db::parseDateParam()]].
-     *
-     * @return array|string|null
      */
     protected function queryParamValue(): array|string|null
     {
@@ -356,8 +319,6 @@ JS,
     /**
      * Returns whether the condition rule matches the given value.
      *
-     * @param DateTime|null $value
-     * @return bool
      * @throws Exception
      */
     protected function matchValue(?DateTime $value): bool

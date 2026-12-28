@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -39,54 +40,24 @@ use Throwable;
  */
 class Raster extends Image
 {
-    /**
-     * @var string|null
-     */
     private ?string $_imageSourcePath = null;
 
-    /**
-     * @var string|null
-     */
     private ?string $_extension = null;
 
-    /**
-     * @var bool
-     */
     private bool $_isAnimated = false;
 
-    /**
-     * @var int
-     */
-    private int $_quality = 0;
+    private int $_quality;
 
-    /**
-     * @var ImageInterface|null
-     */
     private ?ImageInterface $_image = null;
 
-    /**
-     * @var AbstractImagine|null
-     */
-    private ?AbstractImagine $_instance = null;
+    private ?AbstractImagine $_instance;
 
-    /**
-     * @var RGB|null
-     */
     private ?RGB $_palette = null;
 
-    /**
-     * @var Font|null
-     */
     private ?Font $_font = null;
 
-    /**
-     * @var ColorInterface|null
-     */
     private ?ColorInterface $_fill = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
@@ -116,41 +87,27 @@ class Raster extends Image
 
     /**
      * Return the Imagine Image instance
-     *
-     * @return AbstractImage|null
      */
     public function getImagineImage(): ?AbstractImage
     {
         return $this->_image;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getWidth(): int
     {
         return $this->_image->getSize()->getWidth();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHeight(): int
     {
         return $this->_image->getSize()->getHeight();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExtension(): string
     {
         return $this->_extension;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function loadImage(string $path): self
     {
         $imageService = Craft::$app->getImages();
@@ -206,7 +163,7 @@ class Raster extends Image
         $this->_imageSourcePath = $path;
         $this->_extension = pathinfo($path, PATHINFO_EXTENSION);
 
-        if (in_array($this->_extension, ['gif', 'webp'])) {
+        if (in_array($this->_extension, ['gif', 'webp'], true)) {
             if (!$imageService->getIsGd() && $this->_image->layers()) {
                 $this->_isAnimated = true;
             }
@@ -215,9 +172,6 @@ class Raster extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function crop(int $x1, int $x2, int $y1, int $y2): self
     {
         $width = $x2 - $x1;
@@ -247,10 +201,7 @@ class Raster extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
-    public function scaleToFit(?int $targetWidth, ?int $targetHeight, bool $scaleIfSmaller = null): self
+    public function scaleToFit(?int $targetWidth, ?int $targetHeight, ?bool $scaleIfSmaller = null): self
     {
         $this->normalizeDimensions($targetWidth, $targetHeight);
         $width = $this->getWidth();
@@ -278,15 +229,9 @@ class Raster extends Image
     /**
      * Scales an image to the target size and fills empty pixels with color.
      *
-     * @param int|null $targetWidth
-     * @param int|null $targetHeight
-     * @param string|null $fill
-     * @param string|array $position
-     * @param bool|null $upscale
-     * @return Raster
      * @since 4.4.0
      */
-    public function scaleToFitAndFill(?int $targetWidth, ?int $targetHeight, string $fill = null, string|array $position = 'center-center', bool $upscale = null): static
+    public function scaleToFitAndFill(?int $targetWidth, ?int $targetHeight, ?string $fill = null, string|array $position = 'center-center', ?bool $upscale = null): static
     {
         $upscale ??= Craft::$app->getConfig()->getGeneral()->upscaleImages;
 
@@ -334,9 +279,6 @@ class Raster extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function scaleAndCrop(?int $targetWidth, ?int $targetHeight, bool $scaleIfSmaller = true, array|string $cropPosition = 'center-center'): self
     {
         $this->normalizeDimensions($targetWidth, $targetHeight);
@@ -442,9 +384,6 @@ class Raster extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function resize(?int $targetWidth, ?int $targetHeight): self
     {
         $this->normalizeDimensions($targetWidth, $targetHeight);
@@ -485,7 +424,6 @@ class Raster extends Image
     /**
      * Rotates the image by the given degrees.
      *
-     * @param float $degrees
      * @return self Self reference
      */
     public function rotate(float $degrees): self
@@ -524,7 +462,6 @@ class Raster extends Image
     /**
      * Sets the image quality.
      *
-     * @param int $quality
      * @return self Self reference
      */
     public function setQuality(int $quality): self
@@ -536,7 +473,6 @@ class Raster extends Image
     /**
      * Sets the interlace setting.
      *
-     * @param string $interlace
      * @return self Self reference
      */
     public function setInterlace(string $interlace): self
@@ -553,7 +489,7 @@ class Raster extends Image
      * @return $this Self reference
      * @since 4.4.0
      */
-    public function setFill(string $fill = null): self
+    public function setFill(?string $fill = null): self
     {
         $fill ??= 'transparent';
         if ($fill === 'transparent') {
@@ -566,9 +502,6 @@ class Raster extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function saveAs(string $targetPath, bool $autoQuality = false): bool
     {
         $extension = mb_strtolower(pathinfo($targetPath, PATHINFO_EXTENSION));
@@ -577,7 +510,9 @@ class Raster extends Image
         $quality = null;
 
         try {
-            if ($autoQuality && in_array($extension, ['jpeg', 'jpg', 'png'], true)) {
+            // PNG compression is lossless, so PNGs are always saved with the default quality (compression level).
+            // Searching for a level that matches the original file size can settle on level 0 (uncompressed).
+            if ($autoQuality && in_array($extension, ['jpeg', 'jpg'], true)) {
                 clearstatcache();
                 App::maxPowerCaptain();
 
@@ -613,7 +548,6 @@ class Raster extends Image
     /**
      * Loads an image from an SVG string.
      *
-     * @param string $svgContent
      * @return self Self reference
      * @throws ImageException if the SVG string cannot be loaded.
      */
@@ -637,9 +571,6 @@ class Raster extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getIsTransparent(): bool
     {
         if (Craft::$app->getImages()->getIsImagick()) {
@@ -656,9 +587,6 @@ class Raster extends Image
 
     /**
      * Returns EXIF metadata for a file by its path.
-     *
-     * @param string $filePath
-     * @return array
      */
     public function getExifMetadata(string $filePath): array
     {
@@ -684,9 +612,7 @@ class Raster extends Image
      */
     public function setFontProperties(string $fontFile, int $size, string $color): void
     {
-        if (!isset($this->_palette)) {
-            $this->_palette = new RGB();
-        }
+        $this->_palette ??= new RGB();
 
         $this->_font = $this->_instance->font($fontFile, $size, $this->_palette->color($color));
     }
@@ -694,9 +620,6 @@ class Raster extends Image
     /**
      * Returns the bounding text box for a text string and an angle
      *
-     * @param string $text
-     * @param int $angle
-     * @return BoxInterface
      * @throws ImageException if attempting to create text box with no font properties
      */
     public function getTextBox(string $text, int $angle = 0): BoxInterface
@@ -711,10 +634,6 @@ class Raster extends Image
     /**
      * Writes text on an image.
      *
-     * @param string $text
-     * @param int $x
-     * @param int $y
-     * @param int $angle
      * @throws ImageException If attempting to create text box with no font properties et.
      */
     public function writeText(string $text, int $x, int $y, int $angle = 0): void
@@ -747,12 +666,6 @@ class Raster extends Image
     }
 
     /**
-     * @param string $tempFileName
-     * @param int $originalSize
-     * @param string $extension
-     * @param int $minQuality
-     * @param int $maxQuality
-     * @param int $step
      * @return string the resulting file path
      */
     private function _autoGuessImageQuality(string $tempFileName, int $originalSize, string $extension, int $minQuality, int $maxQuality, int $step = 0): string
@@ -777,7 +690,7 @@ class Raster extends Image
 
         // If we're on step 10 OR we're within our acceptable range threshold OR midQuality = maxQuality (1 == 1),
         // let's use the current image.
-        if ($step == 10 || abs(1 - $originalSize / $newFileSize) < $acceptableRange || $midQuality == $maxQuality) {
+        if ($step === 10 || abs(1 - $originalSize / $newFileSize) < $acceptableRange || $midQuality === $maxQuality) {
             clearstatcache();
 
             // Generate one last time.
@@ -800,9 +713,6 @@ class Raster extends Image
         return $this->_autoGuessImageQuality($tempFileName, $originalSize, $extension, $midQuality, $maxQuality, $step);
     }
 
-    /**
-     * @return string
-     */
     private function _getResizeFilter(): string
     {
         return (Craft::$app->getImages()->getIsGd() ? ImageInterface::FILTER_UNDEFINED : ImageInterface::FILTER_LANCZOS);
@@ -810,10 +720,6 @@ class Raster extends Image
 
     /**
      * Returns save options.
-     *
-     * @param int|null $quality
-     * @param string|null $extension
-     * @return array
      */
     private function _getSaveOptions(?int $quality, ?string $extension = null): array
     {
@@ -857,21 +763,28 @@ class Raster extends Image
                     'flatten' => false,
                 ];
 
-                if ($this->_imageSourcePath) {
-                    $pngInfo = ImageHelper::pngImageInfo($this->_imageSourcePath);
-                    // Even though a 2 channel PNG is valid (Grayscale with alpha channel), Imagick doesn't recognize it as
-                    // a valid format: http://www.imagemagick.org/script/formats.php
-                    // So 2 channel PNGs get converted to 4 channel.
-                    if (is_array($pngInfo) && isset($pngInfo['channels']) && $pngInfo['channels'] !== 2) {
-                        $format = 'png' . (8 * $pngInfo['channels']);
-                    } else {
-                        $format = 'png32';
-                    }
+                $pngInfo = $this->_imageSourcePath ? ImageHelper::pngImageInfo($this->_imageSourcePath) : false;
+                // Even though a 2 channel PNG is valid (Grayscale with alpha channel), Imagick doesn't recognize it as
+                // a valid format: http://www.imagemagick.org/script/formats.php
+                // So 2 channel PNGs get converted to 4 channel.
+                if (is_array($pngInfo) && isset($pngInfo['channels']) && $pngInfo['channels'] !== 2) {
+                    $format = 'png' . (8 * $pngInfo['channels']);
                 } else {
                     $format = 'png32';
                 }
 
-                $options['png_format'] = $format;
+                // Imagine quantizes PNG8 images, which merges similar colors even when the image already fits in a
+                // palette, and PNG32 has 8 bits per sample, so 16-bit greyscale images would lose levels either way.
+                // Without a format, Imagick saves greyscale images and images that fit in a palette losslessly.
+                $isGreyscale = is_array($pngInfo) && in_array($pngInfo['color'], [0, 4], true);
+                $fitsPalette = (
+                    $format === 'png8' &&
+                    Craft::$app->getImages()->getIsImagick() &&
+                    $this->_image->getImagick()->getImageColors() <= 256
+                );
+                if (!$isGreyscale && !$fitsPalette) {
+                    $options['png_format'] = $format;
+                }
 
                 return $options;
 

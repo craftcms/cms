@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -27,9 +28,6 @@ use UnitTester;
  */
 class ActiveRecordTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     public UnitTester $tester;
 
     /**
@@ -82,9 +80,6 @@ class ActiveRecordTest extends TestCase
         $session->delete();
     }
 
-    /**
-     *
-     */
     public function testUuid(): void
     {
         $session = $this->ensureSession();
@@ -94,9 +89,6 @@ class ActiveRecordTest extends TestCase
         $session->delete();
     }
 
-    /**
-     *
-     */
     public function testUUIDThatIsntValid(): void
     {
         $session = new Session();
@@ -111,9 +103,6 @@ class ActiveRecordTest extends TestCase
         $session->delete();
     }
 
-    /**
-     *
-     */
     public function testNoUUid(): void
     {
         $session = new Session();
@@ -127,9 +116,6 @@ class ActiveRecordTest extends TestCase
         $session->delete();
     }
 
-    /**
-     * @return Session
-     */
     public function ensureSession(): Session
     {
         $session = new Session();

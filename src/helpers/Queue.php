@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,6 +13,7 @@ use craft\queue\BaseBatchedJob;
 use yii\base\NotSupportedException;
 use yii\queue\JobInterface;
 use yii\queue\Queue as BaseQueue;
+use yii\queue\RetryableJobInterface;
 
 /**
  * Queue helper.
@@ -40,11 +42,11 @@ class Queue
         ?int $ttr = null,
         ?BaseQueue $queue = null,
     ): ?string {
-        if ($queue === null) {
-            $queue = Craft::$app->getQueue();
-        }
+        $queue ??= Craft::$app->getQueue();
 
         if ($job instanceof BaseBatchedJob) {
+            $ttr = $ttr ?: ($job instanceof RetryableJobInterface ? $job->getTtr() : $queue->ttr);
+
             // Keep track of the priority and TTR in case there will be additional jobs
             $job->priority = $priority;
             $job->ttr = $ttr;

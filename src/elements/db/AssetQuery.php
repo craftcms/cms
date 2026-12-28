@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -235,9 +236,6 @@ class AssetQuery extends ElementQuery
      */
     public mixed $withTransforms = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __set($name, $value)
     {
         if ($name === 'volume') {
@@ -310,7 +308,7 @@ class AssetQuery extends ElementQuery
      */
     public function volume(mixed $value): static
     {
-        if (Db::normalizeParam($value, function($item) {
+        if (Db::normalizeParam($value, function ($item): ?int {
             if (is_string($item)) {
                 $item = Craft::$app->getVolumes()->getVolumeByHandle($item);
             }
@@ -658,6 +656,7 @@ class AssetQuery extends ElementQuery
      * | `1000` | with a size of 1,000 bytes (1KB).
      * | `'< 1000000'` | with a size of less than 1,000,000 bytes (1MB).
      * | `['>= 1000', '< 1000000']` | with a size between 1KB and 1MB.
+     * | `['or', ['and', '>= 500', '< 1500'], ['and', '>= 2500', '< 3500']]` | with a size between 500 and 1,499 bytes, or 2,500 and 3,499 bytes.
      *
      * ---
      *
@@ -857,9 +856,6 @@ class AssetQuery extends ElementQuery
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterPopulate(array $elements): array
     {
         /** @var Asset[] $elements */
@@ -878,9 +874,6 @@ class AssetQuery extends ElementQuery
         return $elements;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function beforePrepare(): bool
     {
         if (!parent::beforePrepare()) {
@@ -995,7 +988,7 @@ class AssetQuery extends ElementQuery
         }
 
         if ($this->size) {
-            $this->subQuery->andWhere(Db::parseNumericParam('assets.size', $this->size, '=', Schema::TYPE_BIGINT));
+            $this->subQuery->andWhere($this->_sizeCondition($this->size));
         }
 
         if ($this->dateModified) {
@@ -1008,9 +1001,6 @@ class AssetQuery extends ElementQuery
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function afterPrepare(): bool
     {
         if ($this->hasAlt !== null) {
@@ -1039,9 +1029,6 @@ class AssetQuery extends ElementQuery
     }
 
     /**
-     * @param bool|null $value
-     * @param string $permissionPrefix
-     * @param string $peerPermissionPrefix
      * @throws QueryAbortedException
      */
     private function _applyAuthParam(?bool $value, string $permissionPrefix, string $peerPermissionPrefix): void
@@ -1077,10 +1064,10 @@ class AssetQuery extends ElementQuery
 
             $this->subQuery->andWhere(array_filter([
                 'or',
-                $fullyAuthorizedVolumeIds
+                $fullyAuthorizedVolumeIds !== []
                     ? ['assets.volumeId' => $fullyAuthorizedVolumeIds]
                     : null,
-                $partiallyAuthorizedVolumeIds
+                $partiallyAuthorizedVolumeIds !== []
                     ? [
                         'assets.volumeId' => $partiallyAuthorizedVolumeIds,
                         'assets.uploaderId' => $user->id,
@@ -1094,10 +1081,10 @@ class AssetQuery extends ElementQuery
 
             $this->subQuery->andWhere(array_filter([
                 'or',
-                $unauthorizedVolumeIds
+                $unauthorizedVolumeIds !== []
                     ? ['assets.volumeId' => $unauthorizedVolumeIds]
                     : null,
-                $partiallyAuthorizedVolumeIds
+                $partiallyAuthorizedVolumeIds !== []
                     ? [
                         'and',
                         ['assets.volumeId' => $partiallyAuthorizedVolumeIds],
@@ -1134,9 +1121,6 @@ class AssetQuery extends ElementQuery
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createElement(array $row): ElementInterface
     {
         // Use the site-specific alt text
@@ -1147,8 +1131,8 @@ class AssetQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
+     * @return string[]
      */
     protected function cacheTags(): array
     {
@@ -1161,9 +1145,6 @@ class AssetQuery extends ElementQuery
         return $tags;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function fieldLayouts(): array
     {
         if ($this->volumeId && $this->volumeId !== ':empty:') {
@@ -1179,5 +1160,30 @@ class AssetQuery extends ElementQuery
         }
 
         return parent::fieldLayouts();
+    }
+
+    /**
+     * Returns the condition for a `size` param value, which may contain nested param values.
+     */
+    private function _sizeCondition(mixed $value): ?array
+    {
+        if (!is_array($value) || empty(array_filter($value, is_array(...)))) {
+            return Db::parseNumericParam('assets.size', $value, '=', Schema::TYPE_BIGINT);
+        }
+
+        $first = reset($value);
+        $operator = 'or';
+
+        if (is_string($first) && in_array(strtolower(trim($first)), ['and', 'or', 'not'], true)) {
+            $operator = strtolower(trim(array_shift($value)));
+        }
+
+        $conditions = array_values(array_filter(array_map($this->_sizeCondition(...), $value)));
+
+        if ($operator === 'not') {
+            return ['not', ['or', ...$conditions]];
+        }
+
+        return [$operator, ...$conditions];
     }
 }

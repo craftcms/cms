@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -49,14 +50,21 @@ class UpdateRelease extends Model
     public ?string $notes = null;
 
     /**
-     * @inheritdoc
+     * @var array[] Security advisories that were patched in this release
+     *
+     * Each advisory has `ghsaId`, `cveId`, `severity` (`critical`, `high`, `medium`, or `low`),
+     * `summary`, `url`, and `affectedVersions` keys.
+     *
+     * @since 5.12.6
      */
+    public array $securityAdvisories = [];
+
     public function fields(): array
     {
         $fields = parent::fields();
 
         // Don't include time zone in the date
-        $fields['date'] = function(): ?string {
+        $fields['date'] = function (): ?string {
             if (isset($this->date)) {
                 return DateTimeHelper::toDateTime($this->date)->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s');
             }
@@ -69,7 +77,6 @@ class UpdateRelease extends Model
     /**
      * Returns whether the release should be flagged as critical.
      *
-     * @return bool
      * @since 5.7.0
      */
     public function isCritical(Update $update): bool

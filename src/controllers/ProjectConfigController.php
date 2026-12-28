@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -28,9 +29,6 @@ use ZipArchive;
  */
 class ProjectConfigController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         return array_merge(parent::behaviors(), [
@@ -55,7 +53,6 @@ class ProjectConfigController extends Controller
     /**
      * Discards any changes to the project config files.
      *
-     * @return Response
      * @throws ForbiddenHttpException if the project config is in read-only mode
      * @since 3.5.6
      */
@@ -76,7 +73,6 @@ class ProjectConfigController extends Controller
     /**
      * Rebuilds the project config.
      *
-     * @return Response
      * @throws ForbiddenHttpException if the project config is in read-only mode
      * @since 3.5.6
      */
@@ -97,7 +93,6 @@ class ProjectConfigController extends Controller
     /**
      * Downloads the loaded project config as a zip file.
      *
-     * @return Response
      * @since 3.5.6
      */
     public function actionDownload(): Response

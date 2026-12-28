@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use craft\helpers\Html;
 use craft\test\TestCase;
@@ -22,42 +24,25 @@ use yii\base\InvalidArgumentException;
  */
 class HtmlHelperTest extends TestCase
 {
-    /**
-     * @dataProvider encodeParamsDataProvider
-     * @param string $expected
-     * @param string $html
-     * @param array $variables
-     */
+    #[DataProvider('encodeParamsDataProvider')]
     public function testEncodeParams(string $expected, string $html, array $variables): void
     {
         self::assertSame($expected, Html::encodeParams($html, $variables));
     }
 
-    /**
-     * @dataProvider encodeSpacesDataProvider
-     * @param string $expected
-     * @param string $str
-     */
+    #[DataProvider('encodeSpacesDataProvider')]
     public function testEncodeSpaces(string $expected, string $str): void
     {
         self::assertSame($expected, Html::encodeSpaces($str));
     }
 
-    /**
-     * @dataProvider disableInputsDataProvider
-     * @param string|null $expected
-     * @param callable|string|null $html
-     */
+    #[DataProvider('disableInputsDataProvider')]
     public function testDisableInputs(?string $expected, callable|string|null $html): void
     {
         self::assertSame($expected, Html::disableInputs($html));
     }
 
-    /**
-     * @dataProvider parseTagDataProvider
-     * @param array|false $expected
-     * @param string $tag
-     */
+    #[DataProvider('parseTagDataProvider')]
     public function testParseTag(array|false $expected, string $tag): void
     {
         if ($expected === false) {
@@ -68,6 +53,9 @@ class HtmlHelperTest extends TestCase
         }
     }
 
+    /**
+     * @param array<string, mixed> $info
+     */
     private function _normalizeParseTagInfo(array $info): array
     {
         if ($info['type'] === 'text') {
@@ -77,17 +65,11 @@ class HtmlHelperTest extends TestCase
         return [
             $info['type'],
             $info['attributes'],
-            array_map([$this, '_normalizeParseTagInfo'], $info['children']),
+            array_map($this->_normalizeParseTagInfo(...), $info['children']),
         ];
     }
 
-    /**
-     * @dataProvider appendToTagDataProvider
-     * @param string|false $expected
-     * @param string $tag
-     * @param string $html
-     * @param string|null $ifExists
-     */
+    #[DataProvider('appendToTagDataProvider')]
     public function testAppendToTag(string|false $expected, string $tag, string $html, ?string $ifExists): void
     {
         if ($expected === false) {
@@ -98,13 +80,7 @@ class HtmlHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider prependToTagDataProvider
-     * @param string|false $expected
-     * @param string $tag
-     * @param string $html
-     * @param string|null $ifExists
-     */
+    #[DataProvider('prependToTagDataProvider')]
     public function testPrependToTag(string|false $expected, string $tag, string $html, ?string $ifExists): void
     {
         if ($expected === false) {
@@ -115,11 +91,7 @@ class HtmlHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider parseTagAttributesDataProvider
-     * @param array|false $expected
-     * @param string $tag
-     */
+    #[DataProvider('parseTagAttributesDataProvider')]
     public function testParseTagAttributes(array|false $expected, string $tag): void
     {
         if ($expected === false) {
@@ -130,12 +102,7 @@ class HtmlHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider modifyTagAttributesDataProvider
-     * @param string|false $expected
-     * @param string $tag
-     * @param array $attributes
-     */
+    #[DataProvider('modifyTagAttributesDataProvider')]
     public function testModifyTagAttributes(string|false $expected, string $tag, array $attributes): void
     {
         if ($expected === false) {
@@ -146,108 +113,64 @@ class HtmlHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider normalizeTagAttributesDataProvider
-     * @param array $expected
-     * @param array $attributes
-     */
+    #[DataProvider('normalizeTagAttributesDataProvider')]
     public function testNormalizeTagAttributes(array $expected, array $attributes): void
     {
         self::assertSame($expected, Html::normalizeTagAttributes($attributes));
     }
 
-    /**
-     * @dataProvider idDataProvider
-     * @param string|null $expected
-     * @param string $id
-     */
+    #[DataProvider('idDataProvider')]
     public function testId(?string $expected, string $id): void
     {
         if ($expected) {
             self::assertSame($expected, Html::id($id));
         } else {
-            self::assertEquals(10, strlen(Html::id($id)));
+            self::assertSame(10, strlen(Html::id($id)));
         }
     }
 
-    /**
-     * @dataProvider namespaceInputNameDataProvider
-     * @param string $expected
-     * @param string $name
-     * @param string|null $namespace
-     */
+    #[DataProvider('namespaceInputNameDataProvider')]
     public function testNamespaceInputName(string $expected, string $name, ?string $namespace): void
     {
         self::assertSame($expected, Html::namespaceInputName($name, $namespace));
     }
 
-    /**
-     * @dataProvider namespaceIdDataProvider
-     * @param string $expected
-     * @param string $name
-     * @param string|null $namespace
-     */
+    #[DataProvider('namespaceIdDataProvider')]
     public function testNamespaceId(string $expected, string $name, ?string $namespace): void
     {
         self::assertSame($expected, Html::namespaceId($name, $namespace));
     }
 
-    /**
-     * @dataProvider namespaceInputsDataProvider
-     * @param string $expected
-     * @param string $html
-     * @param string $namespace
-     */
+    #[DataProvider('namespaceInputsDataProvider')]
     public function testNamespaceInputs(string $expected, string $html, string $namespace): void
     {
         self::assertSame($expected, Html::namespaceInputs($html, $namespace));
     }
 
-    /**
-     * @dataProvider namespaceAttributesDataProvider
-     * @param string $expected
-     * @param string $html
-     * @param string $namespace
-     * @param bool $classNames
-     */
+    #[DataProvider('namespaceAttributesDataProvider')]
     public function testNamespaceAttributes(string $expected, string $html, string $namespace, bool $classNames): void
     {
         self::assertSame($expected, Html::namespaceAttributes($html, $namespace, $classNames));
     }
 
-    /**
-     * @dataProvider widontDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('widontDataProvider')]
     public function testWidont(string $expected, string $string): void
     {
         self::assertSame($expected, Html::widont($string));
     }
 
-    /**
-     * @dataProvider encodeInvalidTagsDataProvider
-     * @param string $expected
-     * @param string $html
-     */
+    #[DataProvider('encodeInvalidTagsDataProvider')]
     public function testEncodeInvalidTags(string $expected, string $html): void
     {
         self::assertSame($expected, Html::encodeInvalidTags($html));
     }
 
-    /**
-     * @dataProvider decodeDoublesDataProvider
-     * @param string $expected
-     * @param string $html
-     */
+    #[DataProvider('decodeDoublesDataProvider')]
     public function testDecodeDoubles(string $expected, string $html): void
     {
         self::assertSame($expected, Html::decodeDoubles($html));
     }
 
-    /**
-     *
-     */
     public function testUnwrapCondition(): void
     {
         // No condition
@@ -271,9 +194,6 @@ class HtmlHelperTest extends TestCase
         self::assertSame([$content, $condition], Html::unwrapCondition($conditionalContent));
     }
 
-    /**
-     *
-     */
     public function testUnwrapNoscript(): void
     {
         // Without <noscript>>
@@ -290,9 +210,6 @@ class HtmlHelperTest extends TestCase
         self::assertSame([$content, true], Html::unwrapNoscript($noscriptContent));
     }
 
-    /**
-     *
-     */
     public function testSvg(): void
     {
         $path = dirname(__DIR__, 2) . '/_data/assets/files/craft-logo.svg';
@@ -309,14 +226,21 @@ class HtmlHelperTest extends TestCase
         $svg = Html::svg($contents, namespace: false);
         self::assertStringStartsWith('<svg', $svg);
         self::assertStringContainsString('id="Symbols"', $svg);
+
+        // Stream wrapper URLs aren't allowed
+        self::assertSame('', Html::svg("file://$path"));
+
+        // SVGs that can't be sanitized are omitted, unless exceptions are requested
+        self::assertSame('', Html::svg('<svg><g>'));
+        $this->expectException(InvalidArgumentException::class);
+        Html::svg('<svg><g>', throwException: true);
     }
 
     /**
-     * @dataProvider sanitizeSvgDataProvider
      * @param string[] $expectedPresent Strings that should be present in the sanitized SVG
      * @param string[] $expectedAbsent Strings that should not be present in the sanitized SVG
-     * @param string $svg
      */
+    #[DataProvider('sanitizeSvgDataProvider')]
     public function testSanitizeSvg(array $expectedPresent, array $expectedAbsent, string $svg): void
     {
         $sanitized = Html::sanitizeSvg($svg);
@@ -330,26 +254,17 @@ class HtmlHelperTest extends TestCase
         }
     }
 
-    /**
-     *
-     */
     public function testSanitizeSvgWithEmptyString(): void
     {
         self::assertSame('', Html::sanitizeSvg(''));
     }
 
-    /**
-     *
-     */
     public function testSanitizeSvgWithoutSvgRoot(): void
     {
         $this->expectException(LogicException::class);
         Html::sanitizeSvg('<div>Not an SVG</div>');
     }
 
-    /**
-     *
-     */
     public function testSanitizeSvgWithFixture(): void
     {
         $path = dirname(__DIR__, 2) . '/_data/assets/files/dirty-svg.svg';
@@ -366,9 +281,6 @@ class HtmlHelperTest extends TestCase
         self::assertStringNotContainsString('shouldn', $sanitized);
     }
 
-    /**
-     * @return array
-     */
     public static function sanitizeSvgDataProvider(): array
     {
         $xmlns = 'xmlns="http://www.w3.org/2000/svg"';
@@ -412,7 +324,7 @@ class HtmlHelperTest extends TestCase
             ],
             'unknown elements are removed' => [
                 ['<rect'],
-                ['<this', 'shouldn\'t be here'],
+                ['<this', "shouldn't be here"],
                 "<svg $xmlns><this>shouldn't be here</this><rect width=\"1\" height=\"1\"/></svg>",
             ],
             'allowed elements and attributes are preserved' => [
@@ -429,9 +341,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function encodeParamsDataProvider(): array
     {
         $htmlTagString = '<p>Im a paragraph. What am i, {whatIsThis}</p>';
@@ -456,9 +365,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function encodeSpacesDataProvider(): array
     {
         return [
@@ -467,9 +373,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function disableInputsDataProvider(): array
     {
         return [
@@ -507,15 +410,15 @@ class HtmlHelperTest extends TestCase
             ],
             [
                 null,
-                fn() => null,
+                fn (): null => null,
             ],
             [
                 '',
-                fn() => '',
+                fn (): string => '',
             ],
             [
                 '<input type="text" name="foo" disabled>',
-                fn() => '<input type="text" name="foo">',
+                fn (): string => '<input type="text" name="foo">',
             ],
             // https://github.com/nystudio107/craft-retour/issues/329
             [
@@ -525,9 +428,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseTagDataProvider(): array
     {
         return [
@@ -561,9 +461,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function appendToTagDataProvider(): array
     {
         return [
@@ -575,9 +472,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function prependToTagDataProvider(): array
     {
         return [
@@ -589,9 +483,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseTagAttributesDataProvider(): array
     {
         return [
@@ -629,9 +520,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function modifyTagAttributesDataProvider(): array
     {
         return [
@@ -657,9 +545,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeTagAttributesDataProvider(): array
     {
         return [
@@ -689,9 +574,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function idDataProvider(): array
     {
         return [
@@ -707,9 +589,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function namespaceInputNameDataProvider(): array
     {
         return [
@@ -719,9 +598,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function namespaceIdDataProvider(): array
     {
         return [
@@ -736,9 +612,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function namespaceInputsDataProvider(): array
     {
         return [
@@ -751,9 +624,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function namespaceAttributesDataProvider(): array
     {
         return [
@@ -781,7 +651,7 @@ class HtmlHelperTest extends TestCase
             ['<div id="foo-bar"></div><style>#foo-bar{}</style>', '<div id="bar"></div><style>#bar{}</style>', 'foo', false],
             ['<style>.foo{}</style>', '<style>.foo{}</style>', 'foo', false],
             ['<style>.foo-bar{}</style>', '<style>.bar{}</style>', 'foo', true],
-            ['<style>.foo-bar{content: \'.baz\'}</style>', '<style>.bar{content: \'.baz\'}</style>', 'foo', true],
+            ["<style>.foo-bar{content: '.baz'}</style>", "<style>.bar{content: '.baz'}</style>", 'foo', true],
             ['<linearGradient id="foo-bar"></linearGradient><path fill="url(#foo-bar)"></path>', '<linearGradient id="bar"></linearGradient><path fill="url(#bar)"></path>', 'foo', false],
             ['<style>.foo-st4{mask:url(#foo-bar);fill-rule:evenodd;fill:url(#foo-bla);}</style><mask id="foo-bar"></mask><linearGradient id="foo-bla"></linearGradient>', '<style>.st4{mask:url(#bar);fill-rule:evenodd;fill:url(#bla);}</style><mask id="bar"></mask><linearGradient id="bla"></linearGradient>', 'foo', true],
             ['<circle id="foo-bar"></circle><use xlink:href="#foo-bar"></use>', '<circle id="bar"></circle><use xlink:href="#bar"></use>', 'foo', false],
@@ -796,9 +666,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function widontDataProvider(): array
     {
         return [
@@ -808,9 +675,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function encodeInvalidTagsDataProvider(): array
     {
         return [
@@ -823,9 +687,6 @@ class HtmlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function decodeDoublesDataProvider(): array
     {
         return [

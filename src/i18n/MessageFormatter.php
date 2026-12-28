@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -8,16 +9,12 @@
 namespace craft\i18n;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.13
  * @internal
  */
 class MessageFormatter extends \yii\i18n\MessageFormatter
 {
-    /**
-     * @inheritdoc
-     */
     public function format($pattern, $params, $language): string|false
     {
         if ($params === []) {

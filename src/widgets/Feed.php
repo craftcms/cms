@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -9,6 +10,7 @@ namespace craft\widgets;
 
 use Craft;
 use craft\base\Widget;
+use craft\helpers\ArrayHelper;
 use craft\helpers\Json;
 use craft\web\assets\feed\FeedAsset;
 
@@ -20,17 +22,11 @@ use craft\web\assets\feed\FeedAsset;
  */
 class Feed extends Widget
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Feed');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return 'rss';
@@ -51,9 +47,6 @@ class Feed extends Widget
      */
     public int $limit = 5;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -64,9 +57,6 @@ class Feed extends Widget
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -76,9 +66,6 @@ class Feed extends Widget
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return Craft::$app->getView()->renderTemplate('_components/widgets/Feed/settings.twig',
@@ -87,17 +74,11 @@ class Feed extends Widget
             ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTitle(): ?string
     {
         return $this->title;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBodyHtml(): ?string
     {
         // See if it's already cached
@@ -110,8 +91,19 @@ class Feed extends Widget
             $data = null;
         }
 
+        // Feeds cached before the proxy sent summaries and images are shown, then fetched again
+        $stale = $data && !empty($data['items']) && !ArrayHelper::contains($data['items'], fn ($item): bool => is_array($item) && (array_key_exists('summary', $item) || array_key_exists('image', $item)));
+
+        $view = Craft::$app->getView();
+        $view->registerAssetBundle(FeedAsset::class);
+
         if ($data) {
             $data['items'] = array_slice($data['items'] ?? [], 0, $this->limit);
+            $view->registerJs(
+                $stale
+                    ? "new Craft.FeedWidget($this->id, " . Json::encode($this->url) . ', ' . Json::encode($this->limit) . ', true);'
+                    : "new Craft.FeedWidget($this->id);"
+            );
         } else {
             // Fake it for now and fetch it later
             $data = [
@@ -123,8 +115,6 @@ class Feed extends Widget
                 $data['items'][] = [];
             }
 
-            $view = Craft::$app->getView();
-            $view->registerAssetBundle(FeedAsset::class);
             $view->registerJs(
                 "new Craft.FeedWidget($this->id, " .
                 Json::encode($this->url) . ', ' .
@@ -132,7 +122,7 @@ class Feed extends Widget
             );
         }
 
-        return Craft::$app->getView()->renderTemplate('_components/widgets/Feed/body.twig', [
+        return $view->renderTemplate('_components/widgets/Feed/body.twig', [
             'feed' => $data,
         ]);
     }

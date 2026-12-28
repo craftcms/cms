@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -131,9 +132,6 @@ abstract class FieldLayoutFixture extends DbFixture
         return $this->loadData($this->dataFile);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function unload(): void
     {
         $this->checkIntegrity(true);
@@ -172,7 +170,6 @@ abstract class FieldLayoutFixture extends DbFixture
     }
 
     /**
-     * @param ModelInterface $model
      * @throws InvalidArgumentException
      */
     protected function throwModelError(ModelInterface $model): void

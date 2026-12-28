@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,8 +14,6 @@ use Throwable;
 use yii\web\Session as YiiSession;
 
 /**
- * Class Session
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.9
  */
@@ -126,8 +125,6 @@ class Session
 
     /**
      * Returns whether a PHP session exists (regardless of whether it’s currently active).
-     *
-     * @return bool
      */
     public static function exists(): bool
     {

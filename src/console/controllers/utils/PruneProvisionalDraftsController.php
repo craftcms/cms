@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -29,9 +30,6 @@ class PruneProvisionalDraftsController extends Controller
      */
     public bool $dryRun = false;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -41,8 +39,6 @@ class PruneProvisionalDraftsController extends Controller
 
     /**
      * Prunes provisional drafts for elements that have more than one per user.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {

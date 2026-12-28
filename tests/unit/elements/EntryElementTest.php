@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,13 +8,24 @@
 
 namespace crafttests\unit\elements;
 
+use Codeception\Attribute\DataProvider;
+use Craft;
 use craft\base\Element;
+use craft\elements\conditions\users\AdminConditionRule;
 use craft\elements\db\EagerLoadPlan;
+use craft\elements\deletionblockers\EntryAuthorsBlocker;
+use craft\elements\ElementCollection;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\events\DefineUrlEvent;
+use craft\helpers\ArrayHelper;
 use craft\helpers\UrlHelper;
+use craft\models\EntryType;
+use craft\models\FieldLayout;
+use craft\models\FieldLayoutTab;
 use craft\test\TestCase;
+use crafttests\fixtures\EntryFixture;
+use DateTime;
 use UnitTester;
 
 /**
@@ -24,19 +36,62 @@ use UnitTester;
  */
 class EntryElementTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
+    public function _fixtures(): array
+    {
+        return [
+            'entries' => [
+                'class' => EntryFixture::class,
+            ],
+        ];
+    }
+
+    public function testNoEntriesBlockDeletionWithoutUsers(): void
+    {
+        $blocker = new EntryAuthorsBlocker(new ElementCollection(), false);
+        self::assertFalse($blocker->isActive());
+    }
+
     /**
-     * @dataProvider getUrlDataProvider
-     *
-     * @param string|callable|null $expected
-     * @param string|null $uri
-     * @param callable|null $beforeEvent
-     * @param callable|null $afterEvent
+     * A required title shouldn’t be validated when the Title field’s tab isn’t shown to the user.
      */
+    #[DataProvider('titleValidationOnHiddenTabDataProvider')]
+    public function testTitleValidationOnHiddenTab(bool $admin, bool $expected): void
+    {
+        $fieldLayout = Craft::$app->getEntries()->getEntryTypeById(1003)->getFieldLayout();
+        $titleField = $fieldLayout->getField('title');
+        $tab = ArrayHelper::firstWhere(
+            $fieldLayout->getTabs(),
+            fn (FieldLayoutTab $tab): bool => in_array($titleField, $tab->getElements(), true),
+        );
+
+        $condition = User::createCondition();
+        $condition->addConditionRule(new AdminConditionRule(['value' => true]));
+        $tab->setUserCondition($condition);
+        Craft::$app->getUser()->setIdentity(new User(['id' => 9999, 'admin' => $admin]));
+
+        try {
+            $entry = Entry::find()->section('withUri1')->status(null)->one();
+            $entry->title = '';
+
+            self::assertTrue($titleField->required);
+            self::assertSame($expected, $entry->validate(['title']));
+        } finally {
+            $tab->setUserCondition(null);
+            Craft::$app->getUser()->setIdentity(null);
+        }
+    }
+
+    public static function titleValidationOnHiddenTabDataProvider(): array
+    {
+        return [
+            'admin' => [true, false],
+            'non-admin' => [false, true],
+        ];
+    }
+
+    #[DataProvider('getUrlDataProvider')]
     public function testGetUrl(string|callable|null $expected, ?string $uri, ?callable $beforeEvent, ?callable $afterEvent): void
     {
         $entry = new Entry();
@@ -57,6 +112,34 @@ class EntryElementTest extends TestCase
         self::assertSame($expected, $entry->getUrl());
     }
 
+    /**
+     * Element indexes’ Link column should only link to entries that the site will route to.
+     */
+    #[DataProvider('linkAttributeHtmlDataProvider')]
+    public function testLinkAttributeHtml(bool $expected, array $config): void
+    {
+        $entry = new Entry($config + ['uri' => 'foo/bar', 'postDate' => new DateTime('-1 day')]);
+        $html = $entry->getAttributeHtml('link');
+
+        if ($expected) {
+            self::assertStringContainsString(UrlHelper::siteUrl('foo/bar', siteId: $entry->siteId), $html);
+        } else {
+            self::assertSame('', $html);
+        }
+    }
+
+    public static function linkAttributeHtmlDataProvider(): array
+    {
+        return [
+            'live' => [true, []],
+            'pending' => [false, ['postDate' => new DateTime('+1 day')]],
+            'expired' => [false, ['expiryDate' => new DateTime('-1 hour')]],
+            'disabled' => [false, ['enabled' => false]],
+            'disabled for site' => [false, ['enabledForSite' => false]],
+            'archived' => [false, ['archived' => true]],
+        ];
+    }
+
     public static function getUrlDataProvider(): array
     {
         return [
@@ -67,25 +150,25 @@ class EntryElementTest extends TestCase
                 null,
             ],
             [
-                fn(int $siteId) => UrlHelper::siteUrl('foo/bar', siteId: $siteId),
+                fn (int $siteId): string => UrlHelper::siteUrl('foo/bar', siteId: $siteId),
                 'foo/bar',
                 null,
                 null,
             ],
             [
-                fn(int $siteId) => UrlHelper::siteUrl('foo/bar', siteId: $siteId),
+                fn (int $siteId): string => UrlHelper::siteUrl('foo/bar', siteId: $siteId),
                 'foo/bar',
-                function(DefineUrlEvent $event) {
+                function (DefineUrlEvent $event): void {
                     $event->url = null;
                 },
-                function(DefineUrlEvent $event) {
+                function (DefineUrlEvent $event): void {
                     $event->url = null;
                 },
             ],
             [
                 null,
                 'foo/bar',
-                function(DefineUrlEvent $event) {
+                function (DefineUrlEvent $event): void {
                     $event->url = null;
                     $event->handled = true;
                 },
@@ -95,7 +178,7 @@ class EntryElementTest extends TestCase
                 null,
                 'foo/bar',
                 null,
-                function(DefineUrlEvent $event) {
+                function (DefineUrlEvent $event): void {
                     $event->url = null;
                     $event->handled = true;
                 },
@@ -103,18 +186,18 @@ class EntryElementTest extends TestCase
             [
                 '#',
                 'foo/bar',
-                function(DefineUrlEvent $event) {
+                function (DefineUrlEvent $event): void {
                     $event->url = '#';
                 },
-                function(DefineUrlEvent $event) {
+                function (DefineUrlEvent $event): void {
                     $event->url = null;
                 },
             ],
             [
-                fn(int $siteId) => UrlHelper::siteUrl('foo/bar', ['baz' => 'qux'], siteId: $siteId),
+                fn (int $siteId): string => UrlHelper::siteUrl('foo/bar', ['baz' => 'qux'], siteId: $siteId),
                 'foo/bar',
                 null,
-                function(DefineUrlEvent $event) {
+                function (DefineUrlEvent $event): void {
                     $event->url = UrlHelper::urlWithParams($event->url, ['baz' => 'qux']);
                 },
             ],
@@ -127,9 +210,8 @@ class EntryElementTest extends TestCase
      * those handles bypasses the generic `Element::$_eagerLoadedElements` array (see
      * `NestedElementTrait::setEagerLoadedElements()`), property access should always match the
      * dedicated getters, whether or not the owner has been eager-loaded.
-     *
-     * @dataProvider ownerHandleDataProvider
      */
+    #[DataProvider('ownerHandleDataProvider')]
     public function testOwnerPropertyMatchesGetter(string $handle): void
     {
         // No owner set at all
@@ -174,6 +256,23 @@ class EntryElementTest extends TestCase
     }
 
     /**
+     * Counts eager-loaded with the field layout provider’s handle, such as for `_count` in an entry type fragment,
+     * should be found by the field handle alone, even when the elements themselves weren’t loaded.
+     */
+    public function testEagerLoadedElementCountWithProviderHandle(): void
+    {
+        $entry = $this->make(Entry::class, [
+            'getFieldLayout' => $this->make(FieldLayout::class, [
+                'provider' => $this->make(EntryType::class, ['handle' => 'news']),
+            ]),
+        ]);
+        $entry->setEagerLoadedElementCount('news:related', 3);
+
+        self::assertSame(3, $entry->getEagerLoadedElementCount('related'));
+        self::assertNull($entry->getEagerLoadedElementCount('other'));
+    }
+
+    /**
      * `author`/`authors` are magic properties that resolve to `getAuthor()`/`getAuthors()`. Since
      * eager-loading those handles bypasses the generic `Element::$_eagerLoadedElements` array (see
      * `Entry::setEagerLoadedElements()`), property access should always match the dedicated
@@ -209,5 +308,15 @@ class EntryElementTest extends TestCase
         self::assertNull($entry3->getAuthor());
         self::assertSame($entry3->getAuthor(), $entry3->author);
         self::assertSame($entry3->getAuthors(), $entry3->authors);
+    }
+
+    public function testNestedEntryAuthorsAreReadOnlyDuringInlineEditing(): void
+    {
+        $entry = new Entry(['fieldId' => 1, 'primaryOwnerId' => 2]);
+        $entry->setAuthors([new User(['id' => 400, 'username' => 'alex'])]);
+
+        $html = $entry->getInlineAttributeInputHtml('authors');
+        self::assertStringContainsString('alex', $html);
+        self::assertStringNotContainsString('authorIds', $html);
     }
 }

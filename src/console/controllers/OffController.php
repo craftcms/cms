@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -42,9 +43,6 @@ class OffController extends BaseSystemStatusController
      */
     public ?int $retry = null;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -55,14 +53,12 @@ class OffController extends BaseSystemStatusController
     /**
      * Disables `system.live` project config value—bypassing any `allowAdminChanges` config setting
      * restrictions—meant for temporary use during the deployment process.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {
         // If the isSystemLive config setting is set, then we can’t control it from here
         if (is_bool(Craft::$app->getConfig()->getGeneral()->isSystemLive)) {
-            $this->stderr('It\'s not possible to toggle the system status when the `isSystemLive` config setting is set.' . PHP_EOL, Console::FG_RED);
+            $this->stderr("It's not possible to toggle the system status when the `isSystemLive` config setting is set." . PHP_EOL, Console::FG_RED);
             return ExitCode::UNSPECIFIED_ERROR;
         }
 
@@ -82,7 +78,7 @@ class OffController extends BaseSystemStatusController
 
         if (isset($this->retry)) {
             try {
-                $this->set('system.retryDuration', (int)$this->retry ?: null);
+                $this->set('system.retryDuration', $this->retry ?: null);
             } catch (Throwable $e) {
                 $this->stderr($e->getMessage() . PHP_EOL, Console::FG_RED);
                 return ExitCode::UNSPECIFIED_ERROR;

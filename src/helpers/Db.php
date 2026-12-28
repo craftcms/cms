@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -31,8 +32,6 @@ use yii\db\QueryInterface;
 use yii\db\Schema;
 
 /**
- * Class Db
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -137,7 +136,7 @@ class Db
 
         // If this isn’t a JSON column and the value is an object or array, JSON-encode it
         if (is_object($value) || is_array($value)) {
-            if (in_array($columnType, [Schema::TYPE_JSON, YiiPgqslSchema::TYPE_JSONB])) {
+            if (in_array($columnType, [Schema::TYPE_JSON, YiiPgqslSchema::TYPE_JSONB], true)) {
                 return ArrayHelper::toArray($value);
             }
             return Json::encode($value);
@@ -192,7 +191,6 @@ class Db
      *
      * @param array $value The value to be stored as JSON
      * @param Connection|null $db The database connection
-     * @return array|string
      * @since 5.0.0
      * @deprecated in 5.2.3
      */
@@ -204,7 +202,6 @@ class Db
     /**
      * Returns the minimum number allowed for a given column type.
      *
-     * @param string $columnType
      * @return int|false The min allowed number, or false if it can't be determined
      */
     public static function getMinAllowedValueForNumericColumn(string $columnType): int|false
@@ -222,7 +219,6 @@ class Db
     /**
      * Returns the maximum number allowed for a given column type.
      *
-     * @param string $columnType
      * @return int|false The max allowed number, or false if it can't be determined
      */
     public static function getMaxAllowedValueForNumericColumn(string $columnType): int|false
@@ -240,10 +236,6 @@ class Db
     /**
      * Returns a number column type, taking the min, max, and number of decimal points into account.
      *
-     * @param int|null $min
-     * @param int|null $max
-     * @param int|null $decimals
-     * @return string
      * @throws Exception if no column types can contain this
      */
     public static function getNumericalColumnType(?int $min = null, ?int $max = null, ?int $decimals = null): string
@@ -257,7 +249,7 @@ class Db
             $max = self::$_integerSizeRanges[Schema::TYPE_INTEGER][1];
         }
 
-        $decimals = is_numeric($decimals) && $decimals > 0 ? (int)$decimals : 0;
+        $decimals = is_numeric($decimals) && $decimals > 0 ? $decimals : 0;
 
         // Figure out the max length
         $maxAbsSize = (int)max(abs($min), abs($max));
@@ -287,9 +279,7 @@ class Db
      */
     public static function getTextualColumnStorageCapacity(string $columnType, ?Connection $db = null): int|null|false
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         $shortColumnType = self::parseColumnType($columnType);
 
@@ -315,7 +305,7 @@ class Db
         }
 
         // Postgres doesn't impose a limit for text/binary fields
-        if (in_array($shortColumnType, [Schema::TYPE_TEXT, Schema::TYPE_BINARY])) {
+        if (in_array($shortColumnType, [Schema::TYPE_TEXT, Schema::TYPE_BINARY], true)) {
             return null;
         }
 
@@ -326,16 +316,12 @@ class Db
     /**
      * Given a length of a piece of content, returns the underlying database column type to use for saving.
      *
-     * @param int $contentLength
      * @param Connection|null $db The database connection
-     * @return string
      * @throws Exception if using an unsupported connection type
      */
     public static function getTextualColumnTypeByContentLength(int $contentLength, ?Connection $db = null): string
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         if ($db->getIsMysql()) {
             // MySQL supports a bunch of non-standard text types
@@ -359,9 +345,6 @@ class Db
 
     /**
      * Parses a column type definition and returns just the column type, if it can be determined.
-     *
-     * @param string $columnType
-     * @return string|null
      */
     public static function parseColumnType(string $columnType): ?string
     {
@@ -374,9 +357,6 @@ class Db
 
     /**
      * Parses a column type definition and returns just the column length/size.
-     *
-     * @param string $columnType
-     * @return int|null
      */
     public static function parseColumnLength(string $columnType): ?int
     {
@@ -390,7 +370,6 @@ class Db
     /**
      * Parses a decimal column type definition and returns just the column precision and scale.
      *
-     * @param string $columnType
      * @return array{0:int,1:int}|null
      * @since 5.2.2
      */
@@ -405,9 +384,6 @@ class Db
 
     /**
      * Returns a simplified version of a given column type.
-     *
-     * @param string $columnType
-     * @return string
      */
     public static function getSimplifiedColumnType(string $columnType): string
     {
@@ -430,10 +406,6 @@ class Db
 
     /**
      * Returns whether two column type definitions are relatively compatible with each other.
-     *
-     * @param string $typeA
-     * @param string $typeB
-     * @return bool
      */
     public static function areColumnTypesCompatible(string $typeA, string $typeB): bool
     {
@@ -442,9 +414,6 @@ class Db
 
     /**
      * Returns whether the given column type is numeric.
-     *
-     * @param string $columnType
-     * @return bool
      */
     public static function isNumericColumnType(string $columnType): bool
     {
@@ -453,13 +422,57 @@ class Db
 
     /**
      * Returns whether the given column type is textual.
-     *
-     * @param string $columnType
-     * @return bool
      */
     public static function isTextualColumnType(string $columnType): bool
     {
         return in_array(self::parseColumnType($columnType), self::$_textualColumnTypes, true);
+    }
+
+    /**
+     * Returns whether the given `orderBy` value is safe to apply to a query, because it can’t contain raw SQL.
+     *
+     * The value is considered safe if it’s:
+     *
+     * - an [[ExpressionInterface]] object
+     * - a string of comma-separated column names (optionally prefixed with a table name), each optionally followed by
+     *   `asc` or `desc`
+     * - an array of column names (optionally prefixed with a table name) set to `SORT_ASC` or `SORT_DESC`, and/or
+     *   [[ExpressionInterface]] objects
+     *
+     * @since 5.12.0
+     */
+    public static function isSafeOrderBy(mixed $orderBy): bool
+    {
+        if ($orderBy instanceof ExpressionInterface) {
+            return true;
+        }
+
+        if (is_string($orderBy)) {
+            foreach (StringHelper::split(trim($orderBy)) as $chunk) {
+                if (!preg_match('/^\w+(\.\w+)?(\s+(asc|desc))?$/i', $chunk)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        if (is_array($orderBy)) {
+            foreach ($orderBy as $column => $direction) {
+                if ($direction instanceof ExpressionInterface) {
+                    continue;
+                }
+                if (
+                    !is_string($column) ||
+                    !preg_match('/^\w+(\.\w+)?$/', $column) ||
+                    !in_array($direction, [SORT_ASC, SORT_DESC], true)
+                ) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        return false;
     }
 
     /**
@@ -471,11 +484,7 @@ class Db
      */
     public static function escapeParam(string $value): string
     {
-        if (in_array(strtolower($value), [':empty:', 'not :empty:', ':notempty:'])) {
-            return "\\$value";
-        }
-
-        $value = preg_replace('/(?<!\\\)[,*]/', '\\\$0', $value);
+        $value = self::escapeParamValue($value);
 
         // If the value starts with an operator, escape that too.
         foreach (self::$_operators as $operator) {
@@ -486,6 +495,20 @@ class Db
         }
 
         return $value;
+    }
+
+    /**
+     * Escapes a value that follows a query operator. Empty tokens only apply to whole values.
+     *
+     * @internal
+     */
+    public static function escapeParamValue(string $value, bool $substring = false): string
+    {
+        if (!$substring && in_array(strtolower($value), [':empty:', 'not :empty:', ':notempty:'], true)) {
+            return "\\$value";
+        }
+
+        return preg_replace('/(?<!\\\)[,*]/', '\\\$0', $value);
     }
 
     /**
@@ -556,7 +579,6 @@ class Db
      * (can be `not`, `!=`, `<=`, `>=`, `<`, `>`, or `=`)
      * @param bool $caseInsensitive Whether the resulting condition should be case-insensitive
      * @param string|null $columnType The database column type the param is targeting
-     * @return array|null
      * @throws InvalidArgumentException if the param value isn’t compatible with the column type.
      */
     public static function parseParam(
@@ -568,7 +590,7 @@ class Db
     ): ?array {
         $param = QueryParam::parse($value);
 
-        if (empty($param->values)) {
+        if ($param->values === []) {
             return null;
         }
 
@@ -651,15 +673,14 @@ class Db
                 $val = trim($val);
 
                 // This could be a LIKE condition
-                if ($operator === '=' || $operator === '!=') {
-                    $val = preg_replace('/^\*|(?<!\\\)\*$/', '%', $val, -1, $count);
-                    $like = (bool)$count;
-                } else {
-                    $like = false;
+                $like = ($operator === '=' || $operator === '!=') && preg_match('/^\*|(?<!\\\)\*$/', $val);
+                if ($like) {
+                    // Treat % as a literal character, like _
+                    $val = preg_replace('/^\*|(?<!\\\)\*$/', '%', preg_replace('/(?<!\\\)%/', '\\\%', $val));
                 }
 
                 // Unescape any asterisks and :empty:/:notempty:
-                if (in_array(strtolower($val), ['\\:empty:', '\\:notempty:', '\\not :empty:'])) {
+                if (in_array(strtolower($val), ['\\:empty:', '\\:notempty:', '\\not :empty:'], true)) {
                     $val = ltrim($val, '\\');
                 } else {
                     $val = str_replace('\*', '*', $val);
@@ -668,6 +689,10 @@ class Db
                 // if we're prepping to compare to a timestamp - ensure the value is a number not a string
                 if ($parsedColumnType === Schema::TYPE_TIMESTAMP) {
                     $val = (int)$val;
+                }
+
+                if ($caseInsensitive && is_string($val)) {
+                    $val = mb_strtolower($val);
                 }
 
                 if ($like) {
@@ -684,20 +709,16 @@ class Db
                     }
                     continue;
                 }
-
-                if ($caseInsensitive) {
-                    $val = mb_strtolower($val);
-                }
             }
 
             // ['or', 1, 2, 3] => IN (1, 2, 3)
-            if ($param->operator == QueryParam::OR && $operator === '=') {
+            if ($param->operator === QueryParam::OR && $operator === '=') {
                 $inVals[] = $val;
                 continue;
             }
 
             // ['and', '!=1', '!=2', '!=3'] => NOT IN (1, 2, 3)
-            if ($param->operator == QueryParam::AND && $operator === '!=') {
+            if ($param->operator === QueryParam::AND && $operator === '!=') {
                 $notInVals[] = $val;
                 continue;
             }
@@ -705,11 +726,11 @@ class Db
             $condition[] = [$operator, $caseColumn, $val];
         }
 
-        if (!empty($inVals)) {
+        if ($inVals !== []) {
             $condition[] = self::_inCondition($caseColumn, $inVals);
         }
 
-        if (!empty($notInVals)) {
+        if ($notInVals !== []) {
             $c = ['not', self::_inCondition($caseColumn, $notInVals)];
 
             if ($columnType === Schema::TYPE_JSON) {
@@ -739,13 +760,12 @@ class Db
      * @param string|array|DateTimeInterface $value The param value
      * @param string $defaultOperator The default operator to apply to the values
      * (can be `not`, `!=`, `<=`, `>=`, `<`, `>`, or `=`)
-     * @return array|null
      */
     public static function parseDateParam(string $column, mixed $value, string $defaultOperator = '='): ?array
     {
         $param = QueryParam::parse($value);
 
-        if (empty($param->values)) {
+        if ($param->values === []) {
             return null;
         }
 
@@ -782,7 +802,6 @@ class Db
      * @param string|array|Money $value The param value
      * @param string $defaultOperator The default operator to apply to the values
      * (can be `not`, `!=`, `<=`, `>=`, `<`, `>`, or `=`)
-     * @return array|null
      * @since 4.0.0
      */
     public static function parseMoneyParam(
@@ -793,7 +812,7 @@ class Db
     ): ?array {
         $param = QueryParam::parse($value);
 
-        if (empty($param->values)) {
+        if ($param->values === []) {
             return null;
         }
 
@@ -839,7 +858,6 @@ class Db
      * @param string|bool|null|array<string|bool|null> $value The param value
      * @param bool|null $defaultValue How `null` values should be treated
      * @param string $columnType The database column type the param is targeting
-     * @return array
      * @since 3.4.14
      */
     public static function parseBooleanParam(
@@ -851,7 +869,7 @@ class Db
         if (is_array($value)) {
             return [
                 'or',
-                ...array_map(fn($val) => static::parseBooleanParam($column, $val, $defaultValue, $columnType), $value),
+                ...array_map(fn ($val): array => static::parseBooleanParam($column, $val, $defaultValue, $columnType), $value),
             ];
         }
 
@@ -883,7 +901,7 @@ class Db
 
         $condition = [$column => $value];
         if ($defaultValue === $value && $value !== null) {
-            $condition = ['or', $condition, [$column => null]];
+            return ['or', $condition, [$column => null]];
         }
 
         return $condition;
@@ -905,7 +923,6 @@ class Db
      * @param string $defaultOperator The default operator to apply to the values
      * (can be `not`, `!=`, `<=`, `>=`, `<`, `>`, or `=`)
      * @param string|null $columnType The database column type the param is targeting
-     * @return array|null
      * @throws InvalidArgumentException if the param value isn’t numeric
      * @since 4.0.0
      */
@@ -933,7 +950,6 @@ class Db
      * @param string|string[] $value The param value
      * @param string $defaultOperator The default operator to apply to the values
      * (can be `not`, `!=`, `<=`, `>=`, `<`, `>`, or `=`)
-     * @return array|null
      * @throws InvalidArgumentException if the param value isn’t numeric
      * @since 5.1.0
      */
@@ -975,7 +991,7 @@ class Db
 
         foreach ($value as $item) {
             if (
-                empty($normalized) &&
+                $normalized === [] &&
                 is_string($item) &&
                 in_array(strtolower($item), [QueryParam::OR, QueryParam::AND, QueryParam::NOT], true)
             ) {
@@ -999,16 +1015,11 @@ class Db
     /**
      * Returns whether a given DB connection’s schema supports a column type.
      *
-     * @param string $type
-     * @param Connection|null $db
-     * @return bool
      * @throws NotSupportedException
      */
     public static function isTypeSupported(string $type, ?Connection $db = null): bool
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         /** @var MysqlSchema|PgsqlSchema $schema */
         $schema = $db->getSchema();
@@ -1033,9 +1044,7 @@ class Db
      */
     public static function insert(string $table, array $columns, Connection|null $db = null): int
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         return $db->createCommand()
             ->insert($table, $columns)
@@ -1060,9 +1069,7 @@ class Db
      */
     public static function batchInsert(string $table, array $columns, array $rows, Connection|null $db = null): int
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         return $db->createCommand()
             ->batchInsert($table, $columns, $rows)
@@ -1102,9 +1109,7 @@ class Db
         bool $updateTimestamp = true,
         Connection|null $db = null,
     ): int {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         return $db->createCommand()
             ->upsert($table, $insertColumns, $updateColumns, $params, $updateTimestamp)
@@ -1135,9 +1140,7 @@ class Db
         bool $updateTimestamp = true,
         Connection|null $db = null,
     ): int {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         return $db->createCommand()
             ->update($table, $columns, $condition, $params, $updateTimestamp)
@@ -1168,9 +1171,7 @@ class Db
         array $params = [],
         Connection|null $db = null,
     ): int {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         return $db->createCommand()
             ->replace($table, $column, $find, $replace, $condition, $params)
@@ -1195,9 +1196,7 @@ class Db
         array $params = [],
         Connection|null $db = null,
     ): int {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         return $db->createCommand()
             ->delete($table, $condition, $params)
@@ -1223,9 +1222,7 @@ class Db
         array $params = [],
         Connection|null $db = null,
     ): int {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         $exists = (new Query())
             ->from($table)
@@ -1245,9 +1242,7 @@ class Db
      */
     public static function truncateTable(string $table, ?Connection $db = null): void
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         $db->createCommand()
             ->truncateTable($table)
@@ -1270,9 +1265,7 @@ class Db
         bool $unique = false,
         Connection|null $db = null,
     ): void {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         $indexName = static::findIndex($table, $columns, $unique, $db);
 
@@ -1297,9 +1290,7 @@ class Db
         string|array $columns,
         Connection|null $db = null,
     ): void {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         $fkName = static::findForeignKey($table, $columns, $db);
 
@@ -1319,9 +1310,7 @@ class Db
      */
     public static function dropAllForeignKeysToTable(string $table, ?Connection $db = null): void
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         $schema = $db->getSchema();
         $rawTableName = $schema->getRawTableName($table);
@@ -1347,9 +1336,7 @@ class Db
      */
     public static function renameTable(string $table, string $newName, ?Connection $db = null): void
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         $schema = $db->getSchema();
         $rawOldName = $schema->getRawTableName($table);
@@ -1379,17 +1366,12 @@ class Db
     /**
      * Returns the `id` of a row in the given table by its `uid`.
      *
-     * @param string $table
-     * @param string $uid
      * @param Connection|null $db The database connection to use
-     * @return int|null
      * @since 3.1.0
      */
     public static function idByUid(string $table, string $uid, ?Connection $db = null): ?int
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         $id = (new Query())
             ->select(['id'])
@@ -1403,7 +1385,6 @@ class Db
     /**
      * Returns an array `uid`:`id` pairs from a given table, by their `uid`s.
      *
-     * @param string $table
      * @param string[] $uids
      * @param Connection|null $db The database connection to use
      * @return int[]
@@ -1411,9 +1392,7 @@ class Db
      */
     public static function idsByUids(string $table, array $uids, ?Connection $db = null): array
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         return (new Query())
             ->select(['uid', 'id'])
@@ -1425,17 +1404,12 @@ class Db
     /**
      * Returns the `uid` of a row in the given table by its `id`.
      *
-     * @param string $table
-     * @param int $id
      * @param Connection|null $db The database connection to use
-     * @return string|null
      * @since 3.1.0
      */
     public static function uidById(string $table, int $id, ?Connection $db = null): ?string
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         $uid = (new Query())
             ->select(['uid'])
@@ -1449,7 +1423,6 @@ class Db
     /**
      * Returns an array `id`:`uid` pairs from a given table, by their `id`s.
      *
-     * @param string $table
      * @param int[] $ids
      * @param Connection|null $db The database connection to use
      * @return string[]
@@ -1457,9 +1430,7 @@ class Db
      */
     public static function uidsByIds(string $table, array $ids, ?Connection $db = null): array
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         return (new Query())
             ->select(['id', 'uid'])
@@ -1471,7 +1442,6 @@ class Db
     /**
      * Parses a DSN string and returns an array with the `driver` and any driver params, or just a single key.
      *
-     * @param string $dsn
      * @param string|null $key The key that is needed from the DSN, if only one param is needed.
      * @return array|string|false The full array, or the specific key value, or `false` if `$key` is a param that
      * doesn’t exist in the DSN string.
@@ -1506,8 +1476,6 @@ class Db
         }
 
         if ($key === null) {
-            // todo: remove comment when phpstan#5401 is fixed
-            /** @phpstan-ignore-next-line */
             return $parsed;
         }
 
@@ -1520,15 +1488,11 @@ class Db
      * This could return `false` if MySQL’s time zone tables haven’t been populated yet. See
      * https://dev.mysql.com/doc/refman/5.7/en/time-zone-support.html for more info.
      *
-     * @param Connection|null $db
-     * @return bool
      * @since 3.6.16
      */
     public static function supportsTimeZones(?Connection $db = null): bool
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         if ($db->getIsPgsql()) {
             return true;
@@ -1548,8 +1512,6 @@ class Db
      * return craft\helpers\Db::url2config($url);
      * ```
      *
-     * @param string $url
-     * @return array
      * @since 3.4.0
      */
     public static function url2config(string $url): array
@@ -1604,17 +1566,12 @@ class Db
 
     /**
      * Returns the main application's DB connection.
-     *
-     * @return Connection
      */
     private static function db(): Connection
     {
         return self::$_db ?? (self::$_db = Craft::$app->getDb());
     }
 
-    /**
-     * @var Connection|null
-     */
     private static ?Connection $_db = null;
 
     /**
@@ -1683,9 +1640,7 @@ class Db
             }
         }
 
-        if ($op === null) {
-            $op = $default === 'not' || $default === 'not ' ? '!=' : $default;
-        }
+        $op ??= $default === 'not' || $default === 'not ' ? '!=' : $default;
 
         if ($negate) {
             switch ($op) {
@@ -1708,9 +1663,7 @@ class Db
     }
 
     /**
-     * @param string $column
-     * @param array $values
-     * @return array
+     * @param array<int, mixed> $values
      */
     private static function _inCondition(string $column, array $values): array
     {
@@ -1780,11 +1733,6 @@ class Db
 
     /**
      * Starts a new batch query for batch() and each().
-     *
-     * @param QueryInterface $query
-     * @param int $batchSize
-     * @param bool $each
-     * @return BatchQueryResult
      */
     private static function _batch(QueryInterface $query, int $batchSize, bool $each): BatchQueryResult
     {
@@ -1796,7 +1744,7 @@ class Db
             if (!is_object($db) || is_callable($db)) {
                 $db = Craft::createObject($db);
             }
-            $db->on(Connection::EVENT_AFTER_OPEN, function() use ($db) {
+            $db->on(Connection::EVENT_AFTER_OPEN, function () use ($db): void {
                 $db->pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
             });
         }
@@ -1804,6 +1752,7 @@ class Db
         /** @var BatchQueryResult $result */
         $result = Craft::createObject([
             'class' => BatchQueryResult::class,
+            // @phpstan-ignore mspirkovYii2.yiiCreateObjectValidation (Object option "query" for yii\db\BatchQueryResult must be yii\db\Query, yii\db\QueryInterface given.)
             'query' => $query,
             'batchSize' => $batchSize,
             'db' => $db,
@@ -1811,10 +1760,10 @@ class Db
         ]);
 
         if ($unbuffered) {
-            $result->on(BatchQueryResult::EVENT_FINISH, function() use ($db) {
+            $result->on(BatchQueryResult::EVENT_FINISH, function () use ($db): void {
                 $db->close();
             });
-            $result->on(BatchQueryResult::EVENT_RESET, function() use ($db) {
+            $result->on(BatchQueryResult::EVENT_RESET, function () use ($db): void {
                 $db->close();
             });
         }
@@ -1844,9 +1793,7 @@ class Db
             $columns = StringHelper::split($columns);
         }
 
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         foreach ($db->getSchema()->findIndexes($tableName) as $name => $index) {
             if ($index['columns'] === $columns && $index['unique'] === $unique) {
@@ -1877,9 +1824,7 @@ class Db
             $columns = StringHelper::split($columns);
         }
 
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         $schema = $db->getSchema();
         $tableName = $schema->getRawTableName($tableName);
@@ -1906,8 +1851,6 @@ class Db
     /**
      * Returns a table name with curly brackets and percent sign removed.
      *
-     * @param string $name
-     * @return string
      * @since 4.4.0
      */
     public static function rawTableShortName(string $name): string
@@ -1934,9 +1877,7 @@ class Db
      */
     public static function defaultCollation(?Connection $db = null): string
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         if (!$db->getIsMaria() && version_compare($db->getServerVersion(), '8.0', '>=')) {
             return 'utf8mb4_0900_ai_ci';

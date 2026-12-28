@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -30,9 +31,6 @@ class UriFormatValidator extends Validator
      */
     public bool $disallowTriggers = true;
 
-    /**
-     * @inheritdoc
-     */
     public function validateAttribute($model, $attribute): void
     {
         $uriFormat = $model->$attribute;
@@ -45,9 +43,6 @@ class UriFormatValidator extends Validator
         parent::validateAttribute($model, $attribute);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function validateValue($value)
     {
         if ($this->requireSlug && !ElementHelper::doesUriFormatHaveSlugTag($value)) {
@@ -62,7 +57,8 @@ class UriFormatValidator extends Validator
                 return [Craft::t('app', '{attribute} cannot start with the {setting} config setting.'), [
                     'setting' => 'actionTrigger',
                 ]];
-            } elseif ($generalConfig->cpTrigger && $firstSeg === $generalConfig->cpTrigger) {
+            }
+            if ($generalConfig->cpTrigger && $firstSeg === $generalConfig->cpTrigger) {
                 return [Craft::t('app', '{attribute} cannot start with the {setting} config setting.'), [
                     'setting' => 'cpTrigger',
                 ]];

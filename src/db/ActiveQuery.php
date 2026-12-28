@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -34,8 +35,6 @@ class ActiveQuery extends \yii\db\ActiveQuery
 
     /**
      * Returns the table alias for [[modelClass]].
-     *
-     * @return string
      */
     public function getAlias(): string
     {

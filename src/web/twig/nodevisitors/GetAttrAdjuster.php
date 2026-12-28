@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,13 +22,10 @@ use Twig\NodeVisitor\NodeVisitorInterface;
  */
 class GetAttrAdjuster implements NodeVisitorInterface
 {
-    /**
-     * @inheritdoc
-     */
     public function enterNode(Node $node, Environment $env): Node
     {
         // Make sure this is a GetAttrExpression (and not a subclass)
-        if (get_class($node) !== GetAttrExpression::class) {
+        if ($node::class !== GetAttrExpression::class) {
             return $node;
         }
 
@@ -57,6 +55,14 @@ class GetAttrAdjuster implements NodeVisitorInterface
             $attributes['spread'] = $node->getAttribute('spread');
         }
 
+        // Preserve the attributes set for `attribute()` function calls, so SandboxNodeVisitor can still enforce the
+        // `allowedFunctions` allowlist
+        foreach (['sandboxed_function_name', 'sandboxed_function'] as $name) {
+            if ($node->hasAttribute($name)) {
+                $attributes[$name] = $node->getAttribute($name);
+            }
+        }
+
         $getAttrNode = new GetAttrNode($nodes, $attributes, $node->getTemplateLine());
 
         if ($isDefinedTest) {
@@ -66,17 +72,11 @@ class GetAttrAdjuster implements NodeVisitorInterface
         return $getAttrNode;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function leaveNode(Node $node, Environment $env): ?Node
     {
         return $node;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPriority(): int
     {
         return 0;

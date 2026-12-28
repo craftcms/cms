@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,7 +21,7 @@ use yii\mail\MessageInterface;
  */
 class MailPanel extends \yii\debug\panels\MailPanel
 {
-    public $mailPath = null;
+    public $mailPath;
     private array $_messages = [];
 
     /**
@@ -38,7 +39,7 @@ class MailPanel extends \yii\debug\panels\MailPanel
             return;
         }
 
-        Event::on(BaseMailer::class, BaseMailer::EVENT_AFTER_SEND, function($event) {
+        Event::on(BaseMailer::class, BaseMailer::EVENT_AFTER_SEND, function ($event): void {
             /* @var $event MailEvent */
             $message = $event->message;
             /* @var $message MessageInterface */
@@ -62,30 +63,20 @@ class MailPanel extends \yii\debug\panels\MailPanel
         });
     }
 
-    /**
-     * @param mixed $attr
-     * @return string
-     */
     private function convertParams(mixed $attr): string
     {
         if (is_array($attr)) {
-            $attr = implode(', ', array_keys($attr));
+            return implode(', ', array_keys($attr));
         }
 
         return $attr;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function save(): array
     {
         return $this->_messages;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getMessagesFileName(): array
     {
         $names = [];

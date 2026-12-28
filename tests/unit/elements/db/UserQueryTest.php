@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -26,34 +27,16 @@ use UnitTester;
  */
 class UserQueryTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var Users
-     */
     protected Users $users;
 
-    /**
-     * @var User
-     */
     protected User $pendingUser;
 
-    /**
-     * @var User
-     */
     protected User $lockedUser;
 
-    /**
-     * @var User
-     */
     protected User $activeUser;
 
-    /**
-     * @var User
-     */
     protected User $suspendedUser;
 
     public function _fixtures(): array
@@ -65,9 +48,6 @@ class UserQueryTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public function testFindAll(): void
     {
         // Our admin user + Our active user + Our locked user are defaults
@@ -76,9 +56,6 @@ class UserQueryTest extends TestCase
         self::assertCount(5, $all);
     }
 
-    /**
-     *
-     */
     public function testCount(): void
     {
         $count = User::find()->count();
@@ -100,9 +77,6 @@ class UserQueryTest extends TestCase
         $this->userQueryFindTest(['admin' => true], ['username' => 'craftcms']);
     }
 
-    /**
-     *
-     */
     public function testMultipleStatuses(): void
     {
         $results = User::find()
@@ -112,9 +86,6 @@ class UserQueryTest extends TestCase
         self::assertSame('2', (string)$results);
     }
 
-    /**
-     *
-     */
     public function testFindInvalidParamCombination(): void
     {
         self::assertNull(
@@ -125,9 +96,6 @@ class UserQueryTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testSearchByGroup(): void
     {
         self::assertNull(User::find()->groupId('1000')->one());
@@ -184,11 +152,7 @@ class UserQueryTest extends TestCase
 //        self::assertCount(2, $results);
     }
 
-    /**
-     * @param array $methodCalls
-     * @param array $validationParams
-     */
-    protected function userQueryFindTest(array $methodCalls, array $validationParams)
+    protected function userQueryFindTest(array $methodCalls, array $validationParams): void
     {
         $result = User::find();
         foreach ($methodCalls as $methodCall => $value) {
@@ -209,7 +173,6 @@ class UserQueryTest extends TestCase
 
     /**
      * @internal We are not going to fixture this one as we need to count very specifically the amount of users
-     * @inheritdoc
      */
     protected function _before(): void
     {
@@ -266,9 +229,6 @@ class UserQueryTest extends TestCase
         $this->tester->saveElement($this->activeUser);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         parent::_after();

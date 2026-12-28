@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,8 +14,6 @@ use Illuminate\Support\Collection;
 use yii\web\Response;
 
 /**
- * Class ElementSelectorModalsController
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0
  */
@@ -22,8 +21,6 @@ class ElementSelectorModalsController extends BaseElementsController
 {
     /**
      * Renders and returns the body of an ElementSelectorModal.
-     *
-     * @return Response
      */
     public function actionBody(): Response
     {
@@ -39,12 +36,12 @@ class ElementSelectorModalsController extends BaseElementsController
             if ($condition) {
                 /** @var StatusConditionRule|null $statusRule */
                 $statusRule = Collection::make($condition->getConditionRules())
-                    ->firstWhere(fn($rule) => $rule instanceof StatusConditionRule);
+                    ->firstWhere(fn ($rule): bool => $rule instanceof StatusConditionRule);
 
                 if ($statusRule) {
                     $statusValues = $statusRule->getValues();
                     $statuses = Collection::make($statuses)
-                        ->filter(function($info, string $status) use ($statusRule, $statusValues) {
+                        ->filter(function ($info, string $status) use ($statusRule, $statusValues): bool {
                             $inValues = in_array($status, $statusValues);
                             return $statusRule->operator === 'in' ? $inValues : !$inValues;
                         });

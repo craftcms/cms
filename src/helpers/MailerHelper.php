@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,8 +22,6 @@ use yii\base\Event;
 use yii\base\Model;
 
 /**
- * Class MailerHelper
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -51,8 +50,7 @@ class MailerHelper
     /**
      * Returns all available mailer transport adapter classes.
      *
-     * @return string[]
-     * @phpstan-return class-string<TransportAdapterInterface>[]
+     * @return class-string<TransportAdapterInterface>[]
      */
     public static function allMailerTransportTypes(): array
     {
@@ -77,7 +75,6 @@ class MailerHelper
      *
      * @template T of TransportAdapterInterface
      * @param class-string<T> $type
-     * @param array|null $settings
      * @return T
      * @throws MissingComponentException if $type is missing
      */
@@ -102,7 +99,6 @@ class MailerHelper
      * Normalizes To/From/CC/BCC values into an array of email addresses, or email/name pairs.
      *
      * @param string|array|User|User[]|null $emails
-     * @return array
      * @since 3.5.0
      */
     public static function normalizeEmails(mixed $emails): array
@@ -137,14 +133,11 @@ class MailerHelper
     /**
      * Returns a report of the settings used for the given Mailer instance.
      *
-     * @param Mailer $mailer
-     * @param TransportAdapterInterface|null $transportAdapter
-     * @return string
      * @since 3.5.0
      */
     public static function settingsReport(Mailer $mailer, ?TransportAdapterInterface $transportAdapter = null): string
     {
-        $transportType = $transportAdapter ? get_class($transportAdapter) : App::mailSettings()->transportType;
+        $transportType = $transportAdapter ? $transportAdapter::class : App::mailSettings()->transportType;
         $settings = [
             Craft::t('app', 'From') => self::_emailList($mailer->from),
             Craft::t('app', 'Reply To') => self::_emailList($mailer->replyTo),
@@ -185,14 +178,11 @@ class MailerHelper
 
     /**
      * Normalizes a list of emails and returns them in a comma-separated list.
-     *
-     * @param mixed $emails
-     * @return string
      */
     private static function _emailList(mixed $emails): string
     {
         $normalized = static::normalizeEmails($emails);
-        if (empty($normalized)) {
+        if ($normalized === []) {
             return '';
         }
         $list = [];

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -33,9 +34,6 @@ use yii\helpers\Console;
  */
 class IndexAssetsController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public $defaultAction = 'one';
 
     /**
@@ -59,9 +57,6 @@ class IndexAssetsController extends Controller
      */
     public bool $deleteEmptyFolders = false;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -83,8 +78,6 @@ class IndexAssetsController extends Controller
 
     /**
      * Re-indexes assets across all volumes.
-     *
-     * @return int
      */
     public function actionAll(): int
     {
@@ -104,7 +97,6 @@ class IndexAssetsController extends Controller
      * @param string $handle The handle of the volume to index.
      * You can optionally provide a volume sub-path, e.g. `php craft index-assets/one volume-handle/path/to/folder`.
      * @param int $startAt Index of the asset to start with, which defaults to `0`.
-     * @return int
      * @since 3.1.4
      */
     public function actionOne(string $handle, int $startAt = 0): int
@@ -130,7 +122,6 @@ class IndexAssetsController extends Controller
     /**
      * Removes all CLI indexing sessions.
      *
-     * @return int
      * @since 4.0.0
      */
     public function actionCleanup(): int
@@ -147,8 +138,6 @@ class IndexAssetsController extends Controller
      *
      * @param Volume[] $volumes
      * @param string $path the subfolder path
-     * @param int $startAt
-     * @return int
      * @throws MissingAssetException
      * @throws FsObjectNotFoundException
      * @throws Exception
@@ -160,6 +149,7 @@ class IndexAssetsController extends Controller
         $this->stdout(PHP_EOL);
 
         $session = $assetIndexer->createIndexingSession($volumes, $this->cacheRemoteImages, true, $this->deleteEmptyFolders);
+        $skippedListings = false;
 
         foreach ($volumes as $volume) {
             $this->stdout('Indexing assets in ', Console::FG_YELLOW);
@@ -180,6 +170,7 @@ class IndexAssetsController extends Controller
                 $this->stdout($item->getAdjustedUri($fsSubpath) . ($item->getIsDir() ? '/' : ''), Console::FG_CYAN);
                 $this->stdout(' ... ');
                 if ($index++ < $startAt) {
+                    $skippedListings = true;
                     $this->stdout('skipped' . PHP_EOL, Console::FG_YELLOW);
                     continue;
                 }
@@ -223,6 +214,13 @@ class IndexAssetsController extends Controller
                 }
                 $this->stdout(PHP_EOL);
             }
+        }
+
+        if ($skippedListings) {
+            // Skipped listings aren't recorded in this session, so missing entries can't be told apart from them
+            $this->stdout('Skipped checking for missing assets and folders, because some files weren’t indexed.' . PHP_EOL, Console::FG_YELLOW);
+            $assetIndexer->stopIndexingSession($session);
+            return ExitCode::OK;
         }
 
         // Manually close the indexing session.
@@ -297,7 +295,7 @@ class IndexAssetsController extends Controller
             $this->stdout('Deleting the' . ($totalMissingFiles > 1 ? ' ' . $totalMissingFiles : '') . ' missing asset record' . ($totalMissingFiles > 1 ? 's' : '') . ' ... ');
 
             /** @var Asset[] $assets */
-            $assets = Asset::find()->id($assetIds)->all();
+            $assets = Asset::find()->id($assetIds)->site('*')->unique()->all();
             foreach ($assets as $asset) {
                 Craft::$app->getImageTransforms()->deleteCreatedTransformsForAsset($asset);
                 $asset->keepFileOnDelete = true;
@@ -322,9 +320,7 @@ class IndexAssetsController extends Controller
     }
 
     /**
-     * @param string $path
      * @param MissingAssetException[] $missingRecords
-     * @return MissingAssetException|null
      */
     private function _chooseMissingRecord(string $path, array $missingRecords): ?MissingAssetException
     {
@@ -343,7 +339,7 @@ class IndexAssetsController extends Controller
         }
 
         $selection = (int)$this->prompt('>', [
-            'validator' => fn($input) => !$input || (is_numeric($input) && isset($missingRecords[$input - 1])),
+            'validator' => fn ($input): bool => !$input || (is_numeric($input) && isset($missingRecords[$input - 1])),
         ]);
 
         return $selection ? $missingRecords[$selection - 1] : null;

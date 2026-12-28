@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,7 +14,6 @@ use craft\base\ElementInterface;
 use craft\base\NestedElementInterface;
 use craft\db\Table;
 use craft\elements\db\NestedElementQueryInterface;
-use craft\elements\deletionblockers\DeletionBlockerInterface;
 use craft\elements\ElementCollection;
 use craft\helpers\App;
 use craft\helpers\Component;
@@ -22,8 +22,8 @@ use craft\helpers\Db;
 use craft\helpers\Html;
 use craft\helpers\Queue;
 use craft\queue\jobs\ReplaceRelations;
+use craft\services\ElementSources;
 use craft\web\Controller;
-use Illuminate\Support\Collection;
 use yii\web\BadRequestHttpException;
 use yii\web\Response;
 
@@ -39,15 +39,9 @@ class DeleteElementsController extends Controller
      * @var class-string<ElementInterface>
      */
     protected string $elementType;
-    /**
-     * @var ElementCollection
-     */
     protected ElementCollection $elements;
     protected bool $hardDelete;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -70,7 +64,7 @@ class DeleteElementsController extends Controller
 
     private function elements(): ElementCollection
     {
-        $elementIds = array_map(fn($id) => (int)$id, $this->request->getRequiredParam('elementIds'));
+        $elementIds = array_map(fn ($id): int => (int)$id, $this->request->getRequiredParam('elementIds'));
         $siteId = $this->request->getParam('siteId');
 
         $query = $this->elementType::find()
@@ -111,7 +105,17 @@ class DeleteElementsController extends Controller
             if (
                 isset($elementIds[$element->id]) ||
                 !$elementsService->canView($element, $user) ||
-                !$elementsService->canDelete($element, $user)
+                !$elementsService->canDelete($element, $user) ||
+                // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
+                // (elements loaded under another owner only lose that ownership; see actionDelete())
+                (
+                    $element instanceof NestedElementInterface &&
+                    $element->getPrimaryOwnerId() &&
+                    $this->elementOwnedByPrimaryOwner($element) &&
+                    $element->getIsCanonical() &&
+                    !$element->getIsDraft() &&
+                    !$elementsService->canSaveCanonical($element, $user)
+                )
             ) {
                 continue;
             }
@@ -151,18 +155,13 @@ class DeleteElementsController extends Controller
             // filter out elements that primarily belong to a different element,
             // as they won't actually be getting deleted
             /** @phpstan-ignore-next-line */
-            $elements = $elements->filter(fn(NestedElementInterface $element) => $this->elementOwnedByPrimaryOwner($element));
+            $elements = $elements->filter(fn (NestedElementInterface $element): bool => $this->elementOwnedByPrimaryOwner($element));
         }
 
-        $blockers = Collection::make($this->elementType::deletionBlockers($elements, $this->hardDelete))
-            ->filter(fn(DeletionBlockerInterface $blocker) => $blocker->isActive())
-            ->map(fn(DeletionBlockerInterface $blocker) => [
-                'summary' => $blocker->getSummary(),
-                'details' => $blocker->getDetails(),
-                'actions' => $blocker->getActions(),
-            ])
-            ->values()
-            ->all();
+        $deletionBlockers = Craft::$app->getDeletionBlockers();
+        $blockers = $deletionBlockers->getBlockerData(
+            $deletionBlockers->getElementBlockers($this->elementType, $elements, $this->hardDelete),
+        );
 
         $elementPreview = Cp::elementPreviewHtml(
             elements: $this->elements->all(),
@@ -190,7 +189,10 @@ class DeleteElementsController extends Controller
 
         $elementsToDelete = 0;
         $failureCount = 0;
-        foreach ($this->elements as $element) {
+
+        // Delete descendants before their ancestors. Otherwise each descendant moves up a level
+        // when its parent is deleted, and remembers the wrong parent for when it’s restored.
+        foreach ($this->elements->sortByDesc('lft') as $element) {
             if (
                 $element instanceof NestedElementInterface &&
                 !$this->elementOwnedByPrimaryOwner($element)
@@ -217,12 +219,12 @@ class DeleteElementsController extends Controller
         $showAsFailure = false;
         if ($failureCount !== 0 && $failureCount === $elementsToDelete) {
             $message = Craft::t('app', 'Couldn’t delete {type}.', [
-                'type' => $elementsToDelete == 1 ? $this->elementType::lowerDisplayName() : $this->elementType::pluralLowerDisplayName(),
+                'type' => $elementsToDelete === 1 ? $this->elementType::lowerDisplayName() : $this->elementType::pluralLowerDisplayName(),
             ]);
             $showAsFailure = true;
         } else {
             $message = Craft::t('app', '{type} deleted.', [
-                'type' => $elementsToDelete == 1 ? $this->elementType::displayName() : $this->elementType::pluralDisplayName(),
+                'type' => $elementsToDelete === 1 ? $this->elementType::displayName() : $this->elementType::pluralDisplayName(),
             ]);
         }
 
@@ -246,22 +248,27 @@ class DeleteElementsController extends Controller
         $sourceElementType = $this->request->getRequiredParam('sourceElementType');
         $targetElementIds = $this->elements->ids();
 
+        $query = $this->elementType::find();
+        $supportsEditable = property_exists($query, 'editable');
+
         return $this->asCpModal()
             ->action('delete-elements/replace-relations')
-            ->contentHtml(fn() =>
+            ->contentHtml(fn (): string =>
                 Cp::elementSelectFieldHtml([
                     'label' => Craft::t('app', 'Choose a new {type}', [
                         'type' => $this->elementType::lowerDisplayName(),
                     ]),
                     'name' => 'newTargetId',
                     'elementType' => $this->elementType,
-                    'criteria' => [
-                        'id' => $targetElementIds->map(fn(int $id) => "not $id")->all(),
-                    ],
+                    'context' => ElementSources::CONTEXT_RESTRICTED_MODAL,
+                    'criteria' => array_filter([
+                        'id' => $targetElementIds->map(fn (int $id): string => "not $id")->all(),
+                        'editable' => $supportsEditable ?: null,
+                    ]),
                     'single' => true,
                 ]) .
                 Html::hiddenInput('elementType', $this->elementType) .
-                $targetElementIds->map(fn(int $id) => Html::hiddenInput('elementIds[]', (string)$id))->join('') .
+                $targetElementIds->map(fn (int $id) => Html::hiddenInput('elementIds[]', (string)$id))->join('') .
                 Html::hiddenInput('hardDelete', $this->hardDelete ? '1' : '0') .
                 Html::hiddenInput('sourceElementType', $sourceElementType)
             )
@@ -283,27 +290,11 @@ class DeleteElementsController extends Controller
             ]));
         }
 
-        $oldTargetIds = $this->elements->ids()->all();
-        $sourceIds = $sourceElementType::find()
-            ->siteId('*')
-            ->unique()
-            ->relatedTo(['targetElement' => $oldTargetIds])
-            ->status(null)
-            ->drafts(null)
-            ->withProvisionalDrafts()
-            ->revisions(null)
-            ->ids();
-
-        Queue::push(new ReplaceRelations([
-            'sourceElementType' => $sourceElementType,
-            'targetElementType' => $this->elementType,
-            'sourceIds' => $sourceIds,
-            'oldTargetIds' => $oldTargetIds,
-            'newTargetId' => $newTargetId,
-        ]));
+        $job = ReplaceRelations::create($sourceElementType, $this->elementType, $this->elements->ids()->all(), (int)$newTargetId);
+        Queue::push($job);
 
         return $this->asSuccess(Craft::t('app', '{numRelations, plural, =1{Relation} other{Relations}} queued to be replaced.', [
-            'numRelations' => count($sourceIds),
+            'numRelations' => count($job->sourceIds),
         ]));
     }
 }

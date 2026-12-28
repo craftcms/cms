@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,30 +14,23 @@ use craft\gql\base\SingularTypeInterface;
 use craft\gql\GqlEntityRegistry;
 use craft\gql\types\DateTime;
 use craft\gql\types\generators\ElementType;
+use craft\gql\types\Site;
 use craft\helpers\Gql as GqlHelper;
 use craft\services\Gql;
 use GraphQL\Type\Definition\InterfaceType as GqlInterfaceType;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Element
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class Element extends InterfaceType implements SingularTypeInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function getTypeGenerator(): string
     {
         return ElementType::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getType(): Type
     {
         if ($type = GqlEntityRegistry::getEntity(self::getName())) {
@@ -55,12 +49,15 @@ class Element extends InterfaceType implements SingularTypeInterface
         return $type;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getFieldDefinitions(): array
     {
-        return Craft::$app->getGql()->prepareFieldDefinitions(array_merge(parent::getFieldDefinitions(), [
+        return Craft::$app->getGql()->prepareFieldDefinitions(array_merge(parent::getFieldDefinitions(), GqlHelper::canSchema('settings.sites') ? [
+            'site' => [
+                'name' => 'site',
+                'type' => Type::nonNull(Site::getType()),
+                'description' => 'The site the element is associated with.',
+            ],
+        ] : [], [
             Gql::GRAPHQL_COUNT_FIELD => [
                 'name' => Gql::GRAPHQL_COUNT_FIELD,
                 'type' => Type::int(),
@@ -149,8 +146,6 @@ class Element extends InterfaceType implements SingularTypeInterface
 
     /**
      * List the draft field definitions.
-     *
-     * @return array
      */
     public static function getDraftFieldDefinitions(): array
     {
@@ -198,9 +193,6 @@ class Element extends InterfaceType implements SingularTypeInterface
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getName(): string
     {
         return 'ElementInterface';

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,19 +25,10 @@ use yii\base\InvalidArgumentException;
  */
 class EntryTitleField extends TitleField
 {
-    /**
-     * @inheritdoc
-     */
     public bool $mandatory = false;
 
-    /**
-     * @inheritdoc
-     */
     public bool $requirable = true;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         $this->required = ArrayHelper::remove($config, 'required', $this->required);
@@ -44,9 +36,6 @@ class EntryTitleField extends TitleField
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -55,9 +44,6 @@ class EntryTitleField extends TitleField
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function translatable(?ElementInterface $element = null, bool $static = false): bool
     {
         if (!$element instanceof Entry) {
@@ -67,9 +53,6 @@ class EntryTitleField extends TitleField
         return $element->getType()->titleTranslationMethod !== Field::TRANSLATION_METHOD_NONE;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function translationDescription(?ElementInterface $element = null, bool $static = false): ?string
     {
         if (!$element instanceof Entry) {
@@ -79,9 +62,6 @@ class EntryTitleField extends TitleField
         return ElementHelper::translationDescription($element->getType()->titleTranslationMethod);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         if (!$element instanceof Entry) {

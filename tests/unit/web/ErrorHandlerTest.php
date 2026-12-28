@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub;
 use Craft;
 use craft\test\TestCase;
@@ -28,9 +30,6 @@ use yii\base\ErrorException;
  */
 class ErrorHandlerTest extends TestCase
 {
-    /**
-     * @var ErrorHandler
-     */
     protected ErrorHandler $errorHandler;
 
     /**
@@ -52,24 +51,17 @@ class ErrorHandlerTest extends TestCase
         $this->errorHandler->handleException($exception);
     }
 
-    /**
-     * @dataProvider exceptionTypeAndNameDataProvider
-     * @param Error $twigError
-     * @param string $message
-     */
+    #[DataProvider('exceptionTypeAndNameDataProvider')]
     public function testGetExceptionName(Error $twigError, string $message): void
     {
         self::assertSame($message, $this->errorHandler->getExceptionName($twigError));
     }
 
     /**
-     * @dataProvider getTypeUrlDataProvider
-     * @param string|null $expected
-     * @param string $class
-     * @phpstan-param class-string $class
-     * @param string|null $method
+     * @param class-string $class
      * @throws ReflectionException
      */
+    #[DataProvider('getTypeUrlDataProvider')]
     public function testGetTypeUrl(?string $expected, string $class, ?string $method): void
     {
         self::assertSame($expected, $this->invokeMethod($this->errorHandler, 'getTypeUrl', [$class, $method]));
@@ -83,19 +75,12 @@ class ErrorHandlerTest extends TestCase
         self::assertTrue($this->errorHandler->handleError(0, 'Narrowing occurred during type inference. Please file a bug report', 'test.php', 10));
     }
 
-    /**
-     * @dataProvider isCoreFileDataProvider
-     * @param bool $expected
-     * @param string $file
-     */
+    #[DataProvider('isCoreFileDataProvider')]
     public function testIsCoreFile(bool $expected, string $file): void
     {
         self::assertSame($expected, $this->errorHandler->isCoreFile(Craft::getAlias($file)));
     }
 
-    /**
-     * @return array
-     */
     public static function exceptionTypeAndNameDataProvider(): array
     {
         return [
@@ -105,9 +90,6 @@ class ErrorHandlerTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getTypeUrlDataProvider(): array
     {
         return [
@@ -118,9 +100,6 @@ class ErrorHandlerTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isCoreFileDataProvider(): array
     {
         $path = Craft::getAlias('@crafttestsfolder/storage/runtime/compiled_templates');
@@ -137,9 +116,6 @@ class ErrorHandlerTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -151,9 +127,6 @@ class ErrorHandlerTest extends TestCase
         $this->errorHandler = Craft::createObject(ErrorHandler::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         // Remove the dir created in _before

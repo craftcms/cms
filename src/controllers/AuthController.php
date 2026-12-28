@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -10,12 +11,16 @@ namespace craft\controllers;
 use Craft;
 use craft\auth\methods\RecoveryCodes;
 use craft\auth\methods\TOTP;
+use craft\filters\IpRateLimitIdentity;
 use craft\helpers\Html;
 use craft\helpers\Session as SessionHelper;
 use craft\i18n\Locale;
 use craft\web\Controller;
 use craft\web\View;
 use yii\base\InvalidConfigException;
+use yii\filters\RateLimiter;
+use yii\web\BadRequestHttpException;
+use yii\web\ForbiddenHttpException;
 use yii\web\Response;
 
 /** @noinspection ClassOverridesFieldOfSuperClassInspection */
@@ -28,19 +33,26 @@ use yii\web\Response;
  */
 class AuthController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = [
         'passkey-request-options' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
         'verify-recovery-code' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
         'verify-totp' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
     ];
 
+    public function behaviors(): array
+    {
+        return parent::behaviors() + [
+            'rateLimiter' => [
+                'class' => RateLimiter::class,
+                'only' => ['verify-totp', 'verify-recovery-code'],
+                'enableRateLimitHeaders' => false,
+                'user' => fn (): ?IpRateLimitIdentity => IpRateLimitIdentity::createDefault('auth-verify'),
+            ],
+        ];
+    }
+
     /**
      * Returns the HTML for an authentication method’s setup slideout.
-     *
-     * @return Response
      */
     public function actionMethodSetupHtml(): ?Response
     {
@@ -60,7 +72,7 @@ class AuthController extends Controller
                     'name' => $displayName,
                 ])) .
                 $view->namespaceInputs(
-                    fn() => $method->getSetupHtml($containerId),
+                    fn () => $method->getSetupHtml($containerId),
                     $containerId,
                 );
         } finally {
@@ -78,8 +90,6 @@ class AuthController extends Controller
 
     /**
      * Returns the HTML for an authentication method’s listing.
-     *
-     * @return Response
      */
     public function actionMethodListingHtml(): ?Response
     {
@@ -99,7 +109,6 @@ class AuthController extends Controller
     /**
      * Remove auth type setup (for 2FA or Passkeys) from the database
      *
-     * @return Response|null
      * @throws \Throwable
      * @throws \yii\web\BadRequestHttpException
      */
@@ -128,8 +137,6 @@ class AuthController extends Controller
 
     /**
      * Verifies a TOTP code.
-     *
-     * @return Response
      */
     public function actionVerifyTotp(): Response
     {
@@ -137,6 +144,9 @@ class AuthController extends Controller
         $this->requireAcceptsJson();
 
         $code = $this->request->getRequiredBodyParam('code');
+        if (!is_string($code)) {
+            throw new BadRequestHttpException('Invalid code param');
+        }
         $authService = Craft::$app->getAuth();
 
         if (!$authService->verify(TOTP::class, $code)) {
@@ -148,8 +158,6 @@ class AuthController extends Controller
 
     /**
      * Verifies a recovery code.
-     *
-     * @return Response
      */
     public function actionVerifyRecoveryCode(): Response
     {
@@ -157,6 +165,9 @@ class AuthController extends Controller
         $this->requireAcceptsJson();
 
         $code = $this->request->getRequiredBodyParam('code');
+        if (!is_string($code)) {
+            throw new BadRequestHttpException('Invalid code param');
+        }
         $authService = Craft::$app->getAuth();
 
         if (!$authService->verify(RecoveryCodes::class, $code)) {
@@ -168,8 +179,6 @@ class AuthController extends Controller
 
     /**
      * Generates new passkey credential creation options for the user.
-     *
-     * @return Response
      */
     public function actionPasskeyCreationOptions(): Response
     {
@@ -177,6 +186,7 @@ class AuthController extends Controller
         $this->requireAcceptsJson();
         $this->requirePostRequest();
         $this->requireElevatedSession();
+        $this->requireNotImpersonating();
 
         $authService = Craft::$app->getAuth();
         $options = $authService->getPasskeyCreationOptions(static::currentUser());
@@ -191,8 +201,6 @@ class AuthController extends Controller
 
     /**
      * Returns the available passkey options.
-     *
-     * @return Response
      */
     public function actionPasskeyRequestOptions(): Response
     {
@@ -213,8 +221,6 @@ class AuthController extends Controller
 
     /**
      * Verifies the new passkey credential creation.
-     *
-     * @return Response
      */
     public function actionVerifyPasskeyCreation(): Response
     {
@@ -222,6 +228,7 @@ class AuthController extends Controller
         $this->requireAcceptsJson();
         $this->requirePostRequest();
         $this->requireElevatedSession();
+        $this->requireNotImpersonating();
 
         $credentials = $this->request->getRequiredBodyParam('credentials');
         $credentialName = $this->request->getBodyParam('credentialName');
@@ -239,14 +246,13 @@ class AuthController extends Controller
 
     /**
      * Deletes a passkey.
-     *
-     * @return Response
      */
     public function actionDeletePasskey(): Response
     {
         $this->requireCpRequest();
         $this->requireAcceptsJson();
         $this->requirePostRequest();
+        $this->requireElevatedSession();
 
         $uid = $this->request->getRequiredBodyParam('uid');
         Craft::$app->getAuth()->deletePasskey(static::currentUser(), $uid);
@@ -254,6 +260,23 @@ class AuthController extends Controller
         return $this->asSuccess(Craft::t('app', 'Passkey deleted.'), [
             'tableHtml' => $this->passkeyTableHtml(),
         ]);
+    }
+
+    /**
+     * Throws a 403 error if the current user is being impersonated, so an impersonator
+     * can’t add a passkey that would let them sign in as the user later.
+     *
+     * This checks the session directly rather than calling `getImpersonator()`, which returns
+     * `null` once the impersonator loses the `impersonateUsers` permission, even though the
+     * session is still signed in as the impersonated user.
+     *
+     * @throws ForbiddenHttpException
+     */
+    private function requireNotImpersonating(): void
+    {
+        if (SessionHelper::get(Craft::$app->getUser()->impersonatorIdParam)) {
+            throw new ForbiddenHttpException('Passkeys can’t be added while impersonating another user.');
+        }
     }
 
     private function passkeyTableHtml(): string
@@ -265,8 +288,6 @@ class AuthController extends Controller
 
     /**
      * Generates new recovery codes.
-     *
-     * @return Response
      */
     public function actionGenerateRecoveryCodes(): Response
     {
@@ -285,7 +306,6 @@ class AuthController extends Controller
     /**
      * Downloads the user’s recovery codes as a text file.
      *
-     * @return Response|null
      * @throws \Throwable
      * @throws \yii\web\BadRequestHttpException
      * @throws \yii\web\ForbiddenHttpException
@@ -315,7 +335,7 @@ class AuthController extends Controller
         $account = $username ? sprintf('%s (%s)', $username, $user->email) : $user->email;
         $generated = Craft::$app->getFormatter()->asDate($dateCreated, Locale::LENGTH_SHORT);
         $codeContent = implode('', array_map(
-            fn(string $code) => $code ? "- $code\n" : "- ~~~~~~~~~~~~~\n",
+            fn (string $code): string => $code ? "- $code\n" : "- ~~~~~~~~~~~~~\n",
             $codes,
         ));
 

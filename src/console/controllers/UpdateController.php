@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -37,9 +38,6 @@ class UpdateController extends Controller
 {
     use BackupTrait;
 
-    /**
-     * @inheritdoc
-     */
     public $defaultAction = 'update';
 
     /**
@@ -85,9 +83,6 @@ class UpdateController extends Controller
      */
     public bool $migrate = true;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -105,9 +100,6 @@ class UpdateController extends Controller
         return $options;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function optionAliases(): array
     {
         $aliases = parent::optionAliases();
@@ -170,13 +162,12 @@ class UpdateController extends Controller
      * @param string|null $handle The update handle (`all`, `craft`, or a plugin handle).
      * You can pass multiple handles separated by spaces, and you can update to a specific
      * version using the syntax `<handle>:<version>`.
-     * @return int
      */
     public function actionUpdate(?string $handle = null): int
     {
         $handles = array_filter(func_get_args());
 
-        if (empty($handles)) {
+        if ($handles === []) {
             return $this->runAction('info');
         }
 
@@ -192,7 +183,7 @@ class UpdateController extends Controller
 
         // Figure out the new requirements
         $requirements = $this->_getRequirements(...$handles);
-        if (empty($requirements)) {
+        if ($requirements === []) {
             return ExitCode::OK;
         }
 
@@ -216,8 +207,26 @@ class UpdateController extends Controller
         }
 
         $this->stdout('Updating license info ... ');
-        Craft::$app->getUpdates()->getUpdates(true);
-        $this->stdout("done\n", Console::FG_GREEN);
+
+        try {
+            Craft::$app->getCache()->delete(Craft::$app->getUpdates()->cacheKey);
+
+            // Use a fresh process so Craftnet receives the installed versions.
+            $php = App::phpExecutable() ?? 'php';
+            $script = $this->request->getScriptFile();
+            $process = new Process([$php, $script, 'update/info', '--interactive=0']);
+            $process->setTimeout(null);
+            $process->mustRun();
+
+            $this->stdout('done' . PHP_EOL, Console::FG_GREEN);
+        } catch (Throwable $e) {
+            Craft::warning($e->getMessage(), __METHOD__);
+            $this->stdout('failed' . PHP_EOL, Console::FG_YELLOW);
+            $this->stderr(
+                'Run `' . App::craftCommand('update/info') . '` to retry the license refresh.' . PHP_EOL,
+                Console::FG_YELLOW,
+            );
+        }
 
         $this->stdout('Update complete!' . PHP_EOL . PHP_EOL, Console::FG_GREEN);
         return ExitCode::OK;
@@ -225,8 +234,6 @@ class UpdateController extends Controller
 
     /**
      * Installs dependencies based on the current `composer.json` & `composer.lock`.
-     *
-     * @return int
      */
     public function actionComposerInstall(): int
     {
@@ -234,7 +241,7 @@ class UpdateController extends Controller
         $output = '';
 
         try {
-            Craft::$app->getComposer()->install(null, function($type, $buffer) use (&$output) {
+            Craft::$app->getComposer()->install(null, function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -252,11 +259,14 @@ class UpdateController extends Controller
 
     /**
      * Returns whether updates are allowed.
-     *
-     * @return bool
      */
     private function _allowUpdates(): bool
     {
+        if (($reason = Craft::$app->getComposer()->getUnavailableReason()) !== null) {
+            $this->stderr($reason . PHP_EOL . PHP_EOL, Console::FG_RED);
+            return false;
+        }
+
         $generalConfig = Craft::$app->getConfig()->getGeneral();
         if (!$generalConfig->allowUpdates && !$this->force) {
             if (!$this->interactive) {
@@ -275,9 +285,6 @@ class UpdateController extends Controller
 
     /**
      * Returns the new Composer requirements.
-     *
-     * @param string ...$handles
-     * @return array
      */
     private function _getRequirements(string ...$handles): array
     {
@@ -411,14 +418,7 @@ class UpdateController extends Controller
 
     /**
      * Updates the requirements.
-     *
-     * @param array $requirements
-     * @param array $info
-     * @param string $handle
-     * @param string $from
-     * @param string|null $to
-     * @param string $oldPackageName
-     * @param Update $update
+     * @param array<string, mixed> $requirements
      */
     private function _updateRequirements(array &$requirements, array &$info, string $handle, string $from, ?string $to, string $oldPackageName, Update $update): void
     {
@@ -433,9 +433,7 @@ class UpdateController extends Controller
             return;
         }
 
-        if ($to === null) {
-            $to = $update->getLatest()->version ?? $from;
-        }
+        $to ??= $update->getLatest()->version ?? $from;
 
         if ($to === $from) {
             $this->stdout("Skipping $handle because it’s already up to date." . PHP_EOL, Console::FG_GREY);
@@ -453,9 +451,6 @@ class UpdateController extends Controller
 
     /**
      * Installs Composer packages.
-     *
-     * @param array $requirements
-     * @return bool
      */
     private function _performUpdate(array $requirements): bool
     {
@@ -464,7 +459,7 @@ class UpdateController extends Controller
         $output = '';
 
         try {
-            $composerService->install($requirements, function($type, $buffer) use (&$output) {
+            $composerService->install($requirements, function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -482,8 +477,6 @@ class UpdateController extends Controller
 
     /**
      * Attempts to run new migrations.
-     *
-     * @return bool
      */
     private function _migrate(): bool
     {
@@ -584,13 +577,6 @@ class UpdateController extends Controller
 
     /**
      * Displays info for an update.
-     *
-     * @param string $handle
-     * @param string $from
-     * @param string $to
-     * @param bool $critical
-     * @param string $status
-     * @param string|null $phpConstraint
      */
     private function _outputUpdate(string $handle, string $from, string $to, bool $critical, string $status, ?string $phpConstraint = null): void
     {
@@ -622,11 +608,14 @@ class UpdateController extends Controller
 
     /**
      * Ensures that there is a valid Craft license.
-     *
-     * @return int|null
      */
     private function _checkCraftLicense(): ?int
     {
+        // Craft Cloud projects don't need a license key
+        if (App::env('CRAFT_CLOUD_PROJECT_ID')) {
+            return null;
+        }
+
         if (!App::licenseKey()) {
             if (defined('CRAFT_LICENSE_KEY')) {
                 $this->stderr('The license key defined by the CRAFT_LICENSE_KEY PHP constant is invalid.' . PHP_EOL, Console::FG_RED);
@@ -639,7 +628,7 @@ class UpdateController extends Controller
 
             if (!$user) {
                 $email = $this->prompt('Enter your email address to request a new license key:', [
-                    'validator' => fn(string $input, ?string & $error = null) => (new EmailValidator())->validate($input, $error),
+                    'validator' => fn (string $input, ?string & $error = null) => (new EmailValidator())->validate($input, $error),
                 ]);
                 $session->setIdentity(new User([
                     'email' => $email,
@@ -668,7 +657,6 @@ class UpdateController extends Controller
      * Returns the available updates.
      *
      * @param string[] $constraints
-     * @return Updates
      */
     private function _getUpdates(array $constraints = []): Updates
     {

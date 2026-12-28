@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -32,9 +33,6 @@ class DbConfig extends BaseConfig
      */
     public const DRIVER_PGSQL = 'pgsql';
 
-    /**
-     * @inheritdoc
-     */
     protected ?string $filename = Config::CATEGORY_DB;
 
     /**
@@ -330,7 +328,6 @@ class DbConfig extends BaseConfig
     public ?string $database = null;
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function init(): void
@@ -344,6 +341,8 @@ class DbConfig extends BaseConfig
         // If we don't have a DSN yet, create one from the deprecated settings
         if (!isset($this->dsn)) {
             $this->_updateDsn();
+        } else {
+            $this->dsn($this->dsn);
         }
     }
 
@@ -361,8 +360,6 @@ class DbConfig extends BaseConfig
      *     PDO::MYSQL_ATTR_SSL_CA => '/path/to/my/ca-cert.pem',
      * ])
      * ```
-     * @param array $value
-     * @return self
      * @see $attributes
      * @since 4.2.0
      */
@@ -393,8 +390,6 @@ class DbConfig extends BaseConfig
      * ->collation('utf8mb3_general_ci')
      * ```
      *
-     * @param string $value
-     * @return self
      * @see $charset
      * @since 4.2.0
      */
@@ -407,7 +402,6 @@ class DbConfig extends BaseConfig
     /**
      * Returns the normalized charset.
      *
-     * @return string
      * @since 5.0.0
      */
     public function getCharset(): string
@@ -445,8 +439,6 @@ class DbConfig extends BaseConfig
      * ->collation('utf8mb3_general_ci')
      * ```
      *
-     * @param string|null $value
-     * @return self
      * @see $collation
      * @since 4.2.0
      */
@@ -469,8 +461,6 @@ class DbConfig extends BaseConfig
      * ->dsn('mysql:host=127.0.0.1;port=3306;dbname=acme_corp')
      * ```
      *
-     * @param string|null $value
-     * @return self
      * @see $dsn
      * @since 4.2.0
      */
@@ -497,8 +487,6 @@ class DbConfig extends BaseConfig
      * ->password('super-secret')
      * ```
      *
-     * @param string $value
-     * @return self
      * @see $password
      * @since 4.2.0
      */
@@ -520,8 +508,6 @@ class DbConfig extends BaseConfig
      * ->schema('myschema,public')
      * ```
      *
-     * @param string|null $value
-     * @return self
      * @see $schema
      * @see https://www.postgresql.org/docs/8.2/static/ddl-schemas.html
      * @since 4.2.0
@@ -544,8 +530,6 @@ class DbConfig extends BaseConfig
      * ->setSchemaOnConnect()
      * ```
      *
-     * @param bool $value
-     * @return self
      * @see $setSchemaOnConnect
      * @since 4.2.0
      */
@@ -563,8 +547,6 @@ class DbConfig extends BaseConfig
      * ->tablePrefix('craft_')
      * ```
      *
-     * @param string|null $value
-     * @return self
      * @throws InvalidConfigException
      * @see $tablePrefix
      * @since 4.2.0
@@ -589,8 +571,6 @@ class DbConfig extends BaseConfig
      * ->user('db')
      * ```
      *
-     * @param string $value
-     * @return self
      * @see $user
      * @since 4.2.0
      */
@@ -614,8 +594,6 @@ class DbConfig extends BaseConfig
      * ->useUnbufferedConnections()
      * ```
      *
-     * @param bool $value
-     * @return self
      * @see $useUnbufferedConnections
      * @since 4.2.0
      */
@@ -634,8 +612,6 @@ class DbConfig extends BaseConfig
      * ->url('jdbc:mysql://database.foo:3306/mydb')
      * ```
      *
-     * @param string|null $value
-     * @return self
      * @see $url
      * @since 4.2.0
      */
@@ -656,8 +632,6 @@ class DbConfig extends BaseConfig
      * ->driver('mysql')
      * ```
      *
-     * @param string|null $value
-     * @return self
      * @throws InvalidConfigException
      * @see $driver
      * @since 4.2.0
@@ -676,8 +650,6 @@ class DbConfig extends BaseConfig
      * ->server('localhost')
      * ```
      *
-     * @param string|null $value
-     * @return self
      * @throws InvalidConfigException
      * @see $server
      * @since 4.2.0
@@ -696,8 +668,6 @@ class DbConfig extends BaseConfig
      * ->port(3306)
      * ```
      *
-     * @param int|null $value
-     * @return self
      * @throws InvalidConfigException
      * @see $port
      * @since 4.2.0
@@ -717,8 +687,6 @@ class DbConfig extends BaseConfig
      * ->unixSocket('/Applications/MAMP/tmp/mysql/mysql.sock')
      * ```
      *
-     * @param string|null $value
-     * @return self
      * @throws InvalidConfigException
      * @see $unixSocket
      * @since 4.2.0
@@ -737,8 +705,6 @@ class DbConfig extends BaseConfig
      * ->database('mydatabase')
      * ```
      *
-     * @param string|null $value
-     * @return self
      * @throws InvalidConfigException
      * @see $database
      * @since 4.2.0

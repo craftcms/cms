@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\search;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\ArrayHelper;
 use craft\search\SearchQuery;
 use craft\search\SearchQueryTerm;
@@ -35,12 +37,6 @@ class SearchQueryTest extends TestCase
         'phrase' => false,
     ];
 
-    /**
-     * @param SearchQueryTerm $token
-     * @param array|null $configOptions
-     * @param string|null $index
-     * @return SearchQueryTerm
-     */
     public function getWhatItShouldBe(SearchQueryTerm $token, ?array $configOptions, ?string $index): SearchQueryTerm
     {
         // Get whether the data provider gave us custom config options for this term based on the above searchParam
@@ -49,34 +45,24 @@ class SearchQueryTest extends TestCase
     }
 
     /**
-     * @param string $term
-     * @param array $config
-     * @return SearchQueryTerm
+     * @param array<string, mixed> $config
      */
     public function createDefaultSearchQueryTermFromString(string $term, array $config): SearchQueryTerm
     {
-        if (!isset($config['term'])) {
-            $config['term'] = $term;
-        }
+        $config['term'] ??= $term;
 
         return new SearchQueryTerm($config);
     }
 
     /**
      * Compare two searchQueryTerm objects to make sure they are the same.
-     *
-     * @param SearchQueryTerm $one
-     * @param SearchQueryTerm $two
      */
-    public function ensureIdenticalSearchTermObjects(SearchQueryTerm $one, SearchQueryTerm $two)
+    public function ensureIdenticalSearchTermObjects(SearchQueryTerm $one, SearchQueryTerm $two): void
     {
         $properties = ['subLeft', 'subRight', 'exclude', 'exact', 'attribute', 'term', 'phrase'];
         self::assertSame(ArrayHelper::toArray($one, $properties), ArrayHelper::toArray($two, $properties));
     }
 
-    /**
-     *
-     */
     public function testSearchQueryGrouping(): void
     {
         $search = new SearchQuery('i live OR die');
@@ -95,9 +81,6 @@ class SearchQueryTest extends TestCase
         $this->ensureIdenticalSearchTermObjects(new SearchQueryTerm($options), $search->getTokens()[1]->terms[1]);
     }
 
-    /**
-     *
-     */
     public function testOnlyOr(): void
     {
         $search = new SearchQuery('OR');
@@ -151,13 +134,8 @@ class SearchQueryTest extends TestCase
         $this->ensureIdenticalSearchTermObjects($searchDefaults, $tokens);
     }
 
-    /**
-     * @dataProvider searchQueryDataProviders
-     * @param string $query
-     * @param array|null $configOptions
-     * @param int|null $sizeOfArray
-     */
-    public function testSearchQuery(string $query, ?array $configOptions = null, int $sizeOfArray = null): void
+    #[DataProvider('searchQueryDataProviders')]
+    public function testSearchQuery(string $query, ?array $configOptions = null, ?int $sizeOfArray = null): void
     {
         $search = new SearchQuery($query);
 
@@ -174,12 +152,8 @@ class SearchQueryTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider searchQueryDataProviders
-     * @param string $query
-     * @param array|null $configOptions
-     */
-    public function testSearchQuerySortOrder(string $query, array $configOptions = null): void
+    #[DataProvider('searchQueryDataProviders')]
+    public function testSearchQuerySortOrder(string $query, ?array $configOptions = null): void
     {
         $exploded = explode(' ', $query);
         foreach ((new SearchQuery($query))->getTokens() as $index => $token) {
@@ -189,9 +163,6 @@ class SearchQueryTest extends TestCase
         }
     }
 
-    /**
-     *
-     */
     public static function searchQueryDataProviders(): array
     {
         // The $searchQueryTerm->term property will not contain the "" double quotes and will have ['phrase'] set to true
@@ -238,7 +209,7 @@ class SearchQueryTest extends TestCase
 
         return [
             ['i said "Hello"', ['2' => $quotedPhraseConfig], 3],
-            ['i said \'Hello\'', ['2' => $quotedPhraseConfig], 3],
+            ["i said 'Hello'", ['2' => $quotedPhraseConfig], 3],
             ['i said -Hello', ['2' => $excludeTermConfig], 3],
             ['i said *Hello', ['2' => $subtermLeft], 3],
             ['i said Hello*', ['2' => $subTermRight], 3],

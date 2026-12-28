@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,8 @@
 
 namespace craft\fields\data;
 
+use Closure;
+use Craft;
 use craft\base\Element;
 use craft\base\ElementInterface;
 use craft\base\Serializable;
@@ -17,6 +20,7 @@ use craft\fields\linktypes\BaseLinkType;
 use craft\helpers\Html;
 use craft\helpers\Template;
 use craft\web\twig\AllowedInSandbox;
+use Stringable;
 use Twig\Markup;
 use yii\base\Arrayable;
 use yii\base\ArrayableTrait;
@@ -37,7 +41,7 @@ use yii\base\BaseObject;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.3.0
  */
-class LinkData extends BaseObject implements Serializable, Arrayable
+class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
 {
     use ArrayableTrait {
         fields as traitFields;
@@ -103,6 +107,11 @@ class LinkData extends BaseObject implements Serializable, Arrayable
     private ?string $label = null;
     private ?string $filename = null;
 
+    /**
+     * @var LinkEagerLoadState|null Eager loader and eager-loaded element, shared with clones of the link
+     */
+    private ?LinkEagerLoadState $eagerLoadState = null;
+
     public function __construct(
         private readonly string $value,
         private readonly BaseLinkType $linkType,
@@ -116,9 +125,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable
         return $this->getUrl();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = $this->traitFields();
@@ -130,24 +136,32 @@ class LinkData extends BaseObject implements Serializable, Arrayable
         $fields['filename'] = 'filename';
         $fields['link'] = 'link';
         $fields['attributes'] = 'attributes';
-        $fields['defaultLabel'] = fn() => $this->getLabel(false);
-        $fields['elementType'] = fn() => $this->getElement() ? $this->getElement()::class : null;
-        $fields['elementId'] = fn() => $this->getElement()?->id;
-        $fields['elementSiteId'] = fn() => $this->getElement()?->siteId;
-        $fields['elementTitle'] = fn() => $this->getElement() ? (string)$this->getElement() : null;
+        $fields['defaultLabel'] = fn (): ?string => $this->getLabel(false);
+        $fields['elementType'] = fn (): ?string => $this->getElement() ? $this->getElement()::class : null;
+        $fields['elementId'] = fn (): ?int => $this->getElement()?->id;
+        $fields['elementSiteId'] = fn (): ?int => $this->getElement()?->siteId;
+        $fields['elementTitle'] = fn (): ?string => $this->getElement() ? (string)$this->getElement() : null;
 
         return $fields;
     }
 
     /**
      * Returns the link type ID.
-     *
-     * @return string
      */
     #[AllowedInSandbox]
     public function getType(): string
     {
         return $this->linkType::id();
+    }
+
+    /**
+     * Returns the link type.
+     *
+     * @internal
+     */
+    public function getLinkType(): BaseLinkType
+    {
+        return $this->linkType;
     }
 
     /**
@@ -157,7 +171,11 @@ class LinkData extends BaseObject implements Serializable, Arrayable
     public function getValue(): string
     {
         if (!isset($this->renderedValue)) {
+            $this->loadElement();
             $this->renderedValue = $this->linkType->renderValue($this->value);
+        } elseif ($this->linkType instanceof BaseElementLinkType && Craft::$app->getElements()->getIsCollectingCacheInfo()) {
+            // Rendering the value added the linked element to the active caches, so add it to any started since
+            $this->getElement();
         }
         return $this->renderedValue;
     }
@@ -179,7 +197,7 @@ class LinkData extends BaseObject implements Serializable, Arrayable
 
         if (!$anyStatus) {
             $status = $this->getElement()?->getStatus();
-            if ($status && !in_array($status, [Element::STATUS_ENABLED, Entry::STATUS_LIVE])) {
+            if ($status && !in_array($status, [Element::STATUS_ENABLED, Entry::STATUS_LIVE], true)) {
                 return '';
             }
         }
@@ -191,7 +209,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable
      * Returns the link label.
      *
      * @param bool|null $custom Whether to return the custom label
-     * @return string|null
      */
     #[AllowedInSandbox]
     public function getLabel(?bool $custom = null): ?string
@@ -200,13 +217,13 @@ class LinkData extends BaseObject implements Serializable, Arrayable
             return $this->label;
         }
 
+        $this->loadElement();
         return $this->linkType->linkLabel($this->value);
     }
 
     /**
      * Sets the link label.
      *
-     * @param string|null $label
      * @since 5.5.0
      */
     public function setLabel(?string $label): void
@@ -218,19 +235,22 @@ class LinkData extends BaseObject implements Serializable, Arrayable
      * Returns the download filename.
      *
      * @param bool $custom Whether to return the custom filename
-     * @return string|null
      * @since 5.7.0
      */
     #[AllowedInSandbox]
     public function getFilename(bool $custom = true): ?string
     {
-        return $custom ? $this->filename : $this->linkType->filename($this->value);
+        if ($custom) {
+            return $this->filename;
+        }
+
+        $this->loadElement();
+        return $this->linkType->filename($this->value);
     }
 
     /**
      * Sets the download filename.
      *
-     * @param string|null $filename
      * @since 5.7.0
      */
     public function setFilename(?string $filename): void
@@ -240,8 +260,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable
 
     /**
      * Returns an anchor tag for this link.
-     *
-     * @return Markup
      */
     #[AllowedInSandbox]
     public function getLink(): Markup
@@ -264,7 +282,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable
     /**
      * Returns the attributes that should be added to `<a>` tags for this link.
      *
-     * @return array|null
      * @since 5.9.0
      */
     #[AllowedInSandbox]
@@ -293,7 +310,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable
     /**
      * Returns an element query that will fetch the element linked by the field, if there is one.
      *
-     * @return ElementQueryInterface|null
      * @since 5.6.0
      */
     #[AllowedInSandbox]
@@ -307,8 +323,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable
 
     /**
      * Returns the element linked by the field, if there is one.
-     *
-     * @return ElementInterface|null
      */
     #[AllowedInSandbox]
     public function getElement(): ?ElementInterface
@@ -316,7 +330,61 @@ class LinkData extends BaseObject implements Serializable, Arrayable
         if (!$this->linkType instanceof BaseElementLinkType) {
             return null;
         }
+
+        $this->loadElement();
+
+        if (isset($this->eagerLoadState->element)) {
+            // Include it in any active caches, as fetching it would have
+            Craft::$app->getElements()->collectCacheInfoForElement($this->eagerLoadState->element);
+            return $this->eagerLoadState->element;
+        }
+
         return $this->linkType->element($this->value);
+    }
+
+    /**
+     * Sets the callback that eager-loads this link’s element, together with the elements of the same field on other
+     * elements, the first time it’s needed.
+     *
+     * @internal
+     */
+    public function setEagerLoader(Closure $eagerLoader): void
+    {
+        $this->eagerLoadState()->loader = $eagerLoader;
+    }
+
+    /**
+     * Sets the element that was eager-loaded for this link.
+     *
+     * @internal
+     */
+    public function setEagerLoadedElement(ElementInterface $element): void
+    {
+        $state = $this->eagerLoadState();
+        $state->loader = null;
+        $state->element = $element;
+
+        if ($this->linkType instanceof BaseElementLinkType) {
+            $this->linkType::rememberElement($this->value, $element);
+        }
+    }
+
+    private function eagerLoadState(): LinkEagerLoadState
+    {
+        return $this->eagerLoadState ??= new LinkEagerLoadState();
+    }
+
+    private function loadElement(): void
+    {
+        $eagerLoader = $this->eagerLoadState?->loader;
+
+        if ($eagerLoader !== null) {
+            $this->eagerLoadState->loader = null;
+
+            if ($this->linkType instanceof BaseElementLinkType && !$this->linkType::hasFetchedElement($this->value)) {
+                $eagerLoader();
+            }
+        }
     }
 
     public function serialize(): mixed

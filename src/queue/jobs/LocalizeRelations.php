@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -27,9 +28,6 @@ class LocalizeRelations extends BaseJob
      */
     public ?int $fieldId = null;
 
-    /**
-     * @inheritdoc
-     */
     public function execute($queue): void
     {
         $relations = (new Query())
@@ -68,9 +66,6 @@ class LocalizeRelations extends BaseJob
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Localizing relations');

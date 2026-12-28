@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -29,9 +30,6 @@ class Updates extends Model
      */
     public array $plugins;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -54,8 +52,6 @@ class Updates extends Model
 
     /**
      * Returns the total number of available updates.
-     *
-     * @return int
      */
     public function getTotal(): int
     {
@@ -76,8 +72,6 @@ class Updates extends Model
 
     /**
      * Returns whether any of the updates have a critical release available.
-     *
-     * @return bool
      */
     public function getHasCritical(): bool
     {

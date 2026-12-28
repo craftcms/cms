@@ -9,19 +9,25 @@ namespace craft\fields;
 
 use Craft;
 use craft\base\CrossSiteCopyableFieldInterface;
+use craft\base\EagerLoadingFieldInterface;
 use craft\base\ElementInterface;
 use craft\base\Event;
 use craft\base\Field;
 use craft\base\InlineEditableFieldInterface;
+use craft\base\InputSchemaFieldInterface;
 use craft\base\MergeableFieldInterface;
 use craft\base\RelationalFieldInterface;
 use craft\base\RelationalFieldTrait;
+use craft\elements\db\EagerLoadPlan;
 use craft\elements\db\ElementQueryInterface;
 use craft\elements\Entry as EntryElement;
 use craft\events\RegisterComponentTypesEvent;
+use craft\events\SetEagerLoadedElementsEvent;
 use craft\fields\conditions\LinkFieldConditionRule;
 use craft\fields\data\LinkData;
+use craft\fields\data\MissingLinkData;
 use craft\fields\linktypes\Asset;
+use craft\fields\linktypes\BaseElementLinkType;
 use craft\fields\linktypes\BaseLinkType;
 use craft\fields\linktypes\BaseTextLinkType;
 use craft\fields\linktypes\Category;
@@ -31,19 +37,24 @@ use craft\fields\linktypes\Phone;
 use craft\fields\linktypes\Sms;
 use craft\fields\linktypes\Url as UrlType;
 use craft\gql\GqlEntityRegistry;
+use craft\gql\GqlInputSchema;
 use craft\gql\types\generators\LinkDataType;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Component;
 use craft\helpers\Cp;
+use craft\helpers\Gql;
 use craft\helpers\Html;
 use craft\helpers\StringHelper;
 use craft\helpers\Template;
+use craft\models\Site;
 use craft\validators\ArrayValidator;
 use craft\validators\StringValidator;
 use GraphQL\Type\Definition\InputObjectType;
+use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use Illuminate\Support\Collection;
-use yii\base\InvalidArgumentException;
+use ReflectionMethod;
+use WeakReference;
 use yii\db\Schema;
 
 /**
@@ -52,7 +63,7 @@ use yii\db\Schema;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.3.0
  */
-class Link extends Field implements InlineEditableFieldInterface, RelationalFieldInterface, MergeableFieldInterface, CrossSiteCopyableFieldInterface
+class Link extends Field implements InlineEditableFieldInterface, RelationalFieldInterface, MergeableFieldInterface, CrossSiteCopyableFieldInterface, InputSchemaFieldInterface, EagerLoadingFieldInterface
 {
     use RelationalFieldTrait;
 
@@ -72,32 +83,26 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     private static array $_types;
 
     /**
-     * @inheritdoc
+     * @var array<class-string<BaseLinkType>,bool> Whether each link type’s elements can be eager-loaded
+     * @see canEagerLoad()
      */
+    private static array $_eagerLoadableTypes = [];
+
     public static function displayName(): string
     {
         return Craft::t('app', 'Link');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'link';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|null', LinkData::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): array
     {
         return [
@@ -145,7 +150,7 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
             $types[] = UrlType::class;
 
             self::$_types = array_combine(
-                array_map(fn(string $type) => $type::id(), $types),
+                array_map(fn (string $type) => $type::id(), $types),
                 $types,
             );
         }
@@ -160,8 +165,7 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     public bool $showLabelField = false;
 
     /**
-     * @var string[] Attribute fields to show.
-     * @phpstan-var array<'urlSuffix'|'target'|'title'|'class'|'id'|'rel'|'ariaLabel'|'download'>
+     * @var array<'urlSuffix'|'target'|'title'|'class'|'id'|'rel'|'ariaLabel'|'download'> Attribute fields to show.
      * @since 5.6.0
      */
     public array $advancedFields = [];
@@ -197,9 +201,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
      */
     public bool $fullGraphqlData = true;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         if (isset($config['types'], $config['typeSettings'])) {
@@ -243,9 +244,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -253,9 +251,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -267,7 +262,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
 
     /**
      * @deprecated in 5.6.0
-     * @return bool
      */
     public function getShowTargetField(): bool
     {
@@ -337,17 +331,11 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         return UrlType::id();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -369,9 +357,9 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         $remainingTypes = Collection::make();
         if ($selectedTypes->count() < count(self::types())) {
             $remainingTypes = Collection::make(self::types())
-                ->filter(fn($value, $key) => !isset($selectedTypes[$key]))
+                ->filter(fn ($value, $key): bool => !isset($selectedTypes[$key]))
                 // and sort them by label, with URL at the top
-                ->sort(function(string $a, string $b) {
+                ->sort(function (string $a, string $b): int {
                     /** @var class-string<BaseLinkType> $a */
                     /** @var class-string<BaseLinkType> $b */
                     if ($a === UrlType::class) {
@@ -387,7 +375,7 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         // combine both array of types
         $types = $selectedTypes->merge($remainingTypes);
 
-        $linkTypeOptions = $types->map(fn(string $type) => [
+        $linkTypeOptions = $types->map(fn (string $type): array => [
             'label' => $type::displayName(),
             'value' => $type::id(),
         ])->all();
@@ -412,7 +400,7 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
             /** @var BaseLinkType $linkType */
             $linkType = $linkTypes[$typeId] ?? Component::createComponent($typeClass, BaseLinkType::class);
             $typeSettingsHtml = $view->namespaceInputs(
-                fn() => $readOnly ? $linkType->getReadOnlySettingsHtml() : $linkType->getSettingsHtml(),
+                fn () => $readOnly ? $linkType->getReadOnlySettingsHtml() : $linkType->getSettingsHtml(),
                 "typeSettings[$typeId]",
             );
             if ($typeSettingsHtml) {
@@ -500,9 +488,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         return $html;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         // if this was set due to propagateAll for a fresh element (as opposed to the translation method),
@@ -538,17 +523,31 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
 
         if (is_array($value)) {
             $typeId = $value['type'] ?? UrlType::id();
+            if (!is_string($typeId)) {
+                return null;
+            }
+
+            if (!isset(self::types()[$typeId])) {
+                return is_string($value['value'] ?? null) && $value['value'] !== '' ? new MissingLinkData($value) : null;
+            }
+
+            foreach (['label', 'urlSuffix', 'target', 'title', 'class', 'id', 'rel', 'ariaLabel', 'filename'] as $attribute) {
+                if (isset($value[$attribute]) && !is_string($value[$attribute])) {
+                    unset($value[$attribute]);
+                }
+            }
+
             $config = array_filter([
                 'label' => (!empty($value['label']) && $this->showLabelField) ? $value['label'] : null,
                 'urlSuffix' => (!empty($value['urlSuffix']) && in_array('urlSuffix', $this->advancedFields)) ? $value['urlSuffix'] : null,
                 'target' => (!empty($value['target']) && in_array('target', $this->advancedFields)) ? $value['target'] : null,
                 'title' => (!empty($value['title']) && in_array('title', $this->advancedFields)) ? $value['title'] : null,
                 'class' => (!empty($value['class']) && in_array('class', $this->advancedFields))
-                    ? (implode(' ', array_map(fn(string $class) => Html::id($class), explode(' ', $value['class']))))
+                    ? (implode(' ', array_map(Html::id(...), explode(' ', $value['class']))))
                     : null,
                 'id' => (!empty($value['id']) && in_array('id', $this->advancedFields)) ? Html::id($value['id']) : null,
                 'rel' => (!empty($value['rel']) && in_array('rel', $this->advancedFields))
-                    ? (implode(' ', array_map(fn(string $rel) => Html::id($rel), explode(' ', $value['rel']))))
+                    ? (implode(' ', array_map(Html::id(...), explode(' ', $value['rel']))))
                     : null,
                 'ariaLabel' => (!empty($value['ariaLabel']) && in_array('ariaLabel', $this->advancedFields)) ? $value['ariaLabel'] : null,
                 'download' => (!empty($value['download']) && in_array('download', $this->advancedFields)) ? (bool)$value['download'] : null,
@@ -561,7 +560,7 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
                 $value = trim($value);
             }
 
-            if (!$value) {
+            if (!$value || is_array($value)) {
                 return null;
             }
 
@@ -569,16 +568,7 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
                 $config['urlSuffix'] = StringHelper::ensureLeft($config['urlSuffix'], '?');
             }
 
-            if (isset($linkTypes[$typeId])) {
-                $linkType = $linkTypes[$typeId];
-            } else {
-                $type = self::types()[$typeId] ?? null;
-                if (!$type) {
-                    throw new InvalidArgumentException("Invalid link type: $typeId");
-                }
-                $linkType = Component::createComponent($type, BaseLinkType::class);
-            }
-
+            $linkType = $linkTypes[$typeId] ?? Component::createComponent(self::types()[$typeId], BaseLinkType::class);
             $value = $linkType->normalizeValue($value);
         } else {
             if (!$value) {
@@ -590,15 +580,181 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
             $config = [];
         }
 
-        return new LinkData($value, $linkType, $config);
+        $link = new LinkData($value, $linkType, $config);
+
+        if ($element && isset($this->id, $this->handle) && self::canEagerLoad($link)) {
+            $this->setEagerLoader($link, $element, $this->id, $this->handle);
+        }
+
+        return $link;
+    }
+
+    /**
+     * Eager-loads the link’s element together with the elements this field links to on the other elements from the
+     * same query, the first time it’s needed.
+     */
+    private function setEagerLoader(LinkData $link, ElementInterface $element, int $fieldId, string $handle): void
+    {
+        $owner = WeakReference::create($element);
+
+        $link->setEagerLoader(static function () use ($owner, $fieldId, $handle): void {
+            $element = $owner->get();
+
+            if (!isset($element->elementQueryResult)) {
+                return;
+            }
+
+            // Only the links whose elements haven’t been fetched, so eager-loaded elements aren’t replaced
+            $elements = array_values(array_filter(
+                $element->elementQueryResult,
+                function (ElementInterface $sibling) use ($fieldId, $handle): bool {
+                    if ($sibling->getFieldLayout()?->getFieldByHandle($handle)?->id !== $fieldId) {
+                        return false;
+                    }
+
+                    // Leave a link of an unknown type for its own element to report
+                    $value = $sibling->getBehavior('customFields')->$handle ?? null;
+                    if (is_array($value) && !isset(self::types()[$value['type'] ?? UrlType::id()])) {
+                        return false;
+                    }
+
+                    $link = $sibling->getFieldValue($handle);
+
+                    return (
+                        $link instanceof LinkData &&
+                        self::canEagerLoad($link) &&
+                        !self::elementLinkType($link)::hasFetchedElement($link->serialize()['value'] ?? '')
+                    );
+                },
+            ));
+
+            if (count($elements) < 2) {
+                return;
+            }
+
+            Craft::$app->getElements()->eagerLoadElements($element::class, $elements, [$handle]);
+        });
+    }
+
+    /**
+     * @since 5.13.0
+     */
+    public function getEagerLoadingMap(array $sourceElements): array|null|false
+    {
+        $valuesByType = [];
+        foreach ($sourceElements as $sourceElement) {
+            $link = $sourceElement->getFieldValue($this->handle);
+
+            if ($link instanceof LinkData && self::canEagerLoad($link)) {
+                $valuesByType[self::elementLinkType($link)::class][$sourceElement->id] = $link->serialize()['value'] ?? '';
+            }
+        }
+
+        $maps = [];
+        foreach ($valuesByType as $type => $values) {
+            array_push($maps, ...$type::eagerLoadingMaps($values));
+        }
+
+        return $maps ?: false;
+    }
+
+    /**
+     * Sets eager-loaded elements on the Link field values they were eager-loaded for, rather than on the elements,
+     * so the field values remain links.
+     *
+     * Aliased plans are left alone, so the elements are stored under the alias, as they are for other fields. Plans
+     * that could load other elements than the links resolve to are discarded, see loadsLinkedElement().
+     *
+     * @internal
+     */
+    public static function handleSetEagerLoadedElements(SetEagerLoadedElementsEvent $event): void
+    {
+        /** @var ElementInterface $element */
+        $element = $event->sender;
+        $plan = $event->plan;
+
+        if ($plan->alias !== $plan->handle) {
+            return;
+        }
+
+        $handle = (string)$plan->handle;
+        $layout = $element->getFieldLayout();
+
+        // Plans for a field layout provider’s field only map the elements of that provider
+        if (str_contains($handle, ':')) {
+            [$providerHandle, $handle] = explode(':', $handle, 2);
+
+            if ($layout?->provider?->getHandle() !== $providerHandle) {
+                return;
+            }
+        }
+
+        if (!$layout?->getFieldByHandle($handle) instanceof self) {
+            return;
+        }
+
+        $event->handled = true;
+        $link = $element->getFieldValue($handle);
+
+        if (!$link instanceof LinkData || !self::canEagerLoad($link) || !self::loadsLinkedElement($plan)) {
+            return;
+        }
+
+        if (!empty($event->elements)) {
+            $link->setEagerLoadedElement($event->elements[0]);
+            return;
+        }
+
+        // Looked up by this plan; the elements it finds replace this
+        $type = self::elementLinkType($link);
+        $value = $link->serialize()['value'] ?? '';
+
+        if (!$type::hasFetchedElement($value)) {
+            $type::rememberElement($value, null);
+        }
+    }
+
+    /**
+     * Returns whether the plan loads the elements the links resolve to.
+     *
+     * Plans with extra criteria or a query callback could load other elements, and plans limited to some sites could
+     * change which site a link without one resolves to.
+     */
+    private static function loadsLinkedElement(EagerLoadPlan $plan): bool
+    {
+        return (
+            $plan->configureQuery === null &&
+            $plan->siteIds === null &&
+            empty(array_diff(array_keys($plan->criteria), ['status', 'drafts', 'revisions', 'withTransforms']))
+        );
+    }
+
+    /**
+     * Returns the element link type of a link that can be eager-loaded.
+     */
+    private static function elementLinkType(LinkData $link): BaseElementLinkType
+    {
+        /** @var BaseElementLinkType */
+        return $link->getLinkType();
+    }
+
+    /**
+     * Returns whether the link’s element can be eager-loaded, which requires an element link type that fetches
+     * elements the default way.
+     */
+    private static function canEagerLoad(LinkData $link): bool
+    {
+        $type = $link->getLinkType()::class;
+
+        return self::$_eagerLoadableTypes[$type] ??= (
+            is_subclass_of($type, BaseElementLinkType::class) &&
+            (new ReflectionMethod($type, 'element'))->class === BaseElementLinkType::class &&
+            (new ReflectionMethod($type, 'elementQuery'))->class === BaseElementLinkType::class
+        );
     }
 
     /**
      * Localize the value of the link field when linking to an element.
-     *
-     * @param LinkData $value
-     * @param ElementInterface $element
-     * @return LinkData|array
      */
     private function localizeLinkValue(LinkData $value, ElementInterface $element): LinkData|array
     {
@@ -620,17 +776,11 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function useFieldset(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         $linkTypes = $this->getLinkTypes();
@@ -651,13 +801,13 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         }
 
         if (!$value) {
-            $valueTypeId = reset($this->types);
+            $valueTypeId = array_key_first($linkTypes);
         }
 
         $id = $this->getInputId();
         $view = Craft::$app->getView();
 
-        $view->registerJsWithVars(fn($id) => <<<JS
+        $view->registerJsWithVars(fn ($id): string => <<<JS
 new Craft.LinkField($('#' + $id));
 JS, [
             $view->namespaceInputId($id),
@@ -683,7 +833,7 @@ JS;
                 'id' => "$id-type",
                 'describedBy' => $this->describedBy,
                 'name' => $typeInputName,
-                'options' => array_map(fn(BaseLinkType $linkType) => [
+                'options' => array_map(fn (BaseLinkType $linkType): array => [
                     'label' => $linkType::displayName(),
                     'value' => $linkType::id(),
                 ], $linkTypes),
@@ -715,13 +865,13 @@ JS;
                     'data' => ['link-type' => $typeId],
                 ]) .
                 $view->namespaceInputs(
-                    fn() => $linkType->inputHtml($this, $typeValue, $nsContainerId),
+                    fn () => $linkType->inputHtml($this, $typeValue, $nsContainerId),
                     "$this->handle[$typeId]",
                 ) .
                 Html::endTag('div');
         }
 
-        $pane = $this->showLabelField || !empty($this->advancedFields);
+        $pane = $this->showLabelField || $this->advancedFields !== [];
         $html =
             Html::beginTag('div', [
                 'id' => $id,
@@ -750,7 +900,7 @@ JS;
             ]);
         }
 
-        if (!empty($this->advancedFields)) {
+        if ($this->advancedFields !== []) {
             $html .=
                 Html::button(Craft::t('app', 'Advanced'), options: [
                     'class' => ['fieldtoggle', 'mb-0'],
@@ -848,16 +998,19 @@ JS;
         return $html;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [
             [
-                function(ElementInterface $element) {
+                function (ElementInterface $element): void {
                     /** @var LinkData $value */
                     $value = $element->getFieldValue($this->handle);
+                    if ($value instanceof MissingLinkData) {
+                        $source = $element->propagatingFrom ?? $element;
+                        if ($source->resaving || !$source->isFieldDirty($this->handle)) {
+                            return;
+                        }
+                    }
                     $linkTypes = $this->getLinkTypes();
                     if (!isset($linkTypes[$value->type])) {
                         $type = self::types()[$value->type] ?? null;
@@ -887,9 +1040,6 @@ JS;
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         if (parent::isValueEmpty($value, $element)) {
@@ -905,26 +1055,16 @@ JS;
         return $linkType->isValueEmpty($value);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return LinkFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
-        /** @var LinkData|null $value */
-        return $value?->getLink() ?? '';
+        return $value instanceof LinkData ? (string)$value->getLink() : '';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -935,42 +1075,98 @@ JS;
         return $this->getPreviewHtml($value, new EntryElement());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlType(): Type|array
     {
-        if (!$this->fullGraphqlData) {
-            return parent::getContentGqlType();
-        }
+        return [
+            'name' => $this->handle,
+            'type' => $this->fullGraphqlData ? LinkDataType::generateType($this) : Type::string(),
+            'resolve' => function ($source, array $arguments, $context, ResolveInfo $resolveInfo) {
+                $value = $source->getFieldValue(Gql::getFieldNameWithAlias($resolveInfo, $source, $context));
 
-        return LinkDataType::generateType($this);
+                // Leave out links to elements the schema can't query
+                if ($value instanceof LinkData && !$this->canQueryLinkedElementWithGql($value)) {
+                    $value = null;
+                }
+
+                return Gql::applyDirectives($source, $resolveInfo, $value);
+            },
+        ];
     }
 
     /**
-     * @inheritdoc
+     * Returns whether the active GraphQL schema can query the element a link links to, if it links to one.
      */
-    public function getContentGqlMutationArgumentType(): Type|array
+    private function canQueryLinkedElementWithGql(LinkData $value): bool
     {
-        if (!$this->fullGraphqlData) {
-            return parent::getContentGqlMutationArgumentType();
+        $element = $value->getElement();
+        if (!$element) {
+            return true;
         }
 
+        // Use the link's own type, which may no longer be one of the field's types
+        $linkType = $value->getLinkType();
+        $resolverClass = $linkType instanceof BaseElementLinkType ? $linkType::elementResolverClass() : null;
+        if ($resolverClass === null) {
+            return true;
+        }
+
+        $allowedSiteIds = array_map(fn (Site $site): int => $site->id, Gql::getAllowedSites());
+        if (!in_array($element->siteId, $allowedSiteIds)) {
+            return false;
+        }
+
+        // Check the linked element itself through the schema-scoped query, with the default status and without
+        // drafts or revisions, unless the schema can query them
+        $arguments = [
+            'id' => $element->id,
+            'siteId' => $element->siteId,
+            'drafts' => Gql::canQueryDrafts() ? null : false,
+            'revisions' => Gql::canQueryRevisions() ? null : false,
+        ];
+        if (Gql::canQueryInactiveElements()) {
+            $arguments['status'] = null;
+        }
+
+        $query = $resolverClass::prepareRootQuery($arguments);
+        return $query instanceof ElementQueryInterface && $query->exists();
+    }
+
+    public function getContentGqlMutationArgumentType(): Type|array
+    {
+        return [
+            'name' => $this->handle,
+            'type' => $this->fullGraphqlData ? self::linkDataInputType() : Type::string(),
+            'description' => $this->instructions,
+            // MCP describes values nested in other fields’ input, such as Matrix entries, with this field’s own schema
+            'inputSchema' => $this->getInputSchema(),
+        ];
+    }
+
+    private static function linkDataInputType(): InputObjectType
+    {
         $typeName = 'LinkDataInput';
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'fields' => [
                 'type' => Type::string(),
                 'value' => Type::string(),
                 'label' => Type::string(),
                 'urlSuffix' => Type::string(),
+                'target' => [
+                    'type' => Type::string(),
+                    'description' => 'Set to `_blank` to open the link in a new tab.',
+                ],
+                'title' => Type::string(),
+                'class' => Type::string(),
+                'id' => Type::string(),
+                'rel' => Type::string(),
+                'ariaLabel' => Type::string(),
+                'download' => Type::boolean(),
+                'filename' => Type::string(),
             ],
         ]));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getRelationTargetIds(ElementInterface $element): array
     {
         $targetIds = [];
@@ -981,5 +1177,27 @@ JS;
             $targetIds[] = $element->id;
         }
         return $targetIds;
+    }
+
+    /**
+     * @since 5.12.0
+     */
+    public function getInputSchema(): array
+    {
+        // MCP accepts whole links whatever the GraphQL mode is, and still accepts the URL strings that fields in the
+        // “URL only” mode took before
+        $schema = GqlInputSchema::fromType(self::linkDataInputType());
+        $schema['type'] = ['object', 'string', 'null'];
+
+        // LinkDataInput is shared by all Link fields, so leave out the advanced fields this one doesn’t show
+        $accepted = ['type', 'value', 'label', ...$this->advancedFields];
+        if (in_array('download', $this->advancedFields)) {
+            $accepted[] = 'filename';
+        }
+        $schema['properties'] = array_intersect_key($schema['properties'], array_flip($accepted));
+        // MCP merges link values with the current ones
+        $schema['description'] = 'A string, such as a URL or an element reference tag, changes only the link’s URL and keeps its label and advanced attributes. Advanced attributes left out of an object keep their current values. Set one to null to clear it.';
+
+        return $schema;
     }
 }

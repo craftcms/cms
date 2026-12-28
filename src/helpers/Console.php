@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -9,7 +10,6 @@ namespace craft\helpers;
 
 use Craft;
 use craft\console\MarkdownParser;
-use yii\base\InvalidConfigException;
 use yii\base\InvalidValueException;
 use yii\console\Controller;
 use const STDOUT;
@@ -59,7 +59,6 @@ class Console extends \yii\helpers\Console
     /**
      * Returns the indent string that should be appended to output lines.
      *
-     * @return string
      * @since 5.5.0
      */
     public static function indentStr(): string
@@ -67,9 +66,6 @@ class Console extends \yii\helpers\Console
         return str_repeat('   ', self::$indent);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function output($string = null): int|bool
     {
         self::$outputCount++;
@@ -82,7 +78,7 @@ class Console extends \yii\helpers\Console
 
             if (self::$indent !== 0) {
                 $lines = StringHelper::lines($string);
-                $lines = array_map(fn(string $line) => static::indentStr() . $line, $lines);
+                $lines = array_map(fn (string $line): string => static::indentStr() . $line, $lines);
                 $string = implode("\n", $lines);
             }
         }
@@ -116,7 +112,7 @@ class Console extends \yii\helpers\Console
         if (static::streamSupportsAnsiColors(STDOUT)) {
             $args = func_get_args();
             array_shift($args);
-            if (!empty($args)) {
+            if ($args !== []) {
                 $string = self::ansiFormat($string, $args);
             }
         }
@@ -127,7 +123,6 @@ class Console extends \yii\helpers\Console
     /**
      * Returns whether color is enabled.
      *
-     * @return bool
      * @since 3.0.38
      */
     public static function isColorEnabled(): bool
@@ -136,9 +131,6 @@ class Console extends \yii\helpers\Console
         return $controller instanceof Controller && $controller->isColorEnabled();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function markdownToAnsi($markdown)
     {
         $parser = new MarkdownParser();
@@ -149,18 +141,14 @@ class Console extends \yii\helpers\Console
      * Outputs a terminal command.
      *
      * @param string $command The command to output
-     * @param bool $withScriptName Whether the current script name (e.g. `craft`) should be prepended to the command.
+     * @param bool $withScriptName Whether `$command` is a Craft console command that should be run the way
+     * [[App::craftCommand()]] returns it for the current environment (e.g. `php craft`).
      * @since 3.0.38
      */
     public static function outputCommand(string $command, bool $withScriptName = true): void
     {
         if ($withScriptName) {
-            try {
-                $file = Craft::$app->getRequest()->getScriptFilename();
-            } catch (InvalidConfigException) {
-                $file = 'craft';
-            }
-            $command = $file . ' ' . $command;
+            $command = App::craftCommand($command);
         }
 
         if (static::isColorEnabled()) {
@@ -171,10 +159,6 @@ class Console extends \yii\helpers\Console
     }
 
     /**
-     * Outputs a warning.
-     *
-     * @param string $text
-     * @param bool $center
      * @since 3.0.38
      */
     public static function outputWarning(string $text, bool $center = true): void
@@ -232,9 +216,9 @@ class Console extends \yii\helpers\Console
      *
      * @param string[]|array[] $headers The table headers
      * @param array[] $data The table data
-     * @param array $options
      * @throws InvalidValueException if an `align` value is invalid
      * @since 3.7.23
+     * @param array<string, mixed> $options
      */
     public static function table(array $headers, array $data, array $options = []): void
     {
@@ -264,7 +248,7 @@ class Console extends \yii\helpers\Console
 
         self::_tableRow($headers, $maxCellSizes, $options);
 
-        self::_tableRow(array_map(fn(int $size) => str_repeat('-', $size), $maxCellSizes), $maxCellSizes, $options);
+        self::_tableRow(array_map(fn (int $size): string => str_repeat('-', $size), $maxCellSizes), $maxCellSizes, $options);
 
         foreach ($data as $row) {
             self::_tableRow($row, $maxCellSizes, $options);
@@ -272,10 +256,9 @@ class Console extends \yii\helpers\Console
     }
 
     /**
-     * @param array $row
      * @param int[] $sizes
-     * @param array $options
      * @throws InvalidValueException
+     * @param array<string, mixed> $options
      */
     private static function _tableRow(array $row, array $sizes, array $options): void
     {

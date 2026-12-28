@@ -10,9 +10,6 @@ use craft\db\Table;
  */
 class m240805_154041_sso_identities extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $this->dropTableIfExists(Table::SSO_IDENTITIES);
@@ -31,9 +28,6 @@ class m240805_154041_sso_identities extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         $this->dropTableIfExists(Table::SSO_IDENTITIES);

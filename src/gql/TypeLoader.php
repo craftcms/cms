@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,8 +12,6 @@ use craft\errors\GqlException;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class TypeLoader
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
@@ -24,8 +23,6 @@ class TypeLoader
     private static array $_typeLoaders = [];
 
     /**
-     * @param string $type
-     * @return Type
      * @throws GqlException
      */
     public static function loadType(string $type): Type
@@ -41,9 +38,6 @@ class TypeLoader
 
     /**
      * Register a type with a callable loader function.
-     *
-     * @param string $type
-     * @param callable $loader
      */
     public static function registerType(string $type, callable $loader): void
     {

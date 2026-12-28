@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -9,62 +10,41 @@ namespace craft\fields\data;
 
 use craft\base\Serializable;
 use craft\web\twig\AllowedInSandbox;
+use Stringable;
 
 /**
- * Class OptionData
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-class OptionData implements Serializable
+class OptionData implements Serializable, Stringable
 {
-    /**
-     * @var string|null
-     */
     #[AllowedInSandbox]
     public ?string $label = null;
 
-    /**
-     * @var string|null
-     */
     #[AllowedInSandbox]
     public ?string $value = null;
 
-    /**
-     * @var bool
-     */
     #[AllowedInSandbox]
     public bool $selected;
 
     /**
-     * @var bool
      * @since 3.5.10
      */
     #[AllowedInSandbox]
     public bool $valid;
 
     /**
-     * @var string|null
      * @since 5.8.0
      */
     #[AllowedInSandbox]
     public ?string $icon = null;
 
     /**
-     * @var string|null
      * @since 5.8.0
      */
     #[AllowedInSandbox]
     public ?string $color = null;
 
-    /**
-     * Constructor
-     *
-     * @param string|null $label
-     * @param string|null $value
-     * @param bool $selected
-     * @param bool $valid
-     */
     public function __construct(
         ?string $label,
         ?string $value,
@@ -88,17 +68,11 @@ class OptionData implements Serializable
         }
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return (string)$this->value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serialize(): mixed
     {
         return $this->value;

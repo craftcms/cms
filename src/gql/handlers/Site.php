@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,8 +12,6 @@ use craft\gql\base\ArgumentHandler;
 use craft\helpers\Gql as GqlHelper;
 
 /**
- * Class Site
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.2
  */
@@ -20,13 +19,10 @@ class Site extends ArgumentHandler
 {
     protected string $argumentName = 'site';
 
-    /**
-     * @inheritdoc
-     */
     protected function handleArgument($argumentValue): mixed
     {
         $allowedSites = GqlHelper::getAllowedSites();
-        $prop = $this->argumentName == 'site' ? 'handle' : 'id';
+        $prop = $this->argumentName === 'site' ? 'handle' : 'id';
 
         $allowedValues = [];
 
@@ -40,7 +36,7 @@ class Site extends ArgumentHandler
         }
 
         // If all values requested, narrow to allowed values.
-        if (count($argumentValue) == 1 && $argumentValue[0] == '*') {
+        if (count($argumentValue) === 1 && $argumentValue[0] == '*') {
             $argumentValue = $allowedValues;
         } else {
             if ($argumentValue[0] == 'not') {
@@ -55,7 +51,7 @@ class Site extends ArgumentHandler
             }
 
             // If we're left with nothing, create values that will hopefully net 0 results.
-            if (empty($argumentValue)) {
+            if ($argumentValue === []) {
                 $argumentValue[] = $prop === 'id' ? 99999 : uniqid('site', true);
             }
         }

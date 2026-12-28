@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,9 +22,6 @@ use yii\web\Response;
  */
 class RoutesController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -38,8 +36,6 @@ class RoutesController extends Controller
 
     /**
      * Saves a new or existing route.
-     *
-     * @return Response
      */
     public function actionSaveRoute(): Response
     {
@@ -65,8 +61,6 @@ class RoutesController extends Controller
 
     /**
      * Deletes a route.
-     *
-     * @return Response
      */
     public function actionDeleteRoute(): Response
     {
@@ -80,8 +74,6 @@ class RoutesController extends Controller
 
     /**
      * Updates the route order.
-     *
-     * @return Response
      */
     public function actionUpdateRouteOrder(): Response
     {

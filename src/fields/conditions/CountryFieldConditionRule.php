@@ -17,17 +17,11 @@ class CountryFieldConditionRule extends BaseMultiSelectConditionRule implements 
 {
     use FieldConditionRuleTrait;
 
-    /**
-     * @inheritdoc
-     */
     protected function options(): array
     {
         return Craft::$app->getAddresses()->getCountryList(Craft::$app->language);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(): string
     {
         if (!$this->field() instanceof Country) {
@@ -37,9 +31,6 @@ class CountryFieldConditionRule extends BaseMultiSelectConditionRule implements 
         return parent::inputHtml();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function elementQueryParam(): ?array
     {
         if (!$this->field() instanceof Country) {
@@ -49,9 +40,6 @@ class CountryFieldConditionRule extends BaseMultiSelectConditionRule implements 
         return $this->paramValue();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function matchFieldValue($value): bool
     {
         if (!$this->field() instanceof Country) {

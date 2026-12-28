@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -28,18 +29,11 @@ use yii\db\ActiveQueryInterface;
  */
 class GlobalSet extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     * @return string
-     */
     public static function tableName(): string
     {
         return Table::GLOBALSETS;
     }
 
-    /**
-     * @return ActiveQuery
-     */
     public static function find(): ActiveQuery
     {
         return parent::find()
@@ -51,17 +45,11 @@ class GlobalSet extends ActiveRecord
             ]);
     }
 
-    /**
-     * @return ActiveQuery
-     */
     public static function findWithTrashed(): ActiveQuery
     {
         return static::find()->where([]);
     }
 
-    /**
-     * @return ActiveQuery
-     */
     public static function findTrashed(): ActiveQuery
     {
         return static::find()->where([

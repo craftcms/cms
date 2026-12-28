@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -37,25 +38,17 @@ class Money extends ScalarType implements SingularTypeInterface
 
     /**
      * Returns a singleton instance to ensure one type per schema.
-     *
-     * @return Money
      */
     public static function getType(): Money
     {
-        return GqlEntityRegistry::getOrCreate(static::getName(), fn() => new self());
+        return GqlEntityRegistry::getOrCreate(static::getName(), fn (): self => new self());
     }
 
-    /**
-     * @return string
-     */
     public static function getName(): string
     {
         return 'Money';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serialize($value)
     {
         if (empty($value)) {
@@ -63,15 +56,12 @@ class Money extends ScalarType implements SingularTypeInterface
         }
 
         if ($value instanceof \Money\Money) {
-            $value = MoneyHelper::toString($value);
+            return MoneyHelper::toString($value);
         }
 
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parseValue($value)
     {
         if (!is_int($value) && !is_float($value) && !is_null($value)) {
@@ -81,9 +71,6 @@ class Money extends ScalarType implements SingularTypeInterface
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parseLiteral($valueNode, ?array $variables = null)
     {
         // Treat strings as floats

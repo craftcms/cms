@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\helpers\DateTimeHelper;
 use craft\helpers\FileHelper;
@@ -18,42 +20,26 @@ use yii\base\InvalidArgumentException;
 
 class ProjectConfigHelperTest extends TestCase
 {
-    /**
-     * @dataProvider packedUnpackedDataProvider
-     * @param array $unpackedData
-     * @param array $packedData
-     */
+    #[DataProvider('packedUnpackedDataProvider')]
     public function testAssociativeArrayConfigTransforms(array $unpackedData, array $packedData): void
     {
         self::assertSame($packedData, ProjectConfigHelper::packAssociativeArrays($unpackedData));
         self::assertSame($unpackedData, ProjectConfigHelper::unpackAssociativeArrays($packedData));
     }
 
-    /**
-     * @dataProvider cleanupConfigDataProvider
-     * @param array $inputData
-     * @param array $expectedResult
-     */
+    #[DataProvider('cleanupConfigDataProvider')]
     public function testCleanupConfig(array $inputData, array $expectedResult): void
     {
         self::assertSame($expectedResult, ProjectConfigHelper::cleanupConfig($inputData));
     }
 
-    /**
-     * @dataProvider splitIntoComponentsProvider
-     * @param array $inputData
-     * @param array $expectedResult
-     */
+    #[DataProvider('splitIntoComponentsProvider')]
     public function testSplitIntoComponents(array $inputData, array $expectedResult): void
     {
         self::assertSame($expectedResult, ProjectConfigHelper::splitConfigIntoComponents($inputData));
     }
 
-    /**
-     * @dataProvider touchDataProvider
-     * @param string $input
-     * @param string $expected
-     */
+    #[DataProvider('touchDataProvider')]
     public function testTouch(string $input, string $expected): void
     {
         // Make sure they both end in a newline
@@ -80,22 +66,16 @@ class ProjectConfigHelperTest extends TestCase
         rename($backup, $path);
     }
 
-    /**
-     * @param mixed $incomingData
-     * @param string $expectedResult
-     * @dataProvider encodeTestDataProvider
-     */
+    #[DataProvider('encodeTestDataProvider')]
     public function testEncodeData(mixed $incomingData, string $expectedResult): void
     {
         self::assertSame($expectedResult, ProjectConfigHelper::encodeValueAsString($incomingData));
     }
 
     /**
-     * @dataProvider pathSegmentsDataProvider
-     *
      * @param string[]|false $expected
-     * @param string $path
      */
+    #[DataProvider('pathSegmentsDataProvider')]
     public function testPathSegments(array|false$expected, string $path): void
     {
         if ($expected === false) {
@@ -106,28 +86,18 @@ class ProjectConfigHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider lastPathSegmentDataProvider
-     *
-     * @param string|false $expected
-     * @param string $path
-     */
+    #[DataProvider('lastPathSegmentDataProvider')]
     public function testLastPathSegment(string|false $expected, string $path): void
     {
         if ($expected === false) {
             self::expectException(InvalidArgumentException::class);
             ProjectConfigHelper::lastPathSegment($path);
         } else {
-            self::assertEquals($expected, ProjectConfigHelper::lastPathSegment($path));
+            self::assertSame($expected, ProjectConfigHelper::lastPathSegment($path));
         }
     }
 
-    /**
-     * @dataProvider pathWithoutLastSegmentDataProvider
-     *
-     * @param string|null|false $expected
-     * @param string $path
-     */
+    #[DataProvider('pathWithoutLastSegmentDataProvider')]
     public function testPathWithoutLastSegment(string|null|false $expected, string $path): void
     {
         if ($expected === false) {
@@ -138,9 +108,6 @@ class ProjectConfigHelperTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function packedUnpackedDataProvider(): array
     {
         return [
@@ -264,7 +231,7 @@ class ProjectConfigHelperTest extends TestCase
         ];
     }
 
-    public function splitIntoComponentsProvider(): array
+    public static function splitIntoComponentsProvider(): array
     {
         return [
             [

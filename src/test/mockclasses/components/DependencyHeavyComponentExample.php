@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,9 +25,6 @@ class DependencyHeavyComponentExample extends Component
 
     public mixed $settingsdependency1 = null;
 
-    /**
-     * @return string
-     */
     public static function displayName(): string
     {
         return 'Dependency heavy component';

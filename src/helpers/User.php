@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,17 +12,11 @@ use Craft;
 use craft\elements\User as UserElement;
 
 /**
- * Class User
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.1.7
  */
 class User
 {
-    /**
-     * @param UserElement $user
-     * @return string|null
-     */
     public static function getAuthStatus(UserElement $user): ?string
     {
         switch ($user->getStatus()) {
@@ -68,10 +63,6 @@ class User
         return null;
     }
 
-    /**
-     * @param UserElement|null $user
-     * @return string|null
-     */
     public static function getAuthFailureMessage(?UserElement $user): ?string
     {
         switch ($user->authError ?? "") {
@@ -102,8 +93,6 @@ class User
     }
 
     /**
-     * @param string|null $authError
-     * @param UserElement|null $user
      * @return array{0:string,1:string}
      * @since 5.8.10
      */
@@ -113,7 +102,7 @@ class User
         // set the $authError to a value that will trigger the generic, default message
         if (
             Craft::$app->getConfig()->getGeneral()->preventUserEnumeration &&
-            in_array($authError, [UserElement::AUTH_ACCOUNT_LOCKED, UserElement::AUTH_ACCOUNT_COOLDOWN])
+            in_array($authError, [UserElement::AUTH_ACCOUNT_LOCKED, UserElement::AUTH_ACCOUNT_COOLDOWN], true)
         ) {
             $authError = UserElement::AUTH_INVALID_CREDENTIALS;
         }
@@ -122,9 +111,6 @@ class User
     }
 
     /**
-     * @param string|null $authError
-     * @param UserElement|null $user
-     * @return string
      * @deprecated in 5.8.10
      */
     public static function getLoginFailureMessage(?string $authError, ?UserElement $user): string

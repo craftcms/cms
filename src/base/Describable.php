@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,8 +19,6 @@ interface Describable
 {
     /**
      * Returns the component’s description.
-     *
-     * @return string|null
      */
     public function getDescription(): ?string;
 }

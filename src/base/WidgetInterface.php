@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -28,7 +29,6 @@ interface WidgetInterface extends SavableComponentInterface
      *
      * System icons can be found in `src/icons/solid/`.
      *
-     * @return string|null
      * @since 3.2.0
      */
     public static function icon(): ?string;

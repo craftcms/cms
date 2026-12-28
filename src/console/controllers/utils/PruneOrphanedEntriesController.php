@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,8 +26,6 @@ class PruneOrphanedEntriesController extends Controller
 {
     /**
      * Prunes orphaned entries for each site.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {
@@ -59,7 +58,7 @@ class PruneOrphanedEntriesController extends Controller
                 ->andWhere(['not exists', $esSubQuery])
                 ->all();
 
-            if (empty($entries)) {
+            if ($entries === []) {
                 $this->stdout("none found\n", Console::FG_GREEN);
                 continue;
             }
@@ -68,7 +67,7 @@ class PruneOrphanedEntriesController extends Controller
 
             // delete the ones we found
             foreach ($entries as $entry) {
-                $this->do(sprintf('Deleting entry %s in %s', $entry->id, $site->getName()), function() use ($entry, $elementsService) {
+                $this->do(sprintf('Deleting entry %s in %s', $entry->id, $site->getName()), function () use ($entry, $elementsService): void {
                     $elementsService->deleteElementForSite($entry);
                 });
             }

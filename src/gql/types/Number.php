@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -36,25 +37,17 @@ class Number extends ScalarType implements SingularTypeInterface
 
     /**
      * Returns a singleton instance to ensure one type per schema.
-     *
-     * @return Number
      */
     public static function getType(): Number
     {
-        return GqlEntityRegistry::getOrCreate(static::getName(), fn() => new self());
+        return GqlEntityRegistry::getOrCreate(static::getName(), fn (): self => new self());
     }
 
-    /**
-     * @return string
-     */
     public static function getName(): string
     {
         return 'Number';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serialize($value)
     {
         if (is_numeric($value)) {
@@ -73,9 +66,6 @@ class Number extends ScalarType implements SingularTypeInterface
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parseValue($value)
     {
         if (!is_int($value) && !is_float($value) && !is_null($value)) {
@@ -85,9 +75,6 @@ class Number extends ScalarType implements SingularTypeInterface
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parseLiteral($valueNode, ?array $variables = null)
     {
         // Treat strings as floats

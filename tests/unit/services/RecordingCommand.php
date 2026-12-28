@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -27,11 +28,17 @@ class RecordingCommand extends Command
     private static array $executed = [];
 
     /**
+     * @var string[] The SQL of each statement executed or queried since recording began.
+     */
+    private static array $statements = [];
+
+    /**
      * Discards anything recorded so far.
      */
     public static function startRecording(): void
     {
         self::$executed = [];
+        self::$statements = [];
     }
 
     /**
@@ -43,15 +50,33 @@ class RecordingCommand extends Command
     {
         $executed = self::$executed;
         self::$executed = [];
+        self::$statements = [];
         return $executed;
     }
 
     /**
-     * @inheritdoc
+     * Returns the SQL of each statement executed or queried since [[startRecording()]], and resets.
+     *
+     * @return string[]
      */
+    public static function stopRecordingStatements(): array
+    {
+        $statements = self::$statements;
+        self::$executed = [];
+        self::$statements = [];
+        return $statements;
+    }
+
     public function execute()
     {
         self::$executed[] = $this->getSql();
+        self::$statements[] = $this->getSql();
         return parent::execute();
+    }
+
+    protected function queryInternal($method, $fetchMode = null)
+    {
+        self::$statements[] = $this->getSql();
+        return parent::queryInternal($method, $fetchMode);
     }
 }

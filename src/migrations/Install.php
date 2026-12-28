@@ -13,6 +13,7 @@ namespace craft\migrations;
 use Craft;
 use craft\base\Field;
 use craft\db\Migration;
+use craft\db\pgsql\Schema as PgsqlSchema;
 use craft\db\Table;
 use craft\elements\Asset;
 use craft\elements\Entry;
@@ -68,44 +69,34 @@ class Install extends Migration
      */
     public bool $applyProjectConfigYaml = true;
 
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         if (!$this->_validateProjectConfig($error)) {
-            $message = "Project config validation failed: $error\n\nRun `composer install` or remove your `config/project/` folder and try again.";
+            $message = "Project config validation failed: $error\n\nRun `" . App::composerCommand('install') . "` or remove your `config/project/` folder and try again.";
             echo "\n$message\n\nAborting install.\n\n";
             throw new OperationAbortedException($message);
         }
 
         $this->createTables();
+        (new m261007_100000_oauth())->createTables();
+        (new m261117_000000_upload_sessions())->createTables();
         $this->createIndexes();
         $this->addForeignKeys();
         $this->db->getSchema()->refresh();
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function afterUp(): void
     {
         $this->insertDefaultData();
         parent::afterUp();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         return false;
     }
 
-    /**
-     * Creates the tables.
-     */
     public function createTables(): void
     {
         $this->createTable(Table::ADDRESSES, [
@@ -478,6 +469,8 @@ class Install extends Migration
             'context' => $this->string()->notNull()->defaultValue('global'),
             'columnSuffix' => $this->char(8),
             'instructions' => $this->text(),
+            'tip' => $this->text(),
+            'warning' => $this->text(),
             'searchable' => $this->boolean()->notNull()->defaultValue(true),
             'translationMethod' => $this->string()->notNull()->defaultValue(Field::TRANSLATION_METHOD_NONE),
             'translationKeyFormat' => $this->text(),
@@ -835,6 +828,7 @@ class Install extends Migration
             'titleTranslationKeyFormat' => $this->text(),
             'altTranslationMethod' => $this->string()->notNull()->defaultValue(Field::TRANSLATION_METHOD_SITE),
             'altTranslationKeyFormat' => $this->text(),
+            'propagationMethod' => $this->string()->defaultValue(PropagationMethod::Custom->value)->notNull(),
             'sortOrder' => $this->smallInteger()->unsigned(),
             'dateCreated' => $this->dateTime()->notNull(),
             'dateUpdated' => $this->dateTime()->notNull(),
@@ -865,11 +859,9 @@ class Install extends Migration
         ]);
     }
 
-    /**
-     * Creates the indexes.
-     */
     public function createIndexes(): void
     {
+        $this->createIndex(null, Table::ADDRESSES, ['primaryOwnerId'], false);
         $this->createIndex(null, Table::ANNOUNCEMENTS, ['userId', 'unread', 'dateRead', 'dateCreated'], false);
         $this->createIndex(null, Table::ANNOUNCEMENTS, ['dateRead'], false);
         $this->createIndex(null, Table::ASSETINDEXDATA, ['sessionId', 'volumeId']);
@@ -1041,12 +1033,18 @@ class Install extends Migration
 
             $sql = 'CREATE INDEX ' . $this->db->quoteTableName($this->db->getIndexName()) . ' ON ' . Table::SEARCHINDEX . ' USING btree(keywords)';
             $this->db->createCommand($sql)->execute();
+
+            // Add a trigram index on searchindex.keywords for LIKE-based (wildcard) searches, if pg_trgm is available
+            /** @var PgsqlSchema $schema */
+            $schema = $this->db->getSchema();
+            $trigramSchema = $schema->ensureTrigramExtension();
+            if ($trigramSchema !== null) {
+                $sql = 'CREATE INDEX ' . $this->db->quoteTableName($this->db->getIndexName()) . ' ON ' . Table::SEARCHINDEX . ' USING GIN([[keywords]] ' . $this->db->quoteColumnName("$trigramSchema.gin_trgm_ops") . ')';
+                $this->db->createCommand($sql)->execute();
+            }
         }
     }
 
-    /**
-     * Adds the foreign keys.
-     */
     public function addForeignKeys(): void
     {
         $this->addForeignKey(null, Table::ADDRESSES, ['id'], Table::ELEMENTS, ['id'], 'CASCADE', null);
@@ -1219,7 +1217,7 @@ class Install extends Migration
     /**
      * Validates the existing project config data, if present.
      */
-    private function _validateProjectConfig(string &$error = null): bool
+    private function _validateProjectConfig(?string &$error = null): bool
     {
         if (!$this->applyProjectConfigYaml) {
             return true;
@@ -1299,8 +1297,6 @@ class Install extends Migration
 
     /**
      * Generates the initial project config.
-     *
-     * @return array
      */
     private function _generateInitialConfig(): array
     {

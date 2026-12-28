@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -52,15 +53,10 @@ abstract class BaseSpreadsheetResponseFormatter extends Component implements Res
         $response->getHeaders()->set('Content-Type', $this->contentType);
 
         $data = is_iterable($response->data) ? $response->data : [];
-        if (empty($data) && empty($this->headers)) {
-            $response->content = '';
-            return;
-        }
-
         $spreadsheet = new Spreadsheet();
         $activeWorksheet = $spreadsheet->getActiveSheet();
 
-        if ($this->includeHeaderRow) {
+        if ($this->includeHeaderRow && (!empty($data) || !empty($this->headers))) {
             // If $this->headers is set, we can trust that the data will be uniform
             if (isset($this->headers)) {
                 $headers = $this->headers;
@@ -110,7 +106,7 @@ abstract class BaseSpreadsheetResponseFormatter extends Component implements Res
 
                     // Guard against CSV injection attacks
                     // https://github.com/thephpleague/csv/issues/268
-                    if ($field && in_array($field[0], $suspectCharacters)) {
+                    if ($field && in_array($field[0], $suspectCharacters, true)) {
                         $field = "\t$field";
                     }
                 } else {
@@ -132,9 +128,6 @@ abstract class BaseSpreadsheetResponseFormatter extends Component implements Res
 
     /**
      * Returns the writer object that should save out the spreadsheet file.
-     *
-     * @param Spreadsheet $spreadsheet
-     * @return BaseWriter
      */
     abstract protected function createWriter(Spreadsheet $spreadsheet): BaseWriter;
 }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,8 +12,6 @@ use Craft;
 use yii\base\InvalidArgumentException;
 
 /**
- * Class Number
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -130,9 +129,6 @@ class Number
      *
      * If the variable is an object with a __toString() method, the numeric value of its string representation will be
      * returned.
-     *
-     * @param mixed $var
-     * @return float|int|string
      */
     public static function makeNumeric(mixed $var): float|int|string
     {
@@ -150,8 +146,6 @@ class Number
     /**
      * Returns whether the given value is an int or float, or a string that represents an int or float.
      *
-     * @param mixed $value
-     * @return bool
      * @since 4.0.5
      */
     public static function isIntOrFloat(mixed $value): bool
@@ -166,8 +160,6 @@ class Number
     /**
      * Returns whether the given number lacks decimal points when typecast to a float.
      *
-     * @param float|int|string $value
-     * @return bool
      * @throws InvalidArgumentException if $value isn’t numeric
      * @since 4.0.0
      */
@@ -177,14 +169,21 @@ class Number
             throw new InvalidArgumentException('Only numeric values can be typecast to an integer or float.');
         }
 
-        return (float)(int)$value === (float)$value;
+        if (is_int(+$value)) {
+            return true;
+        }
+
+        $float = (float)$value;
+        if (!is_finite($float) || $float >= PHP_INT_MAX || $float < PHP_INT_MIN) {
+            return false;
+        }
+
+        return (float)(int)$value === $float;
     }
 
     /**
      * Typecasts the given number into an integer or a float.
      *
-     * @param float|int|string $value
-     * @return int|float
      * @throws InvalidArgumentException if $value isn’t numeric
      * @since 4.0.0
      */

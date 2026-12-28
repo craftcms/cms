@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -34,9 +35,6 @@ class SitesController extends Controller
 {
     private bool $readOnly;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -60,8 +58,6 @@ class SitesController extends Controller
     /**
      * Site settings index.
      *
-     * @param int|null $groupId
-     * @return Response
      * @throws NotFoundHttpException if $groupId is invalid
      */
     public function actionSettingsIndex(?int $groupId = null): Response
@@ -110,7 +106,6 @@ class SitesController extends Controller
     /**
      * Returns the HTML and JS for a rename-site-group modal.
      *
-     * @return Response
      * @since 3.7.0
      */
     public function actionRenameGroupField(): Response
@@ -120,7 +115,7 @@ class SitesController extends Controller
 
         $view = Craft::$app->getView();
         $view->startJsBuffer();
-        $html = $view->namespaceInputs(fn() => Cp::autosuggestFieldHtml([
+        $html = $view->namespaceInputs(fn (): string => Cp::autosuggestFieldHtml([
             'label' => Craft::t('app', 'Group Name'),
             'instructions' => Craft::t('app', 'What this group will be called in the control panel.'),
             'id' => 'name',
@@ -131,13 +126,12 @@ class SitesController extends Controller
         ]), 'name' . StringHelper::randomString(10));
         $js = $view->clearJsBuffer();
 
-        return $this->asJson(compact('html', 'js'));
+        return $this->asJson(['html' => $html, 'js' => $js]);
     }
 
     /**
      * Saves a site group.
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionSaveGroup(): Response
@@ -175,8 +169,6 @@ class SitesController extends Controller
 
     /**
      * Deletes a site group.
-     *
-     * @return Response
      */
     public function actionDeleteGroup(): Response
     {
@@ -201,7 +193,6 @@ class SitesController extends Controller
      * @param int|null $siteId The site’s ID, if editing an existing site
      * @param Site|null $siteModel The site being edited, if there were any validation errors
      * @param int|null $groupId The default group ID that the site should be saved in
-     * @return Response
      * @throws NotFoundHttpException if the requested site cannot be found
      * @throws ServerErrorHttpException if no site groups exist
      */
@@ -244,9 +235,7 @@ class SitesController extends Controller
             throw new ServerErrorHttpException('No site groups exist');
         }
 
-        if ($groupId === null) {
-            $groupId = $siteModel->groupId ?? $allGroups[0]->id;
-        }
+        $groupId ??= $siteModel->groupId ?? $allGroups[0]->id;
 
         $siteGroup = $sitesService->getGroupById($groupId, true);
 
@@ -292,7 +281,6 @@ class SitesController extends Controller
     /**
      * Saves a site.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      */
     public function actionSaveSite(): ?Response
@@ -316,7 +304,7 @@ class SitesController extends Controller
         $site->setName($this->request->getBodyParam('name'));
         $site->handle = $this->request->getBodyParam('handle');
         $site->language = $this->request->getBodyParam('language');
-        $site->primary = (bool)$this->request->getBodyParam('primary');
+        $site->primary = $site->primary || $this->request->getBodyParam('primary');
         $site->setEnabled($site->primary ? true : $this->request->getBodyParam('enabled', true));
         $site->hasUrls = (bool)$this->request->getBodyParam('hasUrls');
         $site->setBaseUrl($site->hasUrls ? $this->request->getBodyParam('baseUrl') : null);
@@ -339,8 +327,6 @@ class SitesController extends Controller
 
     /**
      * Reorders sites.
-     *
-     * @return Response
      */
     public function actionReorderSites(): Response
     {
@@ -356,8 +342,6 @@ class SitesController extends Controller
 
     /**
      * Deletes a site.
-     *
-     * @return Response
      */
     public function actionDeleteSite(): Response
     {
@@ -367,7 +351,22 @@ class SitesController extends Controller
         $siteId = $this->request->getRequiredBodyParam('id');
         $transferContentTo = $this->request->getBodyParam('transferContentTo');
 
-        Craft::$app->getSites()->deleteSiteById($siteId, $transferContentTo);
+        $sitesService = Craft::$app->getSites();
+        $site = $sitesService->getSiteById($siteId);
+
+        if (!$site) {
+            throw new BadRequestHttpException("Invalid site ID: $siteId");
+        }
+
+        if ($site->primary) {
+            throw new BadRequestHttpException('You cannot delete the primary site.');
+        }
+
+        if (!$sitesService->deleteSite($site, $transferContentTo)) {
+            return $this->asFailure(Craft::t('app', 'Couldn’t delete “{name}”.', [
+                'name' => $site->getUiLabel(),
+            ]));
+        }
 
         return $this->asSuccess();
     }

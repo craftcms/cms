@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -30,9 +31,6 @@ class BaseConfig extends Model
 
     /**
      * Factory method for creating new config objects.
-     *
-     * @param array $config
-     * @return static
      */
     public static function create(array $config = []): static
     {
@@ -40,9 +38,6 @@ class BaseConfig extends Model
         return new static($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     final public function __construct($config = [])
     {
         if (class_exists(Craft::class, false) && Craft::$app) {
@@ -52,9 +47,6 @@ class BaseConfig extends Model
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __get($name)
     {
         if (isset(static::$renamedSettings[$name])) {
@@ -64,9 +56,6 @@ class BaseConfig extends Model
         return parent::__get($name);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __set($name, $value)
     {
         if (isset(static::$renamedSettings[$name])) {
@@ -84,9 +73,6 @@ class BaseConfig extends Model
         parent::__set($name, $value);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __isset($name)
     {
         if (isset(static::$renamedSettings[$name])) {

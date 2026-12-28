@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,6 +14,7 @@ use craft\errors\GqlException;
 use craft\events\RegisterGqlArgumentHandlersEvent;
 use craft\gql\base\ArgumentHandlerInterface;
 use craft\gql\base\RelationArgumentHandler;
+use craft\gql\handlers\Language;
 use craft\gql\handlers\RelatedAssets;
 use craft\gql\handlers\RelatedCategories;
 use craft\gql\handlers\RelatedEntries;
@@ -20,12 +22,10 @@ use craft\gql\handlers\RelatedTags;
 use craft\gql\handlers\RelatedUsers;
 use craft\gql\handlers\Site;
 use craft\gql\handlers\SiteId;
-use craft\helpers\StringHelper;
+use craft\helpers\Db;
 use yii\base\InvalidConfigException;
 
 /**
- * Class ArgumentManager
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.0
  */
@@ -69,6 +69,7 @@ class ArgumentManager extends Component
             'relatedToUsers' => RelatedUsers::class,
             'site' => Site::class,
             'siteId' => SiteId::class,
+            'language' => Language::class,
         ];
 
         // Fire a 'defineGqlArgumentHandlers' event
@@ -101,9 +102,6 @@ class ArgumentManager extends Component
 
     /**
      * Set the argument handler for an argument name.
-     *
-     * @param string $argumentName
-     * @param string|ArgumentHandlerInterface $handler
      */
     public function setHandler(string $argumentName, ArgumentHandlerInterface|string $handler): void
     {
@@ -117,27 +115,20 @@ class ArgumentManager extends Component
     /**
      * Prepare GraphQL arguments according to the registered argument handlers.
      *
-     * @param array $arguments
-     * @return array
      * @throws GqlException
      * @throws InvalidConfigException
+     * @param array<string, mixed> $arguments
      */
     public function prepareArguments(array $arguments): array
     {
         $orderBy = $arguments['orderBy'] ?? null;
-        if ($orderBy) {
-            foreach (StringHelper::split($orderBy) as $chunk) {
-                // Special case for rand()/random()
-                if (in_array(strtolower($chunk), ['rand()', 'random()'], true)) {
-                    continue;
-                }
-                if (
-                    StringHelper::containsAny($orderBy, ['(', ')']) ||
-                    !preg_match('/^\w+(\.\w+)?( (asc|desc))?$/i', $chunk)
-                ) {
-                    throw new GqlException('Illegal value for `orderBy` argument: `' . $orderBy . '`');
-                }
-            }
+        if (
+            $orderBy &&
+            // Special case for rand()/random()
+            !in_array(strtolower(trim($orderBy)), ['rand()', 'random()'], true) &&
+            !Db::isSafeOrderBy($orderBy)
+        ) {
+            throw new GqlException('Illegal value for `orderBy` argument: `' . $orderBy . '`');
         }
 
         $this->createHandlers();
@@ -146,7 +137,7 @@ class ArgumentManager extends Component
         if (isset($arguments['relatedToAll'])) {
             Craft::$app->getDeprecator()->log('graphql.arguments.relatedToAll', 'The `relatedToAll` argument has been deprecated. Use the `relatedTo` argument with the `["and", ...ids]` syntax instead.');
             $ids = (array)$arguments['relatedToAll'];
-            $ids = array_map(fn($value) => ['element' => $value], $ids);
+            $ids = array_map(fn ($value): array => ['element' => $value], $ids);
             $arguments['relatedTo'] = array_merge(['and'], $ids);
             unset($arguments['relatedToAll']);
         }
@@ -169,14 +160,9 @@ class ArgumentManager extends Component
         return $arguments;
     }
 
-    /**
-     * @param string $handler
-     * @return ArgumentHandlerInterface|string
-     */
     protected function createHandler(string $handler): ArgumentHandlerInterface|string
     {
         if (is_a($handler, ArgumentHandlerInterface::class, true)) {
-            /** @var ArgumentHandlerInterface $handler */
             $handler = new $handler();
             $handler->setArgumentManager($this);
         }

@@ -2,6 +2,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\elements\Asset;
@@ -13,12 +14,11 @@ use craft\models\ImageTransform;
 use craft\models\Volume;
 use craft\test\mockclasses\fs\MockNonLocalFs;
 use ReflectionProperty;
+use stdClass;
+use yii\base\InvalidArgumentException;
 
 class ImageTransformsTest extends Unit
 {
-    /**
-     * @var \UnitTester
-     */
     protected \UnitTester $tester;
 
     public array $fullTransform = [
@@ -37,20 +37,17 @@ class ImageTransformsTest extends Unit
         'upscale' => true,
     ];
 
-    public function testCreateTransformFromStringInvalid()
+    public function testCreateTransformFromStringInvalid(): void
     {
-        $this->tester->expectThrowable(ImageTransformException::class, function() {
+        $this->tester->expectThrowable(ImageTransformException::class, function (): void {
             ImageTransforms::createTransformFromString('some_invalid_string');
         });
     }
 
     /**
-     * @dataProvider createTransformsFromStringProvider
-     * @param array $expected
-     * @param string $string
-     * @return void
      * @throws ImageTransformException
      */
+    #[DataProvider('createTransformsFromStringProvider')]
     public function testCreateTransformFromString(array $expected, string $string): void
     {
         $transform = ImageTransforms::createTransformFromString($string);
@@ -60,7 +57,7 @@ class ImageTransformsTest extends Unit
         }
     }
 
-    public function createTransformsFromStringProvider(): array
+    public static function createTransformsFromStringProvider(): array
     {
         return [
             'happy path' => [
@@ -118,10 +115,8 @@ class ImageTransformsTest extends Unit
         ];
     }
 
-    /**
-     * @dataProvider normalizeTransformProvider
-     */
-    public function testNormalizeTransform($expected, $input): void
+    #[DataProvider('normalizeTransformProvider')]
+    public function testNormalizeTransform(?array $expected, bool|string|stdClass|array $input): void
     {
         $transform = ImageTransforms::normalizeTransform($input);
 
@@ -139,6 +134,8 @@ class ImageTransformsTest extends Unit
     public function normalizeTransformProvider(): array
     {
         return [
+            'list width' => [['width' => null, 'height' => 200], ['width' => [100], 'height' => 200]],
+            'list quality' => [['quality' => null, 'width' => 200], ['quality' => [90], 'width' => 200]],
             'false' => [null, false],
             'empty string' => [null, ''],
             'true' => [null, true],
@@ -170,6 +167,73 @@ class ImageTransformsTest extends Unit
                 ],
                 ArrayHelper::merge($this->fullTransform, ['fill' => 'transparent']),
             ],
+            'webp format' => [
+                [
+                    'format' => 'webp',
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => 'webp']),
+            ],
+            'uppercase format' => [
+                [
+                    'format' => 'PNG',
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => 'PNG']),
+            ],
+            'executable format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => 'php']),
+            ],
+            'double extension format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => 'png.php']),
+            ],
+            'path segment format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => 'jpg/../x']),
+            ],
+            'imagemagick coder format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => 'msl']),
+            ],
+            'non-string format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => ['php']]),
+            ],
+            'empty array format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => []]),
+            ],
+            'zero string format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => '0']),
+            ],
+            'invalid format on extended transform' => [
+                [
+                    'format' => null,
+                    'width' => $this->fullTransform['width'],
+                ],
+                ArrayHelper::merge($this->fullTransform, [
+                    'format' => 'phtml',
+                    'transform' => [
+                        'width' => '300',
+                        'format' => 'png',
+                    ],
+                ]),
+            ],
             'extended transform' => [
                 [
                     'id' => null,
@@ -198,13 +262,70 @@ class ImageTransformsTest extends Unit
         ];
     }
 
+    #[DataProvider('normalizeTransformInvalidClassProvider')]
+    public function testNormalizeTransformInvalidClass(array $input): void
+    {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function () use ($input): void {
+            ImageTransforms::normalizeTransform($input);
+        });
+    }
+
+    public static function normalizeTransformInvalidClassProvider(): array
+    {
+        return [
+            'class' => [['class' => stdClass::class, 'width' => 100]],
+            'null class' => [['class' => null, 'width' => 100]],
+            '__class' => [['__class' => stdClass::class, 'width' => 100]],
+            'null class with __class' => [['class' => null, '__class' => stdClass::class, 'width' => 100]],
+            'nested transform with __class' => [['width' => 100, 'transform' => ['class' => null, '__class' => stdClass::class]]],
+        ];
+    }
+
     /**
-     * @dataProvider getTransformStringProvider
-     * @param $expected
-     * @param $input
-     * @return void
+     * Transforms built without normalizeTransform(), such as ones restored from a stored transform index,
+     * must not be saved with a format outside the allowed list.
      */
-    public function testGetTransformString($expected, $input): void
+    #[DataProvider('generateTransformInvalidFormatProvider')]
+    public function testGenerateTransformInvalidFormat(string $format): void
+    {
+        $asset = new Asset();
+        $asset->setFilename('test-image.jpg');
+        $transform = new ImageTransform(['width' => 50, 'format' => $format]);
+
+        $this->tester->expectThrowable(ImageTransformException::class, function () use ($asset, $transform): void {
+            ImageTransforms::generateTransform($asset, $transform);
+        });
+    }
+
+    public static function generateTransformInvalidFormatProvider(): array
+    {
+        return [
+            'php' => ['php'],
+            'uppercase php' => ['PHP'],
+            'double extension' => ['png.php'],
+            'path segment' => ['jpg/../x'],
+            'imagemagick coder' => ['msl'],
+        ];
+    }
+
+    public function testImageTransformFormatValidation(): void
+    {
+        $transform = new ImageTransform(['format' => 'webp']);
+        $transform->validate(['format']);
+        self::assertFalse($transform->hasErrors('format'));
+
+        $transform = new ImageTransform(['format' => 'PNG']);
+        $transform->validate(['format']);
+        self::assertFalse($transform->hasErrors('format'));
+        self::assertSame('png', $transform->format);
+
+        $transform = new ImageTransform(['format' => 'php']);
+        $transform->validate(['format']);
+        self::assertTrue($transform->hasErrors('format'));
+    }
+
+    #[DataProvider('getTransformStringProvider')]
+    public function testGetTransformString(string $expected, array $input): void
     {
         $transform = new ImageTransform($input);
         self::assertSame($expected, ImageTransforms::getTransformString($transform));
@@ -267,9 +388,7 @@ class ImageTransformsTest extends Unit
         ];
     }
 
-    /**
-     * @dataProvider parseTransformStringDataProvider
-     */
+    #[DataProvider('parseTransformStringDataProvider')]
     public function testParseTransformString(array $config): void
     {
         $transform = new ImageTransform($config);
@@ -372,12 +491,9 @@ class ImageTransformsTest extends Unit
         $asset->setFilename($remoteFilename);
         (new ReflectionProperty(Asset::class, '_volume'))->setValue($asset, $volume);
 
-        $cachePath = Craft::$app->getPath()->getAssetSourcesPath() . DIRECTORY_SEPARATOR . $asset->id . '.' . $asset->getExtension();
-
         try {
             // First read: nothing cached yet, so it should download the original bytes.
             $sourcePath = ImageTransforms::getLocalImageSource($asset);
-            self::assertSame($cachePath, $sourcePath);
             self::assertSame('original bytes', file_get_contents($sourcePath));
 
             // Change the remote file's content (and mtime) without going through Craft, simulating
@@ -391,7 +507,97 @@ class ImageTransformsTest extends Unit
             self::assertSame('updated bytes', file_get_contents($sourcePath));
         } finally {
             FileHelper::removeDirectory($remoteRoot);
-            FileHelper::unlink($cachePath);
+            FileHelper::deleteQueuedFiles();
+        }
+    }
+
+    /**
+     * Covers #21373: getLocalImageSource() deleted every in-progress temp download for the same file name,
+     * including other processes’ downloads. And with `maxCachedCloudImageSize` set to `0`, every process
+     * shared one cached copy and deleted it after its request, even while other processes were using it.
+     */
+    public function testGetLocalImageSourceLeavesOtherProcessesFilesAlone(): void
+    {
+        $remoteRoot = Craft::$app->getPath()->getTempPath() . DIRECTORY_SEPARATOR . 'mock-non-local-fs-' . uniqid('', true);
+        FileHelper::createDirectory($remoteRoot);
+        $remoteFilename = 'test-image.jpg';
+        file_put_contents($remoteRoot . DIRECTORY_SEPARATOR . $remoteFilename, 'remote bytes');
+
+        $fs = new MockNonLocalFs([
+            'handle' => 'mockNonLocalFs',
+            'name' => 'Mock Non-Local Fs',
+            'path' => $remoteRoot,
+        ]);
+        $volume = new Volume();
+        $volume->setFs($fs);
+
+        $asset = new Asset();
+        $asset->id = 2147483000;
+        $asset->folderPath = '';
+        $asset->setFilename($remoteFilename);
+        (new ReflectionProperty(Asset::class, '_volume'))->setValue($asset, $volume);
+
+        $tempPath = Craft::$app->getPath()->getTempPath();
+
+        // Another process is in the middle of downloading the same asset,
+        $otherDownload = $tempPath . DIRECTORY_SEPARATOR . uniqid('test-image.delimiter.', true) . '.jpg';
+        file_put_contents($otherDownload, 'partial bytes');
+        // and another one is using the shared cached copy.
+        $sharedPath = $asset->getImageTransformSourcePath();
+        file_put_contents($sharedPath, 'shared bytes');
+
+        try {
+            $sourcePath = ImageTransforms::getLocalImageSource($asset);
+            self::assertNotSame($sharedPath, $sourcePath);
+            self::assertSame('remote bytes', file_get_contents($sourcePath));
+
+            // Later calls in the same request reuse this process’s copy
+            self::assertSame($sourcePath, ImageTransforms::getLocalImageSource($asset));
+            self::assertSame('partial bytes', file_get_contents($otherDownload));
+            self::assertSame('shared bytes', file_get_contents($sharedPath));
+
+            // until the asset’s transform data is deleted, such as when its file is replaced
+            Craft::$app->getImageTransforms()->deleteAllTransformData($asset);
+            $newSourcePath = ImageTransforms::getLocalImageSource($asset);
+            self::assertNotSame($sourcePath, $newSourcePath);
+
+            FileHelper::deleteQueuedFiles();
+            self::assertFileDoesNotExist($sourcePath);
+            self::assertFileDoesNotExist($newSourcePath);
+        } finally {
+            FileHelper::removeDirectory($remoteRoot);
+            FileHelper::unlink($otherDownload);
+            FileHelper::unlink($sharedPath);
+        }
+    }
+
+    /**
+     * Covers #21373: storeLocalSource() rewrote the destination in place, truncating it under other processes
+     * that had it open, which crashed ImageMagick with SIGBUS. It should replace the file in one step instead.
+     */
+    public function testStoreLocalSourceReplacesDestinationAtomically(): void
+    {
+        $dir = Craft::$app->getPath()->getTempPath() . DIRECTORY_SEPARATOR . 'store-local-source-' . uniqid('', true);
+        FileHelper::createDirectory($dir);
+        $source = $dir . DIRECTORY_SEPARATOR . 'source.jpg';
+        $destination = $dir . DIRECTORY_SEPARATOR . 'destination.jpg';
+        file_put_contents($source, 'new bytes');
+        file_put_contents($destination, 'old bytes');
+
+        try {
+            // Another process has the current destination open
+            $handle = fopen($destination, 'rb');
+
+            ImageTransforms::storeLocalSource($source, $destination);
+
+            self::assertSame('old bytes', stream_get_contents($handle));
+            fclose($handle);
+            self::assertSame('new bytes', file_get_contents($destination));
+            $files = array_map(basename(...), FileHelper::findFiles($dir));
+            sort($files);
+            self::assertSame(['destination.jpg', 'source.jpg'], $files);
+        } finally {
+            FileHelper::removeDirectory($dir);
         }
     }
 }

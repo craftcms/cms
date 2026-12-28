@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -10,7 +11,7 @@ namespace craft\web\twig\nodevisitors;
 use craft\web\twig\nodes\PreloadSinglesNode;
 use Twig\Environment;
 use Twig\Node\BodyNode;
-use Twig\Node\Expression\AssignNameExpression;
+use Twig\Node\Expression\Variable\AssignContextVariable;
 use Twig\Node\Expression\Variable\ContextVariable;
 use Twig\Node\MacroNode;
 use Twig\Node\ModuleNode;
@@ -30,17 +31,14 @@ class SinglePreloader implements NodeVisitorInterface
      */
     private array $_foundVariables = [];
 
-    /**
-     * @inheritdoc
-     */
     public function enterNode(Node $node, Environment $env): Node
     {
         if ($this->isRelevant($node)) {
             array_unshift($this->_foundVariables, []);
         } elseif (
-            !empty($this->_foundVariables) &&
+            $this->_foundVariables !== [] &&
             $node instanceof ContextVariable &&
-            !$node instanceof AssignNameExpression &&
+            !$node instanceof AssignContextVariable &&
             $node->hasAttribute('name') &&
             !$node->getAttribute('always_defined') &&
             (!$node->hasAttribute('spread') || !$node->getAttribute('spread'))
@@ -52,9 +50,6 @@ class SinglePreloader implements NodeVisitorInterface
         return $node;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function leaveNode(Node $node, Environment $env): ?Node
     {
         if ($this->isRelevant($node)) {
@@ -91,9 +86,6 @@ class SinglePreloader implements NodeVisitorInterface
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPriority(): int
     {
         return 0;

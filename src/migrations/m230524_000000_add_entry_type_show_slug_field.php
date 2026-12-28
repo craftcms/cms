@@ -10,9 +10,6 @@ use craft\db\Table;
  */
 class m230524_000000_add_entry_type_show_slug_field extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         if (!$this->db->columnExists(Table::ENTRYTYPES, 'showSlugField')) {
@@ -21,9 +18,6 @@ class m230524_000000_add_entry_type_show_slug_field extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         $this->dropColumn(Table::ENTRYTYPES, 'showSlugField');

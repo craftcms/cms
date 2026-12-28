@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -58,9 +59,6 @@ class CraftVariable extends ServiceLocator
      */
     public null|WebApplication|ConsoleApplication $app = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // Set the core components
@@ -81,9 +79,6 @@ class CraftVariable extends ServiceLocator
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -95,9 +90,6 @@ class CraftVariable extends ServiceLocator
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __call($name, $params)
     {
         // Are they calling one of the components as if it's still a function?
@@ -109,9 +101,6 @@ class CraftVariable extends ServiceLocator
         return parent::__call($name, $params);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         // Fire a 'defineBehaviors' event
@@ -127,9 +116,6 @@ class CraftVariable extends ServiceLocator
     // General info
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     public function canGetProperty($name, $checkVars = true, $checkBehaviors = true): bool
     {
         // Check the services
@@ -145,9 +131,6 @@ class CraftVariable extends ServiceLocator
 
     /**
      * Returns a new [address query](https://craftcms.com/docs/5.x/reference/element-types/addresses.html#querying-addresses).
-     *
-     * @param array $criteria
-     * @return AddressQuery
      */
     public function addresses(array $criteria = []): AddressQuery
     {
@@ -158,9 +141,6 @@ class CraftVariable extends ServiceLocator
 
     /**
      * Returns a new [asset query](https://craftcms.com/docs/5.x/reference/element-types/assets.html#querying-assets).
-     *
-     * @param array $criteria
-     * @return AssetQuery
      */
     public function assets(array $criteria = []): AssetQuery
     {
@@ -171,9 +151,6 @@ class CraftVariable extends ServiceLocator
 
     /**
      * Returns a new [category query](https://craftcms.com/docs/5.x/reference/element-types/categories.html#querying-categories).
-     *
-     * @param array $criteria
-     * @return CategoryQuery
      */
     public function categories(array $criteria = []): CategoryQuery
     {
@@ -184,9 +161,6 @@ class CraftVariable extends ServiceLocator
 
     /**
      * Returns a new [entry query](https://craftcms.com/docs/5.x/reference/element-types/entries.html#querying-entries).
-     *
-     * @param array $criteria
-     * @return EntryQuery
      */
     public function entries(array $criteria = []): EntryQuery
     {
@@ -198,8 +172,6 @@ class CraftVariable extends ServiceLocator
     /**
      * Returns a new [global set query](https://craftcms.com/docs/5.x/reference/element-types/globals.html#querying-globals).
      *
-     * @param array $criteria
-     * @return GlobalSetQuery
      * @since 3.0.4
      */
     public function globalSets(array $criteria = []): GlobalSetQuery
@@ -212,7 +184,7 @@ class CraftVariable extends ServiceLocator
     /**
      * Returns a new generic query.
      *
-     * @return Query
+     * @return Query<array-key, mixed>
      * @since 3.0.19
      */
     public function query(): Query
@@ -222,9 +194,6 @@ class CraftVariable extends ServiceLocator
 
     /**
      * Returns a new [tag query](https://craftcms.com/docs/5.x/reference/element-types/tags.html#querying-tags).
-     *
-     * @param array $criteria
-     * @return TagQuery
      */
     public function tags(array $criteria = []): TagQuery
     {
@@ -235,9 +204,6 @@ class CraftVariable extends ServiceLocator
 
     /**
      * Returns a new [user query](https://craftcms.com/docs/5.x/reference/element-types/users.html#querying-users).
-     *
-     * @param array $criteria
-     * @return UserQuery
      */
     public function users(array $criteria = []): UserQuery
     {

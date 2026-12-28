@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,6 +18,7 @@ use craft\base\FsInterface;
 use craft\base\Model;
 use craft\behaviors\FieldLayoutBehavior;
 use craft\elements\Asset;
+use craft\enums\PropagationMethod;
 use craft\fs\MissingFs;
 use craft\helpers\App;
 use craft\helpers\ArrayHelper;
@@ -45,9 +47,6 @@ class Volume extends Model implements
     CpEditable,
     FieldLayoutProviderInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function get(string|int $id): ?static
     {
         /** @phpstan-ignore-next-line */
@@ -70,8 +69,7 @@ class Volume extends Model implements
     public ?string $handle = null;
 
     /**
-     * @var string Title translation method
-     * @phpstan-var Field::TRANSLATION_METHOD_NONE|Field::TRANSLATION_METHOD_SITE|Field::TRANSLATION_METHOD_SITE_GROUP|Field::TRANSLATION_METHOD_LANGUAGE|Field::TRANSLATION_METHOD_CUSTOM
+     * @var Field::TRANSLATION_METHOD_NONE|Field::TRANSLATION_METHOD_SITE|Field::TRANSLATION_METHOD_SITE_GROUP|Field::TRANSLATION_METHOD_LANGUAGE|Field::TRANSLATION_METHOD_CUSTOM Title translation method
      */
     public string $titleTranslationMethod = Field::TRANSLATION_METHOD_SITE;
 
@@ -91,6 +89,21 @@ class Volume extends Model implements
      * @since 5.0.0
      */
     public ?string $altTranslationKeyFormat = null;
+
+    /**
+     * @var PropagationMethod Propagation method
+     *
+     * This will be set to one of the following:
+     *
+     *  - [[PropagationMethod::All]] – Save assets to all sites
+     *  - [[PropagationMethod::Custom]] – Let each asset choose which sites it should be saved to
+     *
+     * New volumes use [[PropagationMethod::Custom]] by default. Volumes that existed on multi-site installs before
+     * this setting was introduced use [[PropagationMethod::All]].
+     *
+     * @since 5.12.0
+     */
+    public PropagationMethod $propagationMethod = PropagationMethod::Custom;
 
     /**
      * @var int|null Sort order
@@ -122,36 +135,30 @@ class Volume extends Model implements
     private string $_transformSubpath = '';
 
     /**
-     * @var FsInterface|null
      * @see getFs()
      * @see setFs()
      */
     private ?FsInterface $_fs = null;
 
     /**
-     * @var string|null
      * @see getFsHandle()
      * @see setFsHandle()
      */
     private ?string $_fsHandle = null;
 
     /**
-     * @var FsInterface|null
      * @see getTransformFs()
      * @see setTransformFs()
      */
     private ?FsInterface $_transformFs = null;
 
     /**
-     * @var string|null
      * @see getTransformFsHandle()
      * @see setTransformFsHandle()
      */
     private ?string $_transformFsHandle = null;
 
     /**
-     * Constructor
-     *
      * @param array $config
      */
     public function __construct($config = [])
@@ -167,9 +174,6 @@ class Volume extends Model implements
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineBehaviors(): array
     {
         return [
@@ -180,25 +184,16 @@ class Volume extends Model implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getUiLabel(): string
     {
         return Craft::t('site', $this->name);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getCpEditUrl(): ?string
     {
         if (!$this->id || !Craft::$app->getUser()->getIsAdmin()) {
@@ -207,9 +202,6 @@ class Volume extends Model implements
         return UrlHelper::cpUrl("settings/assets/volumes/$this->id");
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributes(): array
     {
         $attributes = parent::attributes();
@@ -218,9 +210,6 @@ class Volume extends Model implements
         return $attributes;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -230,19 +219,18 @@ class Volume extends Model implements
             'subpath' => Craft::t('app', 'Subpath'),
             'transformFsHandle' => Craft::t('app', 'Transform Filesystem'),
             'transformSubpath' => Craft::t('app', 'Transform Subpath'),
+            'propagationMethod' => Craft::t('app', 'Propagation Method'),
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
         $rules[] = [['id', 'fieldLayoutId'], 'number', 'integerOnly' => true];
         $rules[] = [['name', 'handle'], 'trim'];
         $rules[] = [['name', 'handle'], UniqueValidator::class, 'targetClass' => VolumeRecord::class];
-        $rules[] = [['name', 'handle', 'fsHandle'], 'required'];
+        $rules[] = [['name', 'handle', 'fsHandle', 'propagationMethod'], 'required'];
+        $rules[] = [['propagationMethod'], 'in', 'range' => [PropagationMethod::All, PropagationMethod::Custom]];
         $rules[] = [
             ['handle'],
             HandleValidator::class,
@@ -257,7 +245,7 @@ class Volume extends Model implements
             ],
         ];
         $rules[] = [['fieldLayout'], 'validateFieldLayout'];
-        $rules[] = [['subpath'], fn($attribute) => $this->validateUniqueSubpath($attribute), 'skipOnEmpty' => false];
+        $rules[] = [['subpath'], $this->validateUniqueSubpath(...), 'skipOnEmpty' => false];
 
         $tempAssetUploadFs = App::parseEnv(Craft::$app->getConfig()->getGeneral()->tempAssetUploadFs);
         if ($tempAssetUploadFs) {
@@ -317,9 +305,6 @@ class Volume extends Model implements
         }
     }
 
-    /**
-     * Validates the field layout.
-     */
     public function validateFieldLayout(): void
     {
         $fieldLayout = $this->getFieldLayout();
@@ -340,17 +325,11 @@ class Volume extends Model implements
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHandle(): ?string
     {
         return $this->handle;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayout(): FieldLayout
     {
         /** @var FieldLayoutBehavior $behavior */
@@ -361,7 +340,6 @@ class Volume extends Model implements
     /**
      * Returns the volume’s filesystem.
      *
-     * @return FsInterface
      * @throws InvalidConfigException if [[fsHandle]] is missing or invalid
      */
     public function getFs(): FsInterface
@@ -384,8 +362,6 @@ class Volume extends Model implements
 
     /**
      * Set the filesystem.
-     *
-     * @param FsInterface $fs
      */
     public function setFs(FsInterface $fs): void
     {
@@ -397,7 +373,6 @@ class Volume extends Model implements
      * Returns the filesystem handle.
      *
      * @param bool $parse Whether to parse the name for an alias or environment variable
-     * @return string|null
      */
     public function getFsHandle(bool $parse = true): ?string
     {
@@ -409,8 +384,6 @@ class Volume extends Model implements
 
     /**
      * Sets the filesystem handle.
-     *
-     * @param string $handle
      */
     public function setFsHandle(string $handle): void
     {
@@ -422,7 +395,6 @@ class Volume extends Model implements
     /**
      * Returns the volume’s transform filesystem.
      *
-     * @return FsInterface
      * @throws InvalidConfigException if [[fsHandle]] is missing or invalid
      */
     public function getTransformFs(): FsInterface
@@ -444,8 +416,6 @@ class Volume extends Model implements
 
     /**
      * Set the transform filesystem.
-     *
-     * @param FsInterface|null $fs
      */
     public function setTransformFs(?FsInterface $fs): void
     {
@@ -453,7 +423,8 @@ class Volume extends Model implements
             $this->_transformFs = $fs;
             $this->_transformFsHandle = $fs->handle;
         } else {
-            $this->_transformFsHandle = $this->_transformFs = null;
+            $this->_transformFsHandle = null;
+            $this->_transformFs = null;
         }
     }
 
@@ -461,7 +432,6 @@ class Volume extends Model implements
      * Returns the transform filesystem handle. If none set, will return the current fs handle.
      *
      * @param bool $parse Whether to parse the name for an alias or environment variable
-     * @return string|null
      */
     public function getTransformFsHandle(bool $parse = true): ?string
     {
@@ -473,8 +443,6 @@ class Volume extends Model implements
 
     /**
      * Sets the transform filesystem handle.
-     *
-     * @param string|null $handle
      */
     public function setTransformFsHandle(?string $handle): void
     {
@@ -484,8 +452,6 @@ class Volume extends Model implements
 
     /**
      * Returns the volume’s config.
-     *
-     * @return array
      */
     public function getConfig(): array
     {
@@ -500,6 +466,7 @@ class Volume extends Model implements
             'titleTranslationKeyFormat' => $this->titleTranslationKeyFormat ?: null,
             'altTranslationMethod' => $this->altTranslationMethod,
             'altTranslationKeyFormat' => $this->altTranslationKeyFormat ?: null,
+            'propagationMethod' => $this->propagationMethod->value,
             'sortOrder' => $this->sortOrder,
         ];
 
@@ -514,9 +481,6 @@ class Volume extends Model implements
         return $config;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getRootUrl(): ?string
     {
         $rootUrl = $this->getFs()->getRootUrl() ?? '';
@@ -528,7 +492,6 @@ class Volume extends Model implements
      *
      * @param bool $ensureTrailing Whether to include a trailing slash
      * @param bool $parse Whether to parse the name for an alias or environment variable
-     * @return string
      * @since 5.0.0
      */
     public function getSubpath(bool $ensureTrailing = true, bool $parse = true): string
@@ -544,8 +507,6 @@ class Volume extends Model implements
 
     /**
      * Sets the volume’s subpath, ensuring it's a string.
-     *
-     * @param string|null $subpath
      */
     public function setSubpath(?string $subpath): void
     {
@@ -557,7 +518,6 @@ class Volume extends Model implements
      *
      * @param bool $ensureTrailing Whether to include a trailing slash
      * @param bool $parse Whether to parse the name for an alias or environment variable
-     * @return string
      * @since 5.2.0
      */
     public function getTransformSubpath(bool $ensureTrailing = true, bool $parse = true): string
@@ -574,7 +534,6 @@ class Volume extends Model implements
     /**
      * Sets the volume’s transform subpath, ensuring it's a string.
      *
-     * @param string|null $subpath
      * @since 5.2.0
      */
     public function setTransformSubpath(?string $subpath): void
@@ -582,124 +541,79 @@ class Volume extends Model implements
         $this->_transformSubpath = $subpath ?? '';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFileList(string $directory = '', bool $recursive = true): Generator
     {
         return $this->getFs()->getFileList($this->getSubpath() . $directory, $recursive);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFileSize(string $uri): int
     {
         return $this->getFs()->getFileSize($this->getSubpath() . $uri);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getDateModified(string $uri): int
     {
         return $this->getFs()->getDateModified($this->getSubpath() . $uri);
     }
 
 
-    /**
-     * @inheritdoc
-     */
     public function write(string $path, string $contents, array $config = []): void
     {
         $this->getFs()->write($this->getSubpath() . $path, $contents, $config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function read(string $path): string
     {
         return $this->getFs()->read($this->getSubpath() . $path);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function writeFileFromStream(string $path, $stream, array $config = []): void
     {
         $this->getFs()->writeFileFromStream($this->getSubpath() . $path, $stream, $config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fileExists(string $path): bool
     {
         return $this->getFs()->fileExists($this->getSubpath() . $path);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function deleteFile(string $path): void
     {
         $this->getFs()->deleteFile($this->getSubpath() . $path);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function renameFile(string $path, string $newPath, array $config = []): void
     {
         $subpath = $this->getSubpath();
         $this->getFs()->renameFile($subpath . $path, $subpath . $newPath);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function copyFile(string $path, string $newPath, array $config = []): void
     {
         $subpath = $this->getSubpath();
         $this->getFs()->copyFile($subpath . $path, $subpath . $newPath);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFileStream(string $uriPath)
     {
         return $this->getFs()->getFileStream($this->getSubpath() . $uriPath);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function directoryExists(string $path): bool
     {
         return $this->getFs()->directoryExists($this->getSubpath() . $path);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createDirectory(string $path, array $config = []): void
     {
         $this->getFs()->createDirectory($this->getSubpath() . $path, $config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function deleteDirectory(string $path): void
     {
         $this->getFs()->deleteDirectory($this->getSubpath() . $path);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function renameDirectory(string $path, string $newName): void
     {
         $this->getFs()->renameDirectory($this->getSubpath() . $path, $newName);

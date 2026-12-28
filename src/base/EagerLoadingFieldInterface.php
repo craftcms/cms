@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -49,7 +50,6 @@ interface EagerLoadingFieldInterface
      * Returns an array that lists the scopes this custom field allows when eager-loading or null if eager-loading
      * should not be allowed in the GraphQL context.
      *
-     * @return array|null
      * @since 3.3.0
      */
     public function getEagerLoadingGqlConditions(): ?array;

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,8 +22,6 @@ interface DeleteActionInterface
 {
     /**
      * Returns whether the action is capable of hard-deleting elements.
-     *
-     * @return bool
      */
     public function canHardDelete(): bool;
 

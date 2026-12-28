@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -38,9 +39,6 @@ class RepairController extends Controller
      */
     public bool $dryRun = false;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -52,7 +50,6 @@ class RepairController extends Controller
      * Repairs structure data for a section.
      *
      * @param string $handle The section handle.
-     * @return int
      */
     public function actionSectionStructure(string $handle): int
     {
@@ -75,7 +72,6 @@ class RepairController extends Controller
      * Repairs structure data for a category group.
      *
      * @param string $handle The category group handle.
-     * @return int
      */
     public function actionCategoryGroupStructure(string $handle): int
     {
@@ -92,9 +88,7 @@ class RepairController extends Controller
     /**
      * Repairs the structure for elements that match the given element query.
      *
-     * @param int $structureId
-     * @param ElementQuery $query
-     * @return int
+     * @param ElementQuery<covariant array-key, covariant ElementInterface> $query
      */
     protected function repairStructure(int $structureId, ElementQuery $query): int
     {
@@ -201,11 +195,11 @@ class RepairController extends Controller
                         // Make sure that the element has at least one site in common with the parent
                         $parentElement = $ancestors[$newLevel - 2];
                         $elementSites = array_map(
-                            fn(array $siteInfo) => $siteInfo['siteId'],
+                            fn (array $siteInfo) => $siteInfo['siteId'],
                             ElementHelper::supportedSitesForElement($element),
                         );
                         $parentSites = array_map(
-                            fn(array $siteInfo) => $siteInfo['siteId'],
+                            fn (array $siteInfo) => $siteInfo['siteId'],
                             ElementHelper::supportedSitesForElement($parentElement),
                         );
 
@@ -300,11 +294,6 @@ class RepairController extends Controller
 
     /**
      * Repairs a single item within the project config, recursively.
-     *
-     * @param ProjectConfig $projectConfigService
-     * @param string $path
-     * @param mixed $value
-     * @return mixed
      */
     private function _repairProjectConfigItem(ProjectConfig $projectConfigService, string $path, mixed $value): mixed
     {

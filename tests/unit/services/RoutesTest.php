@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\helpers\StringHelper;
@@ -24,19 +26,9 @@ use craft\test\TestCase;
  */
 class RoutesTest extends TestCase
 {
-    /**
-     * @var Routes
-     */
     protected Routes $routes;
 
-    /**
-     * @dataProvider saveRouteDataProvider
-     * @param array $expected
-     * @param array $uriParts
-     * @param string $template
-     * @param string|null $siteUid
-     * @param string|null $routeUid
-     */
+    #[DataProvider('saveRouteDataProvider')]
     public function testSaveRoute(array $expected, array $uriParts, string $template, ?string $siteUid = null, ?string $routeUid = null): void
     {
         $uid = $this->routes->saveRoute($uriParts, $template, $siteUid, $routeUid);
@@ -44,9 +36,20 @@ class RoutesTest extends TestCase
         self::assertSame($expected, Craft::$app->getProjectConfig()->get(ProjectConfig::PATH_ROUTES . '.' . $uid));
     }
 
-    /**
-     * @return array
-     */
+    public function testUpdateRouteOrderIgnoresUnknownUids(): void
+    {
+        $firstUid = $this->routes->saveRoute(['first'], 'first');
+        $secondUid = $this->routes->saveRoute(['second'], 'second');
+        $unknownUid = StringHelper::UUID();
+
+        $this->routes->updateRouteOrder([$secondUid, $unknownUid, $firstUid]);
+
+        $routes = Craft::$app->getProjectConfig()->get(ProjectConfig::PATH_ROUTES);
+        self::assertArrayNotHasKey($unknownUid, $routes);
+        self::assertSame(1, $routes[$secondUid]['sortOrder']);
+        self::assertSame(2, $routes[$firstUid]['sortOrder']);
+    }
+
     public static function saveRouteDataProvider(): array
     {
         return [
@@ -124,9 +127,6 @@ class RoutesTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();

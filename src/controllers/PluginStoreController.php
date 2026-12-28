@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -31,9 +32,6 @@ use yii\web\Response;
  */
 class PluginStoreController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -49,7 +47,6 @@ class PluginStoreController extends Controller
     /**
      * Plugin Store index.
      *
-     * @return Response
      * @throws \yii\base\Exception
      * @throws InvalidConfigException
      */
@@ -67,14 +64,15 @@ class PluginStoreController extends Controller
                 'edition' => Craft::$app->edition->handle(),
             ],
             'cmsLicenseKey' => App::licenseKey(),
-            'cmsEditions' => array_map(fn(CmsEdition $edition) => $edition->handle(), CmsEdition::cases()),
+            'cmsEditions' => array_map(fn (CmsEdition $edition): string => $edition->handle(), CmsEdition::cases()),
             'craftIdAccessToken' => $this->getCraftIdAccessToken(),
             'phpVersion' => App::phpVersion(),
             'composerPhpVersion' => Craft::$app->getComposer()->getConfig()['config']['platform']['php'] ?? null,
+            'isDdev' => App::isDdev(),
         ];
 
         $view->registerJsWithVars(
-            fn($variables) => "Object.assign(window, $variables)",
+            fn ($variables): string => "Object.assign(window, $variables)",
             [$variables],
             View::POS_BEGIN
         );
@@ -87,7 +85,6 @@ class PluginStoreController extends Controller
     /**
      * Returns Craft data.
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionCraftData(): Response
@@ -118,7 +115,6 @@ class PluginStoreController extends Controller
     /**
      * Save plugin license keys.
      *
-     * @return Response
      * @throws InvalidLicenseKeyException
      * @throws InvalidPluginException
      */
@@ -139,8 +135,6 @@ class PluginStoreController extends Controller
 
     /**
      * Returns the Plugin Store’s Vue App Base URL for Vue Router.
-     *
-     * @return string
      */
     private function _getVueAppBaseUrl(): string
     {
@@ -150,19 +144,16 @@ class PluginStoreController extends Controller
 
     /**
      * Returns the Craft Console access token.
-     *
-     * @return string|null
      */
     private function getCraftIdAccessToken(): ?string
     {
-        $craftIdAccessToken = null;
         $pluginStoreService = Craft::$app->getPluginStore();
         $craftIdToken = $pluginStoreService->getToken();
 
         if ($craftIdToken && $craftIdToken->accessToken !== null) {
-            $craftIdAccessToken = $craftIdToken->accessToken;
+            return $craftIdToken->accessToken;
         }
 
-        return $craftIdAccessToken;
+        return null;
     }
 }

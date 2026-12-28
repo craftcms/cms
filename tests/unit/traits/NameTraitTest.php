@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\traits;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\NameTrait;
 use craft\test\TestCase;
@@ -21,14 +23,7 @@ class NameTraitTest extends TestCase
 {
     private mixed $_class;
 
-    /**
-     * @param array $config
-     * @param array $expected
-     * @param array $suffixes
-     * @param array $salutations
-     * @param array $lastNamePrefixes
-     * @dataProvider namesDataProvider
-     */
+    #[DataProvider('namesDataProvider')]
     public function testNames(array $config, array $expected, array $suffixes = [], array $salutations = [], array $lastNamePrefixes = []): void
     {
         foreach ($config as $attr => $val) {
@@ -47,15 +42,20 @@ class NameTraitTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function namesDataProvider(): array
     {
         return [
             'onlyFullName' => [
                 ['fullName' => 'Dr. Emmett Brown'],
                 ['fullName' => 'Dr. Emmett Brown', 'firstName' => 'Emmett', 'lastName' => 'Brown'],
+            ],
+            'accentedInitial' => [
+                ['fullName' => 'é Pietro'],
+                ['fullName' => 'é Pietro', 'firstName' => 'é', 'lastName' => 'Pietro'],
+            ],
+            'accentedMiddleInitial' => [
+                ['fullName' => 'AB é Pietro'],
+                ['fullName' => 'AB é Pietro', 'firstName' => 'A', 'lastName' => 'Pietro'],
             ],
             'onlyFirstName' => [
                 ['fullName' => 'Emmett'],

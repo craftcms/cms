@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -32,9 +33,6 @@ class FsController extends Controller
 {
     private bool $readOnly;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -57,8 +55,6 @@ class FsController extends Controller
 
     /**
      * Shows the filesystem list.
-     *
-     * @return Response
      */
     public function actionIndex(): Response
     {
@@ -74,7 +70,6 @@ class FsController extends Controller
      *
      * @param string|null $handle The filesystem’s handle, if editing an existing filesystem.
      * @param Fs|null $filesystem The filesystem being edited, if there were any validation errors.
-     * @return Response
      * @throws ForbiddenHttpException if the user is not an admin
      * @throws NotFoundHttpException if the requested volume cannot be found
      */
@@ -105,9 +100,7 @@ class FsController extends Controller
             /** @var Fs $fsInstance */
             $fsInstance = Craft::createObject($fsType);
 
-            if ($filesystem === null) {
-                $filesystem = $fsInstance;
-            }
+            $filesystem ??= $fsInstance;
 
             $fsInstances[$fsType] = $fsInstance;
             $fsOptions[] = [
@@ -128,7 +121,8 @@ class FsController extends Controller
         $response = $this->asCpScreen()
             ->title($title)
             ->addCrumb(Craft::t('app', 'Settings'), 'settings')
-            ->addCrumb(Craft::t('app', 'Filesystems'), 'settings/filesystems')
+            ->addCrumb(Craft::t('app', 'Assets'), 'settings/assets')
+            ->addCrumb(Craft::t('app', 'Filesystems'), 'settings/assets/filesystems')
             ->contentTemplate('settings/filesystems/_edit.twig', [
                 'oldHandle' => $handle,
                 'filesystem' => $filesystem,
@@ -141,9 +135,9 @@ class FsController extends Controller
         if (!$this->readOnly) {
             $response
                 ->action('fs/save')
-                ->redirectUrl('settings/filesystems')
+                ->redirectUrl('settings/assets/filesystems')
                 ->addAltAction(Craft::t('app', 'Save and continue editing'), [
-                    'redirect' => 'settings/filesystems/{handle}',
+                    'redirect' => 'settings/assets/filesystems/{handle}',
                     'shortcut' => true,
                     'retainScroll' => true,
                 ]);
@@ -157,7 +151,6 @@ class FsController extends Controller
     /**
      * Saves a filesystem.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      */
     public function actionSave(): ?YiiResponse

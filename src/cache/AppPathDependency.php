@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,18 +24,12 @@ class AppPathDependency extends Dependency
      */
     public string $appPath;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         $this->reusable = true;
         parent::init();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function generateDependencyData($cache): string
     {
         return $this->appPath = Craft::$app->getBasePath();

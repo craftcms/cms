@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -122,24 +123,18 @@ abstract class BaseRelationField extends Field implements
         return Craft::t('app', 'Choose');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|\\%s<\\%s>', ElementQueryInterface::class, ElementCollection::class, ElementInterface::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): array|string|null
     {
         return Schema::TYPE_JSON;
     }
 
     /**
-     * @inheritdoc
+     * @param self[] $instances
      */
     public static function queryCondition(array $instances, mixed $value, array &$params): array|false
     {
@@ -187,23 +182,114 @@ abstract class BaseRelationField extends Field implements
             }
         }
 
-        if (!empty($value)) {
+        if ($value !== []) {
+            // Read the site before resolving target queries, which clear the active query
             $siteId = ElementQuery::$activeQuery?->siteId;
-            $parser = new ElementRelationParamParser([
-                'fields' => [
-                    $field->handle => $field,
-                ],
-            ]);
-            $condition = $parser->parse([
-                'targetElement' => $value,
-                'field' => $field->handle,
-            ], $siteId !== '*' ? $siteId : null);
-            if ($condition !== false) {
-                $conditions[] = $condition;
+
+            // The relations table only knows the field, not which instance holds each target,
+            // so layouts with multiple instances check the JSON values as well, as RelationalFieldConditionRule does
+            $multiInstances = array_filter($instances, fn (self $instance): bool => self::isQueryConditionFieldMultiInstance([$instance]));
+            $singleInstances = array_diff_key($instances, $multiInstances);
+
+            // Relations from layouts outside the queried ones may come from other instances of the field
+            $singleLayoutIds = array_map(fn (self $instance): ?int => $instance->layoutElement?->getLayout()->id, $singleInstances);
+            $otherLayoutIds = [];
+            if ($singleInstances !== [] && !in_array(null, $singleLayoutIds, true)) {
+                foreach (Craft::$app->getFields()->findFieldUsages($field) as $layout) {
+                    if (!in_array($layout->id, $singleLayoutIds, true)) {
+                        $otherLayoutIds[] = $layout->id;
+                    }
+                }
+            }
+
+            if ($multiInstances !== [] || $otherLayoutIds !== []) {
+                $criteria = ElementRelationParamParser::normalizeRelatedToCriteria(['targetElement' => $value], $siteId !== '*' ? $siteId : null);
+                $glue = array_shift($criteria['targetElement']);
+                $targetIds = [];
+
+                foreach ($criteria['targetElement'] as $target) {
+                    if (is_numeric($target)) {
+                        $targetIds[] = (int)$target;
+                    } elseif ($target instanceof ElementInterface) {
+                        // Unsaved elements have no ID, and match nothing
+                        $targetIds[] = $target->getCanonicalId();
+                    } elseif ($target instanceof ElementQueryInterface) {
+                        array_push($targetIds, ...$target->ids());
+                    }
+                }
+
+                if ($targetIds === []) {
+                    $targetIds = [null];
+                }
+
+                // Looks up the relations of the given layouts through the relations table indexes
+                $relationsCondition = function (?array $layoutIds) use ($field, $criteria, $glue, $targetIds): array {
+                    $condition = [$glue];
+                    foreach ($glue === 'and' ? array_map(fn (?int $id): array => [$id], $targetIds) : [$targetIds] as $ids) {
+                        $ids = array_filter($ids, fn (?int $id): bool => $id !== null);
+                        if ($ids === []) {
+                            $condition[] = '0 = 1';
+                            continue;
+                        }
+                        $subQuery = (new Query())
+                            ->select(['relations.sourceId'])
+                            ->from(['relations' => DbTable::RELATIONS])
+                            ->where([
+                                'relations.fieldId' => $field->id,
+                                'relations.targetId' => $ids,
+                            ]);
+                        if ($criteria['sourceSite']) {
+                            $subQuery->andWhere([
+                                'or',
+                                ['relations.sourceSiteId' => null],
+                                ['relations.sourceSiteId' => $criteria['sourceSite']],
+                            ]);
+                        }
+                        if ($layoutIds !== null) {
+                            $subQuery
+                                ->innerJoin(['sources' => DbTable::ELEMENTS], '[[sources.id]] = [[relations.sourceId]]')
+                                ->andWhere(['sources.fieldLayoutId' => $layoutIds]);
+                        }
+                        $condition[] = ['elements.id' => $subQuery];
+                    }
+                    return $condition;
+                };
+
+                if ($multiInstances !== []) {
+                    $qb = Craft::$app->getDb()->getQueryBuilder();
+                    $jsonCondition = ['or'];
+                    foreach ($multiInstances as $instance) {
+                        $valueSql = $instance->getValueSql();
+                        $jsonCondition[] = [
+                            $glue,
+                            ...array_map(fn (?int $targetId): string => $targetId !== null ? $qb->jsonContains($valueSql, $targetId) : '0 = 1', $targetIds),
+                        ];
+                    }
+                    // The relations table narrows the elements down through its indexes,
+                    // and the JSON values tell which instance holds each target
+                    $conditions[] = ['and', $relationsCondition(null), $jsonCondition];
+                }
+
+                if ($singleInstances !== []) {
+                    $conditions[] = $relationsCondition($otherLayoutIds !== [] ? array_values($singleLayoutIds) : null);
+                }
+            } else {
+                $parser = new ElementRelationParamParser([
+                    'fields' => [
+                        $field->handle => $field,
+                    ],
+                ]);
+                $condition = $parser->parse([
+                    'targetElement' => $value,
+                    'field' => $field->handle,
+                ], $siteId !== '*' ? $siteId : null);
+                if ($condition !== false) {
+                    $conditions[] = $condition;
+                }
             }
         }
 
-        if (empty($conditions)) {
+        if ($conditions === []) {
             return false;
         }
 
@@ -213,13 +299,12 @@ abstract class BaseRelationField extends Field implements
 
     /**
      * @param self[] $instances
-     * @return bool
      */
     private static function isQueryConditionFieldMultiInstance(array $instances): bool
     {
         foreach ($instances as $instance) {
             // See if this instance is used multiple times within its field layout
-            $allInstances = $instance->layoutElement?->getLayout()->getFields(fn(BaseField $field) => (
+            $allInstances = $instance->layoutElement?->getLayout()->getFields(fn (BaseField $field): bool => (
                 $field instanceof CustomField &&
                 $field->getFieldUid() === $instance->uid
             ));
@@ -238,8 +323,6 @@ abstract class BaseRelationField extends Field implements
      *
      * @param self $field The relation field
      * @param bool $enabledOnly Whether to only
-     * @param bool $inTargetSiteOnly
-     * @return array
      * @since 5.2.0
      */
     public static function existsQueryCondition(self $field, bool $enabledOnly = true, bool $inTargetSiteOnly = true): array
@@ -315,8 +398,7 @@ abstract class BaseRelationField extends Field implements
     public ?int $branchLimit = null;
 
     /**
-     * @var string Default placement
-     * @phpstan-var self::DEFAULT_PLACEMENT_*
+     * @var self::DEFAULT_PLACEMENT_* Default placement
      * @since 5.7.0
      */
     public string $defaultPlacement = self::DEFAULT_PLACEMENT_END;
@@ -409,16 +491,12 @@ abstract class BaseRelationField extends Field implements
     protected bool $sortable = true;
 
     /**
-     * @var ElementConditionInterface|array|null
-     * @phpstan-var ElementConditionInterface|array{class:class-string<ElementConditionInterface>}|null
+     * @var ElementConditionInterface|array{class:class-string<ElementConditionInterface>}|null
      * @see getSelectionCondition()
      * @see setSelectionCondition()
      */
     private array|null|ElementConditionInterface $_selectionCondition = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct(array $config = [])
     {
         // limit => maxRelations
@@ -486,7 +564,6 @@ abstract class BaseRelationField extends Field implements
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.9
      */
     protected function defineRules(): array
@@ -500,7 +577,6 @@ abstract class BaseRelationField extends Field implements
     /**
      * Ensure only one structured source is selected when maintainHierarchy is true.
      *
-     * @param string $attribute
      * @since 4.4.0
      */
     public function validateSources(string $attribute): void
@@ -539,9 +615,6 @@ abstract class BaseRelationField extends Field implements
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function settingsAttributes(): array
     {
         $attributes = parent::settingsAttributes();
@@ -563,9 +636,6 @@ abstract class BaseRelationField extends Field implements
         return $attributes;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettings(): array
     {
         $settings = parent::getSettings();
@@ -585,15 +655,12 @@ abstract class BaseRelationField extends Field implements
         return $settings;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         $variables = $this->settingsTemplateVariables();
         $view = Craft::$app->getView();
 
-        $view->registerJsWithVars(fn($args) => <<<JS
+        $view->registerJsWithVars(fn ($args): string => <<<JS
 new Craft.ElementFieldSettings(...$args);
 JS, [
                 [
@@ -611,9 +678,6 @@ JS, [
         return $view->renderTemplate($this->settingsTemplate, $variables);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         $rules = [
@@ -629,8 +693,6 @@ JS, [
 
     /**
      * Validates that the number of related elements are within the min/max relation bounds.
-     *
-     * @param ElementInterface $element
      */
     public function validateRelationCount(ElementInterface $element): void
     {
@@ -662,11 +724,6 @@ JS, [
         }
     }
 
-    /**
-     * Validates the related elements.
-     *
-     * @param ElementInterface $element
-     */
     public function validateRelatedElements(ElementInterface $element): void
     {
         // No recursive related element validation
@@ -695,7 +752,7 @@ JS, [
             }
         }
 
-        if (!empty($invalidTargetIds)) {
+        if ($invalidTargetIds !== []) {
             $element->addInvalidNestedElementIds($invalidTargetIds);
             $selectedCount = (int)$value->count();
             $element->addError($this->handle, Craft::t('app', 'The selected {relatedType} {count, plural, =1{contains} other{contain}} validation errors, preventing this {type} from being saved. Edit the {relatedType} to fix them.', [
@@ -710,10 +767,6 @@ JS, [
 
     /**
      * Returns whether a related element validates.
-     *
-     * @param ElementInterface $source
-     * @param ElementInterface $target
-     * @return bool
      */
     private static function _validateRelatedElement(ElementInterface $source, ElementInterface $target): bool
     {
@@ -736,9 +789,6 @@ JS, [
         return $validates;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         /** @var ElementQueryInterface|ElementCollection $value */
@@ -749,9 +799,6 @@ JS, [
         return $value->isEmpty();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         // If we're propagating a value, and we don't show the site menu,
@@ -776,14 +823,14 @@ JS, [
         }
 
         $class = static::elementType();
-        /** @var ElementQuery $query */
+        /** @var ElementQuery<array-key, ElementInterface> $query */
         $query = $class::find()
             ->siteId($this->targetSiteId($element));
 
         if (is_array($value)) {
-            $value = array_values(array_filter($value));
+            $value = array_values(array_filter($value, fn ($id): bool => $id && is_numeric($id)));
             $query->andWhere(['elements.id' => $value]);
-            if (!empty($value)) {
+            if ($value !== []) {
                 $query->orderBy([new FixedOrderExpression('elements.id', $value, Craft::$app->getDb())]);
             }
         } elseif ($value === null && $element?->id && $this->fetchRelationsFromDbTable($element)) {
@@ -805,10 +852,10 @@ JS, [
             $relationsAlias = sprintf('relations_%s', StringHelper::randomString(10));
 
             $query->attachBehavior(self::class, new EventBehavior([
-                ElementQuery::EVENT_AFTER_PREPARE => function(
+                ElementQuery::EVENT_AFTER_PREPARE => function (
                     CancelableEvent $event,
                     ElementQuery $query,
-                ) use ($element, $relationsAlias) {
+                ) use ($element, $relationsAlias): void {
                     // Make these changes directly on the prepared queries, so `sortOrder` doesn't ever make it into
                     // the criteria. Otherwise, if the query ends up A) getting executed normally, then B) getting
                     // eager-loaded with eagerly(), the `orderBy` value referencing the join table will get applied
@@ -867,8 +914,8 @@ JS, [
         // Get all the instances of this field
         /** @var Collection<CustomField> $fieldInstances */
         $fieldInstances = Collection::make($element?->getFieldLayout()?->getCustomFieldElements())
-            ->filter(fn(CustomField $layoutElement) => $layoutElement->getField()->id === $this->id)
-            ->sortBy(fn(CustomField $layoutElement) => $layoutElement->dateAdded);
+            ->filter(fn (CustomField $layoutElement): bool => $layoutElement->getField()->id === $this->id)
+            ->sortBy(fn (CustomField $layoutElement): ?DateTime => $layoutElement->dateAdded);
 
         // Only fetch DB relations if this is the first instance
         // (Compare handles here rather than UUIDs, since the UUID will change
@@ -893,15 +940,12 @@ JS, [
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($this->maintainHierarchy) {
             // Enforce the “Maintain hierarchy” and “Branch Limit” settings
             $value = $this->normalizeValueForInput($value, $element);
-            return array_map(fn(ElementInterface $element) => $element->id, $value);
+            return array_map(fn (ElementInterface $element): ?int => $element->id, $value);
         }
 
         /** @var ElementQueryInterface|ElementCollection $value */
@@ -912,17 +956,11 @@ JS, [
         return $this->_all($value, $element)->ids();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return RelationalFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyElementIndexQuery(ElementQueryInterface $query): void
     {
         $criteria = [
@@ -942,17 +980,11 @@ JS, [
         $query->andWith([$this->handle, $criteria]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         return $this->_inputHtml($value, $element, $inline, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         return $this->_inputHtml($value, $element, false, true);
@@ -987,7 +1019,6 @@ JS, [
 
     /**
      * @param ElementQueryInterface|ElementCollection $value
-     * @param ElementInterface|null $element
      * @param array<int|null>|null $initialValue
      * @return ElementInterface[]
      */
@@ -1002,7 +1033,7 @@ JS, [
         }
 
         if ($this->maintainHierarchy) {
-            $initialValue = array_map(fn(ElementInterface $element) => $element->id, $value);
+            $initialValue = array_map(fn (ElementInterface $element): ?int => $element->id, $value);
             $structuresService = Craft::$app->getStructures();
             // Fill in any gaps
             $structuresService->fillGapsInElements($value);
@@ -1019,12 +1050,9 @@ JS, [
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
-        /** @var ElementQuery|ElementCollection $value */
+        /** @var ElementQuery<array-key, ElementInterface>|ElementCollection $value */
         $titles = [];
 
         if ($value instanceof ElementCollection) {
@@ -1040,9 +1068,6 @@ JS, [
         return parent::searchKeywords($titles, $element);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         /** @var ElementQueryInterface|ElementCollection $value */
@@ -1053,16 +1078,13 @@ JS, [
             $rawValue = $element->getBehavior('customFields')->{$this->handle} ?? null;
             if (is_array($rawValue)) {
                 $ids = array_flip($rawValue);
-                $value = $value->filter(fn(ElementInterface $element) => isset($ids[$element->id]));
+                $value = $value->filter(fn (ElementInterface $element): bool => isset($ids[$element->id]));
             }
         }
 
         return $this->previewHtml($value);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         $mockup = new (static::elementType());
@@ -1074,8 +1096,6 @@ JS, [
     /**
      * Returns the HTML that should be shown for this field in table and card views.
      *
-     * @param ElementCollection $elements
-     * @return string
      * @since 5.0.0
      */
     protected function previewHtml(ElementCollection $elements): string
@@ -1083,9 +1103,6 @@ JS, [
         return Cp::elementPreviewHtml($elements->all());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getThumbHtml(mixed $value, ElementInterface $element, int $size): ?string
     {
         /** @var ElementQueryInterface|ElementCollection $value */
@@ -1097,9 +1114,6 @@ JS, [
         return $value->one()?->getThumbHtml($size);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getEagerLoadingMap(array $sourceElements): array|null|false
     {
         $sourceSiteId = $sourceElements[0]->siteId;
@@ -1125,7 +1139,7 @@ JS, [
         }
 
         // Are there any source elements that don't have hardcoded relation IDs yet?
-        if (!empty($missingSourceElementIds)) {
+        if ($missingSourceElementIds !== []) {
             $missingMappingsQuery = (new Query())
                 ->select(['sourceId as source', 'targetId as target'])
                 ->from([DbTable::RELATIONS])
@@ -1145,16 +1159,9 @@ JS, [
             array_push($map, ...$missingMappingsQuery->all());
         }
 
-        $criteria = [];
-
-        // Is a single target site selected?
-        if ($this->targetSiteId && Craft::$app->getIsMultiSite()) {
-            try {
-                $criteria['siteId'] = Craft::$app->getSites()->getSiteByUid($this->targetSiteId)->id;
-            } catch (SiteNotFoundException $exception) {
-                Craft::warning($exception->getMessage(), __METHOD__);
-            }
-        }
+        $criteria = [
+            'siteId' => $this->targetSiteId($sourceElements[0]),
+        ];
 
         if ($this->maintainHierarchy) {
             $criteria['orderBy'] = ['structureelements.lft' => SORT_ASC];
@@ -1169,7 +1176,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array
@@ -1184,7 +1190,6 @@ JS, [
     /**
      * Returns the custom field arguments for the selected source(s).
      *
-     * @return array
      * @since 5.6.0
      */
     protected function gqlFieldArguments(): array
@@ -1211,9 +1216,6 @@ JS, [
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     public function afterSave(bool $isNew): void
     {
         // If the propagation method just changed, resave all the elements
@@ -1229,25 +1231,16 @@ JS, [
         parent::afterSave($isNew);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function localizeRelations(): bool
     {
         return $this->localizeRelations;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function forceUpdateRelations(ElementInterface $element): bool
     {
         return $this->maintainHierarchy;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getRelationTargetIds(ElementInterface $element): array
     {
         /** @var ElementQueryInterface|ElementCollection $value */
@@ -1255,12 +1248,12 @@ JS, [
 
         // $value will be an element query and its $id will be set if we're saving new relations
         if ($value instanceof ElementCollection) {
-            $targetIds = $value->map(fn(ElementInterface $element) => $element->id)->all();
+            $targetIds = $value->map(fn (ElementInterface $element): ?int => $element->id)->all();
         } elseif (
             is_array($value->id) &&
             ArrayHelper::isNumeric($value->id)
         ) {
-            $targetIds = $value->id ?: [];
+            $targetIds = $value->id;
         } elseif (
             isset($value->where['elements.id']) &&
             ArrayHelper::isNumeric($value->where['elements.id'])
@@ -1271,7 +1264,7 @@ JS, [
             // see https://github.com/craftcms/cms/issues/14674 for details
             $targetIds = $this->_all($value, $element)
                 ->collect()
-                ->map(fn(ElementInterface $element) => $element->id)
+                ->map(fn (ElementInterface $element): ?int => $element->id)
                 ->all();
         }
 
@@ -1298,15 +1291,12 @@ JS, [
                 $structuresService->applyBranchLimitToElements($structureElements, $this->branchLimit);
             }
 
-            $targetIds = array_map(fn(ElementInterface $element) => $element->id, $structureElements);
+            $targetIds = array_map(fn (ElementInterface $element): ?int => $element->id, $structureElements);
         }
 
         return $targetIds;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterElementSave(ElementInterface $element, bool $isNew): void
     {
         // Skip if nothing changed, or the element is just propagating and we're not localizing relations
@@ -1318,11 +1308,11 @@ JS, [
                 // Mark the field as dirty across all of the element’s sites
                 // (this is a little hacky but there’s not really a non-hacky alternative unfortunately.)
                 $siteIds = array_map(
-                    fn(array $siteInfo) => $siteInfo['siteId'],
+                    fn (array $siteInfo) => $siteInfo['siteId'],
                     ElementHelper::supportedSitesForElement($element),
                 );
                 $siteIds = ArrayHelper::withoutValue($siteIds, $element->siteId);
-                if (!empty($siteIds)) {
+                if ($siteIds !== []) {
                     $userId = Craft::$app->getUser()->getId();
                     $timestamp = Db::prepareDateForDb(new DateTime());
 
@@ -1346,12 +1336,10 @@ JS, [
 
     /**
      * Normalizes the available sources into select input options.
-     *
-     * @return array
      */
     public function getSourceOptions(): array
     {
-        $options = array_map(fn($s) => [
+        $options = array_map(fn (array $s): array => [
             'label' => $s['label'],
             'value' => $s['key'],
             'data' => [
@@ -1361,7 +1349,7 @@ JS, [
 
         ArrayHelper::multisort(
             $options,
-            fn(array $option) => $option['value'] === '*' ? 0 : $option['label'],
+            fn (array $option) => $option['value'] === '*' ? 0 : $option['label'],
             SORT_ASC,
             SORT_NATURAL | SORT_FLAG_CASE,
         );
@@ -1371,8 +1359,6 @@ JS, [
 
     /**
      * Returns the HTML for the Target Site setting.
-     *
-     * @return string|null
      */
     public function getTargetSiteFieldHtml(): ?string
     {
@@ -1433,8 +1419,6 @@ JS, [
 
     /**
      * Returns the HTML for the View Mode setting.
-     *
-     * @return string|null
      */
     public function getViewModeFieldHtml(): ?string
     {
@@ -1493,9 +1477,6 @@ JS, [
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function useFieldset(): bool
     {
         return true;
@@ -1504,7 +1485,6 @@ JS, [
     /**
      * Returns an array of variables that should be passed to the settings template.
      *
-     * @return array
      * @since 3.2.10
      */
     protected function settingsTemplateVariables(): array
@@ -1542,10 +1522,8 @@ JS, [
      * Returns an array of variables that should be passed to the input template.
      *
      * @param ElementInterface[]|ElementQueryInterface|null $value
-     * @param ElementInterface|null $element
-     * @return array
      */
-    protected function inputTemplateVariables(array|ElementQueryInterface $value = null, ?ElementInterface $element = null): array
+    protected function inputTemplateVariables(array|ElementQueryInterface|null $value = null, ?ElementInterface $element = null): array
     {
         if ($value instanceof ElementQueryInterface) {
             $value = $value->eagerly()->all();
@@ -1641,8 +1619,6 @@ JS, [
     /**
      * Returns whether the search input should be shown.
      *
-     * @param ElementInterface|null $element
-     * @return bool
      * @since 5.8.0
      */
     protected function showSearchInput(?ElementInterface $element): bool
@@ -1665,25 +1641,18 @@ JS, [
 
     /**
      * Returns an array of the source keys the field should be able to select elements from.
-     *
-     * @param ElementInterface|null $element
-     * @return array|string|null
      */
     public function getInputSources(?ElementInterface $element = null): array|string|null
     {
         if ($this->allowMultipleSources) {
-            $sources = $this->sources;
-        } else {
-            $sources = [$this->source];
+            return $this->sources;
         }
 
-        return $sources;
+        return [$this->source];
     }
 
     /**
      * Returns any additional criteria parameters limiting which elements the field should be able to select.
-     *
-     * @return array
      */
     public function getInputSelectionCriteria(): array
     {
@@ -1700,7 +1669,6 @@ JS, [
     /**
      * Returns the element condition that should be used to determine which elements are selectable by the field.
      *
-     * @return ElementConditionInterface|null
      * @since 4.0.0
      */
     public function getSelectionCondition(): ?ElementConditionInterface
@@ -1720,8 +1688,7 @@ JS, [
     /**
      * Sets the element condition that should be used to determine which elements are selectable by the field.
      *
-     * @param ElementConditionInterface|string|array|null $condition
-     * @phpstan-param ElementConditionInterface|string|array{class:string}|null $condition
+     * @param ElementConditionInterface|string|array{class:string}|null $condition
      * @since 4.0.0
      */
     public function setSelectionCondition(mixed $condition): void
@@ -1740,7 +1707,6 @@ JS, [
      *
      * The condition’s `queryParams` property should be set to any element query params that are already covered by other field settings.
      *
-     * @return ElementConditionInterface|null
      * @since 4.0.0
      */
     protected function createSelectionCondition(): ?ElementConditionInterface
@@ -1751,7 +1717,6 @@ JS, [
     /**
      * Returns whether the field is configured with a selection condition.
      *
-     * @return bool
      * @since 5.8.0
      */
     protected function hasSelectionCondition(): bool
@@ -1761,9 +1726,6 @@ JS, [
 
     /**
      * Returns the site ID that target elements should have.
-     *
-     * @param ElementInterface|null $element
-     * @return int
      */
     protected function targetSiteId(?ElementInterface $element = null): int
     {
@@ -1794,8 +1756,6 @@ JS, [
 
     /**
      * Returns the field’s supported view modes.
-     *
-     * @return array
      */
     protected function supportedViewModes(): array
     {
@@ -1816,16 +1776,13 @@ JS, [
 
     /**
      * Returns the field’s current view mode.
-     *
-     * @return string
      */
     protected function viewMode(): string
     {
         $supportedViewModes = $this->supportedViewModes();
-        $viewMode = $this->viewMode;
 
-        if ($viewMode && isset($supportedViewModes[$viewMode])) {
-            return $viewMode;
+        if ($this->viewMode && isset($supportedViewModes[$this->viewMode])) {
+            return $this->viewMode;
         }
 
         return self::VIEW_MODE_LIST;
@@ -1833,23 +1790,17 @@ JS, [
 
     /**
      * Returns the sources that should be available to choose from within the field's settings
-     *
-     * @return array
      */
     protected function availableSources(): array
     {
         return ArrayHelper::where(
             Craft::$app->getElementSources()->getSources(static::elementType(), 'modal'),
-            fn($s) => $s['type'] !== ElementSources::TYPE_HEADING
+            fn ($s): bool => $s['type'] !== ElementSources::TYPE_HEADING
         );
     }
 
     /**
      * Returns a clone of the element query value, prepped to include disabled and cross-site elements.
-     *
-     * @param ElementQueryInterface $query
-     * @param ElementInterface|null $element
-     * @return ElementQueryInterface
      */
     private function _all(ElementQueryInterface $query, ?ElementInterface $element = null): ElementQueryInterface
     {

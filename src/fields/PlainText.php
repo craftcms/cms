@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,6 +13,7 @@ use craft\base\CrossSiteCopyableFieldInterface;
 use craft\base\ElementInterface;
 use craft\base\Field;
 use craft\base\InlineEditableFieldInterface;
+use craft\base\InputSchemaFieldInterface;
 use craft\base\MergeableFieldInterface;
 use craft\base\SortableFieldInterface;
 use craft\elements\Entry;
@@ -25,27 +27,20 @@ use craft\helpers\StringHelper;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-class PlainText extends Field implements InlineEditableFieldInterface, SortableFieldInterface, MergeableFieldInterface, CrossSiteCopyableFieldInterface
+class PlainText extends Field implements InlineEditableFieldInterface, SortableFieldInterface, MergeableFieldInterface, CrossSiteCopyableFieldInterface, InputSchemaFieldInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Plain Text');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return 'string|null';
     }
 
     /**
-     * @var string The UI mode of the field.
-     * @phpstan-var 'normal'|'enlarged'
+     * @var 'normal'|'enlarged' The UI mode of the field.
      * @since 3.5.0
      */
     public string $uiMode = 'normal';
@@ -81,9 +76,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
      */
     public ?int $byteLimit = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct(array $config = [])
     {
         // Config normalization
@@ -102,9 +94,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -114,9 +103,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettings(): array
     {
         $settings = parent::getSettings();
@@ -126,9 +112,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
         return $settings;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -136,17 +119,11 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -160,24 +137,22 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
-        return $this->_normalizeValueInternal($value, $element, false);
+        return $this->_normalizeValueInternal($value, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
-        return $this->_normalizeValueInternal($value, $element, true);
+        return $this->_normalizeValueInternal($value, true);
     }
 
-    private function _normalizeValueInternal(mixed $value, ?ElementInterface $element, bool $fromRequest): mixed
+    private function _normalizeValueInternal(mixed $value, bool $fromRequest): mixed
     {
+        if (is_array($value)) {
+            return null;
+        }
+
         if ($value !== null) {
             if (!$fromRequest) {
                 $value = StringHelper::unescapeShortcodes(StringHelper::shortcodesToEmoji($value));
@@ -189,9 +164,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
         return $value !== '' ? $value : null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         return $this->_inputHtml($value, $element, false);
@@ -214,9 +186,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -228,9 +197,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value !== null) {
@@ -242,17 +208,11 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): ?string
     {
         return TextFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(mixed $value, ?ElementInterface $element = null): string
     {
         $previewHtml = parent::getPreviewHtml($value, $element);
@@ -266,9 +226,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
         ]);
     }
     
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -276,5 +233,13 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
         }
 
         return $this->getPreviewHtml($value, $element ?? new Entry());
+    }
+
+    /**
+     * @since 5.12.0
+     */
+    public function getInputSchema(): array
+    {
+        return ['type' => 'string'];
     }
 }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,11 +20,13 @@ use craft\models\CraftSupport;
 use craft\web\assets\dashboard\DashboardAsset;
 use craft\web\Controller;
 use craft\web\UploadedFile;
+use craft\widgets\MissingWidget;
 use GuzzleHttp\RequestOptions;
 use Symfony\Component\Yaml\Yaml;
 use Throwable;
 use yii\base\Exception;
 use yii\web\BadRequestHttpException;
+use yii\web\ForbiddenHttpException;
 use yii\web\Response;
 use ZipArchive;
 
@@ -37,9 +40,6 @@ use ZipArchive;
  */
 class DashboardController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -52,8 +52,6 @@ class DashboardController extends Controller
 
     /**
      * Dashboard index.
-     *
-     * @return Response
      */
     public function actionIndex(): Response
     {
@@ -72,10 +70,10 @@ class DashboardController extends Controller
 
             $view->startJsBuffer();
             $widget = $dashboardService->createWidget($widgetType);
-            $settingsHtml = $view->namespaceInputs(fn() => (string)$widget->getSettingsHtml(), '__NAMESPACE__');
+            $settingsHtml = $view->namespaceInputs(fn (): string => (string)$widget->getSettingsHtml(), '__NAMESPACE__');
             $settingsJs = (string)$view->clearJsBuffer(false);
 
-            $class = get_class($widget);
+            $class = $widget::class;
             $widgetTypeInfo[$class] = [
                 'iconSvg' => $this->_getWidgetIconSvg($widget),
                 'name' => $widget::displayName(),
@@ -97,6 +95,11 @@ class DashboardController extends Controller
         $allWidgetJs = '';
 
         foreach ($widgets as $widget) {
+            // Skip widgets the user is no longer allowed to use
+            if (!$this->_canUseWidget($widget)) {
+                continue;
+            }
+
             $view->startJsBuffer();
             $info = $this->_getWidgetInfo($widget);
             $widgetJs = $view->clearJsBuffer(false);
@@ -106,14 +109,12 @@ class DashboardController extends Controller
             }
 
             // If this widget type didn't come back in our getAllWidgetTypes() call, add it now
-            if (!isset($widgetTypeInfo[$info['type']])) {
-                $widgetTypeInfo[$info['type']] = [
-                    'iconSvg' => $this->_getWidgetIconSvg($widget),
-                    'name' => $widget::displayName(),
-                    'maxColspan' => $widget::maxColspan(),
-                    'selectable' => false,
-                ];
-            }
+            $widgetTypeInfo[$info['type']] ??= [
+                'iconSvg' => $this->_getWidgetIconSvg($widget),
+                'name' => $widget::displayName(),
+                'maxColspan' => $widget::maxColspan(),
+                'selectable' => false,
+            ];
 
             $variables['widgets'][] = $info;
 
@@ -132,7 +133,7 @@ class DashboardController extends Controller
         // Include all the JS and CSS stuff
         $view->registerAssetBundle(DashboardAsset::class);
         $view->registerJsWithVars(
-            fn($widgetTypeInfo) => "window.dashboard = new Craft.Dashboard($widgetTypeInfo)",
+            fn ($widgetTypeInfo): string => "window.dashboard = new Craft.Dashboard($widgetTypeInfo)",
             [$widgetTypeInfo]
         );
         $view->registerJs($allWidgetJs);
@@ -144,8 +145,6 @@ class DashboardController extends Controller
 
     /**
      * Creates a new widget.
-     *
-     * @return Response
      */
     public function actionCreateWidget(): Response
     {
@@ -155,6 +154,15 @@ class DashboardController extends Controller
         $dashboardService = Craft::$app->getDashboard();
 
         $type = $this->request->getRequiredBodyParam('type');
+
+        if (
+            !is_string($type) ||
+            !in_array($type, $dashboardService->getAllWidgetTypes(), true) ||
+            !$type::isSelectable()
+        ) {
+            throw new ForbiddenHttpException('User not authorized to create this widget type.');
+        }
+
         $settings = $this->request->getBodyParam('settings');
 
         if (!$settings) {
@@ -175,7 +183,6 @@ class DashboardController extends Controller
     /**
      * Saves a widget’s settings.
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionSaveWidgetSettings(): Response
@@ -193,6 +200,10 @@ class DashboardController extends Controller
             throw new BadRequestHttpException();
         }
 
+        if (!$this->_canUseWidget($widget)) {
+            throw new ForbiddenHttpException('User not authorized to use this widget.');
+        }
+
         // Create a new widget model with the new settings
         $settings = $this->request->getBodyParam('widget' . $widget->id . '-settings');
 
@@ -201,7 +212,7 @@ class DashboardController extends Controller
             'dateCreated' => $widget->dateCreated,
             'dateUpdated' => $widget->dateUpdated,
             'colspan' => $widget->colspan,
-            'type' => get_class($widget),
+            'type' => $widget::class,
             'settings' => $settings,
         ]);
 
@@ -210,8 +221,6 @@ class DashboardController extends Controller
 
     /**
      * Deletes a widget.
-     *
-     * @return Response
      */
     public function actionDeleteUserWidget(): Response
     {
@@ -226,8 +235,6 @@ class DashboardController extends Controller
 
     /**
      * Changes the colspan of a widget.
-     *
-     * @return Response
      */
     public function actionChangeWidgetColspan(): Response
     {
@@ -244,8 +251,6 @@ class DashboardController extends Controller
 
     /**
      * Reorders widgets.
-     *
-     * @return Response
      */
     public function actionReorderUserWidgets(): Response
     {
@@ -261,7 +266,6 @@ class DashboardController extends Controller
     /**
      * Caches feed data.
      *
-     * @return Response
      * @since 3.4.24
      */
     public function actionCacheFeedData(): Response
@@ -277,12 +281,14 @@ class DashboardController extends Controller
     /**
      * Creates a new support ticket for the CraftSupport widget.
      *
-     * @return Response
      * @throws BadRequestHttpException
+     * @deprecated in 5.13.0. Support requests are sent from craftcms.com/contact now.
      */
     public function actionSendSupportRequest(): Response
     {
         $this->requirePostRequest();
+        // Only admins get the Craft Support widget.
+        $this->requireAdmin(false);
 
         App::maxPowerCaptain();
 
@@ -451,10 +457,19 @@ class DashboardController extends Controller
     }
 
     /**
+     * Returns whether the current user is allowed to use an existing widget.
+     */
+    private function _canUseWidget(WidgetInterface $widget): bool
+    {
+        // Missing widgets are still shown, so they can be deleted
+        return (
+            $widget instanceof MissingWidget ||
+            Craft::$app->getDashboard()->isWidgetTypeAvailable($widget::class)
+        );
+    }
+
+    /**
      * Returns the info about a widget required to display its body and settings in the Dashboard.
-     *
-     * @param WidgetInterface $widget
-     * @return array|false
      */
     private function _getWidgetInfo(WidgetInterface $widget): array|false
     {
@@ -469,7 +484,7 @@ class DashboardController extends Controller
 
         // Get the settings HTML + JS
         $view->startJsBuffer();
-        $settingsHtml = $view->namespaceInputs(fn() => (string)$widget->getSettingsHtml(), "widget$widget->id-settings");
+        $settingsHtml = $view->namespaceInputs(fn (): string => (string)$widget->getSettingsHtml(), "widget$widget->id-settings");
         $settingsJs = $view->clearJsBuffer(false);
 
         // Get the colspan (limited to the widget type's max allowed colspan)
@@ -481,7 +496,7 @@ class DashboardController extends Controller
 
         return [
             'id' => $widget->id,
-            'type' => get_class($widget),
+            'type' => $widget::class,
             'colspan' => $colspan,
             'title' => $widget->getTitle(),
             'subtitle' => $widget->getSubtitle(),
@@ -495,9 +510,6 @@ class DashboardController extends Controller
 
     /**
      * Returns a widget type’s SVG icon.
-     *
-     * @param WidgetInterface $widget
-     * @return string
      */
     private function _getWidgetIconSvg(WidgetInterface $widget): string
     {
@@ -508,9 +520,6 @@ class DashboardController extends Controller
 
     /**
      * Attempts to save a widget and responds with JSON.
-     *
-     * @param WidgetInterface $widget
-     * @return Response
      */
     private function _saveAndReturnWidget(WidgetInterface $widget): Response
     {
@@ -534,9 +543,6 @@ class DashboardController extends Controller
 
     /**
      * Returns whether we should zip the custom support attachment.
-     *
-     * @param UploadedFile $file
-     * @return bool
      */
     private function _shouldZipAttachment(UploadedFile $file): bool
     {

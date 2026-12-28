@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,6 +14,7 @@ use craft\helpers\DateTimeHelper;
 use craft\helpers\ImageTransforms;
 use craft\validators\DateTimeValidator;
 use DateTime;
+use Stringable;
 use yii\base\InvalidConfigException;
 
 /**
@@ -22,7 +24,7 @@ use yii\base\InvalidConfigException;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0
  */
-class ImageTransformIndex extends Model
+class ImageTransformIndex extends Model implements Stringable
 {
     /**
      * @var int|null ID
@@ -94,9 +96,6 @@ class ImageTransformIndex extends Model
      */
     private ?ImageTransform $_transform = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -110,9 +109,6 @@ class ImageTransformIndex extends Model
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -123,8 +119,6 @@ class ImageTransformIndex extends Model
 
     /**
      * Use the folder name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -134,7 +128,6 @@ class ImageTransformIndex extends Model
     /**
      * Returns the transform associated with this index.
      *
-     * @return ImageTransform
      * @throws InvalidConfigException if [[transformString]] is invalid
      */
     public function getTransform(): ImageTransform
@@ -160,8 +153,6 @@ class ImageTransformIndex extends Model
 
     /**
      * Sets the transform associated with this index.
-     *
-     * @param ImageTransform $transform
      */
     public function setTransform(ImageTransform $transform): void
     {

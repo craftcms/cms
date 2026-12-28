@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -78,9 +79,6 @@ class SetupController extends Controller
      */
     private bool $_useEnvDefaults = true;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -104,8 +102,6 @@ class SetupController extends Controller
      *
      * This is an interactive wrapper for the `setup/app-id`, `setup/security-key`, `setup/db-creds`,
      * and `install` commands, each of which support being run non-interactively.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {
@@ -134,8 +130,6 @@ class SetupController extends Controller
 
     /**
      * Called from the `post-create-project-cmd` Composer hook.
-     *
-     * @return int
      */
     public function actionWelcome(): int
     {
@@ -177,7 +171,6 @@ EOD;
     /**
      * Generates an application ID and security key (if they don’t exist), and saves them in the `.env` file.
      *
-     * @return int
      * @since 4.2.7
      */
     public function actionKeys(): int
@@ -204,7 +197,6 @@ EOD;
     /**
      * Generates a new application ID and saves it in the `.env` file.
      *
-     * @return int
      * @since 3.4.25
      */
     public function actionAppId(): int
@@ -220,8 +212,6 @@ EOD;
 
     /**
      * Generates a new security key and saves it in the `.env` file.
-     *
-     * @return int
      */
     public function actionSecurityKey(): int
     {
@@ -238,8 +228,6 @@ EOD;
 
     /**
      * Stores new DB connection settings to the `.env` file.
-     *
-     * @return int
      */
     public function actionDbCreds(): int
     {
@@ -252,7 +240,7 @@ EOD;
         $this->driver = $this->prompt('Which database driver are you using? (mysql or pgsql)', [
             'required' => true,
             'default' => $this->driver ?? $envDriver ?: 'mysql',
-            'validator' => fn(string $input) => in_array($input, [Connection::DRIVER_MYSQL, Connection::DRIVER_PGSQL]),
+            'validator' => fn (string $input): bool => in_array($input, [Connection::DRIVER_MYSQL, Connection::DRIVER_PGSQL], true),
         ]);
         $this->_useEnvDefaults = !$envDriver || $envDriver === $this->driver;
 
@@ -267,7 +255,7 @@ EOD;
         $this->port = (int)$this->prompt('Database port:', [
             'required' => true,
             'default' => $this->port ?? $this->_envDefault('CRAFT_DB_PORT') ?? ($this->driver === Connection::DRIVER_MYSQL ? 3306 : 5432),
-            'validator' => fn(string $input): bool => is_numeric($input),
+            'validator' => fn (string $input): bool => is_numeric($input),
         ]);
 
         userCredentials:
@@ -305,7 +293,7 @@ EOD;
         // tablePrefix
         $this->tablePrefix = $this->prompt('Database table prefix' . ($this->tablePrefix ? ' (type "none" for none)' : '') . ':', [
             'default' => $this->tablePrefix ?? $this->_envDefault('CRAFT_DB_TABLE_PREFIX') ?? null,
-            'validator' => function(string $input): bool {
+            'validator' => function (string $input): bool {
                 if (strlen(StringHelper::ensureRight($input, '_')) > 6) {
                     $this->stderr('The table prefix must be 5 or less characters long.' . PHP_EOL, Console::FG_RED);
                     return false;
@@ -408,7 +396,7 @@ EOD;
             } elseif ($this->schema === null) {
                 // Make sure that the DB is actually configured to use the provided schema by default
                 $searchPath = $db->createCommand('SHOW search_path')->queryScalar();
-                $defaultSchemas = ArrayHelper::filterEmptyStringsFromArray(array_map('trim', explode(',', $searchPath))) ?: ['public'];
+                $defaultSchemas = ArrayHelper::filterEmptyStringsFromArray(array_map(trim(...), explode(',', $searchPath))) ?: ['public'];
 
                 // Get the available schemas (h/t https://dba.stackexchange.com/a/40051/205387)
                 try {
@@ -444,10 +432,8 @@ EOD;
                     }
                 }
 
-                if ($this->schema === null) {
-                    // Assume 'public'
-                    $this->schema = 'public';
-                }
+                // Assume 'public'
+                $this->schema ??= 'public';
 
                 $this->stdout('Using default schema "' . $this->schema . '".' . PHP_EOL, Console::FG_YELLOW);
             }
@@ -487,8 +473,6 @@ EOD;
 
     /**
      * Alias for setup/db-creds.
-     *
-     * @return int
      */
     public function actionDb(): int
     {
@@ -498,30 +482,37 @@ EOD;
     /**
      * Creates a database table for storing PHP session information.
      *
-     * @return int
      * @since 3.4.0
      */
     public function actionPhpSessionTable(): int
     {
-        if (Craft::$app->getDb()->tableExists(Table::PHPSESSIONS)) {
-            $this->stdout("The `phpsessions` table already exists.\n", Console::FG_YELLOW);
+        $db = Craft::$app->getDb();
+        $enableSchemaCache = $db->enableSchemaCache;
+        // The configured cache may depend on a table that hasn't been created yet.
+        $db->enableSchemaCache = false;
+
+        try {
+            if ($db->tableExists(Table::PHPSESSIONS)) {
+                $this->stdout("The `phpsessions` table already exists.\n", Console::FG_YELLOW);
+                return ExitCode::OK;
+            }
+
+            $migration = new CreatePhpSessionTable();
+            if ($migration->up() === false) {
+                $this->stderr("An error occurred while creating the `phpsessions` table.\n", Console::FG_RED);
+                return ExitCode::UNSPECIFIED_ERROR;
+            }
+
+            $this->stdout("The `phpsessions` table was created successfully.\n", Console::FG_GREEN);
             return ExitCode::OK;
+        } finally {
+            $db->enableSchemaCache = $enableSchemaCache;
         }
-
-        $migration = new CreatePhpSessionTable();
-        if ($migration->up() === false) {
-            $this->stderr("An error occurred while creating the `phpsessions` table.\n", Console::FG_RED);
-            return ExitCode::UNSPECIFIED_ERROR;
-        }
-
-        $this->stdout("The `phpsessions` table was created successfully.\n", Console::FG_GREEN);
-        return ExitCode::OK;
     }
 
     /**
      * Creates database tables for storing message translations. (EXPERIMENTAL!)
      *
-     * @return int
      * @since 4.5.0
      */
     public function actionMessageTables(): int
@@ -552,36 +543,48 @@ EOD;
     /**
      * Creates a database table for storing DB caches.
      *
-     * @return int
      * @since 3.4.14
      */
     public function actionDbCacheTable(): int
     {
-        if (Craft::$app->getDb()->tableExists(Table::CACHE)) {
-            $this->stdout('The `cache` table already exists.' . PHP_EOL . PHP_EOL, Console::FG_YELLOW);
+        $db = Craft::$app->getDb();
+        $enableSchemaCache = $db->enableSchemaCache;
+        // The configured cache may depend on a table that hasn't been created yet.
+        $db->enableSchemaCache = false;
+
+        try {
+            if ($db->tableExists(Table::CACHE)) {
+                $this->stdout('The `cache` table already exists.' . PHP_EOL . PHP_EOL, Console::FG_YELLOW);
+                return ExitCode::OK;
+            }
+
+            $migration = new CreateDbCacheTable();
+            if ($migration->up() === false) {
+                $this->stderr('An error occurred while creating the `cache` table.' . PHP_EOL . PHP_EOL, Console::FG_RED);
+                return ExitCode::UNSPECIFIED_ERROR;
+            }
+
+            $this->stdout('The `cache` table was created successfully.' . PHP_EOL . PHP_EOL, Console::FG_GREEN);
             return ExitCode::OK;
+        } finally {
+            $db->enableSchemaCache = $enableSchemaCache;
         }
-
-        $migration = new CreateDbCacheTable();
-        if ($migration->up() === false) {
-            $this->stderr('An error occurred while creating the `cache` table.' . PHP_EOL . PHP_EOL, Console::FG_RED);
-            return ExitCode::UNSPECIFIED_ERROR;
-        }
-
-        $this->stdout('The `cache` table was created successfully.' . PHP_EOL . PHP_EOL, Console::FG_GREEN);
-        return ExitCode::OK;
     }
 
     /**
      * Prepares the Craft install to be deployed to Craft Cloud.
      *
-     * @return int
      * @since 4.5.0
      */
     public function actionCloud(): int
     {
         if (!$this->interactive) {
             $this->stderr("The setup/cloud command must be run interactively.\n");
+            return ExitCode::UNSPECIFIED_ERROR;
+        }
+
+        if (($reason = Craft::$app->getComposer()->getUnavailableReason()) !== null) {
+            $this->stderr($reason . PHP_EOL . PHP_EOL, Console::FG_RED);
             return ExitCode::UNSPECIFIED_ERROR;
         }
 
@@ -593,7 +596,7 @@ EOD;
 
         Craft::$app->getComposer()->install([
             'craftcms/cloud' => '^3',
-        ], function($type, $buffer) {
+        ], function ($type, $buffer): void {
             if ($type === Process::ERR) {
                 $this->stderr($buffer);
             } else {
@@ -630,11 +633,15 @@ EOD;
 
     /**
      * Outputs a terminal command.
-     *
-     * @param string $command
      */
     private function _outputCommand(string $command): void
     {
+        // The script’s path is inside the DDEV container, so it wouldn’t help from the host’s terminal
+        if (App::isDdev()) {
+            $this->stdout(PHP_EOL . '    ' . App::craftCommand($command) . PHP_EOL . PHP_EOL);
+            return;
+        }
+
         $script = FileHelper::normalizePath($this->request->getScriptFile());
         if (!App::isWindows() && ($home = App::env('HOME')) !== null) {
             $home = FileHelper::normalizePath($home);
@@ -647,10 +654,6 @@ EOD;
 
     /**
      * Sets an environment variable value in the project’s `.env` file.
-     *
-     * @param string $name
-     * @param mixed $value
-     * @return bool
      */
     private function _setEnvVar(string $name, mixed $value): bool
     {
@@ -685,9 +688,6 @@ EOD;
 
     /**
      * Returns an environment variable value, if we are using them for defaults.
-     *
-     * @param string $name
-     * @return string|null
      */
     private function _envDefault(string $name): ?string
     {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,17 +18,11 @@ use craft\elements\db\ElementQueryInterface;
  */
 abstract class ElementAction extends ConfigurableComponent implements ElementActionInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function isDestructive(): bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function isDownload(): bool
     {
         return false;
@@ -39,62 +34,38 @@ abstract class ElementAction extends ConfigurableComponent implements ElementAct
      */
     protected string $elementType;
 
-    /**
-     * @var string|null
-     */
     private ?string $_message = null;
 
-    /**
-     * @inheritdoc
-     */
     public function setElementType(string $elementType): void
     {
         $this->elementType = $elementType;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerId(): string
     {
         return sprintf('%s-actiontrigger', static::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return static::displayName();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfirmationMessage(): ?string
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function performAction(ElementQueryInterface $query): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getMessage(): ?string
     {
         return $this->_message;

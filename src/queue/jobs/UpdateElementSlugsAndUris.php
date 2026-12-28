@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -61,9 +62,6 @@ class UpdateElementSlugsAndUris extends BaseJob
      */
     private int $_totalProcessed;
 
-    /**
-     * @inheritdoc
-     */
     public function execute($queue): void
     {
         $this->_totalToProcess = 0;
@@ -75,9 +73,6 @@ class UpdateElementSlugsAndUris extends BaseJob
         $this->_processElements($queue, $query);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Updating element slugs and URIs');
@@ -85,8 +80,6 @@ class UpdateElementSlugsAndUris extends BaseJob
 
     /**
      * Creates an element query for the configured element type.
-     *
-     * @return ElementQueryInterface
      */
     private function _createElementQuery(): ElementQueryInterface
     {
@@ -97,9 +90,6 @@ class UpdateElementSlugsAndUris extends BaseJob
 
     /**
      * Updates the given elements’ slugs and URIs
-     *
-     * @param Queue|QueueInterface $queue
-     * @param ElementQueryInterface $query
      */
     private function _processElements(Queue|QueueInterface $queue, ElementQueryInterface $query): void
     {

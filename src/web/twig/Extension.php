@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,7 +8,9 @@
 
 namespace craft\web\twig;
 
+use Closure;
 use CommerceGuys\Addressing\Formatter\FormatterInterface;
+use Countable;
 use Craft;
 use craft\base\ElementInterface;
 use craft\base\FieldLayoutProviderInterface;
@@ -36,6 +39,7 @@ use craft\i18n\Locale;
 use craft\models\EntryType;
 use craft\web\twig\nodes\expressions\binaries\HasEveryBinary;
 use craft\web\twig\nodes\expressions\binaries\HasSomeBinary;
+use craft\web\twig\nodes\expressions\NonStringCoercingInputTest;
 use craft\web\twig\nodevisitors\EventTagAdder;
 use craft\web\twig\nodevisitors\EventTagFinder;
 use craft\web\twig\nodevisitors\GetAttrAdjuster;
@@ -53,6 +57,7 @@ use craft\web\twig\tokenparsers\NavTokenParser;
 use craft\web\twig\tokenparsers\PaginateTokenParser;
 use craft\web\twig\tokenparsers\RedirectTokenParser;
 use craft\web\twig\tokenparsers\RegisterResourceTokenParser;
+use craft\web\twig\tokenparsers\RenderTokenParser;
 use craft\web\twig\tokenparsers\RequireAdminTokenParser;
 use craft\web\twig\tokenparsers\RequireEditionTokenParser;
 use craft\web\twig\tokenparsers\RequireGuestTokenParser;
@@ -80,6 +85,8 @@ use PDO;
 use Reflector;
 use SimpleXMLElement;
 use SoapClient;
+use SQLite3;
+use Stringable;
 use Symfony\Component\Process\Process;
 use Throwable;
 use Traversable;
@@ -90,11 +97,15 @@ use Twig\ExpressionParser\Infix\BinaryOperatorExpressionParser;
 use Twig\Extension\AbstractExtension;
 use Twig\Extension\CoreExtension;
 use Twig\Extension\GlobalsInterface;
+use Twig\Extension\SandboxExtension;
 use Twig\Node\Expression\Filter\DefaultFilter;
+use Twig\Sandbox\SecurityError;
+use Twig\Source;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
 use Twig\TwigTest;
 use XMLReader;
+use XMLWriter;
 use XSLTProcessor;
 use yii\base\BaseObject;
 use yii\base\InvalidArgumentException;
@@ -104,10 +115,9 @@ use yii\behaviors\AttributeTypecastBehavior;
 use yii\db\Exception;
 use yii\db\Expression;
 use yii\db\QueryInterface;
+use ZipArchive;
 
 /**
- * Class Extension
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -131,31 +141,10 @@ class Extension extends AbstractExtension implements GlobalsInterface
         return CoreExtension::arrayEvery($env, $array, $arrow, $isSandboxed);
     }
 
-    /**
-     * @var View|null
-     */
-    protected ?View $view = null;
-
-    /**
-     * @var TwigEnvironment|null
-     */
-    protected ?TwigEnvironment $environment = null;
-
-    /**
-     * Constructor
-     *
-     * @param View $view
-     * @param TwigEnvironment $environment
-     */
-    public function __construct(View $view, TwigEnvironment $environment)
+    public function __construct(protected ?View $view, protected ?TwigEnvironment $environment)
     {
-        $this->view = $view;
-        $this->environment = $environment;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getNodeVisitors(): array
     {
         $eventTagAdder = new EventTagAdder($this->view);
@@ -167,9 +156,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTokenParsers(): array
     {
         return [
@@ -205,6 +191,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
             new NavTokenParser(),
             new PaginateTokenParser(),
             new RedirectTokenParser(),
+            new RenderTokenParser(),
             new RequireAdminTokenParser(),
             new RequireEditionTokenParser(),
             new RequireLoginTokenParser(),
@@ -216,126 +203,139 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @inheritdoc
+     * @return \Twig\TwigFilter[]
      */
     public function getFilters(): array
     {
         return [
-            new TwigFilter('address', [$this, 'addressFilter'], ['is_safe' => ['html']]),
-            new TwigFilter('append', [$this, 'appendFilter'], ['is_safe' => ['html']]),
-            new TwigFilter('ascii', [StringHelper::class, 'toAscii']),
-            new TwigFilter('atom', [$this, 'atomFilter'], ['needs_environment' => true]),
-            new TwigFilter('attr', [$this, 'attrFilter'], ['is_safe' => ['html']]),
+            new TwigFilter('address', $this->addressFilter(...), ['is_safe' => ['html']]),
+            new TwigFilter('append', $this->appendFilter(...), ['is_safe' => ['html']]),
+            new TwigFilter('ascii', StringHelper::toAscii(...)),
+            new TwigFilter('atom', $this->atomFilter(...), ['needs_environment' => true]),
+            new TwigFilter('attr', $this->attrFilter(...), ['is_safe' => ['html']]),
             new TwigFilter('base64_decode', 'base64_decode'),
             new TwigFilter('base64_encode', 'base64_encode'),
             new TwigFilter('boolean', 'boolval'),
-            new TwigFilter('camel', [$this, 'camelFilter']),
-            new TwigFilter('column', [$this, 'columnFilter'], ['needs_is_sandboxed' => true]),
-            new TwigFilter('contains', [$this, 'containsFilter'], ['needs_is_sandboxed' => true]),
-            new TwigFilter('currency', [$this, 'currencyFilter']),
-            new TwigFilter('date', [$this, 'dateFilter'], ['needs_environment' => true]),
-            new TwigFilter('datetime', [$this, 'datetimeFilter'], ['needs_environment' => true]),
-            new TwigFilter('default', [$this, 'defaultFilter'], ['node_class' => DefaultFilter::class]),
+            new TwigFilter('camel', $this->camelFilter(...)),
+            new TwigFilter('capitalize', $this->capitalizeFilter(...), ['needs_charset' => true]),
+            new TwigFilter('column', $this->columnFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('contains', $this->containsFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('currency', $this->currencyFilter(...)),
+            new TwigFilter('date', $this->dateFilter(...), ['needs_environment' => true]),
+            new TwigFilter('datetime', $this->datetimeFilter(...), ['needs_environment' => true]),
+            new TwigFilter('default', $this->defaultFilter(...), ['node_class' => DefaultFilter::class]),
             new TwigFilter('diff', 'array_diff'),
-            new TwigFilter('duration', [DateTimeHelper::class, 'humanDuration']),
-            new TwigFilter('encenc', [$this, 'encencFilter']),
-            new TwigFilter('explodeClass', [Html::class, 'explodeClass']),
-            new TwigFilter('explodeStyle', [Html::class, 'explodeStyle']),
-            new TwigFilter('filesize', [$this, 'filesizeFilter']),
-            new TwigFilter('filter', [$this, 'filterFilter'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
-            new TwigFilter('filterByValue', [$this, 'filterByValueFilter'], ['needs_is_sandboxed' => true, 'deprecation_info' => new DeprecatedCallableInfo('craftcms/cms', '3.5.0', 'where')]),
-            new TwigFilter('firstWhere', [$this, 'firstWhereFilter'], ['needs_is_sandboxed' => true]),
-            new TwigFilter('flatten', [Arr::class, 'flatten']),
-            new TwigFilter('group', [$this, 'groupFilter'], ['needs_is_sandboxed' => true]),
-            new TwigFilter('hash', [$this, 'hashFilter']),
-            new TwigFilter('httpdate', [$this, 'httpdateFilter'], ['needs_environment' => true]),
-            new TwigFilter('id', [Html::class, 'id']),
-            new TwigFilter('index', [$this, 'indexFilter'], ['needs_is_sandboxed' => true]),
-            new TwigFilter('indexOf', [$this, 'indexOfFilter']),
+            new TwigFilter('duration', DateTimeHelper::humanDuration(...)),
+            new TwigFilter('encenc', $this->encencFilter(...)),
+            new TwigFilter('explodeClass', Html::explodeClass(...)),
+            new TwigFilter('explodeStyle', Html::explodeStyle(...)),
+            new TwigFilter('filesize', $this->filesizeFilter(...)),
+            new TwigFilter('filter', $this->filterFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('filterByValue', $this->filterByValueFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true, 'deprecation_info' => new DeprecatedCallableInfo('craftcms/cms', '3.5.0', 'where')]),
+            new TwigFilter('firstWhere', $this->firstWhereFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('flatten', Arr::flatten(...)),
+            new TwigFilter('group', $this->groupFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('hash', $this->hashFilter(...)),
+            new TwigFilter('httpdate', $this->httpdateFilter(...), ['needs_environment' => true]),
+            new TwigFilter('id', Html::id(...)),
+            new TwigFilter('index', $this->indexFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('indexOf', $this->indexOfFilter(...)),
             new TwigFilter('integer', 'intval'),
             new TwigFilter('intersect', 'array_intersect'),
             new TwigFilter('float', 'floatval'),
-            new TwigFilter('json_encode', [$this, 'jsonEncodeFilter']),
-            new TwigFilter('json_decode', [Json::class, 'decode']),
-            new TwigFilter('kebab', [$this, 'kebabFilter']),
-            new TwigFilter('length', [$this, 'lengthFilter'], ['needs_environment' => true]),
-            new TwigFilter('lcfirst', [$this, 'lcfirstFilter']),
-            new TwigFilter('literal', [$this, 'literalFilter']),
-            new TwigFilter('map', [$this, 'mapFilter'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
-            new TwigFilter('markdown', [$this, 'markdownFilter'], ['is_safe' => ['html']]),
-            new TwigFilter('md', [$this, 'markdownFilter'], ['is_safe' => ['html']]),
-            new TwigFilter('merge', [$this, 'mergeFilter']),
-            new TwigFilter('money', [$this, 'moneyFilter']),
-            new TwigFilter('multisort', [$this, 'multisortFilter'], ['needs_is_sandboxed' => true]),
-            new TwigFilter('namespace', [$this->view, 'namespaceInputs'], ['is_safe' => ['html']]),
-            new TwigFilter('namespaceAttributes', [Html::class, 'namespaceAttributes'], ['is_safe' => ['html']]),
-            new TwigFilter('ns', [$this->view, 'namespaceInputs'], ['is_safe' => ['html']]),
-            new TwigFilter('namespaceInputName', [$this->view, 'namespaceInputName']),
-            new TwigFilter('namespaceInputId', [$this->view, 'namespaceInputId']),
-            new TwigFilter('number', [$this, 'numberFilter']),
-            new TwigFilter('parseAttr', [$this, 'parseAttrFilter']),
-            new TwigFilter('parseRefs', [$this, 'parseRefsFilter'], ['is_safe' => ['html']]),
-            new TwigFilter('pascal', [$this, 'pascalFilter']),
-            new TwigFilter('percentage', [$this, 'percentageFilter']),
-            new TwigFilter('prepend', [$this, 'prependFilter'], ['is_safe' => ['html']]),
-            new TwigFilter('purify', [$this, 'purifyFilter'], ['is_safe' => ['html']]),
-            new TwigFilter('push', [$this, 'pushFilter']),
-            new TwigFilter('reduce', [$this, 'reduceFilter'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
-            new TwigFilter('removeClass', [$this, 'removeClassFilter'], ['is_safe' => ['html']]),
-            new TwigFilter('replace', [$this, 'replaceFilter']),
-            new TwigFilter('rss', [$this, 'rssFilter'], ['needs_environment' => true]),
-            new TwigFilter('snake', [$this, 'snakeFilter']),
-            new TwigFilter('sort', [$this, 'sortFilter'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('json_encode', $this->jsonEncodeFilter(...)),
+            new TwigFilter('json_decode', Json::decode(...)),
+            new TwigFilter('kebab', $this->kebabFilter(...)),
+            new TwigFilter('length', $this->lengthFilter(...), ['needs_environment' => true]),
+            new TwigFilter('lcfirst', $this->lcfirstFilter(...)),
+            new TwigFilter('literal', $this->literalFilter(...)),
+            new TwigFilter('lower', $this->lowerFilter(...)),
+            new TwigFilter('map', $this->mapFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('markdown', $this->markdownFilter(...), ['is_safe' => ['html']]),
+            new TwigFilter('md', $this->markdownFilter(...), ['is_safe' => ['html']]),
+            new TwigFilter('merge', $this->mergeFilter(...)),
+            new TwigFilter('money', $this->moneyFilter(...)),
+            new TwigFilter('multisort', $this->multisortFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('namespace', $this->view->namespaceInputs(...), ['is_safe' => ['html']]),
+            new TwigFilter('namespaceAttributes', Html::namespaceAttributes(...), ['is_safe' => ['html']]),
+            new TwigFilter('ns', $this->view->namespaceInputs(...), ['is_safe' => ['html']]),
+            new TwigFilter('namespaceInputName', $this->view->namespaceInputName(...)),
+            new TwigFilter('namespaceInputId', $this->view->namespaceInputId(...)),
+            new TwigFilter('number', $this->numberFilter(...)),
+            new TwigFilter('parseAttr', $this->parseAttrFilter(...)),
+            new TwigFilter('parseRefs', $this->parseRefsFilter(...), ['is_safe' => ['html']]),
+            new TwigFilter('pascal', $this->pascalFilter(...)),
+            new TwigFilter('percentage', $this->percentageFilter(...)),
+            new TwigFilter('prepend', $this->prependFilter(...), ['is_safe' => ['html']]),
+            new TwigFilter('purify', $this->purifyFilter(...), ['is_safe' => ['html']]),
+            new TwigFilter('push', $this->pushFilter(...)),
+            new TwigFilter('reduce', $this->reduceFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('removeClass', $this->removeClassFilter(...), ['is_safe' => ['html']]),
+            new TwigFilter('replace', $this->replaceFilter(...)),
+            new TwigFilter('rss', $this->rssFilter(...), ['needs_environment' => true]),
+            new TwigFilter('snake', $this->snakeFilter(...)),
+            new TwigFilter('sort', $this->sortFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
             new TwigFilter('string', 'strval'),
-            new TwigFilter('time', [$this, 'timeFilter'], ['needs_environment' => true]),
-            new TwigFilter('timestamp', [$this, 'timestampFilter']),
-            new TwigFilter('translate', [$this, 'translateFilter']),
-            new TwigFilter('truncate', [$this, 'truncateFilter']),
-            new TwigFilter('t', [$this, 'translateFilter']),
-            new TwigFilter('ucfirst', [$this, 'ucfirstFilter']),
-            new TwigFilter('ucwords', [$this, 'ucwordsFilter'], ['needs_environment' => true]),
+            new TwigFilter('time', $this->timeFilter(...), ['needs_environment' => true]),
+            new TwigFilter('timestamp', $this->timestampFilter(...)),
+            new TwigFilter('title', $this->titleFilter(...)),
+            new TwigFilter('translate', $this->translateFilter(...)),
+            new TwigFilter('truncate', $this->truncateFilter(...)),
+            new TwigFilter('t', $this->translateFilter(...)),
+            new TwigFilter('ucfirst', $this->ucfirstFilter(...)),
+            new TwigFilter('ucwords', $this->ucwordsFilter(...), ['needs_environment' => true]),
             new TwigFilter('unique', 'array_unique'),
-            new TwigFilter('unshift', [$this, 'unshiftFilter']),
+            new TwigFilter('unshift', $this->unshiftFilter(...)),
+            new TwigFilter('upper', $this->upperFilter(...)),
+            new TwigFilter('url_encode', $this->urlEncodeFilter(...), ['needs_is_sandboxed' => true]),
             new TwigFilter('values', 'array_values'),
-            new TwigFilter('where', [$this, 'whereFilter'], ['needs_is_sandboxed' => true]),
-            new TwigFilter('widont', [$this, 'widontFilter'], ['is_safe' => ['html']]),
-            new TwigFilter('without', [$this, 'withoutFilter']),
-            new TwigFilter('withoutKey', [$this, 'withoutKeyFilter']),
+            new TwigFilter('where', $this->whereFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('widont', $this->widontFilter(...), ['is_safe' => ['html']]),
+            new TwigFilter('without', $this->withoutFilter(...), ['needs_is_sandboxed' => true]),
+            new TwigFilter('withoutKey', $this->withoutKeyFilter(...), ['needs_is_sandboxed' => true]),
         ];
     }
 
     /**
-     * @inheritdoc
+     * @return \Twig\TwigTest[]
      */
     public function getTests(): array
     {
+        // These tests never convert the value they test to a string, so the sandbox shouldn’t check its __toString()
+        $typeTest = ['node_class' => NonStringCoercingInputTest::class];
+
         return [
-            new TwigTest('array', fn($obj): bool => is_array($obj)),
-            new TwigTest('boolean', fn($obj): bool => is_bool($obj)),
-            new TwigTest('callable', fn($obj): bool => is_callable($obj)),
-            new TwigTest('countable', fn($obj): bool => is_countable($obj)),
-            new TwigTest('empty', function($obj): bool {
+            new TwigTest('array', fn ($obj): bool => is_array($obj), $typeTest),
+            new TwigTest('boolean', fn ($obj): bool => is_bool($obj), $typeTest),
+            new TwigTest('callable', fn ($obj): bool => is_callable($obj), $typeTest),
+            new TwigTest('countable', fn ($obj): bool => is_countable($obj), $typeTest),
+            new TwigTest('empty', function (bool $isSandboxed, $obj): bool {
                 if ($obj instanceof Model) {
                     // assume the IteratorAggregate implementation was not intentional
                     return false;
                 }
 
+                // testEmpty() only converts Stringable values to strings when they aren't countable or traversable
+                if ($isSandboxed && $obj instanceof Stringable && !$obj instanceof Countable && !$obj instanceof Traversable) {
+                    $this->environment->getExtension(SandboxExtension::class)->getSecurityPolicy()->checkMethodAllowed($obj, '__toString');
+                }
+
                 return CoreExtension::testEmpty($obj);
-            }),
-            new TwigTest('float', fn($obj): bool => is_float($obj)),
-            new TwigTest('instance of', fn($obj, $class) => $obj instanceof $class),
-            new TwigTest('integer', fn($obj): bool => is_int($obj)),
-            new TwigTest('missing', fn($obj) => $obj instanceof MissingComponentInterface),
-            new TwigTest('numeric', fn($obj): bool => is_numeric($obj)),
-            new TwigTest('object', fn($obj): bool => is_object($obj)),
-            new TwigTest('resource', fn($obj): bool => is_resource($obj)),
-            new TwigTest('scalar', fn($obj): bool => is_scalar($obj)),
-            new TwigTest('string', fn($obj): bool => is_string($obj)),
+            }, [...$typeTest, 'needs_is_sandboxed' => true]),
+            new TwigTest('float', fn ($obj): bool => is_float($obj), $typeTest),
+            new TwigTest('instance of', fn ($obj, $class): bool => $obj instanceof $class, $typeTest),
+            new TwigTest('integer', fn ($obj): bool => is_int($obj), $typeTest),
+            new TwigTest('missing', fn ($obj): bool => $obj instanceof MissingComponentInterface, $typeTest),
+            new TwigTest('numeric', fn ($obj): bool => is_numeric($obj), $typeTest),
+            new TwigTest('object', fn ($obj): bool => is_object($obj), $typeTest),
+            new TwigTest('resource', fn ($obj): bool => is_resource($obj), $typeTest),
+            new TwigTest('scalar', fn ($obj): bool => is_scalar($obj), $typeTest),
+            new TwigTest('string', fn ($obj): bool => is_string($obj), $typeTest),
         ];
     }
 
     /**
-     * @inheritdoc
+     * @return \Twig\ExpressionParser\Infix\BinaryOperatorExpressionParser[]
      */
     public function getExpressionParsers(): array
     {
@@ -346,13 +346,9 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @param Address|null $address
-     * @param array $options
-     * @param FormatterInterface|null $formatter
-     * @return string
      * @since 4.0.0
      */
-    public function addressFilter(?Address $address, array $options = [], FormatterInterface $formatter = null): string
+    public function addressFilter(?Address $address, array $options = [], ?FormatterInterface $formatter = null): string
     {
         if ($address === null) {
             return '';
@@ -363,10 +359,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
 
     /**
      * Outputs a value from a Money object.
-     *
-     * @param Money|null $money
-     * @param string|null $formatLocale
-     * @return string|null
      */
     public function moneyFilter(?Money $money, ?string $formatLocale = null): ?string
     {
@@ -401,9 +393,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
             $category = 'site';
         }
 
-        if ($params === null) {
-            $params = [];
-        }
+        $params ??= [];
 
         try {
             return Craft::t($category, (string)$message, $params, $language);
@@ -448,9 +438,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Uppercases the first character of each word in a string.
      *
-     * @param TwigEnvironment $env
-     * @param string $string
-     * @return string
      * @deprecated in 3.5.0
      */
     public function ucwordsFilter(TwigEnvironment $env, string $string): string
@@ -492,77 +479,125 @@ class Extension extends AbstractExtension implements GlobalsInterface
      * camelCases a string.
      *
      * @param mixed $string The string
-     * @return string
      */
     public function camelFilter(mixed $string): string
     {
         return StringHelper::toCamelCase((string)$string);
     }
 
-
     /**
-     * Throws a RuntimeError if the given name/key is a string containing a "." character and the environment is
-     * sandboxed.
+     * Capitalizes a string.
      *
-     * @param bool $isSandboxed
-     * @param mixed $name
-     * @param string $filterName
-     * @throws RuntimeError
+     * @since 5.12.0
      */
-    private function preventDottedNameInSandbox(bool $isSandboxed, mixed $name, string $filterName): void
+    public function capitalizeFilter(string $charset, ?string $string, ?string $language = null): string
     {
-        if (!$isSandboxed || !is_string($name)) {
-            return;
-        }
-
-        foreach (['.', '[', ']'] as $char) {
-            if (str_contains($name, $char)) {
-                throw new RuntimeError(sprintf('The key name passed to the "%s" filter must not contain any "%s" characters in sandbox mode.', $filterName, $char));
-            }
-        }
+        return StringHelper::toUpperCase(mb_substr($string ?? '', 0, 1, $charset), $language) . StringHelper::toLowerCase(mb_substr($string ?? '', 1, null, $charset), $language);
     }
 
     /**
-     * @param bool $isSandboxed
-     * @param mixed $array
-     * @param mixed $name
-     * @param bool $keepKeys
-     * @return array
-     * @throws RuntimeError
+     * Returns the items a filter or function should work with in a sandboxed environment.
+     *
+     * Converting an object to an array, or iterating over a non-traversable object, would expose all of its
+     * properties without any sandbox checks, including protected and private ones. So in a sandboxed environment,
+     * traversable objects are converted with their own iterator, and other objects are treated as a single item.
      */
-    public function columnFilter(bool $isSandboxed, mixed $array, mixed $name, bool $keepKeys = true): array
+    private function sandboxItems(bool $isSandboxed, mixed $value): mixed
     {
-        $this->preventDottedNameInSandbox($isSandboxed, $name, 'column');
+        if (!$isSandboxed || !is_object($value)) {
+            return $value;
+        }
+
+        return $value instanceof Traversable ? iterator_to_array($value) : [$value];
+    }
+
+    /**
+     * Returns the key a filter should read from each item in a sandboxed environment.
+     *
+     * Rather than letting array helpers read the key themselves, string and integer keys are replaced with an arrow
+     * function that reads them with Twig’s own attribute lookup, so each read gets the same sandbox checks it would
+     * get if the template had accessed it directly, e.g. `item.key`. Arrow functions and `null` are returned as-is,
+     * and anything else (such as key paths or callables) is rejected.
+     *
+     * @throws RuntimeError if the key isn’t allowed in a sandboxed environment
+     */
+    private function sandboxKey(TwigEnvironment $env, bool $isSandboxed, mixed $key, string $filterName): mixed
+    {
+        if (!$isSandboxed || $key === null || $key instanceof Closure) {
+            return $key;
+        }
+
+        if (!is_string($key) && !is_int($key)) {
+            throw new RuntimeError(sprintf('Keys passed to the "%s" filter must be strings, integers, or arrow functions in sandbox mode.', $filterName));
+        }
+
+        foreach (['.', '[', ']'] as $char) {
+            if (str_contains((string)$key, $char)) {
+                throw new RuntimeError(sprintf('The key name passed to the "%s" filter must not contain any "%s" characters in sandbox mode.', $filterName, $char));
+            }
+        }
+
+        $source = new Source('', "$filterName filter");
+        return fn (mixed $item): mixed => TemplateHelper::attribute($env, $source, $item, $key, ignoreStrictCheck: true, sandboxed: true);
+    }
+
+    /**
+     * Returns the key reader a filter should use when comparing what it reads with a value using `==`.
+     *
+     * PHP calls `__toString()` on an object when comparing it with a string, and on objects nested in an array when
+     * comparing the array with another array. Twig’s own `==` operator requires those objects to be allowed to be cast
+     * to strings in a sandboxed environment, so the values read for those comparisons must be too.
+     *
+     * @param mixed $key The key reader returned by sandboxKey()
+     * @param mixed $value The value that each read value will be compared with
+     * @param bool $strict Whether the values will be compared using `===` instead
+     */
+    private function checkLooseComparison(TwigEnvironment $env, bool $isSandboxed, mixed $key, mixed $value, bool $strict): mixed
+    {
+        if (!$isSandboxed || $strict || !$key instanceof Closure || (!is_string($value) && !is_array($value))) {
+            return $key;
+        }
+
+        $sandbox = $env->getExtension(SandboxExtension::class);
+        return function (mixed ...$args) use ($key, $value, $sandbox): mixed {
+            $read = $key(...$args);
+            if (is_string($value) ? is_object($read) : is_array($read)) {
+                $sandbox->ensureToStringAllowed($read);
+            }
+            return $read;
+        };
+    }
+
+    /**
+     * @throws RuntimeError
+     * @throws SecurityError if `$array` (or one of its elements) is an object and `$name` isn’t an allowed property/method in a sandboxed environment
+     */
+    public function columnFilter(TwigEnvironment $env, bool $isSandboxed, mixed $array, mixed $name, bool $keepKeys = true): array
+    {
+        $array = $this->sandboxItems($isSandboxed, $array);
+        $name = $this->sandboxKey($env, $isSandboxed, $name, 'column');
         return ArrayHelper::getColumn($array, $name, $keepKeys);
     }
 
     /**
-     * @param bool $isSandboxed
-     * @param iterable $array
-     * @param callable|string $key
-     * @param mixed $value
-     * @param bool $strict
-     * @return bool
      * @throws RuntimeError
      */
-    public function containsFilter(bool $isSandboxed, iterable $array, callable|string $key, mixed $value = true, bool $strict = false): bool
+    public function containsFilter(TwigEnvironment $env, bool $isSandboxed, iterable $array, callable|string $key, mixed $value = true, bool $strict = false): bool
     {
-        $this->preventDottedNameInSandbox($isSandboxed, $key, 'contains');
+        $array = $this->sandboxItems($isSandboxed, $array);
+        $key = $this->sandboxKey($env, $isSandboxed, $key, 'contains');
+        $key = $this->checkLooseComparison($env, $isSandboxed, $key, $value, $strict);
         return ArrayHelper::contains($array, $key, $value, $strict);
     }
 
     /**
-     * @param bool $isSandboxed
-     * @param iterable $array
-     * @param callable|string $key
-     * @param mixed $value
-     * @param bool $strict
-     * @return mixed
      * @throws RuntimeError
      */
-    public function firstWhereFilter(bool $isSandboxed, iterable $array, callable|string $key, mixed $value = true, bool $strict = false): mixed
+    public function firstWhereFilter(TwigEnvironment $env, bool $isSandboxed, iterable $array, callable|string $key, mixed $value = true, bool $strict = false): mixed
     {
-        $this->preventDottedNameInSandbox($isSandboxed, $key, 'firstWhere');
+        $array = $this->sandboxItems($isSandboxed, $array);
+        $key = $this->sandboxKey($env, $isSandboxed, $key, 'firstWhere');
+        $key = $this->checkLooseComparison($env, $isSandboxed, $key, $value, $strict);
         return ArrayHelper::firstWhere($array, $key, $value, $strict);
     }
 
@@ -570,7 +605,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
      * PascalCases a string.
      *
      * @param mixed $string The string
-     * @return string
      */
     public function pascalFilter(mixed $string): string
     {
@@ -581,7 +615,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
      * snake_cases a string.
      *
      * @param mixed $string The string
-     * @return string
      */
     public function snakeFilter(mixed $string): string
     {
@@ -591,10 +624,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Sorts an array.
      *
-     * @param TwigEnvironment $env
-     * @param iterable $array
-     * @param string|callable|null $arrow
-     * @return array
      * @throws RuntimeError
      * @since 4.3.2
      */
@@ -607,11 +636,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Reduces an array.
      *
-     * @param TwigEnvironment $env
-     * @param mixed $array
-     * @param mixed $arrow
-     * @param mixed $initial
-     * @return mixed
      * @throws RuntimeError
      * @since 4.4.16
      */
@@ -624,10 +648,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Maps an array.
      *
-     * @param TwigEnvironment $env
-     * @param mixed $array
-     * @param mixed $arrow
-     * @return array
      * @throws RuntimeError
      * @since 4.4.16
      */
@@ -641,12 +661,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Formats the value as a currency number.
      *
-     * @param mixed $value
-     * @param string|null $currency
-     * @param array $options
-     * @param array $textOptions
-     * @param bool $stripZeros
-     * @return string
      * @since 3.6.0
      */
     public function currencyFilter(mixed $value, ?string $currency = null, array $options = [], array $textOptions = [], bool $stripZeros = false): string
@@ -665,11 +679,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Formats the value in bytes as a size in human-readable form, for example `12 kB`.
      *
-     * @param mixed $value
-     * @param int|null $decimals
-     * @param array $options
-     * @param array $textOptions
-     * @return string
      * @since 3.6.0
      */
     public function filesizeFilter(mixed $value, ?int $decimals = null, array $options = [], array $textOptions = []): string
@@ -688,12 +697,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Formats the value as a decimal number.
      *
-     * @param mixed $value
-     * @param int|null $decimals
-     * @param array $options
-     * @param array $textOptions
-     * @param string|null $locale
-     * @return string
      * @since 3.6.0
      */
     public function numberFilter(
@@ -722,11 +725,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Formats the value as a percent number with "%" sign.
      *
-     * @param mixed $value
-     * @param int|null $decimals
-     * @param array $options
-     * @param array $textOptions
-     * @return string
      * @since 3.6.0
      */
     public function percentageFilter(mixed $value, ?int $decimals = null, array $options = [], array $textOptions = []): string
@@ -745,10 +743,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Formats the value as a human-readable timestamp.
      *
-     * @param mixed $value
-     * @param string|null $format
-     * @param bool $withPreposition
-     * @return string
      * @since 3.6.0
      */
     public function timestampFilter(mixed $value, ?string $format = null, bool $withPreposition = false): string
@@ -762,6 +756,16 @@ class Extension extends AbstractExtension implements GlobalsInterface
         } catch (InvalidArgumentException) {
             return $value;
         }
+    }
+
+    /**
+     * Title-cases a string
+     *
+     * @since 5.12.0
+     */
+    public function titleFilter(?string $string, ?string $language = null): string
+    {
+        return StringHelper::toTitleCase($string ?? '', $language);
     }
 
     /**
@@ -797,26 +801,19 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @param bool $isSandboxed
-     * @param iterable $array
-     * @param callable|string $key
-     * @param mixed $value
-     * @param bool $strict
-     * @param bool $keepKeys
-     * @return array
      * @throws RuntimeError
      */
-    public function whereFilter(bool $isSandboxed, iterable $array, callable|string $key, mixed $value = true, bool $strict = false, bool $keepKeys = true): array
+    public function whereFilter(TwigEnvironment $env, bool $isSandboxed, iterable $array, callable|string $key, mixed $value = true, bool $strict = false, bool $keepKeys = true): array
     {
-        $this->preventDottedNameInSandbox($isSandboxed, $key, 'where');
+        $array = $this->sandboxItems($isSandboxed, $array);
+        $key = $this->sandboxKey($env, $isSandboxed, $key, 'where');
+        $key = $this->checkLooseComparison($env, $isSandboxed, $key, $value, $strict);
         return ArrayHelper::where($array, $key, $value, $strict, $keepKeys);
     }
 
     /**
      * Inserts a non-breaking space between the last two words of a string.
      *
-     * @param string $string
-     * @return string
      * @since 3.7.0
      */
     public function widontFilter(string $string): string
@@ -826,15 +823,10 @@ class Extension extends AbstractExtension implements GlobalsInterface
 
     /**
      * Returns an array without certain values.
-     *
-     * @param mixed $arr
-     * @param mixed $exclude
-     * @param bool $strict
-     * @return array
      */
-    public function withoutFilter(mixed $arr, mixed $exclude, bool $strict = false): array
+    public function withoutFilter(bool $isSandboxed, mixed $arr, mixed $exclude, bool $strict = false): array
     {
-        $arr = (array)$arr;
+        $arr = (array)$this->sandboxItems($isSandboxed, $arr);
 
         if (!is_array($exclude)) {
             $exclude = [$exclude];
@@ -850,14 +842,12 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Returns an array without a certain key.
      *
-     * @param mixed $arr
      * @param string|string[] $key
-     * @return array
      * @since 3.2.0
      */
-    public function withoutKeyFilter(mixed $arr, array|string $key): array
+    public function withoutKeyFilter(bool $isSandboxed, mixed $arr, array|string $key): array
     {
-        $arr = (array)$arr;
+        $arr = (array)$this->sandboxItems($isSandboxed, $arr);
 
         if (!is_array($key)) {
             $key = [$key];
@@ -881,17 +871,13 @@ class Extension extends AbstractExtension implements GlobalsInterface
     {
         try {
             return Html::parseTagAttributes($tag, 0, $start, $end, true);
-        } catch (InvalidArgumentException $e) {
+        } catch (InvalidArgumentException) {
             return [];
         }
     }
 
     /**
      * Parses a string for reference tags.
-     *
-     * @param mixed $str
-     * @param int|null $siteId
-     * @return string
      */
     public function parseRefsFilter(mixed $str, ?int $siteId = null): string
     {
@@ -955,8 +941,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Pushes one or more items onto the end of an array.
      *
-     * @param array $array
-     * @return array
      * @since 3.5.0
      */
     public function pushFilter(array $array): array
@@ -970,8 +954,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Prepends one or more items to the beginning of an array.
      *
-     * @param array $array
-     * @return array
      * @since 3.5.0
      */
     public function unshiftFilter(array $array): array
@@ -980,6 +962,36 @@ class Extension extends AbstractExtension implements GlobalsInterface
         array_shift($args);
         array_unshift($array, ...$args);
         return $array;
+    }
+
+    /**
+     * Upper-cases a string
+     *
+     * @since 5.12.0
+     */
+    public function upperFilter(?string $string, ?string $language = null): string
+    {
+        return StringHelper::toUpperCase($string ?? '', $language);
+    }
+
+    /**
+     * URL-encodes a string, or an array as a query string.
+     *
+     * @throws RuntimeError if an array contains objects in a sandboxed environment
+     * @since 5.12.2
+     */
+    public function urlEncodeFilter(bool $isSandboxed, mixed $url): string
+    {
+        // http_build_query() encodes objects’ public properties without any sandbox checks
+        if ($isSandboxed && is_array($url)) {
+            array_walk_recursive($url, function ($value): void {
+                if (is_object($value)) {
+                    throw new RuntimeError('Arrays passed to the "url_encode" filter must not contain objects in sandbox mode.');
+                }
+            });
+        }
+
+        return CoreExtension::urlencode($url);
     }
 
     /**
@@ -994,14 +1006,14 @@ class Extension extends AbstractExtension implements GlobalsInterface
     {
         try {
             $oldClasses = Html::parseTagAttributes($tag)['class'] ?? [];
-            $newClasses = array_filter($oldClasses, fn(string $oldClass) => is_string($class) ? $oldClass !== $class : !in_array($oldClass, $class, true));
+            $newClasses = array_filter($oldClasses, fn (string $oldClass): bool => is_string($class) ? $oldClass !== $class : !in_array($oldClass, $class, true));
 
             $newTag = Html::modifyTagAttributes($tag, ['class' => false]);
-            if (!empty($newClasses)) {
-                $newTag = Html::modifyTagAttributes($newTag, ['class' => $newClasses]);
+            if ($newClasses !== []) {
+                return Html::modifyTagAttributes($newTag, ['class' => $newClasses]);
             }
             return $newTag;
-        } catch (InvalidArgumentException $e) {
+        } catch (InvalidArgumentException) {
             return $tag;
         }
     }
@@ -1009,12 +1021,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Replaces Twig's |replace filter, adding support for passing in separate
      * search and replace arrays.
-     *
-     * @param mixed $str
-     * @param mixed $search
-     * @param mixed $replace
-     * @param bool|null $regex
-     * @return mixed
      */
     public function replaceFilter(mixed $str, mixed $search, mixed $replace = null, ?bool $regex = null): mixed
     {
@@ -1033,7 +1039,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
                 $regex === false ||
                 (
                     $regex === null &&
-                    !ArrayHelper::contains(array_keys($search), fn(string $str) => $this->isRegex($str))
+                    !ArrayHelper::contains(array_keys($search), fn (string $str): bool => $this->isRegex($str))
                 )
             ) {
                 return strtr($str, $search);
@@ -1062,22 +1068,16 @@ class Extension extends AbstractExtension implements GlobalsInterface
         }
 
         // make sure there's no unescaped slashes within it
-        if (preg_match('/(?<!\\\)\//', $match[1])) {
-            return false;
-        }
-
-        return true;
+        return !preg_match('/(?<!\\\)\//', $match[1]);
     }
 
     /**
      * Extending Twig's |date filter so we can run any translations on the output.
      *
-     * @param TwigEnvironment $env
      * @param DateTimeInterface|DateInterval|string $date A date
      * @param string|null $format The target format, null to use the default
      * @param DateTimeZone|string|false|null $timezone The target timezone, null to use the default, false to leave unchanged
      * @param string|null $locale The target locale the date should be formatted for. By default, the current system locale will be used.
-     * @return string
      */
     public function dateFilter(TwigEnvironment $env, mixed $date, ?string $format = null, mixed $timezone = null, ?string $locale = null): string
     {
@@ -1127,7 +1127,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Converts a date to the Atom format.
      *
-     * @param TwigEnvironment $env
      * @param DateTime|DateTimeInterface|string $date A date
      * @param DateTimeZone|string|false|null $timezone The target timezone, null to use the default, false to leave unchanged
      * @return string The formatted date
@@ -1149,7 +1148,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
     {
         try {
             return Html::modifyTagAttributes($tag, $attributes);
-        } catch (InvalidArgumentException $e) {
+        } catch (InvalidArgumentException) {
             return $tag;
         }
     }
@@ -1157,7 +1156,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Converts a date to the RSS format.
      *
-     * @param TwigEnvironment $env
      * @param DateTime|DateTimeInterface|string $date A date
      * @param DateTimeZone|string|false|null $timezone The target timezone, null to use the default, false to leave unchanged
      * @return string The formatted date
@@ -1170,13 +1168,11 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Formats the value as a time.
      *
-     * @param TwigEnvironment $env
      * @param DateTimeInterface|string $date A date
      * @param string|null $format The target format, null to use the default
      * @param DateTimeZone|string|false|null $timezone The target timezone, null to use the default, false to leave unchanged
      * @param string|null $locale The target locale the date should be formatted for. By default, the current system locale will be used.
      * @param bool $withTimeZone Whether the time zone abbreviation should be appended to the formatted time
-     * @return string
      */
     public function timeFilter(
         TwigEnvironment $env,
@@ -1207,13 +1203,11 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Formats the value as a date+time.
      *
-     * @param TwigEnvironment $env
      * @param DateTimeInterface|string $date A date
      * @param string|null $format The target format, null to use the default
      * @param DateTimeZone|string|false|null $timezone The target timezone, null to use the default, false to leave unchanged
      * @param string|null $locale The target locale the date should be formatted for. By default, the current system locale will be used.
      * @param bool $withTimeZone Whether the time zone abbreviation should be appended to the formatted time
-     * @return string
      */
     public function datetimeFilter(
         TwigEnvironment $env,
@@ -1244,9 +1238,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Returns the passed-in value if it’s not empty; otherwise, the provided default value.
      *
-     * @param mixed $value
-     * @param mixed $default
-     * @return mixed
      * @since 5.10.0
      */
     public static function defaultFilter(mixed $value, mixed $default = ''): mixed
@@ -1267,7 +1258,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
      * Encrypts and base64-encodes a string.
      *
      * @param mixed $str the string
-     * @return string
      */
     public function encencFilter(mixed $str): string
     {
@@ -1277,10 +1267,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Filters an array.
      *
-     * @param TwigEnvironment $env
-     * @param iterable $arr
-     * @param callable|null $arrow
-     * @return array
      * @throws RuntimeError
      */
     public function filterFilter(TwigEnvironment $env, bool $isSandboxed, iterable $arr, ?callable $arrow = null): array
@@ -1305,34 +1291,33 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @param bool $isSandboxed
-     * @param iterable $array
-     * @param callable|string $key
-     * @param mixed $value
-     * @param bool $strict
-     * @param bool $keepKeys
-     * @return array
      * @throws RuntimeError
      * @deprecated in 3.5.0. [[whereFilter()]] should be used instead.
      */
-    public function filterByValueFilter(bool $isSandboxed, iterable $array, callable|string $key, mixed $value = true, bool $strict = false, bool $keepKeys = true): array
+    public function filterByValueFilter(TwigEnvironment $env, bool $isSandboxed, iterable $array, callable|string $key, mixed $value = true, bool $strict = false, bool $keepKeys = true): array
     {
-        $this->preventDottedNameInSandbox($isSandboxed, $key, 'filterByValue');
+        $array = $this->sandboxItems($isSandboxed, $array);
+        $key = $this->sandboxKey($env, $isSandboxed, $key, 'filterByValue');
+        $key = $this->checkLooseComparison($env, $isSandboxed, $key, $value, $strict);
         return ArrayHelper::where($array, $key, $value, $strict, $keepKeys);
     }
 
     /**
      * Groups an array by the results of an arrow function, or value of a property.
      *
-     * @param bool $isSandboxed
-     * @param iterable $arr
      * @param callable|string $arrow The arrow function or property name that determines the group the item should be grouped in
      * @return array[] The grouped items
      * @throws RuntimeError if $arr is not of type array or Traversable
      */
-    public function groupFilter(bool $isSandboxed, iterable $arr, callable|string $arrow): array
+    public function groupFilter(TwigEnvironment $env, bool $isSandboxed, iterable $arr, callable|string $arrow): array
     {
         $groups = [];
+
+        if (is_string($arrow) && $isSandboxed) {
+            // Read the property like other array filters’ keys, rather than rendering it as an object template, which
+            // would use the site template mode’s Twig environment, even when a sandboxed control panel template is rendering
+            $arrow = $this->sandboxKey($env, true, $arrow, 'group');
+        }
 
         if (is_string($arrow)) {
             // No need to call checkArrow() here since strings are always interpreted as nested fields,
@@ -1346,8 +1331,11 @@ class Extension extends AbstractExtension implements GlobalsInterface
         } else {
             CoreExtension::checkArrow($isSandboxed, $arrow, 'group', 'filter');
             foreach ($arr as $key => $item) {
-                $groupKey = (string)$arrow($item, $key);
-                $groups[$groupKey][] = $item;
+                $groupKey = $arrow($item, $key);
+                if ($isSandboxed && is_object($groupKey)) {
+                    $env->getExtension(SandboxExtension::class)->ensureToStringAllowed($groupKey);
+                }
+                $groups[(string)$groupKey][] = $item;
             }
         }
 
@@ -1359,7 +1347,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
      *
      * @param string $data The data to be hashed
      * @param string|null $algo The hashing algorithm to use, e.g. `md5` or `sha256`.
-     * @return string
      * @since 5.9.0
      */
     public function hashFilter(string $data, ?string $algo = null): string
@@ -1374,7 +1361,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Converts a date to the HTTP format (used by HTTP headers such as `Expires`).
      *
-     * @param TwigEnvironment $env
      * @param DateTime|DateTimeInterface|string $date A date
      * @param DateTimeZone|string|false|null $timezone The target timezone, null to use the default, false to leave unchanged
      * @return string The formatted date
@@ -1386,32 +1372,19 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @param bool $isSandboxed
-     * @param mixed $array
-     * @param mixed $key
-     * @param mixed $groups
-     * @return array
      * @throws RuntimeError
      */
-    public function indexFilter(bool $isSandboxed, mixed $array, mixed $key, mixed $groups = []): array
+    public function indexFilter(TwigEnvironment $env, bool $isSandboxed, mixed $array, mixed $key, mixed $groups = []): array
     {
-        $this->preventDottedNameInSandbox($isSandboxed, $key, 'index');
-
-        $groups = (array)$groups;
-        foreach ($groups as $group) {
-            $this->preventDottedNameInSandbox($isSandboxed, $group, 'index');
-        }
+        $array = $this->sandboxItems($isSandboxed, $array);
+        $key = $this->sandboxKey($env, $isSandboxed, $key, 'index');
+        $groups = array_map(fn ($group): mixed => $this->sandboxKey($env, $isSandboxed, $group, 'index'), (array)$this->sandboxItems($isSandboxed, $groups));
 
         return ArrayHelper::index($array, $key, $groups);
     }
 
     /**
      * Returns the index of an item in a string or array, or -1 if it cannot be found.
-     *
-     * @param mixed $haystack
-     * @param mixed $needle
-     * @param int|null $default
-     * @return int|null
      */
     public function indexOfFilter(mixed $haystack, mixed $needle, ?int $default = -1): ?int
     {
@@ -1419,7 +1392,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
             $index = strpos($haystack, (string) $needle);
         } elseif (is_array($haystack)) {
             $index = array_search($needle, $haystack, false);
-        } elseif (is_object($haystack) && $haystack instanceof IteratorAggregate) {
+        } elseif ($haystack instanceof IteratorAggregate) {
             $index = false;
 
             foreach ($haystack as $i => $item) {
@@ -1441,7 +1414,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Returns the length of an array, or the total result count of a query.
      *
-     * @param TwigEnvironment $env
      * @param mixed $value A variable
      * @return int The length of the value
      * @since 4.2.0
@@ -1468,6 +1440,16 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
+     * Lower-cases a string
+     *
+     * @since 5.12.0
+     */
+    public function lowerFilter(?string $string, ?string $language = null): string
+    {
+        return StringHelper::toLowerCase($string ?? '', $language);
+    }
+
+    /**
      * Parses text through Markdown.
      *
      * @param mixed $markdown The markdown text to parse
@@ -1477,7 +1459,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
      * @param bool $inlineOnly Whether to only parse inline elements, omitting any `<p>` tags.
      * @param bool $encode Whether special characters should be pre-encoded, before parsing the text as Markdown.
      * Note that the `flavor` cannot be specified if this option is used.
-     * @return string
      */
     public function markdownFilter(
         mixed $markdown,
@@ -1486,7 +1467,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
         bool $encode = false,
     ): string {
         if ($encode) {
-            if ($flavor !== null && !in_array($flavor, ['original', 'pre-encoded'])) {
+            if ($flavor !== null && !in_array($flavor, ['original', 'pre-encoded'], true)) {
                 throw new InvalidArgumentException('The Markdown flavor cannot be specified when passing `encode=true`.');
             }
 
@@ -1530,7 +1511,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Duplicates an array and sorts it with [[\craft\helpers\ArrayHelper::multisort()]].
      *
-     * @param bool $isSandboxed
      * @param mixed $array the array to be sorted. The array will be modified after calling this method.
      * @param string|callable|array $key the key(s) to be sorted by. This refers to a key name of the sub-array
      * elements, a property name of the objects, or an anonymous function returning the values for comparison
@@ -1547,10 +1527,27 @@ class Extension extends AbstractExtension implements GlobalsInterface
      * correct number of elements as that of $key.
      * @throws RuntimeError
      */
-    public function multisortFilter(bool $isSandboxed, mixed $array, mixed $key, int|array $direction = SORT_ASC, int|array $sortFlag = SORT_REGULAR): array
+    public function multisortFilter(TwigEnvironment $env, bool $isSandboxed, mixed $array, mixed $key, int|array $direction = SORT_ASC, int|array $sortFlag = SORT_REGULAR): array
     {
-        foreach (is_array($key) ? $key : [$key] as $k) {
-            $this->preventDottedNameInSandbox($isSandboxed, $k, 'multisort');
+        $array = $this->sandboxItems($isSandboxed, $array);
+        $key = is_array($key)
+            ? array_map(fn ($k): mixed => $this->sandboxKey($env, $isSandboxed, $k, 'multisort'), $key)
+            : $this->sandboxKey($env, $isSandboxed, $key, 'multisort');
+
+        if ($isSandboxed) {
+            // array_multisort() casts objects to strings when sorting them as strings
+            $checkToString = function (mixed $k) use ($env): mixed {
+                if (!$k instanceof Closure) {
+                    return $k;
+                }
+                $sandbox = $env->getExtension(SandboxExtension::class);
+                return function (mixed ...$args) use ($k, $sandbox): mixed {
+                    $value = $k(...$args);
+                    // Comparisons also call __toString() on objects nested in arrays
+                    return $sandbox->ensureToStringAllowed($value);
+                };
+            };
+            $key = is_array($key) ? array_map($checkToString, $key) : $checkToString($key);
         }
 
         // Prevent multisort() from modifying the original array
@@ -1560,72 +1557,73 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @inheritdoc
+     * @return \Twig\TwigFunction[]
      */
     public function getFunctions(): array
     {
         return [
-            new TwigFunction('actionUrl', [UrlHelper::class, 'actionUrl']),
-            new TwigFunction('alias', [Craft::class, 'getAlias']),
+            new TwigFunction('actionUrl', UrlHelper::actionUrl(...)),
+            new TwigFunction('alias', Craft::getAlias(...)),
             new TwigFunction('ceil', 'ceil'),
             new TwigFunction('className', 'get_class'),
-            new TwigFunction('clone', [$this, 'cloneFunction']),
-            new TwigFunction('collect', [$this, 'collectFunction']),
+            new TwigFunction('clone', $this->cloneFunction(...)),
+            new TwigFunction('collect', $this->collectFunction(...), ['needs_is_sandboxed' => true]),
             new TwigFunction('combine', 'array_combine'),
-            new TwigFunction('configure', [Craft::class, 'configure']),
-            new TwigFunction('cpUrl', [UrlHelper::class, 'cpUrl']),
-            new TwigFunction('create', [$this, 'createFunction']),
-            new TwigFunction('dataUrl', [$this, 'dataUrlFunction']),
-            new TwigFunction('date', [$this, 'dateFunction'], ['needs_environment' => true]),
-            new TwigFunction('dump', [$this, 'dumpFunction'], ['is_safe' => ['html'], 'needs_context' => true, 'is_variadic' => true]),
-            new TwigFunction('encodeUrl', [UrlHelper::class, 'encodeUrl']),
-            new TwigFunction('entryType', [$this, 'entryTypeFunction']),
-            new TwigFunction('expression', [$this, 'expressionFunction']),
-            new TwigFunction('fieldValueSql', [$this, 'fieldValueSqlFunction']),
+            new TwigFunction('configure', Craft::configure(...)),
+            new TwigFunction('craftCommand', App::craftCommand(...)),
+            new TwigFunction('cpUrl', UrlHelper::cpUrl(...)),
+            new TwigFunction('create', $this->createFunction(...)),
+            new TwigFunction('dataUrl', $this->dataUrlFunction(...)),
+            new TwigFunction('date', $this->dateFunction(...), ['needs_environment' => true]),
+            new TwigFunction('dump', $this->dumpFunction(...), ['is_safe' => ['html'], 'needs_context' => true, 'is_variadic' => true]),
+            new TwigFunction('encodeUrl', UrlHelper::encodeUrl(...)),
+            new TwigFunction('entryType', $this->entryTypeFunction(...)),
+            new TwigFunction('expression', $this->expressionFunction(...)),
+            new TwigFunction('fieldValueSql', $this->fieldValueSqlFunction(...)),
             new TwigFunction('floor', 'floor'),
-            new TwigFunction('getenv', [App::class, 'env']),
-            new TwigFunction('gql', [$this, 'gqlFunction']),
-            new TwigFunction('parseEnv', [App::class, 'parseEnv']),
-            new TwigFunction('parseBooleanEnv', [App::class, 'parseBooleanEnv']),
-            new TwigFunction('plugin', [$this, 'pluginFunction']),
-            new TwigFunction('randomString', [StringHelper::class, 'randomString']),
-            new TwigFunction('raw', [TemplateHelper::class, 'raw']),
-            new TwigFunction('renderObjectTemplate', [$this, 'renderObjectTemplate']),
-            new TwigFunction('seq', [$this, 'seqFunction']),
-            new TwigFunction('shuffle', [$this, 'shuffleFunction']),
-            new TwigFunction('siteUrl', [UrlHelper::class, 'siteUrl']),
-            new TwigFunction('url', [UrlHelper::class, 'url']),
-            new TwigFunction('uuid', [StringHelper::class, 'UUID']),
+            new TwigFunction('getenv', App::env(...)),
+            new TwigFunction('gql', $this->gqlFunction(...)),
+            new TwigFunction('parseEnv', App::parseEnv(...)),
+            new TwigFunction('parseBooleanEnv', App::parseBooleanEnv(...)),
+            new TwigFunction('plugin', $this->pluginFunction(...)),
+            new TwigFunction('randomString', StringHelper::randomString(...)),
+            new TwigFunction('raw', TemplateHelper::raw(...)),
+            new TwigFunction('renderObjectTemplate', $this->renderObjectTemplate(...)),
+            new TwigFunction('seq', $this->seqFunction(...)),
+            new TwigFunction('shuffle', $this->shuffleFunction(...)),
+            new TwigFunction('siteUrl', UrlHelper::siteUrl(...)),
+            new TwigFunction('url', UrlHelper::url(...)),
+            new TwigFunction('uuid', StringHelper::UUID(...)),
 
             // Element authorization functions
-            new TwigFunction('canCreateDrafts', fn(ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canCreateDrafts($element, $user)),
-            new TwigFunction('canDelete', fn(ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canDelete($element, $user)),
-            new TwigFunction('canDeleteForSite', fn(ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canDeleteForSite($element, $user)),
-            new TwigFunction('canDuplicate', fn(ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canDuplicate($element, $user)),
-            new TwigFunction('canSave', fn(ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canSave($element, $user)),
-            new TwigFunction('canView', fn(ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canView($element, $user)),
+            new TwigFunction('canCreateDrafts', fn (ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canCreateDrafts($element, $user)),
+            new TwigFunction('canDelete', fn (ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canDelete($element, $user)),
+            new TwigFunction('canDeleteForSite', fn (ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canDeleteForSite($element, $user)),
+            new TwigFunction('canDuplicate', fn (ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canDuplicate($element, $user)),
+            new TwigFunction('canSave', fn (ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canSave($element, $user)),
+            new TwigFunction('canView', fn (ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canView($element, $user)),
 
             // HTML generation functions
-            new TwigFunction('actionInput', [Html::class, 'actionInput'], ['is_safe' => ['html']]),
-            new TwigFunction('attr', [Html::class, 'renderTagAttributes'], ['is_safe' => ['html']]),
-            new TwigFunction('csrfInput', [Html::class, 'csrfInput'], ['is_safe' => ['html']]),
-            new TwigFunction('failMessageInput', [Html::class, 'failMessageInput'], ['is_safe' => ['html']]),
-            new TwigFunction('h', [$this, 'headingFunction'], ['is_safe' => ['html']]),
-            new TwigFunction('h1', fn(array|string $attributes = '') => $this->headingFunction(1, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h2', fn(array|string $attributes = '') => $this->headingFunction(2, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h3', fn(array|string $attributes = '') => $this->headingFunction(3, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h4', fn(array|string $attributes = '') => $this->headingFunction(4, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h5', fn(array|string $attributes = '') => $this->headingFunction(5, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h6', fn(array|string $attributes = '') => $this->headingFunction(6, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('heading', [$this, 'headingFunction'], ['is_safe' => ['html']]),
-            new TwigFunction('hiddenInput', [Html::class, 'hiddenInput'], ['is_safe' => ['html']]),
-            new TwigFunction('input', [Html::class, 'input'], ['is_safe' => ['html']]),
-            new TwigFunction('ol', [Html::class, 'ol'], ['is_safe' => ['html']]),
-            new TwigFunction('redirectInput', [Html::class, 'redirectInput'], ['is_safe' => ['html']]),
-            new TwigFunction('successMessageInput', [Html::class, 'successMessageInput'], ['is_safe' => ['html']]),
-            new TwigFunction('svg', [$this, 'svgFunction'], ['is_safe' => ['html']]),
-            new TwigFunction('tag', [$this, 'tagFunction'], ['is_safe' => ['html']]),
-            new TwigFunction('ul', [Html::class, 'ul'], ['is_safe' => ['html']]),
+            new TwigFunction('actionInput', Html::actionInput(...), ['is_safe' => ['html']]),
+            new TwigFunction('attr', Html::renderTagAttributes(...), ['is_safe' => ['html']]),
+            new TwigFunction('csrfInput', Html::csrfInput(...), ['is_safe' => ['html']]),
+            new TwigFunction('failMessageInput', Html::failMessageInput(...), ['is_safe' => ['html']]),
+            new TwigFunction('h', $this->headingFunction(...), ['is_safe' => ['html']]),
+            new TwigFunction('h1', fn (array|string $attributes = ''): string => $this->headingFunction(1, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h2', fn (array|string $attributes = ''): string => $this->headingFunction(2, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h3', fn (array|string $attributes = ''): string => $this->headingFunction(3, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h4', fn (array|string $attributes = ''): string => $this->headingFunction(4, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h5', fn (array|string $attributes = ''): string => $this->headingFunction(5, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h6', fn (array|string $attributes = ''): string => $this->headingFunction(6, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('heading', $this->headingFunction(...), ['is_safe' => ['html']]),
+            new TwigFunction('hiddenInput', Html::hiddenInput(...), ['is_safe' => ['html']]),
+            new TwigFunction('input', Html::input(...), ['is_safe' => ['html']]),
+            new TwigFunction('ol', Html::ol(...), ['is_safe' => ['html']]),
+            new TwigFunction('redirectInput', Html::redirectInput(...), ['is_safe' => ['html']]),
+            new TwigFunction('successMessageInput', Html::successMessageInput(...), ['is_safe' => ['html']]),
+            new TwigFunction('svg', $this->svgFunction(...), ['is_safe' => ['html']]),
+            new TwigFunction('tag', $this->tagFunction(...), ['is_safe' => ['html']]),
+            new TwigFunction('ul', Html::ul(...), ['is_safe' => ['html']]),
 
             // DOM event functions
             new TwigFunction('head', [$this->view, 'head']),
@@ -1636,9 +1634,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
 
     /**
      * Returns a clone of the given variable.
-     *
-     * @param mixed $var
-     * @return mixed
      */
     public function cloneFunction(mixed $var): mixed
     {
@@ -1648,16 +1643,14 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Returns a new collection.
      *
-     * @param mixed $var
-     * @return Collection
      * @since 4.0.0
      */
-    public function collectFunction(mixed $var): Collection
+    public function collectFunction(bool $isSandboxed, mixed $var): Collection
     {
-        $collection = Collection::make($var);
+        $collection = Collection::make($this->sandboxItems($isSandboxed, $var));
 
         // If all the items are elements, return an ElementCollection instead
-        if ($collection->isNotEmpty() && $collection->doesntContain(fn($item) => !$item instanceof ElementInterface)) {
+        if ($collection->isNotEmpty() && $collection->doesntContain(fn ($item): bool => !$item instanceof ElementInterface)) {
             return ElementCollection::make($collection);
         }
 
@@ -1669,7 +1662,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
      *
      * @template T of object
      * @param class-string<T>|array{class:class-string<T>}|array{__class:class-string<T>} $type
-     * @param array $params
      * @return T
      * @since 5.9.0
      */
@@ -1678,6 +1670,12 @@ class Extension extends AbstractExtension implements GlobalsInterface
         $class = is_string($type) ? $type : ($type['__class'] ?? $type['class'] ?? null);
         if (!$class) {
             throw new InvalidArgumentException('No class specified for create().');
+        }
+
+        // String and object templates (title formats, URI formats, system messages, etc.) are authored
+        // via the control panel/project config rather than the filesystem, so create() isn't allowed there
+        if (Craft::$app->getView()->getIsRenderingStringTemplate()) {
+            throw new InvalidArgumentException('create() cannot be used in string or object templates.');
         }
 
         $blocklist = [
@@ -1695,6 +1693,9 @@ class Extension extends AbstractExtension implements GlobalsInterface
             Process::class,
             SimpleXMLElement::class,
             Reflector::class,
+            SQLite3::class,
+            XMLWriter::class,
+            ZipArchive::class,
         ];
 
         foreach ($blocklist as $c) {
@@ -1707,7 +1708,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
             throw new InvalidArgumentException(sprintf('create() cannot be used to create instances of %s.', $class));
         }
 
-        if (StringHelper::startsWith(rtrim($class, '\\'), 'Iterator', false)) {
+        if (StringHelper::endsWith(rtrim($class, '\\'), 'Iterator', false)) {
             throw new InvalidArgumentException(sprintf('create() cannot be used to create instances of %s.', $class));
         }
 
@@ -1742,10 +1743,8 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Converts an input to a [[\DateTime]] instance.
      *
-     * @param TwigEnvironment $env
      * @param DateTimeInterface|string|array|null $date A date, or null to use the current time
      * @param DateTimeZone|string|false|null $timezone The target timezone, `null` to use the default, `false` to leave unchanged
-     * @return DateTimeInterface
      */
     public function dateFunction(TwigEnvironment $env, mixed $date = null, mixed $timezone = null): DateTimeInterface
     {
@@ -1763,14 +1762,11 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Displays a variable(s).
      *
-     * @param array $context
-     * @param ...$vars
-     * @return string
      * @since 4.4.0
      */
     public function dumpFunction(array $context, ...$vars): string
     {
-        if (!$vars) {
+        if ($vars === []) {
             $vars = [TemplateHelper::contextWithoutTemplate($context)];
         }
 
@@ -1786,8 +1782,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @param string $handle
-     * @return EntryType
      * @since 5.0.0
      */
     public function entryTypeFunction(string $handle): EntryType
@@ -1800,10 +1794,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @param mixed $expression
-     * @param array $params
-     * @param array $config
-     * @return Expression
      * @since 3.1.0
      */
     public function expressionFunction(mixed $expression, array $params = [], array $config = []): Expression
@@ -1812,10 +1802,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @param FieldLayoutProviderInterface $provider
-     * @param string $fieldHandle
-     * @param string|null $key
-     * @return string|null
      * @since 5.0.0
      */
     public function fieldValueSqlFunction(FieldLayoutProviderInterface $provider, string $fieldHandle, ?string $key = null): ?string
@@ -1857,7 +1843,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
      * @param int|null $length The minimum string length that should be returned. (Numbers that are too short will be left-padded with `0`s.)
      * @param bool $next Whether the next number in the sequence should be returned (and the sequence should be incremented).
      * If set to `false`, the current number in the sequence will be returned instead.
-     * @return int|string
      * @throws Throwable if reasons
      * @throws Exception
      * @since 3.0.31
@@ -1870,11 +1855,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
         return Sequence::current($name, $length);
     }
 
-    /**
-     * @param string $template
-     * @param mixed $object
-     * @return string
-     */
     public function renderObjectTemplate(string $template, mixed $object): string
     {
         return Craft::$app->getView()->renderObjectTemplate($template, $object);
@@ -1882,9 +1862,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
 
     /**
      * Shuffles an array.
-     *
-     * @param iterable $arr
-     * @return array
      */
     public function shuffleFunction(iterable $arr): array
     {
@@ -1921,7 +1898,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
      * By default, the SVG will only be namespaced if an asset or markup is passed in.
      * @param string|null $class A CSS class name that should be added to the `<svg>` element.
      * (This argument is deprecated. The `|attr` filter should be used instead.)
-     * @return string
      */
     public function svgFunction(Asset|string $svg, ?bool $sanitize = null, ?bool $namespace = null, ?string $class = null): string
     {
@@ -1948,7 +1924,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
      * @param array $attributes the HTML tag attributes in terms of name-value pairs.
      * If `text` is supplied, the value will be HTML-encoded and included as the contents of the tag.
      * If 'html' is supplied, the value will be included as the contents of the tag, without getting encoded.
-     * @return string
      * @since 3.3.0
      */
     public function tagFunction(string $type, string|array $attributes = ''): string
@@ -1984,7 +1959,12 @@ class Extension extends AbstractExtension implements GlobalsInterface
             $siteUrl = $currentSite->getBaseUrl();
             $systemName = Craft::$app->getSystemName();
         } else {
-            $currentSite = $primarySite = $currentUser = $siteName = $siteUrl = $systemName = null;
+            $currentSite = null;
+            $primarySite = null;
+            $currentUser = null;
+            $siteName = null;
+            $siteUrl = null;
+            $systemName = null;
         }
 
         return [

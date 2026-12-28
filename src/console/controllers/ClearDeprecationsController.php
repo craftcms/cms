@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,8 +23,6 @@ class ClearDeprecationsController extends Controller
 {
     /**
      * Clears all deprecation warnings.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {

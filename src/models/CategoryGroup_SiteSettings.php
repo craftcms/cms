@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -51,15 +52,11 @@ class CategoryGroup_SiteSettings extends Model
      */
     public ?string $template = null;
 
-    /**
-     * @var CategoryGroup|null
-     */
     private ?CategoryGroup $_group = null;
 
     /**
      * Returns the group.
      *
-     * @return CategoryGroup
      * @throws InvalidConfigException if [[groupId]] is missing or invalid
      */
     public function getGroup(): CategoryGroup
@@ -79,11 +76,6 @@ class CategoryGroup_SiteSettings extends Model
         return $this->_group;
     }
 
-    /**
-     * Sets the group.
-     *
-     * @param CategoryGroup $group
-     */
     public function setGroup(CategoryGroup $group): void
     {
         $this->_group = $group;
@@ -92,7 +84,6 @@ class CategoryGroup_SiteSettings extends Model
     /**
      * Returns the site.
      *
-     * @return Site
      * @throws InvalidConfigException if [[siteId]] is missing or invalid
      */
     public function getSite(): Site
@@ -108,9 +99,6 @@ class CategoryGroup_SiteSettings extends Model
         return $site;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -119,9 +107,6 @@ class CategoryGroup_SiteSettings extends Model
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

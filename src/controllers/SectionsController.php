@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -32,9 +33,6 @@ class SectionsController extends Controller
 {
     private bool $readOnly;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -58,8 +56,8 @@ class SectionsController extends Controller
     /**
      * Sections index.
      *
-     * @param array $variables
      * @return Response The rendering result
+     * @param array<string, mixed> $variables
      */
     public function actionIndex(array $variables = []): Response
     {
@@ -74,7 +72,6 @@ class SectionsController extends Controller
      *
      * @param int|null $sectionId The section’s ID, if any.
      * @param Section|null $section The section being edited, if there were any validation errors.
-     * @return Response
      * @throws NotFoundHttpException if the requested section cannot be found
      * @throws BadRequestHttpException if attempting to do something not allowed by the current Craft edition
      */
@@ -152,7 +149,6 @@ class SectionsController extends Controller
     /**
      * Saves a section.
      *
-     * @return Response|null
      * @throws BadRequestHttpException if any invalid site IDs are specified in the request
      */
     public function actionSaveSection(): ?Response
@@ -231,8 +227,6 @@ class SectionsController extends Controller
 
     /**
      * Deletes a section.
-     *
-     * @return Response
      */
     public function actionDeleteSection(): Response
     {
@@ -249,7 +243,6 @@ class SectionsController extends Controller
     /**
      * Returns data formatted for AdminTable vue component
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionTableData(): Response

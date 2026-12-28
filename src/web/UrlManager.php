@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,7 +20,6 @@ use craft\web\UrlRule as CraftUrlRule;
 use yii\web\UrlRule as YiiUrlRule;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -84,21 +84,10 @@ class UrlManager extends \yii\web\UrlManager
      */
     private array $_routeParams = [];
 
-    /**
-     * @var ElementInterface|false
-     */
     private ElementInterface|false $_matchedElement;
 
-    /**
-     * @var mixed
-     */
     private mixed $_matchedElementRoute = null;
 
-    /**
-     * Constructor.
-     *
-     * @param array $config
-     */
     public function __construct(array $config = [])
     {
         $config['showScriptName'] = !Craft::$app->getConfig()->getGeneral()->omitScriptNameInUrls;
@@ -106,9 +95,6 @@ class UrlManager extends \yii\web\UrlManager
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parseRequest($request)
     {
         // Now we can define the full list of rules
@@ -128,19 +114,19 @@ class UrlManager extends \yii\web\UrlManager
         }
 
         // Make sure there's a params array
-        if (!isset($route[1])) {
-            $route[1] = [];
-        }
+        $route[1] ??= [];
 
         // Merge in any additional route params
         $route[1] = $this->_routeParams = ArrayHelper::merge($route[1], $this->_routeParams);
 
+        // Template variables can only come from the route, never the query string
+        if ($route[0] === 'templates/render' && !isset($route[1]['variables'])) {
+            $route[1]['variables'] = [];
+        }
+
         return $route;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createUrl($params): string
     {
         if (!Craft::$app->getIsInitialized()) {
@@ -157,9 +143,6 @@ class UrlManager extends \yii\web\UrlManager
         return UrlHelper::actionUrl($route, $params, null, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createAbsoluteUrl($params, $scheme = null): string
     {
         if (!Craft::$app->getIsInitialized()) {
@@ -181,8 +164,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Returns the route params, or null if we haven't parsed the URL yet.
-     *
-     * @return array|null
      */
     public function getRouteParams(): ?array
     {
@@ -221,8 +202,6 @@ class UrlManager extends \yii\web\UrlManager
      *     $element = Craft::$app->urlManager->getMatchedElement();
      * }
      * ```
-     *
-     * @return ElementInterface|false
      */
     public function getMatchedElement(): ElementInterface|false
     {
@@ -248,7 +227,6 @@ class UrlManager extends \yii\web\UrlManager
     /**
      * Sets the matched element for the request.
      *
-     * @param ElementInterface|false|null $element
      * @since 3.2.3
      */
     public function setMatchedElement(ElementInterface|false|null $element): void
@@ -271,9 +249,6 @@ class UrlManager extends \yii\web\UrlManager
         $this->_matchedElementRoute = $element;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function buildRules($ruleDeclarations): array
     {
         // Add support for patterns in keys even if the value is an array
@@ -308,8 +283,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Returns the rules that should be used for the current request.
-     *
-     * @return array
      */
     private function _getRules(): array
     {
@@ -356,14 +329,16 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Returns the request's route.
-     *
-     * @param Request $request
-     * @return mixed
      */
     private function _getRequestRoute(Request $request): mixed
     {
         // Is there a token in the URL?
         if (($route = $this->_getTokenRoute($request)) !== false) {
+            return $route;
+        }
+
+        // Is this an MCP request?
+        if (Craft::$app->getIsInstalled() && ($route = Craft::$app->get('mcp')->getSettings()->requestRoute($request)) !== false) {
             return $route;
         }
 
@@ -388,9 +363,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Attempts to match a path with an element in the database.
-     *
-     * @param Request $request
-     * @return mixed
      */
     private function _getMatchedElementRoute(Request $request): mixed
     {
@@ -431,9 +403,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Attempts to match a path with the registered URL routes.
-     *
-     * @param Request $request
-     * @return array|false
      */
     private function _getMatchedUrlRoute(Request $request): array|false
     {
@@ -444,7 +413,7 @@ class UrlManager extends \yii\web\UrlManager
 
             if (App::devMode()) {
                 Craft::debug([
-                    'rule' => 'URL Rule: ' . (method_exists($rule, '__toString') ? $rule->__toString() : get_class($rule)),
+                    'rule' => 'URL Rule: ' . (method_exists($rule, '__toString') ? $rule->__toString() : $rule::class),
                     'match' => $route !== false,
                     'parent' => null,
                 ], __METHOD__);
@@ -464,24 +433,45 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Attempts to match a path with a “well-known” URL.
-     *
-     * @param Request $request
-     * @return array|false
      */
     private function _getMatchedDiscoverableUrlRoute(Request $request): array|false
     {
         return match ($request->getPathInfo()) {
             '.well-known/change-password' => $this->_changePasswordRoute(),
             '.well-known/passkey-endpoints' => $this->_passkeyEndpointsRoute(),
-            default => false,
+            '.well-known/ai-catalog.json' => $request->getIsSiteRequest() && Craft::$app->getIsInstalled() && Craft::$app->get('mcp')->getSettings()->discoverableServers() ? ['mcp/catalog', []] : false,
+            default => $this->_oauthMetadataRoute($request),
         };
+    }
+
+    /** Returns the OAuth discovery route for a registered protected resource. */
+    private function _oauthMetadataRoute(Request $request): array|false
+    {
+        $path = $request->getPathInfo();
+        $resourcePrefix = '.well-known/oauth-protected-resource';
+        $serverPrefix = '.well-known/oauth-authorization-server';
+        if ($path !== $resourcePrefix && !str_starts_with($path, $resourcePrefix . '/') && $path !== $serverPrefix && !str_starts_with($path, $serverPrefix . '/')) {
+            return false;
+        }
+
+        $oauth = Craft::$app->getOAuth();
+        foreach ($oauth->getResources() as $id => $resource) {
+            $resourcePath = '/' . trim(parse_url($resource->getResourceUrl(), PHP_URL_PATH) ?? '', '/');
+            $issuerPath = '/' . trim(parse_url($oauth->issuer($id), PHP_URL_PATH) ?? '', '/');
+            if ($path === rtrim($resourcePrefix . $resourcePath, '/')) {
+                return ['oauth/resource', ['resource' => $id]];
+            }
+            if ($path === rtrim($serverPrefix . $issuerPath, '/')) {
+                return ['oauth/metadata', ['resource' => $id]];
+            }
+        }
+
+        return false;
     }
 
     /**
      * Returns the route for `.well-known/change-password` requests, per
      * https://w3c.github.io/webappsec-change-password-url/.
-     *
-     * @return array|false
      */
     private function _changePasswordRoute(): array|false
     {
@@ -512,8 +502,7 @@ class UrlManager extends \yii\web\UrlManager
     /**
      * Returns the route for `.well-known/passkey-endpoints` requests, per
      * https://www.w3.org/TR/passkey-endpoints/.
-     *
-     * @return array
+     * @return array<int, string>
      */
     private function _passkeyEndpointsRoute(): array
     {
@@ -530,9 +519,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Returns whether the current path is "public" (no segments that start with the privateTemplateTrigger).
-     *
-     * @param Request $request
-     * @return bool
      */
     private function _isPublicTemplatePath(Request $request): bool
     {
@@ -546,9 +532,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Checks if the path could be a public template path and if so, returns a route to that template.
-     *
-     * @param Request $request
-     * @return array|false
      */
     private function _getTemplateRoute(Request $request): array|false
     {
@@ -576,9 +559,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Checks if the request has a token in it.
-     *
-     * @param Request $request
-     * @return array|false
      */
     private function _getTokenRoute(Request $request): array|false
     {

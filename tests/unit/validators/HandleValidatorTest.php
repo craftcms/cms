@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\test\mockclasses\models\ExampleModel;
 use craft\test\TestCase;
 use craft\validators\HandleValidator;
@@ -20,24 +22,12 @@ use craft\validators\HandleValidator;
  */
 class HandleValidatorTest extends TestCase
 {
-    /**
-     * @var HandleValidator
-     */
     protected HandleValidator $handleValidator;
 
-    /**
-     * @var ExampleModel
-     */
     protected ExampleModel $model;
 
-    /**
-     * @var array
-     */
     protected static array $reservedWords = ['bird', 'is', 'the', 'word'];
 
-    /**
-     *
-     */
     public function testStaticConstantsArentAllowed(): void
     {
         foreach (self::$reservedWords as $reservedWord) {
@@ -51,11 +41,7 @@ class HandleValidatorTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider handleValidationDataProvider
-     * @param bool $mustValidate
-     * @param string $input
-     */
+    #[DataProvider('handleValidationDataProvider')]
     public function testHandleValidation(bool $mustValidate, string $input): void
     {
         $this->model->exampleParam = $input;
@@ -69,9 +55,6 @@ class HandleValidatorTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function handleValidationDataProvider(): array
     {
         return [
@@ -86,9 +69,6 @@ class HandleValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->model = new ExampleModel();

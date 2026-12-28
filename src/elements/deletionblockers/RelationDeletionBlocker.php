@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,21 +15,18 @@ use craft\helpers\ArrayHelper;
 use craft\helpers\Cp;
 use craft\helpers\Html;
 use craft\helpers\StringHelper;
+use craft\queue\jobs\ReplaceRelations;
 
 /**
- * Class RelationDeletionBlocker
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.10.0
  */
-class RelationDeletionBlocker extends BaseDeletionBlocker
+class RelationDeletionBlocker extends BaseDeletionBlocker implements ReplaceableDeletionBlockerInterface
 {
     public array $elementIndexSettings = [];
     protected int $relationCount;
 
     /**
-     * Constructor
-     *
      * @param class-string<ElementInterface> $sourceElementType
      */
     public function __construct(
@@ -57,6 +55,14 @@ class RelationDeletionBlocker extends BaseDeletionBlocker
     public function isActive(): bool
     {
         return $this->relationCount !== 0;
+    }
+
+    /**
+     * @since 5.13.0
+     */
+    public function getReplacementJobs(ElementInterface $replacement): array
+    {
+        return [ReplaceRelations::create($this->sourceElementType, $this->elements->first()::class, $this->elements->ids()->all(), $replacement->id)];
     }
 
     public function getSummary(): string
@@ -102,12 +108,12 @@ class RelationDeletionBlocker extends BaseDeletionBlocker
                 'label' => Craft::t('app', 'Replace {numRelations, plural, =1{relation} other{relations}}', [
                     'numRelations' => $this->relationCount,
                 ]),
-                'callback' => Html::jsWithVars(fn(
+                'callback' => Html::jsWithVars(fn (
                     $targetElementType,
                     $targetIds,
                     $hardDelete,
                     $sourceElementType,
-                ) => <<<JS
+                ): string => <<<JS
 new Craft.CpModal('delete-elements/replace-relations-modal', {
   params: {
     elementType: $targetElementType,
@@ -134,7 +140,7 @@ JS, [
                 'label' => Craft::t('app', 'Remove {numRelations, plural, =1{relation} other{relations}}', [
                     'numRelations' => $this->relationCount,
                 ]),
-                'callback' => Html::jsWithVars(fn($message) => "resolve($message);", [
+                'callback' => Html::jsWithVars(fn ($message): string => "resolve($message);", [
                     StringHelper::upperCaseFirst(Craft::t('app', 'The {numRelations, plural, =1{relation} other {relations}} will be removed once the {numTargets, plural, =1{{targetTypeSingular} is} other{{targetTypePlural} are}} deleted.', [
                         'targetTypeSingular' => $targetElementType::lowerDisplayName(),
                         'targetTypePlural' => $targetElementType::pluralLowerDisplayName(),

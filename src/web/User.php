@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -90,12 +91,9 @@ class User extends \yii\web\User
     }
 
     /**
-     * Sends a username cookie.
-     *
      * This method is used after a user is logged in. It saves the logged-in user’s username in a cookie,
      * so that login forms can remember the initial Username value on login forms.
      *
-     * @param UserElement $user
      * @see afterLogin()
      */
     public function sendUsernameCookie(UserElement $user): void
@@ -113,9 +111,6 @@ class User extends \yii\web\User
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReturnUrl($defaultUrl = null): string
     {
         // Set the default based on the config, if it’s not specified
@@ -138,7 +133,6 @@ class User extends \yii\web\User
     /**
      * Returns the default return URL.
      *
-     * @return string
      * @since 5.6.2
      */
     public function getDefaultReturnUrl(): string
@@ -164,7 +158,6 @@ class User extends \yii\web\User
     /**
      * Returns the user token from the session.
      *
-     * @return string|null
      * @since 3.6.11
      */
     public function getToken(): ?string
@@ -193,8 +186,6 @@ class User extends \yii\web\User
      *   <input type="submit" value="Sign in">
      * </form>
      * ```
-     *
-     * @return string|null
      */
     public function getRememberedUsername(): ?string
     {
@@ -269,7 +260,6 @@ class User extends \yii\web\User
     /**
      * Returns the original user, if the current user is being impersonated.
      *
-     * @return UserElement|null
      * @since 5.6.0
      */
     public function getImpersonator(): ?UserElement
@@ -295,7 +285,6 @@ class User extends \yii\web\User
     /**
      * Returns the ID of the original user, if the current user is being impersonated.
      *
-     * @return int|null
      * @since 5.6.0
      */
     public function getImpersonatorId(): ?int
@@ -306,7 +295,6 @@ class User extends \yii\web\User
     /**
      * Sets the ID of the original user, if the current user is being impersonated.
      *
-     * @param int|null $id
      * @since 5.6.0
      */
     public function setImpersonatorId(?int $id): void
@@ -390,9 +378,6 @@ class User extends \yii\web\User
         return ($this->getElevatedSessionTimeout() !== 0);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function login(IdentityInterface $identity, $duration = 0): bool
     {
         $authTimeout = $this->authTimeout;
@@ -415,9 +400,6 @@ class User extends \yii\web\User
         return $success;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function beforeLogin($identity, $cookieBased, $duration): bool
     {
         // Only allow the login if the request meets our user agent and IP requirements
@@ -429,9 +411,6 @@ class User extends \yii\web\User
         return parent::beforeLogin($identity, $cookieBased, $duration);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function afterLogin($identity, $cookieBased, $duration): void
     {
         /** @var UserElement $identity */
@@ -439,6 +418,12 @@ class User extends \yii\web\User
         if ($duration > 0) {
             // Store the duration on the session
             SessionHelper::set($this->authDurationParam, $duration);
+
+            if ($cookieBased) {
+                // Cookie-based logins don't go through login(), so the session's expiration time was based on
+                // userSessionDuration, and won't get extended if the request said not to extend the session
+                SessionHelper::set($this->authTimeoutParam, DateTimeHelper::currentTimeStamp() + $duration);
+            }
         } else {
             SessionHelper::remove($this->authDurationParam);
         }
@@ -447,21 +432,15 @@ class User extends \yii\web\User
 
         // Save the username cookie if they're not being impersonated
         $impersonator = $this->getImpersonator();
-        if (!$impersonator) {
-            $this->sendUsernameCookie($identity);
-        }
-
         // Update the user record
         if (!$impersonator) {
+            $this->sendUsernameCookie($identity);
             Craft::$app->getUsers()->handleValidLogin($identity);
         }
 
         parent::afterLogin($identity, $cookieBased, $duration);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function switchIdentity($identity, $duration = 0): void
     {
         if ($this->enableSession) {
@@ -482,7 +461,6 @@ class User extends \yii\web\User
     /**
      * Generates a new user session token.
      *
-     * @param int $userId
      * @since 3.1.1
      */
     public function generateToken(int $userId): void
@@ -497,21 +475,15 @@ class User extends \yii\web\User
         SessionHelper::set($this->tokenParam, $token);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setReturnUrl($url): void
     {
         $scheme = parse_url($url, PHP_URL_SCHEME);
-        if ($scheme && !in_array($scheme, ['http', 'https'])) {
+        if ($scheme && !in_array($scheme, ['http', 'https'], true)) {
             $url = '/';
         }
         parent::setReturnUrl(strip_tags($url));
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function renewAuthStatus(): void
     {
         // Only renew if the request meets our user agent and IP requirements
@@ -554,9 +526,6 @@ class User extends \yii\web\User
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function beforeLogout($identity): bool
     {
         /** @var UserElement $identity */
@@ -580,9 +549,6 @@ class User extends \yii\web\User
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function afterLogout($identity): void
     {
         /** @var UserElement $identity */
@@ -603,8 +569,6 @@ class User extends \yii\web\User
     /**
      * Validates that the request has a user agent and IP associated with it,
      * if the 'requireUserAgentAndIpForSession' config setting is enabled.
-     *
-     * @return bool
      */
     private function _validateUserAgentAndIp(): bool
     {

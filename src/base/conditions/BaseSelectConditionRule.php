@@ -20,14 +20,9 @@ abstract class BaseSelectConditionRule extends BaseConditionRule
 
     /**
      * Returns the selectable options in the select input.
-     *
-     * @return array
      */
     abstract protected function options(): array;
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [
@@ -35,9 +30,6 @@ abstract class BaseSelectConditionRule extends BaseConditionRule
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(): string
     {
         $selectId = 'select';
@@ -52,20 +44,15 @@ abstract class BaseSelectConditionRule extends BaseConditionRule
             ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [
-            [['value'], 'in', 'range' => fn() => $this->_validValues()],
+            [['value'], 'in', 'range' => $this->_validValues(...)],
         ]);
     }
 
     /**
      * Returns the valid option values.
-     *
-     * @return array
      */
     private function _validValues(): array
     {
@@ -78,9 +65,6 @@ abstract class BaseSelectConditionRule extends BaseConditionRule
 
     /**
      * Returns whether the condition rule matches the given value.
-     *
-     * @param string $value
-     * @return bool
      */
     protected function matchValue(string $value): bool
     {

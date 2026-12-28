@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,7 +12,6 @@ use craft\db\Connection;
 use craft\helpers\Json;
 
 /**
- * @inheritdoc
  * @property Connection $db Connection the DB connection that this command is associated with.
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
@@ -129,14 +129,13 @@ class QueryBuilder extends \yii\db\pgsql\QueryBuilder
      *
      * @param string $column The column name to extract from
      * @param string[] $path The path to the value to extract
-     * @return string
      * @since 5.0.0
      */
     public function jsonExtract(string $column, array $path): string
     {
         $column = $this->db->quoteColumnName($column);
         $path = $this->db->quoteValue(
-            sprintf('{%s}', implode(',', array_map(fn(string $seg) => sprintf('"%s"', $seg), $path)))
+            sprintf('{%s}', implode(',', array_map(fn (string $seg): string => sprintf('"%s"', $seg), $path)))
         );
 
         return "($column#>>$path)";
@@ -147,7 +146,6 @@ class QueryBuilder extends \yii\db\pgsql\QueryBuilder
      *
      * @param string $targetSql SQL that expresses the JSON value
      * @param mixed $value The value to check for (**not** JSON-encoded)
-     * @return string
      * @since 5.0.0
      */
     public function jsonContains(string $targetSql, mixed $value): string

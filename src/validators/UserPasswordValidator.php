@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -43,27 +44,17 @@ class UserPasswordValidator extends StringValidator
      */
     public ?string $sameAsCurrent = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct(array $config = [])
     {
         // Default min
-        if (!isset($config['min'])) {
-            $config['min'] = self::MIN_PASSWORD_LENGTH;
-        }
+        $config['min'] ??= self::MIN_PASSWORD_LENGTH;
 
         // Default max
-        if (!isset($config['max'])) {
-            $config['max'] = self::MAX_PASSWORD_LENGTH;
-        }
+        $config['max'] ??= self::MAX_PASSWORD_LENGTH;
 
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -73,9 +64,6 @@ class UserPasswordValidator extends StringValidator
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateAttribute($model, $attribute): void
     {
         parent::validateAttribute($model, $attribute);
@@ -93,9 +81,6 @@ class UserPasswordValidator extends StringValidator
     }
 
 
-    /**
-     * @inheritdoc
-     */
     public function isEmpty($value): bool
     {
         if (isset($this->isEmpty)) {

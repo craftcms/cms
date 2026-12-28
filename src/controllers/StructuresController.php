@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,18 +26,11 @@ use yii\web\Response;
  */
 class StructuresController extends Controller
 {
-    /**
-     * @var Structure|null
-     */
     private ?Structure $_structure = null;
 
-    /**
-     * @var ElementInterface|null
-     */
     private ?ElementInterface $_element = null;
 
     /**
-     * @inheritdoc
      * @throws NotFoundHttpException if the requested element cannot be found
      */
     public function beforeAction($action): bool
@@ -88,20 +82,16 @@ class StructuresController extends Controller
 
     /**
      * Returns the descendant level delta for a given element.
-     *
-     * @return Response
      */
     public function actionGetElementLevelDelta(): Response
     {
         $delta = Craft::$app->getStructures()->getElementLevelDelta($this->_structure->id, $this->_element);
 
-        return $this->asJson(compact('delta'));
+        return $this->asJson(['delta' => $delta]);
     }
 
     /**
      * Moves an element within a structure.
-     *
-     * @return Response|null
      */
     public function actionMoveElement(): ?Response
     {

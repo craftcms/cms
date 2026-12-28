@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,11 +26,15 @@ class IpRateLimitIdentity extends BaseObject implements RateLimitInterface
 {
     /**
      * @var int Maximum number of requests allowed within the window
+     *
+     * If not set, the <config5:defaultRateLimit> config setting will be used.
      */
     public int $limit;
 
     /**
      * @var int Time window in seconds
+     *
+     * If not set, the <config5:defaultRateLimitDuration> config setting will be used.
      */
     public int $window;
 
@@ -40,20 +45,45 @@ class IpRateLimitIdentity extends BaseObject implements RateLimitInterface
 
     /**
      * @var string The IP address to rate limit
+     *
+     * If not set, the request’s user IP will be used.
      */
     public string $ip;
 
     /**
-     * @inheritdoc
+     * Returns a new identity configured with the default rate limit settings, or `null` if
+     * <config5:defaultRateLimit> is disabled.
+     *
+     * @param string $keyPrefix The cache key prefix for storing allowance data
+     * @since 5.12.0
      */
+    public static function createDefault(string $keyPrefix): ?self
+    {
+        if (!Craft::$app->getConfig()->getGeneral()->defaultRateLimit) {
+            return null;
+        }
+
+        return new self(['keyPrefix' => $keyPrefix]);
+    }
+
+    public function init(): void
+    {
+        parent::init();
+
+        if (!isset($this->limit) || !isset($this->window)) {
+            $generalConfig = Craft::$app->getConfig()->getGeneral();
+            $this->limit ??= (int)$generalConfig->defaultRateLimit;
+            $this->window ??= $generalConfig->defaultRateLimitDuration;
+        }
+
+        $this->ip ??= Craft::$app->getRequest()->getUserIP() ?? 'unknown';
+    }
+
     public function getRateLimit($request, $action): array
     {
         return [$this->limit, $this->window];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function loadAllowance($request, $action): array
     {
         $key = $this->getCacheKey($action);
@@ -61,9 +91,6 @@ class IpRateLimitIdentity extends BaseObject implements RateLimitInterface
         return $data !== false ? $data : [$this->limit, time()];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function saveAllowance($request, $action, $allowance, $timestamp): void
     {
         $key = $this->getCacheKey($action);

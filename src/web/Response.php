@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,7 +20,6 @@ use yii\web\CookieCollection;
 use yii\web\HttpException;
 
 /**
- * @inheritdoc
  * @mixin CpScreenResponseBehavior
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
@@ -90,8 +90,6 @@ class Response extends \yii\web\Response
 
     /**
      * Returns the Content-Type header (sans `charset=X`) that the response will most likely include.
-     *
-     * @return string|null
      */
     public function getContentType(): ?string
     {
@@ -205,7 +203,6 @@ class Response extends \yii\web\Response
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     protected function sendCookies(): void
@@ -228,9 +225,6 @@ class Response extends \yii\web\Response
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function redirect($url, $statusCode = 302, $checkAjax = true): self
     {
         if (is_string($url)) {
@@ -302,6 +296,13 @@ class Response extends \yii\web\Response
         // Prevent the script from ending when the browser closes the connection
         ignore_user_abort(true);
 
+        // Format the response data first, so the content length is known
+        if (!$this->isSent) {
+            $this->trigger(self::EVENT_BEFORE_SEND);
+            $this->prepare();
+            $this->trigger(self::EVENT_AFTER_PREPARE);
+        }
+
         // Prepend any current OB content
         while (ob_get_length() !== false) {
             // If ob_start() didn't have the PHP_OUTPUT_HANDLER_CLEANABLE flag, ob_get_clean() will cause a PHP notice
@@ -321,7 +322,12 @@ class Response extends \yii\web\Response
             ->set('Connection', 'close')
             ->set('Content-Length', (string)$length);
 
-        $this->send();
+        if (!$this->isSent) {
+            $this->sendHeaders();
+            $this->sendContent();
+            $this->trigger(self::EVENT_AFTER_SEND);
+            $this->isSent = true;
+        }
 
         // Close the session.
         Session::close();
@@ -333,7 +339,6 @@ class Response extends \yii\web\Response
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      */
     protected function defaultFormatters(): array
@@ -350,9 +355,6 @@ class Response extends \yii\web\Response
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function prepare(): void
     {
         parent::prepare();
@@ -364,7 +366,6 @@ class Response extends \yii\web\Response
      *
      * Need to check the OB status first, or else some PHP versions will throw an E_NOTICE
      * since we have a custom error handler (http://pear.php.net/bugs/bug.php?id=9670).
-     *
      */
     private function _clearOutputBuffer(): void
     {

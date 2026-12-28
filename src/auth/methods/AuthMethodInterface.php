@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,8 +24,6 @@ interface AuthMethodInterface extends ComponentInterface
 {
     /**
      * Returns the description of this authentication method.
-     *
-     * @return string
      */
     public static function description(): string;
 
@@ -32,15 +31,11 @@ interface AuthMethodInterface extends ComponentInterface
      * Sets the user that is being verified.
      *
      * This will be called once during initialization.
-     *
-     * @param User $user
      */
     public function setUser(User $user): void;
 
     /**
      * Returns whether the authentication method is active for the user.
-     *
-     * @return bool
      */
     public function isActive(): bool;
 
@@ -62,7 +57,6 @@ interface AuthMethodInterface extends ComponentInterface
      * ```
      *
      * @param string $containerId The ID of the setup slideout’s container element
-     * @return string
      */
     public function getSetupHtml(string $containerId): string;
 
@@ -126,8 +120,6 @@ interface AuthMethodInterface extends ComponentInterface
      *     return $this->asSuccess('Voice verification successful.');
      * }
      * ```
-     *
-     * @return string
      */
     public function getAuthFormHtml(): string;
 
@@ -135,8 +127,6 @@ interface AuthMethodInterface extends ComponentInterface
      * Returns action menu items for the authentication method, when active.
      *
      * See [[\craft\helpers\Cp::disclosureMenu()]] for documentation on supported item properties.
-     *
-     * @return array
      */
     public function getActionMenuItems(): array;
 
@@ -146,7 +136,7 @@ interface AuthMethodInterface extends ComponentInterface
      * This will be called from [[\craft\services\Auth::verify()]], which can be passed any number of arguments
      * which will be forwarded onto this method. (See [[getAuthFormHtml()]] for a full walkthrough of how it works.)
      *
-     * @param mixed $args,... Any arguments passed to [[\craft\services\Auth::verify()]]
+     * @param mixed ...$args Any arguments passed to [[\craft\services\Auth::verify()]]
      * @return bool Whether the user should be authenticated.
      */
     public function verify(mixed ...$args): bool;

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -40,9 +41,6 @@ class EntryTypesController extends Controller
 {
     private bool $readOnly;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         // All actions require an admin account (but not allowAdminChanges)
@@ -67,7 +65,6 @@ class EntryTypesController extends Controller
      *
      * @param int|null $entryTypeId The entry type’s ID, if any.
      * @param EntryType|null $entryType The entry type being edited, if there were any validation errors.
-     * @return Response
      * @throws NotFoundHttpException if the requested entry type cannot be found
      */
     public function actionEdit(?int $entryTypeId = null, ?EntryType $entryType = null): Response
@@ -87,9 +84,7 @@ class EntryTypesController extends Controller
 
             $title = trim($entryType->name) ?: Craft::t('app', 'Edit Entry Type');
         } else {
-            if ($entryType === null) {
-                $entryType = new EntryType();
-            }
+            $entryType ??= new EntryType();
 
             $title = Craft::t('app', 'Create a new entry type');
         }
@@ -103,7 +98,7 @@ class EntryTypesController extends Controller
         } else {
             // Remove the title field
             foreach ($fieldLayout->getTabs() as $tab) {
-                $elements = array_filter($tab->getElements(), fn(FieldLayoutElement $element) => !$element instanceof EntryTitleField);
+                $elements = array_filter($tab->getElements(), fn (FieldLayoutElement $element): bool => !$element instanceof EntryTitleField);
                 $tab->setElements($elements);
             }
         }
@@ -146,20 +141,24 @@ class EntryTypesController extends Controller
                 $response->addAltAction(Craft::t('app', 'Delete'), [
                     'action' => 'entry-types/delete',
                     'destructive' => true,
+                    'deletionBlockers' => ['type' => 'entry-type', 'id' => $entryType->id],
+                    'confirm' => Craft::t('app', 'Are you sure you want to delete “{name}” and all entries of that type?', [
+                        'name' => $entryType->getUiLabel(),
+                    ]),
                 ]);
             }
 
             $response
                 ->metaSidebarHtml(Cp::metadataHtml([
                     Craft::t('app', 'ID') => $entryType->id,
-                    Craft::t('app', 'Used by') => function() use ($entryType) {
+                    Craft::t('app', 'Used by') => function () use ($entryType) {
                         $usages = $entryType->findUsages();
                         if (empty($usages)) {
                             return Html::tag('i', Craft::t('app', 'No usages'));
                         }
 
                         $labels = [];
-                        $items = array_map(function(Section|ElementContainerFieldInterface $usage) use (&$labels) {
+                        $items = array_map(function (Section|ElementContainerFieldInterface $usage) use (&$labels): string {
                             $icon = $usage instanceof FieldInterface && !$usage instanceof Iconic
                                 ? $usage::icon()
                                 : $usage->getIcon();
@@ -191,7 +190,6 @@ class EntryTypesController extends Controller
     /**
      * Saves an entry type.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      */
     public function actionSave(): ?Response
@@ -211,7 +209,8 @@ class EntryTypesController extends Controller
             if ($saveAsNew) {
                 $originalEntryType = $entryType;
                 $entryType = clone $entryType;
-                $entryType->id = $entryType->uid = null;
+                $entryType->id = null;
+                $entryType->uid = null;
             }
         } else {
             $entryType = new EntryType();
@@ -278,8 +277,6 @@ class EntryTypesController extends Controller
 
     /**
      * Deletes an entry type.
-     *
-     * @return Response
      */
     public function actionDelete(): Response
     {
@@ -308,7 +305,6 @@ class EntryTypesController extends Controller
     /**
      * Returns data formatted for AdminTable vue component
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionTableData(): Response
@@ -340,7 +336,6 @@ class EntryTypesController extends Controller
     /**
      * Renders an entry type’s override settings for an entry type select input.
      *
-     * @return Response
      * @since 5.6.0
      */
     public function actionRenderOverrideSettings(): Response
@@ -354,7 +349,7 @@ class EntryTypesController extends Controller
         $view = Craft::$app->getView();
 
         $html = $view->namespaceInputs(
-            fn() => $view->renderTemplate('_includes/forms/entry-type-select/selection-settings.twig', [
+            fn () => $view->renderTemplate('_includes/forms/entry-type-select/selection-settings.twig', [
                 'entryType' => $entryType,
             ]),
             $namespace,
@@ -371,7 +366,6 @@ class EntryTypesController extends Controller
     /**
      * Validates and returns an entry type’s override settings for an entry type select input.
      *
-     * @return Response
      * @since 5.6.0
      */
     public function actionApplyOverrideSettings(): Response
@@ -383,7 +377,7 @@ class EntryTypesController extends Controller
         $settingsNamespace = $this->request->getRequiredBodyParam('settingsNamespace');
         $settings = array_filter(ArrayHelper::getValue($postedSettings, $settingsNamespace, []));
 
-        if (!empty($settings)) {
+        if ($settings !== []) {
             $settings = Component::cleanseConfig($settings);
             Craft::configure($entryType, $settings);
             $entryType->validateHandleUniqueness = false;

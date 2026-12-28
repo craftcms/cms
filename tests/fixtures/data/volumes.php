@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,6 +12,7 @@ return [
         'name' => 'Test volume 1',
         'handle' => 'testVolume1',
         'fs' => 'localFs',
+        'propagationMethod' => 'all',
         'sortOrder' => 5,
         'fieldLayoutUid' => 'field-layout-1001----------------uid',
         'uid' => 'volume-1000----------------------uid',
@@ -21,6 +23,7 @@ return [
         'name' => 'Test volume 2',
         'handle' => 'testVolume2',
         'fs' => 'localFs',
+        'propagationMethod' => 'all',
         'sortOrder' => 6,
         'fieldLayoutUid' => 'field-layout-1001----------------uid',
         'uid' => 'volume-1001----------------------uid',
@@ -32,6 +35,7 @@ return [
         'name' => 'Test volume 3',
         'handle' => 'testVolume3',
         'fs' => 'localFs',
+        'propagationMethod' => 'all',
         'sortOrder' => 7,
         'fieldLayoutUid' => 'field-layout-1001----------------uid',
         'uid' => 'volume-1002----------------------uid',
@@ -44,6 +48,7 @@ return [
         'handle' => 'testVolume4',
         'subpath' => 'test-subpath',
         'fs' => 'localFs',
+        'propagationMethod' => 'all',
         'sortOrder' => 8,
         'fieldLayoutUid' => 'field-layout-1003----------------uid',
         'uid' => 'volume-1003----------------------uid',

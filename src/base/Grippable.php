@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,8 +19,6 @@ interface Grippable
 {
     /**
      * Returns the handle of the component.
-     *
-     * @return string|null
      */
     public function getHandle(): ?string;
 }

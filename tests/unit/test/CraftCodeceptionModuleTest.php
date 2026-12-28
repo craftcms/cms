@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,34 +20,71 @@ use DateTime;
 use DateTimeZone;
 use Exception;
 use stdClass;
+use Symfony\Component\Process\PhpProcess;
 use Throwable;
 use UnitTester;
 use yii\base\Event;
 
 /**
- * CraftCodeceptionModuleTest
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2
  */
 class CraftCodeceptionModuleTest extends TestCase
 {
-    /**
-     * @var UnitTester $tester
-     */
     protected UnitTester $tester;
 
-    /**
-     *
-     */
+    public function testUncaughtErrorDuringWarmUpExitsWithFailure(): void
+    {
+        $process = new PhpProcess(<<<'PHP'
+            <?php
+            $_SERVER['SCRIPT_FILENAME'] = 'index.php';
+            $_SERVER['SCRIPT_NAME'] = '/index.php';
+            require 'vendor/autoload.php';
+            require 'tests/_bootstrap.php';
+
+            yii\base\Event::on(craft\web\Application::class, craft\web\Application::EVENT_INIT, static function() {
+                throw new Error('Deliberate error during Craft warm-up');
+            });
+            craft\test\TestSetup::warmCraft();
+            PHP, CRAFT_ROOT_PATH);
+
+        $process->run();
+
+        self::assertStringContainsString('Deliberate error during Craft warm-up', $process->getOutput() . $process->getErrorOutput());
+        self::assertSame(1, $process->getExitCode());
+    }
+
+    public function testWarmUpPreservesErrorHandlerFactory(): void
+    {
+        $process = new PhpProcess(<<<'PHP'
+            <?php
+            // Yii requires a class definition when it registers the error handler itself.
+            define('YII_ENABLE_ERROR_HANDLER', false);
+            $_SERVER['SCRIPT_FILENAME'] = 'index.php';
+            $_SERVER['SCRIPT_NAME'] = '/index.php';
+            require 'vendor/autoload.php';
+            require 'tests/_bootstrap.php';
+
+            $config = craft\test\TestSetup::createTestCraftObjectConfig();
+            $config['components']['config']->configDir = 'tests/_data/error-handler-factory';
+            $app = craft\test\TestSetup::warmCraft();
+            echo $app->getErrorHandler()->errorAction;
+            PHP, CRAFT_ROOT_PATH);
+
+        $process->run();
+
+        self::assertSame(0, $process->getExitCode(), $process->getOutput() . $process->getErrorOutput());
+        self::assertSame('custom/error', $process->getOutput());
+    }
+
     public function testEventHandler(): void
     {
         $component = new EventTriggeringComponent();
         $this->tester->expectEvent(
             EventTriggeringComponent::class,
             'event',
-            function() use ($component) {
+            function () use ($component): void {
                 $component->triggerEvent();
             },
             Event::class,
@@ -63,16 +101,13 @@ class CraftCodeceptionModuleTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testEventHandlerWithStdClass(): void
     {
         $component = new EventTriggeringComponent();
         $this->tester->expectEvent(
             EventTriggeringComponent::class,
             'event',
-            function() use ($component) {
+            function () use ($component): void {
                 $component->triggerEventWithStdClass();
             },
             Event::class,
@@ -129,7 +164,7 @@ class CraftCodeceptionModuleTest extends TestCase
         $user = new User($configArray);
         $this->tester->saveElement($user);
 
-        $this->tester->assertTestFails(function() use ($configArray) {
+        $this->tester->assertTestFails(function () use ($configArray): void {
             $this->tester->assertElementsExist(User::class, ArrayHelper::without($configArray, 'active'), 2);
         });
 
@@ -181,7 +216,7 @@ class CraftCodeceptionModuleTest extends TestCase
         $otherDateTime = new DateTime('now', new DateTimeZone('UTC'));
         $otherDateTime->add(new DateInterval('P1D'));
 
-        $this->tester->assertTestFails(function() use ($dateTime, $otherDateTime) {
+        $this->tester->assertTestFails(function () use ($dateTime, $otherDateTime): void {
             $this->tester->assertEqualDates(
                 $this,
                 $dateTime->format('Y-m-d H:i:s'),
@@ -200,7 +235,7 @@ class CraftCodeceptionModuleTest extends TestCase
         );
 
         // No delta. No Bueno.
-        $this->tester->assertTestFails(function() use ($dateTime, $otherDateTime) {
+        $this->tester->assertTestFails(function () use ($dateTime, $otherDateTime): void {
             $this->tester->assertEqualDates(
                 $this,
                 $dateTime->format('Y-m-d H:i:s'),

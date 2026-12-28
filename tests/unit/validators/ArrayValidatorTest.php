@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\test\mockclasses\models\ExampleModel;
 use craft\test\TestCase;
 use craft\validators\ArrayValidator;
@@ -22,34 +24,22 @@ use craft\validators\ArrayValidator;
  */
 class ArrayValidatorTest extends TestCase
 {
-    /**
-     * @var ArrayValidator
-     */
     protected ArrayValidator $arrayValidator;
 
-    /**
-     * @var ExampleModel
-     */
     protected ExampleModel $model;
 
     /**
      * Test that if messages aren't provided when creating the array validator (i.e. not setting the $tooMany message),
      * they will be provided automatically.
-     *
-     * @dataProvider paramsToTestOnEmptyDataProvider
-     * @param ArrayValidator $validator
-     * @param string $variableName
      */
+    #[DataProvider('paramsToTestOnEmptyDataProvider')]
     public function testMessagingOnEmptyInputArray(ArrayValidator $validator, string $variableName): void
     {
-        self::assertTrue(strlen($validator->$variableName) > 2);
+        self::assertGreaterThan(2, strlen($validator->$variableName));
 
         self::assertIsString($validator->$variableName);
     }
 
-    /**
-     *
-     */
     public function testCountArrayInputValue(): void
     {
         $newValidator = new ArrayValidator(['count' => [2, 5]]);
@@ -61,11 +51,7 @@ class ArrayValidatorTest extends TestCase
         self::assertNull($newValidator->count);
     }
 
-    /**
-     * @dataProvider arrayValidatorValuesDataProvider
-     * @param mixed $inputValue
-     * @param bool $mustValidate
-     */
+    #[DataProvider('arrayValidatorValuesDataProvider')]
     public function testValidation(mixed $inputValue, bool $mustValidate): void
     {
         $this->arrayValidator->count = null;
@@ -93,21 +79,18 @@ class ArrayValidatorTest extends TestCase
         self::assertSame('aint right', $this->model->getErrors('exampleParam')[0]);
     }
 
-    /**
-     * @return array
-     */
     public static function paramsToTestOnEmptyDataProvider(): array
     {
         $newValidator = new ArrayValidator(['min' => 1, 'max' => 10, 'count' => 4]);
 
         return [
-            [$newValidator, 'message'], [$newValidator, 'tooFew'], [$newValidator, 'tooMany'], [$newValidator, 'notEqual'],
+            [$newValidator, 'message'],
+            [$newValidator, 'tooFew'],
+            [$newValidator, 'tooMany'],
+            [$newValidator, 'notEqual'],
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function arrayValidatorValuesDataProvider(): array
     {
         return [
@@ -121,9 +104,6 @@ class ArrayValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->model = new ExampleModel();

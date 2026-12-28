@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,10 +12,12 @@ use Craft;
 use craft\errors\BusyResourceException;
 use craft\errors\InvalidPluginException;
 use craft\errors\StaleResourceException;
+use craft\helpers\App;
 use craft\helpers\ArrayHelper;
 use craft\services\ProjectConfig;
 use Throwable;
 use yii\base\NotSupportedException;
+use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
 /**
@@ -36,6 +39,11 @@ class ConfigSyncController extends BaseUpdaterController
 
     public function beforeAction($action): bool
     {
+        // Project config syncs never run Composer
+        if (in_array($action->id, [self::ACTION_COMPOSER_INSTALL, self::ACTION_COMPOSER_REMOVE], true)) {
+            throw new NotFoundHttpException();
+        }
+
         if (!parent::beforeAction($action)) {
             return false;
         }
@@ -46,8 +54,6 @@ class ConfigSyncController extends BaseUpdaterController
 
     /**
      * Re-kicks off the sync, after the user has had a chance to run `composer install`
-     *
-     * @return Response
      */
     public function actionRetry(): Response
     {
@@ -57,7 +63,6 @@ class ConfigSyncController extends BaseUpdaterController
     /**
      * Applies changes in `project.yaml` to the project config.
      *
-     * @return Response
      * @throws Throwable
      */
     public function actionApplyYamlChanges(): Response
@@ -86,7 +91,6 @@ class ConfigSyncController extends BaseUpdaterController
     /**
      * Regenerates `project.yaml` based on the loaded project config.
      *
-     * @return Response
      * @throws Throwable
      */
     public function actionRegenerateYaml(): Response
@@ -98,8 +102,6 @@ class ConfigSyncController extends BaseUpdaterController
 
     /**
      * Uninstalls a plugin.
-     *
-     * @return Response
      */
     public function actionUninstallPlugin(): Response
     {
@@ -110,8 +112,6 @@ class ConfigSyncController extends BaseUpdaterController
 
     /**
      * Installs a plugin.
-     *
-     * @return Response
      */
     public function actionInstallPlugin(): Response
     {
@@ -140,17 +140,11 @@ class ConfigSyncController extends BaseUpdaterController
         return $this->sendNextAction($this->_nextApplyYamlAction());
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function pageTitle(): string
     {
         return Craft::t('app', 'Project Config Sync');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function initialData(): array
     {
         $data = [
@@ -172,9 +166,6 @@ class ConfigSyncController extends BaseUpdaterController
         return $data;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function initialState(bool $force = false): array
     {
         $projectConfig = Craft::$app->getProjectConfig();
@@ -212,17 +203,19 @@ class ConfigSyncController extends BaseUpdaterController
             }
         }
 
-        if (!empty($incompatibilities)) {
+        if ($incompatibilities !== []) {
             $error = Craft::t('app', "Your project config YAML files are expecting different versions to be installed for the following:") .
                 ' ' . implode(', ', $incompatibilities);
-        } elseif (!empty($missingPlugins)) {
+        } elseif ($missingPlugins !== []) {
             $error = Craft::t('app', "Your project config YAML files are expecting the following plugins to be installed:") .
                 ' ' . implode(', ', $missingPlugins);
         }
 
         if ($error) {
             return [
-                'error' => $error . "\n\n" . Craft::t('app', 'Try running `composer install` from your terminal to resolve.'),
+                'error' => $error . "\n\n" . Craft::t('app', 'Try running `{command}` from your terminal to resolve.', [
+                    'command' => App::composerCommand('install'),
+                ]),
                 'options' => [
                     $this->finishedState(['label' => Craft::t('app', 'Cancel')]),
                     $this->actionOption(Craft::t('app', 'Try again'), self::ACTION_RETRY, ['submit' => true]),
@@ -249,25 +242,16 @@ class ConfigSyncController extends BaseUpdaterController
         return $this->actionState($this->_nextApplyYamlAction());
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function postComposerInstallState(): array
     {
         throw new NotSupportedException('postComposerInstallState() is not supported by ' . self::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function returnUrl(): string
     {
         return $this->data['returnUrl'] ?? Craft::$app->getConfig()->getGeneral()->getPostCpLoginRedirect();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function actionStatus(string $action): string
     {
         switch ($action) {
@@ -294,8 +278,6 @@ class ConfigSyncController extends BaseUpdaterController
 
     /**
      * Returns the next action that should be run for applying new project.yaml changes.
-     *
-     * @return string
      */
     private function _nextApplyYamlAction(): string
     {
@@ -312,9 +294,6 @@ class ConfigSyncController extends BaseUpdaterController
 
     /**
      * Returns a plugin’s name by its handle.
-     *
-     * @param string $handle
-     * @return string
      */
     private function _pluginName(string $handle): string
     {

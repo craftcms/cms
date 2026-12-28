@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,8 +20,6 @@ class Io
 {
     /**
      * Return max upload size in bytes.
-     *
-     * @return int|float
      */
     public function getMaxUploadSize(): float|int
     {
@@ -29,8 +28,6 @@ class Io
 
     /**
      * Returns a list of file kinds.
-     *
-     * @return array
      */
     public function getFileKinds(): array
     {

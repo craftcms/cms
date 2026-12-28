@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\test\mockclasses\models\ExampleModel;
 use craft\test\TestCase;
 use craft\validators\UriValidator;
@@ -20,23 +22,12 @@ use craft\validators\UriValidator;
  */
 class UriValidatorTest extends TestCase
 {
-    /**
-     * @var UriValidator
-     */
     protected UriValidator $uriValidator;
 
-    /**
-     * @var ExampleModel
-     */
     protected ExampleModel $model;
 
-    /**
-     * @dataProvider validateValueDataProvider
-     * @param bool $mustValidate
-     * @param mixed $input
-     * @param string|null $pattern
-     */
-    public function testValidateValue(bool $mustValidate, mixed $input, string $pattern = null): void
+    #[DataProvider('validateValueDataProvider')]
+    public function testValidateValue(bool $mustValidate, mixed $input, ?string $pattern = null): void
     {
         if ($pattern) {
             $this->uriValidator->pattern = $pattern;
@@ -51,9 +42,6 @@ class UriValidatorTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function validateValueDataProvider(): array
     {
         return [
@@ -66,9 +54,6 @@ class UriValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->model = new ExampleModel();

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\elements\db;
 
+use Codeception\Attribute\DataProvider;
 use craft\elements\db\ElementRelationParamParser;
 use craft\test\TestCase;
 use yii\base\InvalidArgumentException;
@@ -19,19 +21,12 @@ use yii\base\InvalidArgumentException;
  */
 class ElementRelationParamParserTest extends TestCase
 {
-    /**
-     * @dataProvider normalizeRelatedToParamDataProvider
-     * @param array $expected
-     * @param mixed $param
-     */
+    #[DataProvider('normalizeRelatedToParamDataProvider')]
     public function testNormalizeRelatedToParam(array $expected, mixed $param): void
     {
         self::assertEquals($expected, ElementRelationParamParser::normalizeRelatedToParam($param));
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeRelatedToParamDataProvider(): array
     {
         return [
@@ -45,11 +40,7 @@ class ElementRelationParamParserTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider normalizeRelatedToCriteriaDataProvider
-     * @param array|false $expected
-     * @param mixed $param
-     */
+    #[DataProvider('normalizeRelatedToCriteriaDataProvider')]
     public function testNormalizeRelatedToCriteria(array|false $expected, mixed $param): void
     {
         if ($expected === false) {
@@ -60,9 +51,6 @@ class ElementRelationParamParserTest extends TestCase
         self::assertEquals($expected, $param);
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeRelatedToCriteriaDataProvider(): array
     {
         return [

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -63,23 +64,38 @@ class UserGroups extends Component
     private const TEAM_GROUP_UUID = 'c55ca0a9-4bd6-409b-afd8-c1884dafecd0';
 
     /**
+     * @var UserGroup[]|null
+     * @see getAllGroups()
+     */
+    private ?array $_allGroups = null;
+
+    /**
      * Returns all user groups.
      *
      * @return UserGroup[]
      */
     public function getAllGroups(): array
     {
-        switch (Craft::$app->edition) {
-            case CmsEdition::Solo:
-                return [];
-            case CmsEdition::Team:
-                return [$this->getTeamGroup()];
-            default:
-                $results = $this->_createUserGroupsQuery()
+        return match (Craft::$app->edition) {
+            CmsEdition::Solo => [],
+            CmsEdition::Team => [$this->getTeamGroup()],
+            default => $this->_allGroups ??= array_map(
+                fn (array $result): UserGroup => new UserGroup($result),
+                $this->_createUserGroupsQuery()
                     ->orderBy(['name' => SORT_ASC])
-                    ->all();
-                return array_map(fn(array $result) => new UserGroup($result), $results);
-        }
+                    ->all(),
+            ),
+        };
+    }
+
+    /**
+     * Forgets the cached user groups, so they’re loaded again the next time they’re needed.
+     *
+     * @internal
+     */
+    public function reset(): void
+    {
+        $this->_allGroups = null;
     }
 
     /**
@@ -116,9 +132,6 @@ class UserGroups extends Component
 
     /**
      * Gets a user group by its ID.
-     *
-     * @param int $groupId
-     * @return UserGroup|null
      */
     public function getGroupById(int $groupId): ?UserGroup
     {
@@ -131,9 +144,6 @@ class UserGroups extends Component
 
     /**
      * Gets a user group by its UID.
-     *
-     * @param string $uid
-     * @return UserGroup|null
      */
     public function getGroupByUid(string $uid): ?UserGroup
     {
@@ -146,9 +156,6 @@ class UserGroups extends Component
 
     /**
      * Gets a user group by its handle.
-     *
-     * @param string $groupHandle
-     * @return UserGroup|null
      */
     public function getGroupByHandle(string $groupHandle): ?UserGroup
     {
@@ -162,7 +169,6 @@ class UserGroups extends Component
     /**
      * Returns the Craft Team edition’s user group.
      *
-     * @return UserGroup
      * @since 5.1.0
      */
     public function getTeamGroup(): UserGroup
@@ -197,6 +203,7 @@ class UserGroups extends Component
         $groupRecord->description = null;
         $groupRecord->uid = $group->uid;
         $groupRecord->save(false);
+        $this->reset();
 
         $group->id = $groupRecord->id;
         return $group;
@@ -205,7 +212,6 @@ class UserGroups extends Component
     /**
      * Gets user groups by a user ID.
      *
-     * @param int $userId
      * @return UserGroup[]
      */
     public function getGroupsByUserId(int $userId): array
@@ -238,7 +244,7 @@ class UserGroups extends Component
      */
     public function eagerLoadGroups(array $users): void
     {
-        if (empty($users)) {
+        if ($users === []) {
             return;
         }
 
@@ -246,7 +252,7 @@ class UserGroups extends Component
             ->select(['groupId', 'userId'])
             ->from([Table::USERGROUPS_USERS])
             ->where([
-                'userId' => array_unique(array_map(fn(User $user) => $user->id, $users)),
+                'userId' => array_unique(array_map(fn (User $user): ?int => $user->id, $users)),
             ])
             ->all();
 
@@ -257,7 +263,7 @@ class UserGroups extends Component
             $groups = [];
             $groupResults = $this->_createUserGroupsQuery()
                 ->where([
-                    'id' => array_unique(array_map(fn(array $assignment) => $assignment['groupId'], $assignments)),
+                    'id' => array_unique(array_map(fn (array $assignment) => $assignment['groupId'], $assignments)),
                 ])
                 ->all();
             foreach ($groupResults as $result) {
@@ -283,7 +289,6 @@ class UserGroups extends Component
      *
      * @param UserGroup $group The user group to be saved
      * @param bool $runValidation Whether the user group should be validated
-     * @return bool
      * @throws WrongEditionException if this is called from Craft Solo edition
      */
     public function saveGroup(UserGroup $group, bool $runValidation = true): bool
@@ -333,8 +338,6 @@ class UserGroups extends Component
 
     /**
      * Handle any changed user groups.
-     *
-     * @param ConfigEvent $event
      */
     public function handleChangedUserGroup(ConfigEvent $event): void
     {
@@ -349,6 +352,7 @@ class UserGroups extends Component
         $groupRecord->description = $data['description'] ?? null;
         $groupRecord->uid = $uid;
         $groupRecord->save(false);
+        $this->reset();
 
         // Prevent permission information from being saved. Allowing it would prevent the appropriate event from firing.
         $event->newValue['permissions'] = $event->oldValue['permissions'] ?? [];
@@ -367,8 +371,6 @@ class UserGroups extends Component
 
     /**
      * Handle any deleted user groups.
-     *
-     * @param ConfigEvent $event
      */
     public function handleDeletedUserGroup(ConfigEvent $event): void
     {
@@ -391,6 +393,7 @@ class UserGroups extends Component
         Db::delete(Table::USERGROUPS, [
             'uid' => $uid,
         ]);
+        $this->reset();
 
         // Fire an 'afterDeleteUserGroup' event
         if ($this->hasEventHandlers(self::EVENT_AFTER_DELETE_USER_GROUP)) {
@@ -447,7 +450,7 @@ class UserGroups extends Component
     }
 
     /**
-     * @return Query
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createUserGroupsQuery(): Query
     {
