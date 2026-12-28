@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Asset\AssetsHelper;
+use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Exceptions\ImageException;
+use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
@@ -12,6 +15,7 @@ use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\FieldLayoutTab;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\GarbageCollection\Actions\HardDeleteElements;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
@@ -30,6 +34,7 @@ use CraftCms\Cms\User\Models\UserGroup;
 use CraftCms\Cms\User\Notifications\ActivationNotification;
 use CraftCms\Cms\User\Users;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\Channels\MailChannel;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification as LaravelNotification;
@@ -40,6 +45,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Storage;
 
 use function CraftCms\Cms\currentUserElement;
 use function Pest\Laravel\actingAs;
@@ -252,6 +258,116 @@ test('saveUserPhoto rejects non image filenames', function () {
     );
 })->throws(ImageException::class, 'User photo must be an image that Craft can manipulate.');
 
+describe('user photos', function () {
+    beforeEach(function () {
+        foreach (['user-photo-volume', 'user-photo-trash'] as $disk) {
+            config()->set("filesystems.disks.$disk", [
+                'driver' => 'local',
+                'root' => storage_path("framework/testing/$disk"),
+            ]);
+        }
+        $this->volumeDisk = Storage::fake('user-photo-volume');
+        $this->trashDisk = Storage::fake('user-photo-trash');
+        $volume = Volume::factory()->create(['disk' => 'user-photo-volume']);
+        ProjectConfig::set('users.photoVolumeUid', $volume->uid);
+
+        $this->user = UserModel::factory()->createElement();
+        $tempFile = AssetsHelper::tempFilePath('jpg');
+        file_put_contents($tempFile, UploadedFile::fake()->image('avatar.jpg')->getContent());
+        $this->users->saveUserPhoto($tempFile, $this->user);
+        $this->photo = $this->user->getPhoto();
+        $this->volumeDisk->assertExists($this->photo->getPath());
+
+        $this->findPhoto = fn (?bool $trashed = false) => Asset::find()->id($this->photo->id)->status(null)->trashed($trashed)->one();
+        $this->findTrashedUser = fn () => User::find()->id($this->user->id)->status(null)->trashed()->one();
+    });
+
+    afterEach(function () {
+        Cms::config()->assets->trashDisk(null);
+    });
+
+    it('keeps the photo while the user is trashed, without a trash disk', function () {
+        Elements::deleteElement($this->user);
+
+        expect(($this->findPhoto)())->not->toBeNull();
+        $this->volumeDisk->assertExists($this->photo->getPath());
+
+        expect(Elements::restoreElement(($this->findTrashedUser)()))->toBeTrue()
+            ->and(User::findOne($this->user->id)->getPhoto()?->id)->toBe($this->photo->id);
+    });
+
+    it('trashes the photo with the user and restores it with them, with a trash disk', function () {
+        Cms::config()->assets->trashDisk('user-photo-trash');
+
+        Elements::deleteElement($this->user);
+
+        expect(($this->findPhoto)())->toBeNull()
+            ->and(($this->findPhoto)(true))->not->toBeNull();
+        $this->volumeDisk->assertMissing($this->photo->getPath());
+        $this->trashDisk->assertExists("{$this->photo->id}.jpg");
+
+        $trashedUser = ($this->findTrashedUser)();
+        expect($trashedUser->getPhoto())->toBeNull()
+            ->and(Elements::restoreElement($trashedUser))->toBeTrue()
+            ->and($trashedUser->getPhoto()?->id)->toBe($this->photo->id)
+            ->and(User::findOne($this->user->id)->getPhoto()?->id)->toBe($this->photo->id);
+        $this->volumeDisk->assertExists($this->photo->getPath());
+    });
+
+    it('doesn’t restore a photo that was deleted before the user', function () {
+        Cms::config()->assets->trashDisk('user-photo-trash');
+
+        Elements::deleteElement($this->photo);
+        Elements::deleteElement(User::findOne($this->user->id));
+
+        expect(Elements::restoreElement(($this->findTrashedUser)()))->toBeTrue()
+            ->and(($this->findPhoto)())->toBeNull()
+            ->and(($this->findPhoto)(true))->not->toBeNull();
+    });
+
+    it('hard-deletes the photo with the user', function (bool $trashDisk, bool $trashFirst) {
+        if ($trashDisk) {
+            Cms::config()->assets->trashDisk('user-photo-trash');
+        }
+
+        if ($trashFirst) {
+            Elements::deleteElement($this->user);
+            Elements::deleteElement(($this->findTrashedUser)(), true);
+        } else {
+            Elements::deleteElement($this->user, true);
+        }
+
+        expect(($this->findPhoto)(null))->toBeNull();
+        $this->volumeDisk->assertMissing($this->photo->getPath());
+        expect($this->trashDisk->allFiles())->toBe([]);
+    })->with([
+        'without a trash disk' => [false, false],
+        'trashed user, without a trash disk' => [false, true],
+        'trashed user, with a trash disk' => [true, true],
+    ]);
+
+    it('deletes the photo when garbage collection purges the user', function (bool $trashDisk) {
+        if ($trashDisk) {
+            Cms::config()->assets->trashDisk('user-photo-trash');
+        }
+
+        Elements::deleteElement($this->user);
+        DB::table(Table::ELEMENTS)
+            ->where('id', $this->user->id)
+            ->update(['dateDeleted' => now()->subSeconds(Cms::config()->garbageCollection->softDeleteDuration + 1)]);
+
+        app(HardDeleteElements::class)();
+
+        expect(($this->findTrashedUser)())->toBeNull()
+            ->and(($this->findPhoto)(null))->toBeNull();
+        $this->volumeDisk->assertMissing($this->photo->getPath());
+        expect($this->trashDisk->allFiles())->toBe([]);
+    })->with([
+        'without a trash disk' => [false],
+        'with a trash disk' => [true],
+    ]);
+});
+
 test('user activation', function () {
     $user = UserModel::factory()->pending()->createElement();
 
@@ -287,10 +403,10 @@ test('account transitions do not publish failed writes', function (string $metho
     Event::fake([UserActivated::class, UserDeactivated::class, UserSuspended::class, UserUnsuspended::class, UserUnlocked::class, UserLocked::class]);
     Event::listen('eloquent.saving: '.UserModel::class, fn () => $throws ? throw new RuntimeException('Write failed') : false);
 
-    expect(fn () => $this->users->$method($user))->toThrow($throws ? RuntimeException::class : InvalidElementException::class);
+    expect(fn () => $this->users->{$method}($user))->toThrow($throws ? RuntimeException::class : InvalidElementException::class);
 
     foreach ($attributes as $attribute) {
-        expect($user->$attribute)->toBe($original[$attribute]);
+        expect($user->{$attribute})->toBe($original[$attribute]);
     }
     expect(UserModel::findOrFail($user->id)->only($attributes))->toBe($original);
     if (! $throws) {
@@ -306,7 +422,7 @@ test('invalid account transitions preserve flags and validation feedback', funct
     Password::shouldReceive('broker')->never();
     Event::fake([UserActivated::class]);
 
-    expect(fn () => $this->users->$method($user))->toThrow(InvalidElementException::class);
+    expect(fn () => $this->users->{$method}($user))->toThrow(InvalidElementException::class);
 
     expect($user->active)->toBeFalse()->and($user->pending)->toBeFalse()
         ->and($user->email)->toBe('invalid')->and($user->errors()->has('email'))->toBeTrue()
@@ -326,7 +442,7 @@ test('user activation email as username with an unverified email', function (str
         expect($event->user)->toBe($user)->and($user->active)->toBeTrue()
             ->and($user->email)->toBe('verified@example.test');
     });
-    $this->users->$method($user);
+    $this->users->{$method}($user);
 
     expect($user->getStatus())->toBe(User::STATUS_ACTIVE);
     expect($user->username)->toBe($user->email);

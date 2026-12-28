@@ -158,8 +158,6 @@ class InputNamespace
     }
 
     /**
-     * Namespaces an input name.
-     *
      * This method applies the same namespacing treatment that {@see namespaceInputs()} does to `name=` attributes,
      * but only to a single value, which is passed directly into this method.
      *

@@ -283,8 +283,6 @@ class Sites extends Component
     }
 
     /**
-     * Sets the current site.
-     *
      * @param  LegacySite|string|int|null  $site  the current site, or its handle/ID, or null
      */
     public function setCurrentSite(mixed $site): void
@@ -417,8 +415,6 @@ class Sites extends Component
     }
 
     /**
-     * Saves a site.
-     *
      * @param  LegacySite  $site  The site to be saved
      * @param  bool  $runValidation  Whether the site should be validated
      *
@@ -442,8 +438,6 @@ class Sites extends Component
     }
 
     /**
-     * Reorders sites.
-     *
      * @param  int[]  $siteIds  The site IDs in their new order
      * @return bool Whether the sites were reordered successfully
      *
@@ -469,8 +463,6 @@ class Sites extends Component
     }
 
     /**
-     * Deletes a site.
-     *
      * @param  Site  $site  The site to be deleted
      * @param  int|null  $transferContentTo  The site ID that should take over the deleted site’s contents
      * @return bool Whether the site was deleted successfully
@@ -484,9 +476,6 @@ class Sites extends Component
     }
 
     /**
-     * Handle a deleted Site.
-     *
-     *
      * @throws DbException
      * @throws Throwable
      * @throws NotSupportedException
@@ -534,7 +523,7 @@ class Sites extends Component
 
     public static function registerEvents(): void
     {
-        Event::listen(SiteGroupSaving::class, function (SiteGroupSaving $event) {
+        Event::listen(SiteGroupSaving::class, function (SiteGroupSaving $event): void {
             if (self::component()->hasEventHandlers(self::EVENT_BEFORE_SAVE_SITE_GROUP)) {
                 self::component()->trigger(self::EVENT_BEFORE_SAVE_SITE_GROUP, $yiiEvent = new SiteGroupEvent([
                     'group' => $event->siteGroup,
@@ -545,7 +534,7 @@ class Sites extends Component
             }
         });
 
-        Event::listen(SavedSiteGroup::class, function (SavedSiteGroup $event) {
+        Event::listen(SavedSiteGroup::class, function (SavedSiteGroup $event): void {
             if (self::component()->hasEventHandlers(self::EVENT_AFTER_SAVE_SITE_GROUP)) {
                 self::component()->trigger(self::EVENT_AFTER_SAVE_SITE_GROUP, new SiteGroupEvent([
                     'group' => $event->siteGroup,
@@ -554,7 +543,7 @@ class Sites extends Component
             }
         });
 
-        Event::listen(SiteGroupDeletionApplying::class, function (SiteGroupDeletionApplying $event) {
+        Event::listen(SiteGroupDeletionApplying::class, function (SiteGroupDeletionApplying $event): void {
             if (self::component()->hasEventHandlers(self::EVENT_BEFORE_APPLY_GROUP_DELETE)) {
                 self::component()->trigger(self::EVENT_BEFORE_APPLY_GROUP_DELETE, new SiteGroupEvent([
                     'group' => $event->siteGroup,
@@ -562,7 +551,7 @@ class Sites extends Component
             }
         });
 
-        Event::listen(SiteGroupDeleting::class, function (SiteGroupDeleting $event) {
+        Event::listen(SiteGroupDeleting::class, function (SiteGroupDeleting $event): void {
             if (self::component()->hasEventHandlers(self::EVENT_BEFORE_DELETE_SITE_GROUP)) {
                 self::component()->trigger(self::EVENT_BEFORE_DELETE_SITE_GROUP, new SiteGroupEvent([
                     'group' => $event->siteGroup,
@@ -570,7 +559,7 @@ class Sites extends Component
             }
         });
 
-        Event::listen(DeletedSiteGroup::class, function (DeletedSiteGroup $event) {
+        Event::listen(DeletedSiteGroup::class, function (DeletedSiteGroup $event): void {
             if (self::component()->hasEventHandlers(self::EVENT_AFTER_DELETE_SITE_GROUP)) {
                 self::component()->trigger(self::EVENT_AFTER_DELETE_SITE_GROUP, new SiteGroupEvent([
                     'group' => $event->siteGroup,
@@ -578,7 +567,7 @@ class Sites extends Component
             }
         });
 
-        Event::listen(SiteSaving::class, function (SiteSaving $event) {
+        Event::listen(SiteSaving::class, function (SiteSaving $event): void {
             if (self::component()->hasEventHandlers(self::EVENT_BEFORE_SAVE_SITE)) {
                 self::component()->trigger(self::EVENT_BEFORE_SAVE_SITE, $yiiEvent = new SiteEvent([
                     'site' => $event->site,
@@ -590,7 +579,7 @@ class Sites extends Component
             }
         });
 
-        Event::listen(SiteSaved::class, function (SiteSaved $event) {
+        Event::listen(SiteSaved::class, function (SiteSaved $event): void {
             if (self::component()->hasEventHandlers(self::EVENT_AFTER_SAVE_SITE)) {
                 self::component()->trigger(self::EVENT_AFTER_SAVE_SITE, new SiteEvent([
                     'site' => $event->site,
@@ -600,7 +589,7 @@ class Sites extends Component
             }
         });
 
-        Event::listen(SitesReordering::class, function (SitesReordering $event) {
+        Event::listen(SitesReordering::class, function (SitesReordering $event): void {
             if (self::component()->hasEventHandlers(self::EVENT_BEFORE_REORDER_SITES)) {
                 self::component()->trigger(self::EVENT_BEFORE_REORDER_SITES, new ReorderSitesEvent([
                     'siteIds' => $event->siteIds,
@@ -608,7 +597,7 @@ class Sites extends Component
             }
         });
 
-        Event::listen(SitesReordered::class, function (SitesReordered $event) {
+        Event::listen(SitesReordered::class, function (SitesReordered $event): void {
             if (self::component()->hasEventHandlers(self::EVENT_AFTER_REORDER_SITES)) {
                 self::component()->trigger(self::EVENT_AFTER_REORDER_SITES, new ReorderSitesEvent([
                     'siteIds' => $event->siteIds,
@@ -616,7 +605,7 @@ class Sites extends Component
             }
         });
 
-        Event::listen(SiteDeleting::class, function (SiteDeleting $event) {
+        Event::listen(SiteDeleting::class, function (SiteDeleting $event): void {
             if (self::component()->hasEventHandlers(self::EVENT_BEFORE_DELETE_SITE)) {
                 self::component()->trigger(self::EVENT_BEFORE_DELETE_SITE, $yiiEvent = new DeleteSiteEvent([
                     'site' => $event->site,
@@ -629,7 +618,7 @@ class Sites extends Component
             }
         });
 
-        Event::listen(SiteDeletionApplying::class, function (SiteDeletionApplying $event) {
+        Event::listen(SiteDeletionApplying::class, function (SiteDeletionApplying $event): void {
             if (self::component()->hasEventHandlers(self::EVENT_BEFORE_APPLY_SITE_DELETE)) {
                 self::component()->trigger(self::EVENT_BEFORE_APPLY_SITE_DELETE, new DeleteSiteEvent([
                     'site' => $event->site,
@@ -637,7 +626,7 @@ class Sites extends Component
             }
         });
 
-        Event::listen(SiteDeleted::class, function (SiteDeleted $event) {
+        Event::listen(SiteDeleted::class, function (SiteDeleted $event): void {
             if (self::component()->hasEventHandlers(self::EVENT_AFTER_DELETE_SITE)) {
                 self::component()->trigger(self::EVENT_AFTER_DELETE_SITE, new DeleteSiteEvent([
                     'site' => $event->site,
@@ -645,7 +634,7 @@ class Sites extends Component
             }
         });
 
-        Event::listen(PrimarySiteChanged::class, function (PrimarySiteChanged $event) {
+        Event::listen(PrimarySiteChanged::class, function (PrimarySiteChanged $event): void {
             if (self::component()->hasEventHandlers(self::EVENT_AFTER_CHANGE_PRIMARY_SITE)) {
                 self::component()->trigger(self::EVENT_AFTER_CHANGE_PRIMARY_SITE, new SiteEvent([
                     'site' => $event->site,

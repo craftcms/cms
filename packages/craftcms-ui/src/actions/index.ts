@@ -307,7 +307,7 @@ export async function runAction(
         const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
         const filename =
           action.filename ??
-          (match?.[1] ? decodeURIComponent(match[1]) : 'download');
+          (match?.[1] ? decodeFilename(match[1]) : 'download');
 
         const objectUrl = URL.createObjectURL(response.data as Blob);
         const link = document.createElement('a');
@@ -331,6 +331,18 @@ export async function runAction(
       const unhandled: never = action;
       throw new Error(`Unknown action type: ${(unhandled as BaseAction).type}`);
     }
+  }
+}
+
+/**
+ * Decodes a percent-encoded Content-Disposition filename, falling back to the
+ * raw value if the header contains a literal `%` or malformed escape sequence.
+ */
+function decodeFilename(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
   }
 }
 

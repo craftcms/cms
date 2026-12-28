@@ -17,7 +17,7 @@ test('construct', function (array $config, array $expected) {
     $field = new Money($config);
 
     foreach ($expected as $attr => $value) {
-        expect($field->$attr)->toBe($value);
+        expect($field->{$attr})->toBe($value);
     }
 })->with([
     [
@@ -99,6 +99,7 @@ test('getTableAttributeHtml', function (mixed $value, string $expected, ?string 
 })->with([
     [new \Money\Money('100', new Currency('USD')), '$1.00', null],
     ['$1.00', '$1.00', null],
+    ['<b>12</b>', '&lt;b&gt;12&lt;/b&gt;', null],
     [new \Money\Money('100', new Currency('USD')), "US$\xc2\xa01,00", 'nl'],
 ]);
 

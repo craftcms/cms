@@ -51,7 +51,7 @@ trait LegacyConstants
 
     public static function registerEvents(): void
     {
-        Event::listen(function(EntryTypesResolving $event) {
+        Event::listen(function(EntryTypesResolving $event): void {
             if (YiiEvent::hasHandlers(Entry::class, Entry::EVENT_DEFINE_ENTRY_TYPES)) {
                 $yiiEvent = new DefineEntryTypesEvent([
                     'entryTypes' => $event->entryTypes,
@@ -64,7 +64,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(EntryMetaFieldsResolving $event) {
+        Event::listen(function(EntryMetaFieldsResolving $event): void {
             if (YiiEvent::hasHandlers(Entry::class, Entry::EVENT_DEFINE_META_FIELDS)) {
                 $yiiEvent = new DefineMetaFields([
                     'element' => $event->entry,
@@ -79,7 +79,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(EntryParentSelectionCriteriaResolving $event) {
+        Event::listen(function(EntryParentSelectionCriteriaResolving $event): void {
             if (YiiEvent::hasHandlers(Entry::class, Entry::EVENT_DEFINE_PARENT_SELECTION_CRITERIA)) {
                 $yiiEvent = new ElementCriteriaEvent([
                     'sender' => $event->entry,

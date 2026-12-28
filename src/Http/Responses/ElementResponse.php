@@ -229,7 +229,7 @@ class ElementResponse
                 }
             }
 
-            if (! empty($errorsList)) {
+            if ($errorsList !== []) {
                 $heading = t('Found {num, number} {num, plural, =1{error} other{errors}}', [
                     'num' => count($errorsList),
                 ]);

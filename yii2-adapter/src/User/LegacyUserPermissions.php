@@ -36,7 +36,7 @@ class LegacyUserPermissions extends UserPermissions
         $event = new RegisterUserPermissionsEvent(['permissions' => $groups->values()->toArray()]);
         $service->trigger(LegacyUserPermissionsService::EVENT_REGISTER_PERMISSIONS, $event);
 
-        $groups = collect($event->permissions)->map(fn(array $group, int|string $key) => new PermissionGroup(
+        $groups = collect($event->permissions)->map(fn(array $group, int|string $key): PermissionGroup => new PermissionGroup(
             handle: $group['handle'] ?? "yii2-adapter:legacy:$key",
             heading: $group['heading'],
             permissions: $this->keyPermissions($group['permissions']),
@@ -54,7 +54,7 @@ class LegacyUserPermissions extends UserPermissions
 
     private function keyPermissions(array $permissions): Collection
     {
-        return collect($permissions)->map(fn(array $permission, string $key) => new Permission(
+        return collect($permissions)->map(fn(array $permission, string $key): Permission => new Permission(
             key: $key,
             label: $permission['label'],
             info: $permission['info'] ?? null,

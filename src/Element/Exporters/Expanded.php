@@ -64,8 +64,8 @@ class Expanded extends ElementExporter
             $elementArr = $element->toArray($otherAttributes);
 
             foreach ($datetimeAttributes as $attribute) {
-                $date = $element->$attribute;
-                $elementArr[$attribute] = $date ? DateTimeHelper::toIso8601($date) : $element->$attribute;
+                $date = $element->{$attribute};
+                $elementArr[$attribute] = $date ? DateTimeHelper::toIso8601($date) : $element->{$attribute};
             }
 
             uksort($elementArr, fn ($a, $b): int => $attributes[$a] <=> $attributes[$b]);

@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cp\RequestedSite;
+use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\FieldLayout\LayoutElements\Entries\EntryTitleField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\User\Models\User;
 
@@ -42,6 +45,29 @@ it('creates an entry', function () {
     expect($entry)->not->toBeNull()
         ->and($entry->slug)->toBe('hello-world')
         ->and($entry->getIsDraft())->toBeFalse();
+});
+
+it('lets authors choose a site when the section is unavailable in the current site', function () {
+    $primary = Site::first();
+    $french = Site::factory()->create(['name' => 'French', 'handle' => 'fr', 'groupId' => $primary->groupId]);
+    Site::factory()->create(['name' => 'Dutch', 'handle' => 'nl', 'groupId' => $primary->groupId]);
+    Section::factory()->withEntryTypes($this->entryType)->withSites($french)
+        ->create(['handle' => 'news', 'propagationMethod' => PropagationMethod::None]);
+
+    $page = visitCp('content/news/new?site=nl')
+        ->assertVisible("#main >> role=link[name=\"$primary->name\"]")
+        ->assertMissing('#main >> role=link[name="Dutch"]');
+
+    app(RequestedSite::class)->reset();
+    assertNoAccessibilityIssues($page)
+        ->click('#main >> role=link[name="French"]')
+        ->assertSeeIn('#main h1', 'Create a new entry')
+        ->type('input[name="title"]', 'Paris')
+        ->click('#main >> role=button[name="Create entry"]')
+        ->assertSee('Entry created.');
+
+    expect(EntryElement::find()->section('news')->site('*')->title('Paris')->one()?->siteId)->toBe($french->id);
+    assertNoJavaScriptErrors($page);
 });
 
 it('saves changes to an entry', function () {

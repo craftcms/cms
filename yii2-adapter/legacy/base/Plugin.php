@@ -13,6 +13,7 @@ namespace craft\base;
 use Craft;
 use craft\events\ModelEvent;
 use craft\events\RegisterTemplateRootsEvent;
+use craft\web\Response;
 use craft\web\View;
 use CraftCms\Cms\Plugin\Concerns\HasEditions;
 use CraftCms\Cms\Plugin\Concerns\HasSettings;
@@ -112,7 +113,7 @@ class Plugin extends Module implements PluginInterface
         I18N::addCategorySources($category);
 
         // Base template directory
-        Event::on(View::class, View::EVENT_REGISTER_CP_TEMPLATE_ROOTS, function (RegisterTemplateRootsEvent $e) {
+        Event::on(View::class, View::EVENT_REGISTER_CP_TEMPLATE_ROOTS, function (RegisterTemplateRootsEvent $e): void {
             if (is_dir($baseDir = $this->getBasePath() . DIRECTORY_SEPARATOR . 'templates')) {
                 $e->roots[$this->id] = $baseDir;
             }
@@ -233,7 +234,7 @@ class Plugin extends Module implements PluginInterface
             ? Craft::$app->runAction($route)
             : $this->getUiSettingsResponse();
 
-        if ($response instanceof \craft\web\Response) {
+        if ($response instanceof Response) {
             $response->send();
             $response = $response->getIlluminateResponse();
         }
@@ -327,8 +328,6 @@ class Plugin extends Module implements PluginInterface
 
     /**
      * Creates and returns the model used to store the plugin’s settings.
-     *
-     * @return Model|PluginSettings|null
      */
     protected function createSettingsModel(): Model|PluginSettings|null
     {
@@ -348,7 +347,6 @@ class Plugin extends Module implements PluginInterface
     /**
      * Returns the path to the SVG icon that should be used in the plugin’s nav item in the control panel.
      *
-     * @return string|null
      * @see getCpNavItem()
      */
     protected function cpNavIconPath(): ?string
@@ -385,7 +383,6 @@ class Plugin extends Module implements PluginInterface
         return $laravelPath;
     }
 
-    /** {@inheritdoc} */
     public static function create(array $config): PluginInterface
     {
         // Merge in the plugin’s dynamic config

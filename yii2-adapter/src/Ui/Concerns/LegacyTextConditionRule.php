@@ -48,7 +48,7 @@ trait LegacyTextConditionRule
 
             return [...$defaults, ...[
                 'values' => $values,
-                'options' => array_map(fn($v) => ['value' => $v, 'label' => $v], $values),
+                'options' => array_map(fn($v): array => ['value' => $v, 'label' => $v], $values),
                 'multi' => true,
                 'allowEmptyOption' => true,
                 'selectizeOptions' => [

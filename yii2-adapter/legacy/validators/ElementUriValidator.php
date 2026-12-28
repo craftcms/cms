@@ -17,8 +17,6 @@ use yii\base\InvalidConfigException;
 use function CraftCms\Cms\t;
 
 /**
- * Class ElementUriValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

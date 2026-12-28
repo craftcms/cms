@@ -466,9 +466,6 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
      */
     public string $resourceBaseUrl = '@web/cpresources';
 
-    /**
-     * {@inheritdoc}
-     */
     protected ?string $filename = Config::CATEGORY_GENERAL;
 
     /**
@@ -833,8 +830,6 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
     public bool $enableTwigSandbox = true;
 
     /**
-     * {@inheritdoc}
-     *
      * @throws InvalidConfigException
      */
     public function init(): void

@@ -263,7 +263,7 @@ readonly class ElementWrites
                             try {
                                 $isRevision = ElementHelper::isRevision($element);
                             } catch (Throwable $rootException) {
-                                throw new InvalidElementException($element, "Skipped resaving $label due to an error obtaining its root element: ".$rootException->getMessage());
+                                throw new InvalidElementException($element, "Skipped resaving $label due to an error obtaining its root element: ".$rootException->getMessage(), previous: $rootException);
                             }
 
                             if ($isRevision) {
@@ -743,7 +743,7 @@ readonly class ElementWrites
                     if ($propagate) {
                         $otherSiteIds = array_keys(Arr::except($supportedSites, $element->siteId));
 
-                        if (! empty($otherSiteIds)) {
+                        if ($otherSiteIds !== []) {
                             if (! $isNewElement) {
                                 $siteElements = $this->otherSiteElements($element)
                                     ->siteId($otherSiteIds)
@@ -839,7 +839,7 @@ readonly class ElementWrites
 
                     if (
                         ! $trackChanges ||
-                        ! empty($searchableDirtyFields) ||
+                        $searchableDirtyFields !== [] ||
                         ! empty(array_intersect($dirtyAttributes, ElementHelper::searchableAttributes($element)))
                     ) {
                         event($event = new ElementSearchIndexUpdating($element));
@@ -992,6 +992,33 @@ readonly class ElementWrites
 
         $siteInfo = $supportedSites[$siteId];
 
+        // Returns the element in another site that has the given translation key for this site, if it exists.
+        // (Used to copy translatable values to a new site, see https://github.com/craftcms/cms/issues/6455)
+        $otherSiteElements = null;
+        $translationSource = function (callable $translationKey) use ($element, $supportedSites, $siteId, &$siteElement, &$otherSiteElements): ?ElementInterface {
+            $key = $translationKey($siteElement);
+            if ($element->firstSave || $element->propagateAll || $key === $translationKey($element)) {
+                return null;
+            }
+            if ($otherSiteElements === null) {
+                $otherSiteIds = array_values(array_diff(array_keys($supportedSites), [$element->siteId, $siteId]));
+                if ($otherSiteIds !== []) {
+                    // The element’s archived state may not be saved yet, so also check the other one
+                    $query = $this->otherSiteElements($element)->siteId($otherSiteIds);
+                    $otherSiteElements = $query->all() ?: $query->archived(! $element->archived)->all();
+                } else {
+                    $otherSiteElements = [];
+                }
+            }
+            foreach ($otherSiteElements as $otherSiteElement) {
+                if ($translationKey($otherSiteElement) === $key) {
+                    return $otherSiteElement;
+                }
+            }
+
+            return null;
+        };
+
         if ($siteElement === null && $element->id) {
             // The element’s archived state may not be saved yet, so also check the other one
             $siteElement = $this->siteElement($element, $siteInfo['siteId'], $element->archived)
@@ -1034,6 +1061,12 @@ readonly class ElementWrites
             )
         ) {
             $siteElement->title = $element->title;
+        } elseif (
+            $element::hasTitles() &&
+            $siteElement->isNewForSite &&
+            ($source = $translationSource(fn (ElementInterface $e): string => $e->getTitleTranslationKey()))
+        ) {
+            $siteElement->title = $source->title;
         }
 
         if (
@@ -1044,22 +1077,11 @@ readonly class ElementWrites
             )
         ) {
             $siteElement->slug = $element->slug;
-        }
-
-        if (
-            $element::hasUris() &&
-            (
-                $siteElement->isNewForSite ||
-                in_array('uri', $element->getDirtyAttributes()) ||
-                $element->resaving ||
-                ElementHelper::containsTempSlug($siteElement->uri)
-            )
+        } elseif (
+            $siteElement->isNewForSite &&
+            ($source = $translationSource(fn (ElementInterface $e): string => $e->getSlugTranslationKey()))
         ) {
-            try {
-                $this->elementUris->setElementUri($siteElement);
-            } catch (OperationAbortedException) {
-                // carry on
-            }
+            $siteElement->slug = $source->slug;
         }
 
         $siteElement->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
@@ -1078,6 +1100,14 @@ readonly class ElementWrites
         if ($saveContent) {
             if ($siteElement->isNewForSite) {
                 $siteElement->setFieldValues($element->getFieldValues());
+
+                // Translatable fields should get their values from a site that shares the new site’s translation key
+                foreach ($element->getFieldLayout()?->getCustomFields() ?? [] as $field) {
+                    $source = $translationSource(fn (ElementInterface $e) => $field->getTranslationKey($e));
+                    if ($source) {
+                        $field->propagateValue($source, $siteElement);
+                    }
+                }
             } else {
                 $fieldLayout = $element->getFieldLayout();
 
@@ -1099,6 +1129,22 @@ readonly class ElementWrites
                         }
                     }
                 }
+            }
+        }
+
+        if (
+            $element::hasUris() &&
+            (
+                $siteElement->isNewForSite ||
+                in_array('uri', $element->getDirtyAttributes()) ||
+                $element->resaving ||
+                ElementHelper::containsTempSlug($siteElement->uri)
+            )
+        ) {
+            try {
+                $this->elementUris->setElementUri($siteElement);
+            } catch (OperationAbortedException) {
+                // carry on
             }
         }
 

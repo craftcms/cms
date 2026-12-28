@@ -69,7 +69,7 @@ trait QueriesPlaceholderElements
                 }
             }
 
-            if (! empty($placeholderSourceIds)) {
+            if ($placeholderSourceIds !== []) {
                 $this->placeholderCondition = fn (Builder $q) => $q->whereIn('elements.id', $placeholderSourceIds);
             } else {
                 $this->placeholderCondition = false;

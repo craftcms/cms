@@ -45,9 +45,6 @@ class CustomFieldBehavior extends Behavior
      */
     private array $_customFieldValues = [];
 
-    /**
-     * {@inheritdoc}
-     */
     public function __call($name, $params)
     {
         if (
@@ -55,7 +52,7 @@ class CustomFieldBehavior extends Behavior
             (isset(self::$fieldHandles[$name]) || isset(self::$generatedFieldHandles[$name])) &&
             count($params) === 1
         ) {
-            $this->$name = $params[0];
+            $this->{$name} = $params[0];
 
             return $this->owner;
         }
@@ -63,9 +60,6 @@ class CustomFieldBehavior extends Behavior
         return parent::__call($name, $params);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function hasMethod($name): bool
     {
         if ($this->hasMethods && (isset(self::$fieldHandles[$name]) || isset(self::$generatedFieldHandles[$name]))) {
@@ -75,9 +69,6 @@ class CustomFieldBehavior extends Behavior
         return parent::hasMethod($name);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function __isset($name): bool
     {
         if (isset(self::$fieldHandles[$name]) || isset(self::$generatedFieldHandles[$name])) {
@@ -87,9 +78,6 @@ class CustomFieldBehavior extends Behavior
         return parent::__isset($name);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function __get($name)
     {
         if (isset(self::$fieldHandles[$name]) || isset(self::$generatedFieldHandles[$name])) {
@@ -105,9 +93,6 @@ class CustomFieldBehavior extends Behavior
         return parent::__get($name);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function __set($name, $value): void
     {
         if (isset(self::$fieldHandles[$name]) || isset(self::$generatedFieldHandles[$name])) {
@@ -127,9 +112,6 @@ class CustomFieldBehavior extends Behavior
         parent::__set($name, $value);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function canGetProperty($name, $checkVars = true): bool
     {
         if ($checkVars && (isset(self::$fieldHandles[$name]) || isset(self::$generatedFieldHandles[$name]))) {
@@ -139,9 +121,6 @@ class CustomFieldBehavior extends Behavior
         return parent::canGetProperty($name, $checkVars);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function canSetProperty($name, $checkVars = true): bool
     {
         if (!$this->canSetProperties) {

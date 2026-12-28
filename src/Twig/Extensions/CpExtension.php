@@ -148,7 +148,7 @@ class CpExtension extends AbstractExtension implements GlobalsInterface
                 }
 
                 $selected = $this->findCrumb($item['items']);
-                if (! empty($selected)) {
+                if ($selected !== []) {
                     return $selected;
                 }
             }

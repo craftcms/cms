@@ -415,7 +415,7 @@ class Sections
 
         $sectionEntryTypeIds = array_map(fn ($entryType) => $entryType->id, $section->getEntryTypes());
 
-        return ! empty($entryTypeIds) && empty(array_diff($entryTypeIds, $sectionEntryTypeIds));
+        return $entryTypeIds !== [] && array_diff($entryTypeIds, $sectionEntryTypeIds) === [];
     }
 
     /**
@@ -507,8 +507,6 @@ class Sections
     }
 
     /**
-     * Saves a section.
-     *
      * ---
      *
      * ```php
@@ -570,7 +568,9 @@ class Sections
         // Do everything that follows in a transaction so no DB changes will be
         // saved if an exception occurs that ends up preventing the project config
         // changes from getting saved
+        $restoreConfig = $this->projectConfig->createRestorePoint();
         DB::beginTransaction();
+        $level = DB::transactionLevel();
 
         try {
             // Save the section config
@@ -594,7 +594,16 @@ class Sections
 
             DB::commit();
         } catch (Throwable $e) {
+            if (DB::transactionLevel() < $level) {
+                throw $e;
+            }
+
             DB::rollBack();
+            $restoreConfig();
+            EntryTypes::refreshEntryTypes();
+            if ($isNewSection) {
+                $section->id = null;
+            }
             throw $e;
         }
 
@@ -1096,14 +1105,11 @@ class Sections
     }
 
     /**
-     * Deletes a section.
-     *
      * ---
      *
      * ```php
      * $success = \CraftCms\Cms\Support\Facades\Sections::deleteSection($section);
      * ```
-     *
      *
      * @return bool Whether the section was deleted successfully
      *
@@ -1294,7 +1300,7 @@ class Sections
 
         if ($searchTerm !== null && $searchTerm !== '') {
             $searchParams = $this->_getSearchParams($searchTerm);
-            if (! empty($searchParams)) {
+            if ($searchParams !== []) {
                 $query->where(function (Builder $query) use ($searchParams): void {
                     foreach ($searchParams as $param) {
                         $query->orWhere($param[0], $param[1], $param[2]);

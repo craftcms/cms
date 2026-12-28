@@ -201,7 +201,7 @@ it('invalidates lookup caches when replacing a custom field', function (string $
 
     expect($layout->getCustomFields())->toBe([$field->getField()])
         ->and($layout->getFieldByHandle('body'))->toBe($field->getField());
-    $field->$setter(match ($setter) {
+    $field->{$setter}(match ($setter) {
         'setField' => $replacement,
         'setFieldUid' => $replacement->uid,
         'setFieldId' => $replacement->id,

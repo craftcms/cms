@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use yii\web\AssetBundle;
 use yii\web\Response;
 
-it('preserves asset bundles registered before request middleware runs', function() {
+it('preserves asset bundles registered before request middleware runs', function(): void {
     Craft::$app->getView()->registerAssetBundle(InitRegisteredAsset::class);
 
     $html = app(PrepareLegacyCraftApp::class)->handle(
@@ -19,7 +19,7 @@ it('preserves asset bundles registered before request middleware runs', function
         ->and($html['bodyEndHtml'])->toContain('/cms-2324.js');
 });
 
-it('clears the previous legacy response before the next request', function() {
+it('clears the previous legacy response before the next request', function(): void {
     $previous = Craft::$app->getResponse();
     $format = $previous->format;
     $previous->setIlluminateResponse(response('previous'));

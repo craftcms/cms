@@ -33,6 +33,12 @@ readonly class MoneyRule implements ValidationRule
         $numberFormatter = new NumberFormatter(I18N::getFormattingLocale()->id, NumberFormatter::CURRENCY);
         $moneyFormatter = new IntlMoneyFormatter($numberFormatter, $currencies);
 
+        if (! $value instanceof Money && ! is_array($value)) {
+            $fail('validation.numeric')->translate();
+
+            return;
+        }
+
         if (! $value instanceof Money) {
             $currency = ! $value['currency'] instanceof Currency ? new Currency($value['currency']) : $value['currency'];
             $value = new Money($value['value'], $currency);

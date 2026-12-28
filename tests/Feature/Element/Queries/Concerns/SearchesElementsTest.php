@@ -55,6 +55,31 @@ test('unscored search retains site filters and observes index changes', function
     expect(entryQuery()->search('apple')->ids())->toBe([$entry->id]);
 });
 
+test('MySQL full-text search returns every matching asset across sites without a semijoin', function () {
+    $site = Site::factory()->create(['language' => 'fr']);
+    Sites::refreshSites();
+
+    $assets = AssetModel::factory()->count(2)->create();
+    foreach ($assets as $asset) {
+        $asset->element->siteSettings()->create(['siteId' => $site->id, 'title' => 'Français']);
+    }
+    AssetModel::factory()->create();
+
+    foreach (assetQuery()->site('*')->get() as $asset) {
+        Search::indexElementAttributes($asset);
+    }
+
+    // InnoDB only adds committed rows to the full-text index.
+    DB::commit();
+    Search::getFacadeRoot()->useFullText = true;
+    DB::statement("SET SESSION optimizer_switch = 'semijoin=off,materialization=off'");
+
+    $query = assetQuery()->site('*')->status(null)->search('français');
+    $ids = $assets->modelKeys();
+    expect($query->ids())->toEqualCanonicalizing([...$ids, ...$ids]);
+    expect($query->unique()->count())->toBe(2);
+})->skip(fn () => ! DB::isMysql(true), 'Requires MySQL full-text search.');
+
 test('unscored search paginates unique matching elements', function () {
     $entries = EntryModel::factory()->title('Orchard')->slug('orchard')->indexed()->count(3)->create();
 

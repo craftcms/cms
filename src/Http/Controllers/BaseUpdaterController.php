@@ -153,7 +153,7 @@ abstract class BaseUpdaterController
             ]);
         }
 
-        if (! empty($errors)) {
+        if ($errors !== []) {
             $error = t('Please fix the following in your {file} file before proceeding:',
                 ['file' => '`php.ini`']).
                 "\n\n".implode("\n\n", $errors);
@@ -685,7 +685,7 @@ abstract class BaseUpdaterController
             $details[] = t('Composer output:').' '.$output;
         }
 
-        if (empty($details)) {
+        if ($details === []) {
             $details[] = 'Exception of class '.$e::class.' was thrown.';
         }
 

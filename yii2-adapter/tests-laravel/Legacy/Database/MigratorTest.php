@@ -12,11 +12,11 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 
-afterEach(function() {
+afterEach(function(): void {
     File::delete(storage_path('m260226_120000_product_type_permissions.php'));
 });
 
-it('resolves a loaded Yii-style migration without requiring it again', function() {
+it('resolves a loaded Yii-style migration without requiring it again', function(): void {
     $path = storage_path('m260226_120000_product_type_permissions.php');
     File::put($path, <<<'PHP'
         <?php
@@ -44,7 +44,7 @@ it('resolves a loaded Yii-style migration without requiring it again', function(
     expect($migration)->toBeInstanceOf(MigrationWrapper::class);
 });
 
-it('runs legacy migrations whose schema changes end the transaction', function(string $method) {
+it('runs legacy migrations whose schema changes end the transaction', function(string $method): void {
     $migration = new class() extends LegacyMigration {
         public array $ran = [];
 

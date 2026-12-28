@@ -110,7 +110,7 @@ class Diff
 
         // Output any remaining $to keys
         $newKeys = array_slice($toKeys, $toCursor);
-        if (! empty($newKeys)) {
+        if ($newKeys !== []) {
             array_push($lines, ...self::_buildLinesForValue(Arr::only($to, $newKeys), $indent, $level, '+'));
         }
 

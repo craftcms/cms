@@ -174,7 +174,7 @@ describe('system Composer', function () {
 
         $requirements = $operation === 'install' ? ['vendor/package' => '^1.0'] : ['vendor/package'];
 
-        expect(fn () => $this->composer->$operation($requirements))
+        expect(fn () => $this->composer->{$operation}($requirements))
             ->toThrow(RuntimeException::class, 'Composer 2.2.0 or later must be installed and available in the PATH environment variable.');
         expect(File::get($jsonPath))->toBe("{\n  \"require\": {}\n}\n")
             ->and(File::get($lockPath))->toBe('{}');

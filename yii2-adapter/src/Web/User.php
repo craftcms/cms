@@ -119,7 +119,7 @@ class User extends \yii\web\User
             default => throw new RuntimeException('Unable to convert identity from "' . print_r($identity, true) . '"'),
         };
 
-        $identity = \CraftCms\Cms\User\Elements\User::find()->id($id)->status(null)->firstOrFail();
+        $identity = UserElement::find()->id($id)->status(null)->firstOrFail();
 
         return new IdentityWrapper($identity);
     }

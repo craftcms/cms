@@ -98,7 +98,7 @@ class UserQuery extends ElementQuery
             );
 
             // Order by was not set so we can fall back to the applyDefaultOrder logic in FormatsResults
-            if (empty($orders)) {
+            if ($orders === []) {
                 return;
             }
 

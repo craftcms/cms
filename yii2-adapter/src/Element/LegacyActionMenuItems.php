@@ -78,7 +78,7 @@ final class LegacyActionMenuItems
     public function addOverrideItems(ElementActionMenuDescriptorsResolving $event): void
     {
         foreach ($this->legacyOverrides($event->element::class) as $method) {
-            [$items, $baseItems] = $this->withoutJs(fn() => [
+            [$items, $baseItems] = $this->withoutJs(fn(): array => [
                 $method->invoke($event->element),
                 $this->firstPartyImplementation($method)->invoke($event->element),
             ]);
@@ -90,7 +90,7 @@ final class LegacyActionMenuItems
             }
 
             if ($method->name === 'destructiveActionMenuItems') {
-                $items = array_map(fn(array $item) => $item + ['destructive' => true], $items);
+                $items = array_map(fn(array $item): array => $item + ['destructive' => true], $items);
             }
 
             $file = $method->getFileName() ?: null;
@@ -122,7 +122,7 @@ final class LegacyActionMenuItems
     {
         $result = null;
 
-        HtmlStack::capture(function() use ($callback, &$result) {
+        HtmlStack::capture(function() use ($callback, &$result): string {
             $result = $callback();
 
             return '';
@@ -199,7 +199,7 @@ final class LegacyActionMenuItems
                 'redirect' => isset($item['redirect']) ? Crypt::encrypt((string) $item['redirect']) : null,
                 'confirm' => $item['confirm'] ?? null,
                 'requireElevatedSession' => ($item['requireElevatedSession'] ?? false) ?: null,
-            ], fn($value) => $value !== null),
+            ], fn($value): bool => $value !== null),
             default => null,
         };
 
@@ -216,7 +216,7 @@ final class LegacyActionMenuItems
             'destructive' => ($item['destructive'] ?? false) ?: null,
             'showInChips' => isset($item['showInChips']) ? (bool) $item['showInChips'] : null,
             'behavior' => $behavior,
-        ], fn($value) => $value !== null);
+        ], fn($value): bool => $value !== null);
     }
 
     /**
@@ -243,7 +243,7 @@ final class LegacyActionMenuItems
             'name' => $action['name'],
             'detail' => is_array($action['detail'] ?? null) ? $action['detail'] : null,
             'confirm' => $action['confirm'] ?? null,
-        ], fn($value) => $value !== null);
+        ], fn($value): bool => $value !== null);
     }
 
     /**
@@ -309,9 +309,9 @@ final class LegacyActionMenuItems
      */
     private function merge(array $descriptors, array $converted): array
     {
-        $isDestructive = fn(array $item) => (bool) ($item['destructive'] ?? false);
+        $isDestructive = fn(array $item): bool => (bool) ($item['destructive'] ?? false);
         $position = array_find_key($descriptors, $isDestructive) ?? count($descriptors);
-        $safe = array_values(array_filter($converted, fn(array $item) => !$isDestructive($item)));
+        $safe = array_values(array_filter($converted, fn(array $item): bool => !$isDestructive($item)));
         $destructive = array_values(array_filter($converted, $isDestructive));
 
         array_splice($descriptors, $position, 0, $safe);
@@ -355,7 +355,7 @@ final class LegacyActionMenuItems
      */
     private function withoutBaseItems(array $items, array $baseItems): array
     {
-        $key = fn(array $item) => $this->type($item) === MenuItemType::HR ? "\0hr" : ($this->label($item) ?? '');
+        $key = fn(array $item): string => $this->type($item) === MenuItemType::HR ? "\0hr" : ($this->label($item) ?? '');
         $remaining = array_count_values(array_map($key, $baseItems));
         $added = [];
 
@@ -388,8 +388,8 @@ final class LegacyActionMenuItems
         );
 
         return $this->overrides[$class] = $declaresDescriptors ? [] : array_values(array_filter(
-            array_map(fn(string $name) => new ReflectionMethod($class, $name), self::LEGACY_METHODS),
-            fn(ReflectionMethod $method) => !$this->isFirstParty($method->getDeclaringClass()->getName()),
+            array_map(fn(string $name): ReflectionMethod => new ReflectionMethod($class, $name), self::LEGACY_METHODS),
+            fn(ReflectionMethod $method): bool => !$this->isFirstParty($method->getDeclaringClass()->getName()),
         ));
     }
 

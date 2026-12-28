@@ -449,7 +449,7 @@ class ElementQueryConditionBuilder extends Component
      */
     private function _prepareTransformArguments(array $arguments): array
     {
-        if (empty($arguments)) {
+        if ($arguments === []) {
             return [];
         }
 
@@ -487,17 +487,17 @@ class ElementQueryConditionBuilder extends Component
             }
 
             $query = $field::elementType()::find();
-            $query->$param($arguments[$param]);
+            $query->{$param}($arguments[$param]);
             unset($arguments[$param]);
             $predicates = array_map(
                 QueryParam::parse(...),
-                array_filter([$query->$idParam, $arguments[$idParam] ?? null], fn (mixed $predicate): bool => $predicate !== null),
+                array_filter([$query->{$idParam}, $arguments[$idParam] ?? null], fn (mixed $predicate): bool => $predicate !== null),
             );
             unset($conditions[$idParam]);
 
             if ($field instanceof UserField) {
                 // An empty list wouldn't limit which groups users belong to
-                if (empty($allowedIds)) {
+                if ($allowedIds === []) {
                     $arguments['id'] = ['and', 1, 2];
 
                     continue;
@@ -534,7 +534,7 @@ class ElementQueryConditionBuilder extends Component
                 };
             }
 
-            if (empty($ids)) {
+            if ($ids === []) {
                 $arguments['id'] = ['and', 1, 2];
             } else {
                 $arguments[$idParam] = array_values($ids);
@@ -1043,7 +1043,7 @@ class ElementQueryConditionBuilder extends Component
                     $allowed = array_intersect($arguments[$argumentName], $argumentValue);
 
                     // If they wanted to filter by values that were not allowed by schema, make it impossible
-                    if (empty($allowed)) {
+                    if ($allowed === []) {
                         $arguments = ['id' => ['and', 1, 2]];
                         break;
                     }

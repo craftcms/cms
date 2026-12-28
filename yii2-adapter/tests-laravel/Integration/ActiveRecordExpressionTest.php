@@ -8,7 +8,7 @@ use yii\db\Expression;
 
 uses(DatabaseTestCase::class);
 
-it('saves Yii expressions assigned to record attributes as SQL', function() {
+it('saves Yii expressions assigned to record attributes as SQL', function(): void {
     $record = Site::findOne(['primary' => true]);
     $sortOrder = (int) $record->sortOrder;
 

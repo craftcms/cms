@@ -41,7 +41,7 @@ function createElementRule(string $ruleClass, array $attributes = []): array
     $condition = new ElementCondition(Entry::class);
     $rule = $condition->createConditionRule($ruleClass);
     foreach ($attributes as $key => $value) {
-        $rule->$key = $value;
+        $rule->{$key} = $value;
     }
 
     return [$condition, $rule];

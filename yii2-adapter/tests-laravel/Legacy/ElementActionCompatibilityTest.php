@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Yii2Adapter\Tests\Legacy;
 
 use Craft;
+use craft\base\ElementAction;
 use craft\elements\actions\Delete as LegacyDelete;
 use CraftCms\Cms\Element\Actions\Delete;
 use CraftCms\Cms\Element\Contracts\ElementActionInterface;
@@ -23,7 +24,7 @@ class ElementActionCompatibilityTest extends TestCase
 
     public function testLegacyElementActionSupportsYiiDefineRules(): void
     {
-        $action = new class() extends \craft\base\ElementAction {
+        $action = new class() extends ElementAction {
             public ?string $status = null;
 
             protected function defineRules(): array
@@ -46,7 +47,7 @@ class ElementActionCompatibilityTest extends TestCase
 
     public function testLegacyDownloadActionsExposeSymfonyResponses(): void
     {
-        $action = new class() extends \craft\base\ElementAction {
+        $action = new class() extends ElementAction {
             public static function isDownload(): bool
             {
                 return true;

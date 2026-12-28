@@ -19,12 +19,12 @@ use Symfony\Component\DomCrawler\Crawler;
 
 uses(DatabaseTestCase::class);
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->actingAs(User::factory()->admin()->create());
     $this->fixture = MatrixControllerFixture::create();
 });
 
-it('creates a new matrix entry draft and renders its block html', function(bool $eventAdded) {
+it('creates a new matrix entry draft and renders its block html', function(bool $eventAdded): void {
     $typeId = $this->fixture['entryType']->id;
     $label = 'Matrix Block';
 
@@ -78,7 +78,7 @@ it('creates a new matrix entry draft and renders its block html', function(bool 
         ->toBe(['testNamespace', 'matrixField', 'entries', "uid:{$entry->uid}"]);
 })->with([false, true]);
 
-it('renders localized actions and an escaped site status for dynamically loaded blocks', function() {
+it('renders localized actions and an escaped site status for dynamically loaded blocks', function(): void {
     Site::query()->whereKey($this->fixture['siteId'])->update(['name' => 'Primary <em>Site</em>']);
     $secondSite = Site::factory()->create();
     Sites::refreshSites();
@@ -114,7 +114,7 @@ it('renders localized actions and an escaped site status for dynamically loaded 
         ->toBe('Disabled for Primary <em>Site</em>');
 });
 
-it('returns empty html when render blocks cannot find entries', function() {
+it('returns empty html when render blocks cannot find entries', function(): void {
     $this->postJson(action([MatrixController::class, 'renderBlocks']), [
         'entryIds' => [999999],
         'siteId' => Site::firstOrFail()->id,
@@ -125,7 +125,7 @@ it('returns empty html when render blocks cannot find entries', function() {
         ->assertJsonStructure(['headHtml', 'bodyHtml']);
 });
 
-it('renders matrix blocks in the requested order', function() {
+it('renders matrix blocks in the requested order', function(): void {
     $this->fixture['owner'] = MatrixControllerFixture::saveBlocks($this->fixture, [
         [
             'title' => 'First Block',

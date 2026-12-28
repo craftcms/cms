@@ -279,7 +279,7 @@ trait QueriesSites
             }
         }
 
-        if (empty($siteIds)) {
+        if ($siteIds === []) {
             throw new InvalidArgumentException('Invalid language param: ['.($not ? 'not, ' : '').implode(', ', $value).']');
         }
 
@@ -312,7 +312,7 @@ trait QueriesSites
                 ->all();
         }
 
-        if (is_array($siteId) && empty($siteId)) {
+        if (is_array($siteId) && $siteId === []) {
             return [];
         }
 

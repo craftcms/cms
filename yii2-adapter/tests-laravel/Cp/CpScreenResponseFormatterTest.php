@@ -16,7 +16,7 @@ use Inertia\Support\Header;
 
 uses(DatabaseTestCase::class);
 
-it('encrypts a bridged screen’s save shortcut redirect', function() {
+it('encrypts a bridged screen’s save shortcut redirect', function(): void {
     $this->actingAs(User::findOne());
 
     $request = Request::create('/admin/test');

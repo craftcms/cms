@@ -44,7 +44,9 @@ use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
+use CraftCms\Cms\Search\Jobs\UpdateSearchIndex;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\ProjectConfig as ProjectConfigFacade;
 use CraftCms\Cms\Support\Facades\Updates;
 use CraftCms\Cms\Support\File;
@@ -597,7 +599,7 @@ class Fields
             }
 
             if (property_exists($field, $value)) {
-                return [$value => $field->$value];
+                return [$value => $field->{$value}];
             }
 
             if (method_exists($field, 'get'.ucfirst($value))) {
@@ -624,8 +626,6 @@ class Fields
     }
 
     /**
-     * Saves a field.
-     *
      * @param  FieldInterface  $field  The Field to be saved
      * @param  bool  $runValidation  Whether the field should be validated
      * @return bool Whether the field was saved successfully
@@ -749,8 +749,6 @@ class Fields
     }
 
     /**
-     * Deletes a field.
-     *
      * @param  FieldInterface  $field  The field
      * @return bool Whether the field was deleted successfully
      *
@@ -806,10 +804,12 @@ class Fields
 
         try {
             $field->beforeApplyDelete();
+            $owners = $this->fieldOwners($field);
 
             // Soft-delete the row in `fields`
             DB::table(Table::FIELDS)->softDelete($fieldRecord->id);
 
+            $this->deleteFieldKeywords($fieldRecord->id);
             $field->afterDelete();
 
             DB::commit();
@@ -820,11 +820,58 @@ class Fields
 
         // Clear caches
         $this->invalidateCaches();
+        EntryTypes::refreshEntryTypes();
 
         event(new FieldDeleted($field));
 
         // Invalidate all element caches
         $this->elementCaches->invalidateAll();
+
+        foreach ($owners as $type => $ids) {
+            foreach (array_chunk($ids, 100) as $batch) {
+                dispatch(new UpdateSearchIndex($type, $batch))->onQueue(Cms::config()->queue->lowPriorityName)->afterCommit();
+            }
+        }
+    }
+
+    /** @return array<class-string<ElementInterface>, list<int>> */
+    private function fieldOwners(FieldInterface $field): array
+    {
+        $nested = DB::table(Table::ELEMENTS)
+            ->select('id')
+            ->whereIn('fieldLayoutId', $this->findFieldUsages($field)->pluck('id'))
+            ->union(DB::table(Table::SEARCHINDEX)
+                ->select('elementId')
+                ->where('attribute', 'field')
+                ->where('fieldId', $field->id));
+
+        $query = DB::table(Table::ELEMENTS);
+        $grammar = $query->getGrammar();
+        $ownership = $grammar->wrapTable(Table::ELEMENTS_OWNERS);
+        $ownerId = $grammar->wrap('ownerId');
+        $elementId = $grammar->wrap('elementId');
+
+        $owners = $query->whereRaw(<<<SQL
+            id IN (
+                WITH RECURSIVE owners AS (
+                    SELECT o.$ownerId AS id FROM $ownership o
+                    WHERE o.$elementId IN ({$nested->toSql()})
+                    UNION
+                    SELECT o.$ownerId FROM $ownership o
+                    JOIN owners ON owners.id = o.$elementId
+                )
+                SELECT id FROM owners
+            )
+            SQL, $nested->getBindings())->pluck('type', 'id');
+
+        $byType = [];
+        foreach ($owners as $id => $type) {
+            if (is_subclass_of($type, ElementInterface::class)) {
+                $byType[$type][] = (int) $id;
+            }
+        }
+
+        return $byType;
     }
 
     /**
@@ -1419,7 +1466,7 @@ class Fields
     /** @param array<string, array{string, string}> $replacedFields */
     private function updateFieldConditionRules(FieldLayout $layout, array $replacedFields): void
     {
-        if (empty($replacedFields)) {
+        if ($replacedFields === []) {
             return;
         }
 
@@ -1643,14 +1690,19 @@ class Fields
 
         // If we just dropped `searchable`, delete the field’s search indexes immediately.
         if ($deleteSearchIndexes) {
-            DB::table(Table::SEARCHINDEX)
-                ->where('attribute', 'field')
-                ->where('fieldId', $field->id)
-                ->delete();
+            $this->deleteFieldKeywords($fieldRecord->id);
         }
 
         // Invalidate all element caches
         $this->elementCaches->invalidateAll();
+    }
+
+    private function deleteFieldKeywords(int $fieldId): void
+    {
+        DB::table(Table::SEARCHINDEX)
+            ->where('attribute', 'field')
+            ->where('fieldId', $fieldId)
+            ->delete();
     }
 
     /**
@@ -1693,14 +1745,16 @@ class Fields
         }
 
         if ($searchTerm !== null && $searchTerm !== '') {
-            $searchParams = $this->_getSearchParams($searchTerm);
-            if (! empty($searchParams)) {
-                $query->where(function (Builder $query) use ($searchParams): void {
-                    foreach ($searchParams as $param) {
-                        $query->orWhere($param[0], $param[1], $param[2]);
-                    }
-                });
-            }
+            $matchingTypes = $this->getAllFieldTypes()->filter(
+                fn (string $class): bool => Str::contains($class::displayName(), $searchTerm, ignoreCase: true),
+            );
+
+            $query->where(function (Builder $query) use ($searchTerm, $matchingTypes): void {
+                $query->whereLike('name', "%$searchTerm%")
+                    ->orWhereLike('handle', "%$searchTerm%")
+                    ->orWhereLike('instructions', "%$searchTerm%")
+                    ->orWhereIn('type', $matchingTypes);
+            });
         }
 
         $paginator = $query->paginate(
@@ -1752,28 +1806,6 @@ class Fields
         ]);
 
         return [$pagination, $tableData];
-    }
-
-    /**
-     * Returns the array of sql "like" params to be used in the 'where' param for the query.
-     */
-    /** @return list<array{string, 'ilike'|'like', string}> */
-    private function _getSearchParams(string $term): array
-    {
-        $searchParams = ['name', 'handle', 'instructions', 'type'];
-        $searchQueries = [];
-
-        if ($term === '') {
-            return $searchQueries;
-        }
-
-        $isPgqsl = DB::isPgsql();
-
-        foreach ($searchParams as $param) {
-            $searchQueries[] = [$param, $isPgqsl ? 'ilike' : 'like', '%'.$term.'%'];
-        }
-
-        return $searchQueries;
     }
 
     private function _createFieldQuery(): Builder

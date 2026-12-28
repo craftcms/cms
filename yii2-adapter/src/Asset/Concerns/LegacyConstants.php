@@ -141,7 +141,7 @@ trait LegacyConstants
 
     public static function registerEvents(): void
     {
-        Event::listen(function(AssetUrlResolving $event) {
+        Event::listen(function(AssetUrlResolving $event): void {
             if (YiiEvent::hasHandlers(Asset::class, self::EVENT_BEFORE_DEFINE_URL)) {
                 $yiiEvent = new DefineAssetUrlEvent([
                     'transform' => $event->transform,
@@ -156,7 +156,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(AssetUrlDefined $event) {
+        Event::listen(function(AssetUrlDefined $event): void {
             if (YiiEvent::hasHandlers(Asset::class, self::EVENT_DEFINE_URL)) {
                 $yiiEvent = new DefineAssetUrlEvent([
                     'transform' => $event->transform,
@@ -172,7 +172,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(TransformGenerating $event) {
+        Event::listen(function(TransformGenerating $event): void {
             if (
                 YiiEvent::hasHandlers(Asset::class, self::EVENT_BEFORE_GENERATE_TRANSFORM) &&
                 self::triggersLegacyTransformEvents($event->asset)
@@ -190,7 +190,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(TransformGenerated $event) {
+        Event::listen(function(TransformGenerated $event): void {
             if (
                 YiiEvent::hasHandlers(Asset::class, self::EVENT_AFTER_GENERATE_TRANSFORM) &&
                 self::triggersLegacyTransformEvents($event->asset)
@@ -206,7 +206,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(AssetFileHandling $event) {
+        Event::listen(function(AssetFileHandling $event): void {
             if (YiiEvent::hasHandlers(Asset::class, self::EVENT_BEFORE_HANDLE_FILE)) {
                 $yiiEvent = new AssetEvent([
                     'asset' => $event->asset,

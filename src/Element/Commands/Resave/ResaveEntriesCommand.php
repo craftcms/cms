@@ -73,7 +73,7 @@ class ResaveEntriesCommand extends ResaveCommand
 
         $withFields = $this->resolvedWithFields;
 
-        if (! empty($withFields)) {
+        if ($withFields !== []) {
             $handles = $entryTypes->getAllEntryTypes()
                 ->filter(fn (EntryType $entryType): bool => $this->hasTheFields($entryType->getFieldLayout()))
                 ->pluck('handle')

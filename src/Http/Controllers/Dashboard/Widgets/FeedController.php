@@ -24,7 +24,7 @@ readonly class FeedController
         ]);
 
         $key = sprintf('feed:%s:%s', currentUser()->getCraftUserId(), $request->input('url'));
-        $cache->put($key, $request->input('data'), $generalConfig->cacheDuration);
+        $cache->put($key, $request->input('data'), $generalConfig->cacheDuration ?: null);
 
         return new JsonResponse;
     }

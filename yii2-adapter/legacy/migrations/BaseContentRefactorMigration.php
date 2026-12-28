@@ -49,7 +49,7 @@ class BaseContentRefactorMigration extends Migration
         string $contentTable = '{{%content}}',
         string $fieldColumnPrefix = 'field_',
     ): void {
-        if (is_array($ids) && empty($ids)) {
+        if (is_array($ids) && $ids === []) {
             return;
         }
 
@@ -171,7 +171,7 @@ class BaseContentRefactorMigration extends Migration
             ], ['in', 'id', $ids], updateTimestamp: false);
         }
 
-        if (!empty($fieldsByUid)) {
+        if ($fieldsByUid !== []) {
             $caseSql = 'CASE ';
             $params = [];
             $i = 0;
@@ -257,7 +257,7 @@ class BaseContentRefactorMigration extends Migration
         if (is_array($dbType) && count($dbType) > 1) {
             $dbTypeKeys = array_keys($dbType);
             $extraColumns = array_map(
-                fn (string $key) => sprintf('%s%s_%s', $fieldColumnPrefix, $field->handle, $key),
+                fn (string $key): string => sprintf('%s%s_%s', $fieldColumnPrefix, $field->handle, $key),
                 array_slice($dbTypeKeys, 1),
             );
 

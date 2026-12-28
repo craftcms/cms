@@ -6,7 +6,7 @@ use CraftCms\Cms\Support\Flash;
 use CraftCms\Yii2Adapter\Web\Session;
 use Illuminate\Support\ViewErrorBag;
 
-it('reads messages flashed through the Laravel session on the next request', function() {
+it('reads messages flashed through the Laravel session on the next request', function(): void {
     $session = Craft::$app->getSession();
     $session->open();
 
@@ -22,7 +22,7 @@ it('reads messages flashed through the Laravel session on the next request', fun
         ->and(session('success'))->toBeNull();
 });
 
-it('reads flash messages without writing to an empty session', function() {
+it('reads flash messages without writing to an empty session', function(): void {
     $store = session()->driver();
     $store->start();
     $attributes = $store->all();
@@ -34,7 +34,7 @@ it('reads flash messages without writing to an empty session', function() {
         ->and($store->all())->toBe($attributes);
 });
 
-it('still ages flash messages', function() {
+it('still ages flash messages', function(): void {
     $store = session()->driver();
     $store->start();
 

@@ -7,7 +7,7 @@ use CraftCms\Cms\View\TemplateMode;
 use CraftCms\Cms\View\TemplateResolver;
 use Illuminate\Support\Facades\File;
 
-it('resolves legacy site templates from the base templates directory after resource views', function() {
+it('resolves legacy site templates from the base templates directory after resource views', function(): void {
     $templatesPath = base_path('templates');
     $createdTemplatesPath = !is_dir($templatesPath);
     $resourcesPath = resource_path('views');

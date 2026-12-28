@@ -41,9 +41,6 @@ class FindAndReplace extends BaseJob
         )->handle();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     protected function defaultDescription(): ?string
     {
         return I18N::prep('Replacing “{find}” with “{replace}”', [

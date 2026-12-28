@@ -14,7 +14,7 @@ it('triggers legacy before redirect handlers for redirect rules', function(): vo
     config(['craft.redirects' => ['old-page' => 'new-page']]);
     $receivedRule = null;
 
-    $handler = function(RedirectEvent $event) use (&$receivedRule) {
+    $handler = function(RedirectEvent $event) use (&$receivedRule): void {
         $receivedRule = $event->rule;
     };
 

@@ -9,6 +9,7 @@
 namespace craft\utilities;
 
 use craft\base\Utility;
+use CraftCms\Cms\Ui\Ui;
 
 /**
  * Queue manager is a utility used for managing jobs in the Queue.
@@ -45,7 +46,7 @@ class QueueManager extends Utility
         return \CraftCms\Cms\Utility\Utilities\QueueManager::footerHtml();
     }
 
-    public static function ui(): ?\CraftCms\Cms\Ui\Ui
+    public static function ui(): ?Ui
     {
         return \CraftCms\Cms\Utility\Utilities\QueueManager::ui();
     }

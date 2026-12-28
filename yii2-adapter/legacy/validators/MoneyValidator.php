@@ -8,6 +8,7 @@
 
 namespace craft\validators;
 
+use Craft;
 use CraftCms\Cms\Support\Facades\I18N;
 use Money\Currencies\ISOCurrencies;
 use Money\Currency;
@@ -18,8 +19,6 @@ use yii\validators\Validator;
 use function CraftCms\Cms\t;
 
 /**
- * Class MoneyValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0
  */
@@ -34,7 +33,14 @@ class MoneyValidator extends Validator
         $currencies = new ISOCurrencies();
         $numberFormatter = new NumberFormatter(I18N::getFormattingLocale()->id, NumberFormatter::CURRENCY);
         $moneyFormatter = new IntlMoneyFormatter($numberFormatter, $currencies);
-        $value = $model->$attribute;
+        $value = $model->{$attribute};
+
+        if (!$value instanceof Money && !is_array($value)) {
+            $this->addError($model, $attribute, Craft::t('yii', '{attribute} must be a number.', [
+                'attribute' => $model->getAttributeLabel($attribute),
+            ]));
+            return;
+        }
 
         if ($normalized = (!$value instanceof Money)) {
             $currency = !$value['currency'] instanceof Currency ? new Currency($value['currency']) : $value['currency'];
@@ -65,7 +71,7 @@ class MoneyValidator extends Validator
 
         if ($normalized) {
             // Update the value on the model to the Money object
-            $model->$attribute = $value;
+            $model->{$attribute} = $value;
         }
     }
 }

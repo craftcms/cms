@@ -45,8 +45,8 @@ class MigrationWrapper extends Migration
 
         try {
             $result = $this->migration instanceof LegacyMigration
-                ? $this->migration->$method(true)
-                : $this->migration->$method();
+                ? $this->migration->{$method}(true)
+                : $this->migration->{$method}();
         } finally {
             $this->output->write(ob_get_clean());
         }

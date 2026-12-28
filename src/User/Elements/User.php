@@ -1126,7 +1126,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     #[Override]
     public function getFieldLayout(): ?FieldLayout
     {
-        return app(Fields::class)->getLayoutByType(User::class);
+        return app(Fields::class)->getLayoutByType(self::class);
     }
 
     /**
@@ -1169,6 +1169,22 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     public function afterRestore(): void
     {
         $this->getAddressManager()->restoreNestedElements($this);
+
+        // Restore the photo if it was trashed along with the user
+        if ($this->photoId) {
+            $photo = Asset::find()
+                ->id($this->photoId)
+                ->site('*')
+                ->unique()
+                ->status(null)
+                ->trashed()
+                ->where('elements.deletedWithOwner', true)
+                ->one();
+
+            if ($photo && Elements::restoreElement($photo)) {
+                $this->setPhoto($photo);
+            }
+        }
 
         parent::afterRestore();
     }
@@ -2474,6 +2490,26 @@ XML;
         }
 
         $this->getAddressManager()->deleteNestedElements($this, $this->hardDelete);
+
+        if ($this->photoId) {
+            if ($this->hardDelete) {
+                // The photo may already be in the trash with the user
+                $photo = Asset::find()->id($this->photoId)->site('*')->unique()->status(null)->trashed(null)->one();
+
+                if ($photo) {
+                    Elements::deleteElement($photo, true);
+                }
+            } elseif (Cms::config()->assets->getTrashDisk() !== null) {
+                // The trash disk keeps the photo’s file, so the photo can be restored along with the user. Otherwise
+                // the photo stays until the user is hard-deleted, either directly or by garbage collection.
+                $photo = Asset::find()->id($this->photoId)->site('*')->unique()->status(null)->one();
+
+                if ($photo) {
+                    $photo->deletedWithOwner = true;
+                    Elements::deleteElement($photo);
+                }
+            }
+        }
 
         return true;
     }

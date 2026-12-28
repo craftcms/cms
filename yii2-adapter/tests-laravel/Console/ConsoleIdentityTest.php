@@ -12,11 +12,11 @@ use function CraftCms\Cms\craftAuth;
 
 uses(DatabaseTestCase::class);
 
-it('acts as a user model set on the Craft guard without logging them in', function() {
+it('acts as a user model set on the Craft guard without logging them in', function(): void {
     Cms::config()->security->authGuard = 'craft';
     $user = User::factory()->create();
     $logins = 0;
-    Event::listen(Login::class, function() use (&$logins) {
+    Event::listen(Login::class, function() use (&$logins): void {
         $logins++;
     });
 

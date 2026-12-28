@@ -23,8 +23,6 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * NestedElement
- *
  * @property ElementInterface|null $primaryOwner the primary owner element
  * @property ElementInterface|null $owner the owner element
  * @property int|null $primaryOwnerId the primary owner element’s ID

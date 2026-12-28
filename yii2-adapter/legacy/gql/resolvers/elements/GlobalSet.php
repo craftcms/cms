@@ -15,8 +15,6 @@ use CraftCms\Cms\Element\ElementCollection;
 use yii\base\UnknownMethodException;
 
 /**
- * Class GlobalSet
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  * @deprecated in 6.0.0
@@ -29,7 +27,7 @@ class GlobalSet extends ElementResolver
 
         foreach ($arguments as $key => $value) {
             try {
-                $query->$key($value);
+                $query->{$key}($value);
             } catch (UnknownMethodException $e) {
                 if ($value !== null) {
                     throw $e;

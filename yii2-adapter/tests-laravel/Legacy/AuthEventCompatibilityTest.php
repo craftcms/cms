@@ -23,7 +23,7 @@ use yii\web\IdentityInterface;
 
 use function CraftCms\Cms\craftAuth;
 
-beforeEach(function() {
+beforeEach(function(): void {
     Cms::config()->security->authGuard = 'craft';
     Cms::config()->security->authPasswordBroker = 'craft';
 
@@ -31,9 +31,9 @@ beforeEach(function() {
     $this->authUser = new GenericUser(['id' => 42, 'password' => '']);
 });
 
-it('passes the passkey user as the legacy before-authenticate sender', function() {
+it('passes the passkey user as the legacy before-authenticate sender', function(): void {
     $user = new UserElement(['id' => 42]);
-    $listener = function(AuthenticateUserEvent $event) use ($user) {
+    $listener = function(AuthenticateUserEvent $event) use ($user): void {
         expect($event->sender)->toBe($user)
             ->and($event->password)->toBeNull();
         $event->performAuthentication = false;
@@ -48,7 +48,7 @@ it('passes the passkey user as the legacy before-authenticate sender', function(
     }
 });
 
-it('ignores authentication events from other guards', function() {
+it('ignores authentication events from other guards', function(): void {
     $identity = Mockery::mock(IdentityInterface::class);
     $this->legacyUser->setIdentity($identity);
 
@@ -59,7 +59,7 @@ it('ignores authentication events from other guards', function() {
     expect($this->legacyUser->getIdentity())->toBe($identity);
 });
 
-it('synchronizes authentication events from the Craft guard', function() {
+it('synchronizes authentication events from the Craft guard', function(): void {
     Event::dispatch(new Authenticated('craft', $this->authUser));
 
     expect($this->legacyUser->getIdentity())->toBeInstanceOf(IdentityWrapper::class);
@@ -74,7 +74,7 @@ it('synchronizes authentication events from the Craft guard', function() {
     expect($this->legacyUser->getIdentity())->toBeNull();
 });
 
-it('reads the current identity from the Craft guard', function() {
+it('reads the current identity from the Craft guard', function(): void {
     $guard = Mockery::mock(StatefulGuard::class);
     $guard->shouldReceive('user')->once()->andReturnNull();
     Auth::shouldReceive('guard')->once()->with('craft')->andReturn($guard);
@@ -82,7 +82,7 @@ it('reads the current identity from the Craft guard', function() {
     expect($this->legacyUser->getIdentity())->toBeNull();
 });
 
-it('switches identity through the Craft guard', function() {
+it('switches identity through the Craft guard', function(): void {
     $identity = Mockery::mock(IdentityInterface::class);
     $identity->shouldReceive('getId')->once()->andReturn(42);
 
@@ -95,7 +95,7 @@ it('switches identity through the Craft guard', function() {
     $this->legacyUser->switchIdentity(null);
 });
 
-it('sets a user element as the web identity and the Craft guard user', function() {
+it('sets a user element as the web identity and the Craft guard user', function(): void {
     $user = new UserElement(['id' => 42]);
 
     $this->legacyUser->setIdentity($user);
@@ -105,7 +105,7 @@ it('sets a user element as the web identity and the Craft guard user', function(
         ->and(craftAuth()->user())->toBe($user);
 });
 
-it('takes a user it set off the Craft guard when the web identity is cleared', function() {
+it('takes a user it set off the Craft guard when the web identity is cleared', function(): void {
     $this->legacyUser->setIdentity(new UserElement(['id' => 42]));
     $this->legacyUser->setIdentity(null);
 
@@ -113,7 +113,7 @@ it('takes a user it set off the Craft guard when the web identity is cleared', f
         ->and(craftAuth()->user())->toBeNull();
 });
 
-it('leaves a user that replaced the one it set on the Craft guard when the web identity is cleared', function() {
+it('leaves a user that replaced the one it set on the Craft guard when the web identity is cleared', function(): void {
     $this->legacyUser->setIdentity(new UserElement(['id' => 42]));
     $user = new UserElement(['id' => 43]);
     craftAuth()->setUser($user);
@@ -124,7 +124,7 @@ it('leaves a user that replaced the one it set on the Craft guard when the web i
         ->and(craftAuth()->user())->toBe($user);
 });
 
-it('leaves a user it did not set on the Craft guard when the web identity is cleared', function() {
+it('leaves a user it did not set on the Craft guard when the web identity is cleared', function(): void {
     $user = new UserElement(['id' => 42]);
     craftAuth()->setUser($user);
 
@@ -134,7 +134,7 @@ it('leaves a user it did not set on the Craft guard when the web identity is cle
         ->and(craftAuth()->user())->toBe($user);
 });
 
-it('clears the console identity on the Craft guard without logging out', function() {
+it('clears the console identity on the Craft guard without logging out', function(): void {
     $guard = Mockery::mock(StatefulGuard::class);
     $guard->shouldReceive('forgetUser')->once();
     $guard->shouldNotReceive('logout');
@@ -143,7 +143,7 @@ it('clears the console identity on the Craft guard without logging out', functio
     new ConsoleUser()->setIdentity();
 });
 
-it('sets the console identity on the Craft guard without logging in', function() {
+it('sets the console identity on the Craft guard without logging in', function(): void {
     $identity = Mockery::mock(UserElement::class);
     $identity->shouldReceive('getAuthIdentifier')->andReturn(42);
 
@@ -157,7 +157,7 @@ it('sets the console identity on the Craft guard without logging in', function()
 });
 
 // Setting the guard's user fires `Authenticated`, which sets the console identity again.
-it('leaves the console identity alone when the guard already has that user', function() {
+it('leaves the console identity alone when the guard already has that user', function(): void {
     $identity = Mockery::mock(UserElement::class);
     $identity->shouldReceive('getAuthIdentifier')->andReturn(42);
 
@@ -170,7 +170,7 @@ it('leaves the console identity alone when the guard already has that user', fun
     new ConsoleUser()->setIdentity($identity);
 });
 
-it('checks legacy verification codes through the Craft password broker', function() {
+it('checks legacy verification codes through the Craft password broker', function(): void {
     $user = Mockery::mock(UserElement::class);
     $broker = Mockery::mock(PasswordBroker::class);
     $broker->shouldReceive('tokenExists')->once()->with($user, 'code')->andReturnTrue();

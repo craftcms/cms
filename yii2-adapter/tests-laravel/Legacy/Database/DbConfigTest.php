@@ -7,7 +7,7 @@ use craft\db\mysql\Schema as MysqlSchema;
 use craft\helpers\App;
 use Illuminate\Support\Facades\Config;
 
-it('configures the Yii connection for a MariaDB connection with Craft’s MySQL classes', function() {
+it('configures the Yii connection for a MariaDB connection with Craft’s MySQL classes', function(): void {
     Config::set('database.connections.primary', ['driver' => 'mariadb', 'prefix' => 'craft_']);
     Config::set('database.default', 'primary');
 

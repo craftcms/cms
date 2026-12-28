@@ -27,17 +27,11 @@ class LocalizeRelations extends BaseJob
      */
     public ?int $fieldId = null;
 
-    /**
-     * {@inheritdoc}
-     */
     public function execute($queue): void
     {
         new \CraftCms\Cms\Element\Jobs\LocalizeRelations($this->fieldId)->handle();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     protected function defaultDescription(): ?string
     {
         return I18N::prep('Localizing relations');

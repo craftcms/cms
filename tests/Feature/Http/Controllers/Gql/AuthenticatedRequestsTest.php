@@ -8,6 +8,7 @@ use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\Data\GqlToken;
 use CraftCms\Cms\Gql\Gql;
@@ -17,6 +18,7 @@ use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Gql as GqlFacade;
+use CraftCms\Cms\Support\Facades\Revisions;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\User\Elements\User;
@@ -39,7 +41,7 @@ beforeEach(function (): void {
 
     gqlDisablePublicToken();
 
-    $entryType = EntryType::factory()->create();
+    $entryType = EntryType::factory()->create(['handle' => 'article']);
     $this->section = Section::factory()->withEntryTypes($entryType)->create(['handle' => 'news']);
     EntryTypes::refreshEntryTypes();
     $this->editor = UserModel::factory()
@@ -110,6 +112,52 @@ it('only lets write tokens delete entries the user may delete', function (): voi
 
     expect(Entry::find()->id($this->own->id)->status(null)->exists())->toBeFalse()
         ->and(Entry::find()->id($this->peer->id)->status(null)->exists())->toBeTrue();
+});
+
+it('returns only visible drafts and revisions of the saved entry', function (): void {
+    $drafts = app(Drafts::class);
+    $drafts->createDraft($this->own, User::find()->admin()->one()->id, 'Peer');
+    $drafts->createDraft($this->own, $this->editor->id, 'Mine');
+    $revisionId = Revisions::createRevision($this->own, force: true);
+    $token = gqlUserToken($this->editor, ['graphql:read', 'graphql:write']);
+
+    gqlAsUser($token, <<<GRAPHQL
+        mutation {
+          saved: save_news_article_Entry(id: {$this->own->id}, title: "Updated") {
+            drafts { draftName }
+            revisions { id }
+            otherSite: revisions(siteId: 123456) { id }
+          }
+        }
+        GRAPHQL)
+        ->assertJsonPath('errors', null)
+        ->assertJsonPath('data.saved.drafts', [['draftName' => 'Mine']])
+        ->assertJsonPath('data.saved.otherSite', [])
+        ->assertJsonFragment(['id' => (string) $revisionId]);
+});
+
+it('returns drafts of a saved Matrix entry the editor can view through its owner', function (): void {
+    $block = EntryType::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
+    $owner = EntryModel::factory()->forSection($this->section)->forEntryType(EntryType::findOrFail($this->own->typeId))
+        ->withField('blocks', Matrix::class, ['entryTypes' => [$block->id]])
+        ->createElementWithFields()->element;
+    $owner->setAuthorIds([$this->editor->id]);
+    $owner->setFieldValue('blocks', ['new1' => ['type' => 'block', 'title' => 'First']]);
+    expect(Elements::saveElement($owner))->toBeTrue();
+    $entry = Entry::find()->ownerId($owner->id)->one();
+    $draft = app(Drafts::class)->createDraft($entry, $this->editor->id, 'Mine');
+    expect($this->editor->can('view', $draft))->toBeTrue();
+    $token = gqlUserToken($this->editor, ['graphql:read', 'graphql:write']);
+
+    gqlAsUser($token, <<<GRAPHQL
+        mutation {
+          saved: save_blocksField_block_Entry(id: {$entry->id}, ownerId: {$owner->id}, title: "Updated") {
+            drafts { draftName }
+          }
+        }
+        GRAPHQL)
+        ->assertJsonPath('errors', null)
+        ->assertJsonPath('data.saved.drafts', [['draftName' => 'Mine']]);
 });
 
 it('only lets write tokens create drafts of entries the user can view', function (): void {

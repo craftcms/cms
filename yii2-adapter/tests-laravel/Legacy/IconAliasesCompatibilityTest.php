@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Support\CmsAssets;
 
-it('resolves legacy icon paths through Craft', function(string $alias, string $path) {
+it('resolves legacy icon paths through Craft', function(string $alias, string $path): void {
     expect(Craft::getAlias($alias))->toBe(CmsAssets::resourcesPath("icons/$path"));
 })->with([
     'icons root' => ['@icons', ''],
