@@ -112,6 +112,8 @@ describe('Latitude validation', function () {
         'blank is valid' => ['', false],
         'float is valid' => [45.5, false],
         'text is invalid' => ['north', true],
+        'boolean is invalid' => [false, true],
+        'array is invalid' => [[45.5], true],
     ]);
 });
 

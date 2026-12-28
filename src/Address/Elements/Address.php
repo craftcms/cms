@@ -142,7 +142,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     #[ElementProperty(ElementPropertyType::Float, 'The address’s latitude coordinate.', nullable: true, readable: true)]
     #[Gql(exclude: true)]
     public ?float $latitude = null {
-        set(float|int|string|null $value) => $this->normalizeCoordinate('latitude', $value);
+        set(mixed $value) => $this->normalizeCoordinate('latitude', $value);
     }
 
     /**
@@ -154,7 +154,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     #[ElementProperty(ElementPropertyType::Float, 'The address’s longitude coordinate.', nullable: true, readable: true)]
     #[Gql(exclude: true)]
     public ?float $longitude = null {
-        set(float|int|string|null $value) => $this->normalizeCoordinate('longitude', $value);
+        set(mixed $value) => $this->normalizeCoordinate('longitude', $value);
     }
 
     /**
@@ -166,7 +166,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     public ?float $distance = null;
 
     /**
-     * @var array<string, string> Coordinate values that aren’t numbers, indexed by attribute, so validation can report them
+     * @var array<string, mixed> Coordinate values that aren’t numbers, indexed by attribute, so validation can report them
      */
     private array $invalidCoordinates = [];
 
@@ -398,25 +398,25 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
      * Returns a coordinate as a number, or `null` if it’s blank or isn’t numeric. Values that aren’t numeric are kept
      * for validation.
      */
-    private function normalizeCoordinate(string $attribute, float|int|string|null $value): ?float
+    private function normalizeCoordinate(string $attribute, mixed $value): ?float
     {
         unset($this->invalidCoordinates[$attribute]);
 
         if (is_string($value)) {
             $value = trim($value);
-
-            if ($value === '') {
-                return null;
-            }
-
-            if (! is_numeric($value)) {
-                $this->invalidCoordinates[$attribute] = $value;
-
-                return null;
-            }
         }
 
-        return $value === null ? null : (float) $value;
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (! is_int($value) && ! is_float($value) && ! (is_string($value) && is_numeric($value))) {
+            $this->invalidCoordinates[$attribute] = $value;
+
+            return null;
+        }
+
+        return (float) $value;
     }
 
     /** @return array<string, mixed> */

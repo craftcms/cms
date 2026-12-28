@@ -19,6 +19,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Override;
+use Tpetry\QueryExpressions\Language\Alias;
 
 /**
  * @extends ElementQuery<Address>
@@ -1181,9 +1182,18 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
 
         $distance = $this->distanceSql($latitude, $longitude);
 
+        // Select the distance with the default columns, and wherever the query's own select names it, so selects of
+        // other columns, such as ID subqueries, stay as they are
+        $this->query->columns = array_merge(...array_map(fn (mixed $column): array => match (true) {
+            $column === '**' => [$column, new Alias(DB::raw($distance), 'distance')],
+            is_string($column) && preg_match('/^distance(?: as (.+))?$/', $column, $matches) === 1 => [
+                new Alias(DB::raw($distance), $matches[1] ?? 'distance'),
+            ],
+            default => [$column],
+        }, $this->query->columns ?? []));
+
         // Leave out addresses without coordinates, and coordinates written outside Craft that are out of range
         $this->query
-            ->selectRaw("$distance as ".$this->query->getGrammar()->wrap('distance'))
             ->whereBetween('addresses.latitude', [-90, 90])
             ->whereBetween('addresses.longitude', [-180, 180]);
 
@@ -1192,8 +1202,11 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
         }
 
         if ($limits['max'] !== null) {
-            $this->whereDistanceBoundingBox($latitude, $longitude, $limits['max']);
-            $this->query->whereRaw(sprintf('%s <= %s', $distance, self::sqlNumber($limits['max'])));
+            // Allow a micrometer for rounding, which keeps a point written two ways, such as at longitude 180 and -180
+            // or at a pole, within a `max` of 0 of itself
+            $max = $limits['max'] + 1e-6;
+            $this->whereDistanceBoundingBox($latitude, $longitude, $max);
+            $this->query->whereRaw(sprintf('%s <= %s', $distance, self::sqlNumber($max)));
         }
 
         // Order by the expression rather than its alias, so it works in counts and with a custom field named `distance`.

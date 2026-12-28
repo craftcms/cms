@@ -217,6 +217,31 @@ describe('distanceTo', function () {
         expect($distances(['latitude' => 44.0473, 'longitude' => -121.3338, 'max' => 0]))->toBe(['here' => 0.0]);
     });
 
+    it('finds the same point written another way with a maximum distance of 0', function () use ($createAddresses, $distances) {
+        $createAddresses([
+            'antimeridian' => [0, -180],
+            'pole' => [90, 50],
+        ]);
+
+        expect(array_keys($distances(['latitude' => 0, 'longitude' => 180, 'max' => 0])))->toBe(['antimeridian'])
+            ->and(array_keys($distances(['latitude' => 90, 'longitude' => 0, 'max' => 0])))->toBe(['pole']);
+    });
+
+    it('selects the distance only with the default columns or by name', function () use ($degree, $createAddresses) {
+        $createAddresses([
+            'near' => [0, 1],
+            'far' => [0, 3],
+        ]);
+
+        $query = new AddressQuery()->distanceTo(['latitude' => 0, 'longitude' => 0, 'max' => 2 * $degree]);
+        $near = new AddressQuery()->organization('near')->ids();
+
+        expect(new AddressQuery()->whereIn('elements.id', (clone $query)->select('elements.id'))->ids())->toBe($near)
+            ->and((clone $query)->pluck('distance')->all())->toEqualWithDelta([$degree], 0.01)
+            ->and((clone $query)->select(['id', 'distance as d'])->asArray()->get()->all())
+            ->sequence(fn ($row) => $row->toHaveKeys(['id', 'd'])->not->toHaveKey('distance'));
+    });
+
     it('reverses the distance order with inReverse()', function () use ($createAddresses) {
         $createAddresses([
             'second' => [0, 2],
