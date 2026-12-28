@@ -52,6 +52,7 @@ function eventTagsLayout(string $main): string
 }
 
 beforeEach(function () {
+    $this->templatesPath = Aliases::getAll()['@templates'] ?? null;
     $this->tempDir = sys_get_temp_dir().'/craft-event-tags-test-'.uniqid();
     File::ensureDirectoryExists($this->tempDir);
     Aliases::set('@templates', $this->tempDir);
@@ -61,9 +62,13 @@ beforeEach(function () {
 
 afterEach(function () {
     File::deleteDirectory($this->tempDir);
+
+    $this->templatesPath === null
+        ? Aliases::remove('@templates')
+        : Aliases::set('@templates', $this->templatesPath);
 });
 
-it('outputs registered HTML once, in its part of the page', function (array $templates, array $levels, array $mainNeedles = []) {
+it('outputs registered HTML once, in its part of the page', function (array $templates, array $levels, array $mainNeedles = [], array $order = []) {
     foreach ($templates as $name => $content) {
         File::put($this->tempDir.'/'.$name.(str_contains($name, '.') ? '' : '.twig'), $content);
     }
@@ -102,6 +107,11 @@ it('outputs registered HTML once, in its part of the page', function (array $tem
         [$start, $end] = $regions[$region];
         expect($pos > $start && $pos < $end)->toBeTrue("`{$needle}` should be output in the {$region} region:\n{$html}");
     }
+
+    // The HTML goes where the first event tag was output
+    foreach ($order as [$before, $after]) {
+        expect(strpos($html, (string) $before))->toBeLessThan(strpos($html, (string) $after), "`{$before}` should be output before `{$after}`:\n{$html}");
+    }
 })->with(fn () => [
     'tags added automatically' => [
         ['page' => eventTagsPage(main: eventTagsReg('page'))],
@@ -120,10 +130,12 @@ it('outputs registered HTML once, in its part of the page', function (array $tem
     ],
     'head() in an include' => [
         [
-            'page' => eventTagsPage(head: "{% include '_head' %}", main: eventTagsReg('page')),
+            'page' => eventTagsPage(head: "{% include '_head' %}\n<meta name=\"after-include\">", main: eventTagsReg('page')),
             '_head' => eventTagsReg('inc')."<meta charset=\"utf-8\">\n{{ head() }}\n",
         ],
         ['page', 'inc'],
+        [],
+        [['.r-page{}', '<meta name="after-include">']],
     ],
     'beginBody() in an include' => [
         [
@@ -131,6 +143,8 @@ it('outputs registered HTML once, in its part of the page', function (array $tem
             '_begin' => "{{ beginBody() }}\n<nav></nav>\n".eventTagsReg('inc'),
         ],
         ['page', 'inc'],
+        [],
+        [['<i class="r-page"></i>', '<nav>']],
     ],
     'all tags in includes' => [
         [
@@ -155,6 +169,15 @@ it('outputs registered HTML once, in its part of the page', function (array $tem
             '_inner' => eventTagsReg('inner')."{{ endBody() }}\n",
         ],
         ['page', 'outer', 'inner'],
+        [],
+        [['window.r_page=1;', '</footer>']],
+    ],
+    'endBody() in an include whose output is discarded' => [
+        [
+            'page' => eventTagsPage(main: eventTagsReg('page'), end: "{% do include('_end') %}"),
+            '_end' => eventTagsReg('inc')."{{ endBody() }}\n",
+        ],
+        ['page', 'inc'],
     ],
     'layout with tags added automatically' => [
         [
