@@ -5,7 +5,9 @@ declare(strict_types=1);
 require_once __DIR__.'/GraphqlMutationTestHelpers.php';
 
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
 
 use function Pest\Laravel\actingAs;
 
@@ -30,10 +32,14 @@ it('creates a draft with the create draft mutation', function () {
         title: 'Canonical Entry',
         slug: 'canonical-entry',
     );
+    $author = UserModel::factory()->createElement();
+    $entry->setAuthor($author);
+    expect(Elements::saveElement($entry))->toBeTrue();
+    $creatorId = auth()->id();
 
     $response = graphQL(<<<GRAPHQL
 mutation {
-  createDraft(id: {$entry->id}, name: "API Draft", notes: "Mutation notes")
+  createDraft(id: {$entry->id}, creatorId: $creatorId, name: "API Draft", notes: "Mutation notes")
 }
 GRAPHQL)
         ->assertOk()
@@ -48,6 +54,8 @@ GRAPHQL)
         ->one();
 
     expect($draft)->not->toBeNull()
+        ->and($draft->draftCreatorId)->toBe($creatorId)
+        ->and($draft->getAuthorIds())->toBe([$author->id])
         ->and($draft->draftName)->toBe('API Draft')
         ->and($draft->draftNotes)->toBe('Mutation notes');
 });
