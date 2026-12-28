@@ -83,7 +83,7 @@ readonly class AssetLocationRule implements ValidationRule
             $this->asset->id &&
             ! isset($this->asset->tempFilePath) &&
             $this->asset->uploadSource === null &&
-            mb_strtolower($filename) === mb_strtolower((string) $this->asset->{$this->filenameAttribute}) &&
+            mb_convert_case($filename, MB_CASE_FOLD) === mb_convert_case((string) $this->asset->{$this->filenameAttribute}, MB_CASE_FOLD) &&
             ! DB::table(Table::ASSETS, 'assets')
                 ->join(Table::ELEMENTS.' as elements', 'elements.id', 'assets.id')
                 ->where('assets.folderId', $folderId)
