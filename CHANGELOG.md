@@ -6,6 +6,7 @@
 - Fixed bugs where “This entry has been updated.” notices could appear after an entry was resaved, or not appear after a nested entry was saved without a signed-in user. ([#22016](https://github.com/craftcms/cms/pull/22016))
 - Fixed a bug where uploads failed when `upload_max_filesize` or `post_max_size` was set to `0`. ([#22015](https://github.com/craftcms/cms/issues/22015), [#22017](https://github.com/craftcms/cms/pull/22017))
 - Fixed a bug where element indexes could combine table columns for renamed field instances whose labels were translated to the same text. ([#22020](https://github.com/craftcms/cms/pull/22020))
+- Fixed a bug where element indexes offered inline editing for trashed elements. ([#22248](https://github.com/craftcms/cms/pull/22248))
 - Fixed an error that occurred when saving users with photos after clearing the User Photo Volume setting. ([#22120](https://github.com/craftcms/cms/pull/22120))
 - Fixed an error that occurred when an asset had a focal point and its replacement file didn’t support focal points. ([#22076](https://github.com/craftcms/cms/pull/22076))
 - Fixed a bug where Craft could incorrectly report that an asset folder named `0` already existed. ([#22106](https://github.com/craftcms/cms/pull/22106))
