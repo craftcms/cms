@@ -206,6 +206,7 @@ abstract class ElementResolver extends Resolver
      * Names that aren’t methods of the query are passed to its behaviors, such as the custom field behavior.
      * Methods are params if they return the query, which leaves out execution and helper methods such as `ids()`
      * and `render()`, and if Yii’s query class doesn’t declare them, apart from `limit()`, `offset()` and `orderBy()`.
+     * An argument passes its param one value, so methods that require more than one aren’t params either.
      * Method names are case-insensitive, so the declared name is returned.
      */
     private static function paramName(ElementQueryInterface $query, string $name): ?string
@@ -221,6 +222,11 @@ abstract class ElementResolver extends Resolver
 
         $method = new ReflectionMethod($query, $name);
         if (!$method->isPublic() || $method->isStatic()) {
+            return null;
+        }
+
+        // Methods that can’t be called with a single value, such as `EntryQuery::nestedTraitSet()`
+        if ($method->getNumberOfRequiredParameters() > 1) {
             return null;
         }
 

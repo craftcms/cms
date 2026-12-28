@@ -10,10 +10,20 @@ namespace crafttests\unit\gql;
 
 use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\base\ElementInterface;
 use craft\db\Table;
+use craft\elements\Address as AddressElement;
+use craft\elements\Asset as AssetElement;
+use craft\elements\Category as CategoryElement;
+use craft\elements\ContentBlock as ContentBlockElement;
+use craft\elements\Entry as EntryElement;
+use craft\elements\GlobalSet as GlobalSetElement;
+use craft\elements\Tag as TagElement;
+use craft\elements\User as UserElement;
 use craft\enums\PropagationMethod;
 use craft\errors\GqlException;
 use craft\gql\ArgumentManager;
+use craft\gql\base\ElementResolver;
 use craft\gql\resolvers\elements\Address as AddressResolver;
 use craft\gql\resolvers\elements\Asset as AssetResolver;
 use craft\gql\resolvers\elements\Category as CategoryResolver;
@@ -35,7 +45,10 @@ use craft\records\UserGroup;
 use craft\records\Volume;
 use craft\services\Entries;
 use craft\test\TestCase;
+use ReflectionClass;
+use ReflectionMethod;
 use UnitTester;
+use yii\db\Query as YiiQuery;
 
 class PrepareQueryTest extends TestCase
 {
@@ -155,23 +168,91 @@ class PrepareQueryTest extends TestCase
         ];
 
         $cases = [];
-        $resolverClasses = [
-            'address' => AddressResolver::class,
-            'asset' => AssetResolver::class,
-            'category' => CategoryResolver::class,
-            'entry' => EntryResolver::class,
-            'global set' => GlobalSetResolver::class,
-            'tag' => TagResolver::class,
-            'user' => UserResolver::class,
-        ];
 
-        foreach ($resolverClasses as $type => $resolverClass) {
+        foreach (self::_elementResolverClasses() as $type => $resolverClass) {
             foreach ($arguments as $name => [$argument, $value]) {
                 $cases["$type: $name"] = [$resolverClass, $argument, $value];
             }
         }
 
+        // The name entry queries give `NestedElementQueryTrait::__set()`, which requires a property name and a value
+        $cases['entry: method that requires two values'] = [EntryResolver::class, 'nestedTraitSet', 'foo'];
+
         return $cases;
+    }
+
+    /**
+     * The illegal arguments are tried on every element resolver in `src/gql/resolvers/elements/`, so make sure that
+     * finds the resolvers it’s known to have.
+     */
+    public function testEveryElementResolverIsFound(): void
+    {
+        self::assertSame([], array_diff([
+            AddressResolver::class,
+            AssetResolver::class,
+            CategoryResolver::class,
+            EntryResolver::class,
+            GlobalSetResolver::class,
+            TagResolver::class,
+            UserResolver::class,
+        ], self::_elementResolverClasses()));
+    }
+
+    /**
+     * Arguments can call an element query’s public methods that return the query, or that don’t declare a return
+     * type, unless Yii’s query class has them too or they require more than one value. Most of those are params.
+     * This pins the rest, for each core element query:
+     *
+     * - `limit()`, `offset()` and `orderBy()` are the only methods of Yii’s query class that arguments can call.
+     * - `extraFields()` and `toArray()` don’t declare a return type. They come from Yii’s `ArrayableTrait`, and are
+     *   harmless, as they only read the query.
+     *
+     * If a new method shows up here, decide whether arguments should be able to call it before adding it to the list.
+     *
+     * @param class-string<ElementInterface> $elementType
+     * @param string[] $expectedUntypedMethods The methods without a return type that arguments can call
+     */
+    #[DataProvider('elementTypeProvider')]
+    public function testArgumentsOnlyCallKnownMethods(string $elementType, array $expectedUntypedMethods): void
+    {
+        $query = $elementType::find();
+        $paramName = new ReflectionMethod(ElementResolver::class, 'paramName');
+        $yiiMethods = [];
+        $untypedMethods = [];
+
+        foreach ((new ReflectionClass($query))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+            $name = $paramName->invoke(null, $query, $method->getName());
+
+            if ($name === null) {
+                continue;
+            }
+
+            if (method_exists(YiiQuery::class, $name)) {
+                $yiiMethods[] = $name;
+            } elseif (!$method->hasReturnType()) {
+                $untypedMethods[] = $name;
+            }
+        }
+
+        sort($yiiMethods);
+        sort($untypedMethods);
+
+        self::assertSame(['limit', 'offset', 'orderBy'], $yiiMethods);
+        self::assertSame($expectedUntypedMethods, $untypedMethods);
+    }
+
+    public static function elementTypeProvider(): array
+    {
+        return [
+            'address' => [AddressElement::class, ['extraFields', 'toArray']],
+            'asset' => [AssetElement::class, ['extraFields', 'toArray']],
+            'category' => [CategoryElement::class, ['extraFields', 'toArray']],
+            'content block' => [ContentBlockElement::class, ['extraFields', 'toArray']],
+            'entry' => [EntryElement::class, ['extraFields', 'toArray']],
+            'global set' => [GlobalSetElement::class, ['extraFields', 'toArray']],
+            'tag' => [TagElement::class, ['extraFields', 'toArray']],
+            'user' => [UserElement::class, ['extraFields', 'toArray']],
+        ];
     }
 
     /**
@@ -279,6 +360,32 @@ class PrepareQueryTest extends TestCase
                 UserResolver::class, [null, []], fn ($result): bool => !empty($result->groupId),
             ],
         ];
+    }
+
+    /**
+     * Returns the element resolver classes in `src/gql/resolvers/elements/`, indexed by a readable name such as
+     * `global set`.
+     *
+     * Data providers can run before the app is bootstrapped, so the directory is found from a class’s file.
+     *
+     * @return array<string,string>
+     */
+    private static function _elementResolverClasses(): array
+    {
+        $dir = dirname((new ReflectionClass(ElementResolver::class))->getFileName(), 2) . '/resolvers/elements';
+        $resolverClasses = [];
+
+        foreach (glob("$dir/*.php") ?: [] as $file) {
+            $name = basename($file, '.php');
+            $resolverClass = "craft\\gql\\resolvers\\elements\\$name";
+
+            // Resolvers that aren’t for element queries, such as `ContentBlock`, don’t apply arguments
+            if (is_subclass_of($resolverClass, ElementResolver::class)) {
+                $resolverClasses[strtolower(preg_replace('/(?<!^)[A-Z]/', ' $0', $name))] = $resolverClass;
+            }
+        }
+
+        return $resolverClasses;
     }
 
     private function _setupAssets(): void

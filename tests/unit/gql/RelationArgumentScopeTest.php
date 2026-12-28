@@ -12,10 +12,12 @@ use Craft;
 use craft\db\Table;
 use craft\elements\Entry;
 use craft\enums\PropagationMethod;
+use craft\events\DefineGqlValidationRulesEvent;
 use craft\fieldlayoutelements\CustomField;
 use craft\fieldlayoutelements\entries\EntryTitleField;
 use craft\fields\Entries;
 use craft\gql\ArgumentManager;
+use craft\gql\ArgumentsOnDefinedFields;
 use craft\helpers\Db;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
@@ -23,8 +25,10 @@ use craft\models\FieldLayoutTab;
 use craft\models\GqlSchema;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
+use craft\services\Gql;
 use craft\test\TestCase;
 use RuntimeException;
+use yii\base\Event;
 
 /**
  * Tests that `relatedToEntries` criteria only match entries the active schema can read.
@@ -171,8 +175,13 @@ class RelationArgumentScopeTest extends TestCase
     }
 
     /**
-     * Tests that arguments on a field an object type doesn’t define never reach a query. GraphQL doesn’t resolve
-     * the field, so its arguments aren’t refused, but eager loading still finds the field by its handle.
+     * Tests that the condition builder drops the arguments of a field an object type doesn’t define. GraphQL doesn’t
+     * resolve the field, so its arguments aren’t refused, but the condition builder still finds the field by its
+     * handle and builds an eager-loading plan for it.
+     *
+     * The plan’s criteria are never applied, as no entry’s field layout has the field, and relation criteria only
+     * keep the keys their input type defines. The `orderBy` argument is what shows that the arguments are dropped:
+     * the condition builder prepares the arguments of every plan it builds, which fails for an unsafe `orderBy`.
      *
      * The criteria are in an object rather than a list, as GraphQL throws a `TypeError` for a list whose type it
      * doesn’t know.
@@ -181,7 +190,7 @@ class RelationArgumentScopeTest extends TestCase
     {
         $response = $this->_queryArticles(<<<'GQL'
 ... on relationScopeTestType_Entry {
-  relationScopeTestOtherField(relatedToEntries: { a: { andWhere: "not valid SQL (" } }) {
+  relationScopeTestOtherField(relatedToEntries: { a: { andWhere: "not valid SQL (" } }, orderBy: "not valid SQL (") {
     children(andWhere: "not valid SQL (") { id }
   }
 }
@@ -189,6 +198,51 @@ GQL);
 
         self::assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
         self::assertEquals([['id' => $this->article->id]], $response['data']['entries']);
+    }
+
+    /**
+     * Tests that an argument GraphQL can’t validate doesn’t reach a query without the validation rule that refuses
+     * it, which the `defineGqlValidationRules` event can remove.
+     *
+     * The condition builder drops the argument, as the entry interface doesn’t define the field, so the field is
+     * eager-loaded as if the argument weren’t there. The entry type does define the argument, so GraphQL passes it
+     * to the field’s resolver, without the criteria key its input type doesn’t define, and the resolver returns the
+     * eager-loaded entry.
+     */
+    public function testUnvalidatedArgumentsAreIgnoredWithoutTheValidationRule(): void
+    {
+        $response = $this->_queryArticlesWithoutArgumentRule('relationScopeTestField(relatedToEntries: { a: { andWhere: "1=0" } }) { id }');
+
+        self::assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
+        self::assertEquals([
+            ['id' => $this->article->id, 'relationScopeTestField' => [['id' => $this->secretEntry->id]]],
+        ], $response['data']['entries']);
+    }
+
+    /**
+     * Tests that the condition builder drops the arguments of the fields within a field GraphQL can’t validate,
+     * without the validation rule that refuses them.
+     *
+     * The entry type doesn’t define `andWhere` for the field, so GraphQL doesn’t pass it to the field’s resolver.
+     * If the condition builder kept it, eager loading would fail, as element queries don’t have an `andWhere`
+     * property.
+     */
+    public function testUnvalidatedNestedArgumentsAreIgnoredWithoutTheValidationRule(): void
+    {
+        // The nested field is only eager-loaded if the secret entry is related to something
+        $this->_relateSecretEntryToArticle();
+
+        $response = $this->_queryArticlesWithoutArgumentRule('relationScopeTestField { id relationScopeTestField(andWhere: "1=0") { id } }');
+
+        self::assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
+        self::assertEquals([
+            [
+                'id' => $this->article->id,
+                'relationScopeTestField' => [
+                    ['id' => $this->secretEntry->id, 'relationScopeTestField' => [['id' => $this->article->id]]],
+                ],
+            ],
+        ], $response['data']['entries']);
     }
 
     /**
@@ -243,6 +297,41 @@ GQL);
         ], $response['data']['entries']);
     }
 
+    /**
+     * Tests that arguments still apply to fields within fields, when each is selected within a named fragment on a
+     * type that defines it.
+     */
+    public function testNestedArgumentsOnDefinedFieldsStillApply(): void
+    {
+        $this->_relateSecretEntryToArticle();
+
+        $response = $this->_queryArticles('...articleFields', '', <<<GQL
+fragment articleFields on relationScopeTestType_Entry {
+  matching: relationScopeTestField(id: {$this->secretEntry->id}) {
+    id
+    ...relatedFields
+  }
+  other: relationScopeTestField(id: {$this->article->id}) { id }
+}
+
+fragment relatedFields on relationScopeTestType_Entry {
+  matching: relationScopeTestField(id: {$this->article->id}) { id }
+  other: relationScopeTestField(id: {$this->secretEntry->id}) { id }
+}
+GQL);
+
+        self::assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
+        self::assertEquals([
+            [
+                'id' => $this->article->id,
+                'matching' => [
+                    ['id' => $this->secretEntry->id, 'matching' => [['id' => $this->article->id]], 'other' => []],
+                ],
+                'other' => [],
+            ],
+        ], $response['data']['entries']);
+    }
+
     public function testCriteriaCantCallQueryBuilderMethods(): void
     {
         Craft::$app->getGql()->setActiveSchema(new GqlSchema([
@@ -264,7 +353,7 @@ GQL);
     /**
      * Runs a query for the articles with the given selection, on a schema that can read both sections.
      */
-    private function _queryArticles(string $selection, string $rootSelection = ''): array
+    private function _queryArticles(string $selection, string $rootSelection = '', string $fragments = ''): array
     {
         $schema = new GqlSchema([
             'name' => 'Relation Scope Test Schema',
@@ -276,7 +365,39 @@ GQL);
 
         Craft::$app->getGql()->setActiveSchema($schema);
 
-        return Craft::$app->getGql()->executeQuery($schema, "{ entries(section: \"relationScopeTestArticles\") { id $selection } $rootSelection }");
+        return Craft::$app->getGql()->executeQuery($schema, "{ entries(section: \"relationScopeTestArticles\") { id $selection } $rootSelection } $fragments");
+    }
+
+    /**
+     * Runs a query for the articles with the given selection, without the validation rule that refuses arguments
+     * GraphQL can’t validate.
+     */
+    private function _queryArticlesWithoutArgumentRule(string $selection): array
+    {
+        $callback = function (DefineGqlValidationRulesEvent $event): void {
+            unset($event->validationRules[ArgumentsOnDefinedFields::class]);
+        };
+
+        Event::on(Gql::class, Gql::EVENT_DEFINE_GQL_VALIDATION_RULES, $callback);
+
+        try {
+            return $this->_queryArticles($selection);
+        } finally {
+            Event::off(Gql::class, Gql::EVENT_DEFINE_GQL_VALIDATION_RULES, $callback);
+        }
+    }
+
+    /**
+     * Relates the secret entry back to the article, so the article’s related entry has a related entry of its own.
+     */
+    private function _relateSecretEntryToArticle(): void
+    {
+        Db::insert(Table::RELATIONS, [
+            'fieldId' => $this->field->id,
+            'sourceId' => $this->secretEntry->id,
+            'targetId' => $this->article->id,
+            'sortOrder' => 1,
+        ]);
     }
 
     /**
