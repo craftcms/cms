@@ -3159,7 +3159,7 @@ $.extend($.fn, {
         }
         return (Array.isArray(val) ? val : [val]).map((v) => ({
           name: elem.name,
-          value: v.replace(/\r?\n/g, '\r\n'),
+          value: String(v).replace(/\r?\n/g, '\r\n'),
         }));
       })
       .get();
