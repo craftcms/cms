@@ -79,7 +79,9 @@ class TextTwigExtension extends AbstractExtension
 
     public function camelFilter(mixed $string): string
     {
-        return mb_lcfirst($this->pascalFilter($string));
+        $words = Str::toWords((string) $string, true, true);
+
+        return array_shift($words).implode('', array_map(mb_ucfirst(...), $words));
     }
 
     /**

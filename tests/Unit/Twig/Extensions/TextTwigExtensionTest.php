@@ -59,6 +59,8 @@ describe('TextTwigExtension', function () {
         expect($extension->kebabFilter('foo bar?'))->toBe('foo-bar');
         expect($extension->snakeFilter('https://example.com/hello-world-dash'))->toBe('https_example_com_hello_world_dash');
         expect($extension->camelFilter('https://example.com/hello-world-dash'))->toBe('httpsExampleComHelloWorldDash');
+        expect($extension->camelFilter('ßeta test'))->toBe('ßetaTest');
+        expect($extension->camelFilter('!?'))->toBe('');
         expect($extension->snakeFilter('fooBar'))->toBe('foo_bar');
         expect($extension->kebabFilter('fooBar', lower: false))->toBe('foo-Bar');
     });
