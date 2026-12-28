@@ -8,6 +8,7 @@ use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\Entry;
 use craft\fields\Addresses;
+use craft\fields\Color;
 use craft\fields\Country;
 use craft\fields\Date;
 use craft\fields\Dropdown;
@@ -17,6 +18,7 @@ use craft\fields\Json;
 use craft\fields\Link;
 use craft\fields\PlainText;
 use craft\fields\RadioButtons;
+use craft\fields\Table;
 use craft\fields\Time;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
@@ -70,6 +72,9 @@ class FieldValueTest extends TestCase
     {
         return [
             [PlainText::class, ['x']],
+            [Color::class, ['red']],
+            [Color::class, ['color' => ['red']]],
+            [Table::class, ['red'], ['columns' => ['col1' => ['heading' => 'Name', 'handle' => 'name', 'type' => 'singleline']]]],
             [Country::class, ['x']],
             [Link::class, ['value' => ['x']]],
             [Date::class, ['datetime' => ['x']]],
@@ -78,6 +83,18 @@ class FieldValueTest extends TestCase
             [Date::class, ['time' => '12:00', 'timezone' => 'Unknown/Zone'], ['showTime' => true, 'showTimeZone' => true]],
             [Date::class, ['date' => '2025-06-01', 'tz' => 'Unknown/Zone'], ['showTime' => true, 'showTimeZone' => true]],
         ];
+    }
+
+    public function testSwitchToStaticRows(): void
+    {
+        $field = new Table([
+            'columns' => ['col1' => ['heading' => 'Name', 'handle' => 'name', 'type' => 'singleline']],
+            'staticRows' => true,
+            'defaults' => [['rowId' => 'first', 'col1' => '']],
+        ]);
+        $rows = $field->normalizeValue([['col1' => 'Ada'], ['col1' => 'Grace']], null);
+        self::assertSame(['Ada'], array_column($rows, 'name'));
+        self::assertSame(['first'], array_column($rows, 'rowId'));
     }
 
     public function testStringableDateTime(): void
@@ -106,6 +123,18 @@ class FieldValueTest extends TestCase
         $link = $field->normalizeValue(['value' => 'https://example.com', 'urlSuffix' => ['x'], 'class' => ['x']], null);
         self::assertSame('https://example.com', $link->getUrl());
         self::assertNull($link->class);
+    }
+
+    public function testUnavailableLinkType(): void
+    {
+        $field = new Link(['handle' => 'contact', 'name' => 'Contact', 'types' => ['retired', 'url']]);
+        $saved = ['type' => 'retired', 'value' => 'opaque', 'label' => 'Contact us'];
+        $entry = new Entry();
+        $link = $field->normalizeValue($saved, $entry);
+
+        self::assertSame($saved, $field->serializeValueForDb($link, $entry));
+        self::assertSame('', $link->getUrl());
+        self::assertStringContainsString('value="url"', $field->getInputHtml($link, $entry));
     }
 
     public function testOnlyJsonNullIsEmpty(): void

@@ -17,6 +17,8 @@ use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\Money;
+use craft\fields\Number;
+use craft\fields\PlainText;
 use craft\fields\Range;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
@@ -83,6 +85,29 @@ class NumericValueSqlTest extends TestCase
 
         $valueSql = $this->entryType->getFieldLayout()->getFieldByHandle('numericValue')->getValueSql();
         self::assertSame([$ids[1], $ids[3], $ids[2], $ids[0]], $query()->orderBy(new Expression($valueSql))->ids());
+    }
+
+    #[DataProvider('incompatibleValues')]
+    public function testSortingAfterChangingToNumber(int $decimals, string $incompatible): void
+    {
+        if (!Craft::$app->getDb()->getIsPgsql()) {
+            self::markTestSkipped('PostgreSQL numeric field regression.');
+        }
+
+        $ids = $this->_saveEntries(new PlainText(), [$incompatible, '5555555555', '9']);
+        $field = new Number(['decimals' => $decimals]);
+        $field->layoutElement = $this->entryType->getFieldLayout()->getFieldByHandle('numericValue')->layoutElement;
+        $query = Entry::find()->id($ids)->orderBy(new Expression($field->getValueSql()));
+        self::assertSame([$ids[2], $ids[1], $ids[0]], $query->ids());
+    }
+
+    public static function incompatibleValues(): array
+    {
+        return [
+            'text' => [0, 'unknown'],
+            'fraction in a whole number field' => [0, '1.5'],
+            'text in a decimal field' => [2, 'unknown'],
+        ];
     }
 
     public static function fieldDataProvider(): array

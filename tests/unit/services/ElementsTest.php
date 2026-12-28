@@ -31,6 +31,7 @@ use craft\events\AuthorizationCheckEvent;
 use craft\events\DefineBehaviorsEvent;
 use craft\fieldlayoutelements\CustomField;
 use craft\fieldlayoutelements\entries\EntryTitleField;
+use craft\fields\Link;
 use craft\fields\Matrix;
 use craft\fields\PlainText;
 use craft\helpers\Db;
@@ -592,6 +593,50 @@ class ElementsTest extends TestCase
         $html = $this->_createOwnerEntry()->getSidebarHtml(false);
         self::assertStringNotContainsString('element-sites-pane', $html);
         self::assertStringContainsString('name="enabled"', $html);
+    }
+
+    public function testSavingAnEntryWithAnUnavailableLinkType(): void
+    {
+        $field = new Link(['name' => 'Contact', 'handle' => 'contact', 'types' => ['url']]);
+        self::assertTrue(Craft::$app->getFields()->saveField($field));
+        $section = $this->_createTwoSiteSection('contactLinks', PropagationMethod::Custom);
+        try {
+            $this->ownerEntryType->setFieldLayout($this->_makeFieldLayout(Entry::class, [$field], [new EntryTitleField()]));
+            self::assertTrue(Craft::$app->getEntries()->saveEntryType($this->ownerEntryType));
+            $entry = new Entry(['sectionId' => $section->id, 'typeId' => $this->ownerEntryType->id, 'title' => 'Original']);
+            $saved = ['type' => 'retired', 'value' => 'opaque', 'label' => 'Contact us'];
+            $entry->setFieldValue('contact', $saved);
+            self::assertTrue($this->elements->saveElement($entry, runValidation: false));
+
+            $entry = Entry::find()->id($entry->id)->one();
+            $draft = Craft::$app->getDrafts()->createDraft($entry, 1, provisional: true);
+            $draft->title = 'Updated';
+            $draft->setScenario(Element::SCENARIO_LIVE);
+            self::assertTrue($this->elements->saveElement($draft), implode(', ', $draft->getFirstErrors()));
+            Craft::$app->getDrafts()->applyDraft($draft);
+
+            $entry = Entry::find()->id($entry->id)->one();
+            self::assertSame('Updated', $entry->title);
+            self::assertEquals($saved, $entry->getFieldValue('contact')->serialize());
+            self::assertFalse(Entry::find()->id($entry->id)->siteId(1000)->status(null)->exists());
+            $entry->setEnabledForSite([$entry->siteId => true, 1000 => true]);
+            self::assertTrue($this->elements->saveElement($entry, crossSiteValidate: true));
+            $other = Entry::find()->id($entry->id)->siteId(1000)->one();
+            self::assertEquals($saved, $other->getFieldValue('contact')->serialize());
+
+            $this->elements->resaveElements(Entry::find()->id($entry->id));
+            $entry = Entry::find()->id($entry->id)->one();
+            self::assertEquals($saved, $entry->getFieldValue('contact')->serialize());
+            $entry->setFieldValue('contact', ['type' => 'retired', 'value' => 'changed']);
+            self::assertFalse($this->elements->saveElement($entry));
+            self::assertTrue($entry->hasErrors('contact'));
+            $entry->setFieldValue('contact', ['type' => 'url', 'value' => 'https://example.com']);
+            self::assertTrue($this->elements->saveElement($entry));
+            self::assertSame('https://example.com', Entry::find()->id($entry->id)->one()->getFieldValue('contact')->getUrl());
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+            Craft::$app->getFields()->deleteField($field);
+        }
     }
 
     public function testDeleteDraftForNewSite(): void
