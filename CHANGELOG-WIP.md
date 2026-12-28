@@ -27,8 +27,8 @@
 
 - Element editors’ Sites panes now have “Enable for all sites” and “Disable for all sites” actions. ([#21486](https://github.com/craftcms/cms/discussions/21486), [#21492](https://github.com/craftcms/cms/pull/21492))
 - Text condition rules now have a “does not contain” operator. ([#21940](https://github.com/craftcms/cms/discussions/21940), [#21943](https://github.com/craftcms/cms/pull/21943))
-- Text condition rules now have “does not begin with” and “does not end with” operators. ([#16276](https://github.com/craftcms/cms/pull/16276), [#XXXXX](https://github.com/craftcms/cms/pull/XXXXX))
-- Condition rules’ operator menus are now only as wide as the selected operator. ([#XXXXX](https://github.com/craftcms/cms/pull/XXXXX))
+- Text condition rules now have “does not begin with” and “does not end with” operators. ([#16276](https://github.com/craftcms/cms/pull/16276), [#22263](https://github.com/craftcms/cms/pull/22263))
+- Condition rules’ operator menus are now only as wide as the selected operator. ([#22263](https://github.com/craftcms/cms/pull/22263))
 - Deleting configuration in the control panel now lists where it’s used and what the deletion affects. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Filesystems can no longer be deleted from the control panel while a volume uses them. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Plugins can now show deletion blockers for any configuration deleted in the control panel. ([#21104](https://github.com/craftcms/cms/pull/21104))
