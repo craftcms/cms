@@ -119,3 +119,40 @@ function cancel() {
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `close({force})` | Closes the slideout. It asks first when the form has unsaved changes, unless `force` is `true`.                                                 |
 | `saved({data})`  | Passes the save to the `onSaved` callback given to `openSlideout()`. Call it before `close()`. Returns `false` when the opener didn't give one. |
+
+## Cleaning up when a slideout closes
+
+An opener that leaves something behind when a slideout closes, such as a draft
+it created, can clean up with `openSlideout()`'s `confirmClose` and
+`beforeClose` options. Matrix fields use them to delete a new nested entry
+whose slideout is closed without **Create entry**.
+
+```ts
+import {openSlideout} from '@craftcms/cp';
+
+let created = false;
+
+await openSlideout(editUrl, {
+  onSaved: ({draft}) => (created ||= !draft),
+  // Ask before closing, even when the form has no unsaved changes
+  confirmClose: () => !created,
+  // Resolve with false to keep the slideout open
+  beforeClose: async () => created || (await deleteDraft()),
+});
+```
+
+| Option         | What it does                                                                                                                                                                              |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `confirmClose` | Returns whether closing asks first. The slideout already asks when the form has unsaved changes.                                                                                          |
+| `beforeClose`  | Runs after the person confirms closing, before the slideout closes. It keeps the slideout open until it resolves, and for good if it resolves with `false`, such as when a request fails. |
+
+`beforeClose` runs only when the person closes the slideout, including when
+its parent slideout closes or another slideout replaces it. A close with
+`{force: true}`, such as after a save, skips it. Nested slideouts' hooks run
+first.
+
+While the hooks run, the slideout is busy, and its `instance.closing` is
+`true`. `useSettingsSave()` skips saves then, and element editors stop
+autosaving and finish the saves already on their way first, so nothing writes
+to what `beforeClose` deletes. A screen that saves some other way should check
+`useSlideoutControl()?.instance.closing` before saving.
