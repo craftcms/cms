@@ -52,9 +52,31 @@ class FindAndReplaceTest extends TestCase
         self::assertTrue(Entry::find()->trashed()->id($entry->id)->search('title::"Removed today"')->exists());
     }
 
+    public function testYieldsBetweenReplacementsWhenIndexingUsesUpTheBatchTime(): void
+    {
+        $queue = new Queue();
+        $job = new FindAndReplace(['find' => 'Theories of life', 'replace' => 'Origins of life']);
+        $search = Craft::$app->getSearch();
+        $listener = static function () use ($job): void {
+            $job->ttr = 0;
+        };
+        $search->on(Search::EVENT_BEFORE_INDEX_KEYWORDS, $listener);
+        try {
+            $job->execute($queue);
+        } finally {
+            $search->off(Search::EVENT_BEFORE_INDEX_KEYWORDS, $listener);
+        }
+
+        self::assertTrue(Entry::find()->search('title::"Origins of life"')->exists());
+        self::assertTrue(Entry::find()->title('Theories of life multi-author')->exists());
+
+        $queue->run();
+        self::assertTrue(Entry::find()->title('Origins of life multi-author')->exists());
+    }
+
     public function testRollsBackWhenAnotherWorkerIsIndexingTheEntry(): void
     {
-        $entry = Entry::find()->title('Theories of life')->one();
+        $entry = Entry::find()->title('Theories of life multi-author')->one();
         $mutex = Craft::$app->getMutex();
         $key = "searchindex:$entry->id:$entry->siteId";
         self::assertTrue($mutex->acquire($key));
@@ -67,7 +89,8 @@ class FindAndReplaceTest extends TestCase
             $mutex->release($key);
         }
 
-        self::assertSame('Theories of life', Entry::findOne($entry->id)->title);
+        self::assertSame('Theories of life multi-author', Entry::findOne($entry->id)->title);
+        self::assertTrue(Entry::find()->title('Theories of life')->exists());
     }
 
     public function testIndexingFailureRollsBackReplacement(): void

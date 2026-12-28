@@ -20,7 +20,10 @@ use craft\helpers\ElementHelper;
 use craft\helpers\Json;
 use craft\i18n\Translation;
 use craft\queue\BaseBatchedJob;
+use craft\queue\QueueInterface;
 use RuntimeException;
+use yii\db\Transaction;
+use yii\queue\Queue;
 
 /**
  * FindAndReplace job
@@ -40,7 +43,13 @@ class FindAndReplace extends BaseBatchedJob
      */
     public ?string $replace = null;
 
-    private array $replacements = [];
+    private ?Transaction $transaction = null;
+
+    /** @var array<string, ElementInterface> */
+    private array $pendingOwners = [];
+
+    /** @var array<string, ElementInterface> */
+    private array $affected = [];
 
     protected function loadData(): Batchable
     {
@@ -73,7 +82,23 @@ class FindAndReplace extends BaseBatchedJob
         // skipping next 100, running it on the 3rd set of records and so on
         $this->itemOffset = 0;
 
-        parent::execute($queue);
+        try {
+            parent::execute($queue);
+        } finally {
+            // A lost reservation or an exception skips afterBatch().
+            $this->transaction?->rollBack();
+            $this->transaction = null;
+            $this->pendingOwners = [];
+            $this->affected = [];
+        }
+    }
+
+    protected function setProgress(Queue|QueueInterface $queue, float $progress, ?string $label = null): void
+    {
+        // Updating progress inside the transaction would hold the queue mutex until commit.
+        if (!$this->transaction) {
+            parent::setProgress($queue, $progress, $label);
+        }
     }
 
     protected function processItem(mixed $item): void
@@ -91,57 +116,52 @@ class FindAndReplace extends BaseBatchedJob
             return;
         }
 
-        $item['title'] = $title;
-        $item['content'] = $content;
-        $this->replacements[] = $item;
+        $this->transaction ??= Craft::$app->getDb()->beginTransaction();
+        Db::update(Table::ELEMENTS_SITES, [
+            'title' => $title,
+            'content' => $content,
+        ], ['id' => $item['id']], updateTimestamp: false);
+
+        $element = Craft::$app->getElements()->getElementById($item['elementId'], $item['type'], $item['siteId'], [
+            'archived' => (bool)$item['archived'],
+            'trashed' => null,
+        ]);
+        $owners = [];
+        if ($element) {
+            $this->indexElement($element);
+            unset($this->pendingOwners["$element->id:$element->siteId"]);
+            $this->collectOwners($element, $owners);
+        }
+
+        // Consecutive siblings share a single refresh of their owners' Matrix fields.
+        foreach (array_diff_key($this->pendingOwners, $owners) as $owner) {
+            $this->indexElement($owner);
+        }
+        $this->pendingOwners = $owners;
     }
 
     protected function afterBatch(): void
     {
-        $items = $this->replacements;
-        $this->replacements = [];
-        if ($items === []) {
+        if (!$this->transaction) {
             return;
         }
 
-        $elements = Craft::$app->getElements();
-        $affected = Craft::$app->getDb()->transaction(function () use ($items, $elements): array {
-            // Owners must see all their nested entries' replacements when we rebuild their keywords.
-            foreach ($items as $item) {
-                Db::update(Table::ELEMENTS_SITES, [
-                    'title' => $item['title'],
-                    'content' => $item['content'],
-                ], ['id' => $item['id']], updateTimestamp: false);
-            }
-
-            $affected = [];
-            foreach ($items as $item) {
-                $element = $elements->getElementById($item['elementId'], $item['type'], $item['siteId'], [
-                    'archived' => (bool)$item['archived'],
-                    'trashed' => null,
-                ]);
-                if ($element) {
-                    $this->indexElement($element, $affected);
-                }
-            }
-            return $affected;
-        });
-
-        foreach ($affected as $element) {
-            $elements->invalidateCachesForElement($element);
+        foreach ($this->pendingOwners as $owner) {
+            $this->indexElement($owner);
         }
+        $this->pendingOwners = [];
+        $this->transaction->commit();
+        $this->transaction = null;
+        foreach ($this->affected as $element) {
+            Craft::$app->getElements()->invalidateCachesForElement($element);
+        }
+        $this->affected = [];
     }
 
-    /**
-     * @param array<string, ElementInterface> $affected
-     */
-    private function indexElement(ElementInterface $element, array &$affected): void
+    private function indexElement(ElementInterface $element): void
     {
         $key = "searchindex:$element->id:$element->siteId";
-        if (isset($affected[$key])) {
-            return;
-        }
-        $affected[$key] = $element;
+        $this->affected[$key] = $element;
 
         if (!ElementHelper::isRevision($element)) {
             // Craft holds released locks until commit, so Search can reclaim this one without contention.
@@ -152,10 +172,18 @@ class FindAndReplace extends BaseBatchedJob
             $mutex->release($key);
             Craft::$app->getSearch()->indexElementAttributes($element);
         }
+    }
 
+    /** @param array<string, ElementInterface> $owners */
+    private function collectOwners(ElementInterface $element, array &$owners): void
+    {
         if ($element instanceof NestedElementInterface && $element->getField()?->searchable) {
             foreach ($element->getOwners(['site' => $element->getSite(), 'revisions' => false]) as $owner) {
-                $this->indexElement($owner, $affected);
+                $key = "$owner->id:$owner->siteId";
+                if (!isset($owners[$key])) {
+                    $owners[$key] = $owner;
+                    $this->collectOwners($owner, $owners);
+                }
             }
         }
     }
