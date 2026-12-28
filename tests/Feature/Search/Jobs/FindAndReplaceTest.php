@@ -179,22 +179,6 @@ it('rolls back the replacement if indexing fails', function () {
         ->and(EntryElement::find()->search('title:Sunflower')->ids())->toBe([$id]);
 });
 
-it('refreshes a matching Matrix owner again in a synchronous continuation', function () {
-    $type = EntryType::factory()->withFieldLayout()->create(['handle' => 'flower', 'hasTitleField' => true]);
-    $owner = Entry::factory()
-        ->withField('flowers', Matrix::class, ['entryTypes' => [$type->getKey()]], value: [
-            'new1' => ['type' => 'flower', 'title' => 'Sunflower seeds'],
-        ])
-        ->createElementWithFields(['title' => 'Sunflower'])->element;
-
-    $job = new FindAndReplace('Sunflower', 'Bluebell');
-    $job->batchSize = 1;
-    DB::transaction(fn () => dispatch_sync($job));
-
-    expect(EntryElement::findOne($owner->id)->title)->toBe('Bluebell')
-        ->and(EntryElement::find()->search('flowers:Bluebell')->ids())->toBe([$owner->id]);
-});
-
 it('updates search results for an entry and its draft when a shared nested entry changes', function () {
     $type = EntryType::factory()->withFieldLayout()->create(['handle' => 'flower', 'hasTitleField' => true]);
     $owner = Entry::factory()

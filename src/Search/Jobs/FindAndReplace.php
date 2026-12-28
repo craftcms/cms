@@ -18,7 +18,6 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Override;
@@ -222,14 +221,7 @@ class FindAndReplace extends BatchedJob
     #[Override]
     protected function spawnNextBatch(): void
     {
-        if (! $this->shouldStillRun()) {
-            return;
-        }
-
-        // Only a synchronous continuation shares this transaction and its locks.
-        if ($this->job instanceof SyncJob) {
-            parent::spawnNextBatch();
-        } else {
+        if ($this->shouldStillRun()) {
             DB::afterCommit(fn () => parent::spawnNextBatch());
         }
     }
