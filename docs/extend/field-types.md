@@ -132,6 +132,43 @@ Craft automatically handles serialization of settings that resolve to `DateTime`
 Even though the `Section` models in this example can _technically_ be serialized and stored in their entirety, you are strongly encouraged to store only a stable identifier that can be dereferenced at runtime—typically its UUID.
 :::
 
+### Setting Overrides <Since ver="5.13.0" feature="Overriding field settings in field layouts" />
+
+Field layouts can override some of a field’s settings for each instance, as [Dropdown](../reference/field-types/dropdown.md) fields do with their default value. To support this, return inputs from `getSettingOverridesHtml()`, and apply their values in `applySettingOverrides()`:
+
+```php
+private ?string $defaultCurrencyOverride = null;
+
+public function getSettingOverridesHtml(array $overrides): ?string
+{
+    return Cp::selectFieldHtml([
+        'label' => Craft::t('my-plugin', 'Default Currency'),
+        'name' => 'defaultCurrency',
+        'options' => [
+            ['label' => Craft::t('app', 'Use field default'), 'value' => ''],
+            ...$this->currencyOptions(),
+        ],
+        'value' => $overrides['defaultCurrency'] ?? '',
+    ]);
+}
+
+public function applySettingOverrides(array $overrides): array
+{
+    $this->defaultCurrencyOverride = null;
+
+    if (!isset($overrides['defaultCurrency']) || !$this->isCurrencyAllowed($overrides['defaultCurrency'])) {
+        return [];
+    }
+
+    $this->defaultCurrencyOverride = $overrides['defaultCurrency'];
+    return [Craft::t('my-plugin', 'Default Currency')];
+}
+```
+
+Craft shows the inputs in the field instance’s settings, below **Warning**, and saves their values with the field layout. Empty values aren’t saved, so an empty option is a good way to let authors keep the field’s own setting.
+
+`applySettingOverrides()` is called on each field instance’s copy of the field, so the global field and other instances are unaffected. It should ignore overrides it can’t apply, such as a value that’s no longer valid, and return the labels of the settings it overrode. Craft lists them in the layout designer’s _overridden settings_ indicator.
+
 ## Inputs
 
 A core part of a field’s identity is how authors populate it with data. You are responsible for returning the appropriate markup from an `inputHtml()` method:

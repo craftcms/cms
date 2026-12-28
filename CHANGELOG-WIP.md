@@ -14,6 +14,7 @@
 - Added the “Access the authenticated MCP server” and “Access the authenticated GraphQL API” user permissions, which non-admin users now need to use those APIs. Existing user groups get both; users who aren’t in a group need them assigned directly. ([#21274](https://github.com/craftcms/cms/discussions/21274), [#21344](https://github.com/craftcms/cms/pull/21344))
 - Users are now sent an email when their account gets locked due to too many failed login attempts. ([#21594](https://github.com/craftcms/cms/discussions/21594), [#21628](https://github.com/craftcms/cms/pull/21628))
 - Resetting a password now unlocks the account, even when `cooldownDuration` is `0`. ([#21594](https://github.com/craftcms/cms/discussions/21594), [#21628](https://github.com/craftcms/cms/pull/21628))
+- Dropdown, Radio Buttons, and Button Group fields’ default values can now be overridden from field layouts. ([#8688](https://github.com/craftcms/cms/discussions/8688), [#15661](https://github.com/craftcms/cms/discussions/15661), [#22185](https://github.com/craftcms/cms/pull/22185))
 
 ### Assets
 
@@ -137,6 +138,9 @@
 - `craft\errors\ElementException` and `craft\errors\InvalidElementException` now accept a `$previous` argument. ([#22168](https://github.com/craftcms/cms/pull/22168))
 - Added `craft\base\conditions\BaseCondition::resolveSelectableConditionRuleTypes()`. ([#22028](https://github.com/craftcms/cms/pull/22028))
 - Added `craft\base\conditions\BaseCondition::selectableConditionRuleTypesFor()`. ([#22028](https://github.com/craftcms/cms/pull/22028))
+- Added `craft\base\FieldInterface::applySettingOverrides()`. ([#8688](https://github.com/craftcms/cms/discussions/8688), [#15661](https://github.com/craftcms/cms/discussions/15661), [#22185](https://github.com/craftcms/cms/pull/22185))
+- Added `craft\base\FieldInterface::getSettingOverridesHtml()`. ([#8688](https://github.com/craftcms/cms/discussions/8688), [#15661](https://github.com/craftcms/cms/discussions/15661), [#22185](https://github.com/craftcms/cms/pull/22185))
+- Added `craft\fieldlayoutelements\CustomField::$settingOverrides`. ([#8688](https://github.com/craftcms/cms/discussions/8688), [#15661](https://github.com/craftcms/cms/discussions/15661), [#22185](https://github.com/craftcms/cms/pull/22185))
 
 ### Performance
 

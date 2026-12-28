@@ -36,6 +36,9 @@
         const $instructionsInput = $("#{{ 'instructions'|namespaceInputId }}");
         const $tipInput = $("#{{ 'tip'|namespaceInputId }}");
         const $warningInput = $("#{{ 'warning'|namespaceInputId }}");
+        const $settingOverrides = $("#{{ 'setting-overrides'|namespaceInputId }}");
+        const $settingOverridesReset = $("#{{ 'setting-overrides-reset'|namespaceInputId }}");
+        const originalFieldId = {{ originalField.id|json_encode|raw }};
 
         componentSelect.on('change', () => {
           const $chip = componentSelect.getComponents().first();
@@ -55,6 +58,14 @@
           $instructionsInput.attr('placeholder', newInstructions);
           $tipInput.attr('placeholder', newTip);
           $warningInput.attr('placeholder', newWarning);
+
+          // Setting overrides belong to the original field, so only submit them while it’s selected
+          const isOriginalField = $chip.data('id') == originalFieldId;
+          $settingOverrides
+            .toggleClass('hidden', !isOriginalField)
+            .find(':input')
+            .prop('disabled', !isOriginalField);
+          $settingOverridesReset.prop('disabled', isOriginalField);
 
           if (!replaced) {
             // Override the name/handle/instructions/tip/warning for consistency with the old field,
@@ -104,4 +115,17 @@
   {{ block('instructionsField') }}
   {{ block('tipField') }}
   {{ block('warningField') }}
+
+  {% if settingOverridesHtml %}
+    <div id="setting-overrides">
+      {{ settingOverridesHtml|raw }}
+    </div>
+  {% endif %}
+  {% if originalField %}
+    {# Clears the setting overrides when the field is replaced, even if the current field no longer shows them #}
+    {{ hiddenInput('settingOverrides[]', '', {
+      id: 'setting-overrides-reset',
+      disabled: true,
+    }) }}
+  {% endif %}
 {% endblock %}

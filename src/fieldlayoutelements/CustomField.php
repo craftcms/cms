@@ -81,6 +81,17 @@ class CustomField extends BaseField
     private ?string $_originalWarning = null;
 
     /**
+     * @see getSettingOverrides()
+     * @see setSettingOverrides()
+     */
+    private array $_settingOverrides = [];
+
+    /**
+     * @var string[] The labels of the settings that were overridden on the field
+     */
+    private array $_overriddenSettings = [];
+
+    /**
      * @var UserCondition|class-string<UserCondition>|array{class:class-string<UserCondition>}|null
      * @see getEditCondition()
      * @see setEditCondition()
@@ -358,6 +369,37 @@ class CustomField extends BaseField
         $this->_field->tip = $this->tip ?? $this->_field->tip;
         $this->_field->warning = $this->warning ?? $this->_field->warning;
         $this->_field->required = $this->required;
+        $this->_overriddenSettings = $this->_field->applySettingOverrides($this->_settingOverrides);
+    }
+
+    /**
+     * Returns the field setting overrides.
+     *
+     * @see FieldInterface::applySettingOverrides()
+     * @since 5.13.0
+     */
+    public function getSettingOverrides(): array
+    {
+        return $this->_settingOverrides;
+    }
+
+    /**
+     * Sets the field setting overrides.
+     *
+     * Empty values are removed, as they mean the setting isn’t overridden.
+     *
+     * @since 5.13.0
+     */
+    public function setSettingOverrides(?array $settingOverrides): void
+    {
+        $this->_settingOverrides = array_filter(
+            $settingOverrides ?? [],
+            fn (mixed $value): bool => !in_array($value, [null, '', []], true),
+        );
+
+        if (isset($this->_field)) {
+            $this->_overriddenSettings = $this->_field->applySettingOverrides($this->_settingOverrides);
+        }
     }
 
     /**
@@ -465,12 +507,18 @@ class CustomField extends BaseField
 
     public function fields(): array
     {
-        return [
+        $fields = [
             ...parent::fields(),
             'fieldUid' => 'fieldUid',
             'editCondition' => fn (): ?array => $this->getEditCondition()?->getConfig(),
             'elementEditCondition' => fn (): ?array => $this->getElementEditCondition()?->getConfig(),
         ];
+
+        if ($this->_settingOverrides !== []) {
+            $fields['settingOverrides'] = 'settingOverrides';
+        }
+
+        return $fields;
     }
 
     protected function selectorAttributes(): array
@@ -493,9 +541,10 @@ class CustomField extends BaseField
     protected function settingsHtml(): ?string
     {
         // Make sure setField() has had a chance to set the default values
-        $this->getField();
+        $field = $this->getField();
+        $view = Craft::$app->getView();
 
-        return Craft::$app->getView()->renderTemplate('_includes/forms/fld/custom-field-settings.twig', [
+        return $view->renderTemplate('_includes/forms/fld/custom-field-settings.twig', [
             'field' => $this,
             'defaultLabel' => $this->defaultLabel(),
             'defaultHandle' => $this->_originalHandle,
@@ -503,6 +552,10 @@ class CustomField extends BaseField
             'defaultTip' => $this->defaultTip(),
             'defaultWarning' => $this->defaultWarning(),
             'labelHidden' => !$this->showLabel(),
+            'settingOverridesHtml' => $view->namespaceInputs(
+                fn (): ?string => $field->getSettingOverridesHtml($this->_settingOverrides),
+                'settingOverrides',
+            ),
         ]);
     }
 
@@ -567,12 +620,22 @@ class CustomField extends BaseField
     {
         $indicators = parent::selectorIndicators();
 
-        if (isset($this->label) || isset($this->instructions) || isset($this->handle)) {
-            $attributes = array_values(array_filter([
+        try {
+            // Make sure setField() has had a chance to apply the setting overrides
+            $this->getField();
+        } catch (FieldNotFoundException) {
+        }
+
+        $attributes = [
+            ...array_filter([
                 isset($this->label) ? Craft::t('app', 'Name') : null,
                 isset($this->instructions) ? Craft::t('app', 'Instructions') : null,
                 isset($this->handle) ? Craft::t('app', 'Handle') : null,
-            ]));
+            ]),
+            ...$this->_overriddenSettings,
+        ];
+
+        if ($attributes !== []) {
             array_unshift($indicators, [
                 'label' => Craft::t('app', 'This field’s {attributes} {totalAttributes, plural, =1{has} other{have}} been overridden.', [
                     'attributes' => mb_strtolower(Inflector::sentence($attributes)),

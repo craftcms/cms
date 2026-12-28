@@ -220,6 +220,31 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
     public function useFieldset(): bool;
 
     /**
+     * Returns the HTML for the inputs that let field layouts override this field’s settings.
+     *
+     * The inputs are shown in the field layout element’s settings, and their posted values are saved with the
+     * field layout and passed to [[applySettingOverrides()]]. Name each input after the setting it overrides,
+     * such as `defaultValue`. An empty value means the setting isn’t overridden.
+     *
+     * @param array $overrides The field layout element’s current setting overrides
+     * @return string|null The inputs’ HTML, or `null` if the field doesn’t support setting overrides
+     * @since 5.13.0
+     */
+    public function getSettingOverridesHtml(array $overrides): ?string;
+
+    /**
+     * Applies a field layout’s setting overrides to this field instance.
+     *
+     * Overrides the field doesn’t support or can no longer apply, such as a default value that isn’t one of the
+     * field’s options anymore, should be ignored.
+     *
+     * @param array $overrides The setting overrides, indexed by the input names from [[getSettingOverridesHtml()]]
+     * @return string[] The labels of the settings that were overridden
+     * @since 5.13.0
+     */
+    public function applySettingOverrides(array $overrides): array;
+
+    /**
      * Returns the field’s input HTML.
      *
      * An extremely simple implementation would be to directly return some HTML:
