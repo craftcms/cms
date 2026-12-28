@@ -30,6 +30,7 @@
 - Fixed a bug where Letterbox image transforms with a transparent fill failed to generate. ([#22083](https://github.com/craftcms/cms/pull/22083))
 - Fixed a bug where Craft could incorrectly report that an asset folder named `0` already existed. ([#22127](https://github.com/craftcms/cms/pull/22127))
 - Fixed a bug where the control panel polled the queue every half second while a job was displayed. ([#21895](https://github.com/craftcms/cms/issues/21895), [#22025](https://github.com/craftcms/cms/pull/22025))
+- Fixed a bug where “Retry all failed jobs” in the Queue Manager could rerun jobs that had been released individually. ([#22243](https://github.com/craftcms/cms/pull/22243))
 - Fixed an error that occurred when saving a custom field’s layout element settings after clearing its Field chip. ([#22193](https://github.com/craftcms/cms/pull/22193))
 - Fixed a bug where horizontal rules in field layouts had no spacing around them in element edit forms. ([#22026](https://github.com/craftcms/cms/issues/22026), [#22027](https://github.com/craftcms/cms/pull/22027))
 - Fixed a bug where the Activity panel showed `__blank__` instead of the field name when a field’s label was hidden. ([#22157](https://github.com/craftcms/cms/pull/22157))
