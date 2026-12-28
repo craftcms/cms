@@ -116,7 +116,7 @@ class RelationArgumentScopeTest extends TestCase
         $response = $this->_queryArticles($selection);
 
         self::assertArrayNotHasKey('data', $response);
-        self::assertStringContainsString('can’t have arguments', $response['errors'][0]['message'] ?? '');
+        self::assertStringContainsString('can’t have arguments', (string) ($response['errors'][0]['message'] ?? ''));
     }
 
     public static function unvalidatedArgumentsProvider(): array

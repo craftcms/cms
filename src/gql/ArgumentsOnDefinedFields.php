@@ -32,7 +32,7 @@ class ArgumentsOnDefinedFields extends ValidationRule
                 if ($context->getFieldDef() === null && count($node->arguments) !== 0) {
                     $context->reportError(new Error(
                         sprintf('Field "%s" can’t have arguments, because the type it’s selected on doesn’t define it. Select it within a fragment on a type that does.', $node->name->value),
-                        [$node],
+                        $node,
                     ));
                 }
             },
