@@ -24,6 +24,7 @@
 - Fixed a bug where changing a nested entry within another nested entry in a draft could add it to the live entry. ([#22189](https://github.com/craftcms/cms/issues/22189), [#22205](https://github.com/craftcms/cms/pull/22205))
 - Fixed a bug where the user deletion dialog could list unrelated entries when none of the selected users could be deleted. ([#22164](https://github.com/craftcms/cms/pull/22164))
 - Fixed a bug where uploads failed when `upload_max_filesize` or `post_max_size` was set to `0`. ([#22015](https://github.com/craftcms/cms/issues/22015), [#22018](https://github.com/craftcms/cms/pull/22018))
+- Fixed a bug where element indexes listed a column for each field layout's instance of a renamed field. ([#18209](https://github.com/craftcms/cms/issues/18209), [#22019](https://github.com/craftcms/cms/pull/22019))
 - Fixed an error that occurred when an asset had a focal point and its replacement file didn’t support focal points. ([#22085](https://github.com/craftcms/cms/pull/22085))
 - Fixed a bug where Letterbox image transforms with a transparent fill failed to generate. ([#22083](https://github.com/craftcms/cms/pull/22083))
 - Fixed a bug where Craft could incorrectly report that an asset folder named `0` already existed. ([#22127](https://github.com/craftcms/cms/pull/22127))
