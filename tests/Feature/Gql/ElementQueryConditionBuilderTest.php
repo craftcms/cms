@@ -981,3 +981,42 @@ it('counts elements outside the fragment that selects the counted field', functi
         ['title' => 'Blog', '_count' => 1],
     ]);
 });
+
+it('passes variables within list arguments to eager-loaded relation fields', function (string $definitions, string $arguments, array $variables, array $expectedTargets) {
+    $related = FieldModel::factory()->create(['handle' => 'related', 'type' => Entries::class]);
+    $entryType = EntryTypeModel::factory()
+        ->withFieldLayout(FieldLayoutModel::factory()->withContentTab([new CustomField(config: ['fieldUid' => $related->uid])]))
+        ->create(['handle' => 'article']);
+    $news = SectionModel::factory()->withEntryTypes($entryType)->create(['handle' => 'news']);
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    $targets = array_map(
+        fn (int $i) => (string) EntryModel::factory()->forSection($news)->forEntryType($entryType)->createElement(['title' => "Target $i"])->id,
+        [0, 1, 2],
+    );
+    $source = EntryModel::factory()->forSection($news)->forEntryType($entryType)->createElement(['title' => 'Source']);
+    $source->setFieldValue('related', $targets);
+    Elements::saveElement($source);
+
+    // `{0}`–`{2}` stand in for the targets’ IDs, and `{language}` for the primary site’s language
+    $placeholders = ['{0}', '{1}', '{2}', '{language}'];
+    $replacements = [...$targets, Sites::getPrimarySite()->language];
+    $arguments = str_replace($placeholders, $replacements, $arguments);
+    $variables = array_map(fn ($value) => is_string($value) ? str_replace($placeholders, $replacements, $value) : $value, $variables);
+
+    $schema = new GqlSchema(['scope' => ["sections.$news->uid:read", 'sites.'.Sites::getPrimarySite()->uid.':read']]);
+    $result = app(Gql::class)->executeQuery(
+        $schema,
+        sprintf('query (%s) { entry(id: %d) { ... on article_Entry { related(%s) { id } } } }', $definitions, $source->id, $arguments),
+        $variables,
+    );
+
+    expect($result)->not->toHaveKey('errors')
+        ->and($result['data']['entry']['related'])->toBe(array_map(fn (int $i) => ['id' => $targets[$i]], $expectedTargets));
+})->with([
+    'variable and literal' => ['$first: QueryArgument', 'id: [$first, {2}]', ['first' => '{0}'], [0, 2]],
+    'multiple variables' => ['$first: QueryArgument, $second: QueryArgument', 'id: [$first, $second]', ['first' => '{1}', 'second' => '{2}'], [1, 2]],
+    'null and unset variables' => ['$first: QueryArgument, $second: QueryArgument', 'id: [$first, $second, {1}]', ['first' => null], [1]],
+    'language' => ['$language: String', 'language: [$language]', ['language' => '{language}'], [0, 1, 2]],
+]);
