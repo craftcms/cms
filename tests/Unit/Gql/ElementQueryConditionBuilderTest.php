@@ -19,10 +19,11 @@ it('decodes standard GraphQL values in eager-loading conditions', function () {
     Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect());
 
     $document = Parser::parse(<<<'GRAPHQL'
-query Entries($criteria: [String]) {
+query Entries($criteria: [String], $type: String) {
   entries {
     children(
       slug: $criteria
+      type: [$type, "article"]
       status: null
       customEnum: DRAFT
       relatedTo: [{ source: "news", nested: { enabled: true } }]
@@ -47,7 +48,7 @@ GRAPHQL);
         [],
         null,
         $operation,
-        ['criteria' => ['one', 'two']],
+        ['criteria' => ['one', 'two'], 'type' => 'page'],
     );
 
     $builder = new ElementQueryConditionBuilder(['resolveInfo' => $resolveInfo]);
@@ -56,6 +57,7 @@ GRAPHQL);
 
     expect($conditions['with'][0]->criteria)->toBe([
         'slug' => ['one', 'two'],
+        'type' => ['page', 'article'],
         'status' => null,
         'customEnum' => 'DRAFT',
         'relatedTo' => [
