@@ -22,6 +22,8 @@ use Exception;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
+use function CraftCms\Cms\currentUser;
+
 /**
  * @internal
  *
@@ -129,6 +131,22 @@ readonly class ElementCanonicalChanges
             ->select(['siteId', 'attribute', 'propagated', 'userId'])
             ->where('elementId', $element->id)
             ->get();
+
+        if (
+            $element instanceof Entry && $element->sectionId && $element->getIsRevision() &&
+            $canonical instanceof Entry && $element->getAuthorIds() !== $canonical->getAuthorIds()
+        ) {
+            $siteIds = array_column(ElementHelper::supportedSitesForElement($canonical), 'siteId');
+            $authorChanges = $changedAttributes->where('attribute', 'authorIds')->pluck('siteId');
+            foreach (array_diff($siteIds, $authorChanges->all()) as $siteId) {
+                $changedAttributes->push((object) [
+                    'siteId' => $siteId,
+                    'attribute' => 'authorIds',
+                    'propagated' => $siteId !== $element->siteId,
+                    'userId' => $newAttributes['revisionCreatorId'] ?? currentUser()?->getCraftUserId(),
+                ]);
+            }
+        }
 
         $changedFields = DB::table(Table::CHANGEDFIELDS)
             ->select(['siteId', 'fieldId', 'layoutElementUid', 'propagated', 'userId'])

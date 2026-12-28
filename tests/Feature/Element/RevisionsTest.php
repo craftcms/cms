@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Events\ElementRevertingToRevision;
 use CraftCms\Cms\Element\Events\RevertedToRevision;
 use CraftCms\Cms\Element\Events\RevisionCreated;
@@ -11,9 +12,11 @@ use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\Number;
+use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Tests\TestClasses\Element\TestRevisionableElement;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
@@ -101,6 +104,32 @@ it('can revert an element to a revision', function () {
 
     Event::assertDispatchedOnce(ElementRevertingToRevision::class);
     Event::assertDispatchedOnce(RevertedToRevision::class);
+});
+
+it('restores the revision’s authors in order', function () {
+    $section = Section::factory()->create(['maxAuthors' => 2, 'enableVersioning' => true]);
+    $entry = Entry::factory()->forSection($section)->createElement();
+    [$first, $second] = UserModel::factory()->count(2)->admin()->create()->pluck('id')->all();
+    $entry->setAuthorIds([$second, $first]);
+    expect(Elements::saveElement($entry))->toBeTrue();
+    $revisionId = $this->revisions->createRevision(EntryElement::findOne($entry->id), force: true);
+    expect(Elements::getElementById($revisionId)->getAuthorIds())->toBe([$second, $first]);
+
+    $entry->setAuthorIds([auth()->id()]);
+    expect(Elements::saveElement($entry))->toBeTrue();
+    expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([auth()->id()]);
+
+    $this->travel(1)->second();
+    $drafts = app(Drafts::class);
+    $draft = $drafts->createDraft($entry, auth()->id());
+    expect(Elements::getElementById($draft->id)->getAuthorIds())->toBe([auth()->id()]);
+
+    $revision = Elements::getElementById($revisionId);
+    $this->revisions->revertToRevision($revision, auth()->id());
+    expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([$second, $first]);
+
+    $drafts->applyDraft(Elements::getElementById($draft->id));
+    expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([$second, $first]);
 });
 
 it('doesn’t revert an element while another process holds its lock', function () {
