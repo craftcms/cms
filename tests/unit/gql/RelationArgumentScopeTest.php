@@ -173,12 +173,15 @@ class RelationArgumentScopeTest extends TestCase
     /**
      * Tests that arguments on a field an object type doesn’t define never reach a query. GraphQL doesn’t resolve
      * the field, so its arguments aren’t refused, but eager loading still finds the field by its handle.
+     *
+     * The criteria are in an object rather than a list, as GraphQL throws a `TypeError` for a list whose type it
+     * doesn’t know.
      */
     public function testArgumentsOnFieldsThatObjectTypesDontDefineAreIgnored(): void
     {
         $response = $this->_queryArticles(<<<'GQL'
 ... on relationScopeTestType_Entry {
-  relationScopeTestOtherField(relatedToEntries: [{ andWhere: "not valid SQL (" }]) {
+  relationScopeTestOtherField(relatedToEntries: { a: { andWhere: "not valid SQL (" } }) {
     children(andWhere: "not valid SQL (") { id }
   }
 }
