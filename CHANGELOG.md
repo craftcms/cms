@@ -14,6 +14,7 @@
 - Deprecated `CraftCms\Cms\Http\Responses\CpScreenResponse::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22062](https://github.com/craftcms/cms/pull/22062))
 - Deprecated `craft\web\CpScreenResponseBehavior::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22067](https://github.com/craftcms/cms/pull/22067))
 - Deprecated the `CraftCms\Cms\Http\Middleware\RunQueue` middleware. Set the `craft.runQueue` route metadata to `true` instead. ([#22050](https://github.com/craftcms/cms/issues/22050), [#22061](https://github.com/craftcms/cms/pull/22061))
+- Fixed a bug where users’ photos weren’t deleted along with them. ([#3417](https://github.com/craftcms/cms/issues/3417))
 - Fixed a bug where selecting all users in the Users index and choosing Suspend or Unsuspend could affect accounts outside the filtered results. ([#22167](https://github.com/craftcms/cms/pull/22167))
 - Fixed a bug where deselecting elements after selecting all could cause bulk actions to ignore the index’s ID criteria. ([#22167](https://github.com/craftcms/cms/pull/22167))
 - Fixed a bug where deleting an asset folder could delete files in other folders with similar names. ([#22127](https://github.com/craftcms/cms/pull/22127))
@@ -140,6 +141,7 @@
 - Fixed a bug where nested entries weren’t deleted after their Matrix field was changed to another field type. Garbage collection now permanently deletes them, including ones left behind before this fix. ([#4736](https://github.com/craftcms/cms/issues/4736), [#22268](https://github.com/craftcms/cms/pull/22268))
 - Fixed an error that occurred when serializing a form that contained a form-associated custom element whose value wasn’t a string. ([#22284](https://github.com/craftcms/cms/pull/22284))
 - Fixed a bug where JavaScript and CSS registered by templates could be output twice when `head()` or `endBody()` was called from an included template. ([#11533](https://github.com/craftcms/cms/issues/11533))
+- Fixed a bug where transforms and thumbnails of SVGs with a width or height attribute, but not both, were broken. ([#3191](https://github.com/craftcms/cms/issues/3191))
 - Fixed a bug where asset folders and files couldn’t be renamed when only the case of their name changed. ([#2641](https://github.com/craftcms/cms/issues/2641), [#22283](https://github.com/craftcms/cms/pull/22283))
 
 ## 6.0.0-beta.6 - 2026-12-22
