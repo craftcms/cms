@@ -76,7 +76,9 @@
 
     if (tracks.length !== 3 || !details) return null;
 
-    const width = element.getBoundingClientRect().width;
+    // The track's width, not the column's: a dragged width can leave the
+    // column capped narrower than its track, and held at the track's start.
+    const width = details;
     slideWidth.value = width;
     const sign = getComputedStyle(element).direction === 'rtl' ? -1 : 1;
     /** From `away` pixels sliding in, or to them sliding out. */
@@ -95,7 +97,8 @@
     const clip = {overflowX: ['clip', 'clip']};
     const animations = [
       // The column's edge, and the pane the other way, so the pane holds still.
-      // In pixels, as the pane is narrower by the column's border.
+      // In pixels, as the pane is narrower by the column's border, and the
+      // column may be narrower than its track.
       element.animate(moves(width * sign), timing),
       pane.animate(moves(-width * sign), timing),
       // Clipped, so the column past the far edge can't scroll the panel.
@@ -220,8 +223,9 @@
     box-shadow: var(--cp-details-edge-shadow, none);
   }
 
-  /* The column keeps its width, held against the far edge, while it slides,
-     even once its track is gone, and clips the pane its edge moves across. */
+  /* The column keeps its place while it slides, measured from the track's far
+     edge so it holds even once the track is gone, and clips the pane its edge
+     moves across. */
   .cp-content__details--sliding {
     overflow: clip;
     inline-size: var(--cp-details-slide-width);
