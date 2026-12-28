@@ -496,7 +496,8 @@ class ImageHelper
         }
 
         $entries = stream_get_contents($stream, unpack($short, $entryCount)[1] * 12);
-        $width = $height = null;
+        $width = null;
+        $height = null;
 
         foreach (str_split($entries, 12) as $entry) {
             if (strlen($entry) < 12) {
