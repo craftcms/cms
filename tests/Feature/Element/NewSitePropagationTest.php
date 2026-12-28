@@ -13,10 +13,12 @@ use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Section\Models\SectionSiteSettings;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 
 /**
@@ -52,6 +54,7 @@ it('gives a new site translatable content from a site with the same translation 
     $pageEntryType = EntryTypeModel::factory()->create([
         'hasTitleField' => true,
         'titleTranslationMethod' => TranslationMethod::Language->value,
+        'slugTranslationMethod' => TranslationMethod::Language->value,
         'fieldLayoutId' => $layout->id,
     ]);
     EntryTypes::refreshEntryTypes();
@@ -60,6 +63,10 @@ it('gives a new site translatable content from a site with the same translation 
         ->withEntryTypes($pageEntryType)
         ->withSites($dutchSite, $otherDutchSite)
         ->create(['type' => SectionType::Channel, 'propagationMethod' => PropagationMethod::Custom]);
+    SectionSiteSettings::query()
+        ->where('sectionId', $section->id)
+        ->update(['hasUrls' => true, 'uriFormat' => '{newSiteText}/{slug}']);
+    Sections::refreshSections();
 
     // Save the entry in the primary site (en-US) and the first Dutch site
     $entry = new EntryElement([
@@ -67,6 +74,7 @@ it('gives a new site translatable content from a site with the same translation 
         'typeId' => $pageEntryType->id,
         'siteId' => $primarySite->id,
         'title' => 'English',
+        'slug' => 'english',
     ]);
     $entry->setEnabledForSite([$primarySite->id => true, $dutchSite->id => true]);
     $entry->setFieldValue('newSiteText', 'English');
@@ -78,6 +86,7 @@ it('gives a new site translatable content from a site with the same translation 
     // Translate it into Dutch
     $dutchEntry = EntryElement::find()->id($entry->id)->siteId($dutchSite->id)->status(null)->one();
     $dutchEntry->title = 'Dutch';
+    $dutchEntry->slug = 'dutch';
     $dutchEntry->setFieldValue('newSiteText', 'Dutch');
     expect(Elements::saveElement($dutchEntry))->toBeTrue();
     $dutchBlock = EntryElement::find()->ownerId($entry->id)->siteId($dutchSite->id)->status(null)->one();
@@ -92,12 +101,16 @@ it('gives a new site translatable content from a site with the same translation 
     $newEntry = EntryElement::find()->id($entry->id)->siteId($otherDutchSite->id)->status(null)->one();
     expect($newEntry)->not->toBeNull()
         ->and($newEntry->title)->toBe('Dutch')
+        ->and($newEntry->slug)->toBe('dutch')
+        ->and($newEntry->uri)->toBe('Dutch/dutch')
         ->and($newEntry->getFieldValue('newSiteText'))->toBe('Dutch')
         ->and($newEntry->getFieldValue('blocks')->status(null)->one()->getFieldValue('newSiteText'))->toBe('Dutch block');
 
     // The primary site keeps its own content
     $entry = EntryElement::find()->id($entry->id)->siteId($primarySite->id)->status(null)->one();
     expect($entry->title)->toBe('English')
+        ->and($entry->slug)->toBe('english')
+        ->and($entry->uri)->toBe('English/english')
         ->and($entry->getFieldValue('newSiteText'))->toBe('English')
         ->and($entry->getFieldValue('blocks')->status(null)->one()->getFieldValue('newSiteText'))->toBe('English block');
 });

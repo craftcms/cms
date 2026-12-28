@@ -1002,7 +1002,13 @@ readonly class ElementWrites
             }
             if ($otherSiteElements === null) {
                 $otherSiteIds = array_values(array_diff(array_keys($supportedSites), [$element->siteId, $siteId]));
-                $otherSiteElements = $otherSiteIds ? $this->otherSiteElements($element)->siteId($otherSiteIds)->all() : [];
+                if ($otherSiteIds !== []) {
+                    // The element’s archived state may not be saved yet, so also check the other one
+                    $query = $this->otherSiteElements($element)->siteId($otherSiteIds);
+                    $otherSiteElements = $query->all() ?: $query->archived(! $element->archived)->all();
+                } else {
+                    $otherSiteElements = [];
+                }
             }
             foreach ($otherSiteElements as $otherSiteElement) {
                 if ($translationKey($otherSiteElement) === $key) {
@@ -1078,22 +1084,6 @@ readonly class ElementWrites
             $siteElement->slug = $source->slug;
         }
 
-        if (
-            $element::hasUris() &&
-            (
-                $siteElement->isNewForSite ||
-                in_array('uri', $element->getDirtyAttributes()) ||
-                $element->resaving ||
-                ElementHelper::containsTempSlug($siteElement->uri)
-            )
-        ) {
-            try {
-                $this->elementUris->setElementUri($siteElement);
-            } catch (OperationAbortedException) {
-                // carry on
-            }
-        }
-
         $siteElement->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
 
         if (
@@ -1139,6 +1129,22 @@ readonly class ElementWrites
                         }
                     }
                 }
+            }
+        }
+
+        if (
+            $element::hasUris() &&
+            (
+                $siteElement->isNewForSite ||
+                in_array('uri', $element->getDirtyAttributes()) ||
+                $element->resaving ||
+                ElementHelper::containsTempSlug($siteElement->uri)
+            )
+        ) {
+            try {
+                $this->elementUris->setElementUri($siteElement);
+            } catch (OperationAbortedException) {
+                // carry on
             }
         }
 
