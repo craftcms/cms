@@ -57,6 +57,12 @@ function isSubmenuInvoker(item: Element): boolean {
   );
 }
 
+/**
+ * How far a submenu reaches over the menu it opens from, in pixels, so it
+ * reads as stacked on it.
+ */
+const SUBMENU_OVERLAP = 8;
+
 /** The action menu around `el`, not counting a menu `el` is the invoker of. */
 function menuAround(el: Element): CraftActionMenu | null {
   return el.parentElement?.closest('craft-action-menu') ?? null;
@@ -494,6 +500,9 @@ export default class CraftActionMenu extends CraftPopover {
   /**
    * A submenu with no room beside its item, on either side, opens below it
    * instead, over the menu it came from, rather than off the screen.
+   *
+   * Beside its item, it overlaps the menu it came from, and its first item
+   * lines up with the item that opened it.
    */
   protected override _popperModifiers() {
     if (!this.submenu) {
@@ -501,6 +510,28 @@ export default class CraftActionMenu extends CraftPopover {
     }
 
     return [
+      {
+        name: 'offset',
+        options: {
+          offset: ({
+            placement,
+            reference,
+          }: {
+            placement: string;
+            reference: {x: number; width: number};
+          }): [number, number] => {
+            const side = placement.split('-')[0];
+            if (side !== 'left' && side !== 'right') {
+              return [0, this.distance];
+            }
+
+            return [
+              -this._firstItemInset(),
+              this._besideDistance(side, reference),
+            ];
+          },
+        },
+      },
       {
         name: 'flip',
         options: {
@@ -511,6 +542,44 @@ export default class CraftActionMenu extends CraftPopover {
         },
       },
     ];
+  }
+
+  /**
+   * How far the first item sits below the top of the pane: the pane's border
+   * plus the content's padding.
+   */
+  private _firstItemInset(): number {
+    const pane = this.shadowRoot?.querySelector<HTMLElement>('.popover-pane');
+    const content = this._getContentNode();
+
+    return (
+      (pane ? parseFloat(getComputedStyle(pane).borderTopWidth) || 0 : 0) +
+      (content ? parseFloat(getComputedStyle(content).paddingTop) || 0 : 0)
+    );
+  }
+
+  /**
+   * The distance from the item that opens the submenu that puts the submenu
+   * {@link SUBMENU_OVERLAP} pixels over the edge of the menu it's in.
+   */
+  private _besideDistance(
+    side: 'left' | 'right',
+    reference: {x: number; width: number}
+  ): number {
+    const pane = menuAround(this)
+      ?.shadowRoot?.querySelector<HTMLElement>('.popover-pane')
+      ?.getBoundingClientRect();
+    if (!pane) {
+      return this.distance;
+    }
+
+    // The item sits inside the menu's padding and border.
+    const gap =
+      side === 'right'
+        ? pane.right - (reference.x + reference.width)
+        : reference.x - pane.left;
+
+    return gap - SUBMENU_OVERLAP;
   }
 
   /** Watches presses while the outermost menu of a set of submenus is open. */

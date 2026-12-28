@@ -706,6 +706,36 @@ describe('submenus', () => {
     await expect.poll(focusedText).toBe('Media');
   });
 
+  it.each([['ltr'], ['rtl']])(
+    'overlaps its menu in %s, with its first item level with its own',
+    async (dir) => {
+      document.documentElement.setAttribute('dir', dir);
+      const {menu, submenu} = await openOnMedia();
+      await userEvent.keyboard(dir === 'rtl' ? '{ArrowLeft}' : '{ArrowRight}');
+      await expect.poll(focusedText).toBe('Image');
+      await menuUpdate(submenu);
+
+      const control = (item: Element) =>
+        item
+          .shadowRoot!.querySelector('[part="control"]')!
+          .getBoundingClientRect();
+      const paneOf = (target: CraftActionMenu) =>
+        target
+          .shadowRoot!.querySelector('.popover-pane')!
+          .getBoundingClientRect();
+      const [media, image] = submenu.querySelectorAll('craft-action-item');
+      const outer = paneOf(menu);
+      const inner = paneOf(submenu);
+
+      expect(control(image!).top).toBeCloseTo(control(media!).top, 0);
+      // Over the menu's edge, but not over the item's label.
+      const overlap =
+        dir === 'rtl' ? inner.right - outer.left : outer.right - inner.left;
+      expect(overlap).toBeGreaterThan(2);
+      expect(overlap).toBeLessThan(outer.width / 4);
+    }
+  );
+
   it('opens below its item when there is no room beside it', async () => {
     await page.viewport(320, 600);
 
