@@ -731,8 +731,14 @@ class AssetIndexer
                         // its dimensions
                         if ($dimensions === [0, 0]) {
                             $stream = fopen($tempPath, 'rb');
-                            $dimensions = ImageHelper::imageSizeByStream($stream) ?: [0, 0];
-                            fclose($stream);
+
+                            try {
+                                $dimensions = ImageHelper::imageSizeByStream($stream) ?: [0, 0];
+                            } catch (Throwable) {
+                                // Leave the dimensions unset, as they would've been without the header
+                            } finally {
+                                fclose($stream);
+                            }
                         }
 
                         $localPath = $tempPath;

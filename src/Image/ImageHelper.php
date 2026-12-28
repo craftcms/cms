@@ -536,7 +536,8 @@ class ImageHelper
             }
         }
 
-        if (! $width || ! $height) {
+        // Asset dimensions are stored as signed 32-bit integers
+        if (! $width || ! $height || $width > 0x7FFFFFFF || $height > 0x7FFFFFFF) {
             return null;
         }
 

@@ -1032,7 +1032,9 @@ describe('remote images', function () {
             'dateModified' => $this->volumeData->sourceDisk()->lastModified('header-only.tif'),
         ]), $this->session->id);
 
-        expect([$asset->getWidth(), $asset->getHeight()])->toBe([37, 19]);
+        $record = Asset::findOrFail($asset->id);
+
+        expect([$record->width, $record->height])->toBe([37, 19]);
     });
 
     it('downloads one whose file has changed', function () {

@@ -288,6 +288,7 @@ it('doesn’t read TIFF dimensions it can’t trust from a stream', function (st
     expect(ImageHelper::imageSizeByStream($stream))->toBeFalse();
 })->with([
     'an ImageWidth with two values, whose value field holds an offset' => ["MM\x00\x2A".pack('Nn', 8, 2).pack('nnNN', 256, 4, 2, 70000).pack('nnNN', 257, 4, 1, 3)],
+    'a width too big to store' => ["MM\x00\x2A".pack('Nn', 8, 2).pack('nnNN', 256, 4, 1, 0x80000000).pack('nnNN', 257, 4, 1, 3)],
     'BigTIFF, with a directory that would otherwise be readable' => ["II\x2B\x00".pack('Vv', 8, 2).pack('vvVV', 256, 4, 1, 640).pack('vvVV', 257, 4, 1, 480)],
 ]);
 
