@@ -453,6 +453,14 @@ class ExtensionTest extends TestCase
             'httpsExampleComHelloWorldDash',
             '{{ "https://example.com/hello-world-dash"|camel }}'
         );
+        $this->testRenderResult(
+            'ßetaTest',
+            '{{ "ßeta test"|camel }}'
+        );
+        $this->testRenderResult(
+            '',
+            '{{ "!?"|camel }}'
+        );
     }
 
     public function testPascalFilter(): void

@@ -482,7 +482,8 @@ class Extension extends AbstractExtension implements GlobalsInterface
      */
     public function camelFilter(mixed $string): string
     {
-        return StringHelper::lowercaseFirst(StringHelper::toPascalCase((string)$string));
+        $words = StringHelper::toWords((string)$string, true, true);
+        return array_shift($words) . implode('', array_map(StringHelper::upperCaseFirst(...), $words));
     }
 
     /**
