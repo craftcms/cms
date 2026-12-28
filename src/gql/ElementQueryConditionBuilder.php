@@ -231,13 +231,18 @@ class ElementQueryConditionBuilder extends Component
             return $extractedValue;
         }
 
-        if (in_array($argumentNode->kind, ['Argument', 'Variable', 'ListValue', 'ObjectField'], true)) {
-            /** @var ArgumentNode|VariableNode|ListValueNode|ObjectFieldNode $argumentNode */
+        // Deal with a variable within a list, such as `[$language]`.
+        if ($argumentNode instanceof VariableNode) {
+            return $this->_resolveInfo->variableValues[$argumentNode->name->value] ?? null;
+        }
+
+        if (in_array($argumentNode->kind, ['Argument', 'ListValue', 'ObjectField'], true)) {
+            /** @var ArgumentNode|ListValueNode|ObjectFieldNode $argumentNode */
             $argumentNodeValue = $argumentNode->value;
 
             switch ($argumentNodeValue->kind) {
                 case 'Variable':
-                    return $this->_resolveInfo->variableValues[$argumentNodeValue->name->value];
+                    return $this->_resolveInfo->variableValues[$argumentNodeValue->name->value] ?? null;
                 case 'ListValue':
                     $extractedValue = [];
                     foreach ($argumentNodeValue->values as $value) {

@@ -192,3 +192,4 @@
 - Fixed a bug where nested entries weren’t deleted after their Matrix field was changed to another field type. Garbage collection now permanently deletes them, including ones left behind before this fix. ([#4736](https://github.com/craftcms/cms/issues/4736), [#22267](https://github.com/craftcms/cms/pull/22267))
 - Fixed a bug where Queue Manager job links couldn’t be opened in a new tab, and job links and Release buttons couldn’t be focused with the keyboard. ([#5731](https://github.com/craftcms/cms/issues/5731))
 - Fixed a bug where the control panel didn’t detect changes to values set by form-associated custom elements. ([#13124](https://github.com/craftcms/cms/issues/13124), [#22284](https://github.com/craftcms/cms/pull/22284))
+- Fixed a bug where GraphQL variables within list arguments were ignored for nested fields and directives. ([#21641](https://github.com/craftcms/cms/issues/21641), [#22285](https://github.com/craftcms/cms/pull/22285))
