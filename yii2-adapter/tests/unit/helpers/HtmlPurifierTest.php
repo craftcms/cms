@@ -15,19 +15,12 @@ use crafttests\_support\LegacyUsageSpy;
 use HTMLPurifier_Config;
 
 /**
- * Class HtmlPurifierTest.
- *
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2
  */
 class HtmlPurifierTest extends TestCase
 {
-    /**
-     * @param string $expected
-     * @param string $string
-     */
     #[DataProvider('cleanUtf8DataProvider')]
     public function testCleanUtf8(string $expected, string $string): void
     {
@@ -68,9 +61,6 @@ class HtmlPurifierTest extends TestCase
         self::assertSame('Café', HtmlPurifier::convertToUtf8($string, $config));
     }
 
-    /**
-     * @return array
-     */
     public static function cleanUtf8DataProvider(): array
     {
         // https://github.com/ezyang/htmlpurifier/blob/master/tests/HTMLPurifier/EncoderTest.php#L21

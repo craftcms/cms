@@ -78,9 +78,6 @@ class ModelTest extends TestCase
         self::assertSame('2018-11-12 20:00:00', $model->exampleDateParam);
     }
 
-    /**
-     * Test string properties
-     */
     public function testStringProperties(): void
     {
         self::assertNull((new ExampleModel(['nullableStringParam' => '']))->nullableStringParam);
@@ -92,9 +89,6 @@ class ModelTest extends TestCase
         new ExampleModel(['stringParam' => []]);
     }
 
-    /**
-     * Test int properties
-     */
     public function testIntProperties(): void
     {
         self::assertNull((new ExampleModel(['nullableIntParam' => '']))->nullableIntParam);
@@ -107,9 +101,6 @@ class ModelTest extends TestCase
         new ExampleModel(['intParam' => []]);
     }
 
-    /**
-     * Test float properties
-     */
     public function testFloatProperties(): void
     {
         self::assertNull((new ExampleModel(['nullableFloatParam' => '']))->nullableFloatParam);
@@ -136,9 +127,6 @@ class ModelTest extends TestCase
         new ExampleModel(['numericParam' => []]);
     }
 
-    /**
-     * Test bool properties
-     */
     public function testBoolProperties(): void
     {
         self::assertNull((new ExampleModel(['nullableBoolParam' => '']))->nullableBoolParam);

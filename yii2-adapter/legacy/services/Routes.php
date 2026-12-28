@@ -53,8 +53,6 @@ class Routes extends Component
 
     /**
      * Returns the routes defined in `config/routes.php`
-     *
-     * @return array
      */
     public function getConfigFileRoutes(): array
     {
@@ -93,14 +91,12 @@ class Routes extends Component
 
     /**
      * Returns the routes defined in the project config.
-     *
-     * @return array
      */
     public function getProjectConfigRoutes(): array
     {
         return app(\CraftCms\Cms\Route\Routes::class)
             ->getProjectConfigRoutes()
-            ->filter(fn (Route $route) => $route->route === null)
+            ->filter(fn (Route $route): bool => $route->route === null)
             ->map(function (Route $route): array {
                 return [
                     'template' => $route->template,
@@ -173,8 +169,6 @@ class Routes extends Component
     /**
      * Deletes a route by its ID.
      *
-     * @param string $routeUid
-     * @return bool
      * @since 3.1.0
      */
     public function deleteRouteByUid(string $routeUid): bool
@@ -183,8 +177,6 @@ class Routes extends Component
     }
 
     /**
-     * Updates the route order.
-     *
      * @param array $routeUids An array of each of the route UIDs, in their new order.
      */
     public function updateRouteOrder(array $routeUids): void

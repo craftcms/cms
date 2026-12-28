@@ -22,7 +22,7 @@ function legacyUserIp(array $headers, int $filterOptions = 0): ?string
     }
 
     $httpRequest = IlluminateRequest::create('http://localhost/', server: $server);
-    app(TrustProxies::class)->handle($httpRequest, fn() => null);
+    app(TrustProxies::class)->handle($httpRequest, fn(): null => null);
     app()->instance('request', $httpRequest);
 
     return new Request()->getUserIP($filterOptions);

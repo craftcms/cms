@@ -24,10 +24,6 @@ use yii\base\Component;
  */
 class AppHelperTest extends TestCase
 {
-    /**
-     * @param string $method
-     * @param array $desiredConfig
-     */
     #[DataProvider('configsDataProvider')]
     public function testConfigIndexes(string $method, array $desiredConfig): void
     {
@@ -74,9 +70,6 @@ class AppHelperTest extends TestCase
         self::assertSame(app('mail.manager')->mailer()->getSymfonyTransport(), $result['transport']);
     }
 
-    /**
-     * @return array
-     */
     public static function configsDataProvider(): array
     {
         return [
@@ -90,11 +83,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @param array $configArray
-     * @param array $desiredSchemaArray
-     * @return bool
-     */
     private function _areKeysMissing(array $configArray, array $desiredSchemaArray): bool
     {
         foreach ($desiredSchemaArray as $desiredSchemaItem) {

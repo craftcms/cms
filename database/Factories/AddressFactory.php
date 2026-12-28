@@ -46,7 +46,7 @@ class AddressFactory extends Factory
         ?int $primaryOwnerId = null,
     ): self {
         return $this
-            ->state(fn () => ['primaryOwnerId' => $primaryOwnerId ?? $owner->id])
+            ->state(fn (): array => ['primaryOwnerId' => $primaryOwnerId ?? $owner->id])
             ->afterCreating(function (Address $address) use ($owner, $sortOrder): void {
                 DB::table(Table::ELEMENTS_OWNERS)->insert([
                     'elementId' => $address->id,

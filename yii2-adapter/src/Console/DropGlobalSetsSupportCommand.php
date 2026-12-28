@@ -53,6 +53,6 @@ class DropGlobalSetsSupportCommand extends Command
 
     protected function getDefaultConfirmCallback(): Closure
     {
-        return fn() => !Cms::config()->allowAdminChanges;
+        return fn(): bool => !Cms::config()->allowAdminChanges;
     }
 }

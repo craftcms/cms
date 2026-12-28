@@ -19,8 +19,6 @@ use yii\base\Exception;
 use yii\base\InvalidConfigException;
 
 /**
- * Class FileHelperTest.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2

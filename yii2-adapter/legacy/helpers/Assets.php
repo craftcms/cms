@@ -31,8 +31,6 @@ use Illuminate\Support\Facades\Event;
 use InvalidArgumentException;
 
 /**
- * Class Assets
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  *
  * @since 3.0.0

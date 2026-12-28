@@ -19,8 +19,6 @@ use yii\base\ErrorException;
 use yii\test\ArrayFixture;
 
 /**
- * Class FsFixture.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 4.0.0

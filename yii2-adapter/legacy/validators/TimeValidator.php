@@ -17,8 +17,6 @@ use yii\validators\Validator;
 use function CraftCms\Cms\t;
 
 /**
- * Class TimeValidator.
- *
  * This is preferred over [[\yii\validators\DateValidator]] because it has tighter integration with Craft localization features,
  * without requiring as much configuration.
  *

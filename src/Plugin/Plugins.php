@@ -1484,9 +1484,6 @@ class Plugins
     }
 
     /**
-     * Normalizes a plugin license key.
-     *
-     *
      * @throws InvalidLicenseKeyException
      */
     public function normalizePluginLicenseKey(?string $licenseKey = null): ?string

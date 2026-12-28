@@ -25,17 +25,8 @@ use UnitTester;
  */
 class EntryElementTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @param string|callable|null $expected
-     * @param string|null $uri
-     * @param callable|null $beforeEvent
-     * @param callable|null $afterEvent
-     */
     #[DataProvider('getUrlDataProvider')]
     public function testGetUrl(string|callable|null $expected, ?string $uri, ?callable $beforeEvent, ?callable $afterEvent): void
     {
@@ -67,13 +58,13 @@ class EntryElementTest extends TestCase
                 null,
             ],
             [
-                fn (int $siteId) => Url::siteUrl('foo/bar', siteId: $siteId),
+                fn (int $siteId): string => Url::siteUrl('foo/bar', siteId: $siteId),
                 'foo/bar',
                 null,
                 null,
             ],
             [
-                fn (int $siteId) => Url::siteUrl('foo/bar', siteId: $siteId),
+                fn (int $siteId): string => Url::siteUrl('foo/bar', siteId: $siteId),
                 'foo/bar',
                 function (DefineUrlEvent $event): void {
                     $event->url = null;
@@ -111,7 +102,7 @@ class EntryElementTest extends TestCase
                 },
             ],
             [
-                fn (int $siteId) => Url::siteUrl('foo/bar', ['baz' => 'qux'], siteId: $siteId),
+                fn (int $siteId): string => Url::siteUrl('foo/bar', ['baz' => 'qux'], siteId: $siteId),
                 'foo/bar',
                 null,
                 function (DefineUrlEvent $event): void {

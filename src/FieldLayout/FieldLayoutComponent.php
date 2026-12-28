@@ -203,8 +203,6 @@ abstract class FieldLayoutComponent extends Component
     }
 
     /**
-     * Normalizes a condition.
-     *
      * @template T of ConditionInterface
      *
      * @param  ConditionInterface|class-string<T>|array{class:class-string<T>}|null  $condition

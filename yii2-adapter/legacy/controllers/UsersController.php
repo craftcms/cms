@@ -139,7 +139,6 @@ class UsersController extends Controller
     /**
      * Returns a 2FA setup screen, for users who require a 2FA method.
      *
-     * @return Response
      * @since 5.0.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Http\Middleware\Enforce2fa} instead.
      */

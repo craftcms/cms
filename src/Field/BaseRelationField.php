@@ -1162,8 +1162,6 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
     }
 
     /**
-     * Validates the related elements.
-     *
      * @param  ElementQueryInterface|ElementCollection<int, ElementInterface>  $value
      */
     public function validateRelatedElements(ElementInterface $element, ElementQueryInterface|ElementCollection $value, Closure $fail): void

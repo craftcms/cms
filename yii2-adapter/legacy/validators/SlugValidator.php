@@ -17,8 +17,6 @@ use yii\validators\Validator;
 use function CraftCms\Cms\t;
 
 /**
- * Class SlugValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

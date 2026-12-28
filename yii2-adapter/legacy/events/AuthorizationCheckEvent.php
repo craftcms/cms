@@ -21,9 +21,6 @@ use CraftCms\Cms\User\Elements\User;
  */
 class AuthorizationCheckEvent extends Event
 {
-    /**
-     * Constructor
-     */
     public function __construct(User $user, array $config = [])
     {
         $this->user = $user;

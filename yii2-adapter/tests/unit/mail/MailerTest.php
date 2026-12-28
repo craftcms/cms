@@ -35,21 +35,13 @@ use yii\base\InvalidConfigException;
  */
 class MailerTest extends TestCase
 {
-    /**
-     * @var TestMailer
-     */
     public TestMailer $mailer;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**
      * Tests mail from key composition
      *
-     * @param string $key
-     * @param array $variables
      * @throws InvalidConfigException
      */
     #[DataProvider('fromKeyCompositionDataProvider')]
@@ -222,9 +214,6 @@ class MailerTest extends TestCase
         ], $lastMessage->to);
     }
 
-    /**
-     * @return array
-     */
     public static function fromKeyCompositionDataProvider(): array
     {
         return [
@@ -250,8 +239,6 @@ class MailerTest extends TestCase
     }
 
     /**
-     * @param bool $isCpRequest
-     * @param string $desiredLang
      * @throws InvalidConfigException
      * @throws SiteNotFoundException
      * @throws ReflectionException

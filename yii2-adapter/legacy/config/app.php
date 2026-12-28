@@ -2,6 +2,7 @@
 
 use craft\helpers\App;
 use craft\i18n\Formatter;
+use craft\i18n\Locale;
 use craft\i18n\MessageFormatter;
 use craft\i18n\PhpMessageSource;
 use craft\log\Dispatcher;
@@ -276,9 +277,9 @@ return [
             return \craft\i18n\Locale::fromNewLocale(I18N::getFormattingLocale())->getFormatter();
         },
 
-        'formattingLocale' => fn () => \craft\i18n\Locale::fromNewLocale(I18N::getFormattingLocale()),
+        'formattingLocale' => fn (): Locale => \craft\i18n\Locale::fromNewLocale(I18N::getFormattingLocale()),
 
-        'locale' => fn () => \craft\i18n\Locale::fromNewLocale(I18N::getLocale()),
+        'locale' => fn (): Locale => \craft\i18n\Locale::fromNewLocale(I18N::getLocale()),
 
         'mailer' => function () {
             $config = App::mailerConfig();

@@ -46,6 +46,7 @@
 - Fixed a bug where exporting the Users index’s “Inactive” or “Credentialed” source exported all users. ([#22086](https://github.com/craftcms/cms/pull/22086))
 - Fixed a bug where user action menus offered “Copy activation URL…” for accounts that already had a password. ([#22155](https://github.com/craftcms/cms/pull/22155))
 - Fixed a bug where moving a disabled, pending, or expired entry in a structure didn’t update its URI in other sites. ([#22081](https://github.com/craftcms/cms/pull/22081))
+- Fixed a bug where the “Choose a site” page could be empty when creating an entry. ([#22213](https://github.com/craftcms/cms/pull/22213))
 - Fixed a bug where changing a section’s propagation method could leave entries without authors in some sites. ([#22173](https://github.com/craftcms/cms/pull/22173))
 - Fixed a bug where changing a structure section’s propagation method could cause child entries to lose their parent’s URI. ([#22119](https://github.com/craftcms/cms/pull/22119))
 - Fixed a bug where queued search index updates skipped archived elements. ([#22153](https://github.com/craftcms/cms/pull/22153))

@@ -441,8 +441,6 @@ class CpScreenResponse implements Responsable
     }
 
     /**
-     * Adds a tab.
-     *
      * @param  string|string[]|null  $class
      */
     public function addTab(

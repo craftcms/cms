@@ -92,5 +92,5 @@ it('rejects a missing requested site when Craft is installed and current', funct
     $_SERVER['CRAFT_SITE'] = 'missing';
     app()->instance('request', IlluminateRequest::create('/'));
 
-    expect(fn() => new Request())->toThrow(InvalidArgumentException::class, 'Invalid site: missing');
+    expect(fn(): Request => new Request())->toThrow(InvalidArgumentException::class, 'Invalid site: missing');
 });

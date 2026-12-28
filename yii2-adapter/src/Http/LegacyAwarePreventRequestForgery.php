@@ -63,7 +63,7 @@ class LegacyAwarePreventRequestForgery extends PreventRequestForgery
             return $this->app->make(Pipeline::class)
                 ->send($request)
                 ->through([ResolveSite::class, PrepareLegacyCraftApp::class])
-                ->then(fn(Request $request) => $request->routeIs('craft.siteFallback')
+                ->then(fn(Request $request): bool => $request->routeIs('craft.siteFallback')
                     ? $this->siteRouteDisablesCsrfValidation($request)
                     : $this->controllerDisablesCsrfValidation($this->legacyRoute($request)));
         } catch (Throwable) {

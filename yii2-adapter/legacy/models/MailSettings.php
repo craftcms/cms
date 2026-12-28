@@ -123,14 +123,11 @@ class MailSettings extends Model
     }
 
     /**
-     * Sets the site overrides.
-     *
-     * @param array $siteOverrides
      * @since 5.6.0
      * @deprecated 6.0.0 Use the email settings in Settings → Email instead.
      */
     public function setSiteOverrides(array $siteOverrides): void
     {
-        $this->siteOverrides = array_filter(array_map(fn (array $overrides) => array_filter($overrides), $siteOverrides));
+        $this->siteOverrides = array_filter(array_map(fn (array $overrides): array => array_filter($overrides), $siteOverrides));
     }
 }

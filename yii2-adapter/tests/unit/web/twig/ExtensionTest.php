@@ -68,9 +68,6 @@ class ExtensionTest extends TestCase
 {
     protected View $view;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**

@@ -14,8 +14,6 @@ use Illuminate\Database\Query\Builder;
 use function CraftCms\Cms\t;
 
 /**
- * Class ChartHelper
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  * @deprecated 6.0.0 use {@see \CraftCms\Cms\Dashboard\Chart} instead.
@@ -41,8 +39,6 @@ class ChartHelper extends Chart
 
     /**
      * Returns the predefined date ranges with their label, start date and end date.
-     *
-     * @return array
      */
     public static function dateRanges(): array
     {

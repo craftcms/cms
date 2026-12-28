@@ -735,8 +735,6 @@ class Users
     }
 
     /**
-     * Deactivates a user.
-     *
      * @param  User  $user  The user.
      *
      * @throws Throwable if reasons
@@ -818,8 +816,6 @@ class Users
     }
 
     /**
-     * Suspends a user.
-     *
      * @param  User  $user  The user.
      *
      * @throws InvalidElementException
@@ -994,8 +990,6 @@ class Users
     }
 
     /**
-     * Unsuspends a user.
-     *
      * @param  User  $user  The user.
      *
      * @throws InvalidElementException

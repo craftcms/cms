@@ -283,8 +283,6 @@ class Sites extends Component
     }
 
     /**
-     * Sets the current site.
-     *
      * @param  LegacySite|string|int|null  $site  the current site, or its handle/ID, or null
      */
     public function setCurrentSite(mixed $site): void
@@ -417,8 +415,6 @@ class Sites extends Component
     }
 
     /**
-     * Saves a site.
-     *
      * @param  LegacySite  $site  The site to be saved
      * @param  bool  $runValidation  Whether the site should be validated
      *
@@ -442,8 +438,6 @@ class Sites extends Component
     }
 
     /**
-     * Reorders sites.
-     *
      * @param  int[]  $siteIds  The site IDs in their new order
      * @return bool Whether the sites were reordered successfully
      *
@@ -469,8 +463,6 @@ class Sites extends Component
     }
 
     /**
-     * Deletes a site.
-     *
      * @param  Site  $site  The site to be deleted
      * @param  int|null  $transferContentTo  The site ID that should take over the deleted site’s contents
      * @return bool Whether the site was deleted successfully
@@ -484,9 +476,6 @@ class Sites extends Component
     }
 
     /**
-     * Handle a deleted Site.
-     *
-     *
      * @throws DbException
      * @throws Throwable
      * @throws NotSupportedException

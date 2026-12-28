@@ -113,7 +113,7 @@ class LooseEndsChecks
                     Severity::Breaks,
                     t('`config/craft/{file}` uses classes that the Yii2 adapter provides.', ['file' => $name], 'yii2-adapter'),
                     t('Switch to their Craft 6 equivalents, such as `CraftCms\\Cms\\Config\\GeneralConfig` for `craft\\config\\GeneralConfig`, and `CraftCms\\Cms\\Support\\Env::get()` for `craft\\helpers\\App::env()`.', category: 'yii2-adapter'),
-                    detail: collect($config['legacyNames'])->map(fn(string $name) => "`$name`")->join(', '),
+                    detail: collect($config['legacyNames'])->map(fn(string $name): string => "`$name`")->join(', '),
                     file: $file,
                 );
             }
@@ -157,7 +157,7 @@ class LooseEndsChecks
                         t('`config/craft/general.php` uses renamed settings.', category: 'yii2-adapter'),
                         t('Use the new setting names.', category: 'yii2-adapter'),
                         detail: collect($renamed)
-                            ->map(fn(string $old) => "$old → {$this->renamedSettings()[$old]}")
+                            ->map(fn(string $old): string => "$old → {$this->renamedSettings()[$old]}")
                             ->join(', '),
                         file: $general,
                     );
@@ -314,7 +314,7 @@ class LooseEndsChecks
                 Severity::Breaks,
                 t('General config settings that Craft no longer supports are set.', category: 'yii2-adapter'),
                 t('Remove them from `config/craft/general.php` and the environment, and configure what each one did as described.', category: 'yii2-adapter'),
-                detail: collect($settings)->map(fn(string $guidance, string $name) => "`$name`: $guidance")->join("\n"),
+                detail: collect($settings)->map(fn(string $guidance, string $name): string => "`$name`: $guidance")->join("\n"),
             ),
         ];
     }
@@ -356,7 +356,7 @@ class LooseEndsChecks
                 Severity::Breaks,
                 t('Craft 5 environment variables are set.', category: 'yii2-adapter'),
                 t('Rename each one to its Laravel equivalent. Craft 5 added an underscore to the end of the table prefix, but `DB_PREFIX` is used as is, so include it there.', category: 'yii2-adapter'),
-                detail: collect($vars)->map(fn(string $new, string $old) => "`$old` → `$new`")->join(', '),
+                detail: collect($vars)->map(fn(string $new, string $old): string => "`$old` → `$new`")->join(', '),
             ),
         ];
     }
@@ -372,7 +372,7 @@ class LooseEndsChecks
             // Resolve a leading environment variable, as its value can start with `@web` too.
             $baseUrl = preg_replace_callback(
                 '/^\$\{?(\w+)}?/',
-                fn(array $match) => (string)Env::get($match[1]),
+                fn(array $match): string => (string)Env::get($match[1]),
                 (string)$site->getBaseUrl(false),
             );
 
@@ -390,7 +390,7 @@ class LooseEndsChecks
                 Severity::Breaks,
                 t('Site base URLs use the `@web` alias.', category: 'yii2-adapter'),
                 t('Replace `@web` with an environment variable such as `$APP_URL`, as in `$APP_URL/fr/`, in Settings → Sites or in the environment variable that holds it.', category: 'yii2-adapter'),
-                detail: $sites->map(fn(Site $site) => sprintf('%s: `%s`', $site->getName(), $site->getBaseUrl(false)))->join("\n"),
+                detail: $sites->map(fn(Site $site): string => sprintf('%s: `%s`', $site->getName(), $site->getBaseUrl(false)))->join("\n"),
             ),
         ];
     }
@@ -532,7 +532,7 @@ class LooseEndsChecks
         }
 
         $bridgeDisks = collect(config('filesystems.disks', []))
-            ->filter(fn(mixed $disk) => is_array($disk) && ($disk['driver'] ?? null) === LegacyFsFlysystemAdapter::DISK_DRIVER)
+            ->filter(fn(mixed $disk): bool => is_array($disk) && ($disk['driver'] ?? null) === LegacyFsFlysystemAdapter::DISK_DRIVER)
             ->keys();
 
         if ($bridgeDisks->isNotEmpty()) {
@@ -562,12 +562,12 @@ class LooseEndsChecks
         $defaultStoresOnSourceDisk = ($defaultTransformer['driver'] ?? null) === 'craft' && empty($defaultTransformer['outputDisk']);
 
         $transformFilesystems = collect(app(ProjectConfig::class)->get(ProjectConfig::PATH_VOLUMES) ?? [])
-            ->filter(fn(mixed $volume) => is_array($volume)
+            ->filter(fn(mixed $volume): bool => is_array($volume)
                 && !empty($volume['transformFs'])
                 && $volume['transformFs'] !== ($volume['disk'] ?? $volume['fs'] ?? null)
                 && empty(Env::parse($volume['assetTransformer'] ?? null))
                 && !app(AssetTransformers::class)->diskChoosesTransformer((string) Env::parse($volume['disk'] ?? $volume['fs'] ?? '')))
-            ->mapWithKeys(fn(array $volume) => [(string) ($volume['handle'] ?? '') => (string) $volume['transformFs']]);
+            ->mapWithKeys(fn(array $volume): array => [(string) ($volume['handle'] ?? '') => (string) $volume['transformFs']]);
 
         if ($transformFilesystems->isNotEmpty() && $defaultStoresOnSourceDisk) {
             $findings[] = $this->finding(
@@ -576,7 +576,7 @@ class LooseEndsChecks
                 Severity::ChangesBehavior,
                 t('Volumes store transforms on a separate Craft 5 transform filesystem, which Craft 6 ignores.', category: 'yii2-adapter'),
                 t('Set the `craft` transformer’s `outputDisk` in the `assets` general config setting to the disk that should hold transforms. If volumes need different transform disks, add another transformer with the `craft` driver for each one and choose it in the volume’s Asset Transformer setting. Use a `scoped` disk to keep a transform subpath.', category: 'yii2-adapter'),
-                detail: $transformFilesystems->map(fn(string $fs, string $volume) => "$volume → $fs")->join(', '),
+                detail: $transformFilesystems->map(fn(string $fs, string $volume): string => "$volume → $fs")->join(', '),
             );
         }
 
@@ -879,7 +879,7 @@ class LooseEndsChecks
     {
         try {
             return app(Plugins::class)->getAllPluginInfo()
-                ->mapWithKeys(fn(array $info, string $handle) => [$info['packageName'] => [
+                ->mapWithKeys(fn(array $info, string $handle): array => [$info['packageName'] => [
                     'handle' => $handle,
                     'name' => $info['name'],
                     'iconSvg' => $info['iconSvg'],
@@ -992,7 +992,7 @@ class LooseEndsChecks
         try {
             $tokens = array_values(array_filter(
                 PhpToken::tokenize((string)file_get_contents($file)),
-                fn(PhpToken $token) => !$token->isIgnorable(),
+                fn(PhpToken $token): bool => !$token->isIgnorable(),
             ));
         } catch (Throwable) {
             return $result;

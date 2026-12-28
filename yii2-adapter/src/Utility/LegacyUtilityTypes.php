@@ -32,8 +32,8 @@ class LegacyUtilityTypes extends UtilityTypes
         $disabledUtilities = array_flip(Cms::config()->cp->disabledUtilities);
 
         return collect($event->types)
-            ->map(fn(mixed $type) => $this->normalizeType($type))
-            ->filter(fn(string $type) => !isset($disabledUtilities[$type::id()]) && $type::isSelectable())
+            ->map(fn(mixed $type): string => $this->normalizeType($type))
+            ->filter(fn(string $type): bool => !isset($disabledUtilities[$type::id()]) && $type::isSelectable())
             ->values();
     }
 

@@ -18,8 +18,6 @@ use yii\validators\Validator;
 use function CraftCms\Cms\t;
 
 /**
- * Class MoneyValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0
  */

@@ -69,9 +69,6 @@ class CpModalResponseBehavior extends Behavior
 
     /**
      * Sets a callable that will be called before other properties are added to the modal.
-     *
-     * @param callable|null $value
-     * @return Response
      */
     public function prepareModal(?callable $value): Response
     {
@@ -83,9 +80,6 @@ class CpModalResponseBehavior extends Behavior
      * Sets custom attributes that should be added to the `<form>` tag.
      *
      * See [[\yii\helpers\BaseHtml::renderTagAttributes()]] for supported attribute syntaxes.
-     *
-     * @param array $value
-     * @return Response
      */
     public function formAttributes(array $value): Response
     {
@@ -95,9 +89,6 @@ class CpModalResponseBehavior extends Behavior
 
     /**
      * Sets the form action.
-     *
-     * @param string|null $value
-     * @return Response
      */
     public function action(?string $value): Response
     {
@@ -107,9 +98,6 @@ class CpModalResponseBehavior extends Behavior
 
     /**
      * Sets the submit button label.
-     *
-     * @param string|null $value
-     * @return Response
      */
     public function submitButtonLabel(?string $value): Response
     {
@@ -119,9 +107,6 @@ class CpModalResponseBehavior extends Behavior
 
     /**
      * Sets the content HTML.
-     *
-     * @param callable|string|Stringable|null $value
-     * @return Response
      */
     public function contentHtml(callable|string|Stringable|null $value): Response
     {
@@ -131,23 +116,16 @@ class CpModalResponseBehavior extends Behavior
 
     /**
      * Sets a template that should be used to render the content HTML.
-     *
-     * @param string $template
-     * @param array $variables
-     * @return Response
      */
     public function contentTemplate(string $template, array $variables = []): Response
     {
         return $this->contentHtml(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp)
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp)
         );
     }
 
     /**
      * Sets the errors summary HTML.
-     *
-     * @param callable|string|Stringable|null $value
-     * @return Response
      */
     public function errorSummary(callable|string|Stringable|null $value): Response
     {
@@ -157,15 +135,11 @@ class CpModalResponseBehavior extends Behavior
 
     /**
      * Sets a template that should be used to render the errors summary HTML.
-     *
-     * @param string $template
-     * @param array $variables
-     * @return Response
      */
     public function errorSummaryTemplate(string $template, array $variables = []): Response
     {
         return $this->errorSummary(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp)
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp)
         );
     }
 }

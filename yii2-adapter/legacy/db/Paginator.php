@@ -89,8 +89,6 @@ class Paginator extends BaseObject
     private ?LengthAwarePaginator $paginator = null;
 
     /**
-     * Constructor
-     *
      * @param QueryInterface $query The query that should be paginated
      */
     public function __construct(QueryInterface $query, array $config = [])
@@ -144,9 +142,6 @@ class Paginator extends BaseObject
         return $this->currentPage;
     }
 
-    /**
-     * Sets the current page
-     */
     public function setCurrentPage(int $currentPage): void
     {
         $currentPage = max(1, $currentPage);

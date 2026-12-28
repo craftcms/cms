@@ -46,9 +46,6 @@ class ImageTransforms
         return ImageTransformHelper::getTransformString($transform, $ignoreHandle);
     }
 
-    /**
-     * Parses a transform string.
-     */
     public static function parseTransformString(string $str): array
     {
         return ImageTransformHelper::parseTransformString($str);

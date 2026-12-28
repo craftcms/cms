@@ -75,7 +75,7 @@ if (! is_null(Cms::config()->routing->setPasswordRequestPath)) {
 }
 
 // Signals support for passkeys without leaking the CP URL, per https://www.w3.org/TR/passkey-endpoints/.
-Route::rootOnly()->get('.well-known/passkey-endpoints', fn () => new JsonResponse((object) []));
+Route::rootOnly()->get('.well-known/passkey-endpoints', fn (): JsonResponse => new JsonResponse((object) []));
 
 // Route::fallback() only registers GET/HEAD by default
 Route::any('{fallbackPlaceholder}', SiteRouteController::class)

@@ -43,8 +43,6 @@ class EagerLoadingTest extends TestCase
     /**
      * Test eager loading simple relational field, matrix field,
      * relational field within a matrix field
-     *
-     * @return void
      */
     public function testEagerLoadingScenario1(): void
     {
@@ -81,8 +79,6 @@ class EagerLoadingTest extends TestCase
     /**
      * Test if eager loading element attributes (e.g. revisions, descendants)
      * returns results (#12646, #12645)
-     *
-     * @return void
      */
     public function testEagerLoadingScenario2(): void
     {
@@ -93,8 +89,6 @@ class EagerLoadingTest extends TestCase
     /**
      * Test eager loading relational field that doesn't exist,
      * exists, has content and is part of the layout, exists and is not part of the layout
-     *
-     * @return void
      */
     public function testEagerLoadingScenario3(): void
     {
@@ -147,7 +141,6 @@ class EagerLoadingTest extends TestCase
      * Test if removing a relational field, that was populated with content, from the layout
      * returns empty results
      *
-     * @return void
      * @throws Exception
      */
     public function testEagerLoadingScenario4(): void
@@ -168,9 +161,6 @@ class EagerLoadingTest extends TestCase
     /**
      * Remove field by handle from layout by UUID
      *
-     * @param string $layoutUid
-     * @param string $fieldHandle
-     * @return void
      * @throws Exception
      */
     private function _removeFieldFromLayout(string $layoutUid, string $fieldHandle): void

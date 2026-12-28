@@ -149,7 +149,7 @@ class Tag extends Element
             $groups = Craft::$app->getTags()->getAllTagGroups();
         }
 
-        return array_map(fn (TagGroup $group) => $group->getFieldLayout(), $groups);
+        return array_map(fn (TagGroup $group): FieldLayout => $group->getFieldLayout(), $groups);
     }
 
     /**
@@ -249,7 +249,6 @@ class Tag extends Element
     /**
      * Returns the tag's group.
      *
-     * @return TagGroup
      * @throws InvalidConfigException if [[groupId]] is missing or invalid
      */
     #[AllowedInSandbox]

@@ -88,8 +88,6 @@ class SessionBehavior extends Behavior
 
     /**
      * Retrieves a notice from the user’s flash data.
-     *
-     * @return string|null
      */
     public function getNotice(): ?string
     {
@@ -99,7 +97,6 @@ class SessionBehavior extends Behavior
     /**
      * Retrieves a success message from the user’s flash data.
      *
-     * @return string|null
      * @since 4.2.0
      */
     public function getSuccess(): ?string
@@ -109,8 +106,6 @@ class SessionBehavior extends Behavior
 
     /**
      * Retrieves an error message from the user’s flash data.
-     *
-     * @return string|null
      */
     public function getError(): ?string
     {
@@ -207,8 +202,6 @@ class SessionBehavior extends Behavior
     /**
      * Authorizes the user to perform an action for the duration of the session.
      *
-     * @param string $action
-     *
      * @deprecated 6.0.0 use {@see SessionAuth::authorize} instead.
      */
     public function authorize(string $action): void
@@ -218,8 +211,6 @@ class SessionBehavior extends Behavior
 
     /**
      * Deauthorizes the user from performing an action.
-     *
-     * @param string $action
      *
      * @deprecated 6.0.0 use {@see SessionAuth::deauthorize} instead.
      */
@@ -231,9 +222,6 @@ class SessionBehavior extends Behavior
     /**
      * Returns whether the user is authorized to perform an action.
      *
-     * @param string $action
-     *
-     * @return bool
      * @deprecated 6.0.0 use {@see SessionAuth::checkAuthorization} instead.
      */
     public function checkAuthorization(string $action): bool

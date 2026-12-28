@@ -15,8 +15,6 @@ use League\Uri\Http;
 use yii\base\Component;
 
 /**
- * Class RedirectRule
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.6.0
  */
@@ -64,7 +62,7 @@ class RedirectRule extends Component
     private function replaceParams(string $value, array $params): string
     {
         $params = Collection::make($params)
-            ->mapWithKeys(fn ($item, $key) => ["<$key>" => $item]);
+            ->mapWithKeys(fn ($item, $key): array => ["<$key>" => $item]);
 
         return strtr($value, $params->all());
     }

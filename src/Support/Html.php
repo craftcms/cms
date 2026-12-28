@@ -864,8 +864,6 @@ class Html
     }
 
     /**
-     * Namespaces an input name.
-     *
      * @param  string  $inputName  The input name
      * @param  string|null  $namespace  The namespace
      * @return string The namespaced input name
@@ -880,8 +878,6 @@ class Html
     }
 
     /**
-     * Namespaces an ID.
-     *
      * @param  string  $id  The ID
      * @param  string|null  $namespace  The namespace
      * @return string The namespaced ID
@@ -1189,8 +1185,6 @@ class Html
     }
 
     /**
-     * Sanitizes an SVG.
-     *
      * @throws InvalidArgumentException if the SVG can’t be sanitized, such as when it’s malformed or its root isn’t `<svg>`
      */
     public static function sanitizeSvg(string $svg): string
