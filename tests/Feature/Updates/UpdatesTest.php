@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\AboutCraft;
 use CraftCms\Cms\Database\Migrator;
@@ -168,6 +169,19 @@ it('stops reporting a Craft update that another process ran when a long-lived pr
     app(PrepareCraftForNextOperation::class)->prepare(app());
 
     expect($this->updates->isCraftUpdatePending())->toBe(false);
+});
+
+it('checks the migration files once per request and sees a different deployment on the next one', function () {
+    new ReflectionProperty(app(), 'isRunningInConsole')->setValue(app(), false);
+    expect($this->updates->hasCraftVersionChanged())->toBeFalse();
+
+    Aliases::set('@migrations', database_path('migrations'));
+    expect($this->updates->isCraftDatabaseCompatible())->toBeTrue();
+
+    app(PrepareCraftForNextOperation::class)->prepare(app());
+
+    expect($this->updates->isCraftDatabaseCompatible())->toBeFalse()
+        ->and($this->updates->hasCraftVersionChanged())->toBeTrue();
 });
 
 it('reports no Craft update when the migration files changed but have all run', function () {
