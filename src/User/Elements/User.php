@@ -1172,7 +1172,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
 
         // Restore the photo if it was trashed along with the user
         if ($this->photoId) {
-            $photo = Asset::find()->id($this->photoId)->status(null)->trashed()->one();
+            $photo = Asset::find()->id($this->photoId)->site('*')->unique()->status(null)->trashed()->one();
 
             if ($photo) {
                 Elements::restoreElement($photo);
@@ -2487,7 +2487,7 @@ XML;
         if ($this->photoId) {
             if ($this->hardDelete) {
                 // The photo may already be in the trash with the user
-                $photo = Asset::find()->id($this->photoId)->status(null)->trashed(null)->one();
+                $photo = Asset::find()->id($this->photoId)->site('*')->unique()->status(null)->trashed(null)->one();
 
                 if ($photo) {
                     Elements::deleteElement($photo, true);

@@ -55,17 +55,17 @@ class HardDeleteElements extends GarbageCollectionAction
     {
         // Users keep their photos while they’re in the trash, unless there’s a trash disk, so delete the photos of the
         // users being purged
-        $this->hardDeleteQuery(DB::table(Table::ELEMENTS, 'e'), 'e')
+        $photoIds = $this->hardDeleteQuery(DB::table(Table::ELEMENTS, 'e'), 'e')
             ->join(Table::USERS.' as u', 'u.id', 'e.id')
             ->whereNotNull('u.photoId')
             ->pluck('u.photoId')
-            ->each(function ($photoId): void {
-                $photo = Asset::find()->id((int) $photoId)->status(null)->trashed(null)->one();
+            ->all();
 
-                if ($photo) {
-                    Elements::deleteElement($photo, true);
-                }
-            });
+        if ($photoIds !== []) {
+            foreach (Asset::find()->id($photoIds)->site('*')->unique()->status(null)->trashed(null)->all() as $photo) {
+                Elements::deleteElement($photo, true);
+            }
+        }
 
         // Eloquent elements take their models with them, and stay in the trash if a model refuses to go
         [$eloquentElementTypes, $normalElementTypes] = collect($normalElementTypes)
