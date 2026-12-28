@@ -384,3 +384,71 @@ describe('fetching a page before it is visited', () => {
     expect(prefetch).toHaveBeenCalledTimes(1);
   });
 });
+
+it('draws the items of available submenus at any depth, which stand for nowhere themselves', async () => {
+  await mount({
+    actions: [
+      {
+        type: 'submenu',
+        label: 'Outer',
+        items: [
+          {
+            type: 'submenu',
+            label: 'Inner',
+            items: [{label: 'Deep', href: '/deep'}],
+          },
+        ],
+      },
+      {
+        type: 'submenu',
+        label: 'Off',
+        disabled: true,
+        items: [{label: 'Locked', href: '/locked'}],
+      },
+      {
+        type: 'submenu',
+        label: 'Gone',
+        hidden: true,
+        items: [{label: 'Secret', href: '/secret'}],
+      },
+    ],
+  });
+
+  expect(item('Deep')).toBeTruthy();
+  expect(item('Outer')).toBeUndefined();
+  expect(item('Inner')).toBeUndefined();
+  // A hidden or disabled one's items can't be reached in a menu either.
+  expect(item('Locked')).toBeUndefined();
+  expect(item('Secret')).toBeUndefined();
+});
+
+it('puts a branch on the trail when its selected item is in a submenu', async () => {
+  await mount({
+    actions: [
+      {
+        label: 'Content',
+        href: '/content',
+        selected: true,
+        subnav: [
+          {
+            type: 'submenu',
+            label: 'More',
+            items: [{label: 'Blog', href: '/blog', selected: true}],
+          },
+        ],
+      },
+      {
+        label: 'Settings',
+        href: '/settings',
+        subnav: [{label: 'General', href: '/general'}],
+      },
+    ],
+  });
+
+  expect(display('Content')).toBe('inline');
+  // Content is on the trail to Blog, not the page you're on.
+  const current = (label: string) =>
+    (item(label) as (Element & {current?: boolean}) | undefined)?.current;
+  expect(current('Content')).toBe(false);
+  expect(current('Blog')).toBe(true);
+});

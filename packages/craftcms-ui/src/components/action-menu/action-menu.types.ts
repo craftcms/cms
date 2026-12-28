@@ -85,7 +85,28 @@ export interface ActionMenuItemGroup {
     | ActionMenuItemDisplay
     | ActionMenuItemButton
     | ActionMenuItemLink
+    | ActionMenuItemSubmenu
   >;
+}
+
+/**
+ * An item that opens a submenu of more items beside it.
+ *
+ * It renders as a nested `craft-action-menu` with the `submenu` attribute,
+ * whose invoker is a `craft-action-item`. Its `items` take any descriptor,
+ * including further submenus.
+ */
+export interface ActionMenuItemSubmenu {
+  type: 'submenu';
+  label: string;
+  icon?: string;
+  /** Tints the item's icon, as on a button item. */
+  iconColor?: string;
+  hidden?: boolean;
+  disabled?: boolean;
+  /** Extra search terms for the menu's `searchable` filter. */
+  keywords?: string;
+  items: ActionMenuItem[];
 }
 
 /**
@@ -97,7 +118,8 @@ export type ActionMenuItem =
   | ActionMenuItemDisplay
   | ActionMenuItemButton
   | ActionMenuItemLink
-  | ActionMenuItemGroup;
+  | ActionMenuItemGroup
+  | ActionMenuItemSubmenu;
 
 /**
  * The value accepted by `craft-action-menu`'s `actions` property. Either a

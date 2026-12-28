@@ -39,7 +39,8 @@ You can specify local overrides for each attached entry type’s **Name** and **
 #### Groups <Since ver="5.8.0" feature="Grouped entry types in Matrix fields" />
 
 Entry types are organized into named _groups_.
-Groups affect the structure of the menu (or menus, when horizontal space allows <Since ver="5.9.0" feature="Separate menus for each entry type group in Matrix fields" />) displayed to authors.
+When a field’s entry types are in more than one group, each group gets its own submenu in the menus authors add entries from: the field’s **New entry** menu, and the **Add … above** items in each nested entry’s action menu.
+Entry types in the default group are listed under **General**.
 
 ![Adding and organizing entry types in a Matrix field](../../images/fields-matrix-settings-entry-type-groups.png)
 

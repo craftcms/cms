@@ -4,8 +4,9 @@
  */
 
 import {t} from '@craftcms/ui';
-import type {ActionItems} from '@/common/types';
+import type {ActionItem, ActionItems} from '@/common/types';
 import type {BlockStatus, EntryType} from './nested-element-blocks';
+import {groupedAddItems} from './nested-elements';
 
 /** What every block menu item dispatches on `window`. */
 export const BLOCK_ACTION_EVENT = 'craft:matrix-block-action';
@@ -100,33 +101,55 @@ export function blockActions(
     return localActions(state);
   }
 
-  const bulk = state.targets.length > 1;
+  return server.map((item) => resolveAction(item, state));
+}
 
-  return server.map((item) => {
-    const action = 'action' in item ? item.action : undefined;
-    const name =
-      action?.type === 'event' && action.name === BLOCK_ACTION_EVENT
-        ? (action.detail?.action as string | undefined)
-        : undefined;
-
-    if (name === undefined) {
-      return item;
-    }
+/**
+ * One of the server's items, resolved against the block right now. A submenu,
+ * such as an entry type group's "Add … above" items, is resolved item by item,
+ * and is hidden or disabled once everything in it is.
+ */
+function resolveAction(item: ActionItem, state: BlockMenuState): ActionItem {
+  if (item.type === 'submenu') {
+    const items = item.items.map((member) => resolveAction(member, state));
 
     return {
       ...item,
-      ...(bulk && BULK_LABEL[name] ? {label: bulkLabel(name, state)} : {}),
-      // Craft 5 relabeled paste with what was actually on the clipboard.
-      ...(name === 'paste' && state.pasteable
-        ? {
-            label: t('Paste {type} above', {
-              type: state.pasteable === 1 ? t('block') : t('blocks'),
-            }),
-          }
-        : {}),
-      ...actionState(name, state),
+      items,
+      // The server's own restrictions stand, whatever its items allow.
+      hidden:
+        !!item.hidden ||
+        items.every((member) => 'hidden' in member && member.hidden),
+      disabled:
+        !!item.disabled ||
+        items.every((member) => 'disabled' in member && member.disabled),
     };
-  });
+  }
+
+  const bulk = state.targets.length > 1;
+  const action = 'action' in item ? item.action : undefined;
+  const name =
+    action?.type === 'event' && action.name === BLOCK_ACTION_EVENT
+      ? (action.detail?.action as string | undefined)
+      : undefined;
+
+  if (name === undefined) {
+    return item;
+  }
+
+  return {
+    ...item,
+    ...(bulk && BULK_LABEL[name] ? {label: bulkLabel(name, state)} : {}),
+    // Craft 5 relabeled paste with what was actually on the clipboard.
+    ...(name === 'paste' && state.pasteable
+      ? {
+          label: t('Paste {type} above', {
+            type: state.pasteable === 1 ? t('block') : t('blocks'),
+          }),
+        }
+      : {}),
+    ...actionState(name, state),
+  } as ActionItem;
 }
 
 /** Collapse/Expand and status actions, resolved against the block right now. */
@@ -217,13 +240,20 @@ function localActions(state: BlockMenuState): ActionItems {
       action: blockEvent(state.uid, 'delete'),
     },
     {type: 'hr'},
-    ...state.creationTypes.map((type) => ({
-      label: t('Add {type} above', {type: type.label}),
-      icon: 'plus',
-      hidden: !state.canAdd,
-      disabled: state.busy,
-      action: blockEvent(state.uid, 'add', {entryType: type.value}),
-    })),
+    // A group's submenu says what its items do, so they only name the type.
+    ...groupedAddItems(
+      state.creationTypes,
+      (type, inSubmenu) => ({
+        label: inSubmenu
+          ? type.label
+          : t('Add {type} above', {type: type.label}),
+        icon: 'plus',
+        hidden: !state.canAdd,
+        disabled: state.busy,
+        action: blockEvent(state.uid, 'add', {entryType: type.value}),
+      }),
+      (group) => t('Add {type} above', {type: group})
+    ),
   ];
 }
 

@@ -5,6 +5,7 @@
   import {computed, ref, watch} from 'vue';
   import ActionMenu from '@/common/components/ActionMenu.vue';
   import type {ActionItems} from '@/common/types';
+  import {groupedAddItems} from './nested-elements';
 
   const props = defineProps<{
     choices: Array<{
@@ -33,22 +34,16 @@
   const addButtons = ref<HTMLElement>();
   const {width: addAreaWidth} = useElementSize(addArea);
   const buttonsWidth = ref(0);
-  const groups = computed(() => {
-    const groups = new Map<string, typeof props.choices>();
-
-    for (const choice of props.choices) {
-      const group = choice.group ?? '';
-      groups.set(group, [...(groups.get(group) ?? []), choice]);
-    }
-
-    return [...groups];
-  });
+  /** Whether the choices are in more than one entry type group. */
+  const grouped = computed(
+    () => new Set(props.choices.map((choice) => choice.group ?? '')).size > 1
+  );
 
   /** Remember the row's natural width so switching to the menu cannot change the threshold. */
   const addFromMenu = computed(
     () =>
       props.choices.length > 1 &&
-      (groups.value.length > 1 ||
+      (grouped.value ||
         (buttonsWidth.value > 0 &&
           addAreaWidth.value > 0 &&
           addAreaWidth.value < buttonsWidth.value))
@@ -85,16 +80,12 @@
   });
 
   const actions = computed<ActionItems>(() =>
-    groups.value.map(([group, choices]) => ({
-      type: 'group',
-      ...(group === '' ? {} : {heading: group}),
-      items: choices.map((choice) => ({
-        label: choice.label,
-        icon: choice.icon ?? 'plus',
-        iconColor: choice.color ?? undefined,
-        disabled: props.disabled,
-        onClick: () => emit('create', choice.value, menuInvoker()!),
-      })),
+    groupedAddItems(props.choices, (choice) => ({
+      label: choice.label,
+      icon: choice.icon ?? 'plus',
+      iconColor: choice.color ?? undefined,
+      disabled: props.disabled,
+      onClick: () => emit('create', choice.value, menuInvoker()!),
     }))
   );
 </script>

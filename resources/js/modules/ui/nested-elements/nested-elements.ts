@@ -1,6 +1,10 @@
 import {appendBodyHtml, appendHeadHtml, isHttpError, t} from '@craftcms/ui';
 import {normalizeClass} from 'vue';
-import type {PaginationData} from '@/common/types';
+import type {
+  ActionItemButton,
+  ActionItems,
+  PaginationData,
+} from '@/common/types';
 import type {QueryParams} from '@/common/types/query';
 import type {ContentIndexData} from '@/modules/elements/index/composables/useContentIndexData';
 import type {InlineEditableRow} from '@/modules/elements/index/composables/useInlineEditing';
@@ -144,6 +148,44 @@ export function nestedCreateChoices(manager: NestedElementsManager | null) {
     color: choice.color,
     group: choice.group,
   }));
+}
+
+/**
+ * Lists the choices of what to add in a menu, with each entry type group in a
+ * submenu of its own. Choices that share one group, or have none, are listed
+ * as they are. Choices without a group are in the field settings' "General"
+ * group, and are called that here too.
+ *
+ * `item` is told whether the choice is in a submenu, which may name it more
+ * briefly, and `submenuLabel` names a group's submenu.
+ */
+export function groupedAddItems<T extends {group?: string | null}>(
+  choices: readonly T[],
+  item: (choice: T, inSubmenu: boolean) => ActionItemButton,
+  submenuLabel: (group: string) => string = (group) => group
+): ActionItems {
+  const groups = new Map<string, T[]>();
+
+  for (const choice of choices) {
+    const group = choice.group ?? '';
+    groups.set(group, [...(groups.get(group) ?? []), choice]);
+  }
+
+  if (groups.size < 2) {
+    return choices.map((choice) => item(choice, false));
+  }
+
+  return [...groups].map(([group, members]) => {
+    const items = members.map((choice) => item(choice, true));
+
+    return {
+      type: 'submenu' as const,
+      label: submenuLabel(group || t('General')),
+      items,
+      hidden: items.every((member) => member.hidden),
+      disabled: items.every((member) => member.disabled),
+    };
+  });
 }
 
 export function isPasteable(

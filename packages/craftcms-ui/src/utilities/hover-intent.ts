@@ -448,6 +448,14 @@ export const flyoutHoverIntent = new HoverIntentGroup({
   graceDelay: 300,
 });
 
+/** `craft-action-menu` submenus. */
+export const submenuHoverIntent = new HoverIntentGroup({
+  warmUpDelay: 150,
+  closeDelay: 200,
+  coolDownDelay: 500,
+  graceDelay: 400,
+});
+
 /** `craft-link` details. */
 export const linkHoverIntent = new HoverIntentGroup({
   warmUpDelay: 500,

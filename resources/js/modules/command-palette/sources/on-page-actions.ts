@@ -135,6 +135,7 @@ function siteActions(crumbs: BreadcrumbItem[]): CommandPaletteItem[] {
       site.type === 'hr' ||
       site.type === 'display' ||
       site.type === 'group' ||
+      site.type === 'submenu' ||
       site.selected
     ) {
       return [];
@@ -187,6 +188,10 @@ function revisionActions(crumbs: BreadcrumbItem[]): CommandPaletteItem[] {
     items.flatMap((item, index): CommandPaletteItem[] => {
       if (item.type === 'group') {
         return links(item.items ?? [], item.heading ?? null);
+      }
+
+      if (item.type === 'submenu') {
+        return links(item.items, heading);
       }
 
       if (item.type === 'hr' || item.type === 'display' || item.selected) {
@@ -260,19 +265,43 @@ function matrixActions(): CommandPaletteItem[] {
 }
 
 /**
+ * Whether `item` is in a hidden or disabled submenu, at any depth, which
+ * leaves it out of reach in the menu, so the palette leaves it out too.
+ */
+function inUnavailableSubmenu(item: HTMLElement): boolean {
+  return !!item.closest(
+    'craft-action-menu[submenu][hidden], craft-action-menu[submenu][disabled]'
+  );
+}
+
+/**
+ * The label of the submenu `item` is in, if any, which tells apart items
+ * that only name what they act on, such as an “Add Media above” submenu's
+ * “Image”.
+ */
+function submenuLabel(item: HTMLElement): string | null {
+  const invoker = item
+    .closest('craft-action-menu[submenu]')
+    ?.querySelector<HTMLElement>(':scope > [slot="invoker"]');
+
+  return invoker ? text(invoker) || null : null;
+}
+
+/**
  * The items of the page's own action menus — View, Validate, Copy URL, and
  * so on. Choosing one clicks it, so it behaves exactly as it does in the
  * menu, confirmation prompts included.
  */
 function pageMenuActions(): CommandPaletteItem[] {
+  // Not the items that open submenus: the palette lists what's in them.
   const items = document.querySelectorAll<CraftActionItem>(
-    `[${PAGE_ACTIONS_ATTRIBUTE}] craft-action-item`
+    `[${PAGE_ACTIONS_ATTRIBUTE}] craft-action-item:not([submenu])`
   );
 
   return [...items].flatMap((item, index) => {
     const label = text(item);
 
-    if (!label || item.hidden || item.disabled) {
+    if (!label || item.hidden || item.disabled || inUnavailableSubmenu(item)) {
       return [];
     }
 
@@ -280,7 +309,7 @@ function pageMenuActions(): CommandPaletteItem[] {
       {
         id: `page-action-${index}`,
         label,
-        description: t('This page'),
+        description: submenuLabel(item) ?? t('This page'),
         icon: item.icon ?? null,
         variant: item.variant ?? null,
         shortcut: menuShortcutHotkey(item.shortcutKeys),

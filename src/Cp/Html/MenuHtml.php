@@ -251,7 +251,7 @@ readonly class MenuHtml
                 $item['type'] = $item['type']->value;
             }
 
-            if ($item['type'] === MenuItemType::Group->value) {
+            if (in_array($item['type'], [MenuItemType::Group->value, MenuItemType::Submenu->value], true)) {
                 $item['items'] = $this->normalizeMenuItems($item['items'] ?? []);
             }
 

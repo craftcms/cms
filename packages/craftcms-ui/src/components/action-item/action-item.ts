@@ -193,6 +193,19 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
   @property({type: Boolean}) current: boolean = false;
 
   /**
+   * Marks the item as the invoker of a submenu: a chevron points to the side
+   * it opens on, and its button reports `expanded`. Set by the
+   * `craft-action-menu` it opens.
+   */
+  @property({type: Boolean, reflect: true}) submenu: boolean = false;
+
+  /**
+   * Whether a `submenu` item's submenu is showing. It goes on the item's own
+   * button as `aria-expanded`, which an attribute on the host wouldn't reach.
+   */
+  @property({type: Boolean}) expanded: boolean = false;
+
+  /**
    * `checkbox` reserves room for a checkmark before the icon, so a list of
    * options stays aligned whether or not each one is checked.
    */
@@ -503,6 +516,14 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
       >
         <slot name="suffix"></slot>
         ${
+          this.submenu
+            ? html`<craft-icon
+                class="action-item__submenu-icon"
+                name="chevron-right"
+              ></craft-icon>`
+            : nothing
+        }
+        ${
           this.shortcutKeys
             ? html`<craft-shortcut
                 ?alt="${this.shortcutKeys.alt}"
@@ -553,6 +574,7 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
             aria-current="${this.current ? 'true' : nothing}"
             aria-keyshortcuts="${this.shortcutAriaKeys ?? nothing}"
             aria-disabled="${this.disabled ? 'true' : nothing}"
+            aria-expanded="${this.submenu ? String(this.expanded) : nothing}"
           >
             ${this.renderBody()}
           </button>

@@ -71,10 +71,29 @@ export default css`
 
   .action-item__suffix {
     align-self: center;
+    /* Centers a submenu's chevron, which is shorter than the line. */
+    display: flex;
+    align-items: center;
   }
 
   craft-shortcut {
     margin-inline-start: var(--c-spacing-sm);
+  }
+
+  .action-item__submenu-icon {
+    display: block;
+    font-size: 0.75em;
+  }
+
+  :host(:dir(rtl)) .action-item__submenu-icon {
+    transform: scaleX(-1);
+  }
+
+  :host([submenu]:not([active])) .action-item[aria-expanded='true'] {
+    background-color: var(
+      --c-color-fill-quiet,
+      var(--c-color-neutral-fill-quiet)
+    );
   }
 
   .action-item__label {

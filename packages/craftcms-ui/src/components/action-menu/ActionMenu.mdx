@@ -54,6 +54,16 @@ A default invoker is generated, and a slotted one replaces it:
 
 Items can carry extra search terms — a handle, an alias — so a person can find an entry by something other than its visible label.
 
+## Submenus
+
+<Canvas of={ActionMenuStories.Submenus} sourceState="shown" />
+
+A submenu tucks a set of related items behind one item, such as a Matrix field's entry types, grouped by entry type group. In slot-based mode, nest a `craft-action-menu` with the `submenu` attribute in the content, and slot a `craft-action-item` into it as its invoker. In data-driven mode, give an item `type: 'submenu'` and its own `items`:
+
+<Canvas of={ActionMenuStories.SubmenusDataDriven} sourceState="shown" />
+
+A submenu opens beside its item on a click, a hover, Enter, Space, or the arrow key pointing its way, and closes on the opposite arrow key or Escape. Choosing an item in it closes every menu. Searching a menu lays its submenus' items out in the menu itself, so a search finds them, and a search for a submenu's name finds everything in it.
+
 ## Keyboard
 
 The menu follows the WAI-ARIA [Disclosure Navigation Menu](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/) example, with its optional arrow-key navigation:
@@ -64,6 +74,8 @@ The menu follows the WAI-ARIA [Disclosure Navigation Menu](https://www.w3.org/WA
 - Home and End jump to the ends
 - Typing while an item is focused returns to the search input
 - Escape clears the filter first, then closes
+- On an item that opens a submenu, Enter, Space, or the arrow key pointing the way it opens (Right, or Left in right-to-left languages) opens it and moves focus to its first item
+- In a submenu, the opposite arrow key or Escape closes it and returns focus to the item that opened it
 
 That last one is deliberate: a filtered menu has two states to leave, and closing outright would discard the filter and the menu together.
 

@@ -18,6 +18,7 @@ use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Enums\ElementIndexViewMode;
+use CraftCms\Cms\Element\Enums\MenuItemType;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Jobs\ApplyNewPropagationMethod;
 use CraftCms\Cms\Element\Jobs\ResaveElements;
@@ -986,14 +987,28 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         $items[] = ['hr' => true];
 
         $creationTypes ??= $this->getEntryTypesForOwner($owner);
-        foreach ($creationTypes as $entryType) {
-            $items[] = [
-                'icon' => $entryType->icon ?? 'plus',
-                'color' => $entryType->color,
-                'label' => t('Add {type} above', ['type' => t($entryType->name, category: 'site')]),
-                'action' => $blockAction('add', ['entryType' => $entryType->handle]),
-            ];
-        }
+        $groups = Collection::make($creationTypes)
+            ->groupBy(fn (EntryType $entryType): string => $entryType->group ?? '');
+        $addItem = fn (EntryType $entryType, bool $inSubmenu): array => [
+            'icon' => $entryType->icon ?? 'plus',
+            'color' => $entryType->color,
+            // A group's submenu says what its items do, so they only name the type
+            'label' => $inSubmenu
+                ? t($entryType->name, category: 'site')
+                : t('Add {type} above', ['type' => t($entryType->name, category: 'site')]),
+            'action' => $blockAction('add', ['entryType' => $entryType->handle]),
+        ];
+
+        // Each entry type group gets a submenu, as in the field's add menu
+        // (see `groupedAddItems()` in `nested-elements.ts`). Entry types
+        // without one are in the field settings' "General" group.
+        array_push($items, ...($groups->count() > 1
+            ? $groups->map(fn (Collection $entryTypes, int|string $group): array => [
+                'type' => MenuItemType::Submenu,
+                'label' => t('Add {type} above', ['type' => $group !== '' ? (string) $group : t('General')]),
+                'items' => $entryTypes->map(fn (EntryType $entryType): array => $addItem($entryType, true))->all(),
+            ])->values()->all()
+            : array_map(fn (EntryType $entryType): array => $addItem($entryType, false), $creationTypes)));
 
         return ActionMenuComponent::make()->menuItems($items)->getItems();
     }
