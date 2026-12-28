@@ -8,6 +8,7 @@
 - Updated web-auth/webauthn-lib to 5.4. ([#22044](https://github.com/craftcms/cms/pull/22044))
 - Option labels and Range field suffixes are no longer output as HTML in element index columns and cards.
 - GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them.
+- `CraftCms\Cms\Http\Middleware\RequireToken` now only accepts tokens created for the current route, and replaces the request’s params with the token’s.
 - Suspended users are no longer activated when they verify their email address.
 - Front-end JSON responses no longer include `cpEditUrl` for users who can’t access the control panel.
 - Duplicating an element now requires permission to edit its site, and the duplicate only goes to other sites the user can edit or that a new element would propagate to.
@@ -106,6 +107,7 @@
 - Fixed errors that could occur when posting invalid field settings or condition rules. ([#22166](https://github.com/craftcms/cms/pull/22166))
 - Fixed errors that could occur when requests contained malformed site tokens or `redirectParams` values. ([#22166](https://github.com/craftcms/cms/pull/22166))
 - Fixed a bug where Content Block fields could be empty on the front end when their owner was queried in multiple sites. ([#22090](https://github.com/craftcms/cms/pull/22090))
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) permission escalation vulnerability. (GHSA-675r-5ghh-4jrj)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-37xr-599c-vq4x)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) path traversal vulnerability. (GHSA-v6g5-jvxj-cp4m)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-f43q-rx7w-q44r)
