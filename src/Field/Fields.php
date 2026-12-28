@@ -806,6 +806,10 @@ class Fields
             // Soft-delete the row in `fields`
             DB::table(Table::FIELDS)->softDelete($fieldRecord->id);
 
+            if ($fieldRecord->searchable) {
+                $this->deleteFieldKeywords($fieldRecord->id);
+            }
+
             $field->afterDelete();
 
             DB::commit();
@@ -1639,14 +1643,19 @@ class Fields
 
         // If we just dropped `searchable`, delete the field’s search indexes immediately.
         if ($deleteSearchIndexes) {
-            DB::table(Table::SEARCHINDEX)
-                ->where('attribute', 'field')
-                ->where('fieldId', $field->id)
-                ->delete();
+            $this->deleteFieldKeywords($fieldRecord->id);
         }
 
         // Invalidate all element caches
         $this->elementCaches->invalidateAll();
+    }
+
+    private function deleteFieldKeywords(int $fieldId): void
+    {
+        DB::table(Table::SEARCHINDEX)
+            ->where('attribute', 'field')
+            ->where('fieldId', $fieldId)
+            ->delete();
     }
 
     /**

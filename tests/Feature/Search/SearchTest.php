@@ -19,6 +19,7 @@ use CraftCms\Cms\Search\Jobs\UpdateSearchIndex;
 use CraftCms\Cms\Search\SearchQuery;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Search;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Query;
@@ -306,6 +307,23 @@ describe('searchElements', function () {
 
         expect($query->count())->toBe(1);
         expect($query->one()->id)->toBe($entry1->id);
+    });
+
+    test('deleting a field removes its keywords from search results', function () {
+        $field = new PlainText(['name' => 'Summary', 'handle' => 'summary', 'searchable' => true]);
+        expect(Fields::saveField($field))->toBeTrue();
+
+        $entry = EntryModel::factory()
+            ->withFieldLayout(FieldLayout::factory()->forField($field))
+            ->title('Orchard')
+            ->createElement();
+        $entry->setFieldValue('summary', 'Apricot');
+        Search::indexElementAttributes($entry);
+
+        expect(entryQuery()->search('apricot')->ids())->toBe([$entry->id]);
+        expect(Fields::deleteField($field))->toBeTrue();
+        expect(entryQuery()->search('apricot')->ids())->toBeEmpty()
+            ->and(entryQuery()->search('orchard')->ids())->toBe([$entry->id]);
     });
 
     test('finds elements by a multi-instance field instance’s handle', function () {
