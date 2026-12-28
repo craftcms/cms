@@ -262,17 +262,37 @@ it('refuses arguments that GraphQL can’t validate', function (string $selectio
 ]);
 
 it('still resolves fields the type doesn’t define when they have no arguments', function () {
-    $articles = createResolverEntryFixture('articles');
-    $article = EntryModel::factory()->forSection($articles['section'])->forEntryType($articles['entryType'])->createElement();
-    Field::factory()->create(['type' => Entries::class, 'handle' => 'outsideLayout']);
+    $field = Field::factory()->create([
+        'handle' => 'entriesField',
+        'type' => Entries::class,
+    ]);
+    $fieldLayout = FieldLayout::factory()->forField($field)->create();
 
+    $entries = EntryModel::factory(2)->create();
+    foreach ($entries as $entryModel) {
+        $entryModel->element->update(['fieldLayoutId' => $fieldLayout->id]);
+        $entryModel->entryType->update(['fieldLayoutId' => $fieldLayout->id]);
+    }
+
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    [$source, $target] = $entries->map(fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->one())->all();
+
+    $source->setFieldValue('entriesField', [$target->id]);
+    Elements::saveElement($source);
+
+    gqlActivateFullAccessSchema();
     $gql = app(Gql::class);
-    $gql->setActiveSchema(new GqlSchema(['scope' => ["sections.{$articles['section']->uid}:read"]]));
 
-    $result = $gql->executeQuery($gql->getActiveSchema(), '{ entries(section: "articles") { id outsideLayout { id } } }');
+    // The entry types define `entriesField`, but the entry interface it's selected on doesn't
+    $result = $gql->executeQuery($gql->getActiveSchema(), "{ entries(id: {$source->id}) { id entriesField { id } } }");
 
     expect($result['errors'] ?? [])->toBe([])
-        ->and(array_column($result['data']['entries'], 'id'))->toBe([(string) $article->id]);
+        ->and($result['data']['entries'])->toBe([
+            ['id' => (string) $source->id, 'entriesField' => [['id' => (string) $target->id]]],
+        ]);
 });
 
 it('doesn’t let relatedToEntries criteria call query builder methods', function (string $key) {
