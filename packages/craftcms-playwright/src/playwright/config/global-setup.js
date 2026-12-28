@@ -6,10 +6,11 @@ const logger = require('../logger');
 module.exports = async (config) => {
   logger.await('Running global setup...');
 
-  const {baseURL, password, storageState, username} = config.projects[0].use;
+  const {baseURL, ignoreHTTPSErrors, password, storageState, username} =
+    config.projects[0].use;
 
   const browser = await chromium.launch({slowMo: 1000});
-  const context = await browser.newContext();
+  const context = await browser.newContext({ignoreHTTPSErrors});
   const page = await context.newPage();
 
   await page.goto(new URL('./login', baseURL).href);
