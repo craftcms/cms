@@ -804,16 +804,12 @@ class Fields
 
         try {
             $field->beforeApplyDelete();
+            $owners = $this->fieldOwners($field);
 
             // Soft-delete the row in `fields`
             DB::table(Table::FIELDS)->softDelete($fieldRecord->id);
 
-            $owners = [];
-            if ($fieldRecord->searchable) {
-                $owners = $this->indexedFieldOwners($fieldRecord->id);
-                $this->deleteFieldKeywords($fieldRecord->id);
-            }
-
+            $this->deleteFieldKeywords($fieldRecord->id);
             $field->afterDelete();
 
             DB::commit();
@@ -839,29 +835,34 @@ class Fields
     }
 
     /** @return array<class-string<ElementInterface>, list<int>> */
-    private function indexedFieldOwners(int $fieldId): array
+    private function fieldOwners(FieldInterface $field): array
     {
+        $nested = DB::table(Table::ELEMENTS)
+            ->select('id')
+            ->whereIn('fieldLayoutId', $this->findFieldUsages($field)->pluck('id'))
+            ->union(DB::table(Table::SEARCHINDEX)
+                ->select('elementId')
+                ->where('attribute', 'field')
+                ->where('fieldId', $field->id));
+
         $query = DB::table(Table::ELEMENTS);
         $grammar = $query->getGrammar();
         $ownership = $grammar->wrapTable(Table::ELEMENTS_OWNERS);
-        $index = $grammar->wrapTable(Table::SEARCHINDEX);
         $ownerId = $grammar->wrap('ownerId');
         $elementId = $grammar->wrap('elementId');
-        $field = $grammar->wrap('fieldId');
 
         $owners = $query->whereRaw(<<<SQL
             id IN (
                 WITH RECURSIVE owners AS (
                     SELECT o.$ownerId AS id FROM $ownership o
-                    JOIN $index s ON s.$elementId = o.$elementId
-                    WHERE s.attribute = 'field' AND s.$field = ?
+                    WHERE o.$elementId IN ({$nested->toSql()})
                     UNION
                     SELECT o.$ownerId FROM $ownership o
                     JOIN owners ON owners.id = o.$elementId
                 )
                 SELECT id FROM owners
             )
-            SQL, [$fieldId])->pluck('type', 'id');
+            SQL, $nested->getBindings())->pluck('type', 'id');
 
         $byType = [];
         foreach ($owners as $id => $type) {

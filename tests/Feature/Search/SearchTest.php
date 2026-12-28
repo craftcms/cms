@@ -328,7 +328,7 @@ describe('searchElements', function () {
             ->and(entryQuery()->search('orchard')->ids())->toBe([$entry->id]);
     });
 
-    test('deleting a nested field removes its keywords from the owner’s search results', function (bool $archived) {
+    test('deleting a nested field removes its keywords from the owner’s search results', function (bool $archived, bool $disableSearch) {
         $field = new PlainText(['name' => 'Summary', 'handle' => 'summary', 'searchable' => true]);
         expect(Fields::saveField($field))->toBeTrue();
         $block = EntryType::factory()->withFieldLayout(FieldLayout::factory()->forField($field))
@@ -346,10 +346,19 @@ describe('searchElements', function () {
         $matches = fn (string $term) => entryQuery()->id($owner->id)->archived($archived)->search($term)->exists();
         expect($matches('apricot'))->toBeTrue();
 
+        if ($disableSearch) {
+            $field->searchable = false;
+            expect(Fields::saveField($field))->toBeTrue();
+        }
+
         expect(Fields::deleteField($field))->toBeTrue();
         expect($matches('apricot'))->toBeFalse()
             ->and($matches('orchard'))->toBeTrue();
-    })->with(['live' => false, 'archived' => true]);
+    })->with([
+        'live' => [false, false],
+        'archived' => [true, false],
+        'search disabled before deletion' => [false, true],
+    ]);
 
     test('finds elements by a multi-instance field instance’s handle', function () {
         [, $entry2] = createEntriesWithMultiInstanceField();
