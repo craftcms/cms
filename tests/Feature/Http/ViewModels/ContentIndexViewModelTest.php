@@ -2,13 +2,58 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Auth\Events\ElementAuthorizing;
 use CraftCms\Cms\Element\Element;
+use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Http\Requests\ElementIndexRequest;
 use CraftCms\Cms\Http\ViewModels\ElementTypeIndexViewModel;
+use CraftCms\Cms\Http\ViewModels\EntryIndexViewModel;
+use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Facades\Event;
+use Symfony\Component\DomCrawler\Crawler;
 
 use function Pest\Laravel\actingAs;
+
+it('rechecks save and view permissions when rendering the same entry again', function () {
+    actingAs(User::findOne());
+    $section = Section::factory()->create();
+    $entry = Entry::factory()->forSection($section)->createElement();
+    $url = route('craft.cp.content.index', ['page' => 'entries', 'viewMode' => 'table']);
+    $index = new EntryIndexViewModel(ElementIndexRequest::create($url)->setContainer(app()), 'entries', $section->handle);
+
+    $row = $index->data()[0];
+    $chip = new Crawler($row['title'])->filter('craft-chip');
+    expect($row['id'])->toBe($entry->id)
+        ->and($row['inlineEditable'])->toBeTrue()
+        ->and($chip->attr('data-savable'))->not->toBeNull()
+        ->and($chip->attr('data-cp-url'))->toBe($entry->getCpEditUrl());
+
+    Event::listen(ElementAuthorizing::class, function (ElementAuthorizing $event) use ($entry): void {
+        if ($event->element->id === $entry->id && $event->ability === 'save') {
+            $event->deny();
+        }
+    });
+
+    $row = $index->data()[0];
+    $chip = new Crawler($row['title'])->filter('craft-chip');
+    expect($row)->not->toHaveKey('inlineEditable')
+        ->and($chip->attr('data-savable'))->toBeNull()
+        ->and($chip->filter('cplink')->attr('href'))->toBe($row['cpEditUrl']);
+
+    Event::listen(ElementAuthorizing::class, function (ElementAuthorizing $event) use ($entry): void {
+        if ($event->element->id === $entry->id && $event->ability === 'view') {
+            $event->deny();
+        }
+    });
+
+    $row = $index->data()[0];
+    $chip = new Crawler($row['title'])->filter('craft-chip');
+    expect($row['cpEditUrl'])->toBeNull()
+        ->and($chip->attr('data-cp-url'))->toBeNull()
+        ->and($chip->filter('cplink'))->toHaveCount(0);
+});
 
 it('lists statuses defined with a label and color in the status menu by their label and color', function () {
     actingAs(User::findOne());

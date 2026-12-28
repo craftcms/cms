@@ -12,6 +12,7 @@ use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Cp\Data\NavItem;
 use CraftCms\Cms\Cp\Enums\ChipThumbSize;
 use CraftCms\Cms\Cp\Html\ElementHtml;
+use CraftCms\Cms\Cp\Html\ElementRenderState;
 use CraftCms\Cms\Cp\Navigation;
 use CraftCms\Cms\Cp\RequestedSite;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -43,11 +44,9 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Gate;
 use Inertia\RenderContext;
 use Inertia\Support\Header;
 use ReflectionMethod;
-use WeakMap;
 
 use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
@@ -118,13 +117,7 @@ abstract class ContentIndexViewModel extends ViewModel
     /** @var Collection<int, Site>|null */
     private ?Collection $selectableSites = null;
 
-    /**
-     * The capabilities {@see baseRowData()} checked for each row’s element, so the row’s chip or card reuses them
-     * instead of checking the same permissions again.
-     *
-     * @var WeakMap<ElementInterface, array{copyable: bool, duplicatable: bool, deletable: bool, comparable: bool}>
-     */
-    private WeakMap $rowCapabilities;
+    private ?ElementRenderState $rowState = null;
 
     public function __construct(
         /** @var class-string<ElementInterface> */
@@ -981,11 +974,15 @@ abstract class ContentIndexViewModel extends ViewModel
         $elements = $this->resolveIndexData()['elements'] ?? [];
         $this->prepareElements($elements);
 
-        return match ($this->mode()) {
-            ElementIndexViewMode::Cards->value => $this->cardData($elements),
-            ElementIndexViewMode::Thumbs->value => $this->thumbData($elements),
-            default => $this->tableRows($elements),
-        };
+        try {
+            return match ($this->mode()) {
+                ElementIndexViewMode::Cards->value => $this->cardData($elements),
+                ElementIndexViewMode::Thumbs->value => $this->thumbData($elements),
+                default => $this->tableRows($elements),
+            };
+        } finally {
+            $this->rowState = null;
+        }
     }
 
     /**
@@ -1778,15 +1775,14 @@ abstract class ContentIndexViewModel extends ViewModel
     private function tableRows(array $elements): array
     {
         $attributes = array_values(array_unique(['title', ...$this->resolveVisibleColumns()]));
-        $elementHtml = app(ElementHtml::class);
         $descendantFlags = $this->mode() === ElementIndexViewMode::Structure->value
             ? $this->descendantFlags(array_values($elements))
             : [];
 
-        return array_map(function (ElementInterface $element) use ($attributes, $elementHtml, $descendantFlags): array {
+        return array_map(function (ElementInterface $element) use ($attributes, $descendantFlags): array {
             $row = [
                 'id' => $this->rowId($element),
-                ...$this->baseRowData($element, $elementHtml),
+                ...$this->baseRowData($element),
                 ...$this->structureRowData($element, $descendantFlags[$element->id] ?? false),
                 ...$this->inlineRowData($element, $attributes),
             ];
@@ -1910,7 +1906,7 @@ abstract class ContentIndexViewModel extends ViewModel
         return app(ElementHtml::class)->elementChipHtml($element, [
             'autoReload' => false,
             'context' => static::RENDER_CONTEXT,
-            'capabilities' => $this->rowCapabilities[$element] ?? null,
+            'renderState' => $this->rowState,
             'appearance' => 'plain',
             'thumbSize' => $this->thumbSize(),
             ...$config,
@@ -1944,6 +1940,8 @@ abstract class ContentIndexViewModel extends ViewModel
         $elementHtml = app(ElementHtml::class);
 
         return array_map(function (ElementInterface $element) use ($elementHtml): array {
+            $row = $this->baseRowData($element);
+
             // A per-element `id` is shared across the full card and its parts
             // so the header/body/footer line up if they're recomposed
             // client-side, while staying unique per card.
@@ -1963,10 +1961,10 @@ abstract class ContentIndexViewModel extends ViewModel
 
             return [
                 'id' => $this->rowId($element),
-                ...$this->baseRowData($element, $elementHtml),
+                ...$row,
                 ...$elementHtml->elementCardData($element, [
                     ...$cardConfig,
-                    'capabilities' => $this->rowCapabilities[$element],
+                    'renderState' => $this->rowState,
                 ]),
             ];
         }, $elements);
@@ -2005,17 +2003,6 @@ abstract class ContentIndexViewModel extends ViewModel
     protected function extraThumbData(ElementInterface $element): array
     {
         return [];
-    }
-
-    /**
-     * @return array{cpEditUrl: ?string, viewUrl: ?string}
-     */
-    private function elementUrls(ElementInterface $element): array
-    {
-        return [
-            'cpEditUrl' => ! $element->trashed && currentUser()?->can('view', $element) ? $this->withEditReturnUrl($element->getCpEditUrl()) : null,
-            'viewUrl' => $element->getUrl(),
-        ];
     }
 
     /**
@@ -2064,19 +2051,21 @@ abstract class ContentIndexViewModel extends ViewModel
     }
 
     /** @return array<string, mixed> */
-    private function baseRowData(ElementInterface $element, ?ElementHtml $elementHtml = null): array
+    private function baseRowData(ElementInterface $element): array
     {
-        $elementHtml ??= app(ElementHtml::class);
-        $this->rowCapabilities ??= new WeakMap;
-        $this->rowCapabilities[$element] = $elementHtml->elementCapabilities($element, static::RENDER_CONTEXT);
+        $this->rowState = new ElementRenderState($element, static::RENDER_CONTEXT);
         $capabilities = [
-            ...$this->rowCapabilities[$element],
+            ...$this->rowState->capabilities(),
             ...$this->extraCapabilities($element),
         ];
+        if (! $element->trashed && $this->rowState->canView) {
+            $this->rowState->indexEditUrl = $this->withEditReturnUrl($this->rowState->cpEditUrl());
+        }
 
         return [
             'label' => $element->getUiLabel(),
-            ...$this->elementUrls($element),
+            'cpEditUrl' => $this->rowState->indexEditUrl,
+            'viewUrl' => $element->getUrl(),
             'capabilities' => $capabilities,
             // So Compare is only offered for two elements with the same field layout.
             ...($capabilities['comparable'] ? ['fieldLayoutId' => $element->getFieldLayout()?->id] : []),
@@ -2094,7 +2083,7 @@ abstract class ContentIndexViewModel extends ViewModel
             static::RENDER_CONTEXT === ElementSources::CONTEXT_MODAL ||
             ($this->viewState()['static'] ?? false) ||
             $element->trashed ||
-            Gate::denies('save', $element)
+            ! $this->rowState->canSave()
         ) {
             return [];
         }
@@ -2129,10 +2118,10 @@ abstract class ContentIndexViewModel extends ViewModel
      */
     protected function editUrl(ElementInterface $element): ?string
     {
-        if (! currentUser()?->can('view', $element)) {
-            return null;
+        if ($this->rowState?->element === $element) {
+            return $this->rowState->indexEditUrl;
         }
 
-        return $this->withEditReturnUrl($element->getCpEditUrl());
+        return currentUser()?->can('view', $element) ? $this->withEditReturnUrl($element->getCpEditUrl()) : null;
     }
 }
