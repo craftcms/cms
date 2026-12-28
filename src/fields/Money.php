@@ -222,7 +222,12 @@ class Money extends Field implements
                 'currency' => $this->currency,
             ];
 
-            return MoneyHelper::toMoney($value);
+            try {
+                return MoneyHelper::toMoney($value);
+            } catch (ParserException) {
+                // Keep input that isn't an amount as is, so validation rejects it
+                return $value['value'];
+            }
         }
 
         // If it's not a string, bail
@@ -251,11 +256,10 @@ class Money extends Field implements
 
     public function serializeValue(mixed $value, ?ElementInterface $element = null): ?string
     {
-        if (!$value) {
+        if (!$value instanceof MoneyLibrary) {
             return null;
         }
 
-        /** @var MoneyLibrary $value */
         return $value->getAmount();
     }
 
