@@ -726,6 +726,15 @@ class AssetIndexer
                         $tempPath = AssetsHelper::tempFilePath(pathinfo($filename, PATHINFO_EXTENSION));
                         AssetsHelper::downloadFile($volume->sourceDisk(), $indexEntry->uri, $tempPath);
                         $dimensions = ImageHelper::imageSize($tempPath);
+
+                        // The image driver can't load every image, such as GD with TIFFs, but the header may still have
+                        // its dimensions
+                        if ($dimensions === [0, 0]) {
+                            $stream = fopen($tempPath, 'rb');
+                            $dimensions = ImageHelper::imageSizeByStream($stream) ?: [0, 0];
+                            fclose($stream);
+                        }
+
                         $localPath = $tempPath;
 
                         $asset->setMimeType(File::getMimeType($tempPath));
