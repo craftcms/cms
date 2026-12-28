@@ -8,6 +8,7 @@
 - Updated web-auth/webauthn-lib to 5.4. ([#22044](https://github.com/craftcms/cms/pull/22044))
 - Option labels and Range field suffixes are no longer output as HTML in element index columns and cards.
 - GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them.
+- Suspended users are no longer activated when they verify their email address.
 - Front-end JSON responses no longer include `cpEditUrl` for users who can’t access the control panel.
 - Duplicating an element now requires permission to edit its site, and the duplicate only goes to other sites the user can edit or that a new element would propagate to.
 - The `auth/method-setup-html` action now requires an elevated session.
@@ -109,7 +110,7 @@
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) path traversal vulnerability. (GHSA-v6g5-jvxj-cp4m)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-f43q-rx7w-q44r)
 - Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-chwx-g4q2-rfg3, GHSA-rj85-qqrr-j9vw, GHSA-ccmg-3v68-7jxj, GHSA-28gp-5g55-4683)
-- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-2cjh-8g4w-r6w8)
+- Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-vwc4-74f2-rwv4, GHSA-2cjh-8g4w-r6w8)
 
 ## 6.0.0-beta.6 - 2026-12-22
 
