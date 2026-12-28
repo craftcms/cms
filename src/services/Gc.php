@@ -247,8 +247,8 @@ class Gc extends Component
             ->andWhere(['not', ['users.photoId' => null]])
             ->column();
 
-        if ($photoIds !== []) {
-            $photos = Asset::find()->id($photoIds)->site('*')->unique()->status(null)->trashed(null)->all();
+        foreach (array_chunk($photoIds, self::CHUNK_SIZE) as $photoIdsChunk) {
+            $photos = Asset::find()->id($photoIdsChunk)->site('*')->unique()->status(null)->trashed(null)->all();
 
             foreach ($photos as $photo) {
                 Craft::$app->getElements()->deleteElement($photo, true);
