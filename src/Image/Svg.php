@@ -66,12 +66,14 @@ class Svg extends Image
 
         [$width, $height] = ImageHelper::parseSvgSize($svg);
 
-        // If the size is defined by viewbox only, add in width and height attributes
-        if (! preg_match(self::SVG_WIDTH_RE, $svg) && ! preg_match(self::SVG_HEIGHT_RE, $svg)) {
-            $svg = preg_replace('/(<svg[^>]*\s)width="[\d\.]+%"\s*/i', '${1}', $svg);
-            $svg = preg_replace('/(<svg[^>]*\s)height="[\d\.]+%"\s*/i', '${1}', (string) $svg);
-            $svg = preg_replace('/<svg\s*/i',
-                "<svg width=\"{$width}px\" height=\"{$height}px\" ", (string) $svg);
+        // If the root element doesn't have both width and height attributes, set them to the parsed size,
+        // so resize() can update them
+        if (! preg_match(self::SVG_WIDTH_RE, $svg) || ! preg_match(self::SVG_HEIGHT_RE, $svg)) {
+            $svg = preg_replace_callback('/<svg\b[^>]*>/i', function (array $match) use ($width, $height) {
+                $tag = (string) preg_replace('/\s(width|height)="[^"]*"/i', '', $match[0]);
+
+                return (string) preg_replace('/^<svg/i', "<svg width=\"{$width}px\" height=\"{$height}px\"", $tag);
+            }, $svg, 1);
         }
 
         $this->_height = $height;
@@ -175,17 +177,9 @@ class Svg extends Image
     {
         $this->normalizeDimensions($targetWidth, $targetHeight);
 
-        if (preg_match(self::SVG_WIDTH_RE, (string) $this->_svgContent) && preg_match(self::SVG_HEIGHT_RE, (string) $this->_svgContent)) {
-            $this->_svgContent = preg_replace(self::SVG_WIDTH_RE, "\${1}{$targetWidth}px\"", (string) $this->_svgContent);
-            $this->_svgContent = preg_replace(self::SVG_HEIGHT_RE, "\${1}{$targetHeight}px\"", (string) $this->_svgContent);
-        } else {
-            // In case the root element has dimension attributes set with percentage,
-            // weed them out so we don't duplicate them.
-            $this->_svgContent = preg_replace(self::SVG_CLEANUP_WIDTH_RE, '${1}', (string) $this->_svgContent);
-            $this->_svgContent = preg_replace(self::SVG_CLEANUP_HEIGHT_RE, '${1}', (string) $this->_svgContent);
-
-            $this->_svgContent = preg_replace(self::SVG_TAG_RE, "<svg width=\"{$targetWidth}px\" height=\"{$targetHeight}px\"", (string) $this->_svgContent);
-        }
+        // loadImage() ensured the root element has width and height attributes
+        $this->_svgContent = preg_replace(self::SVG_WIDTH_RE, "\${1}{$targetWidth}px\"", (string) $this->_svgContent);
+        $this->_svgContent = preg_replace(self::SVG_HEIGHT_RE, "\${1}{$targetHeight}px\"", (string) $this->_svgContent);
 
         // If viewbox does not exist, add it to retain the scale.
         if (! preg_match(static::SVG_VIEWBOX_RE, (string) $this->_svgContent)) {

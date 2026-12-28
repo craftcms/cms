@@ -214,6 +214,10 @@ it('parses svg sizes from markup', function (array $expected, string $svg) {
     [[100, 100], (string) file_get_contents(dirname(__DIR__, 2).'/_data/assets/files/gng.svg')],
     [[100, 100], (string) file_get_contents(dirname(__DIR__, 2).'/_data/assets/files/no-dimension-svg.svg')],
     [[100, 100], (string) file_get_contents(dirname(__DIR__, 2).'/_data/assets/files/google.png')],
+    // Only one dimension and no viewBox: the image is square
+    [[800, 800], '<svg xmlns="http://www.w3.org/2000/svg" height="800"></svg>'],
+    [[400, 400], '<svg xmlns="http://www.w3.org/2000/svg" width="400"></svg>'],
+    [[100, 50], '<svg xmlns="http://www.w3.org/2000/svg" height="800" viewBox="0 0 100 50"></svg>'],
 ]);
 
 it('returns image dimensions from supported stream signatures', function (array|false $expected, string $file) {
