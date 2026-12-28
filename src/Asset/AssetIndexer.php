@@ -729,11 +729,14 @@ class AssetIndexer
 
                         // The image driver can't load every image, such as GD with TIFFs, but the header may still have
                         // its dimensions
-                        if ($dimensions === [0, 0]) {
-                            $stream = fopen($tempPath, 'rb');
-
+                        if ($dimensions === [0, 0] && ($stream = @fopen($tempPath, 'rb')) !== false) {
                             try {
-                                $dimensions = ImageHelper::imageSizeByStream($stream) ?: [0, 0];
+                                $size = ImageHelper::imageSizeByStream($stream);
+
+                                // Asset dimensions are stored as signed 32-bit integers
+                                if (is_array($size) && count($size) === 2 && max($size) <= 0x7FFFFFFF) {
+                                    $dimensions = $size;
+                                }
                             } catch (Throwable) {
                                 // Leave the dimensions unset, as they would've been without the header
                             } finally {
