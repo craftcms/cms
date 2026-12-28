@@ -11,12 +11,14 @@ use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\User\Contracts\CraftUser;
+use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Facades\Gate;
 use RuntimeException;
 
 /**
  * @since 6.0.0
  */
+#[Scoped]
 class EntryPolicy extends ElementPolicy
 {
     public function view(CraftUser $user, Entry $entry): bool

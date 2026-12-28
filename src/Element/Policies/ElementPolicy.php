@@ -13,6 +13,7 @@ use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Facades\Gate;
 use ReflectionMethod;
 use RuntimeException;
@@ -20,6 +21,7 @@ use RuntimeException;
 /**
  * @since 6.0.0
  */
+#[Scoped]
 class ElementPolicy
 {
     private const array ABILITIES = [
