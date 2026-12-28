@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Twig\Extensions;
 
+use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Stringable;
 use Override;
 use Twig\Error\RuntimeError;
 use Twig\Extension\AbstractExtension;
@@ -72,16 +72,14 @@ class TextTwigExtension extends AbstractExtension
 
     public function kebabFilter(mixed $string, string $glue = '-', bool $lower = true, bool $removePunctuation = true): string
     {
-        return str($string)
-            ->when($removePunctuation, fn (Stringable $s) => $s->replace(['.', '_', '-'], ' '))
-            ->snake($glue)
-            ->when($lower, fn (Stringable $s) => $s->lower())
-            ->value();
+        $words = Str::toWords((string) $string, $lower, $removePunctuation);
+
+        return implode($glue, Arr::whereNotEmpty(array_map(fn (string $word): string => trim($word, $glue), $words)));
     }
 
     public function camelFilter(mixed $string): string
     {
-        return Str::camel((string) $string);
+        return mb_lcfirst($this->pascalFilter($string));
     }
 
     /**
@@ -94,12 +92,12 @@ class TextTwigExtension extends AbstractExtension
 
     public function pascalFilter(mixed $string): string
     {
-        return Str::pascal((string) $string);
+        return implode('', array_map(mb_ucfirst(...), Str::toWords((string) $string, true, true)));
     }
 
     public function snakeFilter(mixed $string): string
     {
-        return Str::snake((string) $string);
+        return $this->kebabFilter($string, '_');
     }
 
     /**
