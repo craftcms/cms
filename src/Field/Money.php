@@ -17,6 +17,7 @@ use CraftCms\Cms\Field\Contracts\MergeableFieldInterface;
 use CraftCms\Cms\Field\Contracts\SortableFieldInterface;
 use CraftCms\Cms\Gql\Types\Money as MoneyType;
 use CraftCms\Cms\Support\Facades\I18N;
+use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Money as MoneyHelper;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Ui\Contracts\Control;
@@ -480,6 +481,11 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
     #[Override]
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
+        // Input that isn't an amount is kept as entered until it fails validation, so show it as text
+        if (is_string($value)) {
+            return Html::encode($value);
+        }
+
         return MoneyHelper::toString($value) ?: '';
     }
 
