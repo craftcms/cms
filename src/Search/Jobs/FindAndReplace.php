@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Search\Jobs;
 
 use CraftCms\Cms\Database\Expressions\Cast;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Queue\BatchedJob;
@@ -88,32 +89,37 @@ class FindAndReplace extends BatchedJob
             return;
         }
 
-        DB::table(Table::ELEMENTS_SITES)
-            ->where('id', $item->id)
-            ->update(['title' => $title, 'content' => $content]);
+        DB::transaction(function () use ($item, $title, $content): void {
+            DB::table(Table::ELEMENTS_SITES)
+                ->where('id', $item->id)
+                ->update(['title' => $title, 'content' => $content]);
 
-        $element = Elements::getElementById($item->elementId, $item->type, $item->siteId, [
-            'archived' => (bool) $item->archived,
-        ]);
-        $fieldHandles = $content === $item->content ? [] : null;
-
-        while ($element) {
-            if (! ElementHelper::isRevision($element)) {
-                Search::indexElementAttributes($element, $fieldHandles);
+            $element = Elements::getElementById($item->elementId, $item->type, $item->siteId, [
+                'archived' => (bool) $item->archived,
+            ]);
+            if ($element) {
+                $this->refreshElement($element, $content === $item->content ? [] : null);
             }
-            ElementCaches::invalidateForElement($element);
+        });
+    }
 
-            if (! $element instanceof NestedElementInterface) {
-                break;
+    /** @param list<string>|null $fieldHandles */
+    private function refreshElement(ElementInterface $element, ?array $fieldHandles): void
+    {
+        if (! ElementHelper::isRevision($element)) {
+            Search::indexElementAttributes($element, $fieldHandles);
+        }
+        ElementCaches::invalidateForElementAfterCommit($element);
+
+        if (! $element instanceof NestedElementInterface) {
+            return;
+        }
+
+        $field = $element->getField();
+        if ($field?->searchable) {
+            foreach ($element->getOwners(['site' => $element->getSite(), 'revisions' => false]) as $owner) {
+                $this->refreshElement($owner, [$field->handle]);
             }
-
-            $field = $element->getField();
-            if (! $field?->searchable) {
-                break;
-            }
-
-            $fieldHandles = [$field->handle];
-            $element = $element->getOwner();
         }
     }
 
