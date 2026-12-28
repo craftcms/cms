@@ -15,12 +15,13 @@ use CraftCms\Cms\Search\Jobs\FindAndReplace;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Search;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Events\TransactionCommitted;
 use Illuminate\Queue\Jobs\FakeJob;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
-use PHPUnit\Framework\Assert;
 
 it('provides a description with find and replace values', function () {
     $job = new FindAndReplace(
@@ -81,11 +82,7 @@ it('yields between replacements when indexing uses up the batch timeout', functi
     expect(EntryElement::findOne($second)->title)->toBe('Bluebell seeds');
 });
 
-it('allows a second connection to cancel a job during a batch', function (bool $duringIndexing) {
-    if ($duringIndexing && DB::isSqlite()) {
-        Assert::markTestSkipped('SQLite only allows a second writer between transactions.');
-    }
-
+it('allows a second connection to cancel a job before the next batch', function () {
     Queue::fake();
     $first = Entry::factory()->title('Sunflower')->create()->getKey();
     $second = Entry::factory()->title('Sunflower seeds')->create()->getKey();
@@ -95,24 +92,21 @@ it('allows a second connection to cancel a job during a batch', function (bool $
     $config = DB::connection()->getConfig();
     $config['busy_timeout'] = 0;
     config()->set('database.connections.canceller', $config);
-    if ($duringIndexing) {
-        $job = new FindAndReplace('Sunflower', 'Bluebell');
-        $job->batchSize = 1;
+    $job = new FindAndReplace('Sunflower', 'Bluebell');
+    $cancel = fn () => DB::usingConnection('canceller', fn () => app(JobProgress::class)->cancel('replace-job'));
+    if (DB::isSqlite()) {
+        // Simulate slow indexing and cancel as soon as SQLite allows another writer.
         Event::listen(KeywordsIndexing::class, function () {
-            DB::usingConnection('canceller', fn () => app(JobProgress::class)->cancel('replace-job'));
+            Carbon::setTestNow(now()->addSeconds(2));
+        });
+        Event::listen(TransactionCommitted::class, function () use ($cancel) {
+            if (DB::transactionLevel() === 0) {
+                $cancel();
+            }
         });
     } else {
-        $job = new class('Sunflower', 'Bluebell') extends FindAndReplace
-        {
-            public function shouldStillRun(): bool
-            {
-                if ($this->itemOffset === 1) {
-                    DB::usingConnection('canceller', fn () => app(JobProgress::class)->cancel('replace-job'));
-                }
-
-                return parent::shouldStillRun();
-            }
-        };
+        $job->batchSize = 1;
+        Event::listen(KeywordsIndexing::class, $cancel);
     }
 
     $job->setJob(new class extends FakeJob
@@ -125,28 +119,33 @@ it('allows a second connection to cancel a job during a batch', function (bool $
     try {
         $job->handle();
     } finally {
+        Carbon::setTestNow();
         DB::purge('canceller');
     }
 
     expect(app(JobProgress::class)->exists('replace-job'))->toBeFalse()
-        ->and(EntryElement::findOne($first)->title)->toBe($duringIndexing ? 'Sunflower' : 'Bluebell')
+        ->and(EntryElement::findOne($first)->title)->toBe(DB::isSqlite() ? 'Bluebell' : 'Sunflower')
         ->and(EntryElement::findOne($second)->title)->toBe('Sunflower seeds');
     Queue::assertNotPushed(FindAndReplace::class);
-})->with(['between replacements' => false, 'during indexing' => true])
-    ->skip(fn () => DB::connection()->getDatabaseName() === ':memory:');
+})->skip(fn () => DB::connection()->getDatabaseName() === ':memory:');
 
-it('rolls back when another worker is indexing the entry', function () {
-    $entry = Entry::factory()->indexed()->title('Sunflower')->createElement();
+it('does not repeat committed replacements when retrying a failed batch', function () {
+    $first = Entry::factory()->title('Sunflower')->create()->getKey();
+    $entry = Entry::factory()->indexed()->title('Sunflower seeds')->createElement();
+    $payload = serialize(new FindAndReplace('Sunflower', 'Sunflower oil'));
     $lock = Cache::lock("searchindex:$entry->id:$entry->siteId", 30);
     expect($lock->get())->toBeTrue();
     try {
-        expect(fn () => new FindAndReplace('Sunflower', 'Bluebell')->handle())
+        expect(fn () => unserialize($payload)->handle())
             ->toThrow(RuntimeException::class, 'search index lock');
     } finally {
         $lock->release();
     }
 
-    expect(EntryElement::findOne($entry->id)->title)->toBe('Sunflower');
+    expect(EntryElement::findOne($entry->id)->title)->toBe('Sunflower seeds');
+    unserialize($payload)->handle();
+    expect(EntryElement::findOne($first)->title)->toBe('Sunflower oil')
+        ->and(EntryElement::findOne($entry->id)->title)->toBe('Sunflower oil seeds');
 });
 
 it('keeps the index locked until the replacement commits or rolls back', function (bool $commit) {
@@ -178,6 +177,22 @@ it('rolls back the replacement if indexing fails', function () {
 
     expect(EntryElement::findOne($id)->title)->toBe('Sunflower')
         ->and(EntryElement::find()->search('title:Sunflower')->ids())->toBe([$id]);
+});
+
+it('refreshes a matching Matrix owner again in a synchronous continuation', function () {
+    $type = EntryType::factory()->withFieldLayout()->create(['handle' => 'flower', 'hasTitleField' => true]);
+    $owner = Entry::factory()
+        ->withField('flowers', Matrix::class, ['entryTypes' => [$type->getKey()]], value: [
+            'new1' => ['type' => 'flower', 'title' => 'Sunflower seeds'],
+        ])
+        ->createElementWithFields(['title' => 'Sunflower'])->element;
+
+    $job = new FindAndReplace('Sunflower', 'Bluebell');
+    $job->batchSize = 1;
+    DB::transaction(fn () => dispatch_sync($job));
+
+    expect(EntryElement::findOne($owner->id)->title)->toBe('Bluebell')
+        ->and(EntryElement::find()->search('flowers:Bluebell')->ids())->toBe([$owner->id]);
 });
 
 it('updates search results for an entry and its draft when a shared nested entry changes', function () {

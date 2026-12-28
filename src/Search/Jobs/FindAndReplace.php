@@ -10,12 +10,15 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Queue\BatchedJob;
+use CraftCms\Cms\Queue\Contracts\Batchable;
+use CraftCms\Cms\Queue\QueryBatcher;
 use CraftCms\Cms\Search\Search;
 use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Override;
@@ -40,8 +43,6 @@ class FindAndReplace extends BatchedJob
     private array $locked = [];
 
     private ?int $transactionLevel = null;
-
-    private float $transactionStart;
 
     public function __construct(
         public string $find,
@@ -85,13 +86,39 @@ class FindAndReplace extends BatchedJob
     }
 
     #[Override]
+    protected function loadData(): Batchable
+    {
+        if (! DB::isSqlite()) {
+            return parent::loadData();
+        }
+
+        // SQLite blocks cancellation writes until commit. End the batch early
+        // rather than committing part of a batch that the queue might retry.
+        return new readonly class($this->getQuery(), $this->queryOffset(), $this->queryLimit()) extends QueryBatcher
+        {
+            #[Override]
+            public function getSlice(int $offset, int $limit): iterable
+            {
+                $items = parent::getSlice($offset, $limit);
+                $deadline = now()->addSecond();
+                foreach ($items as $item) {
+                    yield $item;
+                    if ($deadline->isPast()) {
+                        break;
+                    }
+                }
+            }
+        };
+    }
+
+    #[Override]
     public function handle(): void
     {
         try {
             parent::handle();
         } finally {
             $this->rollBackReplacements();
-            $this->pendingOwners = $this->locked = [];
+            $this->pendingOwners = [];
         }
     }
 
@@ -144,11 +171,10 @@ class FindAndReplace extends BatchedJob
 
         if ($this->transactionLevel === null) {
             $this->transactionLevel = DB::transactionLevel();
-            // Cancellation checks between siblings must see other connections' writes.
+            // Cancellation checks must see other connections' writes.
             if ($this->transactionLevel === 0 && DB::isMysql()) {
                 DB::statement('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
             }
-            $this->transactionStart = microtime(true);
             DB::beginTransaction();
         }
 
@@ -172,28 +198,10 @@ class FindAndReplace extends BatchedJob
             $this->refreshElement($owner);
         }
         $this->pendingOwners = $owners;
-
-        // SQLite blocks all other writers, including cancellation, until commit.
-        if ($owners === [] || (DB::isSqlite() && microtime(true) - $this->transactionStart >= 1)) {
-            $this->commitReplacements();
-        }
     }
 
     #[Override]
     protected function afterBatch(): void
-    {
-        $this->commitReplacements();
-    }
-
-    #[Override]
-    protected function spawnNextBatch(): void
-    {
-        if ($this->shouldStillRun()) {
-            parent::spawnNextBatch();
-        }
-    }
-
-    private function commitReplacements(): void
     {
         if ($this->transactionLevel === null) {
             return;
@@ -208,7 +216,22 @@ class FindAndReplace extends BatchedJob
 
         DB::commit();
         $this->transactionLevel = null;
-        $this->pendingOwners = $this->locked = [];
+        $this->pendingOwners = [];
+    }
+
+    #[Override]
+    protected function spawnNextBatch(): void
+    {
+        if (! $this->shouldStillRun()) {
+            return;
+        }
+
+        // Only a synchronous continuation shares this transaction and its locks.
+        if ($this->job instanceof SyncJob) {
+            parent::spawnNextBatch();
+        } else {
+            DB::afterCommit(fn () => parent::spawnNextBatch());
+        }
     }
 
     private function refreshElement(ElementInterface $element): void
@@ -220,9 +243,13 @@ class FindAndReplace extends BatchedJob
                 if (! $lock->get()) {
                     throw new RuntimeException("Could not acquire the search index lock: $key");
                 }
-                DB::afterCommit($lock->release(...));
-                DB::afterRollBack($lock->release(...));
                 $this->locked[$key] = true;
+                $release = function () use ($key, $lock): void {
+                    unset($this->locked[$key]);
+                    $lock->release();
+                };
+                DB::afterCommit($release);
+                DB::afterRollBack($release);
             }
 
             app(Search::class)->writeKeywords($element, null);
