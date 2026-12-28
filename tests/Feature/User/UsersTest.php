@@ -306,9 +306,23 @@ describe('user photos', function () {
         $this->volumeDisk->assertMissing($this->photo->getPath());
         $this->trashDisk->assertExists("{$this->photo->id}.jpg");
 
-        expect(Elements::restoreElement(($this->findTrashedUser)()))->toBeTrue()
+        $trashedUser = ($this->findTrashedUser)();
+        expect($trashedUser->getPhoto())->toBeNull()
+            ->and(Elements::restoreElement($trashedUser))->toBeTrue()
+            ->and($trashedUser->getPhoto()?->id)->toBe($this->photo->id)
             ->and(User::findOne($this->user->id)->getPhoto()?->id)->toBe($this->photo->id);
         $this->volumeDisk->assertExists($this->photo->getPath());
+    });
+
+    it('doesn’t restore a photo that was deleted before the user', function () {
+        Cms::config()->assets->trashDisk('user-photo-trash');
+
+        Elements::deleteElement($this->photo);
+        Elements::deleteElement(User::findOne($this->user->id));
+
+        expect(Elements::restoreElement(($this->findTrashedUser)()))->toBeTrue()
+            ->and(($this->findPhoto)())->toBeNull()
+            ->and(($this->findPhoto)(true))->not->toBeNull();
     });
 
     it('hard-deletes the photo with the user', function (bool $trashDisk, bool $trashFirst) {

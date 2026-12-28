@@ -1172,10 +1172,17 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
 
         // Restore the photo if it was trashed along with the user
         if ($this->photoId) {
-            $photo = Asset::find()->id($this->photoId)->site('*')->unique()->status(null)->trashed()->one();
+            $photo = Asset::find()
+                ->id($this->photoId)
+                ->site('*')
+                ->unique()
+                ->status(null)
+                ->trashed()
+                ->where('elements.deletedWithOwner', true)
+                ->one();
 
-            if ($photo) {
-                Elements::restoreElement($photo);
+            if ($photo && Elements::restoreElement($photo)) {
+                $this->setPhoto($photo);
             }
         }
 
@@ -2495,7 +2502,12 @@ XML;
             } elseif (Cms::config()->assets->getTrashDisk() !== null) {
                 // The trash disk keeps the photo’s file, so the photo can be restored along with the user. Otherwise
                 // the photo stays until the user is hard-deleted, either directly or by garbage collection.
-                Elements::deleteElementById($this->photoId, Asset::class);
+                $photo = Asset::find()->id($this->photoId)->site('*')->unique()->status(null)->one();
+
+                if ($photo) {
+                    $photo->deletedWithOwner = true;
+                    Elements::deleteElement($photo);
+                }
             }
         }
 
