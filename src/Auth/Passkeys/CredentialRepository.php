@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Auth\Passkeys;
 
 use CraftCms\Cms\Auth\Models\WebAuthn;
 use CraftCms\Cms\Support\Facades\Users;
+use CraftCms\Cms\Support\Str;
 use InvalidArgumentException;
 use ParagonIE\ConstantTime\Base64UrlSafe;
 use Webauthn\CredentialRecord;
@@ -50,7 +51,12 @@ readonly class CredentialRepository
      */
     public function findAllForUserEntity(PublicKeyCredentialUserEntity $publicKeyCredentialUserEntity): array
     {
-        $user = Users::getUserByUid($publicKeyCredentialUserEntity->id);
+        // The user entity’s ID is the user’s base64url-encoded UID, though it can also be the raw UID
+        $uid = $publicKeyCredentialUserEntity->id;
+        if (! Str::isUuid($uid)) {
+            $uid = Base64UrlSafe::decodeNoPadding($uid);
+        }
+        $user = Users::getUserByUid($uid);
 
         if (! $user?->id) {
             return [];

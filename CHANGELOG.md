@@ -144,6 +144,7 @@
 - Fixed an error that occurred when serializing a form that contained a form-associated custom element whose value wasn’t a string. ([#22284](https://github.com/craftcms/cms/pull/22284))
 - Fixed a bug where JavaScript and CSS registered by templates could be output twice when `head()` or `endBody()` was called from an included template. ([#11533](https://github.com/craftcms/cms/issues/11533))
 - Fixed a bug where transforms and thumbnails of SVGs with a width or height attribute, but not both, were broken. ([#3191](https://github.com/craftcms/cms/issues/3191))
+- Fixed a bug where users could register a second passkey on a device that already held one of theirs. ([#22041](https://github.com/craftcms/cms/issues/22041), [#22095](https://github.com/craftcms/cms/pull/22095))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
