@@ -81,6 +81,14 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
      */
     protected static bool $allowCustomOptions = false;
 
+    /**
+     * @since 6.0.0
+     */
+    public static function supportsOptgroups(): bool
+    {
+        return static::$optgroups;
+    }
+
     #[Override]
     public static function phpType(): string
     {
@@ -181,13 +189,10 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
                         'value' => $key,
                         'default' => '',
                     ];
-                } elseif (! empty($option['isOptgroup'])) {
-                    // isOptgroup will be set if this is a settings request
-                    $options[] = [
-                        'optgroup' => $option['label'],
-                    ];
-                } elseif (isset($option['optgroup'])) {
-                    $options[] = ['optgroup' => $option['optgroup']];
+                } elseif (! empty($option['isOptgroup']) || isset($option['optgroup'])) {
+                    if (static::supportsOptgroups()) {
+                        $options[] = ['optgroup' => $option['optgroup'] ?? $option['label']];
+                    }
                 } else {
                     unset($option['isOptgroup']);
                     // Blank cells are posted as null (ConvertEmptyStringsToNull), and null keys don't survive saving
@@ -304,7 +309,7 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
     public function settingsUi(UiContext $context = new UiContext): Ui
     {
         $columns = [];
-        if (static::$optgroups) {
+        if (static::supportsOptgroups()) {
             $columns['isOptgroup'] = [
                 'heading' => t('Optgroup?'),
                 'type' => 'checkbox',

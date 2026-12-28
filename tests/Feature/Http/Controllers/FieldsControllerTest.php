@@ -10,6 +10,7 @@ use CraftCms\Cms\Element\Conditions\TitleConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\ContentBlock;
+use CraftCms\Cms\Field\Dropdown;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Events\FieldSaving;
 use CraftCms\Cms\Field\Markdown;
@@ -372,6 +373,30 @@ it('refreshes the complete field UI when its type changes', function () {
         ->assertJsonPath('ui.values.name', 'Options')
         ->assertJsonPath('ui.values.searchable', true)
         ->assertJsonPath('ui.refreshable', true);
+});
+
+it('drops group headings but keeps the options when switching a Dropdown to Radio Buttons', function () {
+    $scarlet = ['label' => 'Scarlet', 'value' => 'red', 'default' => true];
+    $teal = ['label' => 'Teal', 'value' => 'teal', 'default' => false];
+    Fields::saveField($field = new Dropdown([
+        'name' => 'Ink',
+        'handle' => 'ink',
+        'options' => [['optgroup' => 'Warm'], $scarlet, ['optgroup' => 'Cool'], $teal],
+    ]));
+
+    $values = $this->get(action([FieldsController::class, 'edit'], ['fieldId' => $field->id]))
+        ->inertiaProps('ui.values');
+    $values['type'] = RadioButtons::class;
+    $this->postJson(action([FieldsController::class, 'renderUi']), ['values' => $values, 'scope' => []])
+        ->assertOk()
+        ->assertJsonCount(2, 'ui.values.settings.options')
+        ->assertJsonPath('ui.values.settings.options.0.label', 'Scarlet')
+        ->assertJsonPath('ui.values.settings.options.1.label', 'Teal');
+
+    $values['settings'] = [];
+    $this->postJson(action([FieldsController::class, 'store']), $values)->assertOk();
+
+    expect(FieldModel::findOrFail($field->id)->settings['options'])->toEqual([$scarlet, $teal]);
 });
 
 it('uses the saved field type as the compatibility baseline after refresh', function () {

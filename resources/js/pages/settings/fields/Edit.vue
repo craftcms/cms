@@ -4,7 +4,7 @@
   import {computed, ref} from 'vue';
   import MetadataDetails from '@/common/components/MetadataDetails.vue';
   import type {FormAction, FormSaveOptions} from '@/common/types';
-  import {pathsMatch} from '@/modules/ui/runtime';
+  import {isRecord, pathsMatch, valueAt} from '@/modules/ui/runtime';
   import type {UiChange, UiPayload, UiValue} from '@/modules/ui/types';
   import UiPage from '@/pages/Ui.vue';
 
@@ -13,6 +13,7 @@
     submit: UrlMethodPair;
     refreshUrl: string | null;
     supportedTranslationMethods: Record<string, string[]>;
+    ungroupedOptionTypes: string[];
     formActions?: FormAction[];
     /** The field's ID and usages, from `CpScreenResponse::metaSidebarHtml()`. */
     details?: string | null;
@@ -36,8 +37,8 @@
       return;
     }
 
-    const supported =
-      props.supportedTranslationMethods[String(values.type)] ?? [];
+    const type = String(values.type);
+    const supported = props.supportedTranslationMethods[type] ?? [];
 
     if (!supported.includes(String(values.translationMethod))) {
       uiPage.value?.setValue(
@@ -45,6 +46,15 @@
         supported[0] ?? 'none',
         change.kind
       );
+    }
+
+    const path = ['settings', 'options'];
+    const rows = valueAt(values, path);
+    if (props.ungroupedOptionTypes.includes(type) && Array.isArray(rows)) {
+      const options = rows.filter((row) => !isRecord(row) || !row.isOptgroup);
+      if (options.length !== rows.length) {
+        uiPage.value?.setValue(path, options, change.kind);
+      }
     }
   }
 </script>
