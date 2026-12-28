@@ -113,9 +113,7 @@ class UsersTest extends TestCase
         self::assertSame($photo->id, $this->getUser($user->id)->getPhoto()?->id);
     }
 
-    /**
-     * @dataProvider photoTrashedFirstDataProvider
-     */
+    #[DataProvider('photoTrashedFirstDataProvider')]
     public function testHardDeletingUserDeletesPhoto(bool $photoTrashedFirst): void
     {
         [$volume, $photo] = $this->_saveActiveUserPhoto($photoTrashedFirst);
@@ -126,9 +124,7 @@ class UsersTest extends TestCase
         self::assertFalse($volume->fileExists($photo->getPath()));
     }
 
-    /**
-     * @dataProvider photoTrashedFirstDataProvider
-     */
+    #[DataProvider('photoTrashedFirstDataProvider')]
     public function testGarbageCollectionDeletesTrashedUsersPhotos(bool $photoTrashedFirst): void
     {
         [$volume, $photo] = $this->_saveActiveUserPhoto($photoTrashedFirst);
