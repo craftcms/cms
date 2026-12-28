@@ -6,13 +6,16 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\Addresses;
+use CraftCms\Cms\Field\Color;
 use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Country;
 use CraftCms\Cms\Field\Date;
 use CraftCms\Cms\Field\Email;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Link;
+use CraftCms\Cms\Field\Markdown;
 use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\Field\Table;
 use CraftCms\Cms\Field\Time;
 
 test('malformed field values normalize to null', function (string $type, mixed $value, array $settings = []) {
@@ -21,6 +24,9 @@ test('malformed field values normalize to null', function (string $type, mixed $
     $this->assertNull($field->normalizeValue($value, null));
 })->with([
     [PlainText::class, ['x']],
+    [Color::class, ['red']],
+    [Markdown::class, ['red']],
+    [Table::class, ['red'], ['columns' => ['col1' => ['heading' => 'Name', 'type' => 'singleline']]]],
     [Country::class, ['x']],
     [Link::class, ['value' => ['x']]],
     [Link::class, 123],
