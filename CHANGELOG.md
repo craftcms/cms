@@ -132,6 +132,7 @@
 - Fixed a bug where `php artisan optimize` cached the routes from Settings → Routes, so a route for one site could give a 404 on other sites. ([#22047](https://github.com/craftcms/cms/issues/22047), [#22069](https://github.com/craftcms/cms/pull/22069))
 - Fixed a bug where field label tooltips in the field layout designer displayed HTML entities instead of special characters. ([#22258](https://github.com/craftcms/cms/pull/22258))
 - Fixed a bug where the `camel`, `kebab`, `pascal`, and `snake` Twig filters weren’t removing punctuation. They now also keep acronyms together (`XMLHttpRequest` → `xml_http_request`), `snake` replaces hyphens with underscores, and `kebab` respects its `lower` argument. ([#5870](https://github.com/craftcms/cms/issues/5870), [#7173](https://github.com/craftcms/cms/issues/7173))
+- Fixed a bug where eager-loaded element queries could apply the wrong criteria for custom fields whose handles matched element query properties. ([#22259](https://github.com/craftcms/cms/pull/22259))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
