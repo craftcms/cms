@@ -120,21 +120,21 @@ it('rebuilds legacy permissions from current resources and locale', function(): 
     }));
     UserGroups::shouldReceive('getAllGroups')->andReturn(Collection::make());
     Sites::shouldReceive('isMultiSite')->andReturnTrue();
-    Sites::shouldReceive('getAllSites')->with(true)->andReturnUsing(function() use (&$resource) {
+    Sites::shouldReceive('getAllSites')->with(true)->andReturnUsing(function() use (&$resource): Collection {
         $site = new Site();
         $site->name = ucfirst($resource);
         $site->uid = "$resource-site";
 
         return collect([$site]);
     });
-    Sections::shouldReceive('getAllSections')->andReturnUsing(function() use (&$resource) {
+    Sections::shouldReceive('getAllSections')->andReturnUsing(function() use (&$resource): Collection {
         return collect([new Section([
             'name' => ucfirst($resource),
             'type' => SectionType::Channel,
             'uid' => "$resource-section",
         ])]);
     });
-    Volumes::shouldReceive('getAllVolumes')->andReturnUsing(function() use (&$resource) {
+    Volumes::shouldReceive('getAllVolumes')->andReturnUsing(function() use (&$resource): Collection {
         return collect([new Volume([
             'name' => ucfirst($resource),
             'uid' => "$resource-volume",

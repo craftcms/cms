@@ -90,7 +90,7 @@ it('tracks usage from plugins installed from a local path apart from the project
         ->and(LooseEndsUtility::contentHtml())->toMatch('#Local Plugin\s*</span>.*?<code>composer\.json:3</code>#s');
 
     $plugins = fn(string $source) => collect(LooseEndsUtility::report($source)['sections'])
-        ->flatMap(fn(array $section) => $section['items'])
+        ->flatMap(fn(array $section): array => $section['items'])
         ->map(fn(array $item) => $item['plugin']['handle'] ?? null)
         ->unique()->values()->all();
     $filters = fn(string $source) => collect(collect(LooseEndsUtility::report($source)['sections'])->firstWhere('key', 'code')['filters'])
@@ -346,7 +346,7 @@ it('reports Craft 5 environment variables with the values their replacements nee
             $_ENV[$name] = $_SERVER[$name] = $value;
         }
     };
-    $original = array_map(fn(string $name) => getenv($name) === false ? null : getenv($name), array_combine(array_keys($vars), array_keys($vars)));
+    $original = array_map(fn(string $name): string|array|false|null => getenv($name) === false ? null : getenv($name), array_combine(array_keys($vars), array_keys($vars)));
 
     $defaultConnection = Config::get('database.default');
     $configPath = $this->app->configPath();

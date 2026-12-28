@@ -82,7 +82,7 @@ class ArgumentHandlerTest extends TestCase
         ]);
 
         $registry = app(GqlArguments::class);
-        $registry->register('initial', static fn () => clone $handler);
+        $registry->register('initial', static fn (): object => clone $handler);
 
         try {
             $result = $gql->executeQuery(new GqlSchema(['id' => 1]), "{integrationQuery ($argumentString)}");

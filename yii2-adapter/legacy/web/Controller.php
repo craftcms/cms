@@ -142,9 +142,6 @@ abstract class Controller extends \yii\web\Controller
         parent::init();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createAction($id)
     {
         return App::createAction($this, $id, fn (string $id) => parent::createAction($id));

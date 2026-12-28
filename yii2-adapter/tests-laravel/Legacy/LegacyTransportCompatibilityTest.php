@@ -70,7 +70,7 @@ it('keeps the default mailer once a Laravel mailer is configured', function(Clos
         ->and(Config::get('mail.mailers.' . LegacyTransportCompatibility::MAILER))->not->toBeNull();
 })->with([
     'mailer chosen in the email settings' => [fn(): null => null, ['mailer' => 'array']],
-    'MAIL_MAILER set' => [fn() => putenv('MAIL_MAILER=log'), []],
+    'MAIL_MAILER set' => [fn(): bool => putenv('MAIL_MAILER=log'), []],
     'default mailer changed in config/mail.php' => [fn() => Config::set('mail.default', 'array'), []],
 ]);
 
