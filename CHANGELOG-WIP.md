@@ -182,4 +182,4 @@
 - Fixed a bug where `{% cache %}` tags didn’t include Link fields’ elements that were already fetched during the request. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - Fixed a bug where control panel resources’ source paths weren’t stored if `craft\web\AssetManager::$hashCallback` was set. ([#21992](https://github.com/craftcms/cms/pull/21992))
 - Fixed a bug where condition rules for fields missing from the condition’s field layouts could exclude elements or cause errors. ([#22028](https://github.com/craftcms/cms/pull/22028))
-- Fixed a bug where nested entries weren’t deleted after their Matrix field was changed to another field type. Garbage collection now permanently deletes them, including ones left behind before this fix. ([#4736](https://github.com/craftcms/cms/issues/4736))
+- Fixed a bug where nested entries weren’t deleted after their Matrix field was changed to another field type. Garbage collection now permanently deletes them, including ones left behind before this fix. ([#4736](https://github.com/craftcms/cms/issues/4736), [#22267](https://github.com/craftcms/cms/pull/22267))
