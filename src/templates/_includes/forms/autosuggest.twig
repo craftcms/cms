@@ -152,6 +152,14 @@ new Vue({
 
             this.selected = option.item;
 
+            // vue-autosuggest sets the input’s value without firing any DOM events,
+            // so fire them once the new value is rendered
+            this.$nextTick(() => {
+                var input = this.$el.querySelector('input');
+                input.dispatchEvent(new Event('input', {bubbles: true}));
+                input.dispatchEvent(new Event('change', {bubbles: true}));
+            });
+
             // Bring focus back to the input if they selected an alias
             if (option.item.name[0] == '@') {
                 var input = this.$el.querySelector('input');
