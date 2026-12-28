@@ -12,6 +12,7 @@ use Craft;
 use craft\db\Table;
 use craft\elements\Entry;
 use craft\enums\PropagationMethod;
+use craft\fieldlayoutelements\CustomField;
 use craft\fieldlayoutelements\entries\EntryTitleField;
 use craft\fields\Entries;
 use craft\gql\ArgumentManager;
@@ -35,6 +36,7 @@ class RelationArgumentScopeTest extends TestCase
     private Section $articles;
     private Section $secret;
     private Entry $article;
+    private Entry $secretEntry;
 
     protected function _before(): void
     {
@@ -45,20 +47,6 @@ class RelationArgumentScopeTest extends TestCase
 
         $siteId = Craft::$app->getSites()->getPrimarySite()->id;
 
-        $this->entryType = new EntryType();
-        $this->entryType->name = 'Relation Scope Test Type';
-        $this->entryType->handle = 'relationScopeTestType';
-        $this->entryType->hasTitleField = true;
-        $fieldLayout = new FieldLayout(['type' => Entry::class]);
-        $tab = new FieldLayoutTab(['name' => 'Content']);
-        $tab->setLayout($fieldLayout);
-        $tab->setElements([new EntryTitleField()]);
-        $fieldLayout->setTabs([$tab]);
-        $this->entryType->setFieldLayout($fieldLayout);
-        if (!Craft::$app->getEntries()->saveEntryType($this->entryType)) {
-            throw new RuntimeException('Could not save entry type.');
-        }
-
         $this->field = new Entries([
             'name' => 'Relation Scope Test Field',
             'handle' => 'relationScopeTestField',
@@ -67,16 +55,30 @@ class RelationArgumentScopeTest extends TestCase
             throw new RuntimeException('Could not save field.');
         }
 
+        $this->entryType = new EntryType();
+        $this->entryType->name = 'Relation Scope Test Type';
+        $this->entryType->handle = 'relationScopeTestType';
+        $this->entryType->hasTitleField = true;
+        $fieldLayout = new FieldLayout(['type' => Entry::class]);
+        $tab = new FieldLayoutTab(['name' => 'Content']);
+        $tab->setLayout($fieldLayout);
+        $tab->setElements([new EntryTitleField(), new CustomField($this->field)]);
+        $fieldLayout->setTabs([$tab]);
+        $this->entryType->setFieldLayout($fieldLayout);
+        if (!Craft::$app->getEntries()->saveEntryType($this->entryType)) {
+            throw new RuntimeException('Could not save entry type.');
+        }
+
         $this->articles = $this->_makeSection('relationScopeTestArticles', $siteId);
         $this->secret = $this->_makeSection('relationScopeTestSecret', $siteId);
 
         $this->article = $this->_makeEntry($this->articles, 'Article', $siteId);
-        $secretEntry = $this->_makeEntry($this->secret, 'Secret', $siteId);
+        $this->secretEntry = $this->_makeEntry($this->secret, 'Secret', $siteId);
 
         Db::insert(Table::RELATIONS, [
             'fieldId' => $this->field->id,
             'sourceId' => $this->article->id,
-            'targetId' => $secretEntry->id,
+            'targetId' => $this->secretEntry->id,
             'sortOrder' => 1,
         ]);
     }
@@ -107,8 +109,8 @@ class RelationArgumentScopeTest extends TestCase
     }
 
     /**
-     * Tests that arguments GraphQL can’t validate are refused, as the field isn’t in the entry type’s field layout,
-     * so the schema doesn’t define it.
+     * Tests that arguments GraphQL can’t validate are refused. The entry type defines the field, but the entry
+     * interface it’s selected on doesn’t.
      */
     #[DataProvider('unvalidatedArgumentsProvider')]
     public function testUnvalidatedArgumentsAreRefused(string $selection): void
@@ -140,7 +142,9 @@ class RelationArgumentScopeTest extends TestCase
         $response = $this->_queryArticles('relationScopeTestField { id }');
 
         self::assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
-        self::assertSame([$this->article->id], array_map(fn (array $entry): int => (int)$entry['id'], $response['data']['entries']));
+        self::assertEquals([
+            ['id' => $this->article->id, 'relationScopeTestField' => [['id' => $this->secretEntry->id]]],
+        ], $response['data']['entries']);
     }
 
     public function testCriteriaCantCallQueryBuilderMethods(): void
