@@ -539,11 +539,7 @@ class SelectOptions
 
                 $filter = new RecursiveCallbackFilterIterator($directory, function ($current): bool {
                     // Skip hidden files and directories, as well as node_modules/ folders
-                    if ($current->getFilename()[0] === '.' || $current->getFilename() === 'node_modules') {
-                        return false;
-                    }
-
-                    return true;
+                    return $current->getFilename()[0] !== '.' && $current->getFilename() !== 'node_modules';
                 });
 
                 $iterator = new RecursiveIteratorIterator($filter);
