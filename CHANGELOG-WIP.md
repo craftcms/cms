@@ -185,4 +185,4 @@
 - Fixed a bug where control panel resources’ source paths weren’t stored if `craft\web\AssetManager::$hashCallback` was set. ([#21992](https://github.com/craftcms/cms/pull/21992))
 - Fixed a bug where condition rules for fields missing from the condition’s field layouts could exclude elements or cause errors. ([#22028](https://github.com/craftcms/cms/pull/22028))
 - Fixed a bug where only the last chart on a control panel page redrew when the window was resized. ([#4457](https://github.com/craftcms/cms/issues/4457))
-- Fixed a bug where the control panel didn’t detect changes to values set by form-associated custom elements. ([#13124](https://github.com/craftcms/cms/issues/13124))
+- Fixed a bug where the control panel didn’t detect changes to values set by form-associated custom elements. ([#13124](https://github.com/craftcms/cms/issues/13124), [#22284](https://github.com/craftcms/cms/pull/22284))
