@@ -221,12 +221,30 @@ class ElementRelationParamParser extends BaseObject
             }
         }
 
+        return $this->_combineConditions($conditions, $glue);
+    }
+
+    private function _combineConditions(array $conditions, string $glue): array|false
+    {
         if ($conditions === []) {
             return false;
         }
 
         if (count($conditions) === 1) {
             return $conditions[0];
+        }
+
+        if ($glue === 'or') {
+            $subQueries = array_column($conditions, 'elements.id');
+            if (count($subQueries) === count($conditions)) {
+                $ids = array_shift($subQueries);
+                foreach ($subQueries as $subQuery) {
+                    $ids->union($subQuery, true);
+                }
+
+                // MySQL can use a semijoin when the union is in a derived table rather than directly in the IN clause.
+                return ['elements.id' => (new Query())->from(['related' => $ids])];
+            }
         }
 
         array_unshift($conditions, $glue);
@@ -473,17 +491,7 @@ class ElementRelationParamParser extends BaseObject
             $conditions[] = ['elements.id' => $subQuery];
         }
 
-        if ($conditions === []) {
-            return false;
-        }
-
-        if (count($conditions) === 1) {
-            return $conditions[0];
-        }
-
-        array_unshift($conditions, 'or');
-
-        return $conditions;
+        return $this->_combineConditions($conditions, 'or');
     }
 
     /**
