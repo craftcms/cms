@@ -450,6 +450,7 @@ class AssetsController extends Controller
 
         $sourceAsset = null;
         $assetToReplace = null;
+        $success = false;
 
         if ($assetId && !$assetToReplace = $assets->getAssetById($assetId)) {
             throw new NotFoundHttpException('Asset not found.');
@@ -473,6 +474,7 @@ class AssetsController extends Controller
             $tempPath = $this->_getUploadedFileTempPath($uploadedFile);
             $filename = Assets::prepareAssetName($uploadedFile->name);
             $assets->replaceAssetFile($assetToReplace, $tempPath, $filename, $uploadedFile->type);
+            $success = !$assetToReplace->hasErrors();
         } elseif ($sourceAsset !== null) {
             // Or replace using an existing Asset
 
@@ -502,7 +504,11 @@ class AssetsController extends Controller
             if (!empty($assetToReplace)) {
                 $tempPath = $sourceAsset->getCopyOfFile();
                 $assets->replaceAssetFile($assetToReplace, $tempPath, $assetToReplace->getFilename(), $sourceAsset->getMimeType());
-                Craft::$app->getElements()->deleteElement($sourceAsset);
+                $success = !$assetToReplace->hasErrors();
+
+                if ($success) {
+                    Craft::$app->getElements()->deleteElement($sourceAsset);
+                }
             } else {
                 // If all we have is the filename, then make sure that the destination is empty and go for it.
                 // This can happen when you replace a file via front-end with a form that contains fields named:
@@ -510,15 +516,52 @@ class AssetsController extends Controller
                 // - targetFilename - filename of the file we're replacing with,
                 // - replaceFile - the file we're replacing with
                 $volume = $sourceAsset->getVolume();
-                $volume->deleteFile(rtrim($sourceAsset->folderPath, '/') . '/' . $targetFilename);
+                $folderPath = rtrim($sourceAsset->folderPath, '/') . '/';
+                $targetPath = $folderPath . $targetFilename;
+                $backupPath = null;
+
+                if ($volume->directoryExists($targetPath)) {
+                    throw new BadRequestHttpException("Invalid filename: $targetFilename");
+                }
+
+                // Move the existing file aside rather than deleting it, so it can be restored if the save fails.
+                // The backup gets a short name, so it fits even when the target filename is near the length limit.
+                if ($volume->fileExists($targetPath)) {
+                    $backupPath = $folderPath . StringHelper::randomString(12) . '.bak';
+                    $volume->renameFile($targetPath, $backupPath);
+                }
+
                 $sourceAsset->newFilename = $targetFilename;
-                // Don't validate required custom fields
-                Craft::$app->getElements()->saveElement($sourceAsset);
+
+                try {
+                    // Don't validate required custom fields
+                    $success = Craft::$app->getElements()->saveElement($sourceAsset);
+                } finally {
+                    if ($backupPath !== null) {
+                        if ($success) {
+                            $volume->deleteFile($backupPath);
+                        } elseif (!$volume->fileExists($targetPath)) {
+                            // Only restore it if the source file wasn't moved into its place before the failure
+                            $volume->renameFile($backupPath, $targetPath);
+                        }
+                    }
+                }
+
                 $assetId = $sourceAsset->id;
             }
         }
 
         $resultingAsset = $assetToReplace ?: $sourceAsset;
+
+        if (!$success) {
+            // Don't send the asset itself, as this action is available to front-end requests
+            return $this->asFailure(
+                implode(' ', $resultingAsset->getFirstErrors()) ?: StringHelper::upperCaseFirst(Craft::t('app', 'Couldn’t save {type}.', [
+                    'type' => Asset::lowerDisplayName(),
+                ])),
+                ['errors' => $resultingAsset->getErrors()],
+            );
+        }
 
         return $this->asSuccess(data: [
             'assetId' => $assetId,

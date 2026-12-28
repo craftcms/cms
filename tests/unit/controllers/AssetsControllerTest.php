@@ -10,13 +10,18 @@ namespace crafttests\unit\controllers;
 
 use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\base\Element;
+use craft\base\Model;
 use craft\controllers\AssetsController;
 use craft\elements\Asset;
 use craft\elements\User;
+use craft\events\ModelEvent;
 use craft\models\VolumeFolder;
+use craft\services\Assets;
 use craft\test\TestCase;
 use crafttests\fixtures\AssetFixture;
 use UnitTester;
+use yii\base\Event;
 use yii\web\BadRequestHttpException;
 use yii\web\MethodNotAllowedHttpException;
 use yii\web\Response;
@@ -312,6 +317,121 @@ class AssetsControllerTest extends TestCase
         return [
             'sibling name' => ['subfolder', 'sibling', 'A folder with the name “sibling” already exists in the folder.'],
             'volume root' => ['root', 'Renamed Root', 'It’s not possible to rename the top folder of a Volume.'],
+        ];
+    }
+
+    /**
+     * @see https://github.com/craftcms/cms/issues/22230
+     */
+    #[DataProvider('failedReplacementDataProvider')]
+    public function testReplaceFileKeepsTheSourceAssetWhenTheReplacementFails(string $eventName, callable $handler, string $message): void
+    {
+        $root = Craft::$app->getAssets()->getFolderById(1000);
+        $target = $this->createAsset($root, 'target.txt', 'original');
+        $source = $this->createAsset($root, 'source.txt', 'reject me');
+        $replaced = false;
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams(['assetId' => $target->id, 'sourceAssetId' => $source->id]);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        Event::on(Asset::class, $eventName, $handler);
+        Event::on(Assets::class, Assets::EVENT_AFTER_REPLACE_ASSET, $onReplace = function () use (&$replaced): void {
+            $replaced = true;
+        });
+
+        try {
+            $response = (new AssetsController('assets', Craft::$app))->actionReplaceFile();
+        } finally {
+            Event::off(Asset::class, $eventName, $handler);
+            Event::off(Assets::class, Assets::EVENT_AFTER_REPLACE_ASSET, $onReplace);
+        }
+
+        self::assertSame(400, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertSame($message, $response->data['message'] ?? null);
+        self::assertArrayNotHasKey('model', $response->data, 'The failure response includes the asset and its control panel URL.');
+        self::assertFalse($replaced, 'EVENT_AFTER_REPLACE_ASSET fired.');
+        self::assertNotNull(Asset::find()->id($source->id)->one(), 'The source asset was deleted.');
+        self::assertSame('reject me', $root->getVolume()->read($root->path . 'source.txt'));
+        self::assertSame('original', $root->getVolume()->read($root->path . 'target.txt'));
+    }
+
+    /**
+     * @see https://github.com/craftcms/cms/issues/22230
+     */
+    public function testReplaceFileKeepsTheTargetFileWhenRenamingTheSourceAssetFails(): void
+    {
+        $root = Craft::$app->getAssets()->getFolderById(1000);
+        $volume = $root->getVolume();
+        $source = $this->createAsset($root, 'source.txt', 'replacement');
+        $volume->write($root->path . 'target.txt', 'original');
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams(['sourceAssetId' => $source->id, 'targetFilename' => 'target.txt']);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $handler = function (ModelEvent $e): void {
+            $e->isValid = false;
+        };
+        Event::on(Asset::class, Element::EVENT_BEFORE_SAVE, $handler);
+
+        try {
+            $response = (new AssetsController('assets', Craft::$app))->actionReplaceFile();
+        } finally {
+            Event::off(Asset::class, Element::EVENT_BEFORE_SAVE, $handler);
+        }
+
+        self::assertSame(400, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertSame('Couldn’t save asset.', $response->data['message'] ?? null);
+        self::assertSame('source.txt', Asset::find()->id($source->id)->one()?->getFilename());
+        self::assertSame('replacement', $volume->read($root->path . 'source.txt'));
+        self::assertSame('original', $volume->read($root->path . 'target.txt'));
+
+        $files = array_map(fn ($listing) => $listing->getBasename(), iterator_to_array($volume->getFileList($root->path, false), false));
+        self::assertEmpty(preg_grep('/\.bak$/', $files), 'The moved-aside file was left behind.');
+    }
+
+    public function testReplaceFileRejectsAFolderAsTheTarget(): void
+    {
+        $root = Craft::$app->getAssets()->getFolderById(1000);
+        $volume = $root->getVolume();
+        $source = $this->createAsset($root, 'source.txt', 'replacement');
+        $volume->write($root->path . 'target.txt/child.txt', 'child');
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams(['sourceAssetId' => $source->id, 'targetFilename' => 'target.txt']);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        try {
+            (new AssetsController('assets', Craft::$app))->actionReplaceFile();
+            self::fail('The folder was accepted as the target.');
+        } catch (BadRequestHttpException) {
+        }
+
+        self::assertSame('child', $volume->read($root->path . 'target.txt/child.txt'));
+        self::assertSame('source.txt', Asset::find()->id($source->id)->one()?->getFilename());
+    }
+
+    public static function failedReplacementDataProvider(): array
+    {
+        return [
+            'validation error' => [Model::EVENT_AFTER_VALIDATE, function (Event $e): void {
+                /** @var Asset $asset */
+                $asset = $e->sender;
+                if ($asset->tempFilePath && file_get_contents($asset->tempFilePath) === 'reject me') {
+                    $asset->addError('tempFilePath', 'Rejected.');
+                }
+            }, 'Rejected.'],
+            'cancelled save' => [Element::EVENT_BEFORE_SAVE, function (ModelEvent $e): void {
+                /** @var Asset $asset */
+                $asset = $e->sender;
+                if ($asset->tempFilePath) {
+                    $e->isValid = false;
+                }
+            }, 'Couldn’t save asset.'],
         ];
     }
 
