@@ -45,6 +45,7 @@
 - Fixed a bug where `getNext()` and `getPrev()` returned `null` for element queries with a positive `offset`. ([#22129](https://github.com/craftcms/cms/pull/22129))
 - Fixed an error that could occur when saving a user or address whose full name began with an accented initial. ([#22128](https://github.com/craftcms/cms/pull/22128))
 - Fixed errors that could occur when opening or saving entries with malformed field values. ([#22103](https://github.com/craftcms/cms/pull/22103))
+- Fixed errors that could occur when editing or sorting entries after changing a field’s type or removing a link type. ([#22255](https://github.com/craftcms/cms/pull/22255))
 - Fixed a bug where required JSON fields accepted `null`. ([#22103](https://github.com/craftcms/cms/pull/22103))
 - Fixed a bug where the GraphQL API returned a 500 instead of a 401 for invalid access tokens when OAuth keys were missing. ([#22146](https://github.com/craftcms/cms/pull/22146))
 - Fixed a bug where Craft didn’t retry search index updates after a MySQL deadlock. ([#22148](https://github.com/craftcms/cms/pull/22148))
