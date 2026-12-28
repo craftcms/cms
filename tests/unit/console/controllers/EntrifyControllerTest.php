@@ -9,13 +9,19 @@
 namespace crafttests\unit\console\controllers;
 
 use Craft;
+use craft\base\Event;
+use craft\console\controllers\EntrifyController;
 use craft\console\controllers\SectionsController;
 use craft\elements\Category;
 use craft\elements\Entry;
 use craft\elements\Tag;
+use craft\events\EntrifyCategoriesEvent;
+use craft\fields\Categories;
 use craft\models\CategoryGroup;
 use craft\models\CategoryGroup_SiteSettings;
 use craft\models\EntryType;
+use craft\models\Section;
+use craft\models\Section_SiteSettings;
 use craft\models\TagGroup;
 use craft\services\ProjectConfig;
 use craft\test\console\ConsoleTest;
@@ -120,6 +126,71 @@ class EntrifyControllerTest extends ConsoleTest
             ->run();
 
         $this->assertEntrySources('Tags', $tag->id);
+    }
+
+    public function testCategoriesEventWithReadOnlyProjectConfig(): void
+    {
+        $group = new CategoryGroup([
+            'name' => 'Entrify Test',
+            'handle' => 'entrifyTest',
+        ]);
+        $group->setSiteSettings(array_map(
+            fn (int $siteId): CategoryGroup_SiteSettings => new CategoryGroup_SiteSettings(['siteId' => $siteId, 'hasUrls' => false]),
+            Craft::$app->getSites()->getAllSiteIds(),
+        ));
+        self::assertTrue(Craft::$app->getCategories()->saveGroup($group));
+        $category = new Category(['groupId' => $group->id, 'title' => 'Category']);
+        self::assertTrue(Craft::$app->getElements()->saveElement($category));
+        $field = new Categories([
+            'name' => 'Entrify Test',
+            'handle' => 'entrifyTest',
+            'source' => "group:$group->uid",
+        ]);
+        self::assertTrue(Craft::$app->getFields()->saveField($field));
+
+        // Other environments get the section from project config, then run the command with `allowAdminChanges` disabled
+        $section = new Section([
+            'name' => 'Entrify Test',
+            'handle' => 'entrifyTest',
+            'type' => Section::TYPE_CHANNEL,
+            'siteSettings' => array_map(
+                fn (int $siteId): Section_SiteSettings => new Section_SiteSettings(['siteId' => $siteId, 'hasUrls' => false]),
+                Craft::$app->getSites()->getAllSiteIds(),
+            ),
+        ]);
+        $section->setEntryTypes([$this->entryType]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+        $events = [];
+        $handler = function (EntrifyCategoriesEvent $event) use (&$events): void {
+            $events[] = $event;
+        };
+        Event::on(EntrifyController::class, EntrifyController::EVENT_ENTRIFY_CATEGORIES, $handler);
+        $projectConfig = Craft::$app->getProjectConfig();
+        $projectConfig->readOnly = true;
+
+        try {
+            $this->consoleCommand('entrify/categories', [
+                $group->handle,
+                'section' => $section->handle,
+                'author' => TestSetup::USERNAME,
+                'interactive' => false,
+            ], true)
+                ->confirm("The categories’ structure data will be lost because “Entrify Test” is a Channel section. Are you sure you want to continue?\n", true)
+                ->exitCode(ExitCode::OK)
+                ->run();
+        } finally {
+            $projectConfig->readOnly = false;
+            Event::off(EntrifyController::class, EntrifyController::EVENT_ENTRIFY_CATEGORIES, $handler);
+            Craft::$app->getFields()->deleteField($field);
+        }
+
+        self::assertCount(1, $events);
+        self::assertSame($group->id, $events[0]->categoryGroup->id);
+        self::assertSame($section->id, $events[0]->section->id);
+        self::assertSame($this->entryType->id, $events[0]->entryType->id);
+        // The Categories field can't be converted while project config is read-only
+        self::assertSame([], $events[0]->fields);
     }
 
     private function assertEntrySources(string $page, int $elementId): void

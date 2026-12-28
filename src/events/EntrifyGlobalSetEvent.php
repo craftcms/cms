@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,31 +8,31 @@
 
 namespace craft\events;
 
+use craft\base\Event;
 use craft\elements\GlobalSet;
 use craft\models\EntryType;
 use craft\models\Section;
-use yii\base\Event;
 
 /**
  * Entrify global set event class.
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
- * @since 4.4.16
+ * @since 5.13.0
  */
 class EntrifyGlobalSetEvent extends Event
 {
     /**
-     * @var GlobalSet Global set being entrified
+     * @var GlobalSet The global set that was converted
      */
     public GlobalSet $globalSet;
 
     /**
-     * @var Section Section used for entrification
+     * @var Section The Single section the global set was converted to
      */
     public Section $section;
 
     /**
-     * @var EntryType Entry type used for entrification
+     * @var EntryType The entry type the global set’s entry was given
      */
     public EntryType $entryType;
 }

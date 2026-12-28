@@ -110,6 +110,8 @@
 - Added `craft\base\TemporaryUploadUrlInterface`.
 - Added `craft\controllers\UploadsController`.
 - Added `craft\events\AuthorizeUploadEvent`.
+- Added `craft\console\controllers\EntrifyController::EVENT_ENTRIFY_CATEGORIES`, `EVENT_ENTRIFY_GLOBAL_SET`, and `EVENT_ENTRIFY_TAGS`. ([#13391](https://github.com/craftcms/cms/pull/13391))
+- Added `craft\events\EntrifyCategoriesEvent`, `EntrifyGlobalSetEvent`, and `EntrifyTagsEvent`. ([#13391](https://github.com/craftcms/cms/pull/13391))
 - Added `craft\services\Uploads`.
 - Added `craft\uploads\AssetUploadHandler`.
 - Added `craft\uploads\StagedUpload`.

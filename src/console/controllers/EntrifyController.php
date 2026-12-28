@@ -50,11 +50,23 @@ use yii\helpers\Console;
  */
 class EntrifyController extends Controller
 {
-    // Events
-    // -------------------------------------------------------------------------
-    public const EVENT_ENTRIFY_CATEGORIES = 'onEntrifyCategories';
-    public const EVENT_ENTRIFY_TAGS = 'onEntrifyTags';
-    public const EVENT_ENTRIFY_GLOBAL_SET = 'onEntrifyGlobalSet';
+    /**
+     * @event EntrifyCategoriesEvent The event that is triggered after a category group is converted to entries.
+     * @since 5.13.0
+     */
+    public const EVENT_ENTRIFY_CATEGORIES = 'entrifyCategories';
+
+    /**
+     * @event EntrifyTagsEvent The event that is triggered after a tag group is converted to entries.
+     * @since 5.13.0
+     */
+    public const EVENT_ENTRIFY_TAGS = 'entrifyTags';
+
+    /**
+     * @event EntrifyGlobalSetEvent The event that is triggered after a global set is converted to a Single section.
+     * @since 5.13.0
+     */
+    public const EVENT_ENTRIFY_GLOBAL_SET = 'entrifyGlobalSet';
 
     /**
      * @var string|null The section handle that entries should be saved in
@@ -285,7 +297,7 @@ class EntrifyController extends Controller
             "deletePeerCategoryDrafts:$categoryGroup->uid" => "deletePeerEntryDrafts:$section->uid",
         ], $sectionCreated);
 
-        $fieldsConverted = false;
+        $convertedFields = [];
         if (!$projectConfigService->readOnly) {
             if (!$categoryGroup->dateDeleted && $this->confirm("Delete the “{$categoryGroup}” category group?", true)) {
                 $this->do('Deleting category group', function () use ($categoryGroup): void {
@@ -320,7 +332,7 @@ class EntrifyController extends Controller
 
                     $this->success(sprintf('Categories %s converted.', $total === 1 ? 'field' : 'fields'));
                     $projectConfigChanged = true;
-                    $fieldsConverted = true;
+                    $convertedFields = $fields;
                 }
             }
         }
@@ -329,14 +341,12 @@ class EntrifyController extends Controller
             $this->_deployTip('categories', $categoryGroup->handle);
         }
 
-        // Fire a 'onEntrifyCategories' event
         if ($this->hasEventHandlers(self::EVENT_ENTRIFY_CATEGORIES)) {
             $event = new EntrifyCategoriesEvent([
                 'categoryGroup' => $categoryGroup,
                 'section' => $section,
                 'entryType' => $entryType,
-                'fieldsConverted' => $fieldsConverted,
-                'fields' => $fields ?? null,
+                'fields' => $convertedFields,
             ]);
 
             $this->trigger(self::EVENT_ENTRIFY_CATEGORIES, $event);
@@ -467,7 +477,7 @@ class EntrifyController extends Controller
 
         $this->success('Tags converted.');
 
-        $fieldsConverted = false;
+        $convertedFields = [];
         if (!$projectConfigService->readOnly) {
             if (!$tagGroup->dateDeleted && $this->confirm("Delete the “{$tagGroup}” tag group?", true)) {
                 $this->do('Deleting tag group', function () use ($tagGroup): void {
@@ -502,7 +512,7 @@ class EntrifyController extends Controller
 
                     $this->success(sprintf('Tags %s converted.', $total === 1 ? 'field' : 'fields'));
                     $projectConfigChanged = true;
-                    $fieldsConverted = true;
+                    $convertedFields = $fields;
                 }
             }
         }
@@ -511,14 +521,12 @@ class EntrifyController extends Controller
             $this->_deployTip('tags', $tagGroup->handle);
         }
 
-        // Fire a 'onEntrifyTags' event
         if ($this->hasEventHandlers(self::EVENT_ENTRIFY_TAGS)) {
             $event = new EntrifyTagsEvent([
                 'tagGroup' => $tagGroup,
                 'section' => $section,
                 'entryType' => $entryType,
-                'fieldsConverted' => $fieldsConverted,
-                'fields' => $fields ?? null,
+                'fields' => $convertedFields,
             ]);
 
             $this->trigger(self::EVENT_ENTRIFY_TAGS, $event);
@@ -656,7 +664,6 @@ class EntrifyController extends Controller
             $this->_deployTip('global-set', $globalSet->handle);
         }
 
-        // Fire a 'onEntrifyTags' event
         if ($this->hasEventHandlers(self::EVENT_ENTRIFY_GLOBAL_SET)) {
             $event = new EntrifyGlobalSetEvent([
                 'globalSet' => $globalSet,

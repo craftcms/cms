@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,41 +8,37 @@
 
 namespace craft\events;
 
+use craft\base\Event;
 use craft\models\EntryType;
 use craft\models\Section;
 use craft\models\TagGroup;
-use yii\base\Event;
 
 /**
  * Entrify tags event class.
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
- * @since 4.4.16
+ * @since 5.13.0
  */
 class EntrifyTagsEvent extends Event
 {
     /**
-     * @var TagGroup Tag group being entrified
+     * @var TagGroup The tag group that was converted
      */
     public TagGroup $tagGroup;
 
     /**
-     * @var Section Section used for entrification
+     * @var Section The section the tags were converted to
      */
     public Section $section;
 
     /**
-     * @var EntryType Entry type used for entrification
+     * @var EntryType The entry type the tags were given
      */
     public EntryType $entryType;
 
     /**
-     * @var bool Whether fields were entrified
-     */
-    public bool $fieldsConverted;
-
-    /**
-     * @var array The array of fields that were entrified
+     * @var array[] The Tags fields that were converted to Entries fields, as `[$path, $config]` pairs
+     * of each field’s project config path and its config before it was converted
      */
     public array $fields = [];
 }
