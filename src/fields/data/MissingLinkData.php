@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace craft\fields\data;
 
 use craft\fields\linktypes\Url;
+use craft\web\twig\AllowedInSandbox;
 
 /**
  * Preserves a saved link without rendering a URL while its plugin is unavailable.
@@ -19,6 +20,7 @@ class MissingLinkData extends LinkData
         parent::__construct('', new Url());
     }
 
+    #[AllowedInSandbox]
     public function getType(): string
     {
         return $this->raw['type'];
