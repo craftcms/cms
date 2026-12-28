@@ -26,6 +26,7 @@
 - Fixed a bug where user action menus offered “Copy activation URL…” for accounts that already had a password. ([#22150](https://github.com/craftcms/cms/pull/22150))
 - Fixed a bug where applying an outdated draft on a multi-site install could revert its new order of nested entries. ([#22188](https://github.com/craftcms/cms/issues/22188))
 - Fixed a bug where changing a section’s propagation method could leave entries without authors in some sites. ([#22172](https://github.com/craftcms/cms/pull/22172))
+- Fixed a bug where Craft could lose an entry’s authors when creating a draft or revision, or fail to restore them when reverting to a revision. ([#22241](https://github.com/craftcms/cms/pull/22241))
 - Fixed a bug where changing a structure section’s propagation method could cause child entries to lose their parent’s URI. ([#22105](https://github.com/craftcms/cms/pull/22105))
 - Fixed an error that occurred when editing entries inline with the Authors column visible if the source included nested entries. ([#22075](https://github.com/craftcms/cms/pull/22075))
 - Fixed a bug where saving an asset with a `folderId` or `volumeId` param changed its folder or volume without moving its file. ([#22089](https://github.com/craftcms/cms/pull/22089))
