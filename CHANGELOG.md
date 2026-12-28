@@ -38,6 +38,8 @@
 - Fixed a bug where the Activity panel showed `__blank__` instead of the field name when a field’s label was hidden. ([#22157](https://github.com/craftcms/cms/pull/22157))
 - Fixed a bug where a screen’s side panel could cover its content in narrow windows, with no way to close it. ([#22053](https://github.com/craftcms/cms/issues/22053), [#22059](https://github.com/craftcms/cms/pull/22059))
 - Fixed a bug where reordering entries in a Matrix field could leave gaps in their sort order if another user had deleted an entry. ([#22113](https://github.com/craftcms/cms/pull/22113))
+- Fixed a bug where element indexes offered inline editing for trashed elements. ([#22251](https://github.com/craftcms/cms/pull/22251))
+- Fixed a bug where Matrix fields inside read-only Content Blocks could offer editing actions when comparing changes. ([#22251](https://github.com/craftcms/cms/pull/22251))
 - Fixed a bug where saving an existing entry with a newly added Content Block field copied all of the block’s values to the entry’s other sites. ([#22051](https://github.com/craftcms/cms/issues/22051), [#22064](https://github.com/craftcms/cms/pull/22064))
 - Fixed a bug where saving a Matrix entry whose owner was archived removed it from all sites except the primary site. ([#22116](https://github.com/craftcms/cms/pull/22116))
 - Fixed a bug where routes with a wildcard (`*`) token in Settings → Routes returned a 404. ([#22079](https://github.com/craftcms/cms/pull/22079))
