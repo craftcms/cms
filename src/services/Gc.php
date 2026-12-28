@@ -600,7 +600,7 @@ class Gc extends Component
         // Fields whose type class is missing are left alone, as their plugin may be reinstalled.
         $nonContainerFieldIds = array_keys(array_filter(
             (new Query())->select(['id', 'type'])->from(Table::FIELDS)->pairs(),
-            fn (string $type) => class_exists($type) && !is_subclass_of($type, ElementContainerFieldInterface::class),
+            fn (string $type): bool => class_exists($type) && !is_subclass_of($type, ElementContainerFieldInterface::class),
         ));
 
         // IDs of nested elements where the field no longer exists or can't own them
