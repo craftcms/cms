@@ -153,9 +153,6 @@ class Volumes extends Component
         return $this->service()->getTemporaryVolume();
     }
 
-    /**
-     * Get the user photo volume.
-     */
     public function getUserPhotoVolume(): ?Volume
     {
         return $this->service()->getUserPhotoVolume();

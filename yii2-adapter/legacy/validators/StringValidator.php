@@ -13,8 +13,6 @@ use CraftCms\Cms\Support\Str;
 use function CraftCms\Cms\t;
 
 /**
- * Class StringValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

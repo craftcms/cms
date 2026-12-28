@@ -83,8 +83,6 @@ class Locale extends BaseObject
     private \CraftCms\Cms\Translation\Locale $newLocale;
 
     /**
-     * Constructor.
-     *
      * @param string $id The locale ID.
      * @param array $config Name-value pairs that will be used to initialize the object properties.
      *

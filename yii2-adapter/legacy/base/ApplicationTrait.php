@@ -98,8 +98,6 @@ use yii\queue\Queue;
 use yii\web\ServerErrorHttpException;
 
 /**
- * ApplicationTrait
- *
  * @property bool $isInstalled Whether Craft is installed
  * @property-read Addresses $addresses The addresses service
  * @property-read Announcements $announcements The announcements service
@@ -605,8 +603,6 @@ trait ApplicationTrait
     }
 
     /**
-     * Enables Maintenance Mode.
-     *
      * @see getIsInMaintenanceMode()
      * @see disableMaintenanceMode()
      */
@@ -618,8 +614,6 @@ trait ApplicationTrait
     }
 
     /**
-     * Disables Maintenance Mode.
-     *
      * @see getIsInMaintenanceMode()
      * @see disableMaintenanceMode()
      */

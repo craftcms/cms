@@ -14,9 +14,6 @@ use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Yii2Adapter\Filesystem\LegacyFilesystems;
 
 /**
- * Class VolumesFixture.
- *
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2

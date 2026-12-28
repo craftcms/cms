@@ -104,8 +104,6 @@ class Drafts extends Component
     }
 
     /**
-     * Saves an element as a draft.
-     *
      * @throws Throwable
      */
     public function saveElementAsDraft(ElementInterface $element, ?int $creatorId = null, ?string $name = null, ?string $notes = null, bool $markAsSaved = true): bool

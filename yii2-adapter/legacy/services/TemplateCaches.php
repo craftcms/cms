@@ -52,8 +52,6 @@ class TemplateCaches extends Component
     }
 
     /**
-     * Ends a template cache.
-     *
      * @param string $key The template cache key.
      * @param bool $global Whether the cache should be stored globally.
      * @param string|null $duration How long the cache should be stored for.

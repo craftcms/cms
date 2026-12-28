@@ -87,9 +87,6 @@ class UrlManager extends \yii\web\UrlManager
      */
     private array $_routeParams = [];
 
-    /**
-     * Constructor.
-     */
     public function __construct(array $config = [])
     {
         $config['showScriptName'] = false;

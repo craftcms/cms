@@ -16,8 +16,6 @@ use InvalidArgumentException;
 use RuntimeException;
 
 /**
- * Class DateRange
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.3.0
  * @deprecated 6.0.0 use {@see DateRangeType} and {@see DateRangePeriod} directly.

@@ -123,8 +123,6 @@ class MailSettings extends Model
     }
 
     /**
-     * Sets the site overrides.
-     *
      * @since 5.6.0
      * @deprecated 6.0.0 Use the email settings in Settings → Email instead.
      */

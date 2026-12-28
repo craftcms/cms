@@ -342,8 +342,6 @@ class Entries extends Component
     }
 
     /**
-     * Saves a section.
-     *
      * ---
      *
      * ```php
@@ -409,8 +407,6 @@ class Entries extends Component
     }
 
     /**
-     * Deletes a section.
-     *
      * ---
      *
      * ```php
@@ -560,8 +556,6 @@ class Entries extends Component
     }
 
     /**
-     * Saves an entry type.
-     *
      * @param EntryType $entryType The entry type to be saved
      * @param bool $runValidation Whether the entry type should be validated
      *
@@ -604,8 +598,6 @@ class Entries extends Component
     }
 
     /**
-     * Deletes an entry type.
-     *
      * ---
      *
      * ```php

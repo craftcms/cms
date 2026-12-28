@@ -15,8 +15,6 @@ use yii\base\Exception;
 use yii\base\InvalidConfigException;
 
 /**
- * Class Html
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  * @deprecated 6.0.0 use {@see \CraftCms\Cms\Support\Html} instead.
@@ -332,8 +330,6 @@ class Html extends \yii\helpers\Html
     }
 
     /**
-     * Namespaces an input name.
-     *
      * @param string $inputName The input name
      * @param string|null $namespace The namespace
      * @return string The namespaced input name
@@ -345,8 +341,6 @@ class Html extends \yii\helpers\Html
     }
 
     /**
-     * Namespaces an ID.
-     *
      * @param string $id The ID
      * @param string|null $namespace The namespace
      * @return string The namespaced ID
@@ -438,8 +432,6 @@ class Html extends \yii\helpers\Html
     }
 
     /**
-     * Sanitizes an SVG.
-     *
      * @since 3.5.0
      */
     public static function sanitizeSvg(string $svg): string

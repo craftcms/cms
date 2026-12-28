@@ -504,9 +504,6 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
         ];
     }
 
-    /**
-     * Validates the table data.
-     */
     public function validateTableData(mixed $value, Closure $fail, ?string $attribute = null): void
     {
         if (empty($value)) {

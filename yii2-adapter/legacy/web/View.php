@@ -537,8 +537,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * Renders an object template.
-     *
      * The passed-in `$object` will be available to the template as an `object` variable.
      *
      * The template will be parsed for “property tags” (e.g. `{foo}`), which will get replaced with
@@ -1689,8 +1687,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * Namespaces an input name.
-     *
      * This method applies the same namespacing treatment that [[namespaceInputs()]] does to `name=` attributes,
      * but only to a single value, which is passed directly into this method.
      *
@@ -1706,8 +1702,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * Namespaces an input ID.
-     *
      * This method applies the same namespacing treatment that [[namespaceInputs()]] does to `id=` attributes,
      * but only to a single value, which is passed directly into this method.
      *

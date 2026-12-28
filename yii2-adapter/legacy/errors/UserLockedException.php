@@ -13,8 +13,6 @@ use Throwable;
 use yii\base\Exception;
 
 /**
- * Class UserLockedException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.1.7
  */
@@ -25,9 +23,6 @@ class UserLockedException extends Exception
      */
     public User $user;
 
-    /**
-     * Constructor
-     */
     public function __construct(User $user, string $message = '', int $code = 0, ?Throwable $previous = null)
     {
         $this->user = $user;

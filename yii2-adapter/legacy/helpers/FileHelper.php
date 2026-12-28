@@ -33,8 +33,6 @@ use ZipArchive;
 use function Illuminate\Support\defer;
 
 /**
- * Class FileHelper
- *
  * Backwards-compatible wrapper around {@see File}.
  * All logic lives in `CraftCms\Cms\Support\File`; this class
  * delegates to it and re-throws Yii2 exception types for BC.
@@ -193,8 +191,6 @@ class FileHelper extends \yii\helpers\FileHelper
     }
 
     /**
-     * Sanitizes a filename.
-     *
      * @param string $filename the filename to sanitize
      * @param array $options options for sanitization. Valid options are:
      * - `asciiOnly`: bool, whether only ASCII characters should be allowed. Defaults to false.

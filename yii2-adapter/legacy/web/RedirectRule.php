@@ -15,8 +15,6 @@ use League\Uri\Http;
 use yii\base\Component;
 
 /**
- * Class RedirectRule
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.6.0
  */

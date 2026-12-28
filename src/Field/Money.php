@@ -126,9 +126,6 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
      */
     private array $invalidAmounts = [];
 
-    /**
-     * Constructor
-     */
     public function __construct($config = [])
     {
         $this->_isoCurrencies = new ISOCurrencies;

@@ -70,8 +70,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
     }
 
     /**
-     * Sends a username cookie.
-     *
      * This method is used after a user is logged in. It saves the logged-in user’s username in a cookie,
      * so that login forms can remember the initial Username value on login forms.
      *

@@ -12,8 +12,6 @@ namespace craft\fieldlayoutelements\addresses;
 /** @phpstan-ignore-next-line */
 if (false) {
     /**
-     * Class OrganizationField.
-     *
      * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
      *
      * @since 4.0.0

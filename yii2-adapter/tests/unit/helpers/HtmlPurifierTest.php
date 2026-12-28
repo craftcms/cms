@@ -15,9 +15,6 @@ use crafttests\_support\LegacyUsageSpy;
 use HTMLPurifier_Config;
 
 /**
- * Class HtmlPurifierTest.
- *
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2

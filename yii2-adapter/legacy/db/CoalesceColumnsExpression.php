@@ -24,8 +24,6 @@ class CoalesceColumnsExpression extends BaseObject implements ExpressionInterfac
     public array $columns;
 
     /**
-     * Constructor
-     *
      * @param string[] $columns The columns that should be coalesced.
      */
     public function __construct(array $columns = [], array $config = [])

@@ -121,8 +121,6 @@ class ElementHelper
     }
 
     /**
-     * Normalizes a slug.
-     *
      * @param  string|null  $language  The slug's language.
      */
     public static function normalizeSlug(string $slug, ?string $language = null): string

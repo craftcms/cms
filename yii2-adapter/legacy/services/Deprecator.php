@@ -121,9 +121,6 @@ class Deprecator extends Component
         return app(DeprecatorService::class)->deleteLogById($id);
     }
 
-    /**
-     * Deletes all logs.
-     */
     public function deleteAllLogs(): bool
     {
         return app(DeprecatorService::class)->deleteAllLogs();
