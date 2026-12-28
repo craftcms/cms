@@ -1058,7 +1058,7 @@ readonly class ElementWrites
         } elseif (
             $element::hasTitles() &&
             $siteElement->isNewForSite &&
-            ($source = $translationSource(fn (ElementInterface $e) => $e->getTitleTranslationKey()))
+            ($source = $translationSource(fn (ElementInterface $e): string => $e->getTitleTranslationKey()))
         ) {
             $siteElement->title = $source->title;
         }
@@ -1073,7 +1073,7 @@ readonly class ElementWrites
             $siteElement->slug = $element->slug;
         } elseif (
             $siteElement->isNewForSite &&
-            ($source = $translationSource(fn (ElementInterface $e) => $e->getSlugTranslationKey()))
+            ($source = $translationSource(fn (ElementInterface $e): string => $e->getSlugTranslationKey()))
         ) {
             $siteElement->slug = $source->slug;
         }
