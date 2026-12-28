@@ -45,6 +45,7 @@
 - Fixed a bug where the GraphQL API returned a 500 instead of a 401 for invalid access tokens when OAuth keys were missing. ([#22146](https://github.com/craftcms/cms/pull/22146))
 - Fixed a bug where Craft didn’t retry search index updates after a MySQL deadlock. ([#22148](https://github.com/craftcms/cms/pull/22148))
 - Fixed a bug where Time fields took the date into account when validating minimum and maximum times. ([#22099](https://github.com/craftcms/cms/pull/22099))
+- Fixed a bug where search results and cached content could still show the old text after running the Find and Replace utility. ([#22239](https://github.com/craftcms/cms/pull/22239))
 - Fixed a bug where queued search index updates skipped archived elements. ([#22149](https://github.com/craftcms/cms/pull/22149))
 - Fixed errors that could occur when moving assets, saving volumes, or editing images with invalid parameters. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed a bug where the image editor could save an SVG as a PNG. ([#22100](https://github.com/craftcms/cms/pull/22100))
