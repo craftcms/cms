@@ -34,7 +34,6 @@ use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\AddInstanceofAssertForNullable
 use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertEqualsToSameRector;
 use Rector\PHPUnit\CodeQuality\Rector\StmtsAwareInterface\DeclareStrictTypesTestsRector;
 use Rector\PHPUnit\PHPUnit100\Rector\Class_\StaticDataProviderClassMethodRector;
-use Rector\PHPUnit\PHPUnit70\Rector\Class_\RemoveDataProviderTestPrefixRector;
 use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddParamArrayDocblockBasedOnCallableNativeFuncCallRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddReturnDocblockForScalarArrayFromAssignsRector;
@@ -335,7 +334,6 @@ return RectorConfig::configure()
     )
     ->withRules([
         StaticDataProviderClassMethodRector::class,
-        RemoveDataProviderTestPrefixRector::class,
-        // Codeception reads its own DataProvider attribute and ignores PHPUnit's
+        // Codeception reads its own DataProvider attribute and ignores PHPUnit's. Only covers unit tests, not Cests.
         DataProviderAnnotationToCodeceptionAttributeRector::class,
     ]);
