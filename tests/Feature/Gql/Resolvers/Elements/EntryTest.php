@@ -15,7 +15,9 @@ use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Gql\ArgumentManager;
 use CraftCms\Cms\Gql\Arguments\Elements\Entry as EntryArguments;
+use CraftCms\Cms\Gql\ArgumentsOnDefinedFields;
 use CraftCms\Cms\Gql\Data\GqlSchema;
+use CraftCms\Cms\Gql\Events\GqlValidationRulesResolving;
 use CraftCms\Cms\Gql\Exceptions\GqlException;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Gql\Resolvers\Elements\Entry;
@@ -27,6 +29,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Tests\TestClasses\Release\ReleaseQueryFixture;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
 
@@ -47,6 +50,39 @@ function createResolverEntryFixture(string $sectionHandle = 'articles'): array
     EntryTypes::refreshEntryTypes();
 
     return ['section' => $section, 'entryType' => $entryType];
+}
+
+/**
+ * Creates two entries of a type whose field layout has an `entriesField` Entries field, each related to the other.
+ *
+ * @return array{EntryElement, EntryElement}
+ */
+function createMutuallyRelatedResolverEntries(): array
+{
+    $field = Field::factory()->create([
+        'handle' => 'entriesField',
+        'type' => Entries::class,
+    ]);
+    $fieldLayout = FieldLayout::factory()->forField($field)->create();
+    $fixture = createResolverEntryFixture();
+    $fixture['entryType']->update(['fieldLayoutId' => $fieldLayout->id]);
+    EntryTypes::refreshEntryTypes();
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+
+    [$source, $target] = EntryModel::factory(2)
+        ->forSection($fixture['section'])
+        ->forEntryType($fixture['entryType'])
+        ->create()
+        ->map(fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->one())
+        ->all();
+
+    $source->setFieldValue('entriesField', [$target->id]);
+    Elements::saveElement($source);
+    $target->setFieldValue('entriesField', [$source->id]);
+    Elements::saveElement($target);
+
+    return [$source, $target];
 }
 
 beforeEach(function () {
@@ -322,14 +358,17 @@ it('ignores arguments on fields that an object type doesn’t define', function 
     $gql = app(Gql::class);
     $gql->setActiveSchema(new GqlSchema(['scope' => ["sections.{$articles['section']->uid}:read"]]));
 
-    // GraphQL never resolves the field, so its arguments aren't refused, but eager loading still finds it by its handle
+    // GraphQL never resolves the field, so its arguments aren't refused, but eager loading still finds it by its handle.
+    // The arguments of every eager-loading plan are prepared as the plan is built, which throws for an `orderBy` like
+    // these, so the query only succeeds if the condition builder drops the arguments of a field the type doesn't
+    // define, and of the fields within it.
     $result = $gql->executeQuery($gql->getActiveSchema(), <<<'GRAPHQL'
 {
   entries(section: "articles") {
     id
     ... on articlesType_Entry {
-      outsideLayout(relatedToEntries: [{ whereRaw: "not valid SQL (" }]) {
-        children(whereRaw: "not valid SQL (") { id }
+      outsideLayout(relatedToEntries: [{ whereRaw: "not valid SQL (" }], orderBy: "not valid SQL (") {
+        children(whereRaw: "not valid SQL (", orderBy: "not valid SQL (") { id }
       }
     }
   }
@@ -338,6 +377,108 @@ GRAPHQL);
 
     expect($result['errors'] ?? [])->toBe([])
         ->and($result['data']['entries'])->toBe([['id' => (string) $entry->id]]);
+});
+
+it('keeps relation criteria that GraphQL didn’t validate out of queries without the validation rule', function (string $criteria) {
+    [$source, $target] = createMutuallyRelatedResolverEntries();
+
+    gqlActivateFullAccessSchema();
+    $gql = app(Gql::class);
+
+    Event::listen(GqlValidationRulesResolving::class, function (GqlValidationRulesResolving $event) {
+        unset($event->validationRules[ArgumentsOnDefinedFields::class]);
+    });
+
+    // The entry interface doesn't define `entriesField`, so GraphQL resolves it on the entry type without having
+    // validated its arguments. The field is eager-loaded without them, and GraphQL only passes its resolver the
+    // criteria keys that the relation's input type defines, so the criteria don't narrow or fail anything.
+    $result = $gql->executeQuery($gql->getActiveSchema(), "{ entries(id: {$source->id}) { id entriesField(relatedToEntries: $criteria) { id } } }");
+
+    expect($result['errors'] ?? [])->toBe([])
+        ->and($result['data']['entries'])->toBe([
+            ['id' => (string) $source->id, 'entriesField' => [['id' => (string) $target->id]]],
+        ]);
+})->with([
+    'keyed criteria' => ['{ a: { whereRaw: "1=0" } }'],
+    'a list of criteria' => ['[{ whereRaw: "1=0" }]'],
+]);
+
+it('keeps arguments within a field the type doesn’t define out of eager-loading queries without the validation rule', function () {
+    [$source, $target] = createMutuallyRelatedResolverEntries();
+
+    gqlActivateFullAccessSchema();
+    $gql = app(Gql::class);
+
+    Event::listen(GqlValidationRulesResolving::class, function (GqlValidationRulesResolving $event) {
+        unset($event->validationRules[ArgumentsOnDefinedFields::class]);
+    });
+
+    // GraphQL doesn't know the type of the fields within `entriesField`, so it can't validate the nested field's
+    // arguments, and its resolver only gets the ones the field defines. Neither of these is one of them, but
+    // `inBulkOp` is a query param, so the eager-loading query would set it, and find nothing, if the condition
+    // builder kept it.
+    $result = $gql->executeQuery($gql->getActiveSchema(), <<<GRAPHQL
+{
+  entries(id: {$source->id}) {
+    id
+    entriesField {
+      id
+      entriesField(whereRaw: "1=0", inBulkOp: "not a bulk operation") { id }
+    }
+  }
+}
+GRAPHQL);
+
+    expect($result['errors'] ?? [])->toBe([])
+        ->and($result['data']['entries'])->toBe([[
+            'id' => (string) $source->id,
+            'entriesField' => [[
+                'id' => (string) $target->id,
+                'entriesField' => [['id' => (string) $source->id]],
+            ]],
+        ]]);
+});
+
+it('applies arguments at any depth within fragments on a type that defines the fields', function () {
+    [$source, $target] = createMutuallyRelatedResolverEntries();
+
+    gqlActivateFullAccessSchema();
+    $gql = app(Gql::class);
+
+    // Each selection's `id` argument narrows the entries it eager-loads, so the ones that name the related entry
+    // return it, and the others return nothing
+    $result = $gql->executeQuery($gql->getActiveSchema(), <<<GRAPHQL
+{
+  entries(id: {$source->id}) {
+    id
+    ...related
+  }
+}
+
+fragment related on articlesType_Entry {
+  matching: entriesField(id: {$target->id}) {
+    id
+    ...nestedRelated
+  }
+  other: entriesField(id: {$source->id}) { id }
+}
+
+fragment nestedRelated on articlesType_Entry {
+  matching: entriesField(id: {$source->id}) { id }
+  other: entriesField(id: {$target->id}) { id }
+}
+GRAPHQL);
+
+    expect($result['errors'] ?? [])->toBe([])
+        ->and($result['data']['entries'])->toBe([[
+            'id' => (string) $source->id,
+            'matching' => [[
+                'id' => (string) $target->id,
+                'matching' => [['id' => (string) $source->id]],
+                'other' => [],
+            ]],
+            'other' => [],
+        ]]);
 });
 
 it('validates relation criteria on fields selected on a type that defines them', function (string $query, array $variables) {

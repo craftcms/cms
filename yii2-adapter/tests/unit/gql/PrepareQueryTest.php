@@ -36,6 +36,7 @@ use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Element\Queries\UserQuery;
 use CraftCms\Cms\Gql\Exceptions\GqlException;
 use CraftCms\Cms\Gql\Gql;
+use CraftCms\Cms\Gql\Resolvers\ElementResolver;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Section\Data\SectionSiteSettings;
 use CraftCms\Cms\Section\Enums\SectionType;
@@ -156,14 +157,17 @@ class PrepareQueryTest extends TestCase
 
     public static function illegalArgumentProvider(): array
     {
-        $resolverClasses = [
-            'category' => CategoryResolver::class,
-            'global set' => GlobalSetResolver::class,
-            'tag' => TagResolver::class,
-        ];
-
         $cases = [];
-        foreach ($resolverClasses as $type => $resolverClass) {
+
+        // Every element resolver, so a new one is covered as soon as it's added
+        foreach (glob(dirname(__DIR__, 3) . '/legacy/gql/resolvers/elements/*.php') as $path) {
+            $type = basename($path, '.php');
+            $resolverClass = "craft\\gql\\resolvers\\elements\\$type";
+
+            if (!is_subclass_of($resolverClass, ElementResolver::class)) {
+                continue;
+            }
+
             foreach (['whereRaw', 'WhereRaw', 'orderByRaw', 'delete', 'pluck', 'with', 'notAParam'] as $argument) {
                 $cases["$type: $argument"] = [$resolverClass, $argument];
             }
