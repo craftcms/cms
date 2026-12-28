@@ -1603,7 +1603,7 @@ class Elements extends Component
             $canonical instanceof Entry && $element->getAuthorIds() !== $canonical->getAuthorIds()
         ) {
             $siteIds = array_column(ElementHelper::supportedSitesForElement($canonical), 'siteId');
-            $authorChanges = array_filter($changedAttributes, fn ($change) => $change['attribute'] === 'authorIds');
+            $authorChanges = array_filter($changedAttributes, fn ($change): bool => $change['attribute'] === 'authorIds');
             foreach (array_diff($siteIds, array_column($authorChanges, 'siteId')) as $siteId) {
                 $changedAttributes[] = [
                     'siteId' => $siteId,
