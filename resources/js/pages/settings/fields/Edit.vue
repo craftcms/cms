@@ -1,7 +1,8 @@
 <script setup lang="ts">
   import {t} from '@craftcms/ui';
   import type {UrlMethodPair} from '@inertiajs/core';
-  import {computed, ref} from 'vue';
+  import {usePage} from '@inertiajs/vue3';
+  import {computed, ref, watch} from 'vue';
   import MetadataDetails from '@/common/components/MetadataDetails.vue';
   import type {FormAction, FormSaveOptions} from '@/common/types';
   import {isRecord, pathsMatch, valueAt} from '@/modules/ui/runtime';
@@ -32,6 +33,17 @@
     ...(props.formActions ?? []),
   ]);
 
+  const page = usePage();
+  const groupHeadings = new Map<number, UiValue>();
+  watch(
+    () => props.ui,
+    () => {
+      if (Object.keys(page.props.errors ?? {}).length === 0) {
+        groupHeadings.clear();
+      }
+    }
+  );
+
   function onChange(change: UiChange, values: UiPayload['values']): void {
     if (!pathsMatch(change.path, ['type'])) {
       return;
@@ -50,11 +62,28 @@
 
     const path = ['settings', 'options'];
     const rows = valueAt(values, path);
-    if (props.ungroupedOptionTypes.includes(type) && Array.isArray(rows)) {
-      const options = rows.filter((row) => !isRecord(row) || !row.isOptgroup);
+    if (!Array.isArray(rows)) {
+      return;
+    }
+
+    if (props.ungroupedOptionTypes.includes(type)) {
+      const options = rows.filter((row, index) => {
+        if (isRecord(row) && row.isOptgroup) {
+          groupHeadings.set(index, row);
+          return false;
+        }
+        return true;
+      });
       if (options.length !== rows.length) {
         uiPage.value?.setValue(path, options, change.kind);
       }
+    } else if (groupHeadings.size) {
+      const grouped = [...rows];
+      for (const [index, heading] of groupHeadings) {
+        grouped.splice(index, 0, heading);
+      }
+      groupHeadings.clear();
+      uiPage.value?.setValue(path, grouped, change.kind);
     }
   }
 </script>

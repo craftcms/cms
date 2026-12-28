@@ -189,10 +189,13 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
                         'value' => $key,
                         'default' => '',
                     ];
-                } elseif (! empty($option['isOptgroup']) || isset($option['optgroup'])) {
-                    if (static::supportsOptgroups()) {
-                        $options[] = ['optgroup' => $option['optgroup'] ?? $option['label']];
-                    }
+                } elseif (! empty($option['isOptgroup'])) {
+                    // isOptgroup will be set if this is a settings request
+                    $options[] = [
+                        'optgroup' => $option['label'],
+                    ];
+                } elseif (isset($option['optgroup'])) {
+                    $options[] = ['optgroup' => $option['optgroup']];
                 } else {
                     unset($option['isOptgroup']);
                     // Blank cells are posted as null (ConvertEmptyStringsToNull), and null keys don't survive saving
