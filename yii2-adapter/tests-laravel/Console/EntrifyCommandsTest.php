@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use craft\base\Event;
 use craft\console\controllers\EntrifyController;
 use craft\elements\Category;
 use craft\elements\GlobalSet;
 use craft\elements\Tag;
+use craft\events\EntrifyTagsEvent;
 use craft\fields\Categories as CategoriesField;
 use craft\fields\Tags as TagsField;
 use craft\models\CategoryGroup;
@@ -317,4 +319,48 @@ it('keeps user-group-restricted entry sources when adding the new section to a p
     expect($sources->firstWhere('key', "section:$section->uid")['page'] ?? null)->toBe('Tags')
         ->and($sources->firstWhere('key', 'custom:restricted')['userGroups'] ?? null)->toBe(['some-group-uid'])
         ->and($sources->firstWhere('key', 'custom:hidden')['userGroups'] ?? null)->toBeFalse();
+});
+
+it('fires the entrify tags event when project config is read-only', function() {
+    $group = new TagGroup(['name' => 'Keywords', 'handle' => 'keywords']);
+    expect(Craft::$app->getTags()->saveTagGroup($group))->toBeTrue();
+    expect(entrifyController()->runAction('tags', ['keywords', 'author' => 'author']))->toBe(0);
+    $section = Sections::getSectionByHandle('keywords');
+
+    $group = new TagGroup(['name' => 'Labels', 'handle' => 'labels']);
+    expect(Craft::$app->getTags()->saveTagGroup($group))->toBeTrue();
+    $tag = new Tag(['groupId' => $group->id, 'title' => 'Craft']);
+    expect(Elements::saveElement($tag))->toBeTrue();
+    expect(Fields::saveField(new TagsField([
+        'name' => 'Labels',
+        'handle' => 'labelTags',
+        'source' => "taggroup:$group->uid",
+    ])))->toBeTrue();
+
+    // Other environments run the command with `allowAdminChanges` disabled
+    $events = [];
+    $handler = function(EntrifyTagsEvent $event) use (&$events) {
+        $events[] = $event;
+    };
+    Event::on(EntrifyController::class, EntrifyController::EVENT_ENTRIFY_TAGS, $handler);
+    app(ProjectConfig::class)->readOnly = true;
+
+    try {
+        $exitCode = entrifyController()->runAction('tags', [
+            'labels',
+            'section' => 'keywords',
+            'author' => 'author',
+        ]);
+    } finally {
+        app(ProjectConfig::class)->readOnly = false;
+        Event::off(EntrifyController::class, EntrifyController::EVENT_ENTRIFY_TAGS, $handler);
+    }
+
+    expect($exitCode)->toBe(0)
+        ->and($events)->toHaveCount(1)
+        ->and($events[0]->tagGroup->id)->toBe($group->id)
+        ->and($events[0]->section->id)->toBe($section->id)
+        ->and($events[0]->entryType->handle)->toBe('keyword')
+        // The Tags field can't be converted while project config is read-only
+        ->and($events[0]->fields)->toBe([]);
 });
