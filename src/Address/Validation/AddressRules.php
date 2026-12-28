@@ -52,8 +52,6 @@ class AddressRules extends ElementRules
         'fullName',
         'firstName',
         'lastName',
-        'latitude',
-        'longitude',
     ];
 
     #[Override]
