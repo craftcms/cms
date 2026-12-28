@@ -23,8 +23,8 @@ use craft\test\TestCase;
  */
 class BaseTextConditionRuleTest extends TestCase
 {
-    #[DataProvider('notContainsDataProvider')]
-    public function testNotContains(?string $value, bool $expected): void
+    #[DataProvider('negatedSubstringDataProvider')]
+    public function testNegatedSubstring(string $operator, string $ruleValue, ?string $value, bool $expected): void
     {
         $rule = new class() extends BaseTextConditionRule {
             public function getLabel(): string
@@ -42,7 +42,7 @@ class BaseTextConditionRuleTest extends TestCase
                 return $this->paramValue();
             }
         };
-        $rule->setAttributes(['operator' => '!**', 'value' => 'o, b']);
+        $rule->setAttributes(['operator' => $operator, 'value' => $ruleValue]);
 
         self::assertSame($expected, $rule->match($value));
 
@@ -54,15 +54,29 @@ class BaseTextConditionRuleTest extends TestCase
         self::assertSame($expected, $matches);
     }
 
-    public static function notContainsDataProvider(): array
+    public static function negatedSubstringDataProvider(): array
     {
         return [
-            ['bar', true],
-            ['foo bar', true],
-            ['FOO, BAR', false],
-            ['foo, bar', false],
-            ['', true],
-            [null, false],
+            'does not contain: other text' => ['!**', 'o, b', 'bar', true],
+            'does not contain: similar text without the comma' => ['!**', 'o, b', 'foo bar', true],
+            'does not contain: ignores case' => ['!**', 'o, b', 'FOO, BAR', false],
+            'does not contain: contains' => ['!**', 'o, b', 'foo, bar', false],
+            'does not contain: empty string' => ['!**', 'o, b', '', true],
+            'does not contain: null' => ['!**', 'o, b', null, false],
+            'does not begin with: ends with' => ['!bw', 'a, b', 'xa, b', true],
+            'does not begin with: contains' => ['!bw', 'a, b', 'xa, bx', true],
+            'does not begin with: begins with' => ['!bw', 'a, b', 'a, bx', false],
+            'does not begin with: ignores case' => ['!bw', 'a, b', 'A, BX', false],
+            'does not begin with: equals' => ['!bw', 'a, b', 'a, b', false],
+            'does not begin with: empty string' => ['!bw', 'a, b', '', true],
+            'does not begin with: null' => ['!bw', 'a, b', null, false],
+            'does not end with: begins with' => ['!ew', 'a, b', 'a, bx', true],
+            'does not end with: contains' => ['!ew', 'a, b', 'xa, bx', true],
+            'does not end with: ends with' => ['!ew', 'a, b', 'xa, b', false],
+            'does not end with: ignores case' => ['!ew', 'a, b', 'XA, B', false],
+            'does not end with: equals' => ['!ew', 'a, b', 'a, b', false],
+            'does not end with: empty string' => ['!ew', 'a, b', '', true],
+            'does not end with: null' => ['!ew', 'a, b', null, false],
         ];
     }
 }
