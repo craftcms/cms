@@ -445,6 +445,8 @@ it('rejects Money field values that aren’t amounts instead of failing', functi
     'letters' => [['value' => 'abc']],
     'a number followed by text' => [['value' => '12.75 USD']],
     'letters with a locale' => [['locale' => 'en-US', 'value' => 'abc']],
+    'an array' => [['value' => ['foo' => 'abc']]],
+    'an empty array' => [['value' => []]],
 ]);
 
 it('can duplicate an entry', function (bool $enabled, bool $postedEnabled, bool $provisional, bool $json, bool $uriConflict) {
