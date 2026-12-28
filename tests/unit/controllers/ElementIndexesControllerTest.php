@@ -74,7 +74,7 @@ class ElementIndexesControllerTest extends TestCase
     {
         Craft::$app->getRequest()->setIsCpRequest(true);
         $entry = $this->entry('Theories of life');
-        $table = fn (bool $trashed) => Entry::indexHtml(
+        $table = fn (bool $trashed): string => Entry::indexHtml(
             Entry::find()->id($entry->id)->status(null)->trashed($trashed),
             [],
             ['mode' => 'table', 'tableColumns' => ['slug'], 'inlineEditing' => true, 'nestedInputNamespace' => 'inline'],
