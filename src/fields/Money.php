@@ -22,6 +22,7 @@ use craft\fields\conditions\MoneyFieldConditionRule;
 use craft\gql\types\Money as MoneyType;
 use craft\helpers\Cp;
 use craft\helpers\Db;
+use craft\helpers\Html;
 use craft\helpers\MoneyHelper;
 use craft\validators\MoneyValidator;
 use GraphQL\Type\Definition\Type;
@@ -361,6 +362,11 @@ class Money extends Field implements
 
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
+        // Input that isn't an amount is kept as entered until it fails validation, so show it as text
+        if (is_string($value)) {
+            return Html::encode($value);
+        }
+
         return MoneyHelper::toString($value) ?: '';
     }
 
