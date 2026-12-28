@@ -27,6 +27,8 @@
 
 - Element editors’ Sites panes now have “Enable for all sites” and “Disable for all sites” actions. ([#21486](https://github.com/craftcms/cms/discussions/21486), [#21492](https://github.com/craftcms/cms/pull/21492))
 - Text condition rules now have a “does not contain” operator. ([#21940](https://github.com/craftcms/cms/discussions/21940), [#21943](https://github.com/craftcms/cms/pull/21943))
+- Text condition rules now have “does not begin with” and “does not end with” operators. ([#16276](https://github.com/craftcms/cms/pull/16276), [#22263](https://github.com/craftcms/cms/pull/22263))
+- Condition rules’ operator menus are now only as wide as the selected operator. ([#22263](https://github.com/craftcms/cms/pull/22263))
 - Deleting configuration in the control panel now lists where it’s used and what the deletion affects. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Filesystems can no longer be deleted from the control panel while a volume uses them. ([#21104](https://github.com/craftcms/cms/pull/21104))
 - Plugins can now show deletion blockers for any configuration deleted in the control panel. ([#21104](https://github.com/craftcms/cms/pull/21104))
@@ -110,6 +112,8 @@
 - Added `craft\base\TemporaryUploadUrlInterface`.
 - Added `craft\controllers\UploadsController`.
 - Added `craft\events\AuthorizeUploadEvent`.
+- Added `craft\console\controllers\EntrifyController::EVENT_ENTRIFY_CATEGORIES`, `EVENT_ENTRIFY_GLOBAL_SET`, and `EVENT_ENTRIFY_TAGS`. ([#13391](https://github.com/craftcms/cms/pull/13391))
+- Added `craft\events\EntrifyCategoriesEvent`, `EntrifyGlobalSetEvent`, and `EntrifyTagsEvent`. ([#13391](https://github.com/craftcms/cms/pull/13391))
 - Added `craft\services\Uploads`.
 - Added `craft\uploads\AssetUploadHandler`.
 - Added `craft\uploads\StagedUpload`.
@@ -137,6 +141,7 @@
 - `craft\errors\ElementException` and `craft\errors\InvalidElementException` now accept a `$previous` argument. ([#22168](https://github.com/craftcms/cms/pull/22168))
 - Added `craft\base\conditions\BaseCondition::resolveSelectableConditionRuleTypes()`. ([#22028](https://github.com/craftcms/cms/pull/22028))
 - Added `craft\base\conditions\BaseCondition::selectableConditionRuleTypesFor()`. ([#22028](https://github.com/craftcms/cms/pull/22028))
+- `craft\elements\db\ElementQuery::criteriaAttributes()` and `getCriteria()` no longer include custom field handles that match the query’s own properties. ([#19640](https://github.com/craftcms/cms/pull/19640))
 
 ### Performance
 
@@ -181,4 +186,7 @@
 - Fixed a bug where `{% cache %}` tags didn’t include Link fields’ elements that were already fetched during the request. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - Fixed a bug where control panel resources’ source paths weren’t stored if `craft\web\AssetManager::$hashCallback` was set. ([#21992](https://github.com/craftcms/cms/pull/21992))
 - Fixed a bug where condition rules for fields missing from the condition’s field layouts could exclude elements or cause errors. ([#22028](https://github.com/craftcms/cms/pull/22028))
+- Fixed a bug where only the last chart on a control panel page redrew when the window was resized. ([#4457](https://github.com/craftcms/cms/issues/4457))
+- Fixed a bug where choosing a suggestion in an autosuggest field didn’t fire `input` or `change` events. ([#14633](https://github.com/craftcms/cms/issues/14633), [#22272](https://github.com/craftcms/cms/pull/22272))
+- Fixed a bug where the `camel` and `snake` Twig filters weren’t removing punctuation. They now also keep acronyms together (`XMLHttpRequest` → `xml_http_request`), and `snake` replaces hyphens with underscores. ([#5870](https://github.com/craftcms/cms/issues/5870), [#7173](https://github.com/craftcms/cms/issues/7173))
 - Fixed a bug where elements could get the wrong site’s content for translatable fields when they were first saved to another site. ([#6455](https://github.com/craftcms/cms/issues/6455))
