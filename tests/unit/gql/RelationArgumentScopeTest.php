@@ -147,6 +147,18 @@ class RelationArgumentScopeTest extends TestCase
         ], $response['data']['entries']);
     }
 
+    /**
+     * Tests that fields an object type doesn’t define are still skipped, along with the fields within them. The
+     * schema can’t read any volumes, so its `Query` type doesn’t define `assets`.
+     */
+    public function testFieldsThatObjectTypesDontDefineAreSkipped(): void
+    {
+        $response = $this->_queryArticles('title', 'assets(limit: 1) { url(width: 100) }');
+
+        self::assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
+        self::assertSame(['entries'], array_keys($response['data']));
+    }
+
     public function testCriteriaCantCallQueryBuilderMethods(): void
     {
         Craft::$app->getGql()->setActiveSchema(new GqlSchema([
@@ -168,7 +180,7 @@ class RelationArgumentScopeTest extends TestCase
     /**
      * Runs a query for the articles with the given selection, on a schema that can read both sections.
      */
-    private function _queryArticles(string $selection): array
+    private function _queryArticles(string $selection, string $rootSelection = ''): array
     {
         $schema = new GqlSchema([
             'name' => 'Relation Scope Test Schema',
@@ -180,7 +192,7 @@ class RelationArgumentScopeTest extends TestCase
 
         Craft::$app->getGql()->setActiveSchema($schema);
 
-        return Craft::$app->getGql()->executeQuery($schema, "{ entries(section: \"relationScopeTestArticles\") { id $selection } }");
+        return Craft::$app->getGql()->executeQuery($schema, "{ entries(section: \"relationScopeTestArticles\") { id $selection } $rootSelection }");
     }
 
     /**

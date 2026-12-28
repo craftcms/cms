@@ -17,7 +17,7 @@
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-f43q-rx7w-q44r)
 - Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-2cjh-8g4w-r6w8, GHSA-vwc4-74f2-rwv4)
 - Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-846q-854f-jh7g)
-- GraphQL queries can no longer pass arguments to fields selected on a type that doesn’t define them. (GHSA-846q-854f-jh7g)
+- GraphQL queries can no longer pass arguments to fields selected on an interface or union type that doesn’t define them. (GHSA-846q-854f-jh7g)
 - GraphQL element resolvers now only apply arguments that set element query params. (GHSA-846q-854f-jh7g)
 - Added `craft\gql\ArgumentsOnDefinedFields`. (GHSA-846q-854f-jh7g)
 - Added `craft\gql\base\ElementResolver::applyArguments()`. (GHSA-846q-854f-jh7g)
