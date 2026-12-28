@@ -310,7 +310,7 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
     }
 
     #[Override]
-    public function normalizeValue(mixed $value, ?ElementInterface $element): MoneyLibrary|null|false
+    public function normalizeValue(mixed $value, ?ElementInterface $element): MoneyLibrary|string|null|false
     {
         if ($value instanceof MoneyLibrary) {
             return $value;
@@ -335,7 +335,12 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
                 'currency' => $this->currency,
             ];
 
-            return MoneyHelper::toMoney($value);
+            try {
+                return MoneyHelper::toMoney($value);
+            } catch (ParserException) {
+                // Keep input that isn't an amount as is, so validation rejects it
+                return $value['value'];
+            }
         }
 
         // If it's not a string, bail
@@ -369,11 +374,10 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
     #[Override]
     public function serializeValue(mixed $value, ?ElementInterface $element = null): ?string
     {
-        if (! $value) {
+        if (! $value instanceof MoneyLibrary) {
             return null;
         }
 
-        /** @var MoneyLibrary $value */
         return $value->getAmount();
     }
 
@@ -444,7 +448,7 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
     #[Override]
     public function prepareForElementValidation(mixed $value): mixed
     {
-        if ($value && ! $value instanceof MoneyLibrary) {
+        if (is_array($value)) {
             $currency = ! $value['currency'] instanceof Currency ? new Currency($value['currency']) : $value['currency'];
             $value = new MoneyLibrary($value['value'], $currency);
         }
