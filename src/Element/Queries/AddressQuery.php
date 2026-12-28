@@ -1134,6 +1134,7 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
      *
      * @uses $distanceTo
      */
+    #[ElementQueryParam(ElementQueryParamType::Distance, 'Sets each address’s `distance` to its distance in meters from a point, and narrows the results by `min` and `max` distances in meters.')]
     public function distanceTo(?array $value): self
     {
         $this->distanceTo = $value;

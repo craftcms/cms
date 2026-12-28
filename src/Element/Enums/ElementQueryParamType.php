@@ -25,4 +25,6 @@ enum ElementQueryParamType
     /** One or more IDs or handles. */
     case ScalarOrScalars;
     case Array;
+    /** A point to measure distances from, with `latitude` and `longitude` keys, and optional `min` and `max` distances in meters. */
+    case Distance;
 }

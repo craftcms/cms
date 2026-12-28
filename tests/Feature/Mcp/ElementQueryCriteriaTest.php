@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Address\Elements\Address;
+use CraftCms\Cms\Address\Models\Address as AddressModel;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Mcp\ElementQueryCriteria;
@@ -144,3 +146,47 @@ function mcpCriteriaCallableProbe(mixed ...$arguments): void
 {
     $GLOBALS['mcpCriteriaCallableProbeCalls']++;
 }
+
+describe('distanceTo criteria', function () {
+    beforeEach(function () {
+        $key = passportKey();
+        config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
+        Passport::actingAs(User::query()->firstOrFail(), ['mcp:admin'], 'craft-mcp');
+        $this->callTool = fn (array $arguments): array => McpRequest::send($this, 'tools/call', [
+            'name' => 'elements_list',
+            'arguments' => $arguments,
+        ])->assertOk()->json('result');
+    });
+
+    it('describes distanceTo as an object in the addresses schema', function () {
+        $schema = ElementQueryCriteria::properties(Address::class)['distanceTo'];
+
+        expect($schema['type'])->toBe('object')
+            ->and($schema['required'])->toBe(['latitude', 'longitude'])
+            ->and(array_keys($schema['properties']))->toBe(['latitude', 'longitude', 'min', 'max']);
+    });
+
+    it('lists addresses by distance', function () {
+        foreach (['far' => 3, 'near' => 1, 'tooFar' => 10] as $name => $longitude) {
+            AddressModel::factory()->create(['primaryOwnerId' => User::query()->firstOrFail()->id, 'organization' => $name, 'latitude' => 0, 'longitude' => $longitude]);
+        }
+
+        $result = ($this->callTool)(['type' => 'addresses', 'criteria' => [
+            'distanceTo' => ['latitude' => 0, 'longitude' => 0, 'max' => 400000],
+            'orderBy' => 'distance',
+        ]]);
+
+        expect($result['isError'] ?? false)->toBeFalse(Json::encode($result));
+
+        $elements = $result['structuredContent']['elements'];
+
+        expect(array_column($elements, 'organization'))->toBe(['near', 'far'])
+            ->and($elements[0]['distance'])->toEqualWithDelta(111195.08, 0.01);
+    });
+
+    it('rejects distanceTo without a longitude', function () {
+        $result = ($this->callTool)(['type' => 'addresses', 'criteria' => ['distanceTo' => ['latitude' => 0]]]);
+
+        expect($result['isError'])->toBeTrue();
+    });
+});

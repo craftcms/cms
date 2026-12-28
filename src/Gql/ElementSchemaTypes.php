@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Gql;
 use CraftCms\Cms\Element\Enums\ElementPropertyType;
 use CraftCms\Cms\Element\Enums\ElementQueryParamType;
 use CraftCms\Cms\Gql\Types\DateTime;
+use CraftCms\Cms\Gql\Types\Input\Criteria\Distance as DistanceCriteria;
 use CraftCms\Cms\Gql\Types\QueryArgument;
 use GraphQL\Type\Definition\Type;
 
@@ -31,6 +32,7 @@ class ElementSchemaTypes
             ElementQueryParamType::Boolean,
             ElementQueryParamType::NullableBoolean => Type::boolean(),
             ElementQueryParamType::Scalar => QueryArgument::getType(),
+            ElementQueryParamType::Distance => DistanceCriteria::getType(),
         };
     }
 

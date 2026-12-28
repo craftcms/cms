@@ -719,6 +719,17 @@ The [`distanceTo`](#distanceto) parameter sets each address’s `distance` to it
 {% endfor %}
 ```
 
+The same param is available as the `distanceTo` argument in GraphQL address queries, which return each address’s `distance` field:
+
+```graphql
+{
+  addresses(distanceTo: {latitude: 44.0473, longitude: -121.3338, max: 25000}, orderBy: "distance", limit: 10) {
+    organization
+    distance
+  }
+}
+```
+
 Distances are measured along a sphere, so they can differ from the distance along roads or Earth’s actual shape by up to 0.6%. Set `max` whenever you can: it lets the database look only at addresses near the point, while sorting every address by distance gets slower as the number of addresses grows.
 
 ::: warning

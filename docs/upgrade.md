@@ -132,7 +132,6 @@ A few more things to know before you upgrade:
 
 - On MySQL 8.0.17 to 8.0.28, dropping the old columns rebuilds the `addresses` table, which can take a while on large sites. MySQL 8.0.29 and later, MariaDB, and PostgreSQL drop them instantly. Copying the coordinates and building the new index take longer the more addresses have coordinates, on every database.
 - Addresses now have a `distance` property, set by the [`distanceTo`](reference/element-types/addresses.md#proximity-search) query param. If your address field layout has a custom field with the handle `distance`, `address.distance` returns the distance rather than the field’s value, so rename the field.
-- The `distanceTo` param isn’t available in GraphQL or MCP queries yet.
 - On SQLite, distance queries need SQLite’s math functions, which are included by default since SQLite 3.35.
 
 ### Bootstrapping

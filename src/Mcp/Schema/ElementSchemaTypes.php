@@ -51,6 +51,17 @@ class ElementSchemaTypes
                 ['type' => 'array', 'items' => ['type' => ['integer', 'string']]],
                 ['type' => 'object'],
             ]]],
+            ElementQueryParamType::Distance => [
+                'type' => 'object',
+                'properties' => [
+                    'latitude' => ['type' => 'number', 'minimum' => -90, 'maximum' => 90, 'description' => 'The point’s latitude.'],
+                    'longitude' => ['type' => 'number', 'minimum' => -180, 'maximum' => 180, 'description' => 'The point’s longitude.'],
+                    'min' => ['type' => 'number', 'minimum' => 0, 'description' => 'The minimum distance in meters.'],
+                    'max' => ['type' => 'number', 'minimum' => 0, 'description' => 'The maximum distance in meters.'],
+                ],
+                'required' => ['latitude', 'longitude'],
+                'additionalProperties' => false,
+            ],
         };
     }
 

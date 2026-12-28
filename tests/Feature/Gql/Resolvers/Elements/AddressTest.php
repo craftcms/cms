@@ -165,3 +165,36 @@ it('filters addresses by their address fields through the schema', function () {
 
     expect($result)->toBe(['data' => ['addresses' => [['locality' => 'Bergen', 'postalCode' => '5003']]]]);
 });
+
+it('queries addresses by distance with the distanceTo argument', function () {
+    $group = UserGroup::factory()->create();
+    $user = UserModel::factory()->active()->createElement();
+    app(Users::class)->assignUserToGroups($user->id, [$group->id]);
+
+    foreach (['far' => 3, 'near' => 1, 'tooFar' => 10] as $name => $longitude) {
+        AddressModel::factory()->create([
+            'primaryOwnerId' => $user->id,
+            'organization' => $name,
+            'latitude' => 0,
+            'longitude' => $longitude,
+        ]);
+    }
+
+    $result = app(Gql::class)->executeQuery(
+        new GqlSchema(['scope' => ["usergroups.{$group->uid}:read"]]),
+        '{ addresses(distanceTo: {latitude: 0, longitude: 0, max: 400000}, orderBy: "distance") { organization distance } }',
+    );
+
+    expect($result['errors'] ?? null)->toBeNull()
+        ->and(array_column($result['data']['addresses'], 'organization'))->toBe(['near', 'far'])
+        ->and($result['data']['addresses'][0]['distance'])->toEqualWithDelta(111195.08, 0.01);
+});
+
+it('requires a latitude and longitude in the distanceTo argument', function () {
+    $result = app(Gql::class)->executeQuery(
+        new GqlSchema(['scope' => ['usergroups.everyone:read']]),
+        '{ addresses(distanceTo: {latitude: 0, max: 1000}) { id } }',
+    );
+
+    expect($result['errors'][0]['message'] ?? '')->toContain('longitude');
+});

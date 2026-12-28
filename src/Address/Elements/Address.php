@@ -162,7 +162,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
      *                 address was fetched by a query that set it
      */
     #[AllowedInSandbox]
-    #[Gql(exclude: true)]
+    #[ElementProperty(ElementPropertyType::Float, 'The address’s distance in meters from the point passed to the `distanceTo` query param.', nullable: true, readable: true, writable: false)]
     public ?float $distance = null;
 
     /**
