@@ -5,6 +5,8 @@
 - Improved the performance of control panel and site requests. ([#22030](https://github.com/craftcms/cms/pull/22030))
 - Improved the performance of requests when routes are cached. ([#22054](https://github.com/craftcms/cms/issues/22054), [#22184](https://github.com/craftcms/cms/pull/22184))
 - Improved the performance of Plain Text, Markdown, and Table fields with long text values. ([#22055](https://github.com/craftcms/cms/issues/22055), [#22170](https://github.com/craftcms/cms/pull/22170))
+- Text condition rules now have “does not begin with” and “does not end with” operators. ([#16276](https://github.com/craftcms/cms/pull/16276), [#22264](https://github.com/craftcms/cms/pull/22264))
+- Condition rules’ operator menus are now only as wide as the selected operator. ([#22264](https://github.com/craftcms/cms/pull/22264))
 - Improved the performance of element queries that use `relatedTo()`. ([#22236](https://github.com/craftcms/cms/pull/22236))
 - Updated web-auth/webauthn-lib to 5.4. ([#22044](https://github.com/craftcms/cms/pull/22044))
 - Added `craft\console\controllers\EntrifyController::EVENT_ENTRIFY_CATEGORIES`, `EVENT_ENTRIFY_GLOBAL_SET`, and `EVENT_ENTRIFY_TAGS`. ([#13391](https://github.com/craftcms/cms/pull/13391))
@@ -133,7 +135,9 @@
 - Fixed an error that occurred when saving a Money field value that wasn’t a number. ([#22212](https://github.com/craftcms/cms/issues/22212))
 - Fixed a bug where `php artisan optimize` cached the routes from Settings → Routes, so a route for one site could give a 404 on other sites. ([#22047](https://github.com/craftcms/cms/issues/22047), [#22069](https://github.com/craftcms/cms/pull/22069))
 - Fixed a bug where field label tooltips in the field layout designer displayed HTML entities instead of special characters. ([#22258](https://github.com/craftcms/cms/pull/22258))
+- Fixed a bug where the `camel`, `kebab`, `pascal`, and `snake` Twig filters weren’t removing punctuation. They now also keep acronyms together (`XMLHttpRequest` → `xml_http_request`), `snake` replaces hyphens with underscores, and `kebab` respects its `lower` argument. ([#5870](https://github.com/craftcms/cms/issues/5870), [#7173](https://github.com/craftcms/cms/issues/7173))
 - Fixed a bug where eager-loaded element queries could apply the wrong criteria for custom fields whose handles matched element query properties. ([#22259](https://github.com/craftcms/cms/pull/22259))
+- Fixed a bug where nested entries weren’t deleted after their Matrix field was changed to another field type. Garbage collection now permanently deletes them, including ones left behind before this fix. ([#4736](https://github.com/craftcms/cms/issues/4736), [#22268](https://github.com/craftcms/cms/pull/22268))
 - Fixed a bug where asset folders and files couldn’t be renamed when only the case of their name changed. ([#2641](https://github.com/craftcms/cms/issues/2641), [#22283](https://github.com/craftcms/cms/pull/22283))
 
 ## 6.0.0-beta.6 - 2026-12-22

@@ -321,7 +321,7 @@ it('keeps user-group-restricted entry sources when adding the new section to a p
         ->and($sources->firstWhere('key', 'custom:hidden')['userGroups'] ?? null)->toBeFalse();
 });
 
-it('fires the entrify tags event when project config is read-only', function() {
+it('fires the entrify tags event when project config is read-only', function(): void {
     $group = new TagGroup(['name' => 'Keywords', 'handle' => 'keywords']);
     expect(Craft::$app->getTags()->saveTagGroup($group))->toBeTrue();
     expect(entrifyController()->runAction('tags', ['keywords', 'author' => 'author']))->toBe(0);
@@ -339,7 +339,7 @@ it('fires the entrify tags event when project config is read-only', function() {
 
     // Other environments run the command with `allowAdminChanges` disabled
     $events = [];
-    $handler = function(EntrifyTagsEvent $event) use (&$events) {
+    $handler = function(EntrifyTagsEvent $event) use (&$events): void {
         $events[] = $event;
     };
     Event::on(EntrifyController::class, EntrifyController::EVENT_ENTRIFY_TAGS, $handler);
