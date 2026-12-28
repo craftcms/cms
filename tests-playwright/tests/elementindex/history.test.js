@@ -170,4 +170,21 @@ test.describe('Entry sources', () => {
       'foo'
     );
   });
+
+  test('Back restores the status the source was left with', async ({page}) => {
+    const statusBtn = page.locator('#toolbar .statusmenubtn');
+
+    await source(page, 'Test 1').click();
+    await expect(page).toHaveURL(/\/entries\/test1\?/);
+
+    await statusBtn.click();
+    await page.locator('.menu:visible a[data-status="disabled"]').click();
+    await expect(page).toHaveURL(/status=disabled/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/entries\?/);
+    await expect(page).not.toHaveURL(/status=/);
+    await expect(source(page, 'All entries')).toHaveClass(/\bsel\b/);
+    await expect(statusBtn).toHaveText('All');
+  });
 });

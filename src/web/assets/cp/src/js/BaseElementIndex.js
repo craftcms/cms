@@ -1198,8 +1198,8 @@ Craft.BaseElementIndex = Garnish.Base.extend(
         return;
       }
 
-      // Any Back/Forward restore still loading is superseded by this change
-      this._historyRestore = null;
+      // Any source selection or Back/Forward restore still loading is superseded by this change
+      this._navigation = null;
       this._storeHistoryState();
       history.pushState(history.state, '', document.location.href);
     },
@@ -1241,18 +1241,34 @@ Craft.BaseElementIndex = Garnish.Base.extend(
         return;
       }
 
-      // Grab the entry's search before selecting its source clears it from the URL
-      const searchText = Craft.getQueryParam('search') || null;
+      // The site and status aren't restored in place, so load the entry fresh when they differ from
+      // what's shown
+      const siteHandle = Craft.getQueryParam('site');
+      const site = Craft.sites.find((s) => s.id == this.siteId);
+      if (
+        (siteHandle && site && siteHandle !== site.handle) ||
+        (Craft.getQueryParam('status') || null) !== this._statusQueryParam()
+      ) {
+        document.location.reload();
+        return;
+      }
 
-      // Newer Back/Forward presses supersede this one
-      const restore = (this._historyRestore = {});
-      let changed = false;
+      // Grab the entry's search and page before selecting its source changes the URL
+      const searchText = Craft.getQueryParam('search') || null;
+      const page = this._pageFromUrl();
+      let changed =
+        searchText !== (this.searching ? this.searchText || null : null) ||
+        page !== this.page;
+
+      // Newer navigation supersedes this restore
+      const navigation = (this._navigation = {});
 
       if (state.sourceKey !== this.sourceKey) {
-        await this.asyncSelectSource($source);
-        if (restore !== this._historyRestore) {
+        await this.ensureSourceAttributeInfo($source);
+        if (navigation !== this._navigation) {
           return;
         }
+        this.selectSource($source);
         changed = true;
       }
 
@@ -1278,7 +1294,7 @@ Craft.BaseElementIndex = Garnish.Base.extend(
             } catch (e) {
               // The folder may have been deleted since
             }
-            if (restore !== this._historyRestore) {
+            if (navigation !== this._navigation) {
               return;
             }
           }
@@ -1298,8 +1314,41 @@ Craft.BaseElementIndex = Garnish.Base.extend(
           this.searchText = searchText;
         }
         Craft.setQueryParam('search', searchText);
-        this.updateElements();
+        this.setPage(page);
+        this.updateElements(true);
       }
+    },
+
+    /**
+     * Returns the `status` query param value for the selected status option.
+     *
+     * @returns {string|null}
+     */
+    _statusQueryParam: function () {
+      if (this.trashed) {
+        return 'trashed';
+      }
+      if (this.drafts) {
+        return 'drafts';
+      }
+      return this.status || null;
+    },
+
+    /**
+     * Returns the page number in the current URL.
+     *
+     * @returns {number}
+     */
+    _pageFromUrl: function () {
+      if (Craft.pageTrigger[0] === '?') {
+        return (
+          parseInt(Craft.getQueryParam(Craft.pageTrigger.substring(1))) || 1
+        );
+      }
+      const match = document.location.pathname.match(
+        new RegExp('/' + Craft.escapeRegex(Craft.pageTrigger) + '(\\d+)/?$')
+      );
+      return match ? parseInt(match[1]) : 1;
     },
 
     /**
@@ -3246,13 +3295,18 @@ Craft.BaseElementIndex = Garnish.Base.extend(
         return;
       }
 
-      // Add a history entry when the user picks a different source. (Selecting a source in code
-      // reselects it in the nav too, after this.$source is already set.)
-      if (this.sourceNav.$selectedItem[0] !== this.$source?.[0]) {
-        this.addHistoryEntry();
+      // Selecting a source in code reselects it in the nav too, after this.$source is already set
+      const $source = this.sourceNav.$selectedItem;
+      if ($source[0] === this.$source?.[0]) {
+        return;
       }
 
-      if (await this.asyncSelectSource(this.sourceNav.$selectedItem)) {
+      this.addHistoryEntry();
+
+      // A newer selection or Back/Forward restore supersedes this one
+      const navigation = (this._navigation = {});
+      await this.ensureSourceAttributeInfo($source);
+      if (navigation === this._navigation && this.selectSource($source)) {
         this.updateElements();
       }
     },
@@ -3310,22 +3364,19 @@ Craft.BaseElementIndex = Garnish.Base.extend(
       this.trashed = false;
       this.drafts = false;
       this.status = null;
-      let queryParam = null;
 
       if (Garnish.hasAttr($option, 'data-trashed')) {
         this.trashed = true;
         this.inlineEditing = false;
         this.$elements.removeClass('inline-editing');
-        queryParam = 'trashed';
       } else if (Garnish.hasAttr($option, 'data-drafts')) {
         this.drafts = true;
-        queryParam = 'drafts';
       } else {
-        this.status = queryParam = $option.data('status') || null;
+        this.status = $option.data('status') || null;
       }
 
       if (this.settings.context === 'index') {
-        Craft.setQueryParam('status', queryParam);
+        Craft.setQueryParam('status', this._statusQueryParam());
       }
 
       if (this.initialized) {
