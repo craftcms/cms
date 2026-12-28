@@ -1579,10 +1579,18 @@ class Fields extends Component
         }
 
         if ($searchTerm !== null && $searchTerm !== '') {
-            $searchParams = $this->_getSearchParams($searchTerm);
-            if ($searchParams !== []) {
-                $query->andWhere(['or', ...$searchParams]);
-            }
+            $matchingTypes = array_filter(
+                $this->getAllFieldTypes(),
+                fn (string $class): bool => StringHelper::contains($class::displayName(), $searchTerm, caseSensitive: false),
+            );
+            $like = Craft::$app->getDb()->getIsPgsql() ? 'ilike' : 'like';
+            $query->andWhere([
+                'or',
+                [$like, 'name', "%$searchTerm%", false],
+                [$like, 'handle', "%$searchTerm%", false],
+                [$like, 'instructions', "%$searchTerm%", false],
+                ['type' => $matchingTypes],
+            ]);
         }
 
         $total = $query->count();
@@ -1621,24 +1629,6 @@ class Fields extends Component
         $pagination = AdminTable::paginationLinks($page, $total, $limit);
 
         return [$pagination, $tableData];
-    }
-
-    /**
-     * Returns the array of sql "like" params to be used in the 'where' param for the query.
-     */
-    private function _getSearchParams(string $term): array
-    {
-        $searchParams = ['name', 'handle', 'instructions', 'type'];
-        $isPgsql = Craft::$app->getDb()->getIsPgsql();
-        $searchQueries = [];
-
-        if ($term !== '') {
-            foreach ($searchParams as $param) {
-                $searchQueries[] = [$isPgsql ? 'ilike' : 'like', $param, "%$term%", false];
-            }
-        }
-
-        return $searchQueries;
     }
 
     /**
