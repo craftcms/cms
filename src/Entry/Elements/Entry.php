@@ -3018,8 +3018,8 @@ JS;
         $section = $this->getSection();
         if ($section?->minAuthors > 0 && $this->getIsDraft() && $this->getIsDerivative()
             && ! $this->duplicateOf && ! $this->mergingCanonicalChanges && $this->getAuthorIds() === []
-            && ! $this->isAttributeModified('authorIds')
             && ! DB::table(Table::ENTRIES_AUTHORS)->where('entryId', $this->id)->exists()
+            && ! DB::table(Table::CHANGEDATTRIBUTES)->where('elementId', $this->id)->where('attribute', 'authorIds')->exists()
             && ($canonical = $this->getCanonical()) instanceof self && $canonical !== $this
         ) {
             $this->setAuthorIds($canonical->getAuthorIds());

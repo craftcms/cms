@@ -186,11 +186,16 @@ it('keeps live authors when an old draft or revision lacks required authors', fu
         $this->revisions->revertToRevision($element, auth()->id());
     } else {
         if ($kind === 'publish') {
-            expect($drafts->saveDraftForApplying($element, false))->toBeTrue();
+            $element->title = 'Draft title';
+            expect($drafts->saveDraftForApplying($element, false, saveContent: true))->toBeTrue();
             expect($element->getAuthorIds())->toBe([$author->id]);
+            expect(Elements::getElementById($id)->title)->toBe('Draft title');
             expect(Elements::getElementById($id)->isAttributeModified('authorIds'))->toBeFalse();
         }
         $drafts->applyDraft($element);
+        if ($kind === 'publish') {
+            expect(EntryElement::findOne($entry->id)->title)->toBe('Draft title');
+        }
     }
     expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([$author->id]);
 })->with(['draft', 'publish', 'revision']);
