@@ -191,9 +191,9 @@ it('leaves disabled field indicators empty and identifies unavailable field type
 });
 
 it('searches, sorts, and paginates fields through the index route', function (array $query, string $expectedHandle, int $total) {
-    foreach ([['Article Alpha', 'zebra'], ['Article Zulu', 'apple'], ['Other', 'other']] as [$name, $handle]) {
-        Fields::saveField(Fields::createField(['type' => PlainText::class, 'name' => $name, 'handle' => $handle]));
-    }
+    Fields::saveField(new PlainText(['name' => 'Article Alpha', 'handle' => 'zebra']));
+    Fields::saveField(new PlainText(['name' => 'Article Zulu', 'handle' => 'apple']));
+    Fields::saveField(new Number(['name' => 'Craft rating', 'handle' => 'rating']));
     Cms::config()->routing->pageTrigger('p');
 
     $response = $this->withHeaders([
@@ -202,11 +202,11 @@ it('searches, sorts, and paginates fields through the index route', function (ar
         'X-Inertia-Partial-Data' => 'ui',
     ])->get(action([FieldsController::class, 'index'], ['per_page' => 1, ...$query]))->assertOk();
     $table = $response->assertHeader('X-Inertia', 'true')->json('props.ui.nodes.0.props');
+    expect($table['pagination']['total'])->toBe($total)
+        ->and($table['rows'])->toHaveCount(1);
     $handle = new Crawler($table['rows'][0]['handle']['html'])->filter('craft-copy-attribute');
 
-    expect($table['rows'])->toHaveCount(1)
-        ->and($handle->text())->toBe($expectedHandle)
-        ->and($table['pagination']['total'])->toBe($total)
+    expect($handle->text())->toBe($expectedHandle)
         ->and($table['pagination']['current_page'])->toBe($query['p'] ?? 1)
         ->and($table['pagination']['per_page'])->toBe(1);
 })->with([
@@ -215,6 +215,8 @@ it('searches, sorts, and paginates fields through the index route', function (ar
     'handle ascending' => [['search' => 'Article', 'sort' => [['field' => 'handle', 'direction' => 'asc']]], 'apple', 2],
     'handle descending' => [['search' => 'Article', 'sort' => [['field' => 'handle', 'direction' => 'desc']]], 'zebra', 2],
     'handle search' => [['search' => 'zebra'], 'zebra', 1],
+    'type display name' => [['search' => 'plain text'], 'zebra', 2],
+    'name but not type namespace' => [['search' => 'craft'], 'rating', 1],
     'second page' => [['search' => 'Article', 'p' => 2], 'apple', 2],
 ]);
 
