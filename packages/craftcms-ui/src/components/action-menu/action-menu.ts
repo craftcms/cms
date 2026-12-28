@@ -10,6 +10,14 @@ import type CraftActionItem from '@src/components/action-item/action-item';
 import {t} from '@src/utilities/translate';
 import {uniqueId} from '@src/utilities/unique-id.js';
 import {Variant} from '@src/constants/variants';
+import {
+  submenuHoverIntent,
+  type HoverIntentMember,
+} from '@src/utilities/hover-intent.js';
+import {
+  placementForDirection,
+  VIEWPORT_MARGIN,
+} from '@src/utilities/overlay-layer.js';
 import CraftPopover from '../popover/popover.js';
 import type {
   ActionMenuActions,
@@ -17,6 +25,7 @@ import type {
   ActionMenuItemButton,
   ActionMenuItemGroup,
   ActionMenuItemLink,
+  ActionMenuItemSubmenu,
 } from './action-menu.types.js';
 
 import '../action-item/action-item.js';
@@ -34,9 +43,44 @@ export type {
   ActionMenuItemDisplay,
   ActionMenuItemButton,
   ActionMenuItemLink,
+  ActionMenuItemSubmenu,
   ActionMenuItemsProvider,
   ActionShortcut,
 } from './action-menu.types.js';
+
+/** Whether `item` is the invoker a submenu is opened from. */
+function isSubmenuInvoker(item: Element): boolean {
+  return (
+    item.slot === 'invoker' &&
+    item.parentElement instanceof CraftActionMenu &&
+    item.parentElement.submenu
+  );
+}
+
+/** The action menu around `el`, not counting a menu `el` is the invoker of. */
+function menuAround(el: Element): CraftActionMenu | null {
+  return el.parentElement?.closest('craft-action-menu') ?? null;
+}
+
+/**
+ * The menu whose item `el` is, for keyboard navigation, searching, and
+ * closing on a click: the menu it sits in, except that a submenu's invoker
+ * is an item of the menu around the submenu, and so is everything in a
+ * submenu that a search has flattened into that menu.
+ */
+function ownerMenu(el: Element): CraftActionMenu | null {
+  let menu = el.closest('craft-action-menu');
+
+  if (menu && isSubmenuInvoker(el) && el.parentElement === menu) {
+    menu = menuAround(menu);
+  }
+
+  while (menu?.flattened) {
+    menu = menuAround(menu);
+  }
+
+  return menu;
+}
 
 /**
  * Styles a separator between groups of items. It's in the light DOM, inside
@@ -107,6 +151,23 @@ export default class CraftActionMenu extends CraftPopover {
         opacity: 0.5;
         pointer-events: none;
       }
+
+      /* The item dims itself, and would be dimmed twice. */
+      :host([submenu][disabled]) ::slotted([slot='invoker']) {
+        opacity: 1;
+      }
+
+      :host([flattened]) ::slotted([slot='invoker']) {
+        display: none !important;
+      }
+
+      /* Overrides the closed layer's display: none, and the popover's own. */
+      :host([flattened]) .overlay-layer,
+      :host([flattened]) .overlay-position,
+      :host([flattened]) .popover-pane,
+      :host([flattened]) ::slotted([slot='content']) {
+        display: contents !important;
+      }
     `,
   ];
 
@@ -151,6 +212,25 @@ export default class CraftActionMenu extends CraftPopover {
    */
   @property({type: Boolean, reflect: true}) searchable = false;
 
+  /**
+   * Makes this a submenu of the action menu it sits in, opened from a
+   * `craft-action-item` slotted as its invoker. It opens beside that item
+   * on a click, Enter, Space, the arrow key pointing its way, or a hover, and
+   * closes on the opposite arrow key or Escape, returning focus to the item.
+   * Choosing one of its items closes the menu around it too.
+   *
+   * The data-driven `submenu` item type builds one.
+   */
+  @property({type: Boolean, reflect: true}) submenu = false;
+
+  /**
+   * Set on a submenu while the menu around it is searched, which lays its
+   * items out in that menu so a search finds them.
+   *
+   * @internal
+   */
+  @property({type: Boolean, reflect: true}) flattened = false;
+
   @queryAssignedElements({slot: 'invoker'})
   protected invokerNodes!: HTMLElement[];
 
@@ -187,12 +267,14 @@ export default class CraftActionMenu extends CraftPopover {
   private readonly _onItemClick = (event: Event): void => {
     const item = event.currentTarget as CraftActionItem;
 
+    // An item in a submenu is bound by every menu it sits in, so they all
+    // close. Whichever closes last returns focus to the outermost invoker.
     this.open = false;
 
     // In data-driven mode the 'craft-select' event is dispatched from _renderItem
     // (which has access to the descriptor). For slot-based mode this is the
     // only click handler, so dispatch it here.
-    if (this.actions === undefined) {
+    if (this.actions === undefined && ownerMenu(item) === this) {
       this._dispatchChange(item);
     }
   };
@@ -226,7 +308,12 @@ export default class CraftActionMenu extends CraftPopover {
   private _bindContent(content: HTMLElement): void {
     content
       .querySelectorAll<CraftActionItem>('craft-action-item')
-      .forEach((item) => item.addEventListener('click', this._onItemClick));
+      .forEach((item) => {
+        // Opening a submenu leaves the menu open.
+        if (!isSubmenuInvoker(item)) {
+          item.addEventListener('click', this._onItemClick);
+        }
+      });
     content.querySelectorAll<HTMLElement>('hr').forEach(styleSeparator);
   }
 
@@ -252,6 +339,205 @@ export default class CraftActionMenu extends CraftPopover {
       firstInvoker.setAttribute('aria-controls', `content-${this.uid}`);
     }
     this._syncInvokerDisabled();
+    this._syncSubmenuInvoker();
+  }
+
+  /** The submenu invoker {@link _onSubmenuInvokerClick} is bound to. */
+  private _submenuInvoker: HTMLElement | null = null;
+
+  /**
+   * Marks a submenu's invoker as one, and has it open the submenu rather
+   * than toggle it, so a click on an item a hover has already opened keeps it
+   * open.
+   */
+  private _syncSubmenuInvoker(): void {
+    const invoker = this.submenu ? (this.invokerNodes[0] ?? null) : null;
+
+    if (invoker !== this._submenuInvoker) {
+      this._submenuInvoker?.removeEventListener(
+        'click',
+        this._onSubmenuInvokerClick
+      );
+      invoker?.addEventListener('click', this._onSubmenuInvokerClick);
+      this._submenuInvoker = invoker;
+
+      // A `craft-action-item` host has no box of its own, so the submenu is
+      // placed against its button. The item stays the invoker.
+      this.anchor = invoker
+        ? {
+            getBoundingClientRect: () =>
+              (
+                invoker.shadowRoot?.querySelector('[part="control"]') ?? invoker
+              ).getBoundingClientRect(),
+            contextElement: invoker,
+          }
+        : undefined;
+    }
+
+    const item = invoker as Partial<CraftActionItem> | null;
+    if (item && 'submenu' in item) {
+      item.submenu = true;
+      item.expanded = this.open;
+      item.disabled = this.disabled;
+    }
+  }
+
+  private _onSubmenuInvokerClick = (): void => {
+    if (this.disabled) {
+      return;
+    }
+
+    if (this.open) {
+      this._focusFirstItem();
+    } else {
+      this.open = true;
+    }
+  };
+
+  /** Hover timing shared with the other submenus. */
+  private _hoverIntent: HoverIntentMember = {
+    element: this,
+    setOpen: (open) => {
+      if (open && !this.open && !this.disabled) {
+        this._openedByHover = true;
+        this.open = true;
+      } else if (!open && this.open) {
+        this.open = false;
+      }
+    },
+    overlayRect: () =>
+      this.shadowRoot
+        ?.querySelector<HTMLElement>('.popover-pane')
+        ?.getBoundingClientRect(),
+  };
+
+  /**
+   * Whether a hover opened the submenu, which leaves focus where it is
+   * rather than moving it in.
+   */
+  private _openedByHover = false;
+
+  /**
+   * Bound to the host, so moving from the invoker into the open submenu
+   * counts as staying: the submenu's content is part of it, wherever its pane
+   * is painted.
+   */
+  private _onSubmenuMouseEnter = (): void => {
+    if (this.submenu && !this.flattened && !this.disabled) {
+      submenuHoverIntent.requestOpen(this._hoverIntent);
+    }
+  };
+
+  private _onSubmenuMouseLeave = (): void => {
+    if (this.submenu) {
+      submenuHoverIntent.requestClose(this._hoverIntent);
+    }
+  };
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.addEventListener('mouseenter', this._onSubmenuMouseEnter);
+    this.addEventListener('mouseleave', this._onSubmenuMouseLeave);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.removeEventListener('mouseenter', this._onSubmenuMouseEnter);
+    this.removeEventListener('mouseleave', this._onSubmenuMouseLeave);
+    submenuHoverIntent.remove(this._hoverIntent);
+    this._listenForOutsidePress(false);
+  }
+
+  /** The submenus in this menu's content, at any depth. */
+  private _submenus(): CraftActionMenu[] {
+    const content = this._getContentNode();
+
+    return content
+      ? Array.from(
+          content.querySelectorAll<CraftActionMenu>('craft-action-menu')
+        ).filter((menu) => menu.submenu)
+      : [];
+  }
+
+  /**
+   * Whether a press began outside this menu while one of its submenus was
+   * open. The submenu closes on that press and claims it, which would leave
+   * this menu open, so this menu closes itself.
+   */
+  private _closeOnPress = false;
+
+  private _onDocumentPointerDown = (event: PointerEvent): void => {
+    const path = event.composedPath();
+    const invoker = this.invoker;
+
+    this._closeOnPress =
+      !path.includes(this) &&
+      !(invoker && path.includes(invoker)) &&
+      this._submenus().some((menu) => menu.open);
+  };
+
+  private _onDocumentPointerUp = (): void => {
+    if (this._closeOnPress) {
+      this._closeOnPress = false;
+      // After the submenu's own handling of the press, as the popover waits.
+      setTimeout(() => {
+        this.open = false;
+      });
+    }
+  };
+
+  /**
+   * A submenu with no room beside its item, on either side, opens below it
+   * instead, over the menu it came from, rather than off the screen.
+   */
+  protected override _popperModifiers() {
+    if (!this.submenu) {
+      return [];
+    }
+
+    return [
+      {
+        name: 'flip',
+        options: {
+          padding: VIEWPORT_MARGIN,
+          fallbackPlacements: ['left-start', 'bottom-start', 'top-start'].map(
+            (placement) => placementForDirection(placement, this)
+          ),
+        },
+      },
+    ];
+  }
+
+  /** Watches presses while the outermost menu of a set of submenus is open. */
+  private _listenForOutsidePress(listen: boolean): void {
+    const root = document.documentElement;
+
+    if (listen && !this.submenu) {
+      root.addEventListener('pointerdown', this._onDocumentPointerDown, true);
+      root.addEventListener('pointerup', this._onDocumentPointerUp, true);
+    } else {
+      root.removeEventListener(
+        'pointerdown',
+        this._onDocumentPointerDown,
+        true
+      );
+      root.removeEventListener('pointerup', this._onDocumentPointerUp, true);
+      this._closeOnPress = false;
+    }
+  }
+
+  /**
+   * Renders this menu's items whose first render is waiting for it to open,
+   * so they have their size and button by the time they show.
+   */
+  private _renderItemsNow(): void {
+    this.querySelectorAll<CraftActionItem>('craft-action-item').forEach(
+      (item) => {
+        if (ownerMenu(item) === this) {
+          item.renderNow?.();
+        }
+      }
+    );
   }
 
   /**
@@ -347,16 +633,31 @@ export default class CraftActionMenu extends CraftPopover {
       return;
     }
 
+    if (changed.has('submenu') && this.submenu) {
+      // Beside the item that opens it, mirrored in RTL by the popover. It
+      // takes no `aria-expanded` on its invoker's host, which has no role to
+      // carry it; the item puts it on its own button instead. Clicks open it
+      // rather than toggle it (see `_onSubmenuInvokerClick`).
+      this.placement = 'right-start';
+      this.withoutInvokerAria = true;
+      this.manual = true;
+    }
+
     // Before the popover's `updated()` shows and positions the pane. Items in
-    // any of its content slots may be waiting; nested menus render their own.
+    // any of its content slots may be waiting; submenus render their own, but
+    // the items that open them are this menu's.
     if (changed.has('open') && this.open) {
-      this.querySelectorAll<CraftActionItem>('craft-action-item').forEach(
-        (item) => {
-          if (item.closest('craft-action-menu') === this) {
-            item.renderNow?.();
-          }
-        }
-      );
+      this._renderItemsNow();
+
+      if (this.submenu) {
+        // Clear of the padding and border of the menu it opens from, so the
+        // two panes sit side by side rather than overlapping.
+        const parentContent = this.parentElement;
+        const inset = parentContent
+          ? parseFloat(getComputedStyle(parentContent).paddingInlineEnd) || 0
+          : 0;
+        this.distance = inset + 1;
+      }
     }
 
     if (this.actions === undefined) {
@@ -394,9 +695,23 @@ export default class CraftActionMenu extends CraftPopover {
       this._syncInvokerDisabled();
     }
 
+    if (changed.has('open') && changed.get('open') !== undefined) {
+      this._syncSubmenuInvoker();
+      this._listenForOutsidePress(this.open);
+    }
+
     if (changed.has('open') && !this.open && changed.get('open')) {
       // The menu just closed — clear the search filter for the next open.
       this._resetSearchFilter();
+
+      // After the popover has returned focus, so a submenu closing with focus
+      // in it doesn't send focus back to its invoker in this closed menu.
+      for (const menu of this._submenus()) {
+        menu.open = false;
+      }
+
+      this._openedByHover = false;
+      submenuHoverIntent.notifyClosed(this._hoverIntent);
     }
 
     if (changed.has('searchable')) {
@@ -458,7 +773,12 @@ export default class CraftActionMenu extends CraftPopover {
    */
   private _normalizeActions(actions: ActionMenuItem[]): ActionMenuItem[] {
     return actions.map((action): ActionMenuItem => {
-      if (action.type === 'hr' || action.type === 'display') {
+      // A submenu normalizes its own items when it renders them.
+      if (
+        action.type === 'hr' ||
+        action.type === 'display' ||
+        action.type === 'submenu'
+      ) {
         return action;
       }
 
@@ -545,7 +865,37 @@ export default class CraftActionMenu extends CraftPopover {
     }
   }
 
+  /**
+   * A submenu item as a nested `craft-action-menu`, opened from an item in
+   * this one. It renders its own items, from the descriptor's `items`.
+   */
+  private _renderSubmenu(action: ActionMenuItemSubmenu): CraftActionMenu {
+    const menu = document.createElement('craft-action-menu');
+    menu.submenu = true;
+    menu.disabled = !!action.disabled;
+    menu.hidden = !!action.hidden;
+
+    const invoker = document.createElement('craft-action-item');
+    invoker.slot = 'invoker';
+    invoker.icon = action.icon ?? null;
+    invoker.iconColor = action.iconColor ?? null;
+    invoker.textContent = action.label;
+    if (action.keywords) {
+      invoker.setAttribute('data-keywords', action.keywords);
+    }
+    // Slotted before the submenu first renders, so it never builds an invoker
+    // of its own.
+    menu.append(invoker);
+    menu.actions = action.items;
+
+    return menu;
+  }
+
   private _renderItem(action: ActionMenuItem): Node | null {
+    if (action.type === 'submenu') {
+      return this._renderSubmenu(action);
+    }
+
     if (action.type === 'group') {
       // A fragment, not a wrapper element: members stay siblings of ungrouped
       // items so roving focus and the search filter keep treating them alike.
@@ -705,7 +1055,10 @@ export default class CraftActionMenu extends CraftPopover {
         (child as HTMLElement).style.marginBlockStart = followsItem
           ? 'var(--c-spacing-md)'
           : '';
-      } else if (child.tagName === 'CRAFT-ACTION-ITEM') {
+      } else if (
+        child.tagName === 'CRAFT-ACTION-ITEM' ||
+        child.tagName === 'CRAFT-ACTION-MENU'
+      ) {
         followsItem = true;
       }
     }
@@ -835,7 +1188,7 @@ export default class CraftActionMenu extends CraftPopover {
         CraftActionMenu._filterableItemsSelector
       )
     ).filter((el) => {
-      if (this._searchContainer?.contains(el)) {
+      if (this._searchContainer?.contains(el) || ownerMenu(el) !== this) {
         return false;
       }
       // Only top-level items — e.g. skip a button nested inside a matched <li>.
@@ -854,8 +1207,50 @@ export default class CraftActionMenu extends CraftPopover {
   private _itemMatchesSearch(item: HTMLElement, value: string): boolean {
     const haystack = `${item.textContent ?? ''} ${
       item.getAttribute('data-keywords') ?? ''
-    }`.toLowerCase();
+    } ${this._submenuLabels(item)}`.toLowerCase();
     return haystack.includes(value);
+  }
+
+  /**
+   * The labels of the submenus `item` was flattened out of, so searching for
+   * a submenu's name finds everything in it.
+   */
+  private _submenuLabels(item: HTMLElement): string {
+    const labels: string[] = [];
+
+    for (
+      let menu = item.closest('craft-action-menu');
+      menu && menu !== this;
+      menu = menuAround(menu)
+    ) {
+      const invoker = menu.invoker;
+      if (invoker) {
+        labels.push(
+          `${invoker.textContent ?? ''} ${
+            invoker.getAttribute('data-keywords') ?? ''
+          }`
+        );
+      }
+    }
+
+    return labels.join(' ');
+  }
+
+  /**
+   * Lays the submenus' items out in this menu while it's searched, so a
+   * search finds them, and puts them back when it isn't.
+   */
+  private _flattenSubmenus(flatten: boolean): void {
+    for (const menu of this._submenus()) {
+      if (flatten) {
+        menu.open = false;
+      }
+      menu.flattened = flatten;
+    }
+
+    if (flatten) {
+      this._renderItemsNow();
+    }
   }
 
   /**
@@ -871,6 +1266,8 @@ export default class CraftActionMenu extends CraftPopover {
     }
 
     const value = rawValue.trim().toLowerCase();
+    this._flattenSubmenus(value !== '');
+
     for (const item of this._getFilterableItems(content)) {
       if (!value || this._itemMatchesSearch(item, value)) {
         item.removeAttribute('data-search-hidden');
@@ -884,6 +1281,7 @@ export default class CraftActionMenu extends CraftPopover {
     content
       .querySelectorAll('[data-search-hidden]')
       .forEach((el) => el.removeAttribute('data-search-hidden'));
+    this._flattenSubmenus(false);
   }
 
   /** Clear the search input and un-hide all items (runs when the menu closes). */
@@ -908,11 +1306,20 @@ export default class CraftActionMenu extends CraftPopover {
     if (!this.open) {
       return;
     }
+    // A submenu a hover opened leaves focus where it is, as menus do.
+    if (this._openedByHover) {
+      this._openedByHover = false;
+      return;
+    }
     if (this.searchable) {
       this._searchInput?.focus();
       return;
     }
 
+    this._focusFirstItem();
+  };
+
+  private _focusFirstItem(): void {
     // Items a provider has just rebuilt have no button to delegate focus to
     // until they render.
     const item = this._getNavigableItems()[0];
@@ -925,14 +1332,16 @@ export default class CraftActionMenu extends CraftPopover {
     } else {
       item?.focus();
     }
-  };
+  }
 
   /**
-   * The keyboard-navigable items: `craft-action-item` elements that are not
-   * consumer-hidden (`hidden`) or filtered out (`data-search-hidden`).
-   * Disabled ones are included, so they're announced as unavailable rather
-   * than passed over. Recomputed on every keystroke, since the search filter
-   * changes the set.
+   * The keyboard-navigable items: this menu's `craft-action-item` elements
+   * that are not consumer-hidden (`hidden`) or filtered out
+   * (`data-search-hidden`), themselves or in a submenu a search flattened.
+   * A submenu's items are its own, but the item that opens it is this menu's,
+   * unless a search has flattened it. Disabled ones are included, so they're
+   * announced as unavailable rather than passed over. Recomputed on every
+   * keystroke, since the search filter changes the set.
    */
   private _getNavigableItems(): CraftActionItem[] {
     const content = this._getContentNode();
@@ -941,10 +1350,17 @@ export default class CraftActionMenu extends CraftPopover {
     }
     return Array.from(
       content.querySelectorAll<CraftActionItem>('craft-action-item')
-    ).filter(
-      (item) =>
-        !item.hasAttribute('hidden') && !item.hasAttribute('data-search-hidden')
-    );
+    ).filter((item) => {
+      if (
+        ownerMenu(item) !== this ||
+        (isSubmenuInvoker(item) &&
+          (item.parentElement as CraftActionMenu).flattened)
+      ) {
+        return false;
+      }
+      const hidden = item.closest('[hidden], [data-search-hidden]');
+      return !hidden || !content.contains(hidden);
+    });
   }
 
   /**
@@ -981,10 +1397,47 @@ export default class CraftActionMenu extends CraftPopover {
       return;
     }
 
-    const items = this._getNavigableItems();
     const currentItem =
       (event.target as HTMLElement | null)?.closest?.('craft-action-item') ??
       null;
+
+    // Keys from a submenu's items reach the menus around it too. Each menu
+    // handles only its own.
+    if (currentItem && ownerMenu(currentItem) !== this) {
+      return;
+    }
+
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    const intoSubmenu = rtl ? 'ArrowLeft' : 'ArrowRight';
+    const outOfSubmenu = rtl ? 'ArrowRight' : 'ArrowLeft';
+
+    if (
+      event.key === intoSubmenu &&
+      currentItem &&
+      isSubmenuInvoker(currentItem)
+    ) {
+      const submenu = currentItem.parentElement as CraftActionMenu;
+      if (!submenu.flattened && !submenu.disabled) {
+        event.preventDefault();
+        submenu._onSubmenuInvokerClick();
+      }
+      return;
+    }
+
+    if (
+      event.key === outOfSubmenu &&
+      this.submenu &&
+      !this.flattened &&
+      currentItem
+    ) {
+      // Focus is in the content, so the popover returns it to the item that
+      // opened the submenu.
+      event.preventDefault();
+      this.open = false;
+      return;
+    }
+
+    const items = this._getNavigableItems();
     const currentIndex = currentItem ? items.indexOf(currentItem) : -1;
 
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {

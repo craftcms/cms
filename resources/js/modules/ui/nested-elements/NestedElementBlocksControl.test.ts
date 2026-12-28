@@ -854,6 +854,43 @@ describe('NestedElementBlocksControl', () => {
       expect(item('block-a', 'delete')?.hidden).toBeUndefined();
     });
 
+    it.each([
+      [3, false],
+      [2, true],
+    ])(
+      'resolves the add items in a group’s submenu, with room for %s blocks',
+      async (maxEntries, hidden) => {
+        const grouped = (uid: string) => ({
+          actions: [
+            ...serverActions(uid).filter(
+              (candidate) => candidate.label !== 'Add New Type above'
+            ),
+            {
+              type: 'submenu',
+              label: 'Media',
+              items: [serverItem(uid, 'add', 'Add New Type above')],
+            },
+          ],
+        });
+        mountWithMenu({
+          maxEntries,
+          blocks: {
+            'block-a': grouped('block-a'),
+            'block-b': grouped('block-b'),
+          },
+        });
+        await nextTick();
+
+        const submenu = menus[0]!.actions.find(
+          (candidate) => candidate.type === 'submenu'
+        ) as {hidden?: boolean; items: Array<{hidden?: boolean}>};
+
+        expect(submenu.items[0]!.hidden).toBe(hidden);
+        // Nothing left in it to choose, so it goes too.
+        expect(submenu.hidden).toBe(hidden);
+      }
+    );
+
     it('keeps paste hidden while the clipboard has nothing that fits', async () => {
       mountWithMenu();
       await nextTick();
@@ -1129,7 +1166,7 @@ describe('NestedElementBlocksControl', () => {
       expect(buttons[0]!.getAttribute('data-color')).toBe('red');
     });
 
-    it('files the types under their groups once there is more than one', async () => {
+    it('puts each group of types in a submenu once there is more than one', async () => {
       mount(
         {entries: {}, sortOrder: []},
         {entryTypes: types(4, (index) => (index < 2 ? 'Layout' : 'Content'))}
@@ -1145,13 +1182,14 @@ describe('NestedElementBlocksControl', () => {
       const menu = menus.at(-1)!;
       const groups = menu.actions as Array<{
         type: string;
-        heading?: string;
+        label?: string;
         items: unknown[];
       }>;
 
-      expect(groups.map((group) => group.heading)).toEqual([
-        'Layout',
-        'Content',
+      // Each group opens a submenu of its own.
+      expect(groups.map((group) => [group.type, group.label])).toEqual([
+        ['submenu', 'Layout'],
+        ['submenu', 'Content'],
       ]);
       expect(groups[0]!.items).toHaveLength(2);
     });

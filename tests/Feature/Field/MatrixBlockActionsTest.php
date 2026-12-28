@@ -156,6 +156,31 @@ it('builds a menu for each block', function () {
         ->toContain('Open in a new tab');
 });
 
+it('puts each entry type group’s add items in a submenu', function () {
+    $image = EntryType::factory()->create(['name' => 'Image', 'handle' => 'image']);
+    $video = EntryType::factory()->create(['name' => 'Video', 'handle' => 'video']);
+    [$owner, $uid] = matrixActionsFixture();
+    /** @var Matrix $field */
+    $field = app(Fields::class)->getFieldByHandle('actionsMatrix');
+    // Out of order, so the submenus have to follow the field's order of types
+    // rather than group them by name.
+    $field->setEntryTypes([
+        ['id' => $image->id, 'group' => 'Media'],
+        ['id' => $field->getEntryTypes()[0]->id],
+        ['id' => $video->id, 'group' => 'Media'],
+    ]);
+
+    $control = matrixActionsControl($owner);
+    $actions = $control->props($control->getValue())['blocks'][$uid]['actions'];
+    $submenus = array_values(array_filter($actions, fn (array $item): bool => ($item['type'] ?? null) === 'submenu'));
+
+    expect(array_column($submenus, 'label'))->toBe(['Add Media above', 'Add General above'])
+        ->and(array_column($submenus[0]['items'], 'label'))->toBe(['Image', 'Video'])
+        ->and($submenus[0]['items'][1]['action']['detail'])->toBe(['action' => 'add', 'uid' => $uid, 'entryType' => 'video'])
+        ->and(array_column($submenus[1]['items'], 'label'))->toBe(['Action Block'])
+        ->and(matrixActionLabels($control, $uid))->not->toContain('Add Action Block above');
+});
+
 it('identifies localized blocks from their owner’s supported sites', function () {
     [$owner] = matrixActionsFixture();
     $siteName = makeMatrixActionsMultisite($owner);

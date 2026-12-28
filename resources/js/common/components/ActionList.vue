@@ -35,6 +35,7 @@
     ActionItemGroup,
     ActionItemLink,
     ActionItems,
+    ActionItemSubmenu,
   } from '@/common/types';
 
   /** One descriptor flattened to what the elements are actually given. */
@@ -44,8 +45,12 @@
      * repeated — so an item keeps its element when items before it change.
      */
     key: string;
-    kind: 'hr' | 'heading' | 'display' | 'link' | 'button';
+    kind: 'hr' | 'heading' | 'display' | 'submenu' | 'link' | 'button';
     is?: Component;
+    /** A submenu's items. */
+    items?: ActionItems;
+    hidden?: boolean;
+    disabled?: boolean;
     href?: string;
     external?: boolean;
     label?: string;
@@ -162,7 +167,39 @@
       ];
     }
 
+    if (action.type === 'submenu') {
+      return renderSubmenu(action);
+    }
+
     return renderControl(action);
+  }
+
+  /**
+   * A menu opens the items beside it; anywhere else they're listed in its
+   * place, as there's nothing to open them from.
+   */
+  function renderSubmenu(
+    action: ActionItemSubmenu
+  ): Array<Omit<RenderedAction, 'key'>> {
+    if (as !== 'craft-action-item') {
+      return action.items.flatMap(renderAction);
+    }
+
+    return [
+      {
+        kind: 'submenu',
+        label: action.label,
+        items: action.items,
+        hidden: action.hidden,
+        disabled: action.disabled,
+        attrs: defined({
+          id: action.id,
+          icon: action.icon,
+          'icon-color': action.iconColor,
+          'data-keywords': action.keywords,
+        }),
+      },
+    ];
   }
 
   /**
@@ -252,12 +289,21 @@
 
   type NavItem = ActionItemGroup | ActionItemButton | ActionItemLink;
 
-  /** The nav draws every descriptor that stands for somewhere in the tree. */
+  /**
+   * The nav draws every descriptor that stands for somewhere in the tree. A
+   * submenu stands for nowhere itself, so its items take its place.
+   */
   const navActions = computed<Array<NavItem>>(() =>
-    actions.filter(
-      (action): action is NavItem =>
-        action.type !== 'hr' && action.type !== 'display'
-    )
+    actions
+      .flatMap((action) =>
+        action.type === 'submenu' ? action.items : [action]
+      )
+      .filter(
+        (action): action is NavItem =>
+          action.type !== 'hr' &&
+          action.type !== 'display' &&
+          action.type !== 'submenu'
+      )
   );
 
   /**
@@ -602,6 +648,22 @@
 
       <component v-else-if="action.kind === 'display'" :is="action.is" />
 
+      <!-- The submenu takes its invoker and content as slots, which it leaves
+      where they are, so Vue keeps patching both. -->
+      <craft-action-menu
+        v-else-if="action.kind === 'submenu'"
+        submenu
+        :hidden="action.hidden || undefined"
+        .disabled="action.disabled ?? false"
+      >
+        <craft-action-item slot="invoker" v-bind="action.attrs">
+          {{ action.label }}
+        </craft-action-item>
+        <div slot="content">
+          <ActionList :actions="action.items" as="craft-action-item" />
+        </div>
+      </craft-action-menu>
+
       <!-- Routed through `CpLink` so a link action is an Inertia visit, unless
       the descriptor owns its click (see `ownsClick`). The element keeps its
       `href`, so the anchor in its shadow root still gives real link semantics;
@@ -740,7 +802,8 @@
   /* Set off from the items above it, as the global nav's group headings are.
      Keyed on a preceding item rather than :first-child, since a searchable
      menu prepends its search input. */
-  craft-action-item ~ .action-list__heading {
+  craft-action-item ~ .action-list__heading,
+  craft-action-menu ~ .action-list__heading {
     margin-block-start: var(--c-spacing-md);
   }
 

@@ -277,3 +277,51 @@ export const DataDrivenWithDisplay: Story = {
     ></craft-action-menu>`;
   },
 };
+
+/**
+ * Submenus: a `submenu` item opens its own items beside it. In slot-based
+ * mode, nest a `craft-action-menu` with the `submenu` attribute, and slot a
+ * `craft-action-item` as its invoker.
+ */
+export const Submenus: Story = {
+  render: () => html`
+    <craft-action-menu searchable>
+      <craft-button type="button" slot="invoker" icon="plus" variant="dashed">
+        New entry
+      </craft-button>
+      <div slot="content">
+        <craft-action-menu submenu>
+          <craft-action-item slot="invoker">Text</craft-action-item>
+          <div slot="content">
+            <craft-action-item icon="heading">Heading</craft-action-item>
+            <craft-action-item icon="paragraph">Paragraph</craft-action-item>
+          </div>
+        </craft-action-menu>
+        <craft-action-menu submenu>
+          <craft-action-item slot="invoker">Media</craft-action-item>
+          <div slot="content">
+            <craft-action-item icon="image">Image</craft-action-item>
+            <craft-action-item icon="video">Video</craft-action-item>
+          </div>
+        </craft-action-menu>
+      </div>
+    </craft-action-menu>
+  `,
+};
+
+const submenuActions: ActionMenuItem[] = [
+  {label: 'Paragraph', icon: 'paragraph'},
+  {
+    type: 'submenu',
+    label: 'Media',
+    items: [
+      {label: 'Image', icon: 'image'},
+      {label: 'Video', icon: 'video'},
+    ],
+  },
+];
+
+export const SubmenusDataDriven: Story = {
+  render: () =>
+    html`<craft-action-menu .actions="${submenuActions}"></craft-action-menu>`,
+};

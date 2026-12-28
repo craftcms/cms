@@ -433,6 +433,14 @@ export default class CraftPopover extends LitElement {
   protected _overlayShown(): void {}
 
   /**
+   * Popper modifiers to add to the popover's own, such as a `flip` with other
+   * fallback placements. One named like one of the popover's merges into it.
+   */
+  protected _popperModifiers(): Partial<Modifier<string, object>>[] {
+    return [];
+  }
+
+  /**
    * Re-binds the popover to its current invoker. Call it after replacing the
    * invoker by means a slot change doesn't report.
    */
@@ -701,6 +709,7 @@ export default class CraftPopover extends LitElement {
         ...overlayModifiers(this.distance),
         fitAvailableBlockSize,
         ...(this.matchInvokerWidth ? [matchReferenceWidth] : []),
+        ...this._popperModifiers(),
       ],
     };
   }

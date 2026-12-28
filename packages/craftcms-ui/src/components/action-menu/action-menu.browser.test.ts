@@ -609,3 +609,273 @@ it.each([
       .toHaveFocus();
   }
 );
+
+describe('submenus', () => {
+  const markup = (attributes = '') => `
+    <craft-action-menu ${attributes}>
+      <craft-button slot="invoker" type="button">Add</craft-button>
+      <div slot="content">
+        <craft-action-item>Text</craft-action-item>
+        <craft-action-menu submenu>
+          <craft-action-item slot="invoker">Media</craft-action-item>
+          <div slot="content">
+            <craft-action-item>Image</craft-action-item>
+            <craft-action-item>Video</craft-action-item>
+          </div>
+        </craft-action-menu>
+        <craft-action-item>Quote</craft-action-item>
+      </div>
+    </craft-action-menu>
+  `;
+
+  async function openOnMedia(attributes = '') {
+    const menu = await renderMenu(markup(attributes));
+    const submenu = menu.querySelector<CraftActionMenu>('[submenu]')!;
+    await userEvent.click(page.getByRole('button', {name: 'Add'}));
+    await expect.poll(focusedText).toBe('Text');
+    await userEvent.keyboard('{ArrowDown}');
+    await expect.poll(focusedText).toBe('Media');
+
+    return {menu, submenu};
+  }
+
+  afterEach(() => {
+    document.documentElement.removeAttribute('dir');
+  });
+
+  it('tells assistive tech the item expands, and whether it has', async () => {
+    const {submenu} = await openOnMedia();
+    const item = page.getByRole('button', {name: 'Media'});
+
+    await expect.element(item).toHaveAttribute('aria-expanded', 'false');
+    await expect.element(item).not.toHaveAttribute('aria-haspopup');
+
+    await userEvent.keyboard('{ArrowRight}');
+
+    await expect.poll(() => submenu.open).toBe(true);
+    await expect.element(item).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it.each([['{ArrowRight}'], ['{Enter}'], [' ']])(
+    'opens on %s with focus on its first item, and arrows stay inside it',
+    async (key) => {
+      const {menu} = await openOnMedia();
+
+      await userEvent.keyboard(key);
+      await expect.poll(focusedText).toBe('Image');
+
+      await userEvent.keyboard('{ArrowDown}');
+      await expect.poll(focusedText).toBe('Video');
+      // Wraps within the submenu, rather than reaching Quote or Text.
+      await userEvent.keyboard('{ArrowDown}');
+      await expect.poll(focusedText).toBe('Image');
+      expect(menu.open).toBe(true);
+    }
+  );
+
+  it.each([['{ArrowLeft}'], ['{Escape}']])(
+    'closes on %s and returns focus to its item, leaving the menu open',
+    async (key) => {
+      const {menu, submenu} = await openOnMedia();
+      await userEvent.keyboard('{ArrowRight}');
+      await expect.poll(focusedText).toBe('Image');
+
+      await userEvent.keyboard(key);
+
+      await expect.poll(() => submenu.open).toBe(false);
+      await expect.poll(focusedText).toBe('Media');
+      expect(menu.open).toBe(true);
+
+      // The menu's own arrow keys work again from there.
+      await userEvent.keyboard('{ArrowDown}');
+      await expect.poll(focusedText).toBe('Quote');
+    }
+  );
+
+  it('opens toward the start of the line in RTL', async () => {
+    document.documentElement.setAttribute('dir', 'rtl');
+    const {submenu} = await openOnMedia();
+
+    await userEvent.keyboard('{ArrowRight}');
+    await menuUpdate(submenu);
+    expect(submenu.open).toBe(false);
+
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect.poll(focusedText).toBe('Image');
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.poll(focusedText).toBe('Media');
+  });
+
+  it('opens below its item when there is no room beside it', async () => {
+    await page.viewport(320, 600);
+
+    try {
+      const {submenu} = await openOnMedia();
+      await userEvent.keyboard('{ArrowRight}');
+      await expect.poll(focusedText).toBe('Image');
+
+      const pane = submenu
+        .shadowRoot!.querySelector('.popover-pane')!
+        .getBoundingClientRect();
+      const item = submenu
+        .querySelector('craft-action-item')!
+        .shadowRoot!.querySelector('[part="control"]')!
+        .getBoundingClientRect();
+
+      expect(pane.left).toBeGreaterThanOrEqual(0);
+      expect(pane.right).toBeLessThanOrEqual(320);
+      expect(pane.top).toBeGreaterThanOrEqual(item.bottom);
+    } finally {
+      await page.viewport(1280, 720);
+    }
+  });
+
+  it('closes every menu when one of its items is chosen, and reports it once', async () => {
+    const {menu, submenu} = await openOnMedia();
+    const button = menu.querySelector<CraftButton>('craft-button')!;
+    const selected: string[] = [];
+    document.addEventListener('craft-select', (event) =>
+      selected.push(
+        ((event as CustomEvent).detail.item as HTMLElement).textContent!
+      )
+    );
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.poll(focusedText).toBe('Image');
+
+    await userEvent.keyboard('{Enter}');
+
+    await expect.poll(() => menu.open).toBe(false);
+    expect(submenu.open).toBe(false);
+    await expect.poll(() => document.activeElement).toBe(button);
+    expect(selected).toEqual(['Image']);
+  });
+
+  it('closes every menu on a click outside them', async () => {
+    const {menu, submenu} = await openOnMedia();
+    const outside = document.createElement('p');
+    outside.textContent = 'Outside';
+    outside.style.marginBlockStart = '400px';
+    document.body.append(outside);
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.poll(() => submenu.open).toBe(true);
+
+    await userEvent.click(outside);
+
+    await expect.poll(() => menu.open).toBe(false);
+    expect(submenu.open).toBe(false);
+  });
+
+  it('opens on hover without taking focus', async () => {
+    const {submenuHoverIntent} =
+      await import('../../utilities/hover-intent.js');
+    const options = submenuHoverIntent.options;
+    submenuHoverIntent.options = {
+      warmUpDelay: 0,
+      closeDelay: 0,
+      coolDownDelay: 0,
+      graceDelay: 0,
+    };
+
+    try {
+      const {submenu} = await openOnMedia();
+
+      await userEvent.hover(page.getByRole('button', {name: 'Media'}));
+
+      await expect.poll(() => submenu.open).toBe(true);
+      expect(focusedText()).toBe('Media');
+
+      // Moving into the submenu keeps it open.
+      await userEvent.hover(page.getByRole('button', {name: 'Video'}));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(submenu.open).toBe(true);
+
+      await userEvent.hover(page.getByRole('button', {name: 'Quote'}));
+      await expect.poll(() => submenu.open).toBe(false);
+    } finally {
+      submenuHoverIntent.options = options;
+      submenuHoverIntent.reset();
+    }
+  });
+
+  it('shows its items in the menu while the menu is searched', async () => {
+    const menu = await renderMenu(markup('searchable'));
+    await userEvent.click(page.getByRole('button', {name: 'Add'}));
+    const search = page.getByRole('textbox', {name: 'Search'});
+    await expect.element(search).toHaveFocus();
+
+    await userEvent.keyboard('vid');
+
+    await expect
+      .element(page.getByRole('button', {name: 'Video'}))
+      .toBeVisible();
+    // The items' hosts have no box, so their buttons are what show.
+    const shows = (label: string) =>
+      [...menu.querySelectorAll('craft-action-item')]
+        .find((item) => item.textContent === label)!
+        .shadowRoot!.querySelector('[part="control"]')!
+        .checkVisibility();
+    expect(shows('Video')).toBe(true);
+    expect(shows('Media')).toBe(false);
+    expect(shows('Text')).toBe(false);
+    await userEvent.keyboard('{ArrowDown}');
+    await expect.poll(focusedText).toBe('Video');
+    await userEvent.keyboard('{ArrowDown}');
+    // The only match, so it wraps to itself.
+    await expect.poll(focusedText).toBe('Video');
+
+    // Searching for the submenu's name finds everything in it.
+    await userEvent.keyboard(
+      '{Backspace}{Backspace}{Backspace}{Backspace}medi'
+    );
+    await expect.element(search).toHaveFocus();
+    await expect
+      .element(page.getByRole('button', {name: 'Image'}))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole('button', {name: 'Video'}))
+      .toBeVisible();
+
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await expect.poll(() => menu.open).toBe(false);
+  });
+
+  it('builds submenus from data-driven items', async () => {
+    const menu = document.createElement('craft-action-menu') as CraftActionMenu;
+    const onClick = vi.fn();
+    menu.actions = [
+      {label: 'Text'},
+      {
+        type: 'submenu',
+        label: 'Media',
+        icon: 'image',
+        items: [{label: 'Image', onClick}, {label: 'Video'}],
+      },
+      {type: 'submenu', label: 'Hidden', hidden: true, items: [{label: 'X'}]},
+    ];
+    const selected = vi.fn();
+    menu.addEventListener('craft-select', selected);
+    document.body.append(menu);
+    await menu.updateComplete;
+
+    await userEvent.click(page.getByRole('button', {name: 'Actions'}));
+    await expect.poll(focusedText).toBe('Text');
+    await userEvent.keyboard('{ArrowDown}');
+    await expect.poll(focusedText).toBe('Media');
+    // The hidden submenu's item is skipped.
+    await userEvent.keyboard('{ArrowDown}');
+    await expect.poll(focusedText).toBe('Text');
+    await userEvent.keyboard('{ArrowUp}{ArrowRight}');
+    await expect.poll(focusedText).toBe('Image');
+    await userEvent.keyboard('{Enter}');
+
+    await expect.poll(() => menu.open).toBe(false);
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(selected).toHaveBeenCalledOnce();
+    expect(selected.mock.calls[0]![0].detail.item.label).toBe('Image');
+  });
+});
+
+async function menuUpdate(menu: CraftActionMenu): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  await menu.updateComplete;
+}

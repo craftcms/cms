@@ -135,6 +135,7 @@ function siteActions(crumbs: BreadcrumbItem[]): CommandPaletteItem[] {
       site.type === 'hr' ||
       site.type === 'display' ||
       site.type === 'group' ||
+      site.type === 'submenu' ||
       site.selected
     ) {
       return [];
@@ -187,6 +188,10 @@ function revisionActions(crumbs: BreadcrumbItem[]): CommandPaletteItem[] {
     items.flatMap((item, index): CommandPaletteItem[] => {
       if (item.type === 'group') {
         return links(item.items ?? [], item.heading ?? null);
+      }
+
+      if (item.type === 'submenu') {
+        return links(item.items, heading);
       }
 
       if (item.type === 'hr' || item.type === 'display' || item.selected) {
@@ -265,8 +270,9 @@ function matrixActions(): CommandPaletteItem[] {
  * menu, confirmation prompts included.
  */
 function pageMenuActions(): CommandPaletteItem[] {
+  // Not the items that open submenus: the palette lists what's in them.
   const items = document.querySelectorAll<CraftActionItem>(
-    `[${PAGE_ACTIONS_ATTRIBUTE}] craft-action-item`
+    `[${PAGE_ACTIONS_ATTRIBUTE}] craft-action-item:not([submenu])`
   );
 
   return [...items].flatMap((item, index) => {

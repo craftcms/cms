@@ -190,7 +190,9 @@ function cpDriftWcOnlyAllowlist(): array
         // consumer whose invoker is a positioning anchor rather than the
         // control, which only client-side composition can know. `opened` is
         // runtime state, and `manual` would stop a menu opening on click.
-        'craft-action-menu' => ['without-invoker-aria', 'open', 'manual'],
+        // `submenu` is set on the nested menus the builder renders for
+        // submenu items, never on the menu it builds.
+        'craft-action-menu' => ['without-invoker-aria', 'open', 'manual', 'submenu'],
         // The reveal toggle owns `type`, switching it between password and
         // text, so the server leaves it to the component.
         'craft-input-password' => ['type'],

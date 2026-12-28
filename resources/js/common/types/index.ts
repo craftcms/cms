@@ -274,10 +274,27 @@ export interface ActionItemGroup {
   items: Array<ActionItemButton | ActionItemLink>;
 }
 
+/**
+ * An item that opens more items beside it, in a menu. Other presentations,
+ * such as a row of buttons or a nav, list its items in its place.
+ */
+export interface ActionItemSubmenu {
+  type: 'submenu';
+  id?: string;
+  label: string;
+  icon?: string;
+  iconColor?: string;
+  hidden?: boolean;
+  disabled?: boolean;
+  keywords?: string;
+  items: ActionItems;
+}
+
 export type ActionItem =
   | ActionItemDisplay
   | ActionItemHr
   | ActionItemGroup
+  | ActionItemSubmenu
   | ActionItemButton
   | ActionItemLink;
 

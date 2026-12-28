@@ -17,4 +17,11 @@ enum MenuItemType: string
     case Button = 'button';
     case HR = 'hr';
     case Group = 'group';
+
+    /**
+     * An item that opens a submenu of its `items` beside it.
+     *
+     * @since 6.0.0
+     */
+    case Submenu = 'submenu';
 }

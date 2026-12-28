@@ -279,7 +279,8 @@ class ActionMenu extends ViewComponent
      * `url` → `href`, `action`/`params`/`confirm`/`redirect` → `action`.
      * `selected` → `current`. `label`/`html`, `description`, `handle`,
      * `status` and `info` are kept as-is and become slotted content (HTML) or
-     * pass through to `craft-action-item` (client). Groups keep their heading.
+     * pass through to `craft-action-item` (client). Groups keep their heading,
+     * and submenus their label, icon and items.
      *
      * @param  list<array<string, mixed>>  $items
      * @return list<array<string, mixed>>
@@ -317,6 +318,24 @@ class ActionMenu extends ViewComponent
             $color = $item['color'] ?? null;
             if ($color instanceof Color) {
                 $color = $color->value;
+            }
+
+            if ($type === MenuItemType::Submenu->value) {
+                $clientItems[] = Arr::whereNotNull([
+                    'type' => MenuItemType::Submenu->value,
+                    'id' => $item['id'] ?? null,
+                    'label' => isset($item['label']) ? (string) $item['label'] : null,
+                    'icon' => $this->resolveIcon($item['icon'] ?? null),
+                    'iconColor' => $color ?: null,
+                    'disabled' => ($item['disabled'] ?? false) ?: null,
+                    'hidden' => ($item['hidden'] ?? false) ?: null,
+                    'items' => $this->toClientItems(
+                        $menuHtml->disclosureMenuItems($item['items'] ?? []),
+                        $menuHtml,
+                    ),
+                ]);
+
+                continue;
             }
 
             $clientItems[] = Arr::whereNotNull([
@@ -420,6 +439,10 @@ class ActionMenu extends ViewComponent
             return $this->groupHtml($item);
         }
 
+        if (($item['type'] ?? null) === MenuItemType::Submenu->value) {
+            return $this->submenuHtml($item);
+        }
+
         if (($item['type'] ?? null) === MenuItemType::HR->value) {
             return Html::tag('hr', '', [
                 'class' => 'action-menu__separator',
@@ -487,6 +510,35 @@ class ActionMenu extends ViewComponent
         }
 
         return $html;
+    }
+
+    /**
+     * Renders a submenu as a nested `craft-action-menu`, opened from an item
+     * in this one, the way `craft-action-menu` renders a `submenu` item.
+     *
+     * @param  array<string, mixed>  $submenu
+     */
+    protected function submenuHtml(array $submenu): string
+    {
+        $invoker = Html::tag('craft-action-item', Html::encode($submenu['label'] ?? ''), [
+            'slot' => 'invoker',
+            'id' => $submenu['id'] ?? false,
+            'icon' => $submenu['icon'] ?? false,
+            'icon-color' => $submenu['iconColor'] ?? false,
+        ]);
+
+        $content = Html::tag('div', implode('', array_map(
+            $this->itemHtml(...),
+            $submenu['items'] ?? [],
+        )), [
+            'slot' => 'content',
+        ]);
+
+        return Html::tag('craft-action-menu', $invoker.$content, [
+            'submenu' => true,
+            'disabled' => $submenu['disabled'] ?? false,
+            'hidden' => $submenu['hidden'] ?? false,
+        ]);
     }
 
     /**

@@ -77,6 +77,22 @@ export default css`
     margin-inline-start: var(--c-spacing-sm);
   }
 
+  .action-item__submenu-icon {
+    display: block;
+    font-size: 0.75em;
+  }
+
+  :host(:dir(rtl)) .action-item__submenu-icon {
+    transform: scaleX(-1);
+  }
+
+  :host([submenu]:not([active])) .action-item[aria-expanded='true'] {
+    background-color: var(
+      --c-color-fill-quiet,
+      var(--c-color-neutral-fill-quiet)
+    );
+  }
+
   .action-item__label {
     flex: 1 1 auto;
     min-width: 0;

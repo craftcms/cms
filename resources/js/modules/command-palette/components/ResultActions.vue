@@ -109,7 +109,8 @@
         if (
           action.type === 'hr' ||
           action.type === 'display' ||
-          action.type === 'group'
+          action.type === 'group' ||
+          action.type === 'submenu'
         ) {
           return action;
         }
