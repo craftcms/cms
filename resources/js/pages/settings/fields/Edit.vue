@@ -96,14 +96,26 @@
         uiPage.value?.setValue(optionsPath, options, change.kind);
       }
     } else if (headings.length) {
-      const groups: UiValue[][] = [[], ...headings.map((heading) => [heading])];
+      // Deletions shrink each group, but reordering options can move them across headings.
+      const groupSizes = Array<number>(headings.length + 1).fill(0);
+      const options: UiValue[] = [];
       for (const {_draftOptgroup, ...option} of rows) {
         const index =
           typeof _draftOptgroup === 'number' ? _draftOptgroup : headings.length;
-        groups[index]!.push(option);
+        groupSizes[index]!++;
+        options.push(option);
       }
+
+      const grouped: UiValue[] = [];
+      let offset = 0;
+      for (const [index, heading] of headings.entries()) {
+        const end = offset + groupSizes[index]!;
+        grouped.push(...options.slice(offset, end), heading);
+        offset = end;
+      }
+      grouped.push(...options.slice(offset));
       headings = [];
-      uiPage.value?.setValue(optionsPath, groups.flat(), change.kind);
+      uiPage.value?.setValue(optionsPath, grouped, change.kind);
     }
   }
 </script>

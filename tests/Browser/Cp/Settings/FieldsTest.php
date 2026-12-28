@@ -51,13 +51,16 @@ it('removes group headings when switching a Dropdown to Radio Buttons', function
         ->assertValue('role=textbox[name="Option Label, row 1"]', 'Scarlet')
         ->assertValue('role=textbox[name="Option Label, row 2"]', 'Turquoise')
         ->type('role=textbox[name="Option Label, row 1"]', 'Crimson')
+        ->keys('role=button[name="Reorder row 2"]', 'Enter')
+        ->keys('role=button[name="Move up"]', 'Enter')
+        ->assertValue('role=textbox[name="Option Label, row 1"]', 'Turquoise')
         ->click('role=combobox[name=/^Field Type/]')
         ->click('role=option[name="Dropdown"]')
         ->assertSee('Dropdown Options')
         ->assertValue('role=textbox[name="Option Label, row 1"]', 'Warm')
-        ->assertValue('role=textbox[name="Option Label, row 2"]', 'Crimson')
+        ->assertValue('role=textbox[name="Option Label, row 2"]', 'Turquoise')
         ->assertValue('role=textbox[name="Option Label, row 3"]', 'Cool')
-        ->assertValue('role=textbox[name="Option Label, row 4"]', 'Turquoise')
+        ->assertValue('role=textbox[name="Option Label, row 4"]', 'Crimson')
         ->click('role=combobox[name=/^Field Type/]')
         ->click('role=option[name="Radio Buttons"]')
         ->assertSee('Radio Button Options')
@@ -67,9 +70,9 @@ it('removes group headings when switching a Dropdown to Radio Buttons', function
 
     $saved = Field::findOrFail($field->id);
     expect($saved->type)->toBe(RadioButtons::class)
-        ->and(array_column($saved->settings['options'], 'label'))->toBe(['Crimson', 'Turquoise'])
-        ->and(array_column($saved->settings['options'], 'value'))->toBe(['red', 'teal'])
-        ->and($saved->settings['options'][0]['default'])->toBeTrue();
+        ->and(array_column($saved->settings['options'], 'label'))->toBe(['Turquoise', 'Crimson'])
+        ->and(array_column($saved->settings['options'], 'value'))->toBe(['teal', 'red'])
+        ->and($saved->settings['options'][1]['default'])->toBeTrue();
 });
 
 it('keeps options in their groups when switching back after deleting a row', function (string $type, string $name, string $heading) {
