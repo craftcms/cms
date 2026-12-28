@@ -445,6 +445,7 @@ class AssetsController extends Controller
 
         $sourceAsset = null;
         $assetToReplace = null;
+        $success = false;
 
         if ($assetId && !$assetToReplace = $assets->getAssetById($assetId)) {
             throw new NotFoundHttpException('Asset not found.');
@@ -468,6 +469,7 @@ class AssetsController extends Controller
             $tempPath = $this->_getUploadedFileTempPath($uploadedFile);
             $filename = Assets::prepareAssetName($uploadedFile->name);
             $assets->replaceAssetFile($assetToReplace, $tempPath, $filename, $uploadedFile->type);
+            $success = !$assetToReplace->hasErrors();
         } elseif ($sourceAsset !== null) {
             // Or replace using an existing Asset
 
@@ -497,7 +499,11 @@ class AssetsController extends Controller
             if (!empty($assetToReplace)) {
                 $tempPath = $sourceAsset->getCopyOfFile();
                 $assets->replaceAssetFile($assetToReplace, $tempPath, $assetToReplace->getFilename(), $sourceAsset->getMimeType());
-                Craft::$app->getElements()->deleteElement($sourceAsset);
+                $success = !$assetToReplace->hasErrors();
+
+                if ($success) {
+                    Craft::$app->getElements()->deleteElement($sourceAsset);
+                }
             } else {
                 // If all we have is the filename, then make sure that the destination is empty and go for it.
                 // This can happen when you replace a file via front-end with a form that contains fields named:
@@ -508,12 +514,21 @@ class AssetsController extends Controller
                 $volume->deleteFile(rtrim($sourceAsset->folderPath, '/') . '/' . $targetFilename);
                 $sourceAsset->newFilename = $targetFilename;
                 // Don't validate required custom fields
-                Craft::$app->getElements()->saveElement($sourceAsset);
+                $success = Craft::$app->getElements()->saveElement($sourceAsset);
                 $assetId = $sourceAsset->id;
             }
         }
 
         $resultingAsset = $assetToReplace ?: $sourceAsset;
+
+        if (!$success) {
+            return $this->asModelFailure(
+                $resultingAsset,
+                implode(' ', $resultingAsset->getFirstErrors()) ?: StringHelper::upperCaseFirst(Craft::t('app', 'Couldn’t save {type}.', [
+                    'type' => Asset::lowerDisplayName(),
+                ])),
+            );
+        }
 
         return $this->asSuccess(data: [
             'assetId' => $assetId,
