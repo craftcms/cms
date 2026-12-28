@@ -1003,7 +1003,7 @@ Craft.NestedElementManager = Garnish.Base.extend(
                     ? Craft.t('app', 'Delete selected {type}', {
                         type: Craft.elementTypeNames[this.elementType][3],
                       })
-                    : Craft.t('app', 'Delete')
+                    : this.settings.deleteLabel || Craft.t('app', 'Delete')
                 );
             }
           });
