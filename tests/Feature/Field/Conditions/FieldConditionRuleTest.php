@@ -9,23 +9,27 @@ use CraftCms\Cms\Field\Conditions\LinkFieldConditionRule;
 use CraftCms\Cms\Field\Country;
 use CraftCms\Cms\Field\Link;
 
-it('filters by link type with one field instance', function () {
-    EntryModel::factory()->create();
+it('filters by link type with one field instance', function (?string $linkType) {
     $entry = EntryModel::factory()
         ->withField('link', Link::class, ['types' => ['url', 'email']], value: ['type' => 'url', 'value' => 'https://example.com'])
         ->createElementWithFields()->element;
+    $empty = EntryModel::factory()->createElement(['sectionId' => $entry->sectionId, 'typeId' => $entry->typeId]);
+
     $condition = Entry::createCondition();
     $condition->setConditionRules([[
         'class' => LinkFieldConditionRule::class,
         'fieldUid' => $entry->getFieldLayout()->getFieldByHandle('link')->uid,
         'operator' => 'type',
-        'linkType' => 'url',
+        'linkType' => $linkType,
     ]]);
     $query = Entry::find();
     $condition->modifyQuery($query);
 
-    expect($query->ids())->toBe([$entry->id]);
-});
+    expect($query->ids())->toBe([$linkType === null ? $empty->id : $entry->id]);
+})->with([
+    'URL' => ['url'],
+    'no type selected' => [null],
+]);
 
 it('matches a country field by its code', function () {
     $entry = EntryModel::factory()->withField('country', Country::class, value: 'BE')->createElementWithFields()->element;
