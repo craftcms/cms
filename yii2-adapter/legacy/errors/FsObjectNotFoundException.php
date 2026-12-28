@@ -21,9 +21,6 @@ if (false) {
      */
     class FsObjectNotFoundException extends FilesystemException
     {
-        /**
-         * {@inheritdoc}
-         */
         public function getName(): string
         {
             return 'Filesystem object exists';

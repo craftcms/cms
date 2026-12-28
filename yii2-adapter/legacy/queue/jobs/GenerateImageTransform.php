@@ -27,17 +27,11 @@ class GenerateImageTransform extends BaseJob
      */
     public int $transformId;
 
-    /**
-     * {@inheritdoc}
-     */
     public function execute($queue): void
     {
         app()->call([new \CraftCms\Cms\Image\Jobs\GenerateImageTransform($this->transformId, $this->description), 'handle']);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     protected function defaultDescription(): ?string
     {
         return I18N::prep('Generating image transform');
