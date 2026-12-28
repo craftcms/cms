@@ -70,6 +70,8 @@ readonly class ResolveUploadConflictController
             $targetPath = $folderPath.$targetFilename;
             $backupPath = null;
 
+            abort_if($disk->directoryExists($targetPath), 422, 'Invalid filename.');
+
             // Move the existing file aside rather than deleting it, so it can be restored if the save fails.
             // The backup gets a short name, so it fits even when the target filename is near the length limit.
             if ($disk->exists($targetPath)) {

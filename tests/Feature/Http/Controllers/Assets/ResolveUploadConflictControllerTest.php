@@ -139,6 +139,19 @@ it('keeps an unindexed target file when renaming the source asset fails', functi
         ->and(Asset::findOne($this->source->id)->getFilename())->toBe('document_1.txt');
 });
 
+it('rejects a folder as the target', function () {
+    Storage::disk('upload-conflicts')->delete('document.txt');
+    Storage::disk('upload-conflicts')->put('document.txt/child.txt', 'child');
+
+    postJson(action(ResolveUploadConflictController::class), [
+        'sourceAssetId' => $this->source->id,
+        'targetFilename' => 'document.txt',
+    ])->assertUnprocessable();
+
+    expect(Storage::disk('upload-conflicts')->get('document.txt/child.txt'))->toBe('child')
+        ->and(Asset::findOne($this->source->id)->getFilename())->toBe('document_1.txt');
+});
+
 it('checks replacement permissions for both assets', function (string $deniedAsset) {
     $target = AssetModel::factory()->createElement([
         'volumeId' => $this->source->volumeId,
