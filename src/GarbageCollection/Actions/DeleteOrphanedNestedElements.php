@@ -9,6 +9,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\GarbageCollection\GarbageCollection;
+use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -47,7 +48,7 @@ class DeleteOrphanedNestedElements extends GarbageCollectionAction
                 // Fields whose type class is missing are left alone, as their plugin may be reinstalled.
                 $nonContainerFieldIds = DB::table(Table::FIELDS)
                     ->pluck('type', 'id')
-                    ->filter(fn (string $type) => class_exists($type) && ! is_subclass_of($type, ElementContainerFieldInterface::class))
+                    ->filter(fn (string $type): bool => class_exists($type) && ! is_subclass_of($type, ElementContainerFieldInterface::class))
                     ->keys();
 
                 // IDs of nested elements where the field no longer exists or can't own them
@@ -55,7 +56,7 @@ class DeleteOrphanedNestedElements extends GarbageCollectionAction
                     ->join($this->table.' as t', 't.id', 'el.id')
                     ->leftJoin(Table::FIELDS.' as f', 'f.id', "t.{$this->fieldForeignKey}")
                     ->whereNotNull("t.{$this->fieldForeignKey}")
-                    ->where(fn ($query) => $query
+                    ->where(fn (Builder $query) => $query
                         ->whereNull('f.id')
                         ->orWhereIn('f.id', $nonContainerFieldIds))
                     ->pluck('el.id');
