@@ -87,8 +87,8 @@ use CraftCms\Cms\Http\Middleware\RequireAdmin;
 use CraftCms\Cms\Http\Middleware\RequireAdminChanges;
 use CraftCms\Cms\Http\Middleware\RequireConfirmedPassword;
 use CraftCms\Cms\Http\Middleware\RequireEdition;
-use CraftCms\Cms\Http\Middleware\RunQueue;
 use CraftCms\Cms\Mcp\Http\Controllers\SettingsController as McpSettingsController;
+use CraftCms\Cms\Queue\Listeners\InjectQueueRunner;
 use CraftCms\Cms\Route\Routes as CraftRoutes;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -126,7 +126,7 @@ Route::allowDuringMaintenance()->prefix('updates')->name('updates.')->group(func
     Route::post(BaseUpdaterController::ACTION_UPDATE_LICENSE_INFO, [UpdaterController::class, 'updateLicenseInfo'])->name('update-license-info');
 });
 
-Route::allowDuringMaintenance()->middleware(RunQueue::class)->group(function (): void {
+Route::allowDuringMaintenance()->metadata([InjectQueueRunner::RUN_QUEUE => true])->group(function (): void {
     Route::get(CpAuthPath::Login->value, [LoginController::class, 'showLogin']);
     Route::post(CpAuthPath::Login->value, [LoginController::class, 'attemptLogin'])->middleware('throttle:'.LoginRateLimiter::NAME)->name('login.attempt')->allowDuring2faSetup();
     Route::match(['get', 'post'], CpAuthPath::Logout->value, [LoginController::class, 'logout'])->name('logout')->allowDuring2faSetup();

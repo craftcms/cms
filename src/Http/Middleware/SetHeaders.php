@@ -24,19 +24,6 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  */
 class SetHeaders
 {
-    private const string WRAPPING_ATTRIBUTE = 'craft.setHeaders.wrapping';
-
-    /**
-     * Whether the request is running inside this middleware, which applies the pending {@see ResponseHeaders} once the
-     * rest of the request returns.
-     *
-     * @internal
-     */
-    public static function isWrapping(Request $request): bool
-    {
-        return $request->attributes->getBoolean(self::WRAPPING_ATTRIBUTE);
-    }
-
     public function __construct(
         private readonly GeneralConfig $generalConfig,
         private readonly ResponseHeaders $responseHeaders,
@@ -44,13 +31,7 @@ class SetHeaders
 
     public function handle(Request $request, Closure $next): mixed
     {
-        $request->attributes->set(self::WRAPPING_ATTRIBUTE, true);
-
-        try {
-            $response = $next($request);
-        } finally {
-            $request->attributes->remove(self::WRAPPING_ATTRIBUTE);
-        }
+        $response = $next($request);
 
         if (! $response instanceof SymfonyResponse) {
             return $response;
