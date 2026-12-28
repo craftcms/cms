@@ -123,6 +123,22 @@ it('keeps the source asset when the replacement fails', function (Closure $rejec
     }, ['filename' => ['Couldn’t save asset.']]],
 ]);
 
+it('keeps an unindexed target file when renaming the source asset fails', function () {
+    Event::listen(function (ElementSaving $event) {
+        $event->isValid = false;
+    });
+
+    postJson(action(ResolveUploadConflictController::class), [
+        'sourceAssetId' => $this->source->id,
+        'targetFilename' => 'document.txt',
+    ])->assertBadRequest();
+
+    expect(Storage::disk('upload-conflicts')->get('document.txt'))->toBe('original')
+        ->and(Storage::disk('upload-conflicts')->get('document_1.txt'))->toBe('replacement')
+        ->and(Storage::disk('upload-conflicts')->files())->toEqualCanonicalizing(['document.txt', 'document_1.txt'])
+        ->and(Asset::findOne($this->source->id)->getFilename())->toBe('document_1.txt');
+});
+
 it('checks replacement permissions for both assets', function (string $deniedAsset) {
     $target = AssetModel::factory()->createElement([
         'volumeId' => $this->source->volumeId,

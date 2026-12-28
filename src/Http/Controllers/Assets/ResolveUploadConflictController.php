@@ -9,6 +9,7 @@ use CraftCms\Cms\Asset\AssetUploadHandler;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Support\Query;
+use CraftCms\Cms\Support\Str;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -64,10 +65,28 @@ readonly class ResolveUploadConflictController
 
             $this->elements->deleteElement($sourceAsset);
         } else {
-            $sourceAsset->getVolume()->sourceDisk()->delete(rtrim((string) $sourceAsset->folderPath, '/').'/'.$targetFilename);
-            $sourceAsset->newFilename = $targetFilename;
+            $disk = $sourceAsset->getVolume()->sourceDisk();
+            $targetPath = rtrim((string) $sourceAsset->folderPath, '/').'/'.$targetFilename;
+            $backupPath = null;
 
-            if (! $this->elements->saveElement($sourceAsset)) {
+            // Move the existing file aside rather than deleting it, so it can be restored if the save fails
+            if ($disk->exists($targetPath)) {
+                $backupPath = $targetPath.'.'.Str::random(10).'.bak';
+                $disk->move($targetPath, $backupPath);
+            }
+
+            $sourceAsset->newFilename = $targetFilename;
+            $saved = false;
+
+            try {
+                $saved = $this->elements->saveElement($sourceAsset);
+            } finally {
+                if ($backupPath !== null) {
+                    $saved ? $disk->delete($backupPath) : $disk->move($backupPath, $targetPath);
+                }
+            }
+
+            if (! $saved) {
                 return $this->asModelFailure($sourceAsset);
             }
         }

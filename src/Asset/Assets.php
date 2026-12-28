@@ -126,7 +126,7 @@ class Assets
     }
 
     /**
-     * Replaces an asset’s file. If the asset can’t be saved, its file is left alone and the asset has errors explaining why.
+     * Replaces an asset’s file. If the asset can’t be saved, it gets errors explaining why, and {@see AssetReplaced} isn’t dispatched.
      */
     public function replaceAssetFile(Asset $asset, string $pathOnServer, string $filename, ?string $mimeType = null): void
     {
