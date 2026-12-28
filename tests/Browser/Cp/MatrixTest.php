@@ -23,9 +23,10 @@ use Illuminate\Support\Facades\DB;
 use function Pest\Laravel\actingAs;
 
 /**
- * Creates a “Home” page whose layout has a Matrix field of text blocks, shown in the given view mode.
+ * Creates a “Home” page whose layout has a Matrix field of text blocks, shown in the given view mode, with any other
+ * field settings given.
  */
-function createPageWithMatrix(string $viewMode): EntryElement
+function createPageWithMatrix(string $viewMode, array $settings = []): EntryElement
 {
     $titleLayout = fn () => FieldLayout::factory()->withContentTab([new EntryTitleField]);
 
@@ -36,7 +37,7 @@ function createPageWithMatrix(string $viewMode): EntryElement
         'name' => 'Blocks',
         'handle' => 'blocks',
         'type' => Matrix::class,
-        'settings' => ['entryTypes' => [$blockType->id], 'viewMode' => $viewMode],
+        'settings' => ['entryTypes' => [$blockType->id], 'viewMode' => $viewMode, ...$settings],
     ]);
     Fields::refreshFields();
 
@@ -371,4 +372,98 @@ describe('with the workbench content', function () {
 
         assertCpPageRenders(cpEditPath($entry), 'Populated views');
     });
+
+    it('keeps inline edits to a nested draft out of the published entry when saving its owner', function () {
+        $owner = EntryElement::find()->section('matrixPlayground')->slug('populated-views')->one();
+        $entry = $owner->getFieldValue('matrixIndex')->one();
+        $original = $entry->getFieldValue('matrixText');
+        $draft = app(Drafts::class)->createDraft($entry, auth()->id());
+
+        $browser = visitCp(cpEditPath($owner))
+            ->click('role=tab[name="Index"]')
+            ->click('role=group[name="Index"] >> role=combobox[name="Status"]')
+            ->click('role=option[name="Drafts"]')
+            ->assertSeeIn('role=group[name="Index"]', $draft->draftName)
+            ->click('role=group[name="Index"] >> role=button[name="Edit inline"]')
+            ->type("textarea[name='inline[element-$draft->id][fields][matrixText]']", 'Draft text')
+            ->click('role=group[name="Index"] >> role=button[name="Save"]')
+            ->assertSee('Changes saved.');
+
+        assertNoJavaScriptErrors($browser);
+        visitCp(cpEditPath($owner))
+            ->click('#main >> role=button[name="Save"]')
+            ->assertSee('Entry saved.')
+            ->assertNoJavaScriptErrors();
+
+        expect(EntryElement::find()->id($entry->id)->one()->getFieldValue('matrixText'))->toBe($original)
+            ->and(EntryElement::find()->draftId($draft->draftId)->one()->getFieldValue('matrixText'))->toBe('Draft text');
+    });
+});
+
+it('offers Duplicate only while the field has room for another entry', function (string $viewMode, string $introMenu, string $outroMenu, string $delete, bool $confirm, string $item) {
+    $page = createPageWithMatrix($viewMode, ['maxEntries' => 2]);
+    $page->setFieldValue('blocks', [
+        'new1' => ['type' => 'textBlock', 'title' => 'Intro'],
+        'new2' => ['type' => 'textBlock', 'title' => 'Outro'],
+    ]);
+    expect(Elements::saveElement($page))->toBeTrue();
+    // Matches an enabled Duplicate item, whether a full field hides it or disables it
+    $duplicate = 'craft-action-item:visible:text-is("Duplicate"):not([disabled]):not([aria-disabled="true"])';
+    $deleteItem = "craft-action-item:visible:text-is(\"$delete\")";
+
+    $editor = visitCp("content/entries/pages/$page->id")
+        ->click($introMenu)
+        // Waits for the menu to open, so the next assertion can't pass before it does
+        ->assertVisible($deleteItem)
+        ->assertMissing($duplicate)
+        // Closes the menu, which can cover the other entry's actions button
+        ->click($introMenu)
+        ->click($outroMenu)
+        ->click($deleteItem);
+
+    if ($confirm) {
+        $editor->click('craft-dialog[label="Delete"] >> role=button[name="Delete"]');
+    }
+
+    $editor
+        ->assertCount("role=group[name=\"Blocks\"] >> $item", 1)
+        ->click($introMenu)
+        ->assertVisible($duplicate);
+})->with([
+    'blocks' => [
+        Matrix::VIEW_MODE_BLOCKS,
+        'role=group[name="Blocks"] >> role=button[name="Text block actions"] >> nth=0',
+        'role=group[name="Blocks"] >> role=button[name="Text block actions"] >> nth=1',
+        'Delete',
+        false,
+        '[data-matrix-block]',
+    ],
+    'cards' => [Matrix::VIEW_MODE_CARDS, 'role=button[name="Actions for Intro"]', 'role=button[name="Actions for Outro"]', 'Delete entry', true, '[data-nested-id]'],
+    'element index' => [Matrix::VIEW_MODE_INDEX, 'role=button[name="Actions for Intro"]', 'role=button[name="Actions for Outro"]', 'Delete entry', true, '[data-nested-id]'],
+]);
+
+it('adds the only entry a blocks field allows on its own, and offers to copy it', function () {
+    $page = createPageWithMatrix(Matrix::VIEW_MODE_BLOCKS, ['minEntries' => 1, 'maxEntries' => 1]);
+    $block = 'role=group[name="Blocks"] >> [data-matrix-block]';
+
+    visitCp("content/entries/pages/$page->id")
+        ->assertCount($block, 1)
+        ->assertMissing('#main >> role=button[name="New entry"]')
+        ->click('role=group[name="Blocks"] >> role=button[name="Text block actions"]')
+        ->assertVisible('craft-action-item:visible:text-is("Copy")')
+        ->assertMissing('craft-action-item:visible:text-is("Duplicate")');
+});
+
+it('removes a new block when its owner’s changes are discarded', function () {
+    $page = createPageWithMatrix(Matrix::VIEW_MODE_BLOCKS);
+
+    visitCp("content/entries/pages/$page->id")
+        ->click('#main >> role=button[name="New entry"]')
+        ->type('role=group[name="Blocks"] >> role=listitem >> nth=0 >> role=textbox[name=/^Title/]', 'Intro')
+        ->assertSee('Showing your unsaved changes.')
+        ->click('#main >> role=button[name="Discard changes"]')
+        ->assertDontSee('Showing your unsaved changes.')
+        ->assertMissing('role=group[name="Blocks"] >> [data-matrix-block]');
+
+    expect(nestedEntryTitles($page))->toBe([]);
 });

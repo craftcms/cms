@@ -41,6 +41,7 @@ use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\ContentBlock as ContentBlockControl;
 use CraftCms\Cms\Ui\Controls\FieldLayoutDesigner;
 use CraftCms\Cms\Ui\Enums\ChoicePresentation;
+use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
@@ -473,7 +474,10 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
             ->ui(app(FieldLayoutCompiler::class)->ui(
                 $context->value->getFieldLayout(),
                 $context->value,
-                $context->ui->nested($context->resolvedPath()),
+                $context->ui->nested(
+                    $context->resolvedPath(),
+                    $context->mode === ControlMode::Editable ? $context->ui->mode : $context->mode,
+                ),
             ))
             ->value([]);
     }

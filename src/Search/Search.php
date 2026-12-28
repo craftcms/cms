@@ -91,8 +91,14 @@ class Search
         return true;
     }
 
-    /** @param list<string>|null $fieldHandles */
-    private function writeKeywords(ElementInterface $element, ?array $fieldHandles): void
+    /**
+     * The caller must hold the search index lock for this element and site.
+     *
+     * @param  list<string>|null  $fieldHandles
+     *
+     * @internal
+     */
+    public function writeKeywords(ElementInterface $element, ?array $fieldHandles): void
     {
         $customFields = array_values(array_filter(
             $element->getFieldLayout()?->getCustomFields() ?? [],

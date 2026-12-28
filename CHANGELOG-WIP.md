@@ -164,6 +164,8 @@
 
 ### Conditions
 - Text condition rules now have a “does not contain” operator. ([#21940](https://github.com/craftcms/cms/discussions/21940), [#21944](https://github.com/craftcms/cms/pull/21944))
+- Text condition rules now have “does not begin with” and “does not end with” operators. ([#16276](https://github.com/craftcms/cms/pull/16276), [#22264](https://github.com/craftcms/cms/pull/22264))
+- Condition rules’ operator menus are now only as wide as the selected operator. ([#22264](https://github.com/craftcms/cms/pull/22264))
 - Added support for nested condition groups. ([#19587](https://github.com/craftcms/cms/pull/19587))
 - Saved element conditions, such as custom sources’ and Recent Entries widgets’ criteria, now load faster on sites with many custom fields. Their rules are checked without loading every field layout, unless they’re rules for fields.
 
@@ -199,6 +201,8 @@
 - Fixed a bug where saving an unchanged field could write settings that didn’t match project config. ([#21408](https://github.com/craftcms/cms/pull/21408))
 - Link fields can now be eager-loaded, and fetch the linked elements of all elements from the same query together. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - Fixed an error that occurred on PHP 8.5 when loading Number fields with settings outside PHP’s integer range. ([#22123](https://github.com/craftcms/cms/pull/22123))
+- Fixed errors that could occur when editing or sorting entries after changing a field’s type or removing a link type. ([#22253](https://github.com/craftcms/cms/pull/22253))
+- Fixed a bug where changing a Dropdown field to Radio Buttons turned option group headings into options with blank values. ([#22247](https://github.com/craftcms/cms/pull/22247))
 
 ### Mail
 - Removed legacy `projectConfig.email` mail settings and mail transport adapter configuration in favor of Laravel's `mail` config and drivers.

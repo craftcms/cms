@@ -83,6 +83,7 @@ function mount(details: string | null = null): void {
             OldField: ['none', 'custom'],
             NewField: ['none'],
           },
+          supportsOptionGroups: {},
           details,
         })
       ),

@@ -12,6 +12,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Event;
@@ -439,6 +440,30 @@ describe('indexElements', function () {
 
         expect($result)->not->toBe($query);
         expect($result->getQuery()->wheres)->not()->toContain($excludeDescendantIdsExpression);
+    });
+});
+
+describe('indexHtml', function () {
+    test('leaves inline inputs out of trashed table rows', function () {
+        actingAs(User::find()->admin()->one());
+        $entry = EntryModel::factory()->title('Theories of life')->createElement();
+        $table = fn (bool $trashed): string => (string) Entry::indexHtml(
+            elementQuery: entryQuery()->id($entry->id)->status(null)->trashed($trashed),
+            disabledElementIds: [],
+            viewState: ['mode' => 'table', 'tableColumns' => ['slug'], 'inlineEditing' => true, 'nestedInputNamespace' => 'inline'],
+            sourceKey: '*',
+            context: 'embedded-index',
+            includeContainer: true,
+            selectable: true,
+            sortable: false,
+        );
+        $input = '<craft-inline-attribute-ui';
+
+        expect($table(false))->toContain($input);
+
+        Elements::deleteElement($entry);
+
+        expect($table(true))->toContain('Theories of life')->not->toContain($input);
     });
 });
 

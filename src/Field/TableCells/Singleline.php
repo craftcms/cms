@@ -22,11 +22,11 @@ class Singleline extends TableCell
 
     public function normalizeValue(mixed $value, bool $fromRequest = false): mixed
     {
+        $value = parent::normalizeValue($value, $fromRequest);
         if ($value === null) {
             return null;
         }
 
-        $value = parent::normalizeValue($value, $fromRequest);
         if (! $fromRequest) {
             $value = Str::unescapeShortcodes(Str::shortcodesToEmoji((string) $value));
         }

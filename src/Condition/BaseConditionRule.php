@@ -44,7 +44,11 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
 
     protected const string OPERATOR_BEGINS_WITH = 'bw';
 
+    protected const string OPERATOR_NOT_BEGINS_WITH = '!bw';
+
     protected const string OPERATOR_ENDS_WITH = 'ew';
+
+    protected const string OPERATOR_NOT_ENDS_WITH = '!ew';
 
     protected const string OPERATOR_CONTAINS = '**';
 
@@ -189,7 +193,9 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
             self::OPERATOR_GT => t('is greater than'),
             self::OPERATOR_GTE => t('is greater than or equals'),
             self::OPERATOR_BEGINS_WITH => t('begins with'),
+            self::OPERATOR_NOT_BEGINS_WITH => t('does not begin with'),
             self::OPERATOR_ENDS_WITH => t('ends with'),
+            self::OPERATOR_NOT_ENDS_WITH => t('does not end with'),
             self::OPERATOR_CONTAINS => t('contains'),
             self::OPERATOR_NOT_CONTAINS => t('does not contain'),
             self::OPERATOR_IN => t('is one of'),

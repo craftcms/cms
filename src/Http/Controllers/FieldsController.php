@@ -15,6 +15,7 @@ use CraftCms\Cms\Cp\FieldLayoutDesigner\CardDesigner;
 use CraftCms\Cms\Cp\FieldLayoutDesigner\FieldLayoutDesigner;
 use CraftCms\Cms\Cp\Html\FieldHtml;
 use CraftCms\Cms\Element\Validation\Rules\ElementTypeRule;
+use CraftCms\Cms\Field\BaseOptionsField;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Field\Field;
@@ -292,7 +293,7 @@ class FieldsController
             'translationMethod' => $values['translationMethod'] ?? TranslationMethod::None,
             'translationKeyFormat' => $values['translationKeyFormat'] ?? null,
             'settings' => $settings,
-        ], 'values.settings');
+        ], $oldType, 'values.settings');
 
         abort_unless($field instanceof Field, 500, 'Field types must extend the base field class.');
 
@@ -475,7 +476,7 @@ class FieldsController
                 $oldField ?? null,
                 'settings',
             ),
-        ]);
+        ], isset($oldField) ? $oldField::class : null);
 
         if (! $this->fieldsService->saveField($field)) {
             // A JSON client gets the field errors in the 422 body; a flashed
@@ -518,7 +519,7 @@ class FieldsController
     }
 
     /** @param array{type: string, settings: array<string, mixed>, ...} $config */
-    private function fieldFromRequest(array $config, string $errorPrefix = 'settings'): FieldInterface
+    private function fieldFromRequest(array $config, ?string $oldType, string $errorPrefix = 'settings'): FieldInterface
     {
         $currency = $config['settings']['currency'] ?? null;
         if ($currency !== null && is_a($config['type'], Money::class, true)) {
@@ -528,10 +529,16 @@ class FieldsController
         }
 
         try {
-            return $this->fieldsService->createField($config);
+            $field = $this->fieldsService->createField($config);
         } catch (TypeError|ValueError) {
             throw ValidationException::withMessages([$errorPrefix => t('{attribute} is invalid.', ['attribute' => t('Field')])]);
         }
+
+        if ($oldType !== null && $oldType !== $field::class && $field instanceof BaseOptionsField && ! $field::supportsOptgroups()) {
+            $field->options = array_values(array_filter($field->options, fn (array $option): bool => ! array_key_exists('optgroup', $option)));
+        }
+
+        return $field;
     }
 
     /**

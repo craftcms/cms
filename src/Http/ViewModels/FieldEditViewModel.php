@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\ViewModels;
 
 use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Cp\SelectOptions;
+use CraftCms\Cms\Field\BaseOptionsField;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Field\Field;
@@ -194,6 +195,19 @@ class FieldEditViewModel extends ViewModel
                 (! $this->multiInstanceTypesOnly || $class::isMultiInstance())
             ))
             ->mapWithKeys(fn (string $class): array => [$class => $this->translationMethods($class)])
+            ->all();
+    }
+
+    /**
+     * @return array<class-string<BaseOptionsField>, bool>
+     *
+     * @since 6.0.0
+     */
+    public function supportsOptionGroups(): array
+    {
+        return $this->fieldsService->getAllFieldTypes()
+            ->filter(fn (string $class): bool => is_subclass_of($class, BaseOptionsField::class))
+            ->mapWithKeys(fn (string $class): array => [$class => $class::supportsOptgroups()])
             ->all();
     }
 

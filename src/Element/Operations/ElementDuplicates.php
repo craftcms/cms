@@ -12,6 +12,7 @@ use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Structure\Enums\Mode;
 use CraftCms\Cms\Structure\Structures;
@@ -66,6 +67,9 @@ readonly class ElementDuplicates
         }
 
         $element->getFieldValues();
+        if ($element instanceof Entry && $element->sectionId && ! isset($newAttributes['id'])) {
+            $element->getAuthorIds();
+        }
 
         $mainClone = clone $element;
         $mainClone->id = null;

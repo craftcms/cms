@@ -18,7 +18,16 @@ class CpQueueIndicator extends LitElement {
       display: none;
     }
 
+    /* Truncated to one line. Screen readers still read the whole description. */
+    .title {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     .progress-label {
+      display: block;
       font-size: 0.85em;
       opacity: 0.7;
     }
