@@ -130,6 +130,7 @@
 - Fixed an error that occurred when downloading a file whose name contained a `%` character. ([#22187](https://github.com/craftcms/cms/pull/22187))
 - Fixed an error that occurred when saving a Money field value that wasn’t a number. ([#22212](https://github.com/craftcms/cms/issues/22212))
 - Fixed a bug where `php artisan optimize` cached the routes from Settings → Routes, so a route for one site could give a 404 on other sites. ([#22047](https://github.com/craftcms/cms/issues/22047), [#22069](https://github.com/craftcms/cms/pull/22069))
+- Fixed a bug where field label tooltips in the field layout designer displayed HTML entities instead of special characters. ([#22258](https://github.com/craftcms/cms/pull/22258))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
