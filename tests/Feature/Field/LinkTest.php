@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Link;
@@ -35,8 +36,12 @@ it('keeps an unavailable link when saving other changes to an entry', function (
     $entry->setFieldValueFromRequest('contact', $picker->getValue());
     $entry->title = 'Updated title';
 
-    expect(Elements::saveElement($entry))->toBeTrue()
-        ->and($entry::find()->id($entry->id)->one()->contact->serialize())->toEqual($value);
+    expect(Elements::saveElement($entry))->toBeTrue();
+
+    new ResaveElements($entry::class, ['id' => $entry->id], set: 'title', to: '=Resaved title')->handle();
+    $resaved = $entry::find()->id($entry->id)->one();
+    expect($resaved->title)->toBe('Resaved title')
+        ->and($resaved->contact->serialize())->toEqual($value);
 });
 
 it('resolves link metadata in GraphQL', function () {

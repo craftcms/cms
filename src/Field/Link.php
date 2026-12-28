@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Field;
 use Closure;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
+use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Events\SetEagerLoadedElements;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
@@ -452,7 +453,11 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
                     return;
                 }
                 if ($value instanceof MissingLinkData) {
-                    if ($element->isFieldDirty($this->handle)) {
+                    $source = $element->propagatingFrom ?? $element;
+                    $changed = $source instanceof Element && $source->resaving
+                        ? in_array($this->handle, $source->getExplicitlyDirtyFields(), true)
+                        : $element->isFieldDirty($this->handle);
+                    if ($changed) {
                         $fail(t('This link type is no longer available.'));
                     }
 
