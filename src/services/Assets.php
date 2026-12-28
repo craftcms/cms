@@ -156,6 +156,8 @@ class Assets extends Component
     /**
      * Replace an asset's file.
      *
+     * If the asset can’t be saved, it gets errors explaining why, and [[EVENT_AFTER_REPLACE_ASSET]] isn’t triggered.
+     *
      * @param string|null $mimeType The default MIME type to use, if it can’t be determined based on the server path
      */
     public function replaceAssetFile(Asset $asset, string $pathOnServer, string $filename, ?string $mimeType = null): void
@@ -185,7 +187,16 @@ class Assets extends Component
         $asset->uploaderId = Craft::$app->getUser()->getId();
         $asset->avoidFilenameConflicts = true;
         $asset->setScenario(Asset::SCENARIO_REPLACE);
-        Craft::$app->getElements()->saveElement($asset);
+
+        if (!Craft::$app->getElements()->saveElement($asset)) {
+            // Make sure callers can tell, even when the save was cancelled without an error
+            if (!$asset->hasErrors()) {
+                $asset->addError('filename', Craft::t('app', 'Couldn’t save {type}.', [
+                    'type' => Asset::lowerDisplayName(),
+                ]));
+            }
+            return;
+        }
 
         // Fire an 'afterReplaceFile' event
         if ($this->hasEventHandlers(self::EVENT_AFTER_REPLACE_ASSET)) {
