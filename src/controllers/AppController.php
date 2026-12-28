@@ -11,6 +11,7 @@ namespace craft\controllers;
 use Craft;
 use craft\base\Chippable;
 use craft\base\ElementInterface;
+use craft\base\FieldInterface;
 use craft\base\Iconic;
 use craft\base\UtilityInterface;
 use craft\elements\db\NestedElementQueryInterface;
@@ -830,7 +831,7 @@ class AppController extends Controller
 
         $components = $this->request->getRequiredBodyParam('components');
         $withMenuItems = (bool)$this->request->getBodyParam('withMenuItems');
-        $menuId = $this->request->getBodyParam('menuId');
+        $menuId = $withMenuItems ? $this->request->getRequiredBodyParam('menuId') : null;
 
         $componentHtml = [];
         $menuItemHtml = [];
@@ -848,7 +849,9 @@ class AppController extends Controller
                 throw new BadRequestHttpException('Invalid component type');
             }
 
-            $component = $componentType::get($id);
+            $component = is_subclass_of($componentType, FieldInterface::class)
+                ? Craft::$app->getFields()->getFieldById($id)
+                : $componentType::get($id);
             if ($component) {
                 foreach ($componentInfo['instances'] as $config) {
                     // Only the name, handle, and description can be overridden (e.g. for entry types in Matrix fields)

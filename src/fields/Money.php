@@ -22,6 +22,7 @@ use craft\fields\conditions\MoneyFieldConditionRule;
 use craft\gql\types\Money as MoneyType;
 use craft\helpers\Cp;
 use craft\helpers\Db;
+use craft\helpers\Html;
 use craft\helpers\MoneyHelper;
 use craft\validators\MoneyValidator;
 use GraphQL\Type\Definition\Type;
@@ -222,7 +223,12 @@ class Money extends Field implements
                 'currency' => $this->currency,
             ];
 
-            return MoneyHelper::toMoney($value);
+            try {
+                return MoneyHelper::toMoney($value);
+            } catch (ParserException) {
+                // Keep text that isn't an amount as is, so validation rejects it and forms show it again
+                return is_string($value['value']) ? $value['value'] : false;
+            }
         }
 
         // If it's not a string, bail
@@ -251,11 +257,10 @@ class Money extends Field implements
 
     public function serializeValue(mixed $value, ?ElementInterface $element = null): ?string
     {
-        if (!$value) {
+        if (!$value instanceof MoneyLibrary) {
             return null;
         }
 
-        /** @var MoneyLibrary $value */
         return $value->getAmount();
     }
 
@@ -357,6 +362,11 @@ class Money extends Field implements
 
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
+        // Input that isn't an amount is kept as entered until it fails validation, so show it as text
+        if (is_string($value)) {
+            return Html::encode($value);
+        }
+
         return MoneyHelper::toString($value) ?: '';
     }
 

@@ -13,6 +13,8 @@ use Craft;
 use craft\base\FieldInterface;
 use craft\controllers\AppController;
 use craft\elements\User;
+use craft\fields\Number;
+use craft\fields\PlainText;
 use craft\helpers\Session;
 use craft\models\EntryType;
 use craft\models\Update;
@@ -147,7 +149,22 @@ class AppControllerTest extends TestCase
         ];
     }
 
-    private function renderComponents(string $type, mixed $id, array $overrides = []): array
+    public function testRenderComponentsRefreshesFieldAfterTypeChange(): void
+    {
+        $field = new PlainText(['name' => 'Summary', 'handle' => 'summary']);
+        Craft::$app->getFields()->saveField($field);
+
+        $data = $this->renderComponents(Number::class, $field->id);
+        self::assertStringContainsString('data-type="' . PlainText::class . '"', (string) $data['components'][Number::class][$field->id][0]);
+    }
+
+    public function testRenderComponentsRequiresMenuIdForMenuItems(): void
+    {
+        $this->expectException(BadRequestHttpException::class);
+        $this->renderComponents(EntryType::class, 1000, withMenuItems: true);
+    }
+
+    private function renderComponents(string $type, mixed $id, array $overrides = [], bool $withMenuItems = false): array
     {
         Craft::$app->getUser()->setIdentity(new User(['id' => 1, 'admin' => false]));
         $_SERVER['REQUEST_METHOD'] = 'POST';
@@ -155,6 +172,7 @@ class AppControllerTest extends TestCase
         $request->setIsCpRequest(true);
         $request->getHeaders()->set('Accept', 'application/json');
         $request->setBodyParams([
+            'withMenuItems' => $withMenuItems,
             'components' => [
                 ['type' => $type, 'id' => $id, 'instances' => [['showThumb' => true, 'overrides' => $overrides]]],
             ],
