@@ -13,6 +13,7 @@ use craft\behaviors\DraftBehavior;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\CmsEdition;
+use craft\helpers\Gql;
 use craft\helpers\StringHelper;
 use craft\models\GqlSchema;
 use craft\test\TestCase;
@@ -191,6 +192,19 @@ class AuthenticatedSchemaTest extends TestCase
         $result = $this->execute($schema, "mutation { deleteEntry(id: {$this->ownEntry->id}) }");
         self::assertTrue($result['data']['deleteEntry']);
         self::assertNull(Entry::find()->id($this->ownEntry->id)->one());
+    }
+
+    public function testExplicitDraftCreatorDoesNotReplaceTheEntryAuthor(): void
+    {
+        $admin = User::find()->admin()->one();
+        Craft::$app->getUser()->setIdentity(null);
+
+        $result = $this->execute(Gql::createFullAccessSchema(), "mutation { createDraft(id: {$this->ownEntry->id}, creatorId: $admin->id) }");
+        self::assertSame([], $result['errors'] ?? []);
+
+        $draft = Entry::find()->draftId($result['data']['createDraft'])->draftCreator($admin)->status(null)->one();
+        self::assertInstanceOf(Entry::class, $draft);
+        self::assertSame([$this->user->id], $draft->getAuthorIds());
     }
 
     public function testDraftsAreLimitedToUserPermissions(): void

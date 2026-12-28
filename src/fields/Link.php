@@ -25,6 +25,7 @@ use craft\events\RegisterComponentTypesEvent;
 use craft\events\SetEagerLoadedElementsEvent;
 use craft\fields\conditions\LinkFieldConditionRule;
 use craft\fields\data\LinkData;
+use craft\fields\data\MissingLinkData;
 use craft\fields\linktypes\Asset;
 use craft\fields\linktypes\BaseElementLinkType;
 use craft\fields\linktypes\BaseLinkType;
@@ -54,7 +55,6 @@ use GraphQL\Type\Definition\Type;
 use Illuminate\Support\Collection;
 use ReflectionMethod;
 use WeakReference;
-use yii\base\InvalidArgumentException;
 use yii\db\Schema;
 
 /**
@@ -527,6 +527,10 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
                 return null;
             }
 
+            if (!isset(self::types()[$typeId])) {
+                return is_string($value['value'] ?? null) && $value['value'] !== '' ? new MissingLinkData($value) : null;
+            }
+
             foreach (['label', 'urlSuffix', 'target', 'title', 'class', 'id', 'rel', 'ariaLabel', 'filename'] as $attribute) {
                 if (isset($value[$attribute]) && !is_string($value[$attribute])) {
                     unset($value[$attribute]);
@@ -564,16 +568,7 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
                 $config['urlSuffix'] = StringHelper::ensureLeft($config['urlSuffix'], '?');
             }
 
-            if (isset($linkTypes[$typeId])) {
-                $linkType = $linkTypes[$typeId];
-            } else {
-                $type = self::types()[$typeId] ?? null;
-                if (!$type) {
-                    throw new InvalidArgumentException("Invalid link type: $typeId");
-                }
-                $linkType = Component::createComponent($type, BaseLinkType::class);
-            }
-
+            $linkType = $linkTypes[$typeId] ?? Component::createComponent(self::types()[$typeId], BaseLinkType::class);
             $value = $linkType->normalizeValue($value);
         } else {
             if (!$value) {
@@ -806,7 +801,7 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         }
 
         if (!$value) {
-            $valueTypeId = reset($this->types);
+            $valueTypeId = array_key_first($linkTypes);
         }
 
         $id = $this->getInputId();
@@ -1010,6 +1005,12 @@ JS;
                 function (ElementInterface $element): void {
                     /** @var LinkData $value */
                     $value = $element->getFieldValue($this->handle);
+                    if ($value instanceof MissingLinkData) {
+                        $source = $element->propagatingFrom ?? $element;
+                        if ($source->resaving || !$source->isFieldDirty($this->handle)) {
+                            return;
+                        }
+                    }
                     $linkTypes = $this->getLinkTypes();
                     if (!isset($linkTypes[$value->type])) {
                         $type = self::types()[$value->type] ?? null;

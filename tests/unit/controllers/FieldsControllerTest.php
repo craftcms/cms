@@ -10,12 +10,29 @@ use craft\controllers\FieldsController;
 use craft\fields\Matrix;
 use craft\fields\Money;
 use craft\fields\Number;
+use craft\fields\PlainText;
 use craft\helpers\Html;
 use craft\test\TestCase;
 use yii\web\BadRequestHttpException;
 
 class FieldsControllerTest extends TestCase
 {
+    public function testTableSearchMatchesTypeLabelsRatherThanClassNames(): void
+    {
+        $fields = Craft::$app->getFields();
+        self::assertTrue($fields->saveField(new PlainText(['name' => 'Summary', 'handle' => 'summary'])));
+        self::assertTrue($fields->saveField(new Number(['name' => 'Craft rating', 'handle' => 'rating'])));
+
+        $request = Craft::$app->getRequest();
+        $request->getHeaders()->set('Accept', 'application/json');
+        $controller = new FieldsController('fields', Craft::$app);
+        $request->setQueryParams(['search' => 'craft']);
+        self::assertSame(['rating'], array_column($controller->actionTableData()->data['data'], 'handle'));
+
+        $request->setQueryParams(['search' => 'plain text']);
+        self::assertSame(['summary'], array_column($controller->actionTableData()->data['data'], 'handle'));
+    }
+
     public static function invalidSettings(): array
     {
         return [

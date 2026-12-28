@@ -26,11 +26,14 @@ use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
+use craft\queue\Queue;
+use craft\queue\QueueInterface;
 use craft\services\Elements;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
 use RuntimeException;
 use yii\base\Event;
+use yii\queue\sync\Queue as SyncQueue;
 
 /**
  * Covers the element save performance optimizations, ensuring they don’t change the outcome of element saves:
@@ -442,6 +445,59 @@ class ElementSaveOptimizationsTest extends TestCase
             $nestedRows = $this->_searchIndexRows($nested[0]->id, $siteId);
             self::assertSame(' alpha block ', $nestedRows["field:{$this->textField->id}"] ?? null, "Nested keywords missing for site $siteId");
         }
+    }
+
+    public function testDeletingANestedFieldRemovesItsKeywordsFromOwnerSearchResults(): void
+    {
+        $owner = $this->_createOwner(['Fig'], 'Jam');
+        $nested = $this->_nestedEntries($owner)[0];
+        $archived = $this->_createOwner(['Fig'], 'Pie');
+        $archived->archived = true;
+        self::assertTrue($this->elements->saveElement($archived));
+        $this->textField->searchable = false;
+        self::assertTrue(Craft::$app->getFields()->saveField($this->textField));
+        $this->textField->searchable = true;
+        self::assertTrue(Craft::$app->getFields()->saveField($this->textField));
+        self::assertTrue(Entry::find()->id($owner->id)->search('fig')->exists());
+        self::assertTrue(Entry::find()->id($archived->id)->archived()->search('fig')->exists());
+
+        self::assertTrue(Craft::$app->getFields()->deleteField($this->textField));
+        $queue = Craft::$app->getQueue();
+        self::assertInstanceOf(QueueInterface::class, $queue);
+        $queue->run();
+
+        self::assertFalse(Entry::find()->id($owner->id)->search('fig')->exists());
+        self::assertFalse(Entry::find()->id($archived->id)->archived()->search('fig')->exists());
+        self::assertSame((string)$nested->id, trim($this->_searchIndexRows($owner->id, $owner->siteId)["field:{$this->matrixField->id}"]));
+    }
+
+    public function testOwnerIndexUpdatesWaitForTheTransactionBeforeReachingAProxyQueue(): void
+    {
+        $owner = $this->_createOwner(['Fig']);
+        $queue = Craft::$app->getQueue();
+        self::assertInstanceOf(Queue::class, $queue);
+        $proxy = new SyncQueue();
+        $queue->proxyQueue = $proxy;
+        $transaction = Craft::$app->getDb()->beginTransaction();
+        try {
+            self::assertTrue(Craft::$app->getFields()->deleteField($this->textField));
+            $proxy->run();
+            self::assertTrue(Entry::find()->id($owner->id)->search('fig')->exists());
+        } finally {
+            $transaction->rollBack();
+            $queue->proxyQueue = null;
+        }
+    }
+
+    public function testDeletingAFieldRemovesItsKeywordsFromSearchResults(): void
+    {
+        $owner = $this->_createOwner(['Fig'], 'Jam');
+        self::assertTrue(Entry::find()->id($owner->id)->search('fig')->exists());
+
+        self::assertTrue(Craft::$app->getFields()->deleteField($this->matrixField));
+
+        self::assertFalse(Entry::find()->id($owner->id)->search('fig')->exists());
+        self::assertTrue(Entry::find()->id($owner->id)->search('jam')->exists());
     }
 
     public function testIndexingOnlySomeFieldsLeavesOtherFieldKeywordsAlone(): void

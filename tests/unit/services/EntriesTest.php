@@ -192,6 +192,60 @@ class EntriesTest extends TestCase
         self::assertSame(['postDate'], $revisionAttributes($entry));
     }
 
+    public function testRevertingAnEntryRestoresItsAuthorsInOrder(): void
+    {
+        $revisions = Craft::$app->getRevisions();
+        $section = $this->entryA->getSection();
+        $maxAuthors = $section->maxAuthors;
+        $section->maxAuthors = 2;
+        try {
+            $entry = Entry::find()->id($this->entryA->id)->one();
+            $entry->setAuthorIds([$this->userB->id, $this->userA->id]);
+            $this->tester->saveElement($entry);
+            $authors = [[$this->userB->id, 1], [$this->userA->id, 2]];
+            self::assertSame($authors, $this->_savedAuthors($entry->id));
+            $revisionId = $revisions->createRevision(Entry::find()->id($entry->id)->one(), $this->userB->id, force: true);
+            self::assertSame($authors, $this->_savedAuthors($revisionId));
+
+            $entry->setAuthorIds([$this->userB->id]);
+            $this->tester->saveElement($entry);
+            self::assertSame([[$this->userB->id, 1]], $this->_savedAuthors($entry->id));
+
+            sleep(1);
+            $drafts = Craft::$app->getDrafts();
+            $draft = $drafts->createDraft($entry, $this->userB->id);
+            self::assertSame([[$this->userB->id, 1]], $this->_savedAuthors($draft->id));
+
+            $revision = Entry::find()->id($revisionId)->revisions()->status(null)->one();
+            $state = Craft::$app->state;
+            Craft::$app->state = Craft::$app::STATE_AFTER_REQUEST;
+            try {
+                $revisions->revertToRevision($revision, $this->userB->id);
+            } finally {
+                Craft::$app->state = $state;
+            }
+            self::assertSame($authors, $this->_savedAuthors($entry->id));
+
+            $draft = Entry::find()->draftId($draft->draftId)->status(null)->one();
+            self::assertSame([$this->userB->id], $draft->getAuthorIds());
+            $published = $drafts->applyDraft($draft);
+            self::assertSame($authors, $this->_savedAuthors($published->id));
+        } finally {
+            $section->maxAuthors = $maxAuthors;
+        }
+    }
+
+    public function testRevertingARevisionMissingRequiredAuthorsKeepsTheLiveAuthors(): void
+    {
+        $revisions = Craft::$app->getRevisions();
+        $revisionId = $revisions->createRevision($this->entryA, $this->userB->id, force: true);
+        Db::delete(Table::ENTRIES_AUTHORS, ['entryId' => $revisionId]);
+        self::assertSame([], $this->_savedAuthors($revisionId));
+        $revision = Entry::find()->id($revisionId)->revisions()->status(null)->one();
+        $revisions->revertToRevision($revision, $this->userB->id);
+        self::assertSame([[$this->userA->id, 1]], $this->_savedAuthors($this->entryA->id));
+    }
+
     /**
      * @see https://github.com/craftcms/cms/issues/21634
      * @throws \Throwable

@@ -484,7 +484,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         }
 
         // Normalize the values and make them accessible from both the col IDs and the handles
-        $value = array_values($value);
+        $value = array_values(array_filter($value, is_array(...)));
 
         if ($this->staticRows) {
             // get the order of the default rows
@@ -494,6 +494,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
             if (!empty($order)) {
                 // if there's no rowIds, add them
                 if (ArrayHelper::containsRecursive($value, 'rowId') === false) {
+                    $value = array_slice($value, 0, count($order));
                     foreach ($value as $key => &$row) {
                         $row['rowId'] = $order[$key];
                     }

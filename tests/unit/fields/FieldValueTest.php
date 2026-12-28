@@ -8,16 +8,21 @@ use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\Entry;
 use craft\fields\Addresses;
+use craft\fields\Color;
 use craft\fields\Country;
 use craft\fields\Date;
+use craft\fields\Dropdown;
 use craft\fields\Email;
 use craft\fields\Entries;
 use craft\fields\Json;
 use craft\fields\Link;
 use craft\fields\PlainText;
+use craft\fields\RadioButtons;
+use craft\fields\Table;
 use craft\fields\Time;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
+use Symfony\Component\DomCrawler\Crawler;
 use Twig\Markup;
 
 class FieldValueTest extends TestCase
@@ -25,6 +30,34 @@ class FieldValueTest extends TestCase
     public function _fixtures(): array
     {
         return ['sites' => ['class' => SitesFixture::class]];
+    }
+
+    public function testDropdownGroupsDoNotBecomeRadioButtons(): void
+    {
+        $dropdown = new Dropdown(['options' => [
+            ['optgroup' => 'Warm'],
+            ['label' => 'Scarlet', 'value' => 'red'],
+            ['optgroup' => 'Cool'],
+            ['label' => 'Teal', 'value' => 'teal', 'default' => true],
+        ]]);
+        $formValues = static function (string $html): array {
+            $page = new Crawler("<form>$html</form>", 'https://example.com');
+            return $page->filter('form')->form()->getPhpValues();
+        };
+        $settings = $formValues($dropdown->getSettingsHtml());
+        self::assertCount(4, $settings['options']);
+
+        $radio = new RadioButtons();
+        Craft::configure($radio, $settings);
+
+        $options = $formValues($radio->getSettingsHtml())['options'];
+        self::assertSame(['Scarlet', 'Teal'], array_column($options, 'label'));
+        self::assertSame(['red', 'teal'], array_column($options, 'value'));
+
+        $field = new RadioButtons(['handle' => 'ink', 'options' => $options]);
+        $input = new Crawler($field->getInputHtml($field->normalizeValue(null, null), null));
+        self::assertCount(2, $input->filter('input[type=radio]'));
+        self::assertSame('Teal', $input->filter('input[checked] + label')->text());
     }
 
     #[DataProvider('invalidValues')]
@@ -39,6 +72,9 @@ class FieldValueTest extends TestCase
     {
         return [
             [PlainText::class, ['x']],
+            [Color::class, ['red']],
+            [Color::class, ['color' => ['red']]],
+            [Table::class, ['red'], ['columns' => ['col1' => ['heading' => 'Name', 'handle' => 'name', 'type' => 'singleline']]]],
             [Country::class, ['x']],
             [Link::class, ['value' => ['x']]],
             [Date::class, ['datetime' => ['x']]],
@@ -47,6 +83,18 @@ class FieldValueTest extends TestCase
             [Date::class, ['time' => '12:00', 'timezone' => 'Unknown/Zone'], ['showTime' => true, 'showTimeZone' => true]],
             [Date::class, ['date' => '2025-06-01', 'tz' => 'Unknown/Zone'], ['showTime' => true, 'showTimeZone' => true]],
         ];
+    }
+
+    public function testSwitchToStaticRows(): void
+    {
+        $field = new Table([
+            'columns' => ['col1' => ['heading' => 'Name', 'handle' => 'name', 'type' => 'singleline']],
+            'staticRows' => true,
+            'defaults' => [['rowId' => 'first', 'col1' => '']],
+        ]);
+        $rows = $field->normalizeValue([['col1' => 'Ada'], ['col1' => 'Grace']], null);
+        self::assertSame(['Ada'], array_column($rows, 'name'));
+        self::assertSame(['first'], array_column($rows, 'rowId'));
     }
 
     public function testStringableDateTime(): void
@@ -75,6 +123,18 @@ class FieldValueTest extends TestCase
         $link = $field->normalizeValue(['value' => 'https://example.com', 'urlSuffix' => ['x'], 'class' => ['x']], null);
         self::assertSame('https://example.com', $link->getUrl());
         self::assertNull($link->class);
+    }
+
+    public function testUnavailableLinkType(): void
+    {
+        $field = new Link(['handle' => 'contact', 'name' => 'Contact', 'types' => ['retired', 'url']]);
+        $saved = ['type' => 'retired', 'value' => 'opaque', 'label' => 'Contact us'];
+        $entry = new Entry();
+        $link = $field->normalizeValue($saved, $entry);
+
+        self::assertSame($saved, $field->serializeValueForDb($link, $entry));
+        self::assertSame('', $link->getUrl());
+        self::assertStringContainsString('value="url"', $field->getInputHtml($link, $entry));
     }
 
     public function testOnlyJsonNullIsEmpty(): void

@@ -67,9 +67,12 @@ use craft\helpers\Cp;
 use craft\helpers\Db;
 use craft\helpers\Json as JsonHelper;
 use craft\helpers\ProjectConfig as ProjectConfigHelper;
+use craft\helpers\Queue;
 use craft\helpers\StringHelper;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
+use craft\queue\jobs\UpdateSearchIndex;
+use craft\queue\Queue as CraftQueue;
 use craft\records\Field as FieldRecord;
 use craft\records\FieldLayout as FieldLayoutRecord;
 use DateTime;
@@ -769,12 +772,14 @@ class Fields extends Component
 
         try {
             $field->beforeApplyDelete();
+            $owners = $this->_fieldOwners($field);
 
             // Soft-delete the row in `fields`
             Craft::$app->getDb()->createCommand()
                 ->softDelete(Table::FIELDS, ['id' => $fieldRecord->id])
                 ->execute();
 
+            $this->_deleteFieldKeywords($fieldRecord->id);
             $field->afterDelete();
 
             $transaction->commit();
@@ -785,6 +790,8 @@ class Fields extends Component
 
         // Clear caches
         $this->_fields = null;
+        $this->_layouts = null;
+        Craft::$app->getEntries()->refreshEntryTypes();
 
         // Update the field version
         $this->updateFieldVersion();
@@ -798,6 +805,74 @@ class Fields extends Component
 
         // Invalidate all element caches
         Craft::$app->getElements()->invalidateAllCaches();
+
+        if ($owners === []) {
+            return;
+        }
+
+        $reindex = function () use ($owners): void {
+            foreach ($owners as $type => $ids) {
+                foreach (array_chunk($ids, 100) as $batch) {
+                    Queue::push(new UpdateSearchIndex([
+                        'elementType' => $type,
+                        'elementId' => $batch,
+                    ]), 2048);
+                }
+            }
+        };
+
+        $db = Craft::$app->getDb();
+        $queue = Craft::$app->getQueue();
+        if (!$db->getTransaction() || ($queue instanceof CraftQueue && $queue->db === $db && !$queue->proxyQueue)) {
+            $reindex();
+        } else {
+            $db->onAfterTransaction(function () use ($fieldUid, $reindex): void {
+                if (!$this->_getFieldRecord($fieldUid)->id) {
+                    $reindex();
+                }
+            });
+        }
+    }
+
+    /** @return array<class-string<ElementInterface>, list<int>> */
+    private function _fieldOwners(FieldInterface $field): array
+    {
+        $ownership = Table::ELEMENTS_OWNERS;
+        $index = Table::SEARCHINDEX;
+        $nested = (new Query())
+            ->select('id')
+            ->from(Table::ELEMENTS)
+            ->where(['fieldLayoutId' => array_column($this->findFieldUsages($field), 'id')])
+            ->createCommand();
+        $owners = (new Query())
+            ->select(['id', 'type'])
+            ->from(Table::ELEMENTS)
+            ->where(<<<SQL
+                [[id]] IN (
+                    WITH RECURSIVE owners AS (
+                        SELECT o.[[ownerId]] AS id FROM $ownership o
+                        WHERE o.[[elementId]] IN (
+                            $nested->sql
+                            UNION
+                            SELECT [[elementId]] FROM $index WHERE attribute = 'field' AND [[fieldId]] = :fieldId
+                        )
+                        UNION
+                        SELECT o.[[ownerId]] FROM $ownership o
+                        JOIN owners ON owners.id = o.[[elementId]]
+                    )
+                    SELECT id FROM owners
+                )
+                SQL, [':fieldId' => $field->id, ...$nested->params])
+            ->pairs();
+
+        $byType = [];
+        foreach ($owners as $id => $type) {
+            if (is_subclass_of($type, ElementInterface::class)) {
+                $byType[$type][] = (int)$id;
+            }
+        }
+
+        return $byType;
     }
 
     /**
@@ -1593,16 +1668,20 @@ class Fields extends Component
 
         // If we just dropped `searchable`, delete the field’s search indexes immediately.
         if ($deleteSearchIndexes) {
-            Db::delete(Table::SEARCHINDEX, [
-                'attribute' => 'field',
-                'fieldId' => $field->id,
-            ]);
+            $this->_deleteFieldKeywords($fieldRecord->id);
         }
 
         // Invalidate all element caches
         Craft::$app->getElements()->invalidateAllCaches();
     }
 
+    private function _deleteFieldKeywords(int $fieldId): void
+    {
+        Db::delete(Table::SEARCHINDEX, [
+            'attribute' => 'field',
+            'fieldId' => $fieldId,
+        ]);
+    }
 
     /**
      * Returns data for the Fields index page in the control panel.
@@ -1641,10 +1720,18 @@ class Fields extends Component
         }
 
         if ($searchTerm !== null && $searchTerm !== '') {
-            $searchParams = $this->_getSearchParams($searchTerm);
-            if ($searchParams !== []) {
-                $query->andWhere(['or', ...$searchParams]);
-            }
+            $matchingTypes = array_filter(
+                $this->getAllFieldTypes(),
+                fn (string $class): bool => StringHelper::contains($class::displayName(), $searchTerm, caseSensitive: false),
+            );
+            $like = Craft::$app->getDb()->getIsPgsql() ? 'ilike' : 'like';
+            $query->andWhere([
+                'or',
+                [$like, 'name', "%$searchTerm%", false],
+                [$like, 'handle', "%$searchTerm%", false],
+                [$like, 'instructions', "%$searchTerm%", false],
+                ['type' => $matchingTypes],
+            ]);
         }
 
         $total = $query->count();
@@ -1683,24 +1770,6 @@ class Fields extends Component
         $pagination = AdminTable::paginationLinks($page, $total, $limit);
 
         return [$pagination, $tableData];
-    }
-
-    /**
-     * Returns the array of sql "like" params to be used in the 'where' param for the query.
-     */
-    private function _getSearchParams(string $term): array
-    {
-        $searchParams = ['name', 'handle', 'instructions', 'type'];
-        $isPgsql = Craft::$app->getDb()->getIsPgsql();
-        $searchQueries = [];
-
-        if ($term !== '') {
-            foreach ($searchParams as $param) {
-                $searchQueries[] = [$isPgsql ? 'ilike' : 'like', $param, "%$term%", false];
-            }
-        }
-
-        return $searchQueries;
     }
 
     /**

@@ -300,13 +300,13 @@ class Color extends Field implements
 
         if (is_array($value)) {
             if (($value['color'] ?? null) !== '__custom__') {
-                $value = $value['color'];
+                $value = $value['color'] ?? null;
             } else {
                 $value = $value['custom'] ?? null;
             }
         }
 
-        if ($value === '__blank__') {
+        if (is_array($value) || $value === '__blank__') {
             return null;
         }
 
@@ -318,7 +318,7 @@ class Color extends Field implements
             }
         }
 
-        $value = trim($value);
+        $value = trim((string)$value);
 
         if (!$value || $value === '#') {
             return null;

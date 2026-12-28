@@ -22,6 +22,7 @@ use craft\elements\exporters\Expanded;
 use craft\events\EagerLoadElementsEvent;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\data\LinkData;
+use craft\fields\data\MissingLinkData;
 use craft\fields\Entries;
 use craft\fields\Link;
 use craft\fields\linktypes\BaseElementLinkType;
@@ -40,7 +41,6 @@ use craft\test\TestCase;
 use crafttests\fixtures\EntryWithFieldsFixture;
 use ReflectionProperty;
 use WeakReference;
-use yii\base\InvalidArgumentException;
 
 /**
  * Unit tests for the Link custom field.
@@ -574,8 +574,7 @@ TXT;
 
         self::assertSame($target->id, $this->link($owners[0])->getElement()?->id);
 
-        $this->expectException(InvalidArgumentException::class);
-        $owners[1]->getFieldValue('linkField');
+        self::assertInstanceOf(MissingLinkData::class, $owners[1]->getFieldValue('linkField'));
     }
 
     public function testLinksSkippedByTheirBatchStillResolve(): void
