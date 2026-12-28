@@ -324,6 +324,13 @@ class View extends \yii\web\View
     private bool $_isRenderingPageTemplate = false;
 
     /**
+     * @var array<array<string,true>> The event tags (`head`, `beginBody`, `endBody`) already output for each page
+     * being rendered, with the innermost page last
+     * @see _isFirstEventTag()
+     */
+    private array $_outputEventTags = [];
+
+    /**
      * @var string[]
      * @see registerAssetFiles()
      * @see setRegisteredAssetBundles()
@@ -1552,10 +1559,60 @@ class View extends \yii\web\View
         $this->_jsImports[$key] = $value;
     }
 
+    public function beginPage(): void
+    {
+        $this->_outputEventTags[] = [];
+        parent::beginPage();
+    }
+
+    public function head(): void
+    {
+        if ($this->_isFirstEventTag('head')) {
+            parent::head();
+        }
+    }
+
+    public function beginBody(): void
+    {
+        if ($this->_isFirstEventTag('beginBody')) {
+            parent::beginBody();
+        }
+    }
+
     public function endBody(): void
     {
         $this->registerAssetFlashes();
-        parent::endBody();
+
+        if ($this->_isFirstEventTag('endBody')) {
+            parent::endBody();
+        } else {
+            // Still load asset bundles registered since the first endBody() call
+            // (see https://github.com/craftcms/cms/issues/11555)
+            $this->registerAllAssetFiles();
+        }
+    }
+
+    /**
+     * Returns whether an event tag is being output for the first time on the page being rendered, and records it.
+     *
+     * An event tag can be called more than once, such as when an included template calls `endBody()` and the
+     * layout gets another one added before its `</body>` tag. Only the first call outputs the placeholder, so
+     * the page’s HTML isn’t duplicated.
+     * (see https://github.com/craftcms/cms/issues/11533)
+     */
+    private function _isFirstEventTag(string $name): bool
+    {
+        $page = array_key_last($this->_outputEventTags);
+        if ($page === null) {
+            return true;
+        }
+
+        if (isset($this->_outputEventTags[$page][$name])) {
+            return false;
+        }
+
+        $this->_outputEventTags[$page][$name] = true;
+        return true;
     }
 
     /**
@@ -2135,6 +2192,7 @@ JS;
         }
 
         parent::endPage($ajaxMode);
+        array_pop($this->_outputEventTags);
     }
 
     /**
