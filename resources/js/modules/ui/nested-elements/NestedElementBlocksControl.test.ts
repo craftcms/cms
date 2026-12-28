@@ -891,6 +891,34 @@ describe('NestedElementBlocksControl', () => {
       }
     );
 
+    it('keeps a submenu the server disabled disabled, whatever its items allow', async () => {
+      const grouped = (uid: string) => ({
+        actions: [
+          {
+            type: 'submenu',
+            label: 'Media',
+            disabled: true,
+            items: [serverItem(uid, 'add', 'Add New Type above')],
+          },
+        ],
+      });
+      mountWithMenu({
+        maxEntries: 3,
+        blocks: {
+          'block-a': grouped('block-a'),
+          'block-b': grouped('block-b'),
+        },
+      });
+      await nextTick();
+
+      const submenu = menus[0]!.actions.find(
+        (candidate) => candidate.type === 'submenu'
+      ) as {disabled?: boolean; items: Array<{hidden?: boolean}>};
+
+      expect(submenu.items[0]!.hidden).toBe(false);
+      expect(submenu.disabled).toBe(true);
+    });
+
     it('keeps paste hidden while the clipboard has nothing that fits', async () => {
       mountWithMenu();
       await nextTick();

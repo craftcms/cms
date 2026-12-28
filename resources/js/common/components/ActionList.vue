@@ -175,6 +175,15 @@
   }
 
   /**
+   * Whether a submenu's items can be listed in its place, outside a menu. A
+   * hidden or disabled one's can't: there's no item left to show it's
+   * unavailable, and a link can't be drawn disabled.
+   */
+  function isAvailable(action: ActionItemSubmenu): boolean {
+    return !action.hidden && !action.disabled;
+  }
+
+  /**
    * A menu opens the items beside it; anywhere else they're listed in its
    * place, as there's nothing to open them from.
    */
@@ -182,7 +191,7 @@
     action: ActionItemSubmenu
   ): Array<Omit<RenderedAction, 'key'>> {
     if (as !== 'craft-action-item') {
-      return action.items.flatMap(renderAction);
+      return isAvailable(action) ? action.items.flatMap(renderAction) : [];
     }
 
     return [
@@ -292,7 +301,11 @@
   /** `items` with each submenu, at any depth, replaced by its items. */
   function withoutSubmenus(items: ActionItems): ActionItems {
     return items.flatMap((action) =>
-      action.type === 'submenu' ? withoutSubmenus(action.items) : [action]
+      action.type !== 'submenu'
+        ? [action]
+        : isAvailable(action)
+          ? withoutSubmenus(action.items)
+          : []
     );
   }
 

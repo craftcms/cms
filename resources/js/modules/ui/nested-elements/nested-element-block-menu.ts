@@ -116,10 +116,13 @@ function resolveAction(item: ActionItem, state: BlockMenuState): ActionItem {
     return {
       ...item,
       items,
-      hidden: items.every((member) => 'hidden' in member && member.hidden),
-      disabled: items.every(
-        (member) => 'disabled' in member && member.disabled
-      ),
+      // The server's own restrictions stand, whatever its items allow.
+      hidden:
+        !!item.hidden ||
+        items.every((member) => 'hidden' in member && member.hidden),
+      disabled:
+        !!item.disabled ||
+        items.every((member) => 'disabled' in member && member.disabled),
     };
   }
 

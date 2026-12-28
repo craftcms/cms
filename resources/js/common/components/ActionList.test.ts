@@ -32,6 +32,33 @@ afterEach(() => {
 });
 
 describe('ActionList', () => {
+  it('lists an available submenu’s items as buttons, and leaves out a hidden or disabled one’s', async () => {
+    const container = mount({
+      actions: [
+        {type: 'submenu', label: 'Media', items: [{label: 'Image'}]},
+        {
+          type: 'submenu',
+          label: 'Off',
+          disabled: true,
+          items: [{label: 'Video'}],
+        },
+        {
+          type: 'submenu',
+          label: 'Gone',
+          hidden: true,
+          items: [{label: 'Gallery'}],
+        },
+      ],
+    });
+    await nextTick();
+
+    expect(
+      [...container.querySelectorAll('craft-button')].map((button) =>
+        button.textContent?.trim()
+      )
+    ).toEqual(['Image']);
+  });
+
   it('renders one descriptor as a button and as a menu item', async () => {
     const onClick = vi.fn();
     const actions: ActionItems = [{label: 'New Group', icon: 'plus', onClick}];

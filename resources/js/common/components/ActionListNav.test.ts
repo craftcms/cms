@@ -385,7 +385,7 @@ describe('fetching a page before it is visited', () => {
   });
 });
 
-it('draws the items of submenus at any depth, which stand for nowhere themselves', async () => {
+it('draws the items of available submenus at any depth, which stand for nowhere themselves', async () => {
   await mount({
     actions: [
       {
@@ -399,10 +399,25 @@ it('draws the items of submenus at any depth, which stand for nowhere themselves
           },
         ],
       },
+      {
+        type: 'submenu',
+        label: 'Off',
+        disabled: true,
+        items: [{label: 'Locked', href: '/locked'}],
+      },
+      {
+        type: 'submenu',
+        label: 'Gone',
+        hidden: true,
+        items: [{label: 'Secret', href: '/secret'}],
+      },
     ],
   });
 
   expect(item('Deep')).toBeTruthy();
   expect(item('Outer')).toBeUndefined();
   expect(item('Inner')).toBeUndefined();
+  // A hidden or disabled one's items can't be reached in a menu either.
+  expect(item('Locked')).toBeUndefined();
+  expect(item('Secret')).toBeUndefined();
 });
