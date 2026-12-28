@@ -999,6 +999,35 @@ GQL;
                 ],
                 '[EntryInterface]',
             ],
+            // Variables within lists (https://github.com/craftcms/cms/issues/21641)
+            [
+                'query entries ($first: String, $second: String) {
+                    entries {
+                        children(slug: [$first, "slugger", $second]) {
+                            id
+                        }
+                    }
+                }',
+                ['first' => 'slugslug', 'second' => 'sluggest'],
+                [
+                    'with' => [new EagerLoadPlan(['handle' => 'children', 'alias' => 'children', 'criteria' => ['slug' => ['slugslug', 'slugger', 'sluggest']], 'siteIds' => []])],
+                ],
+                '[EntryInterface]',
+            ],
+            [
+                'query entries ($first: String, $null: String, $unset: String) {
+                    entries {
+                        children(slug: [$first, $null, $unset]) {
+                            id
+                        }
+                    }
+                }',
+                ['first' => 'slugslug', 'null' => null],
+                [
+                    'with' => [new EagerLoadPlan(['handle' => 'children', 'alias' => 'children', 'criteria' => ['slug' => ['slugslug', null, null]], 'siteIds' => []])],
+                ],
+                '[EntryInterface]',
+            ],
             [$complexGql, [], $complexResult, 'EntryInterface'],
             [$assetGql, [], $assetResult, 'AssetInterface'],
         ];
