@@ -1044,7 +1044,8 @@ class Image
 
         if ($width !== null || $height !== null) {
             // Without a viewBox, use the known dimension for both, so the image is square
-            return [$width ?? $height, $height ?? $width];
+            $size = max(1, $width ?? $height);
+            return [$size, $size];
         }
 
         // Just pretend it's 100x100

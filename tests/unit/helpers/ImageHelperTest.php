@@ -336,6 +336,7 @@ class ImageHelperTest extends TestCase
             // Only one dimension and no viewBox: the image is square
             [[800, 800], '<svg xmlns="http://www.w3.org/2000/svg" height="800"></svg>'],
             [[400, 400], '<svg xmlns="http://www.w3.org/2000/svg" width="400"></svg>'],
+            [[1, 1], '<svg xmlns="http://www.w3.org/2000/svg" width="0.5"></svg>'],
             [[100, 50], '<svg xmlns="http://www.w3.org/2000/svg" height="800" viewBox="0 0 100 50"></svg>'],
         ];
     }
