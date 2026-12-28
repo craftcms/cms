@@ -125,11 +125,12 @@ describe('onPageActions', () => {
       </div>`;
     await customElements.whenDefined('craft-action-item');
 
-    const labels = onPageActions([])
+    const items = onPageActions([])
       .filter((item) => item.id.startsWith('page-action-'))
-      .map(({label}) => label);
+      .map(({label, description}) => [label, description]);
 
-    expect(labels).toEqual(['Image']);
+    // Named by its submenu, which says what choosing it does.
+    expect(items).toEqual([['Image', 'Media']]);
   });
 
   it('carries over the shortcut a page menu item shows', async () => {

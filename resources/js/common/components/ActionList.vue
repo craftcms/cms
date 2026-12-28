@@ -328,7 +328,11 @@
    * run of siblings while a subnav hangs off the thing above it.
    */
   function childrenOf(action: NavItem): ActionItems {
-    return action.type === 'group' ? action.items : (action.subnav ?? []);
+    // Flattened like the top level, so a selected item in a submenu still
+    // puts its branch on the trail.
+    return withoutSubmenus(
+      action.type === 'group' ? action.items : (action.subnav ?? [])
+    );
   }
 
   function isGroup(action: NavItem): boolean {

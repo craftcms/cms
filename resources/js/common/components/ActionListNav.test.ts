@@ -421,3 +421,34 @@ it('draws the items of available submenus at any depth, which stand for nowhere 
   expect(item('Locked')).toBeUndefined();
   expect(item('Secret')).toBeUndefined();
 });
+
+it('puts a branch on the trail when its selected item is in a submenu', async () => {
+  await mount({
+    actions: [
+      {
+        label: 'Content',
+        href: '/content',
+        selected: true,
+        subnav: [
+          {
+            type: 'submenu',
+            label: 'More',
+            items: [{label: 'Blog', href: '/blog', selected: true}],
+          },
+        ],
+      },
+      {
+        label: 'Settings',
+        href: '/settings',
+        subnav: [{label: 'General', href: '/general'}],
+      },
+    ],
+  });
+
+  expect(display('Content')).toBe('inline');
+  // Content is on the trail to Blog, not the page you're on.
+  const current = (label: string) =>
+    (item(label) as (Element & {current?: boolean}) | undefined)?.current;
+  expect(current('Content')).toBe(false);
+  expect(current('Blog')).toBe(true);
+});

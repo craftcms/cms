@@ -275,6 +275,19 @@ function inUnavailableSubmenu(item: HTMLElement): boolean {
 }
 
 /**
+ * The label of the submenu `item` is in, if any, which tells apart items
+ * that only name what they act on, such as an “Add Media above” submenu's
+ * “Image”.
+ */
+function submenuLabel(item: HTMLElement): string | null {
+  const invoker = item
+    .closest('craft-action-menu[submenu]')
+    ?.querySelector<HTMLElement>(':scope > [slot="invoker"]');
+
+  return invoker ? text(invoker) || null : null;
+}
+
+/**
  * The items of the page's own action menus — View, Validate, Copy URL, and
  * so on. Choosing one clicks it, so it behaves exactly as it does in the
  * menu, confirmation prompts included.
@@ -296,7 +309,7 @@ function pageMenuActions(): CommandPaletteItem[] {
       {
         id: `page-action-${index}`,
         label,
-        description: t('This page'),
+        description: submenuLabel(item) ?? t('This page'),
         icon: item.icon ?? null,
         variant: item.variant ?? null,
         shortcut: menuShortcutHotkey(item.shortcutKeys),
