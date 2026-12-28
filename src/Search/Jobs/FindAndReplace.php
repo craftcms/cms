@@ -6,8 +6,13 @@ namespace CraftCms\Cms\Search\Jobs;
 
 use CraftCms\Cms\Database\Expressions\Cast;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
+use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Queue\BatchedJob;
+use CraftCms\Cms\Support\Facades\ElementCaches;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\I18N;
+use CraftCms\Cms\Support\Facades\Search;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -36,18 +41,23 @@ class FindAndReplace extends BatchedJob
     protected function getQuery(): Builder
     {
         return DB::table(Table::ELEMENTS_SITES)
-            ->select(['id', 'title', 'content'])
-            ->orderBy('id')
-            ->where('id', '>', $this->lastId)
+            ->join(Table::ELEMENTS, 'elements.id', '=', 'elements_sites.elementId')
+            ->select(['elements_sites.id', 'elementId', 'siteId', 'title', 'content', 'elements.type', 'elements.archived'])
+            ->orderBy('elements_sites.id')
+            ->where('elements_sites.id', '>', $this->lastId)
             ->when($this->find === '', fn (Builder $query) => $query->whereRaw('0 = 1'))
-            ->where(fn (Builder $query) => $query
-                ->orWhere('title', 'like', "%$this->find%")
-                ->when(
-                    DB::getDriverName() === 'pgsql',
-                    fn (Builder $query) => $query->orWhereLike(new Cast('content', 'TEXT'), "%$this->find%"),
-                    fn (Builder $query) => $query->orWhereLike('content', "%$this->find%"),
-                )
-            );
+            ->where(function (Builder $query): void {
+                $query->where('title', 'like', "%$this->find%");
+
+                if (DB::isSqlite()) {
+                    $query->orWhereRaw(
+                        "exists (select 1 from json_tree(content) where type = 'text' and instr(atom, ?) > 0)",
+                        [$this->find],
+                    );
+                } else {
+                    $query->orWhereLike(DB::isPgsql() ? new Cast('content', 'TEXT') : 'content', "%$this->find%");
+                }
+            });
     }
 
     /**
@@ -69,15 +79,42 @@ class FindAndReplace extends BatchedJob
             $item->content = Json::decode($item->content);
         }
 
-        $this->replaceRecursive($item->title);
-        $this->replaceRecursive($item->content);
+        $title = $item->title;
+        $content = $item->content;
+        $this->replaceRecursive($title);
+        $this->replaceRecursive($content);
+
+        if ($title === $item->title && $content === $item->content) {
+            return;
+        }
 
         DB::table(Table::ELEMENTS_SITES)
             ->where('id', $item->id)
-            ->update([
-                'title' => $item->title,
-                'content' => $item->content,
-            ]);
+            ->update(['title' => $title, 'content' => $content]);
+
+        $element = Elements::getElementById($item->elementId, $item->type, $item->siteId, [
+            'archived' => (bool) $item->archived,
+        ]);
+        $fieldHandles = $content === $item->content ? [] : null;
+
+        while ($element) {
+            if (! ElementHelper::isRevision($element)) {
+                Search::indexElementAttributes($element, $fieldHandles);
+            }
+            ElementCaches::invalidateForElement($element);
+
+            if (! $element instanceof NestedElementInterface) {
+                break;
+            }
+
+            $field = $element->getField();
+            if (! $field?->searchable) {
+                break;
+            }
+
+            $fieldHandles = [$field->handle];
+            $element = $element->getOwner();
+        }
     }
 
     /**
