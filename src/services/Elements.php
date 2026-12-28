@@ -1598,19 +1598,22 @@ class Elements extends Component
             ->where(['elementId' => $element->id])
             ->all();
 
-        if (
-            $element instanceof Entry && $element->sectionId && $element->getIsRevision() &&
-            $canonical instanceof Entry && $element->getAuthorIds() !== $canonical->getAuthorIds()
-        ) {
-            $siteIds = array_column(ElementHelper::supportedSitesForElement($canonical), 'siteId');
+        if ($element instanceof Entry && $element->sectionId && $canonical instanceof Entry) {
+            $authorIds = $element->getAuthorIds();
             $authorChanges = array_filter($changedAttributes, fn ($change): bool => $change['attribute'] === 'authorIds');
-            foreach (array_diff($siteIds, array_column($authorChanges, 'siteId')) as $siteId) {
-                $changedAttributes[] = [
-                    'siteId' => $siteId,
-                    'attribute' => 'authorIds',
-                    'propagated' => $siteId !== $element->siteId,
-                    'userId' => $newAttributes['revisionCreatorId'] ?? Craft::$app->getUser()->getId(),
-                ];
+            $allowEmpty = $element->getIsDraft() ? $authorChanges !== [] : $element->getSection()->minAuthors === 0;
+            if ($authorIds === [] && !$allowEmpty) {
+                $newAttributes['authorIds'] ??= $canonical->getAuthorIds();
+            } elseif ($element->getIsRevision() && $authorIds !== $canonical->getAuthorIds()) {
+                $siteIds = array_column(ElementHelper::supportedSitesForElement($canonical), 'siteId');
+                foreach (array_diff($siteIds, array_column($authorChanges, 'siteId')) as $siteId) {
+                    $changedAttributes[] = [
+                        'siteId' => $siteId,
+                        'attribute' => 'authorIds',
+                        'propagated' => $siteId !== $element->siteId,
+                        'userId' => $newAttributes['revisionCreatorId'] ?? Craft::$app->getUser()->getId(),
+                    ];
+                }
             }
         }
 
@@ -1669,19 +1672,30 @@ class Elements extends Component
 
         $updatedCanonical = $this->duplicateElement($element, $newAttributes);
 
-        Craft::$app->onAfterRequest(function () use ($canonical, $updatedCanonical, $changedAttributes, $changedFields): void {
-            // Update change tracking for the canonical element
-            $timestamp = Db::prepareDateForDb($updatedCanonical->dateUpdated);
+        $timestamp = Db::prepareDateForDb($updatedCanonical->dateUpdated);
+        $saveAttribute = static function (array $attribute) use ($canonical, $timestamp): void {
+            Db::upsert(Table::CHANGEDATTRIBUTES, [
+                'elementId' => $canonical->id,
+                'siteId' => $attribute['siteId'],
+                'attribute' => $attribute['attribute'],
+                'dateUpdated' => $timestamp,
+                'propagated' => $attribute['propagated'],
+                'userId' => $attribute['userId'],
+            ]);
+        };
 
+        if ($element instanceof Entry && $element->getIsRevision()) {
+            foreach ($changedAttributes as $key => $attribute) {
+                if ($attribute['attribute'] === 'authorIds') {
+                    $saveAttribute($attribute);
+                    unset($changedAttributes[$key]);
+                }
+            }
+        }
+
+        Craft::$app->onAfterRequest(function () use ($canonical, $timestamp, $saveAttribute, $changedAttributes, $changedFields): void {
             foreach ($changedAttributes as $attribute) {
-                Db::upsert(Table::CHANGEDATTRIBUTES, [
-                    'elementId' => $canonical->id,
-                    'siteId' => $attribute['siteId'],
-                    'attribute' => $attribute['attribute'],
-                    'dateUpdated' => $timestamp,
-                    'propagated' => $attribute['propagated'],
-                    'userId' => $attribute['userId'],
-                ]);
+                $saveAttribute($attribute);
             }
 
             foreach ($changedFields as $field) {

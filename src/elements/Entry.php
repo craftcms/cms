@@ -2837,6 +2837,7 @@ JS;
         if (
             $section?->type !== Section::TYPE_SINGLE &&
             $section?->minAuthors === 1 &&
+            !$this->mergingCanonicalChanges &&
             empty($this->getAuthors())
         ) {
             $user = Craft::$app->getUser()->getIdentity();

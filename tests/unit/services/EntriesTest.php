@@ -192,20 +192,38 @@ class EntriesTest extends TestCase
         self::assertSame(['postDate'], $revisionAttributes($entry));
     }
 
-    public function testRevertingAnEntryRestoresItsAuthorsInOrder(): void
+    public static function draftAuthorEdits(): array
+    {
+        return [
+            'untouched draft' => [false],
+            'edited draft' => [true],
+        ];
+    }
+
+    #[DataProvider('draftAuthorEdits')]
+    public function testRevertingAnEntryRestoresItsAuthorsInOrder(bool $editDraft): void
     {
         $revisions = Craft::$app->getRevisions();
-        $section = $this->entryA->getSection();
-        $maxAuthors = $section->maxAuthors;
-        $section->maxAuthors = 2;
+        $entryType = $this->entries->getEntryTypeById(1000);
+        $siteA = Craft::$app->getSites()->getPrimarySite()->id;
+        $siteB = Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
+        $section = $this->_makeSection('articles', Section::TYPE_CHANNEL, $entryType, [$siteA => null, $siteB => null]);
         try {
-            $entry = Entry::find()->id($this->entryA->id)->one();
+            foreach ([$this->userA, $this->userB] as $author) {
+                Craft::$app->getUserPermissions()->saveUserPermissions($author->id, ["viewEntries:$section->uid"]);
+            }
+            $entry = $this->_makeEntry($section, $entryType, 'article', $siteA);
+            $entry->getSection()->maxAuthors = 2;
             $entry->setAuthorIds([$this->userB->id, $this->userA->id]);
             $this->tester->saveElement($entry);
             $authors = [[$this->userB->id, 1], [$this->userA->id, 2]];
             self::assertSame($authors, $this->_savedAuthors($entry->id));
             $revisionId = $revisions->createRevision(Entry::find()->id($entry->id)->one(), $this->userB->id, force: true);
             self::assertSame($authors, $this->_savedAuthors($revisionId));
+            $revision = Entry::find()->id($revisionId)->revisions()->status(null)->one();
+            $canonical = $revision->getCanonical();
+            self::assertInstanceOf(Entry::class, $canonical);
+            self::assertSame([$this->userB->id, $this->userA->id], $canonical->getAuthorIds());
 
             $entry->setAuthorIds([$this->userB->id]);
             $this->tester->saveElement($entry);
@@ -215,23 +233,59 @@ class EntriesTest extends TestCase
             $drafts = Craft::$app->getDrafts();
             $draft = $drafts->createDraft($entry, $this->userB->id);
             self::assertSame([[$this->userB->id, 1]], $this->_savedAuthors($draft->id));
-
-            $revision = Entry::find()->id($revisionId)->revisions()->status(null)->one();
-            $state = Craft::$app->state;
-            Craft::$app->state = Craft::$app::STATE_AFTER_REQUEST;
-            try {
-                $revisions->revertToRevision($revision, $this->userB->id);
-            } finally {
-                Craft::$app->state = $state;
+            if ($editDraft) {
+                $draft->setAuthorIds([$this->userA->id]);
+                self::assertTrue(Craft::$app->getElements()->saveElement($draft, propagate: false));
+                self::assertSame([[$this->userA->id, 1]], $this->_savedAuthors($draft->id));
             }
+
+            $revisions->revertToRevision($revision, $this->userB->id);
             self::assertSame($authors, $this->_savedAuthors($entry->id));
 
-            $draft = Entry::find()->draftId($draft->draftId)->status(null)->one();
+            $draft = Entry::find()->draftId($draft->draftId)->siteId($siteB)->status(null)->one();
             $published = $drafts->applyDraft($draft);
-            self::assertSame($authors, $this->_savedAuthors($published->id));
+            self::assertSame($editDraft ? [[$this->userA->id, 1]] : $authors, $this->_savedAuthors($published->id));
         } finally {
-            $section->maxAuthors = $maxAuthors;
+            $this->entries->deleteSection($section);
         }
+    }
+
+    public static function derivativeTypes(): array
+    {
+        return [
+            ['draft'],
+            ['revision'],
+        ];
+    }
+
+    #[DataProvider('derivativeTypes')]
+    public function testMissingRequiredAuthorsDoNotReplaceLiveAuthors(string $type): void
+    {
+        $entry = $this->entryA;
+        $drafts = Craft::$app->getDrafts();
+        $revisions = Craft::$app->getRevisions();
+        sleep(1);
+        $id = $type === 'draft'
+            ? $drafts->createDraft($entry, $this->userB->id)->id
+            : $revisions->createRevision($entry, $this->userB->id, force: true);
+        Db::delete(Table::ENTRIES_AUTHORS, ['entryId' => $id]);
+        self::assertSame([], $this->_savedAuthors($id));
+        $entry->title = 'Updated title';
+        $this->tester->saveElement($entry);
+
+        $user = Craft::$app->getUser();
+        $identity = $user->getIdentity();
+        $user->setIdentity($this->userB);
+        try {
+            if ($type === 'draft') {
+                $drafts->applyDraft(Entry::find()->id($id)->drafts()->status(null)->one());
+            } else {
+                $revisions->revertToRevision(Entry::find()->id($id)->revisions()->status(null)->one(), $this->userB->id);
+            }
+        } finally {
+            $user->setIdentity($identity);
+        }
+        self::assertSame([[$this->userA->id, 1]], $this->_savedAuthors($entry->id));
     }
 
     /**

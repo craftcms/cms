@@ -226,6 +226,8 @@ class Revisions extends Component
      */
     public function revertToRevision(ElementInterface $revision, int $creatorId): ElementInterface
     {
+        // Reload the canonical element in case it changed since the revision was loaded.
+        $revision->setCanonicalId($revision->getCanonicalId());
         /** @var ElementInterface&RevisionBehavior $revision */
         $canonical = $revision->getCanonical();
 

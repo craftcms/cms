@@ -4755,14 +4755,18 @@ JS,
             return [];
         }
 
-        $this->_modifiedAttributes ??= array_flip((new Query())
-            ->select(['attribute'])
-            ->from([Table::CHANGEDATTRIBUTES])
-            ->where([
-                'elementId' => $this->id,
-                'siteId' => $this->siteId,
-            ])
-            ->column());
+        if ($this->_modifiedAttributes === null) {
+            $condition = ['siteId' => $this->siteId];
+            if ($this instanceof Entry && $this->sectionId && $this->getIsDraft()) {
+                $condition = ['or', $condition, ['attribute' => 'authorIds']];
+            }
+            $this->_modifiedAttributes = array_flip((new Query())
+                ->select(['attribute'])
+                ->from([Table::CHANGEDATTRIBUTES])
+                ->where(['elementId' => $this->id])
+                ->andWhere($condition)
+                ->column());
+        }
 
         return $this->_modifiedAttributes;
     }
