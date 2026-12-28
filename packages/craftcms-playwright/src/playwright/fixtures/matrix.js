@@ -17,15 +17,15 @@ class Matrix {
   }
 
   async openBlockActionMenu(element) {
-    element.locator(this.blockActionBtnLocator).click();
+    await element.locator(this.blockActionBtnLocator).click();
   }
 
   async openCardActionMenu(element) {
-    element.locator(this.cardActionBtnLocator).click();
+    await element.locator(this.cardActionBtnLocator).click();
   }
 
   async openNestedElementIndexActionMenu(page, matrixContainerLocator) {
-    page
+    await page
       .locator(matrixContainerLocator + '-actions-container')
       .getByTitle('Actions')
       .click();
@@ -38,14 +38,10 @@ class Matrix {
   }
 
   getElementIndexActionElement(element, matrixContainerLocator, actionName) {
+    // Some actions, such as Delete, have random trigger IDs, so match only the field's namespace.
     return element
       .getByRole('option', {name: actionName})
-      .locator(
-        matrixContainerLocator +
-          '-craft-elements-actions-' +
-          actionName +
-          '-actiontrigger'
-      );
+      .locator(`[id^="${matrixContainerLocator.slice(1)}-"]`);
   }
 
   getNewNestedEntryBtn(page) {

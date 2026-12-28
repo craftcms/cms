@@ -7,6 +7,7 @@
 - Fixed a bug where uploads failed when `upload_max_filesize` or `post_max_size` was set to `0`. ([#22015](https://github.com/craftcms/cms/issues/22015), [#22017](https://github.com/craftcms/cms/pull/22017))
 - Fixed a bug where element indexes could combine table columns for renamed field instances whose labels were translated to the same text. ([#22020](https://github.com/craftcms/cms/pull/22020))
 - Fixed a bug where element indexes offered inline editing for trashed elements. ([#22248](https://github.com/craftcms/cms/pull/22248))
+- Fixed a bug where a long queue job description could overflow the control panel’s main navigation. ([#22231](https://github.com/craftcms/cms/issues/22231), [#22292](https://github.com/craftcms/cms/pull/22292))
 - Fixed an error that occurred when saving users with photos after clearing the User Photo Volume setting. ([#22120](https://github.com/craftcms/cms/pull/22120))
 - Fixed an error that occurred when an asset had a focal point and its replacement file didn’t support focal points. ([#22076](https://github.com/craftcms/cms/pull/22076))
 - Fixed a bug where Craft could incorrectly report that an asset folder named `0` already existed. ([#22106](https://github.com/craftcms/cms/pull/22106))
@@ -18,6 +19,8 @@
 - Fixed an error that could occur when the control panel refreshed a field’s chip after its type changed. ([#22208](https://github.com/craftcms/cms/pull/22208))
 - Fixed a bug where searches in Settings → Fields matched field types’ PHP class names instead of their display names. ([#22238](https://github.com/craftcms/cms/pull/22238))
 - Fixed a bug where changing a Dropdown field to Radio Buttons turned option group headings into options with blank values. ([#22254](https://github.com/craftcms/cms/pull/22254))
+- Fixed a bug where nested entry cards’ “Delete entry” action was relabeled “Delete” once its menu was opened. ([#22290](https://github.com/craftcms/cms/pull/22290))
+- Fixed a bug where “Duplicate” could stay disabled for nested entries in element index Matrix fields with a max entries limit. ([#22290](https://github.com/craftcms/cms/pull/22290))
 - Fixed a bug where saving an existing entry with a newly added Content Block field copied all of the block’s values to the entry’s other sites. ([#22051](https://github.com/craftcms/cms/issues/22051), [#22063](https://github.com/craftcms/cms/pull/22063))
 - Fixed a bug where saving a Matrix entry whose owner was archived removed it from all sites except the primary site. ([#22102](https://github.com/craftcms/cms/pull/22102))
 - Fixed a bug where resaving entries and their revisions together could erase Content Block field values from the revisions. ([#22073](https://github.com/craftcms/cms/pull/22073))
@@ -69,6 +72,7 @@
 - Fixed a bug where restoring a deleted entry only restored one site’s nested entries in Matrix fields that kept them per site. ([#22192](https://github.com/craftcms/cms/issues/22192))
 - Fixed a bug where changes to entries nested within other nested entries could be lost. ([#22190](https://github.com/craftcms/cms/issues/22190))
 - Fixed an error that occurred when saving a Money field value that wasn’t a number. ([#22212](https://github.com/craftcms/cms/issues/22212))
+- Fixed a bug where field label tooltips in the field layout designer displayed HTML entities instead of special characters. ([#22257](https://github.com/craftcms/cms/pull/22257))
 
 ## 5.12.8 - 2026-12-22
 

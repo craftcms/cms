@@ -377,6 +377,14 @@ class Image
                         return false;
                     }
                     break;
+                // Maybe TIFF, little-endian (II) or big-endian (MM)
+                case '4949':
+                case '4D4D':
+                    $dimensions = self::_tiffSizeByStream($stream, hex2bin($signature));
+                    if ($dimensions === null) {
+                        return false;
+                    }
+                    break;
                 // Maybe WebP
                 case '5249':
                     $buffer = hex2bin($signature);
@@ -672,6 +680,100 @@ class Image
         }
 
         return null;
+    }
+
+    /**
+     * Returns a TIFF’s dimensions from the first image file directory (IFD).
+     *
+     * Writers often put the IFD after the image data, so it’s read by seeking when the stream allows it,
+     * or else by reading forward through the first [[MAX_IMAGE_SIZE_STREAM_BYTES]] bytes.
+     *
+     * @param resource $stream A stream positioned right after the 2-byte byte order mark
+     * @return array{int,int}|null
+     */
+    private static function _tiffSizeByStream($stream, string $byteOrder): ?array
+    {
+        $header = stream_get_contents($stream, 6);
+        if (strlen($header) < 6) {
+            return null;
+        }
+
+        [$short, $long] = $byteOrder === 'II' ? ['v', 'V'] : ['n', 'N'];
+
+        // BigTIFF (version 43) isn’t supported
+        if (unpack($short, substr($header, 0, 2))[1] !== 42) {
+            return null;
+        }
+
+        $ifdOffset = unpack($long, substr($header, 2, 4))[1];
+        if ($ifdOffset < 8) {
+            return null;
+        }
+
+        $seekable = stream_get_meta_data($stream)['seekable'];
+
+        if ($ifdOffset > 8) {
+            if ($seekable) {
+                // Offsets are relative to the start of the TIFF header, 8 bytes back
+                if (fseek($stream, $ifdOffset - 8, SEEK_CUR) !== 0) {
+                    return null;
+                }
+            } elseif ($ifdOffset > self::MAX_IMAGE_SIZE_STREAM_BYTES) {
+                return null;
+            } else {
+                stream_get_contents($stream, $ifdOffset - 8);
+            }
+        }
+
+        $entryCount = stream_get_contents($stream, 2);
+        if (strlen($entryCount) < 2) {
+            return null;
+        }
+
+        $entriesLength = unpack($short, $entryCount)[1] * 12;
+        if (!$seekable && $ifdOffset + 2 + $entriesLength > self::MAX_IMAGE_SIZE_STREAM_BYTES) {
+            return null;
+        }
+
+        $entries = stream_get_contents($stream, $entriesLength);
+        $width = null;
+        $height = null;
+
+        foreach (str_split($entries, 12) as $entry) {
+            if (strlen($entry) < 12) {
+                break;
+            }
+
+            $tag = unpack($short, substr($entry, 0, 2))[1];
+            if ($tag !== 256 && $tag !== 257) {
+                continue;
+            }
+
+            // With more than one value, the value field would hold an offset to them rather than a dimension
+            if (unpack($long, substr($entry, 4, 4))[1] !== 1) {
+                return null;
+            }
+
+            // ImageWidth and ImageLength are SHORT (3) or LONG (4) values, stored at the start of the value field
+            $value = match (unpack($short, substr($entry, 2, 2))[1]) {
+                3 => unpack($short, substr($entry, 8, 2))[1],
+                4 => unpack($long, substr($entry, 8, 4))[1],
+                default => null,
+            };
+
+            if ($tag === 256) {
+                $width = $value;
+            } else {
+                $height = $value;
+            }
+        }
+
+        // Asset dimensions are stored as signed 32-bit integers
+        if (!$width || !$height || $width > 0x7FFFFFFF || $height > 0x7FFFFFFF) {
+            return null;
+        }
+
+        return [$width, $height];
     }
 
     /**

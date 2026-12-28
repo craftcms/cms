@@ -276,8 +276,12 @@
     gap: var(--2xs);
   }
 
+  // Truncated to one line. Screen readers still read the whole description.
   .label {
-    white-space: normal;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .progress-label {

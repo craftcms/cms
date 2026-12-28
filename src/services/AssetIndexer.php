@@ -724,6 +724,7 @@ class AssetIndexer extends Component
         $timeModified = $indexEntry->timestamp;
 
         $asset->setScenario(Asset::SCENARIO_INDEX);
+        $tempPath = null;
 
         try {
             if ($fs instanceof LocalFsInterface) {
@@ -734,7 +735,6 @@ class AssetIndexer extends Component
             // All sorts of fun stuff for images.
             if ($asset->kind === Asset::KIND_IMAGE) {
                 $dimensions = null;
-                $tempPath = null;
 
                 // For local images it's easy - the image is right there, nothing to cache and the asset ID means nothing.
                 if ($fs instanceof LocalFsInterface) {
@@ -781,7 +781,6 @@ class AssetIndexer extends Component
                 if ($shouldCache && $tempPath) {
                     $targetPath = $asset->getImageTransformSourcePath();
                     ImageTransforms::storeLocalSource($tempPath, $targetPath);
-                    FileHelper::unlink($tempPath);
                 }
             } else {
                 // For images, the asset has been saved already to ensure an ID was in place.
@@ -791,6 +790,10 @@ class AssetIndexer extends Component
         } catch (Throwable $exception) {
             // Log an exception and pretend we're cool
             Craft::warning($exception->getMessage());
+        } finally {
+            if ($tempPath !== null) {
+                FileHelper::unlink($tempPath);
+            }
         }
 
         return $asset;

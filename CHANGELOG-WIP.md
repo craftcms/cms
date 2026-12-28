@@ -197,4 +197,5 @@
 - Fixed a bug where GraphQL variables within list arguments were ignored for nested fields and directives. ([#21641](https://github.com/craftcms/cms/issues/21641), [#22285](https://github.com/craftcms/cms/pull/22285))
 - Fixed a bug where transforms and thumbnails of SVGs with a width or height attribute, but not both, were broken. ([#3191](https://github.com/craftcms/cms/issues/3191))
 - Fixed a bug where JavaScript and CSS registered by templates could be output twice when `head()` or `endBody()` was called from an included template. ([#11533](https://github.com/craftcms/cms/issues/11533))
+- Fixed a bug where indexing remote images left temporary files behind, and downloaded TIFF files in full to read their dimensions. ([#6784](https://github.com/craftcms/cms/issues/6784), [#7212](https://github.com/craftcms/cms/issues/7212), [#22270](https://github.com/craftcms/cms/pull/22270))
 - Fixed a bug where asset folders and files couldn’t be renamed when only the case of their name changed. ([#2641](https://github.com/craftcms/cms/issues/2641), [#22282](https://github.com/craftcms/cms/pull/22282))
