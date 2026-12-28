@@ -147,9 +147,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
      */
     private bool $_includeFieldRuleTypes = true;
 
-    /**
-     * @inheritdoc
-     */
     protected function selectableConditionRuleTypesFor(ConditionRuleInterface $rule): array
     {
         if ($rule instanceof FieldConditionRuleInterface || $rule instanceof GeneratedFieldConditionRule) {
