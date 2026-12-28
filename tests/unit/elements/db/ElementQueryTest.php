@@ -91,9 +91,6 @@ class ElementQueryTest extends TestCase
         self::assertArrayNotHasKey('where', $query->getCriteria());
     }
 
-    /**
-     * @return array
-     */
     public function testUniquePreferSites(): void
     {
         $db = Craft::$app->getDb();
