@@ -9,9 +9,13 @@ use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\LinkTypes;
 use CraftCms\Cms\Field\LinkTypes\Phone;
 use CraftCms\Cms\Gql\Types\Generators\LinkDataType;
+use CraftCms\Cms\Section\Models\SectionSiteSettings;
+use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
 use GraphQL\GraphQL;
 use GraphQL\Type\Definition\ObjectType;
@@ -37,6 +41,16 @@ it('keeps an unavailable link when saving other changes to an entry', function (
     $entry->title = 'Updated title';
 
     expect(Elements::saveElement($entry))->toBeTrue();
+
+    $site = Site::factory()->create();
+    Sites::refreshSites();
+    SectionSiteSettings::factory()->create(['sectionId' => $entry->sectionId, 'siteId' => $site->id]);
+    Sections::refreshSections();
+
+    $entry = $entry::find()->id($entry->id)->one();
+    $entry->title = 'Title on both sites';
+    expect(Elements::saveElement($entry, crossSiteValidate: true))->toBeTrue()
+        ->and($entry::find()->id($entry->id)->siteId($site->id)->one()->contact->serialize())->toEqual($value);
 
     new ResaveElements($entry::class, ['id' => $entry->id], set: 'title', to: '=Resaved title')->handle();
     $resaved = $entry::find()->id($entry->id)->one();

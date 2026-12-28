@@ -456,7 +456,7 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
                     $source = $element->propagatingFrom ?? $element;
                     $changed = $source instanceof Element && $source->resaving
                         ? in_array($this->handle, $source->getExplicitlyDirtyFields(), true)
-                        : $element->isFieldDirty($this->handle);
+                        : $source->isFieldDirty($this->handle);
                     if ($changed) {
                         $fail(t('This link type is no longer available.'));
                     }
