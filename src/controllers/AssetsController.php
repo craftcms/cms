@@ -511,12 +511,14 @@ class AssetsController extends Controller
                 // - targetFilename - filename of the file we're replacing with,
                 // - replaceFile - the file we're replacing with
                 $volume = $sourceAsset->getVolume();
-                $targetPath = rtrim($sourceAsset->folderPath, '/') . '/' . $targetFilename;
+                $folderPath = rtrim($sourceAsset->folderPath, '/') . '/';
+                $targetPath = $folderPath . $targetFilename;
                 $backupPath = null;
 
-                // Move the existing file aside rather than deleting it, so it can be restored if the save fails
+                // Move the existing file aside rather than deleting it, so it can be restored if the save fails.
+                // The backup gets a short name, so it fits even when the target filename is near the length limit.
                 if ($volume->fileExists($targetPath)) {
-                    $backupPath = $targetPath . '.' . StringHelper::randomString(10) . '.bak';
+                    $backupPath = $folderPath . StringHelper::randomString(12) . '.bak';
                     $volume->renameFile($targetPath, $backupPath);
                 }
 
@@ -529,7 +531,8 @@ class AssetsController extends Controller
                     if ($backupPath !== null) {
                         if ($success) {
                             $volume->deleteFile($backupPath);
-                        } else {
+                        } elseif (!$volume->fileExists($targetPath)) {
+                            // Only restore it if the source file wasn't moved into its place before the failure
                             $volume->renameFile($backupPath, $targetPath);
                         }
                     }
