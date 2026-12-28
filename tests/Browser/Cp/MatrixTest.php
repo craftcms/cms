@@ -407,15 +407,19 @@ it('offers Duplicate only while the field has room for another entry', function 
         'new2' => ['type' => 'textBlock', 'title' => 'Outro'],
     ]);
     expect(Elements::saveElement($page))->toBeTrue();
-    $duplicate = 'craft-action-item:visible:text-is("Duplicate")';
+    // Matches an enabled Duplicate item, whether a full field hides it or disables it
+    $duplicate = 'craft-action-item:visible:text-is("Duplicate"):not([disabled]):not([aria-disabled="true"])';
+    $deleteItem = "craft-action-item:visible:text-is(\"$delete\")";
 
     $editor = visitCp("content/entries/pages/$page->id")
         ->click($introMenu)
+        // Waits for the menu to open, so the next assertion can't pass before it does
+        ->assertVisible($deleteItem)
         ->assertMissing($duplicate)
         // Closes the menu, which can cover the other entry's actions button
         ->click($introMenu)
         ->click($outroMenu)
-        ->click("craft-action-item:visible:text-is(\"$delete\")");
+        ->click($deleteItem);
 
     if ($confirm) {
         $editor->click('craft-dialog[label="Delete"] >> role=button[name="Delete"]');
