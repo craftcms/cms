@@ -231,9 +231,8 @@ abstract class BaseField extends FieldLayoutElement
         ]), $this->selectorIndicators()));
 
         if ($label !== null) {
-            $label = Html::encode($label);
             $innerHtml .= Html::tag('div',
-                Html::tag('h4', $label, [
+                Html::tag('h4', Html::encode($label), [
                     'title' => $label,
                 ]), [
                     'class' => 'fld-element-label',
