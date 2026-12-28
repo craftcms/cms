@@ -72,6 +72,7 @@ use craft\helpers\StringHelper;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
 use craft\queue\jobs\UpdateSearchIndex;
+use craft\queue\Queue as CraftQueue;
 use craft\records\Field as FieldRecord;
 use craft\records\FieldLayout as FieldLayoutRecord;
 use DateTime;
@@ -771,18 +772,14 @@ class Fields extends Component
 
         try {
             $field->beforeApplyDelete();
+            $owners = $this->_fieldOwners($field);
 
             // Soft-delete the row in `fields`
             Craft::$app->getDb()->createCommand()
                 ->softDelete(Table::FIELDS, ['id' => $fieldRecord->id])
                 ->execute();
 
-            $owners = [];
-            if ($fieldRecord->searchable) {
-                $owners = $this->_indexedFieldOwners($fieldRecord->id);
-                $this->_deleteFieldKeywords($fieldRecord->id);
-            }
-
+            $this->_deleteFieldKeywords($fieldRecord->id);
             $field->afterDelete();
 
             $transaction->commit();
@@ -809,21 +806,44 @@ class Fields extends Component
         // Invalidate all element caches
         Craft::$app->getElements()->invalidateAllCaches();
 
-        foreach ($owners as $type => $ids) {
-            foreach (array_chunk($ids, 100) as $batch) {
-                Queue::push(new UpdateSearchIndex([
-                    'elementType' => $type,
-                    'elementId' => $batch,
-                ]), 2048);
+        if (!$owners) {
+            return;
+        }
+
+        $reindex = function () use ($owners): void {
+            foreach ($owners as $type => $ids) {
+                foreach (array_chunk($ids, 100) as $batch) {
+                    Queue::push(new UpdateSearchIndex([
+                        'elementType' => $type,
+                        'elementId' => $batch,
+                    ]), 2048);
+                }
             }
+        };
+
+        $db = Craft::$app->getDb();
+        $queue = Craft::$app->getQueue();
+        if (!$db->getTransaction() || ($queue instanceof CraftQueue && $queue->db === $db && !$queue->proxyQueue)) {
+            $reindex();
+        } else {
+            $db->onAfterTransaction(function () use ($fieldUid, $reindex): void {
+                if (!$this->_getFieldRecord($fieldUid)->id) {
+                    $reindex();
+                }
+            });
         }
     }
 
     /** @return array<class-string<ElementInterface>, list<int>> */
-    private function _indexedFieldOwners(int $fieldId): array
+    private function _fieldOwners(FieldInterface $field): array
     {
         $ownership = Table::ELEMENTS_OWNERS;
         $index = Table::SEARCHINDEX;
+        $nested = (new Query())
+            ->select('id')
+            ->from(Table::ELEMENTS)
+            ->where(['fieldLayoutId' => array_column($this->findFieldUsages($field), 'id')])
+            ->createCommand();
         $owners = (new Query())
             ->select(['id', 'type'])
             ->from(Table::ELEMENTS)
@@ -831,15 +851,18 @@ class Fields extends Component
                 [[id]] IN (
                     WITH RECURSIVE owners AS (
                         SELECT o.[[ownerId]] AS id FROM $ownership o
-                        JOIN $index s ON s.[[elementId]] = o.[[elementId]]
-                        WHERE s.attribute = 'field' AND s.[[fieldId]] = :fieldId
+                        WHERE o.[[elementId]] IN (
+                            $nested->sql
+                            UNION
+                            SELECT [[elementId]] FROM $index WHERE attribute = 'field' AND [[fieldId]] = :fieldId
+                        )
                         UNION
                         SELECT o.[[ownerId]] FROM $ownership o
                         JOIN owners ON owners.id = o.[[elementId]]
                     )
                     SELECT id FROM owners
                 )
-                SQL, [':fieldId' => $fieldId])
+                SQL, [':fieldId' => $field->id, ...$nested->params])
             ->pairs();
 
         $byType = [];
