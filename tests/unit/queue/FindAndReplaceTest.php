@@ -6,6 +6,8 @@ use Craft;
 use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Entry;
+use craft\events\IndexKeywordsEvent;
+use craft\fieldlayoutelements\CustomField;
 use craft\queue\jobs\FindAndReplace;
 use craft\services\Search;
 use craft\test\TestCase;
@@ -37,6 +39,37 @@ class FindAndReplaceTest extends TestCase
         self::assertSame('Origins of life', $cachedTitle());
     }
 
+    public function testRefreshesTrashedEntries(): void
+    {
+        $entry = Entry::find()->trashed()->title('Deleted today')->one();
+        $cachedTitle = fn () => Entry::find()->trashed()->id($entry->id)->cache()->one()->title;
+        self::assertSame('Deleted today', $cachedTitle());
+
+        $job = new FindAndReplace(['find' => 'Deleted today', 'replace' => 'Removed today']);
+        $job->execute(new Queue());
+
+        self::assertSame('Removed today', $cachedTitle());
+        self::assertTrue(Entry::find()->trashed()->id($entry->id)->search('title::"Removed today"')->exists());
+    }
+
+    public function testRollsBackWhenAnotherWorkerIsIndexingTheEntry(): void
+    {
+        $entry = Entry::find()->title('Theories of life')->one();
+        $mutex = Craft::$app->getMutex();
+        $key = "searchindex:$entry->id:$entry->siteId";
+        self::assertTrue($mutex->acquire($key));
+        try {
+            $job = new FindAndReplace(['find' => 'Theories of life', 'replace' => 'Origins of life']);
+            $job->execute(new Queue());
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString($key, $e->getMessage());
+        } finally {
+            $mutex->release($key);
+        }
+
+        self::assertSame('Theories of life', Entry::findOne($entry->id)->title);
+    }
+
     public function testIndexingFailureRollsBackReplacement(): void
     {
         $entry = Entry::find()->title('Theories of life')->one();
@@ -63,12 +96,22 @@ class FindAndReplaceTest extends TestCase
         $owner = new Entry(['sectionId' => 1013, 'typeId' => 1013, 'authorId' => 1, 'title' => 'Flowers']);
         $owner->setFieldValue('matrixCardsField', [
             'new1' => ['type' => 'withPlainTextAsTitle', 'fields' => ['plainTextField6' => 'Sunflower']],
+            'new2' => ['type' => 'withPlainTextAsTitle', 'fields' => ['plainTextField6' => 'Sunflower seeds']],
         ]);
         self::assertTrue(Craft::$app->getElements()->saveElement($owner));
         $owner = Entry::findOne($owner->id);
-        $draft = Craft::$app->getDrafts()->createDraft($owner);
         $field = $owner->getFieldLayout()->getFieldByHandle('matrixCardsField');
         $field->searchable = true;
+        $layout = Craft::$app->getEntries()->getEntryTypeById(1014)->getFieldLayout();
+        $draftField = new CustomField(Craft::$app->getFields()->getFieldById($field->id), ['handle' => 'matrixElementIndexField']);
+        $draftField->getField()->searchable = true;
+        $layout->setTabs([[
+            'name' => 'Content',
+            'elements' => [$draftField],
+        ]]);
+        $draft = Craft::$app->getDrafts()->createDraft($owner);
+        $draft->setTypeId(1014);
+        self::assertTrue(Craft::$app->getElements()->saveElement($draft));
         $keywords = fn (int $id): string => (string)(new Query())->select('keywords')->from(Table::SEARCHINDEX)
             ->where(['elementId' => $id, 'siteId' => $owner->siteId, 'fieldId' => (string)$field->id])->scalar();
         foreach ([$owner, $draft] as $entry) {
@@ -76,9 +119,22 @@ class FindAndReplaceTest extends TestCase
             self::assertStringContainsString('sunflower', $keywords($entry->id));
         }
 
-        $job = new FindAndReplace(['find' => 'Sunflower', 'replace' => 'Bluebell']);
-        $job->execute(new Queue());
+        $updates = [];
+        $listener = static function (IndexKeywordsEvent $event) use ($field, &$updates): void {
+            if ($event->fieldId === $field->id) {
+                $updates[] = $event->element->id;
+            }
+        };
+        $search = Craft::$app->getSearch();
+        $search->on(Search::EVENT_BEFORE_INDEX_KEYWORDS, $listener);
+        try {
+            $job = new FindAndReplace(['find' => 'Sunflower', 'replace' => 'Bluebell']);
+            $job->execute(new Queue());
+        } finally {
+            $search->off(Search::EVENT_BEFORE_INDEX_KEYWORDS, $listener);
+        }
 
+        self::assertEqualsCanonicalizing([$owner->id, $draft->id], $updates);
         foreach ([$owner, $draft] as $entry) {
             self::assertStringContainsString('bluebell', $keywords($entry->id));
             self::assertStringNotContainsString('sunflower', $keywords($entry->id));

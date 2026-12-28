@@ -20,6 +20,7 @@ use craft\helpers\ElementHelper;
 use craft\helpers\Json;
 use craft\i18n\Translation;
 use craft\queue\BaseBatchedJob;
+use RuntimeException;
 
 /**
  * FindAndReplace job
@@ -38,6 +39,8 @@ class FindAndReplace extends BaseBatchedJob
      * @var string|null The replacement text
      */
     public ?string $replace = null;
+
+    private array $replacements = [];
 
     protected function loadData(): Batchable
     {
@@ -88,43 +91,73 @@ class FindAndReplace extends BaseBatchedJob
             return;
         }
 
-        $affected = Craft::$app->getDb()->transaction(function () use ($item, $title, $content): array {
-            Db::update(Table::ELEMENTS_SITES, [
-                'title' => $title,
-                'content' => $content,
-            ], [
-                'id' => $item['id'],
-            ], updateTimestamp: false);
+        $item['title'] = $title;
+        $item['content'] = $content;
+        $this->replacements[] = $item;
+    }
 
-            $element = Craft::$app->getElements()->getElementById($item['elementId'], $item['type'], $item['siteId'], [
-                'archived' => (bool)$item['archived'],
-            ]);
-            return $element ? $this->indexElement($element, $content === $item['content'] ? [] : null) : [];
+    protected function afterBatch(): void
+    {
+        $items = $this->replacements;
+        $this->replacements = [];
+        if ($items === []) {
+            return;
+        }
+
+        $elements = Craft::$app->getElements();
+        $affected = Craft::$app->getDb()->transaction(function () use ($items, $elements): array {
+            // Owners must see all their nested entries' replacements when we rebuild their keywords.
+            foreach ($items as $item) {
+                Db::update(Table::ELEMENTS_SITES, [
+                    'title' => $item['title'],
+                    'content' => $item['content'],
+                ], ['id' => $item['id']], updateTimestamp: false);
+            }
+
+            $affected = [];
+            foreach ($items as $item) {
+                $element = $elements->getElementById($item['elementId'], $item['type'], $item['siteId'], [
+                    'archived' => (bool)$item['archived'],
+                    'trashed' => null,
+                ]);
+                if ($element) {
+                    $this->indexElement($element, $affected);
+                }
+            }
+            return $affected;
         });
 
         foreach ($affected as $element) {
-            Craft::$app->getElements()->invalidateCachesForElement($element);
+            $elements->invalidateCachesForElement($element);
         }
     }
 
     /**
-     * @param string[]|null $fieldHandles
-     * @return ElementInterface[] Elements whose caches should be invalidated after commit.
+     * @param array<string, ElementInterface> $affected
      */
-    private function indexElement(ElementInterface $element, ?array $fieldHandles): array
+    private function indexElement(ElementInterface $element, array &$affected): void
     {
+        $key = "searchindex:$element->id:$element->siteId";
+        if (isset($affected[$key])) {
+            return;
+        }
+        $affected[$key] = $element;
+
         if (!ElementHelper::isRevision($element)) {
-            Craft::$app->getSearch()->indexElementAttributes($element, $fieldHandles);
+            // Craft holds released locks until commit, so Search can reclaim this one without contention.
+            $mutex = Craft::$app->getMutex();
+            if (!$mutex->acquire($key)) {
+                throw new RuntimeException("Could not acquire the search index lock: $key");
+            }
+            $mutex->release($key);
+            Craft::$app->getSearch()->indexElementAttributes($element);
         }
 
-        $affected = [$element];
-        $field = $element instanceof NestedElementInterface ? $element->getField() : null;
-        if ($field?->searchable) {
+        if ($element instanceof NestedElementInterface && $element->getField()?->searchable) {
             foreach ($element->getOwners(['site' => $element->getSite(), 'revisions' => false]) as $owner) {
-                array_push($affected, ...$this->indexElement($owner, [$field->handle]));
+                $this->indexElement($owner, $affected);
             }
         }
-        return $affected;
     }
 
     private function replaceRecursive(string|array|null &$value): void
