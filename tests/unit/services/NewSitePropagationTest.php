@@ -37,7 +37,6 @@ class NewSitePropagationTest extends TestCase
     private EntryType $entryType;
     private Section $section;
 
-    
     public function _fixtures(): array
     {
         return [
@@ -47,7 +46,6 @@ class NewSitePropagationTest extends TestCase
         ];
     }
 
-    
     protected function _before(): void
     {
         parent::_before();
@@ -91,7 +89,6 @@ class NewSitePropagationTest extends TestCase
         }
     }
 
-    
     protected function _after(): void
     {
         $entriesService = Craft::$app->getEntries();
