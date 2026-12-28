@@ -184,3 +184,4 @@
 - Fixed a bug where `{% cache %}` tags didn’t include Link fields’ elements that were already fetched during the request. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - Fixed a bug where control panel resources’ source paths weren’t stored if `craft\web\AssetManager::$hashCallback` was set. ([#21992](https://github.com/craftcms/cms/pull/21992))
 - Fixed a bug where condition rules for fields missing from the condition’s field layouts could exclude elements or cause errors. ([#22028](https://github.com/craftcms/cms/pull/22028))
+- Fixed a bug where only the last chart on a control panel page redrew when the window was resized. ([#4457](https://github.com/craftcms/cms/issues/4457))
