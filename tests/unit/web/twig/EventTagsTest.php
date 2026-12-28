@@ -13,6 +13,8 @@ use Craft;
 use craft\helpers\FileHelper;
 use craft\test\TestCase;
 use craft\web\View;
+use Throwable;
+use Twig\TwigFunction;
 use yii\web\AssetBundle;
 
 /**
@@ -33,13 +35,9 @@ class EventTagsTest extends TestCase
     private string $templatesPath;
 
     #[DataProvider('eventTagsDataProvider')]
-    public function testEventTags(array $templates, array $levels, array $mainNeedles = []): void
+    public function testEventTags(array $templates, array $levels, array $mainNeedles = [], array $order = []): void
     {
-        foreach ($templates as $name => $content) {
-            FileHelper::writeToFile("$this->templatesPath/$name" . (str_contains($name, '.') ? '' : '.twig'), $content);
-        }
-
-        $html = $this->view->renderPageTemplate('page');
+        $html = $this->renderPage($templates);
 
         foreach (['<head>', '</head>', '<body', '</body>', '<main>', '</main>', '<!--begin-body-event-->', '<!--end-body-event-->'] as $needle) {
             self::assertSame(1, substr_count($html, $needle), "`$needle` should be output once:\n$html");
@@ -73,6 +71,58 @@ class EventTagsTest extends TestCase
             [$start, $end] = $regions[$region];
             self::assertTrue($pos > $start && $pos < $end, "`$needle` should be output in the $region region:\n$html");
         }
+
+        // The HTML goes where the first event tag was output
+        foreach ($order as [$before, $after]) {
+            self::assertLessThan(strpos($html, (string) $after), strpos($html, (string) $before), "`$before` should be output before `$after`:\n$html");
+        }
+    }
+
+    public function testDiscardedInclude(): void
+    {
+        // The layout’s endBody() still outputs the HTML when the include’s output is thrown away
+        $html = $this->renderPage([
+            'page' => self::page(main: self::reg('page'), end: "{% do include('_end') %}"),
+            '_end' => self::reg('inc') . "{{ endBody() }}\n",
+        ]);
+
+        $this->assertOutputOnce($html, ['window.r_page=1;', 'window.r_inc=1;', '/test-bundle-inc.js', '.r-inc{}']);
+    }
+
+    public function testWarmTemplateCache(): void
+    {
+        // A cached endBody() placeholder is replayed without calling endBody()
+        $templates = [
+            'page' => self::page(main: self::reg('page'), end: "{% cache globally using key 'event-tags-test' %}{% include '_end' %}{% endcache %}"),
+            '_end' => self::reg('inc') . "{{ endBody() }}\n",
+        ];
+
+        $this->renderPage($templates);
+        $html = $this->view->renderPageTemplate('page');
+
+        $this->assertOutputOnce($html, ['window.r_page=1;', 'window.r_inc=1;', '.r-inc{}']);
+    }
+
+    public function testCaughtNestedPageFailure(): void
+    {
+        // A nested page that fails after calling endBody() doesn’t keep the outer page’s endBody() from firing
+        $this->view->getTwig()->addFunction(new TwigFunction('renderBroken', function (): void {
+            $level = ob_get_level();
+            try {
+                $this->view->renderPageTemplate('_broken');
+            } catch (Throwable) {
+                while (ob_get_level() > $level) {
+                    ob_end_clean();
+                }
+            }
+        }));
+
+        $html = $this->renderPage([
+            'page' => self::page(main: '{% do renderBroken() %}' . self::reg('page')),
+            '_broken' => '<html><head></head><body>{{ endBody() }}{{ craft.nonexistent.method() }}</body></html>',
+        ]);
+
+        $this->assertOutputOnce($html, ['<!--end-body-event-->', 'window.r_page=1;', '/test-bundle-page.js']);
     }
 
     public static function eventTagsDataProvider(): array
@@ -101,10 +151,12 @@ class EventTagsTest extends TestCase
             ],
             'head() in an include' => [
                 [
-                    'page' => self::page(head: "{% include '_head' %}", main: self::reg('page')),
+                    'page' => self::page(head: "{% include '_head' %}\n<meta name=\"after-include\">", main: self::reg('page')),
                     '_head' => self::reg('inc') . "<meta charset=\"utf-8\">\n{{ head() }}\n",
                 ],
                 ['page', 'inc'],
+                [],
+                [['.r-page{}', '<meta name="after-include">']],
             ],
             'beginBody() in an include' => [
                 [
@@ -112,6 +164,8 @@ class EventTagsTest extends TestCase
                     '_begin' => "{{ beginBody() }}\n<nav></nav>\n" . self::reg('inc'),
                 ],
                 ['page', 'inc'],
+                [],
+                [['<i class="r-page"></i>', '<nav>']],
             ],
             'all tags in includes' => [
                 [
@@ -136,6 +190,8 @@ class EventTagsTest extends TestCase
                     '_inner' => self::reg('inner') . "{{ endBody() }}\n",
                 ],
                 ['page', 'outer', 'inner'],
+                [],
+                [['window.r_page=1;', '</footer>']],
             ],
             'layout with tags added automatically' => [
                 [
@@ -284,6 +340,23 @@ class EventTagsTest extends TestCase
         Craft::$app->set('view', $this->originalView);
         FileHelper::removeDirectory($this->templatesPath);
         parent::_after();
+    }
+
+    private function renderPage(array $templates): string
+    {
+        foreach ($templates as $name => $content) {
+            FileHelper::writeToFile("$this->templatesPath/$name" . (str_contains($name, '.') ? '' : '.twig'), $content);
+        }
+
+        return $this->view->renderPageTemplate('page');
+    }
+
+    private function assertOutputOnce(string $html, array $needles): void
+    {
+        self::assertStringNotContainsString('CRAFT-BLOCK', $html);
+        foreach ($needles as $needle) {
+            self::assertSame(1, substr_count($html, $needle), "`$needle` should be output once:\n$html");
+        }
     }
 
     /**

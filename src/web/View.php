@@ -324,11 +324,11 @@ class View extends \yii\web\View
     private bool $_isRenderingPageTemplate = false;
 
     /**
-     * @var array<array<string,true>> The event tags (`head`, `beginBody`, `endBody`) already output for each page
+     * @var array<array<string,true>> The event tags (`beginBody`, `endBody`) whose events have fired for each page
      * being rendered, with the innermost page last
      * @see _isFirstEventTag()
      */
-    private array $_outputEventTags = [];
+    private array $_firedEventTags = [];
 
     /**
      * @var string[]
@@ -637,11 +637,14 @@ class View extends \yii\web\View
         $isRenderingPageTemplate = $this->_isRenderingPageTemplate;
         $this->_isRenderingPageTemplate = true;
 
+        $firedEventTagsDepth = count($this->_firedEventTags);
+
         try {
             $this->beginPage();
             echo $this->renderTemplate($template, $variables);
             $this->endPage();
         } finally {
+            array_splice($this->_firedEventTags, $firedEventTagsDepth);
             $this->_isRenderingPageTemplate = $isRenderingPageTemplate;
             $this->setTemplateMode($oldTemplateMode);
             $output = ob_get_clean();
@@ -1561,21 +1564,16 @@ class View extends \yii\web\View
 
     public function beginPage(): void
     {
-        $this->_outputEventTags[] = [];
+        $this->_firedEventTags[] = [];
         parent::beginPage();
-    }
-
-    public function head(): void
-    {
-        if ($this->_isFirstEventTag('head')) {
-            parent::head();
-        }
     }
 
     public function beginBody(): void
     {
+        echo self::PH_BODY_BEGIN;
+
         if ($this->_isFirstEventTag('beginBody')) {
-            parent::beginBody();
+            $this->trigger(self::EVENT_BEGIN_BODY);
         }
     }
 
@@ -1586,6 +1584,7 @@ class View extends \yii\web\View
         if ($this->_isFirstEventTag('endBody')) {
             parent::endBody();
         } else {
+            echo self::PH_BODY_END;
             // Still load asset bundles registered since the first endBody() call
             // (see https://github.com/craftcms/cms/issues/11555)
             $this->registerAllAssetFiles();
@@ -1593,25 +1592,24 @@ class View extends \yii\web\View
     }
 
     /**
-     * Returns whether an event tag is being output for the first time on the page being rendered, and records it.
+     * Returns whether an event tag is being called for the first time on the page being rendered, and records it.
      *
      * An event tag can be called more than once, such as when an included template calls `endBody()` and the
-     * layout gets another one added before its `</body>` tag. Only the first call outputs the placeholder, so
-     * the page’s HTML isn’t duplicated.
+     * layout gets another one added before its `</body>` tag. Its event only fires on the first call.
      * (see https://github.com/craftcms/cms/issues/11533)
      */
     private function _isFirstEventTag(string $name): bool
     {
-        $page = array_key_last($this->_outputEventTags);
+        $page = array_key_last($this->_firedEventTags);
         if ($page === null) {
             return true;
         }
 
-        if (isset($this->_outputEventTags[$page][$name])) {
+        if (isset($this->_firedEventTags[$page][$name])) {
             return false;
         }
 
-        $this->_outputEventTags[$page][$name] = true;
+        $this->_firedEventTags[$page][$name] = true;
         return true;
     }
 
@@ -2191,8 +2189,24 @@ JS;
             $this->_setJsProperty('registeredAssetBundles', $this->_registeredAssetBundles);
         }
 
+        // Only keep the first placeholder for each event tag, so the page’s HTML isn’t output twice
+        // (see https://github.com/craftcms/cms/issues/11533)
+        $content = ob_get_contents();
+        $deduped = $content;
+        foreach ([self::PH_HEAD, self::PH_BODY_BEGIN, self::PH_BODY_END] as $placeholder) {
+            $pos = strpos($deduped, $placeholder);
+            if ($pos !== false) {
+                $pos += strlen($placeholder);
+                $deduped = substr($deduped, 0, $pos) . str_replace($placeholder, '', substr($deduped, $pos));
+            }
+        }
+        if ($deduped !== $content) {
+            ob_clean();
+            echo $deduped;
+        }
+
         parent::endPage($ajaxMode);
-        array_pop($this->_outputEventTags);
+        array_pop($this->_firedEventTags);
     }
 
     /**
