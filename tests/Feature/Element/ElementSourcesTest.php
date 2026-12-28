@@ -108,7 +108,9 @@ it('puts sources that aren’t saved on the first page with an enabled source', 
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'page' => 'Entries'],
     ]);
 
-    expect($this->elementSources->findSource(Entry::class, "section:$channel->uid")['page'] ?? null)->toBe('Entries');
+    expect($this->elementSources->findSource(Entry::class, "section:$channel->uid")['page'] ?? null)->toBe('Entries')
+        ->and($this->elementSources->findSource(Entry::class, 'custom:archive'))->toBeNull()
+        ->and($this->elementSources->findSource(Entry::class, 'custom:archive', withDisabled: true)['page'])->toBe('Archive');
 });
 
 it('limits sources to their page when the first source is disabled', function () {

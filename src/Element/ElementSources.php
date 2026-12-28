@@ -387,7 +387,9 @@ class ElementSources
         ?string $page = null,
     ): ?array {
         $path = explode('/', $sourceKey);
-        $sources = $this->getSources($elementType, $context, $withDisabled, $page)->all();
+
+        // Only page filtering needs the first enabled source. Otherwise check just the matching root.
+        $sources = $this->getSources($elementType, $context, $withDisabled || $page === null, $page)->all();
         $rootSource = null;
 
         while ($path) {
@@ -395,10 +397,16 @@ class ElementSources
             $source = null;
 
             foreach ($sources as $candidate) {
-                if (($candidate['key'] ?? null) === $key) {
-                    $source = $candidate;
-                    break;
+                if (($candidate['key'] ?? null) !== $key) {
+                    continue;
                 }
+
+                if ($rootSource === null && ! $withDisabled && ($candidate['disabled'] ?? false)) {
+                    continue;
+                }
+
+                $source = $candidate;
+                break;
             }
 
             if ($source === null) {

@@ -33,6 +33,8 @@ use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup;
 use CraftCms\Cms\User\Notifications\ActivationNotification;
 use CraftCms\Cms\User\Users;
+use Illuminate\Auth\Access\Gate as LaravelGate;
+use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\Channels\MailChannel;
@@ -941,6 +943,23 @@ test('destroyOtherSessions preserves the current session', function () {
     $this->users->destroyOtherSessions($user);
 
     expect(DB::table(Table::SESSIONS)->where('user_id', $user->id)->pluck('id')->all())->toBe([$currentSessionId]);
+});
+
+test('a user model respects a custom gate’s restrictions on individual abilities', function () {
+    $gate = new class(app(), fn () => null) extends LaravelGate
+    {
+        public function check($abilities, $arguments = []): bool
+        {
+            return $abilities !== 'publish' && parent::check($abilities, $arguments);
+        }
+    };
+    $gate->define('publish', fn () => true);
+    $gate->define('edit', fn () => true);
+    app()->instance(Gate::class, $gate);
+
+    $user = new UserModel;
+    expect($user->can('publish'))->toBeFalse()
+        ->and($user->can('edit'))->toBeTrue();
 });
 
 test('a user model’s element follows changes to the model and its element record', function () {

@@ -59,8 +59,8 @@ class ElementPolicy
         }
 
         // Site authorization (for view and save)
-        if ($this->shouldCheckSiteAuthorization($element)
-            && in_array($ability, ['view', 'save'], true)
+        if (in_array($ability, ['view', 'save'], true)
+            && $this->shouldCheckSiteAuthorization($element)
             && $this->checkSiteAuthorization($user, $element) === false
         ) {
             return false;
