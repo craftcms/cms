@@ -235,23 +235,30 @@ class Gc extends Component
 
         $this->_stdout('    > deleting trashed elements ... ');
 
+        // Use one cutoff, so every user that gets purged has had their photo deleted
+        $condition = $this->_hardDeleteCondition();
+
         // Users keep their photos while they’re in the trash, so delete the photos of the users being purged
         $photoIds = (new Query())
-            ->select('u.photoId')
-            ->from(['u' => Table::USERS])
-            ->innerJoin(['e' => Table::ELEMENTS], '[[e.id]] = [[u.id]]')
-            ->where($this->_hardDeleteCondition('e'))
-            ->andWhere(['not', ['u.photoId' => null]])
+            ->select('users.photoId')
+            ->from(['users' => Table::USERS])
+            ->innerJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[users.id]]')
+            ->where($condition)
+            ->andWhere(['not', ['users.photoId' => null]])
             ->column();
 
-        foreach ($photoIds as $photoId) {
-            Craft::$app->getElements()->deleteElementById((int)$photoId, Asset::class, hardDelete: true);
+        if ($photoIds !== []) {
+            $photos = Asset::find()->id($photoIds)->site('*')->unique()->status(null)->trashed(null)->all();
+
+            foreach ($photos as $photo) {
+                Craft::$app->getElements()->deleteElement($photo, true);
+            }
         }
 
         if ($normalElementTypes !== []) {
             Db::delete(Table::ELEMENTS, [
                 'and',
-                $this->_hardDeleteCondition(),
+                $condition,
                 ['type' => $normalElementTypes],
             ]);
         }

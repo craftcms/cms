@@ -2530,7 +2530,12 @@ JS, [
         // Keep the photo while the user is in the trash, so it’s still there if they’re restored.
         // Garbage collection deletes it when it purges the user.
         if ($this->hardDelete && $this->photoId) {
-            Craft::$app->getElements()->deleteElementById($this->photoId, Asset::class, hardDelete: true);
+            // The photo may have been trashed on its own
+            $photo = Asset::find()->id($this->photoId)->site('*')->unique()->status(null)->trashed(null)->one();
+
+            if ($photo) {
+                Craft::$app->getElements()->deleteElement($photo, true);
+            }
         }
 
         return true;

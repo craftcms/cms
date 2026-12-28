@@ -113,9 +113,12 @@ class UsersTest extends TestCase
         self::assertSame($photo->id, $this->getUser($user->id)->getPhoto()?->id);
     }
 
-    public function testHardDeletingUserDeletesPhoto(): void
+    /**
+     * @dataProvider photoTrashedFirstDataProvider
+     */
+    public function testHardDeletingUserDeletesPhoto(bool $photoTrashedFirst): void
     {
-        [$volume, $photo] = $this->_saveActiveUserPhoto();
+        [$volume, $photo] = $this->_saveActiveUserPhoto($photoTrashedFirst);
 
         Craft::$app->getElements()->deleteElement($this->activeUser, true);
 
@@ -123,9 +126,12 @@ class UsersTest extends TestCase
         self::assertFalse($volume->fileExists($photo->getPath()));
     }
 
-    public function testGarbageCollectionDeletesTrashedUsersPhotos(): void
+    /**
+     * @dataProvider photoTrashedFirstDataProvider
+     */
+    public function testGarbageCollectionDeletesTrashedUsersPhotos(bool $photoTrashedFirst): void
     {
-        [$volume, $photo] = $this->_saveActiveUserPhoto();
+        [$volume, $photo] = $this->_saveActiveUserPhoto($photoTrashedFirst);
         Craft::$app->getElements()->deleteElement($this->activeUser);
 
         $gc = Craft::$app->getGc();
@@ -817,7 +823,15 @@ class UsersTest extends TestCase
         ]);
     }
 
-    private function _saveActiveUserPhoto(): array
+    public static function photoTrashedFirstDataProvider(): array
+    {
+        return [
+            'live photo' => [false],
+            'photo trashed with its file kept' => [true],
+        ];
+    }
+
+    private function _saveActiveUserPhoto(bool $trashPhoto = false): array
     {
         $this->tester->haveFixtures(['assets' => AssetFixture::class]);
         $volume = Asset::find()->filename('shinybrad.png')->one()->getVolume();
@@ -827,6 +841,12 @@ class UsersTest extends TestCase
         $this->users->saveUserPhoto($tempFile, $this->activeUser);
         $photo = $this->activeUser->getPhoto();
         self::assertTrue($volume->fileExists($photo->getPath()));
+
+        if ($trashPhoto) {
+            $photo->keepFileOnDelete = true;
+            Craft::$app->getElements()->deleteElement($photo);
+            self::assertTrue($volume->fileExists($photo->getPath()));
+        }
 
         return [$volume, $photo];
     }
