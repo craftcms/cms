@@ -24,6 +24,7 @@
 - Fixed an error that occurred when saving users with photos after clearing the User Photo Volume setting. ([#22134](https://github.com/craftcms/cms/pull/22134))
 - Fixed a bug where “This entry has been updated.” notices could appear after saving a nested entry from a slideout. ([#21974](https://github.com/craftcms/cms/pull/21974))
 - Fixed a bug where changing a nested entry within another nested entry in a draft could add it to the live entry. ([#22189](https://github.com/craftcms/cms/issues/22189), [#22205](https://github.com/craftcms/cms/pull/22205))
+- Fixed a bug where saving an entry could publish inline edits to a nested entry’s draft in a Matrix field. ([#22250](https://github.com/craftcms/cms/pull/22250))
 - Fixed a bug where the user deletion dialog could list unrelated entries when none of the selected users could be deleted. ([#22164](https://github.com/craftcms/cms/pull/22164))
 - Fixed a bug where uploads failed when `upload_max_filesize` or `post_max_size` was set to `0`. ([#22015](https://github.com/craftcms/cms/issues/22015), [#22018](https://github.com/craftcms/cms/pull/22018))
 - Fixed a bug where element indexes listed a column for each field layout's instance of a renamed field. ([#18209](https://github.com/craftcms/cms/issues/18209), [#22019](https://github.com/craftcms/cms/pull/22019))
