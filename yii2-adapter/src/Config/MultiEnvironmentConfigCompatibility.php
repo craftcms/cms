@@ -23,7 +23,7 @@ readonly class MultiEnvironmentConfigCompatibility
         $files = new Finder()->files()->in(config_path('craft'))->name('*.php');
         $environment = $app->environment();
 
-        $names = collect($files)->map(fn(SplFileInfo $file) => $file->getFilenameWithoutExtension());
+        $names = collect($files)->map(fn(SplFileInfo $file): string => $file->getFilenameWithoutExtension());
 
         foreach ($files as $file) {
             $name = $file->getFilenameWithoutExtension();

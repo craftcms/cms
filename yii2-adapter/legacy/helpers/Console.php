@@ -155,7 +155,7 @@ class Console extends \yii\helpers\Console
     {
         if ($withScriptName) {
             $command = app(TerminalCommands::class)->craft(
-                preg_replace_callback('/^\S+/', fn (array $match) => str_replace('/', ':', $match[0]), $command),
+                preg_replace_callback('/^\S+/', fn (array $match): string => str_replace('/', ':', $match[0]), $command),
             );
         }
 

@@ -151,7 +151,7 @@ class Cp extends Component
 
         Event::listen(function (CpNavItemsResolving $event): void {
             if (YiiEvent::hasHandlers(self::class, 'registerCpNavItems')) {
-                $items = array_map(function (NavItem $navItem) {
+                $items = array_map(function (NavItem $navItem): array {
                     $item = $navItem->toArray();
                     $item['url'] ??= $item['href'] ?? null;
 

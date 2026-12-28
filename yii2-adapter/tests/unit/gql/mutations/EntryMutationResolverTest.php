@@ -19,6 +19,7 @@ use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Support\Facades\Elements;
 use GraphQL\Type\Definition\ResolveInfo;
+use PHPUnit\Framework\MockObject\MockObject;
 use ReflectionClass;
 use Throwable;
 
@@ -42,28 +43,28 @@ class EntryMutationResolverTest extends TestCase
 
         $identifyQuery = $this->make(EntryQuery::class, [
             'first' => $entry,
-            'siteId' => function () use (&$identifyQuery) {
+            'siteId' => function () use (&$identifyQuery): ?MockObject {
                 return $identifyQuery;
             },
-            'status' => function () use (&$identifyQuery) {
+            'status' => function () use (&$identifyQuery): ?MockObject {
                 return $identifyQuery;
             },
-            'id' => function () use (&$identifyQuery) {
+            'id' => function () use (&$identifyQuery): ?MockObject {
                 return $identifyQuery;
             },
-            'drafts' => function () use (&$identifyQuery) {
+            'drafts' => function () use (&$identifyQuery): ?MockObject {
                 return $identifyQuery;
             },
-            'draftId' => function () use (&$identifyQuery) {
+            'draftId' => function () use (&$identifyQuery): ?MockObject {
                 return $identifyQuery;
             },
         ]);
 
         $createQuery = $this->make(EntryQuery::class, [
-            'siteId' => function () use (&$createQuery) {
+            'siteId' => function () use (&$createQuery): ?MockObject {
                 return $createQuery;
             },
-            'status' => function () use (&$createQuery) {
+            'status' => function () use (&$createQuery): ?MockObject {
                 return $createQuery;
             },
         ]);
@@ -100,19 +101,19 @@ class EntryMutationResolverTest extends TestCase
 
         $query = $this->make(EntryQuery::class, [
             'first' => $entry,
-            'siteId' => function () use (&$query) {
+            'siteId' => function () use (&$query): ?MockObject {
                 return $query;
             },
-            'status' => function () use (&$query) {
+            'status' => function () use (&$query): ?MockObject {
                 return $query;
             },
-            'id' => function () use (&$query) {
+            'id' => function () use (&$query): ?MockObject {
                 return $query;
             },
-            'drafts' => function () use (&$query) {
+            'drafts' => function () use (&$query): ?MockObject {
                 return $query;
             },
-            'draftId' => function () use (&$query) {
+            'draftId' => function () use (&$query): ?MockObject {
                 return $query;
             },
         ]);

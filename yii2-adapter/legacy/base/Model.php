@@ -375,25 +375,16 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
         return parent::activeAttributes();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function getFirstErrors(): array
     {
         return parent::getFirstErrors();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function getErrors($attribute = null): array
     {
         return parent::getErrors($attribute);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function getErrorSummary($showAllErrors): array
     {
         return parent::getErrorSummary($showAllErrors);

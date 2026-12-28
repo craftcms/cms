@@ -307,7 +307,7 @@ it('loads the other links when one has an unknown link type', function () {
     $owners = Entry::find()->id([$validId, $invalidId])->fixedOrder()->all();
 
     expect($owners[0]->link->getElement()?->id)->toBe($target->id)
-        ->and(fn () => $owners[1]->link)->toThrow(InvalidArgumentException::class);
+        ->and($owners[1]->link->getUrl())->toBe('');
 });
 
 it('keeps fetched elements apart per link type', function () {

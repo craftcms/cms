@@ -82,7 +82,7 @@ it('edits only B’s side of two entries whose legacy fields would share their i
 
     $this->get(route('craft.cp.elements.compare-elements', ['fromId' => $a->id, 'toId' => $b->id], false))
         ->assertOk()
-        ->assertInertia(fn(AssertableInertia $page) => $page
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
             ->where('from.editor', null)
             ->where('to.editor.canonicalId', $b->id));
 });
@@ -92,7 +92,7 @@ it('edits only B’s side when A’s legacy field is one a condition shows only 
 
     $this->get(route('craft.cp.elements.compare-elements', ['fromId' => $a->id, 'toId' => $b->id], false))
         ->assertOk()
-        ->assertInertia(fn(AssertableInertia $page) => $page
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
             ->where('from.editor', null)
             ->where('to.editor.canonicalId', $b->id));
 });
@@ -102,7 +102,7 @@ it('edits both sides of two entries without legacy fields', function(): void {
 
     $this->get(route('craft.cp.elements.compare-elements', ['fromId' => $a->id, 'toId' => $b->id], false))
         ->assertOk()
-        ->assertInertia(fn(AssertableInertia $page) => $page
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
             ->where('from.editor.canonicalId', $a->id)
             ->where('to.editor.canonicalId', $b->id));
 });

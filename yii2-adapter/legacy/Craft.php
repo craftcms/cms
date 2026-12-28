@@ -78,8 +78,6 @@ class Craft extends Yii
     private static array $_baseCookieConfig;
 
     /**
-     * {@inheritdoc}
-     *
      * @deprecated 6.0.0 use {@see Aliases::get()} instead.
      */
     public static function getAlias($alias, $throwException = true)
@@ -146,8 +144,6 @@ class Craft extends Yii
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @template T
      *
      * @param  class-string<T>|array{class:class-string<T>}|array{__class:class-string<T>}|callable():T  $type

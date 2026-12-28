@@ -19,6 +19,7 @@ use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Yii2Adapter\Cp\Html\ElementIndexHtml;
+use Yiisoft\Html\Tag\Li;
 
 use function CraftCms\Cms\t;
 
@@ -51,7 +52,7 @@ class NestedElementManagerMixin
 
                     if ($elements !== []) {
                         $html .= Html::ul()->items(...array_map(
-                            fn(ElementInterface $element) => Html::li(app(ElementHtml::class)->elementCardHtml(
+                            fn(ElementInterface $element): Li => Html::li(app(ElementHtml::class)->elementCardHtml(
                                 $element,
                                 $manager->cardConfig($config, $element),
                             ))->encode(false),

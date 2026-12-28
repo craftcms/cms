@@ -142,7 +142,8 @@ class EntryIndexViewModel extends ContentIndexViewModel
                 $columnKey = match (true) {
                     $field instanceof ContentBlock => "contentBlock|$field->uid|".($layoutElement->handle ?? $field->handle),
                     $layoutElement->handle === null => "field|$field->uid",
-                    default => "fieldInstance|$layoutElement->uid",
+                    // Instances that share a column stay offered when any listed section has one
+                    default => 'fieldInstance|'.ElementSources::fieldInstanceColumnKey($layoutElement),
                 };
                 $elementColumnKeys[$layoutElement->uid] = $columnKey;
                 $columnKeys[] = $columnKey;

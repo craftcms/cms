@@ -27,9 +27,6 @@ class RelatedCategories extends RelationArgumentHandler
         return $this->getIds(Category::class, $argumentValue);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function elementResolverClass(): ?string
     {
         return CategoryResolver::class;

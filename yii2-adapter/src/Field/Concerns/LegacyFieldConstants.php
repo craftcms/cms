@@ -430,7 +430,6 @@ trait LegacyFieldConstants
      */
     public function validateCustomFieldAttribute(string $attribute, ?array $params = null): void
     {
-        /** @var array|null $params */
         [$field, $method, $fieldParams] = $params;
 
         if (is_string($method) && !is_callable($method)) {

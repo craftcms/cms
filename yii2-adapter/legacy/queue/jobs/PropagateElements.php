@@ -46,9 +46,6 @@ class PropagateElements extends BaseJob
      */
     public bool $isNewSite = false;
 
-    /**
-     * {@inheritdoc}
-     */
     public function init(): void
     {
         parent::init();
