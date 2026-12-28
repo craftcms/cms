@@ -359,10 +359,10 @@ it('applies the settings a config keeps when it is cloned while it is converted'
 })->with([
     'callable overlay returning a clone' => [fn(): array => [
         ['trustedHosts' => ['10.0.0.1']],
-        fn(GeneralConfig $config) => clone $config->devMode(true),
+        fn(GeneralConfig $config): GeneralConfig => clone $config->devMode(true),
     ]],
     'callable config returning a clone' => [fn(): array => [
-        fn(GeneralConfig $config) => clone $config->devMode(true)->trustedHosts(['10.0.0.1']),
+        fn(GeneralConfig $config): GeneralConfig => clone $config->devMode(true)->trustedHosts(['10.0.0.1']),
         ['cacheDuration' => 60],
     ]],
 ]);
@@ -449,7 +449,7 @@ it('applies middleware settings again when a cached config is restored', functio
         'trustedHosts' => ['10.0.0.1'],
         'secureHeaders' => ['X-Forwarded-For'],
     ]),
-    'config subclass' => fn() => GeneralConfigSubclass::create()
+    'config subclass' => fn(): GeneralConfig => GeneralConfigSubclass::create()
         ->enableCsrfProtection(false)
         ->trustedHosts(['10.0.0.1'])
         ->secureHeaders(['X-Forwarded-For']),

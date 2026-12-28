@@ -17,7 +17,7 @@ beforeEach(function(): void {
 
 function legacyRelationInputHtml(Users $field): string
 {
-    return (fn() => $this->inputHtml($this->normalizeValue(null, null), null, false))->call($field);
+    return (fn(): string => $this->inputHtml($this->normalizeValue(null, null), null, false))->call($field);
 }
 
 it('renders the core element select without an input template', function(): void {

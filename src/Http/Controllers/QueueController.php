@@ -97,6 +97,10 @@ readonly class QueueController
             abort(403, 'User is not authorized to perform this action.');
         }
 
+        if ($this->jobProgress->getProgress($id)?->status === JobStatus::Failed) {
+            app('queue.failer')->forget($id);
+        }
+
         $this->jobProgress->cancel($id);
 
         // The job's page is gone along with it

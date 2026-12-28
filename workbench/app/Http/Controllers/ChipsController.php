@@ -77,7 +77,7 @@ class ChipsController
 
         return ElementSelect::make('chips')
             ->elementType($elementType)
-            ->props(array_map(fn (ElementInterface $element) => $element->id, $elements))['elements'];
+            ->props(array_map(fn (ElementInterface $element): ?int => $element->id, $elements))['elements'];
     }
 
     /**

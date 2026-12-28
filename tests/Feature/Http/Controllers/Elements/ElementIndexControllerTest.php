@@ -606,6 +606,9 @@ it('lists trashed nested entries in an embedded index, unlinked and without acti
         'source' => '__IMP__',
         'status' => 'trashed',
         'viewMode' => 'table',
+        'fieldLayouts' => $props['index']['initial']['fieldLayouts'],
+        'columns' => ["field:{$fixture['columnField']->uid}"],
+        'editable' => true,
     ])->assertOk();
 
     expect(array_slice($response->json('statusOptions.*.value'), -2))->toBe(['drafts', 'trashed'])
@@ -613,6 +616,8 @@ it('lists trashed nested entries in an embedded index, unlinked and without acti
         ->and($response->json('data.0.cpEditUrl'))->toBeNull()
         ->and($response->json('data.0.editUrl'))->toBeNull()
         ->and($response->json('data.0.actionMenuItems'))->toBe([])
+        ->and($response->json('data.0'))->not->toHaveKey('inlineEditable')
+        ->and($response->json('data.0'))->not->toHaveKey('inlineInputHtml')
         ->and($response->json('actions.0.label'))->toBe('Restore');
 });
 

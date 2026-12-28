@@ -488,7 +488,7 @@
             "dist": {
                 "type": "path",
                 "url": "..",
-                "reference": "da7216d5b1d834d3f39c3f2ce1071c1a8d475819"
+                "reference": "ce99fcc0eb59d71644038c44700899c831c0f738"
             },
             "require": {
                 "bacon/bacon-qr-code": "^3.0",
@@ -671,13 +671,16 @@
                     "php ./scripts/copyicons.php"
                 ],
                 "fix-cs": [
-                    "npx concurrently -c 'rector' 'pint src --parallel --max-processes=4' './yii2-adapter/vendor/bin/ecs check --config ./yii2-adapter/ecs.php --ansi --fix' --names=rector,pint,ecs"
+                    "npx concurrently -c 'rector' 'pint src --parallel --max-processes=4' './yii2-adapter/vendor/bin/rector process --config ./yii2-adapter/rector.php && ./yii2-adapter/vendor/bin/ecs check --config ./yii2-adapter/ecs.php --ansi --fix' --names=rector,pint,adapter"
                 ],
                 "phpstan": [
                     "phpstan --memory-limit=1G"
                 ],
                 "rector": [
                     "rector"
+                ],
+                "rector-adapter": [
+                    "./yii2-adapter/vendor/bin/rector process --config ./yii2-adapter/rector.php"
                 ],
                 "tests": [
                     "Composer\\Config::disableProcessTimeout",
@@ -711,6 +714,7 @@
                 "ci": [
                     "@php pint --parallel --max-processes=4",
                     "@rector",
+                    "@rector-adapter",
                     "@phpstan",
                     "@tests",
                     "@tests-adapter"
@@ -3464,16 +3468,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.11.1",
+            "version": "2.12.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "8e4f42619bc20a38add5d6b901420d5fea19b98d"
+                "reference": "10aa7e58cf977bd51c3207d9b2535681b1d3d0c6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/8e4f42619bc20a38add5d6b901420d5fea19b98d",
-                "reference": "8e4f42619bc20a38add5d6b901420d5fea19b98d",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/10aa7e58cf977bd51c3207d9b2535681b1d3d0c6",
+                "reference": "10aa7e58cf977bd51c3207d9b2535681b1d3d0c6",
                 "shasum": ""
             },
             "require": {
@@ -3510,7 +3514,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "2.12-dev"
+                    "dev-main": "2.13-dev"
                 }
             },
             "autoload": {
@@ -3563,8 +3567,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-22T01:44:06+00:00",
-            "published-time": "2026-12-22T01:50:10+00:00"
+            "time": "2026-12-28T10:47:56+00:00",
+            "published-time": "2026-12-28T11:09:07+00:00"
         },
         {
             "name": "league/config",

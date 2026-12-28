@@ -371,4 +371,30 @@ describe('with the workbench content', function () {
 
         assertCpPageRenders(cpEditPath($entry), 'Populated views');
     });
+
+    it('keeps inline edits to a nested draft out of the published entry when saving its owner', function () {
+        $owner = EntryElement::find()->section('matrixPlayground')->slug('populated-views')->one();
+        $entry = $owner->getFieldValue('matrixIndex')->one();
+        $original = $entry->getFieldValue('matrixText');
+        $draft = app(Drafts::class)->createDraft($entry, auth()->id());
+
+        $browser = visitCp(cpEditPath($owner))
+            ->click('role=tab[name="Index"]')
+            ->click('role=group[name="Index"] >> role=combobox[name="Status"]')
+            ->click('role=option[name="Drafts"]')
+            ->assertSeeIn('role=group[name="Index"]', $draft->draftName)
+            ->click('role=group[name="Index"] >> role=button[name="Edit inline"]')
+            ->type("textarea[name='inline[element-$draft->id][fields][matrixText]']", 'Draft text')
+            ->click('role=group[name="Index"] >> role=button[name="Save"]')
+            ->assertSee('Changes saved.');
+
+        assertNoJavaScriptErrors($browser);
+        visitCp(cpEditPath($owner))
+            ->click('#main >> role=button[name="Save"]')
+            ->assertSee('Entry saved.')
+            ->assertNoJavaScriptErrors();
+
+        expect(EntryElement::find()->id($entry->id)->one()->getFieldValue('matrixText'))->toBe($original)
+            ->and(EntryElement::find()->draftId($draft->draftId)->one()->getFieldValue('matrixText'))->toBe('Draft text');
+    });
 });

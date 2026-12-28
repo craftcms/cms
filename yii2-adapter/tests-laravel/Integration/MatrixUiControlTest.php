@@ -305,7 +305,7 @@ it('names legacy field inputs inside nested blocks by the block namespace and la
     $name = LegacyHtml::namespace([...$scope, 'fields', 'target']);
 
     expect($control)->not->toBeNull()
-        ->and(new Crawler($control['props']['fragment']['html'])->filter('input')->each(fn(Crawler $input) => $input->attr('name')))
+        ->and(new Crawler($control['props']['fragment']['html'])->filter('input')->each(fn(Crawler $input): ?string => $input->attr('name')))
         ->toBe([$name, "{$name}[]"]);
 })->with([
     'Matrix' => Matrix::class,

@@ -95,7 +95,6 @@ class Auth extends Component
      * Any arguments
      *
      * @param class-string<AuthMethodInterface> $methodClass
-     * @param mixed $args,...
      *
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Auth\AuthMethods::verifyMethod} instead.
      */

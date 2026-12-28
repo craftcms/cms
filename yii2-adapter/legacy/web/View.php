@@ -57,8 +57,6 @@ use function CraftCms\Cms\t;
 use function CraftCms\Cms\template;
 
 /**
- * {@inheritdoc}
- *
  * @property string $templateMode the current template mode (either `site` or `cp`)
  * @property string $templatesPath the base path that templates should be found in
  * @property string|null $namespace the active namespace
@@ -280,9 +278,6 @@ class View extends \yii\web\View
         return app(TemplateHooks::class);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function init(): void
     {
         parent::init();
@@ -1408,9 +1403,6 @@ class View extends \yii\web\View
         app(PageLifecycle::class)->beginBody();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function endBody(): void
     {
         app(PageLifecycle::class)->endBody();
@@ -1827,9 +1819,6 @@ class View extends \yii\web\View
         $this->_registeredAssetBundles = array_flip($names);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function endPage($ajaxMode = false): void
     {
         if (!$ajaxMode && TemplateMode::is(TemplateMode::Cp)) {
@@ -1901,8 +1890,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws NotSupportedException unless [[allowEval]] has been set to `true`.
      */
     public function evaluateDynamicContent($statements)
@@ -1971,9 +1958,6 @@ class View extends \yii\web\View
         }
     }
 
-    /**
-     * {@inheritdoc}
-     */
     protected function renderHeadHtml(): string
     {
         $html = $this->registry()->headHtml(clear: false);
@@ -1985,17 +1969,11 @@ class View extends \yii\web\View
         return $html;
     }
 
-    /**
-     * {@inheritdoc}
-     */
     protected function renderBodyBeginHtml(): string
     {
         return $this->registry()->bodyBeginHtml(clear: false);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     protected function renderBodyEndHtml($ajaxMode): string
     {
         $html = $this->registry()->bodyEndHtml(clear: false);
@@ -2157,9 +2135,6 @@ JS;
         app(InternalAssetRegistry::class)->flush();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function registerAssetBundle($name, $position = null)
     {
         $bundle = parent::registerAssetBundle($name, $position);

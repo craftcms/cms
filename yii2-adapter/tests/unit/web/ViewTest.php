@@ -45,9 +45,6 @@ class ViewTest extends TestCase
 
     protected View $view;
 
-    /**
-     * @return array
-     */
     public function _fixtures(): array
     {
         return [

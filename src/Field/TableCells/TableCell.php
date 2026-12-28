@@ -44,6 +44,10 @@ abstract class TableCell extends Component implements TableCellInterface
     /** @return array<array-key, mixed>|bool|float|int|string|null */
     public function serializeValue(mixed $value, bool $forDb = false): array|bool|float|int|string|null
     {
+        if (is_array($value)) {
+            return null;
+        }
+
         if ($value !== null && ! is_scalar($value)) {
             throw new InvalidArgumentException('Table cells must serialize to a scalar value or null.');
         }

@@ -75,22 +75,22 @@ class DateRangeHelperTest extends TestCase
             ],
             'past7Days' => [
                 DateRange::TYPE_PAST_7_DAYS,
-                fn () => DateTimeHelper::today()->modify('-7 days'),
+                fn (): \DateTime => DateTimeHelper::today()->modify('-7 days'),
                 fn (): DateTime => DateTimeHelper::now(),
             ],
             'past30Days' => [
                 DateRange::TYPE_PAST_30_DAYS,
-                fn () => DateTimeHelper::today()->modify('-30 days'),
+                fn (): \DateTime => DateTimeHelper::today()->modify('-30 days'),
                 fn (): DateTime => DateTimeHelper::now(),
             ],
             'past90Days' => [
                 DateRange::TYPE_PAST_90_DAYS,
-                fn () => DateTimeHelper::today()->modify('-90 days'),
+                fn (): \DateTime => DateTimeHelper::today()->modify('-90 days'),
                 fn (): DateTime => DateTimeHelper::now(),
             ],
             'pastYear' => [
                 DateRange::TYPE_PAST_YEAR,
-                fn () => DateTimeHelper::today()->modify('-1 year'),
+                fn (): \DateTime => DateTimeHelper::today()->modify('-1 year'),
                 fn (): DateTime => DateTimeHelper::now(),
             ],
         ];
