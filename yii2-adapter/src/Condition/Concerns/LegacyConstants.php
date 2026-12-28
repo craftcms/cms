@@ -37,7 +37,7 @@ trait LegacyConstants
             rules: parent::getRules(),
             target: $this,
             yiiRules: $this->defineRules(),
-            validatorTarget: fn() => new ModelWrapper($this),
+            validatorTarget: fn(): ModelWrapper => new ModelWrapper($this),
         );
     }
 

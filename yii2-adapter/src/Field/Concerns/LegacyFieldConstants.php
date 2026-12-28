@@ -276,7 +276,7 @@ trait LegacyFieldConstants
         }
 
         $registry = app(LinkTypes::class);
-        $types = $registry->types()->reject(fn(string $type) => $type === Url::class);
+        $types = $registry->types()->reject(fn(string $type): bool => $type === Url::class);
         $yiiEvent = new RegisterComponentTypesEvent(['types' => $types->all()]);
         YiiEvent::trigger(Link::class, Link::EVENT_REGISTER_LINK_TYPES, $yiiEvent);
         $registry->remove(...$types->diff($yiiEvent->types));

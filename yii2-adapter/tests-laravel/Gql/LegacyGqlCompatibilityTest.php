@@ -51,7 +51,7 @@ it('bridges legacy query registration listeners', function() {
         $event->queries['legacyMockQuery'] = [
             'type' => Type::string(),
             'args' => [],
-            'resolve' => static fn() => 'legacy',
+            'resolve' => static fn(): string => 'legacy',
         ];
     };
 
@@ -71,7 +71,7 @@ it('bridges legacy mutation registration listeners', function() {
         $event->mutations['legacyMockMutation'] = [
             'type' => Type::string(),
             'args' => [],
-            'resolve' => static fn() => 'legacy',
+            'resolve' => static fn(): string => 'legacy',
         ];
     };
 
@@ -245,7 +245,7 @@ it('offers the @transform directive permission on the schema screen when the leg
         ->assertInertia(fn(AssertableInertia $page) => $page
             ->where('permissions', fn($permissions) => collect($permissions)
                 ->pluck('permissions')
-                ->contains(fn(array $groupPermissions) => array_key_exists('directive:transform', $groupPermissions))));
+                ->contains(fn(array $groupPermissions): bool => array_key_exists('directive:transform', $groupPermissions))));
 });
 
 class AdapterGqlDirective extends MockDirective

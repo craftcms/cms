@@ -363,7 +363,7 @@ class Connection extends DatabaseConnection
     private static function _normalizeLegacyTableNames(array $tables): array
     {
         return array_map(
-            static fn (string $table) => Table::withoutYiiPlaceholder($table),
+            static fn (string $table): string => Table::withoutYiiPlaceholder($table),
             $tables,
         );
     }

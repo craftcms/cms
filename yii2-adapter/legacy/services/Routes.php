@@ -96,7 +96,7 @@ class Routes extends Component
     {
         return app(\CraftCms\Cms\Route\Routes::class)
             ->getProjectConfigRoutes()
-            ->filter(fn (Route $route) => $route->route === null)
+            ->filter(fn (Route $route): bool => $route->route === null)
             ->map(function (Route $route) {
                 return [
                     'template' => $route->template,

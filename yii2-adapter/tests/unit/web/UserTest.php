@@ -64,8 +64,8 @@ class UserTest extends TestCase
         Session::invalidate();
 
         $this->tester->mockCraftMethods('session', [
-            'getHasSessionId' => fn () => true,
-            'get' => fn ($tokenParam) => $returnValue,
+            'getHasSessionId' => fn (): true => true,
+            'get' => fn ($tokenParam): ?int => $returnValue,
         ]);
     }
 

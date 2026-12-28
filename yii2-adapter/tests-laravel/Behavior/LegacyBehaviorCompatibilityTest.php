@@ -56,7 +56,7 @@ function sandboxAllowedCompatibilityTargets(): Collection
     return collect(LegacyBehaviorCatalog::discoveredTargets())
         ->pluck('targetClass')
         ->unique()
-        ->filter(fn(string $class) => (new ReflectionClass($class))->getAttributes(AllowedInSandbox::class) !== [])
+        ->filter(fn(string $class): bool => (new ReflectionClass($class))->getAttributes(AllowedInSandbox::class) !== [])
         ->values();
 }
 
@@ -106,7 +106,7 @@ test('legacy behavior mixins are applied to every discovered compatibility targe
 
 test('discovered behavior targets resolve through their legacy aliases to migrated classes or compatibility subclasses', function() {
     $aliasTargets = collect(LegacyBehaviorCatalog::discoveredTargets())
-        ->filter(fn(array $target) => (new ReflectionClass($target['legacyClass']))->getName() !== $target['legacyClass'])
+        ->filter(fn(array $target): bool => (new ReflectionClass($target['legacyClass']))->getName() !== $target['legacyClass'])
         ->values();
 
     expect($aliasTargets)->not->toBeEmpty();

@@ -140,7 +140,7 @@ class Mailer extends \yii\symfonymailer\Mailer
                     }
                 }
 
-                $send = fn () => $this->sendInSiteMode($message, $messageSite);
+                $send = fn (): bool => $this->sendInSiteMode($message, $messageSite);
 
                 return $twig ? Twig::with($twig, TemplateMode::Site, $send) : $send();
             } finally {

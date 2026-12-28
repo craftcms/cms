@@ -151,13 +151,13 @@ class PrepareQueryTest extends TestCase
         return [
             // Assets
             [
-                AssetResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn ($result) => $result === ['foo', 'bar'],
+                AssetResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn ($result): bool => $result === ['foo', 'bar'],
             ],
             [
-                AssetResolver::class, [null, ['volumeId' => 2, 'folderId' => 5]], fn (AssetQuery $result) => $result->volumeId == 2 && $result->folderId == 5,
+                AssetResolver::class, [null, ['volumeId' => 2, 'folderId' => 5]], fn (AssetQuery $result): bool => $result->volumeId == 2 && $result->folderId == 5,
             ],
             [
-                AssetResolver::class, [null, []], fn (AssetQuery $result) => (
+                AssetResolver::class, [null, []], fn (AssetQuery $result): bool => (
                     $result->getQuery()->wheres[0]['type'] === 'In' &&
                     $result->getQuery()->wheres[0]['column'] === 'assets.volumeId' &&
                     $result->getQuery()->wheres[0]['values'] === []
@@ -166,13 +166,13 @@ class PrepareQueryTest extends TestCase
 
             // Category
             [
-                CategoryResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn ($result) => $result === ['foo', 'bar'],
+                CategoryResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn ($result): bool => $result === ['foo', 'bar'],
             ],
             [
-                CategoryResolver::class, [null, ['groupId' => 2]], fn (CategoryQuery $result) => $result->groupId == 2,
+                CategoryResolver::class, [null, ['groupId' => 2]], fn (CategoryQuery $result): bool => $result->groupId == 2,
             ],
             [
-                CategoryResolver::class, [null, []], fn (CategoryQuery $result) => (
+                CategoryResolver::class, [null, []], fn (CategoryQuery $result): bool => (
                     $result->getQuery()->wheres[0]['type'] === 'In' &&
                     $result->getQuery()->wheres[0]['column'] === 'categories.groupId'
                 ),
@@ -180,10 +180,10 @@ class PrepareQueryTest extends TestCase
 
             // Entries
             [
-                EntryResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn ($result) => $result === ['foo', 'bar'],
+                EntryResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn ($result): bool => $result === ['foo', 'bar'],
             ],
             [
-                EntryResolver::class, [null, ['sectionId' => 2, 'typeId' => 5]], fn (EntryQuery $result) => $result->sectionId == 2 && $result->typeId == 5,
+                EntryResolver::class, [null, ['sectionId' => 2, 'typeId' => 5]], fn (EntryQuery $result): bool => $result->sectionId == 2 && $result->typeId == 5,
             ],
             [
                 EntryResolver::class, [null, []], function (EntryQuery $result) {
@@ -199,10 +199,10 @@ class PrepareQueryTest extends TestCase
 
             // Global Sets
             [
-                GlobalSetResolver::class, [null, ['handle' => 'foo']], fn (GlobalSetQuery $result) => $result->handle == 'foo',
+                GlobalSetResolver::class, [null, ['handle' => 'foo']], fn (GlobalSetQuery $result): bool => $result->handle == 'foo',
             ],
             [
-                GlobalSetResolver::class, [null, []], fn (GlobalSetQuery $result) => (
+                GlobalSetResolver::class, [null, []], fn (GlobalSetQuery $result): bool => (
                     $result->getQuery()->wheres[0]['type'] === 'In' &&
                     $result->getQuery()->wheres[0]['column'] === 'globalsets.uid'
                 ),
@@ -210,13 +210,13 @@ class PrepareQueryTest extends TestCase
 
             // Tags
             [
-                TagResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn ($result) => $result === ['foo', 'bar'],
+                TagResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn ($result): bool => $result === ['foo', 'bar'],
             ],
             [
-                TagResolver::class, [null, ['groupId' => 2]], fn (TagQuery $result) => $result->groupId == 2,
+                TagResolver::class, [null, ['groupId' => 2]], fn (TagQuery $result): bool => $result->groupId == 2,
             ],
             [
-                TagResolver::class, [null, []], fn (TagQuery $result) => (
+                TagResolver::class, [null, []], fn (TagQuery $result): bool => (
                     $result->getQuery()->wheres[0]['type'] === 'In' &&
                     $result->getQuery()->wheres[0]['column'] === 'tags.groupId'
                 ),
@@ -224,10 +224,10 @@ class PrepareQueryTest extends TestCase
 
             // Users
             [
-                UserResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn ($result) => $result === ['foo', 'bar'],
+                UserResolver::class, [(object)['field' => ['foo', 'bar']], [], 'field'], fn ($result): bool => $result === ['foo', 'bar'],
             ],
             [
-                UserResolver::class, [null, []], fn (UserQuery $result) => !empty($result->groupId),
+                UserResolver::class, [null, []], fn (UserQuery $result): bool => !empty($result->groupId),
             ],
         ];
     }

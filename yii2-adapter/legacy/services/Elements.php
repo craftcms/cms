@@ -1359,7 +1359,7 @@ class Elements extends Component
     public function getRecentActivity(ElementInterface $element, ?int $excludeUserId = null): array
     {
         return collect(app(ElementActivityService::class)->getRecentActivity($element, $excludeUserId))
-            ->map(fn (ElementActivityData $activity) => self::activityToLegacyActivity($activity))
+            ->map(fn (ElementActivityData $activity): ElementActivity => self::activityToLegacyActivity($activity))
             ->all();
     }
 

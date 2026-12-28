@@ -31,7 +31,7 @@ class FieldLayoutFactory extends Factory
     {
         return $this->state(function (array $attributes) use ($elements, $name) {
             $layout = FieldLayoutConfig::createFromConfig(['type' => $attributes['type'], ...($attributes['config'] ?? [])]);
-            $layout->tab($name ?? FieldLayoutConfig::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add(...$elements));
+            $layout->tab($name ?? FieldLayoutConfig::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(...$elements));
 
             return ['config' => $layout->getConfig()];
         });

@@ -1260,7 +1260,7 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
 
         if (str_contains($contentType, '*')) {
             $parts = explode('*', $contentType);
-            $pattern = sprintf('/^%s$/', implode('.*', array_map(fn (string $part) => preg_quote($part, '/'), $parts)));
+            $pattern = sprintf('/^%s$/', implode('.*', array_map(fn (string $part): string => preg_quote($part, '/'), $parts)));
             foreach ($acceptableContentTypes as $mime) {
                 if (preg_match($pattern, $mime)) {
                     return true;
@@ -1601,19 +1601,19 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_LOGOUT : $this->generalConfig->routing->getLogoutPath(),
-                    fn () => ['users', 'logout'],
+                    fn (): array => ['users', 'logout'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_SET_PASSWORD : $this->generalConfig->routing->getSetPasswordPath(),
-                    fn () => ['users', 'set-password'],
+                    fn (): array => ['users', 'set-password'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_VERIFY_EMAIL : $this->generalConfig->routing->getVerifyEmailPath(),
-                    fn () => ['users', 'verify-email'],
+                    fn (): array => ['users', 'verify-email'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_UPDATE : null,
-                    fn () => ['updater', 'index'],
+                    fn (): array => ['updater', 'index'],
                 ],
             ];
 

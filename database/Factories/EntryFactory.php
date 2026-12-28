@@ -64,7 +64,7 @@ class EntryFactory extends Factory
 
     public function pending(bool $pending = true): self
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(fn (array $attributes): array => [
             'postDate' => $pending
                 ? fake()->dateTimeBetween(Date::now()->addDay(), Date::now()->addYear())
                 : fake()->dateTime(Date::now()),
@@ -73,7 +73,7 @@ class EntryFactory extends Factory
 
     public function expired(bool $expired = true): self
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(fn (array $attributes): array => [
             'expiryDate' => $expired
                 ? fake()->dateTime(Date::now())
                 : fake()->dateTimeBetween(Date::now()->addDay(), Date::now()->addYear()),
@@ -82,12 +82,12 @@ class EntryFactory extends Factory
 
     public function forSection(Section $section): static
     {
-        return $this->state(fn () => ['sectionId' => $section->id]);
+        return $this->state(fn (): array => ['sectionId' => $section->id]);
     }
 
     public function forEntryType(EntryType $type): static
     {
-        return $this->state(fn () => ['typeId' => $type->id]);
+        return $this->state(fn (): array => ['typeId' => $type->id]);
     }
 
     public function enabledForSites(int|Site ...$sites): static

@@ -135,7 +135,7 @@ it('renders other internal assets before Craft asset bundle dependents', functio
 it('renders the global axios before plugin bundles that only depend on the CP asset', function() {
     // Core's CP bundle no longer loads axios; plugins written for Craft 5 got
     // it implicitly through CpAsset, so the adapter registers it for CP requests.
-    app(RegisterLegacyCompatAssets::class)->handle(Request::create(cp_url('dashboard')), fn() => null);
+    app(RegisterLegacyCompatAssets::class)->handle(Request::create(cp_url('dashboard')), fn(): null => null);
 
     $view = Craft::$app->getView();
     $view->registerAssetBundle(CpAssetDependentAssetBundle::class);
@@ -147,7 +147,7 @@ it('renders the global axios before plugin bundles that only depend on the CP as
 });
 
 it('does not register the global axios outside the control panel', function() {
-    app(RegisterLegacyCompatAssets::class)->handle(Request::create('/'), fn() => null);
+    app(RegisterLegacyCompatAssets::class)->handle(Request::create('/'), fn(): null => null);
 
     $view = Craft::$app->getView();
     $view->registerAssetBundle(CpAssetDependentAssetBundle::class);
@@ -156,7 +156,7 @@ it('does not register the global axios outside the control panel', function() {
 });
 
 it('renders Craft.js before plugin bundles that depend on the CP asset outside the control panel', function() {
-    app(RegisterLegacyCompatAssets::class)->handle(Request::create('/'), fn() => null);
+    app(RegisterLegacyCompatAssets::class)->handle(Request::create('/'), fn(): null => null);
 
     $view = Craft::$app->getView();
     $view->registerAssetBundle(CpAssetDependentAssetBundle::class);
@@ -170,7 +170,7 @@ it('renders Craft.js before plugin bundles that depend on the CP asset outside t
 });
 
 it('renders Craft.js once, before the frozen legacy CP scripts, in the control panel', function() {
-    app(RegisterLegacyCompatAssets::class)->handle(Request::create(cp_url('dashboard')), fn() => null);
+    app(RegisterLegacyCompatAssets::class)->handle(Request::create(cp_url('dashboard')), fn(): null => null);
 
     $view = Craft::$app->getView();
     $view->registerAssetBundle(CpAssetDependentAssetBundle::class);

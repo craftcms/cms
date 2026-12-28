@@ -54,7 +54,7 @@ class AppHelperTest extends TestCase
     public function testParseEnv(): void
     {
         /** @see \CraftCms\Cms\Config\ConfigServiceProvider */
-        Env::extend(fn() => ConstAdapter::class);
+        Env::extend(fn(): string => ConstAdapter::class);
 
         if (!defined('CRAFT_TESTS_PATH')) {
             define('CRAFT_TESTS_PATH', __DIR__);
@@ -402,7 +402,7 @@ class AppHelperTest extends TestCase
 
     public function testSilence(): void
     {
-        self::assertSame('foo', App::silence(fn() => 'foo'));
+        self::assertSame('foo', App::silence(fn(): string => 'foo'));
         self::assertNull(App::silence(function() {
         }));
         self::assertNull(App::silence(function(): void {

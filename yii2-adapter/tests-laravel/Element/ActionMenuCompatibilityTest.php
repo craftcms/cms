@@ -117,8 +117,8 @@ it('converts items a plugin element type adds by overriding the legacy methods',
     $plain = new class(['id' => $this->entry->id, 'siteId' => $this->entry->siteId, 'sectionId' => $this->entry->sectionId, 'typeId' => $this->entry->typeId, 'title' => $this->entry->title]) extends EntryElement {
     };
 
-    $safeLabels = fn(EntryElement $element) => array_column(
-        array_filter($element->actionMenuDescriptors(), fn(array $item) => empty($item['destructive'])),
+    $safeLabels = fn(EntryElement $element): array => array_column(
+        array_filter($element->actionMenuDescriptors(), fn(array $item): bool => empty($item['destructive'])),
         'label',
     );
 

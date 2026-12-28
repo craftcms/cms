@@ -35,7 +35,7 @@ class CoalesceColumnsExpression extends BaseObject implements ExpressionInterfac
     public function getSql(array &$params): string
     {
         $columns = array_map(
-            fn (string $column) => str_contains($column, '(') ? $column : "[[$column]]",
+            fn (string $column): string => str_contains($column, '(') ? $column : "[[$column]]",
             $this->columns,
         );
         if (count($columns) === 1) {

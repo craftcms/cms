@@ -259,7 +259,7 @@ class App
      */
     public static function editions(): array
     {
-        return array_map(fn (Edition $edition) => $edition->value, Edition::cases());
+        return array_map(fn (Edition $edition): int => $edition->value, Edition::cases());
     }
 
     /**

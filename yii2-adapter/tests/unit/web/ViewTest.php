@@ -213,7 +213,7 @@ class ViewTest extends TestCase
 
     public function testHookInvocation(): void
     {
-        $this->view->hook('demoHook', fn () => '22');
+        $this->view->hook('demoHook', fn (): string => '22');
         $this->view->hook('demoHook', fn ($val) => $val[0]);
 
         $var = ['333'];

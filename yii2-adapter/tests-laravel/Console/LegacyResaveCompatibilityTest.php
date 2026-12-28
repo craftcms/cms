@@ -21,7 +21,7 @@ it('keeps legacy define actions available to command discovery', function() {
     YiiEvent::on(ResaveController::class, Controller::EVENT_DEFINE_ACTIONS, function(DefineConsoleActionsEvent $event) {
         $event->actions['products'] = [
             'helpSummary' => 'Re-saves products.',
-            'action' => static fn() => 0,
+            'action' => static fn(): int => 0,
         ];
     });
 

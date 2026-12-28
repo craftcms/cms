@@ -63,7 +63,7 @@ class I18N extends \yii\i18n\I18N
     public function getAllLocales(): array
     {
         return I18NFacade::getAllLocales()
-            ->map(fn (Locale $locale) => LegacyLocale::fromNewLocale($locale))
+            ->map(fn (Locale $locale): LegacyLocale => LegacyLocale::fromNewLocale($locale))
             ->all();
     }
 
@@ -80,7 +80,7 @@ class I18N extends \yii\i18n\I18N
     public function getAppLocales(): array
     {
         return I18NFacade::getAppLocales()
-            ->map(fn (Locale $locale) => LegacyLocale::fromNewLocale($locale))
+            ->map(fn (Locale $locale): LegacyLocale => LegacyLocale::fromNewLocale($locale))
             ->all();
     }
 
@@ -118,7 +118,7 @@ class I18N extends \yii\i18n\I18N
     {
         return app(\CraftCms\Cms\Translation\I18N::class)
             ->getSiteLocales()
-            ->map(fn (Locale $locale) => LegacyLocale::fromNewLocale($locale))
+            ->map(fn (Locale $locale): LegacyLocale => LegacyLocale::fromNewLocale($locale))
             ->all();
     }
 
@@ -163,7 +163,7 @@ class I18N extends \yii\i18n\I18N
     {
         return app(\CraftCms\Cms\Translation\I18N::class)
             ->getEditableLocales()
-            ->map(fn (Locale $locale) => LegacyLocale::fromNewLocale($locale))
+            ->map(fn (Locale $locale): LegacyLocale => LegacyLocale::fromNewLocale($locale))
             ->all();
     }
 

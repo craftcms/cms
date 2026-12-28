@@ -93,7 +93,7 @@ it('normalizes legacy path parameters without re-entering the application', func
         'foo' => 'bar',
     ]);
 
-    $normalized = app(NormalizeLegacyPath::class)->handle($request, fn(Request $request) => $request);
+    $normalized = app(NormalizeLegacyPath::class)->handle($request, fn(Request $request): Request => $request);
 
     expect($normalized->path())->toBe('legacy/path')
         ->and($normalized->query('site'))->toBe('en')
@@ -105,7 +105,7 @@ it('normalizes legacy path parameters without re-entering the application', func
 it('ignores a path parameter in the body of GET and HEAD requests', function(string $method) {
     $request = Request::create('/index.php', $method, server: ['CONTENT_TYPE' => 'application/json'], content: '{"p":"legacy/path"}');
 
-    $normalized = app(NormalizeLegacyPath::class)->handle($request, fn(Request $request) => $request);
+    $normalized = app(NormalizeLegacyPath::class)->handle($request, fn(Request $request): Request => $request);
 
     expect($request->input('p'))->toBe('legacy/path')
         ->and($normalized)->toBe($request)

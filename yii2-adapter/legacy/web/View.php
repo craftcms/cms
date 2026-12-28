@@ -777,7 +777,7 @@ class View extends \yii\web\View
      */
     public function registerJsWithVars(callable $jsFn, array $vars, int $position = self::POS_READY, ?string $key = null): void
     {
-        $jsVars = array_map(fn ($variable) => Json::encode($variable), $vars);
+        $jsVars = array_map(fn ($variable): string|false => Json::encode($variable), $vars);
         $js = call_user_func($jsFn, ...array_values($jsVars));
         $this->registerJs($js, $position, $key);
     }
@@ -950,13 +950,13 @@ class View extends \yii\web\View
         // Map registry positions back to Yii2 positions
         $bufferedScripts = [];
         if (!empty($registryState[Position::Head->value])) {
-            $bufferedScripts[self::POS_HEAD] = array_map(fn ($v) => (string) $v, $registryState[Position::Head->value]);
+            $bufferedScripts[self::POS_HEAD] = array_map(fn ($v): string => (string) $v, $registryState[Position::Head->value]);
         }
         if (!empty($registryState[Position::BodyBegin->value])) {
-            $bufferedScripts[self::POS_BEGIN] = array_map(fn ($v) => (string) $v, $registryState[Position::BodyBegin->value]);
+            $bufferedScripts[self::POS_BEGIN] = array_map(fn ($v): string => (string) $v, $registryState[Position::BodyBegin->value]);
         }
         if (!empty($registryState[Position::BodyEnd->value])) {
-            $bufferedScripts[self::POS_END] = array_map(fn ($v) => (string) $v, $registryState[Position::BodyEnd->value]);
+            $bufferedScripts[self::POS_END] = array_map(fn ($v): string => (string) $v, $registryState[Position::BodyEnd->value]);
         }
 
         return $bufferedScripts;
@@ -996,7 +996,7 @@ class View extends \yii\web\View
         $registryState = $this->registry()->clearCssBuffer();
         $this->_cssBufferDepth--;
 
-        return array_map(fn ($v) => (string) $v, $registryState);
+        return array_map(fn ($v): string => (string) $v, $registryState);
     }
 
     /**
@@ -1351,7 +1351,7 @@ class View extends \yii\web\View
      */
     public function registerScriptWithVars(callable $scriptFn, array $vars, int $position = self::POS_END, array $options = [], ?string $key = null): void
     {
-        $jsVars = array_map(fn ($variable) => Json::encode($variable), $vars);
+        $jsVars = array_map(fn ($variable): string|false => Json::encode($variable), $vars);
 
         $script = call_user_func($scriptFn, ...array_values($jsVars));
         $this->registerScript($script, $position, $options);

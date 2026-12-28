@@ -162,7 +162,7 @@ class Cp extends Component
 
                 YiiEvent::trigger(self::class, 'registerCpNavItems', $yiiEvent);
 
-                $event->navItems = array_map(fn (array $item) => new NavItem($item), $yiiEvent->navItems);
+                $event->navItems = array_map(fn (array $item): NavItem => new NavItem($item), $yiiEvent->navItems);
             }
         });
 

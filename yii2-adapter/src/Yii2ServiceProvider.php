@@ -123,6 +123,7 @@ use ReflectionMethod;
 use ReflectionObject;
 use ReflectionProperty;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 use yii\base\Application as YiiApplication;
@@ -313,7 +314,7 @@ class Yii2ServiceProvider extends ServiceProvider
         }
 
         $handler->dontReport([ExitException::class]);
-        $handler->renderable(fn(ExitException $exception) => LegacyMiddleware::createResponse());
+        $handler->renderable(fn(ExitException $exception): Response => LegacyMiddleware::createResponse());
         $handler->renderable(function(Throwable $exception) {
             $this->triggerLegacyBeforeHandleException($exception);
 
@@ -344,7 +345,7 @@ class Yii2ServiceProvider extends ServiceProvider
                     'statusCode' => $event->rule->statusCode,
                     'caseSensitive' => $event->rule->caseSensitive,
                     'match' => $event->rule->match,
-                ], fn($value) => $value !== null)),
+                ], fn($value): bool => $value !== null)),
             ]));
         });
     }
@@ -391,7 +392,7 @@ class Yii2ServiceProvider extends ServiceProvider
         $kernel = $this->app->make(HttpKernel::class);
         $middleware = array_values(array_filter(
             $kernel->getGlobalMiddleware(),
-            fn(string $middleware) => $middleware !== HandleActionRequest::class,
+            fn(string $middleware): bool => $middleware !== HandleActionRequest::class,
         ));
         $tokenIndex = array_search(HandleTokenRequest::class, $middleware, true);
 
