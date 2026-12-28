@@ -44,71 +44,10 @@ readonly class DashboardController
      */
     public function index(Request $request): Response
     {
-        $widgets = $this->dashboard->getAllWidgets();
         $tabs = $this->dashboard->getTabs();
         $selectedTab = array_key_exists((string) $request->query('tab'), $tabs)
             ? (string) $request->query('tab')
             : (string) array_key_first($tabs);
-
-        /** @var Collection<string, class-string<WidgetInterface>|array<string, mixed>> $widgetConfigs */
-        $widgetConfigs = Collection::make();
-
-        foreach ($this->widgetTypes->types() as $widgetType) {
-            if ($widgetType::isSelectable()) {
-                $widgetConfigs->put($widgetType, $widgetType);
-            }
-        }
-
-        $this->customWidgets->all()
-            ->reject(fn (CustomWidgetDefinition $definition) => $widgets->contains(
-                fn (WidgetInterface $widget): bool => $widget instanceof Custom && $widget->definitionId === $definition->id,
-            ))
-            ->each(function (CustomWidgetDefinition $definition) use ($widgetConfigs): void {
-                $widgetConfigs->put($definition->type(), [
-                    'type' => Custom::class,
-                    'settings' => [
-                        'definitionId' => $definition->id,
-                    ],
-                ]);
-            });
-
-        // Markdown widgets admins added that the user can have, other than those on their dashboard.
-        foreach ($this->dashboard->getAvailableCustomWidgets() as $key => $config) {
-            $type = Markdown::class.':'.$key;
-
-            if ($widgets->doesntContain(fn (WidgetInterface $widget): bool => $widget->getType() === $type)) {
-                $widgetConfigs->put($type, [...$config, 'settings' => [...$config['settings'] ?? [], 'key' => $key]]);
-            }
-        }
-
-        /** @var Collection<string, array<string, mixed>> $widgetTypeInfo */
-        $widgetTypeInfo = Collection::make();
-
-        foreach ($widgetConfigs as $type => $config) {
-            $widget = $this->dashboard->createWidget($config);
-
-            $widgetTypeInfo->put($type, [
-                'iconSvg' => $this->getWidgetIconSvg($widget),
-                'name' => $widget->getDisplayName(),
-                'maxColspan' => $widget->getMaxColspan(),
-                'selectable' => true,
-                'hasSettings' => $this->widgetHasSettings($widget),
-            ]);
-        }
-
-        foreach ($widgets as $widget) {
-            if (! $widgetTypeInfo->has($widget->getType())) {
-                $widgetTypeInfo->put($widget->getType(), [
-                    'iconSvg' => $this->getWidgetIconSvg($widget),
-                    'name' => $widget->getDisplayName(),
-                    'maxColspan' => $widget->getMaxColspan(),
-                    'hasSettings' => false,
-                    'selectable' => false,
-                ]);
-            }
-        }
-
-        $widgetTypeInfo = $widgetTypeInfo->sortBy(fn (array $info): mixed => $info['name']);
 
         return Inertia::render('Dashboard', [
             'title' => t('Dashboard'),
@@ -149,7 +88,7 @@ readonly class DashboardController
                 $tabs,
             )),
             'selectedTab' => $selectedTab,
-            'widgetTypes' => $widgetTypeInfo->map(fn (array $info): WidgetTypeData => new WidgetTypeData(...$info)),
+            'widgetTypes' => $this->widgetTypeInfo(...),
             // Offered for widgets, as for entry types; the color select's own palette is wider.
             'widgetColors' => array_column(Color::cases(), 'value'),
             // Refreshed by every reload, as most changes to the dashboard reload part of it.
@@ -164,5 +103,71 @@ readonly class DashboardController
         }
 
         return redirect(route('craft.cp.dashboard'));
+    }
+
+    /** @return Collection<string, WidgetTypeData> */
+    private function widgetTypeInfo(): Collection
+    {
+        $widgets = $this->dashboard->getAllWidgets();
+
+        /** @var Collection<string, class-string<WidgetInterface>|array<string, mixed>> $widgetConfigs */
+        $widgetConfigs = Collection::make();
+
+        foreach ($this->widgetTypes->types() as $widgetType) {
+            if ($widgetType::isSelectable()) {
+                $widgetConfigs->put($widgetType, $widgetType);
+            }
+        }
+
+        $this->customWidgets->all()
+            ->reject(fn (CustomWidgetDefinition $definition) => $widgets->contains(
+                fn (WidgetInterface $widget): bool => $widget instanceof Custom && $widget->definitionId === $definition->id,
+            ))
+            ->each(function (CustomWidgetDefinition $definition) use ($widgetConfigs): void {
+                $widgetConfigs->put($definition->type(), [
+                    'type' => Custom::class,
+                    'settings' => [
+                        'definitionId' => $definition->id,
+                    ],
+                ]);
+            });
+
+        // Markdown widgets admins added that the user can have, other than those on their dashboard.
+        foreach ($this->dashboard->getAvailableCustomWidgets() as $key => $config) {
+            $type = Markdown::class.':'.$key;
+
+            if ($widgets->doesntContain(fn (WidgetInterface $widget): bool => $widget->getType() === $type)) {
+                $widgetConfigs->put($type, [...$config, 'settings' => [...$config['settings'] ?? [], 'key' => $key]]);
+            }
+        }
+
+        /** @var Collection<string, WidgetTypeData> $widgetTypeInfo */
+        $widgetTypeInfo = Collection::make();
+
+        foreach ($widgetConfigs as $type => $config) {
+            $widget = $this->dashboard->createWidget($config);
+
+            $widgetTypeInfo->put($type, new WidgetTypeData(
+                iconSvg: $this->getWidgetIconSvg($widget),
+                name: $widget->getDisplayName(),
+                maxColspan: $widget->getMaxColspan(),
+                selectable: true,
+                hasSettings: $this->widgetHasSettings($widget),
+            ));
+        }
+
+        foreach ($widgets as $widget) {
+            if (! $widgetTypeInfo->has($widget->getType())) {
+                $widgetTypeInfo->put($widget->getType(), new WidgetTypeData(
+                    iconSvg: $this->getWidgetIconSvg($widget),
+                    name: $widget->getDisplayName(),
+                    maxColspan: $widget->getMaxColspan(),
+                    selectable: false,
+                    hasSettings: false,
+                ));
+            }
+        }
+
+        return $widgetTypeInfo->sortBy('name');
     }
 }
