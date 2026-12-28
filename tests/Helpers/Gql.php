@@ -6,8 +6,10 @@ use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Support\Facades\Gql as GqlFacade;
+use GraphQL\Type\Definition\Argument;
 use GraphQL\Type\Definition\FieldDefinition;
 use GraphQL\Type\Definition\ObjectType;
+use GraphQL\Type\Definition\Type;
 use GraphQL\Type\Schema;
 use Illuminate\Testing\TestResponse;
 
@@ -42,7 +44,8 @@ function gqlActivateFullAccessSchema(?string $name = null): void
 }
 
 /**
- * Returns a GraphQL object type that defines every field, for traversing queries without building a schema.
+ * Returns a GraphQL object type that defines every field with every argument, for traversing queries without
+ * building a schema.
  */
 function gqlTypeWithAnyField(string $name): ObjectType
 {
@@ -51,7 +54,14 @@ function gqlTypeWithAnyField(string $name): ObjectType
         #[Override]
         public function findField(string $name): FieldDefinition
         {
-            return new FieldDefinition(['name' => $name, 'type' => fn (): ObjectType => gqlTypeWithAnyField('AnyField')]);
+            return new class(['name' => $name, 'type' => fn (): ObjectType => gqlTypeWithAnyField('AnyField')]) extends FieldDefinition
+            {
+                #[Override]
+                public function getArg(string $name): Argument
+                {
+                    return new Argument(['name' => $name, 'type' => Type::string()]);
+                }
+            };
         }
     };
 }

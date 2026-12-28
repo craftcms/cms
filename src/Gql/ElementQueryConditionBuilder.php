@@ -48,6 +48,7 @@ use GraphQL\Language\AST\FragmentSpreadNode;
 use GraphQL\Language\AST\InlineFragmentNode;
 use GraphQL\Language\AST\Node;
 use GraphQL\Language\AST\NodeList;
+use GraphQL\Type\Definition\Argument;
 use GraphQL\Type\Definition\HasFieldsType;
 use GraphQL\Type\Definition\NamedType;
 use GraphQL\Type\Definition\ObjectType;
@@ -669,8 +670,12 @@ class ElementQueryConditionBuilder extends Component
                 if ($possibleTransforms || $craftContentField || $otherEagerLoadableNode || $isSpecialField) {
                     $plan = new EagerLoadPlan;
 
-                    // Any arguments?
-                    $arguments = $fieldDefinition !== null ? $this->_extractArguments($subNode->arguments) : [];
+                    // Any arguments? Only the ones the field defines, as GraphQL might not have validated this node
+                    $arguments = $fieldDefinition !== null ? array_filter(
+                        $this->_extractArguments($subNode->arguments),
+                        fn (string $name): bool => $fieldDefinition->getArg($name) instanceof Argument,
+                        ARRAY_FILTER_USE_KEY,
+                    ) : [];
 
                     if ($possibleTransforms) {
                         $transforms = $this->_prepareTransformArguments($this->_extractTransformDirectiveArguments($subNode));
@@ -695,7 +700,7 @@ class ElementQueryConditionBuilder extends Component
 
                     // If they're angling for the count field, alias it so each count field gets their own eager-load arguments.
                     if ($nodeName === GqlService::GRAPHQL_COUNT_FIELD) {
-                        if ($fieldDefinition !== null) {
+                        if (is_string($arguments['field'] ?? null)) {
                             $countedHandles[] = $arguments['field'];
                         }
 

@@ -688,11 +688,13 @@ it('eager-loads fields that the type they’re selected on doesn’t define with
     Elements::partialMock()->shouldReceive('getAllElementTypes')->andReturn([]);
 
     // GraphQL doesn't validate the arguments of `other`, as the type doesn't define it, but resolves it on types that do.
-    // Nor does it validate the fields within `other`, until a fragment names a type again.
+    // Nor does it validate the fields within `other`, until a fragment names a type again. Fields that are resolved one
+    // element at a time get a builder of their own, which can't tell whether GraphQL validated the fields within them,
+    // so `related` only gets the argument it defines.
     $document = Parser::parse(<<<'GRAPHQL'
 {
   entry {
-    related(limit: 2) { id }
+    related(limit: 2, status: null, whereRaw: "1=1") { id }
     other(status: null, relatedToEntries: [{ whereRaw: "1=1" }]) {
       related(limit: 3, relatedToEntries: [{ whereRaw: "1=1" }]) { id }
       ... on EntryInterface {

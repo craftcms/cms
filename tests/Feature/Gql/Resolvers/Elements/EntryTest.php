@@ -240,20 +240,45 @@ it('only matches relatedToEntries criteria against entries the schema can read',
     'target section outside the schema' => [false, false],
 ]);
 
-it('doesn’t let relatedToEntries criteria call query builder methods', function (string $key) {
+it('refuses arguments that GraphQL can’t validate', function (string $selection) {
     $articles = createResolverEntryFixture('articles');
     EntryModel::factory()->forSection($articles['section'])->forEntryType($articles['entryType'])->createElement();
 
-    // The field isn't in the entry type's field layout, so the schema doesn't define it and GraphQL doesn't
-    // validate its arguments
-    $field = Field::factory()->create(['type' => Entries::class, 'handle' => 'outsideLayout']);
+    // The field isn't in the entry type's field layout, so the schema doesn't define it
+    Field::factory()->create(['type' => Entries::class, 'handle' => 'outsideLayout']);
 
     $gql = app(Gql::class);
     $gql->setActiveSchema(new GqlSchema(['scope' => ["sections.{$articles['section']->uid}:read"]]));
 
-    $result = $gql->executeQuery($gql->getActiveSchema(), "{ entries(section: \"articles\") { {$field->handle}(relatedToEntries: { a: { {$key}: \"not valid SQL (\" } }) { id } } }");
+    $result = $gql->executeQuery($gql->getActiveSchema(), "{ entries(section: \"articles\") { id $selection } }");
 
-    expect($result['errors'] ?? [])->toBe([]);
+    expect($result)->not->toHaveKey('data')
+        ->and($result['errors'][0]['message'])->toContain('can’t have arguments');
+})->with([
+    'on a field the type doesn’t define' => ['outsideLayout(relatedToEntries: { a: { whereRaw: "not valid SQL (" } }) { id }'],
+    'within a field the type doesn’t define' => ['outsideLayout { children(whereRaw: "not valid SQL (") { id } }'],
+    // `prev` isn't eager-loaded, so the fields within it get a condition builder of their own
+    'within a field that isn’t eager-loaded' => ['prev { outsideLayout { children(whereRaw: "not valid SQL (") { id } } }'],
+]);
+
+it('still resolves fields the type doesn’t define when they have no arguments', function () {
+    $articles = createResolverEntryFixture('articles');
+    $article = EntryModel::factory()->forSection($articles['section'])->forEntryType($articles['entryType'])->createElement();
+    Field::factory()->create(['type' => Entries::class, 'handle' => 'outsideLayout']);
+
+    $gql = app(Gql::class);
+    $gql->setActiveSchema(new GqlSchema(['scope' => ["sections.{$articles['section']->uid}:read"]]));
+
+    $result = $gql->executeQuery($gql->getActiveSchema(), '{ entries(section: "articles") { id outsideLayout { id } } }');
+
+    expect($result['errors'] ?? [])->toBe([])
+        ->and(array_column($result['data']['entries'], 'id'))->toBe([(string) $article->id]);
+});
+
+it('doesn’t let relatedToEntries criteria call query builder methods', function (string $key) {
+    $articles = createResolverEntryFixture('articles');
+
+    app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => ["sections.{$articles['section']->uid}:read"]]));
 
     // The handler only passes the criteria that the relation's input type defines to the resolver
     $arguments = (new ArgumentManager)->prepareArguments(['relatedToEntries' => [[$key => 'not valid SQL (', 'section' => 'articles']]]);
