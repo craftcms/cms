@@ -731,7 +731,9 @@ class Folders
         // On case-insensitive storage, both paths point to the same directory, which would be deleted once its files
         // were moved, so move them through a temporary directory instead
         if (mb_strtolower($targetPath) === mb_strtolower($sourcePath)) {
-            $tempPath = $sourcePath.'-'.Str::random(10);
+            // Use a short name, since appending to a long one could exceed the filesystem's name limit
+            $parentPath = str_contains($sourcePath, '/') ? substr($sourcePath, 0, strrpos($sourcePath, '/') + 1) : '';
+            $tempPath = $parentPath.Str::random(16);
             $this->renameDirectoryOnDisk($disk, $sourcePath, $tempPath);
             $this->renameDirectoryOnDisk($disk, $tempPath, $targetPath);
 
