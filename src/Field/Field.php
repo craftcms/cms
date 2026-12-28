@@ -59,6 +59,7 @@ use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Validation\Rules\HandleRule;
 use DateTimeInterface;
@@ -713,6 +714,16 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     public function useFieldset(): bool
     {
         return false;
+    }
+
+    public function settingOverridesUi(array $overrides, UiContext $context = new UiContext): ?Ui
+    {
+        return null;
+    }
+
+    public function applySettingOverrides(array $overrides): array
+    {
+        return [];
     }
 
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed

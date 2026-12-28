@@ -100,6 +100,51 @@ return $form;
 The [adapter](adapter.md) automatically injects HTML from your existing `getSettingsHtml()` method into a shim so they remain compatible with the form builder.
 :::
 
+### Setting Overrides
+
+Field layouts can override some of a field’s settings for each instance, as [Dropdown](../reference/field-types/dropdown.md) fields do with their default value. To support this, return controls from `settingOverridesUi()`, and apply their values in `applySettingOverrides()`:
+
+```php
+use CraftCms\Cms\Ui\Controls\Choice;
+use CraftCms\Cms\Ui\Nodes\Field as UiField;
+use CraftCms\Cms\Ui\Ui;
+use CraftCms\Cms\Ui\UiContext;
+
+use function CraftCms\Cms\t;
+
+private ?string $defaultCurrencyOverride = null;
+
+public function settingOverridesUi(array $overrides, UiContext $context = new UiContext): ?Ui
+{
+    return Ui::make([
+        UiField::make(t('Default Currency', category: 'my-plugin'))
+            ->control(Choice::make('defaultCurrency')
+                ->options([
+                    ['label' => t('Use field default'), 'value' => ''],
+                    ...$this->currencyOptions(),
+                ])
+                ->value($overrides['defaultCurrency'] ?? '')),
+    ]);
+}
+
+public function applySettingOverrides(array $overrides): array
+{
+    $this->defaultCurrencyOverride = null;
+
+    if (! isset($overrides['defaultCurrency']) || ! $this->isCurrencyAllowed($overrides['defaultCurrency'])) {
+        return [];
+    }
+
+    $this->defaultCurrencyOverride = $overrides['defaultCurrency'];
+
+    return [t('Default Currency', category: 'my-plugin')];
+}
+```
+
+Craft shows the controls in the field instance’s settings, below **Warning**, and saves their values with the field layout. Empty values aren’t saved, so an empty option is a good way to let authors keep the field’s own setting.
+
+`applySettingOverrides()` is called on each field instance’s copy of the field, so the global field and other instances are unaffected. It should ignore overrides it can’t apply, such as a value that’s no longer valid, and return the labels of the settings it overrode. Craft lists them in the layout designer’s _overridden settings_ indicator.
+
 ## Input
 
 Element forms also use the new [form builder](forms.md), but you are only responsible for the [control](forms.md#controls) part of the field.

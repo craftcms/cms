@@ -2,10 +2,14 @@
 
 ## Unreleased
 
+- Dropdown, Radio Buttons, and Button Group fields’ default values can now be overridden from field layouts. ([#8688](https://github.com/craftcms/cms/discussions/8688), [#15661](https://github.com/craftcms/cms/discussions/15661), [#22186](https://github.com/craftcms/cms/pull/22186))
 - Improved the performance of control panel and site requests. ([#22030](https://github.com/craftcms/cms/pull/22030))
 - Improved the performance of requests when routes are cached. ([#22054](https://github.com/craftcms/cms/issues/22054), [#22184](https://github.com/craftcms/cms/pull/22184))
 - Improved the performance of Plain Text, Markdown, and Table fields with long text values. ([#22055](https://github.com/craftcms/cms/issues/22055), [#22170](https://github.com/craftcms/cms/pull/22170))
 - Updated web-auth/webauthn-lib to 5.4. ([#22044](https://github.com/craftcms/cms/pull/22044))
+- Added `CraftCms\Cms\Field\Contracts\FieldInterface::applySettingOverrides()`. ([#8688](https://github.com/craftcms/cms/discussions/8688), [#15661](https://github.com/craftcms/cms/discussions/15661), [#22186](https://github.com/craftcms/cms/pull/22186))
+- Added `CraftCms\Cms\Field\Contracts\FieldInterface::settingOverridesUi()`. ([#8688](https://github.com/craftcms/cms/discussions/8688), [#15661](https://github.com/craftcms/cms/discussions/15661), [#22186](https://github.com/craftcms/cms/pull/22186))
+- Added `CraftCms\Cms\FieldLayout\LayoutElements\CustomField::$settingOverrides`. ([#8688](https://github.com/craftcms/cms/discussions/8688), [#15661](https://github.com/craftcms/cms/discussions/15661), [#22186](https://github.com/craftcms/cms/pull/22186))
 - Deprecated `CraftCms\Cms\Http\Responses\CpScreenResponse::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22062](https://github.com/craftcms/cms/pull/22062))
 - Deprecated `craft\web\CpScreenResponseBehavior::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22067](https://github.com/craftcms/cms/pull/22067))
 - Fixed a bug where selecting all users in the Users index and choosing Suspend or Unsuspend could affect accounts outside the filtered results. ([#22167](https://github.com/craftcms/cms/pull/22167))

@@ -834,6 +834,19 @@ class FieldsController
                 if (isset($elementConfig['uid']) && $elementConfig['uid'] === $uid) {
                     $elementConfig = array_merge($elementConfig, $componentConfig);
 
+                    // Custom fields' setting override controls are scoped to their field's UID, so a replaced
+                    // field's overrides don't carry over to the new one
+                    if (
+                        is_a($elementConfig['type'], CustomField::class, true) &&
+                        is_array($settings) &&
+                        (array_key_exists('fieldId', $settings) || isset($settings['settingOverrides']))
+                    ) {
+                        $fieldUid = ! empty($elementConfig['fieldId'])
+                            ? $this->fieldsService->getFieldById((int) $elementConfig['fieldId'])?->uid
+                            : ($elementConfig['fieldUid'] ?? null);
+                        $elementConfig['settingOverrides'] = $settings['settingOverrides'][$fieldUid] ?? [];
+                    }
+
                     // If fieldId is set, we're replacing the selected field
                     if ($elementConfig['type'] === CustomField::class && array_key_exists('fieldId', $elementConfig)) {
                         if (! empty($elementConfig['fieldId'])) {

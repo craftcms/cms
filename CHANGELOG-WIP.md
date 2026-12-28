@@ -173,6 +173,7 @@
 - Added a new core Markdown field type. ([#18960](https://github.com/craftcms/cms/pull/18960))
 - Added a “Selectable {Type} Condition” setting to Link and Markdown fields’ Entry and Asset link types. ([#19622](https://github.com/craftcms/cms/pull/19622))
 - Added a “Default Row Values” setting to Table fields. ([#3621](https://github.com/craftcms/cms/issues/3621))
+- Dropdown, Radio Buttons, and Button Group fields’ default values can now be overridden from field layouts. ([#8688](https://github.com/craftcms/cms/discussions/8688), [#15661](https://github.com/craftcms/cms/discussions/15661), [#22186](https://github.com/craftcms/cms/pull/22186))
 - Table field columns are now configured with cell settings forms rather than JSON option inputs.
 - Table fields now have a “Link” column type, with the same settings as Link fields. Link cells return `CraftCms\Cms\Field\Data\LinkData` objects, and Table fields now track the elements they link to. ([#16009](https://github.com/craftcms/cms/discussions/16009), [#19998](https://github.com/craftcms/cms/pull/19998))
 - Table fields now have “Entries”, “Assets”, and “Users” column types, with the same selection settings as the corresponding relation fields. Relation cells return element queries, and their relations are stored like relation fields’, so `relatedTo` finds them, element merges update them, and replacing a deleted element replaces it in them. ([#19343](https://github.com/craftcms/cms/discussions/19343))
