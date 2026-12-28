@@ -284,7 +284,13 @@ class Assets extends Component
             throw new AssetOperationException(Craft::t('app', 'It’s not possible to rename the top folder of a Volume.'));
         }
 
+        if ($newName === $folder->name) {
+            return $newName;
+        }
+
+        // Exclude the folder itself, so it can change only the case of its name on case-insensitive databases
         $conflictingFolder = $this->findFolder([
+            'id' => ['not', $folder->id],
             'parentId' => $folder->parentId,
             'name' => $newName,
         ]);

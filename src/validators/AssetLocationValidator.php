@@ -9,9 +9,12 @@
 namespace craft\validators;
 
 use Craft;
+use craft\db\Query;
+use craft\db\Table;
 use craft\elements\Asset;
 use craft\helpers\Assets;
 use craft\helpers\Assets as AssetsHelper;
+use craft\helpers\Db;
 use yii\base\InvalidConfigException;
 use yii\base\Model;
 use yii\validators\Validator;
@@ -111,7 +114,23 @@ class AssetLocationValidator extends Validator
 
         // Prepare the filename
         $filename = AssetsHelper::prepareAssetName($filename);
-        $suggestedFilename = Craft::$app->getAssets()->getNameReplacementInFolder($filename, $folderId);
+
+        // A new filename that only changes the case would conflict with the asset itself, so check other assets instead
+        if (
+            !$hasNewFolderId &&
+            $model->id &&
+            mb_strtolower($filename) === mb_strtolower((string)$model->{$this->filenameAttribute}) &&
+            !(new Query())
+                ->from(Table::ASSETS)
+                ->where(['folderId' => $folderId])
+                ->andWhere(['not', ['id' => $model->id]])
+                ->andWhere(Db::parseParam('filename', Db::escapeParam($filename), caseInsensitive: true))
+                ->exists()
+        ) {
+            $suggestedFilename = $filename;
+        } else {
+            $suggestedFilename = Craft::$app->getAssets()->getNameReplacementInFolder($filename, $folderId);
+        }
 
         if ($suggestedFilename !== $filename) {
             $model->{$this->conflictingFilenameAttribute} = $filename;
