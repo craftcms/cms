@@ -603,7 +603,7 @@ class Search extends Component
     {
         if ($customFields !== null) {
             return array_map(
-                fn (FieldInterface $field) => $field->id,
+                fn (FieldInterface $field): int|string|null => $field->id,
                 $customFields->where('handle', $attribute)->all(),
             );
         }

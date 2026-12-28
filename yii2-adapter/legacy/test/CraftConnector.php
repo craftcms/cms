@@ -128,7 +128,7 @@ class CraftConnector extends Yii2
         /**
          * Fake Laravel request
          */
-        app()->bind('request', fn () => Request::create(
+        app()->bind('request', fn (): Request => Request::create(
             uri: $request->getUri(),
             method: $request->getMethod(),
             parameters: $request->getParameters(),
