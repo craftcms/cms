@@ -1210,9 +1210,10 @@ Craft.BaseElementIndex = Garnish.Base.extend(
         return;
       }
 
+      // Record the current entry first: an interrupted Back/Forward restore leaves its entry alone
+      this._storeHistoryState();
       // Any source selection or Back/Forward restore still loading is superseded by this change
       this._navigation = null;
-      this._storeHistoryState();
       history.pushState(history.state, '', document.location.href);
     },
 
@@ -1254,8 +1255,10 @@ Craft.BaseElementIndex = Garnish.Base.extend(
         return;
       }
 
+      // The source may be hidden under a collapsed parent, which loading the entry fresh expands
       const $source = this.getSourceByKey(state.sourceKey);
       if (!$source) {
+        document.location.reload();
         return;
       }
 
@@ -1273,8 +1276,9 @@ Craft.BaseElementIndex = Garnish.Base.extend(
         return;
       }
 
-      // Grab the entry's search and page before selecting its source changes the URL
+      // Grab the entry's search, sort, and page before selecting its source changes the URL
       const searchText = Craft.getQueryParam('search') || null;
+      const sort = Craft.getQueryParam('sort');
       const page = this._pageFromUrl();
       let changed =
         searchText !== (this.searching ? this.searchText || null : null) ||
@@ -1345,8 +1349,19 @@ Craft.BaseElementIndex = Garnish.Base.extend(
           this.$search.val(searchText);
           this.startSearching();
           this.searchText = searchText;
+
+          // Searching sorts by score, unless the entry was sorted another way
+          const lastDashPos = sort?.lastIndexOf('-') ?? -1;
+          if (lastDashPos !== -1) {
+            this.setSelectedSortAttribute(
+              sort.substring(0, lastDashPos),
+              sort.substring(lastDashPos + 1)
+            );
+          }
         }
         Craft.setQueryParam('search', searchText);
+        // Setting the source path drops the status from the URL
+        Craft.setQueryParam('status', this._statusQueryParam());
         this.setPage(page);
         this.updateElements(true);
       }
