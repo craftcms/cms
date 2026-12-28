@@ -183,26 +183,32 @@ class AssetsTest extends TestCase
     public function testRenameAssetChangesOnlyItsCase(): void
     {
         $assets = Craft::$app->getAssets();
+        $elements = Craft::$app->getElements();
         $volume = Craft::$app->getVolumes()->getVolumeById(1000);
         $fsPath = Craft::$app->getPath()->getTempPath() . '/assets-test-' . StringHelper::randomString(6);
         $volume->setFs(new Local(['handle' => 'assetsTest', 'path' => $fsPath]));
-        $tempPath = Craft::$app->getPath()->getTempPath() . '/report-' . StringHelper::randomString(6) . '.txt';
-        file_put_contents($tempPath, 'report');
-
-        $asset = new Asset();
-        $asset->tempFilePath = $tempPath;
-        $asset->setFilename('report.txt');
-        $asset->newFolderId = 1000;
-        $asset->setVolumeId(1000);
-        $asset->setScenario(Asset::SCENARIO_CREATE);
+        $createAsset = function (string $filename) use ($elements): Asset {
+            $tempPath = Craft::$app->getPath()->getTempPath() . '/' . StringHelper::randomString(6) . '.txt';
+            file_put_contents($tempPath, $filename);
+            $asset = new Asset();
+            $asset->tempFilePath = $tempPath;
+            $asset->setFilename($filename);
+            $asset->newFolderId = 1000;
+            $asset->setVolumeId(1000);
+            $asset->setScenario(Asset::SCENARIO_CREATE);
+            self::assertTrue($elements->saveElement($asset), implode(', ', $asset->getFirstErrors()));
+            return $asset;
+        };
 
         try {
-            self::assertTrue(Craft::$app->getElements()->saveElement($asset), implode(', ', $asset->getFirstErrors()));
-            $report = $assets->getAssetById($asset->id);
+            // A trashed asset with a case variant of the name doesn’t block the rename
+            self::assertTrue($elements->deleteElement($createAsset('REPORT.txt')));
+            $report = $assets->getAssetById($createAsset('report.txt')->id);
+
             self::assertTrue($assets->moveAsset($report, $report->getFolder(), 'Report.txt'), implode(', ', $report->getFirstErrors()));
             $report = $assets->getAssetById($report->id);
             self::assertSame('Report.txt', $report->getFilename());
-            self::assertSame('report', $report->getContents());
+            self::assertSame('report.txt', $report->getContents());
         } finally {
             FileHelper::removeDirectory($fsPath);
         }

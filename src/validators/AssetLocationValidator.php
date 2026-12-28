@@ -115,16 +115,22 @@ class AssetLocationValidator extends Validator
         // Prepare the filename
         $filename = AssetsHelper::prepareAssetName($filename);
 
-        // A new filename that only changes the case would conflict with the asset itself, so check other assets instead
+        // A rename that only changes the case would conflict with the asset itself, so check other assets instead.
+        // Replacements keep the usual check, since they write the new file before deleting the old one.
         if (
             !$hasNewFolderId &&
             $model->id &&
+            !isset($model->tempFilePath) &&
             mb_strtolower($filename) === mb_strtolower((string)$model->{$this->filenameAttribute}) &&
             !(new Query())
-                ->from(Table::ASSETS)
-                ->where(['folderId' => $folderId])
-                ->andWhere(['not', ['id' => $model->id]])
-                ->andWhere(Db::parseParam('filename', Db::escapeParam($filename), caseInsensitive: true))
+                ->from(['assets' => Table::ASSETS])
+                ->innerJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[assets.id]]')
+                ->where([
+                    'assets.folderId' => $folderId,
+                    'elements.dateDeleted' => null,
+                ])
+                ->andWhere(['not', ['assets.id' => $model->id]])
+                ->andWhere(Db::parseParam('assets.filename', Db::escapeParam($filename), caseInsensitive: true))
                 ->exists()
         ) {
             $suggestedFilename = $filename;
