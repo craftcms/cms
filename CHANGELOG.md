@@ -20,6 +20,7 @@
 - Added the `security.statefulDomains` config setting, which lets first-party front ends authenticate GraphQL API requests with Craft’s session. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
 - Relation fields that maintain hierarchy now disable elements in other branches within their selector modals once the branch limit is reached. ([#1847](https://github.com/craftcms/cms/issues/1847))
 - Selecting an element in a relation field’s selector modal now selects its ancestors too, when the field maintains hierarchy.
+- Fixed a bug where element selector modals allowed selecting multiple elements when replacing an element, or when the field had room for only one more. ([#22289](https://github.com/craftcms/cms/pull/22289))
 - Updated web-auth/webauthn-lib to 5.4. ([#22044](https://github.com/craftcms/cms/pull/22044))
 - Added `CraftCms\Cms\Gql\Data\GqlSchema::$session`. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
 - Added the `Request::isFromStatefulDomain()` macro. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
