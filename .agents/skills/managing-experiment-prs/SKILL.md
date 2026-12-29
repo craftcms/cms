@@ -55,6 +55,7 @@ git merge feature/<name>
 Check every merge for:
 
 - **New migrations.** Git leaves a new file in `src/Database/Migrations/`, where Canary would run it on Craft's track. Move it into the experiment's `migrations/` folder in the merge commit.
+- **The feature's tables in `Install.php`.** When the feature branch adds or changes its tables, indexes or foreign keys in `src/Database/Migrations/Install.php`, those changes merge back in, and fresh installs would get them without installing the experiment. Remove them again in the merge commit, so the experiment's migrations stay the only place they're created.
 - **Changes to a moved migration.** Git usually follows the rename. A change to a migration that already merged into `6.x-canary-src` breaks the rule above; move it to a new migration on the feature branch.
 - **New entry points** that need a gate.
 
@@ -65,15 +66,24 @@ Open a PR from `experiment/<handle>` into `6.x-canary-src` for each round of cha
 When the feature PR merges into its release branch, Canary sync brings that merge into `6.x-canary-src`. The experiment's wiring is still there, so it stays an experiment until it graduates:
 
 1. On a branch from `6.x-canary-src`, move the experiment's migrations back to `src/Database/Migrations/` with `git mv`, unchanged.
-2. Remove the gates and the registration.
+2. Remove the gates and the registration, and put the feature's tables back in `Install.php`.
 3. Check that the result matches the release branch for the feature's files: `git diff origin/<release-branch> -- <paths>` shows nothing.
-4. Open the PR into `6.x-canary-src` as "Graduate the <feature> experiment".
+4. Add a cleanup migration to `src/Database/Migrations/`. It only exists on `6.x-canary-src`, so it isn't one of the feature's files. It must not roll anything back or touch the feature's tables:
+   - Delete the `<handle>` row from the `experiments` table, if the table exists.
+   - Delete the `migrations` rows whose `track` is `experiment:<handle>`.
+   - Drop the `experiments` table if no rows are left.
+   - Leave `down()` empty, since the experiment no longer exists to reinstall.
+
+   Without it, sites that installed the experiment keep a handle that's no longer registered, and `craft:experiment:uninstall --all` refuses to run, which blocks switching back to `craftcms/cms`.
+5. Open the PR into `6.x-canary-src` as "Graduate the <feature> experiment".
 
 Sites that installed the experiment then run the moved migrations on Craft's track. They're defensive, so they skip what the experiment already made.
 
 ## Cancelling
 
-When the feature won't ship, remove it from Canary with a new commit on a branch from `6.x-canary-src`: the feature's code, its gates and its registration. Don't revert the experiment PR's merge commit, because the feature commits would then count as merged, and a later merge of the feature PR would never bring them back.
+When the feature won't ship, remove it from Canary with a new commit on a branch from `6.x-canary-src`: the feature's code, its gates and its registration. Prefer this to reverting the experiment PR's merge commit, which reads as undoing the merge rather than ending the experiment.
+
+Either way, the feature commits stay ancestors of `6.x-canary-src`, so a later merge of the feature branch or the feature PR only brings in commits made after the removal, not the feature itself. To revive the experiment, revert the removal commit first, or restore the feature's files explicitly, then merge the feature branch again.
 
 Sites that installed the experiment still have its tables and its rows on `experiment:<handle>`. Before removing it, ask how they should get cleaned up; don't delete the migrations, since nothing could roll them back afterward.
 
