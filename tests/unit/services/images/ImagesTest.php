@@ -199,6 +199,42 @@ class ImagesTest extends TestCase
     }
 
     /**
+     * @param 'gd'|'imagick' $driver
+     */
+    #[DataProvider('imageDriverDataProvider')]
+    public function testResizedPngsGetMaxCompression(string $driver): void
+    {
+        if ($driver === 'imagick' && !$this->images->getCanUseImagick()) {
+            $this->markTestSkipped('Need Imagick to test this function.');
+        }
+
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $originalDriver = $generalConfig->imageDriver;
+        $generalConfig->imageDriver = $driver;
+        $this->images->init();
+
+        try {
+            $path = $this->sandboxPath . 'resized.png';
+            $this->images->loadImage($this->path . 'google.png')->scaleToFit(100, 100)->saveAs($path);
+        } finally {
+            $generalConfig->imageDriver = $originalDriver;
+            $this->images->init();
+        }
+
+        // The FLEVEL bits of the zlib header are 3 for compression levels 7-9
+        $png = file_get_contents($path);
+        self::assertSame(3, ord($png[strpos($png, 'IDAT') + 5]) >> 6);
+    }
+
+    public static function imageDriverDataProvider(): array
+    {
+        return [
+            ['gd'],
+            ['imagick'],
+        ];
+    }
+
+    /**
      * Tests respect for the transformGifs config setting.
      *
      * @throws Exception
