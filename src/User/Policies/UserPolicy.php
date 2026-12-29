@@ -13,11 +13,13 @@ use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Data\UserGroup;
 use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\UserPermissions;
+use Illuminate\Container\Attributes\Scoped;
 use Override;
 
 /**
  * @since 6.0.0
  */
+#[Scoped]
 class UserPolicy extends ElementPolicy
 {
     public function __construct(

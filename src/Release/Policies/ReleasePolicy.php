@@ -10,11 +10,13 @@ use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Release\Enums\ReleaseStatus;
 use CraftCms\Cms\Release\Models\Release;
 use CraftCms\Cms\User\Contracts\CraftUser;
+use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Facades\Gate;
 
 /**
  * @since 6.0.0
  */
+#[Scoped]
 class ReleasePolicy
 {
     public function manage(CraftUser $actor, Release $release): bool

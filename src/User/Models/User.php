@@ -15,8 +15,10 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Concerns\CraftUserTrait;
 use CraftCms\Cms\User\Contracts\CraftUser;
+use Illuminate\Auth\Access\Gate as LaravelGate;
 use Illuminate\Auth\Authenticatable;
 use Illuminate\Auth\Passwords\CanResetPassword;
+use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,6 +31,7 @@ use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Contracts\OAuthenticatable;
 use Laravel\Passport\HasApiTokens;
 use Override;
+use UnitEnum;
 use WeakMap;
 
 /**
@@ -86,6 +89,23 @@ class User extends BaseModel implements CraftUser, OAuthenticatable
     {
         // The trait's `$this->id ?? null` reads the attribute twice through Eloquent's __isset() and __get().
         return $this->getAttributeValue('id');
+    }
+
+    /**
+     * @param  string|UnitEnum|iterable<string|UnitEnum>  $abilities
+     * @return bool
+     */
+    #[Override]
+    public function can(mixed $abilities, mixed $arguments = [])
+    {
+        $gate = app(Gate::class)->forUser($this);
+
+        // Laravel's check() wraps even one ability in a collection. Custom gates may override check().
+        if (is_string($abilities) && $gate::class === LaravelGate::class) {
+            return $gate->inspect($abilities, $arguments)->allowed();
+        }
+
+        return $gate->check($abilities, $arguments);
     }
 
     protected function getNameAttribute(): string

@@ -182,7 +182,8 @@ readonly class ElementAttributeRenderer
     public function attributeHtml(mixed $value): string
     {
         if ($value instanceof DateTimeInterface) {
-            $formatter = I18N::getFormatter();
+            $localeId = I18N::getFormattingLocale()->id;
+            $formatter = once(fn () => I18N::getLocaleById($localeId)->getFormatter());
 
             return Html::tag('span', $formatter->asTimestamp($value, Locale::LENGTH_SHORT), [
                 'title' => $formatter->asDatetime($value, Locale::LENGTH_SHORT, true),

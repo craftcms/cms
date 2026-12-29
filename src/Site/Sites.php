@@ -868,11 +868,11 @@ class Sites
         $this->editableSiteIds = null;
         unset($this->isMultiSite);
         unset($this->isMultiSiteWithTrashed);
-        $this->loadAllSites();
+        $this->loadAllSites(refresh: true);
         $this->isMultiSite(true);
     }
 
-    private function loadAllSites(): void
+    private function loadAllSites(bool $refresh = false): void
     {
         if (isset($this->allSitesById)) {
             return;
@@ -881,7 +881,7 @@ class Sites
         $this->allSitesById = collect();
         $this->enabledSitesById = collect();
 
-        if (! Cms::isInstalled(true)) {
+        if (! Cms::isInstalled(strict: $refresh)) {
             return;
         }
 
