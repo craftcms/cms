@@ -97,11 +97,16 @@ class Range extends Field implements DefaultableFieldInterface, InlineEditableFi
 
     /**
      * Fractional min, max, or step settings save fractional values, which an integer cast would round or reject.
+     *
+     * Values are read from bare numbers, and from the `value` key that Number fields which show a unit store numbers
+     * under, as fields can be converted from Number fields.
+     *
+     * @return array{value: string}
      */
     #[Override]
-    protected function dbTypeForValueSql(): string
+    protected function dbTypeForValueSql(): array
     {
-        return Query::TYPE_DECIMAL;
+        return ['value' => Query::TYPE_DECIMAL];
     }
 
     /**
@@ -186,6 +191,9 @@ class Range extends Field implements DefaultableFieldInterface, InlineEditableFi
         // Was this submitted with a locale ID?
         if (isset($value['locale'])) {
             $value = I18N::normalizeNumber($value['value'] ?? 0, $value['locale']);
+        } elseif (is_array($value)) {
+            // Saved by a Number field that showed a unit, before the field was converted
+            $value = $value['value'] ?? null;
         }
 
         if ($value === '') {
