@@ -61,15 +61,19 @@ class FieldValueTest extends TestCase
     }
 
     #[DataProvider('radioButtonsExistingValues')]
-    public function testRadioButtonsDefaultOnExistingElements(mixed $storedValue, bool $hasDefault, bool $customOptions, ?string $checked, bool $modified): void
+    public function testRadioButtonsDefaultOnExistingElements(mixed $storedValue, ?string $default, bool $customOptions, ?string $checked, bool $modified): void
     {
+        $options = [
+            ['label' => 'Scarlet', 'value' => 'red'],
+            ['label' => 'Teal', 'value' => 'teal'],
+        ];
+        if ($default === '') {
+            $options[] = ['label' => 'None', 'value' => ''];
+        }
         $field = new RadioButtons([
             'handle' => 'ink',
             'customOptions' => $customOptions,
-            'options' => [
-                ['label' => 'Scarlet', 'value' => 'red'],
-                ['label' => 'Teal', 'value' => 'teal', 'default' => $hasDefault],
-            ],
+            'options' => array_map(fn (array $option): array => $option + ['default' => $option['value'] === $default], $options),
         ]);
         $entry = $this->make(Entry::class, [
             'getIsFresh' => false,
@@ -95,20 +99,22 @@ class FieldValueTest extends TestCase
         self::assertSame($checked !== null ? [$checked] : [], $checkedLabels);
         self::assertSame($modified, $field->getStatus($entry) !== null);
         if ($modified) {
-            // the default gets posted when the element is saved
-            self::assertNull($view->getInitialDeltaValues()['ink']);
+            // the default gets posted when the element is saved, as it differs from the stored value
+            self::assertSame($storedValue, $view->getInitialDeltaValues()['ink']);
         }
     }
 
     public static function radioButtonsExistingValues(): array
     {
         return [
-            'empty, with default' => [null, true, false, 'Teal', true],
-            'empty, without default' => [null, false, false, null, false],
-            'removed option, with default' => ['gone', true, false, 'Teal', true],
-            'selected option, with default' => ['red', true, false, 'Scarlet', false],
-            'empty, with default and custom options' => [null, true, true, 'Teal', true],
-            'custom value, with default' => ['Mauve', true, true, 'Other:', false],
+            'empty, with default' => [null, 'teal', false, 'Teal', true],
+            'empty, without default' => [null, null, false, null, false],
+            'removed option, with default' => ['gone', 'teal', false, 'Teal', true],
+            'removed option, with blank default' => ['gone', '', false, 'None', true],
+            'empty, with blank default' => [null, '', false, 'None', false],
+            'selected option, with default' => ['red', 'teal', false, 'Scarlet', false],
+            'empty, with default and custom options' => [null, 'teal', true, 'Teal', true],
+            'custom value, with default' => ['Mauve', 'teal', true, 'Other:', false],
         ];
     }
 

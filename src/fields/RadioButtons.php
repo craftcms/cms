@@ -63,14 +63,12 @@ class RadioButtons extends BaseOptionsField implements SortableFieldInterface
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         /** @var SingleOptionFieldData $value */
-        $selectDefault = $this->selectsDefaultInstead($value);
-
-        if ($selectDefault || (!$value->valid && !$this->customOptions)) {
-            Craft::$app->getView()->setInitialDeltaValue($this->handle, null);
-        }
-
-        if ($selectDefault) {
+        if ($this->selectsDefaultInstead($value)) {
+            // Compare the default against the stored value, so it gets saved even if it's left selected
+            Craft::$app->getView()->setInitialDeltaValue($this->handle, $value->value);
             $value = $this->normalizeValue($this->defaultValue(), null);
+        } elseif (!$value->valid && !$this->customOptions) {
+            Craft::$app->getView()->setInitialDeltaValue($this->handle, null);
         }
 
         $options = $this->translatedOptions(true, $value, $element);
@@ -102,10 +100,17 @@ class RadioButtons extends BaseOptionsField implements SortableFieldInterface
      */
     private function selectsDefaultInstead(SingleOptionFieldData $value): bool
     {
-        if ($value->valid || $this->defaultValue() === null) {
+        $default = $this->defaultValue();
+
+        if ($value->valid || $default === null) {
             return false;
         }
 
-        return !$this->customOptions || $value->value === null || $value->value === '';
+        if ($value->value === null || $value->value === '') {
+            // A blank default option is already selected for an empty value
+            return $default !== '';
+        }
+
+        return !$this->customOptions;
     }
 }
