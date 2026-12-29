@@ -323,6 +323,18 @@ class NumberTest extends TestCase
         self::assertSame(['type' => 'number'], (new Number())->getInputSchema());
     }
 
+    public function testOnlyAMissingValueGetsTheDefault(): void
+    {
+        foreach ([false, true] as $showUnit) {
+            $field = new Number(['defaultValue' => 5, 'showUnit' => $showUnit, 'units' => ['mile']]);
+            $default = $field->normalizeValue(null, null);
+
+            self::assertSame(5, $showUnit ? $default->value : $default);
+            // A value cleared in a form is posted with its locale
+            self::assertNull($field->normalizeValue(['value' => null, 'locale' => 'en-US'] + ($showUnit ? ['unit' => 'mile'] : []), null));
+        }
+    }
+
     #[DataProvider('conditionDataProvider')]
     public function testConditionsCompareTheNumberOfValuesWithAUnit(string $operator, string $value, bool $expected): void
     {
