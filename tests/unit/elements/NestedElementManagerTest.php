@@ -733,7 +733,7 @@ GQL);
     // Fixed #22192: restoreNestedElements() queried every site with the owner in the restored site,
     // and the Matrix query factory scopes the query to its owner's site, so a non-propagating
     // field only got back the restored site's nested elements.
-    #[DataProvider('restoringOwnerRestoresEachSitesNestedElementsDataProvider')]
+    #[DataProvider('archivedOwnerDataProvider')]
     public function testRestoringOwnerRestoresEachSitesNestedElements(bool $archived): void
     {
         $owner = $this->_makeOwner([
@@ -764,7 +764,37 @@ GQL);
         }
     }
 
-    public static function restoringOwnerRestoresEachSitesNestedElementsDataProvider(): array
+    // Deleting an archived owner skipped its other sites, because deleteNestedElements() loaded the
+    // owner in each site without including archived elements, so those sites' nested elements stayed live.
+    #[DataProvider('archivedOwnerDataProvider')]
+    public function testDeletingOwnerDeletesEachSitesNestedElements(bool $archived): void
+    {
+        $owner = $this->_makeOwner([
+            'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Site 1 block']],
+        ], ['siteId' => 1]);
+
+        $ownerInSite2 = Entry::find()->id($owner->id)->siteId(1000)->status(null)->one();
+        $ownerInSite2->setFieldValue('nemMatrix', [
+            'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Site 2 block']],
+        ]);
+        if (!$this->elements->saveElement($ownerInSite2)) {
+            throw new InvalidElementException($ownerInSite2);
+        }
+
+        Craft::$app->getDb()->createCommand()
+            ->update(Table::ELEMENTS, ['archived' => $archived], ['id' => $owner->id])
+            ->execute();
+
+        self::assertTrue($this->elements->deleteElement(Entry::find()->id($owner->id)->siteId(1)->status(null)->archived($archived)->one()));
+
+        foreach ([1, 1000] as $siteId) {
+            $query = Entry::find()->primaryOwnerId($owner->id)->siteId($siteId)->status(null);
+            self::assertSame(0, (int)$query->count(), "Site $siteId's nested elements weren't deleted");
+            self::assertSame(1, (int)$query->trashed()->andWhere(['elements.deletedWithOwner' => true])->count());
+        }
+    }
+
+    public static function archivedOwnerDataProvider(): array
     {
         return [
             'live owner' => [false],
