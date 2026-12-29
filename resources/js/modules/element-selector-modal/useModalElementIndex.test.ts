@@ -491,7 +491,7 @@ describe('searching subfolders', () => {
     canSearchSubfolders: true,
   } as Partial<ContentIndexData>;
 
-  it('is only offered while searching a folder that has subfolders', () => {
+  it('is offered when the server says a search or filters can reach subfolders', () => {
     expect(mountIndex().canSearchSubfolders.value).toBe(false);
     scope.stop();
     expect(
@@ -501,6 +501,12 @@ describe('searching subfolders', () => {
     expect(mountIndex(assetsData(searching)).canSearchSubfolders.value).toBe(
       true
     );
+    scope.stop();
+    // Filters, without a search
+    expect(
+      mountIndex(assetsData({canSearchSubfolders: true})).canSearchSubfolders
+        .value
+    ).toBe(true);
   });
 
   it('asks for subfolders’ assets, and stops asking once it’s turned off', async () => {

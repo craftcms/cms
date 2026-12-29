@@ -79,9 +79,7 @@ class AssetIndexViewModel extends ContentIndexViewModel
 
     public function includeSubfolders(): bool
     {
-        return $this->search() !== null
-            && $this->search() !== ''
-            && $this->request->boolean('includeSubfolders');
+        return $this->request->boolean('includeSubfolders') && $this->searchingOrFiltering();
     }
 
     /** @return array<string, mixed> */
@@ -91,10 +89,13 @@ class AssetIndexViewModel extends ContentIndexViewModel
         return $this->includeSubfolders() ? ['includeSubfolders' => true] : [];
     }
 
-    #[UnaffectedByFilters]
+    /**
+     * Whether a search or filters narrow a folder with subfolders, so they can reach into them.
+     */
     public function canSearchSubfolders(): bool
     {
-        return ($this->subfolder() ?? $this->rootFolder())?->getHasChildren() ?? false;
+        return $this->searchingOrFiltering()
+            && (($this->subfolder() ?? $this->rootFolder())?->getHasChildren() ?? false);
     }
 
     /** @return list<array<string, mixed>>|null */
