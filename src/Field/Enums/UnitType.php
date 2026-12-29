@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Field\Enums;
 
 use CraftCms\Cms\Support\Facades\I18N;
+use CraftCms\Cms\Twig\Attributes\AllowedInSandbox;
 use IntlException;
 use MessageFormatter;
 use NumberFormatter;
@@ -19,8 +20,14 @@ use function CraftCms\Cms\t;
  *
  * @since 6.0.0
  */
+#[AllowedInSandbox]
 enum UnitType: string
 {
+    /**
+     * The most decimal places numbers can be formatted with, which is as many as Number fields store.
+     */
+    public const MAX_DECIMALS = 16;
+
     case Distance = 'distance';
     case Duration = 'duration';
     case FileSize = 'fileSize';
@@ -78,10 +85,14 @@ enum UnitType: string
     /**
      * Formats a number with a unit, such as “1,234.5 km”, in the formatting locale.
      *
-     * @param  int|null  $decimals  The number of decimal places to show. All of them are shown by default.
+     * @param  int|null  $decimals  The number of decimal places to show, from 0 to [[MAX_DECIMALS]]. All of them are shown by default.
      */
     public static function format(int|float $number, string $unit, ?int $decimals = null): string
     {
+        if ($decimals !== null) {
+            $decimals = max(0, min($decimals, self::MAX_DECIMALS));
+        }
+
         $precision = match (true) {
             $decimals === null => ' precision-unlimited',
             $decimals === 0 => ' precision-integer',

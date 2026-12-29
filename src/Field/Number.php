@@ -201,13 +201,14 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
                 'label' => UnitType::unitLabel($unit),
                 'value' => $unit,
             ], $this->units));
-            $unit = $value instanceof NumberData && in_array($value->unit, $this->units, true) ? $value->unit : $this->defaultUnit();
         } else {
             $control->suffix($this->suffix === null ? null : t($this->suffix, category: 'site'));
         }
 
-        if ($value instanceof NumberData) {
-            $value = $value->value;
+        [$value, $valueUnit] = $this->splitUnit($value);
+
+        if ($this->showUnit) {
+            $unit = in_array($valueUnit, $this->units, true) ? $valueUnit : $this->defaultUnit();
         }
 
         $formatter = I18N::getFormatter();
@@ -421,9 +422,12 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
                 : $value['value'];
         }
 
-        // Keep input that isn't a number as is, so validation rejects it instead of saving what a cast makes of it
+        $unit = is_string($unit) && in_array($unit, $this->units, true) ? $unit : $this->defaultUnit();
+
+        // Keep input that isn't a number as is, so validation rejects it instead of saving what a cast makes of it.
+        // With a unit, it keeps the unit too, so the author doesn't have to choose it again.
         if (is_string($value) && $value !== '' && ! is_numeric($value)) {
-            return $value;
+            return $this->showUnit ? ['value' => $value, 'unit' => $unit] : $value;
         }
 
         $value = $this->_normalizeNumber($value);
@@ -432,7 +436,29 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
             return $value;
         }
 
-        return new NumberData($value, is_string($unit) && in_array($unit, $this->units, true) ? $unit : $this->defaultUnit());
+        return new NumberData($value, $unit);
+    }
+
+    /**
+     * Splits a value into its number and unit: a [[NumberData]] object, input that isn't a number kept with its unit,
+     * or a number without one.
+     *
+     * @return array{0: mixed, 1: string|null}
+     */
+    private function splitUnit(mixed $value): array
+    {
+        return match (true) {
+            $value instanceof NumberData => [$value->value, $value->unit],
+            is_array($value) && array_key_exists('value', $value) => [$value['value'], $value['unit'] ?? null],
+            default => [$value, null],
+        };
+    }
+
+    #[Override]
+    protected function searchKeywords(mixed $value, ElementInterface $element): string
+    {
+        // Index the number as is, not formatted with its unit, so searching for it finds it
+        return (string) $this->splitUnit($value)[0];
     }
 
     private function _normalizeNumber(mixed $value): float|int|null
@@ -459,10 +485,12 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
             return null;
         }
 
-        if ($value instanceof NumberData) {
+        [$number, $unit] = $this->splitUnit($value);
+
+        if ($unit !== null) {
             return [
-                'value' => $this->serializeValue($value->value, $element),
-                'unit' => $value->unit,
+                'value' => $this->serializeValue($number, $element),
+                'unit' => $unit,
             ];
         }
 
@@ -491,7 +519,7 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
         return [
             function (string $attribute, mixed $value, Closure $fail) use ($rules): void {
                 $validator = Validator::make(
-                    [$attribute => $value instanceof NumberData ? $value->value : $value],
+                    [$attribute => $this->splitUnit($value)[0]],
                     [$attribute => ['nullable', ...$rules]],
                     attributes: [$attribute => ':attribute'],
                 );
@@ -555,12 +583,7 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
             return '';
         }
 
-        $unit = null;
-
-        if ($value instanceof NumberData) {
-            $unit = $value->unit;
-            $value = $value->value;
-        }
+        [$value, $unit] = $this->splitUnit($value);
 
         $formatted = match (true) {
             // Input that isn't a number is kept as entered until it fails validation, so show it as text

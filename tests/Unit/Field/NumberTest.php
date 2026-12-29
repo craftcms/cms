@@ -9,6 +9,7 @@ use CraftCms\Cms\Field\Enums\UnitType;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Support\Facades\I18N;
+use CraftCms\Cms\Twig\SecurityPolicy;
 use CraftCms\Cms\Ui\Controls\Number as NumberControl;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Ui;
@@ -324,3 +325,40 @@ test('only a missing value gets the default, not one cleared in a form', functio
     expect($showUnit ? $default->value : $default)->toBe(5)
         ->and($field->normalizeValue(['value' => null, 'locale' => 'en-US'] + ($showUnit ? ['unit' => 'mile'] : []), null))->toBeNull();
 })->with(['without a unit' => false, 'with a unit' => true]);
+
+test('decimal places are limited to the ones Number fields store', function () {
+    I18N::withLocale('en-US', 'en-US', function () {
+        expect(new NumberData(1.25, 'meter')->format(-1))->toBe('1 m')
+            ->and(new NumberData(1.25, 'meter')->format(PHP_INT_MAX))->toBe('1.2500000000000000 m');
+    });
+});
+
+test('sandboxed templates can read a value’s unit and its type', function () {
+    $policy = new SecurityPolicy;
+    $value = new NumberData(3, 'mile');
+
+    expect(fn () => $policy->checkMethodAllowed($value, 'getUnitType'))->not->toThrow(Throwable::class)
+        ->and(fn () => $policy->checkPropertyAllowed($value->getUnitType(), 'value'))->not->toThrow(Throwable::class);
+});
+
+test('input that isn’t a number keeps its unit until it’s corrected', function () {
+    $field = new Number(['handle' => 'distance', 'showUnit' => true, 'units' => ['mile', 'kilometer']]);
+    $value = $field->normalizeValue(['value' => '1.2.3', 'locale' => 'en-US', 'unit' => 'kilometer'], null);
+    $html = I18N::withLocale('en-US', 'en-US', fn () => app(UiHtmlRenderer::class)->render(app(UiResolver::class)->resolve(
+        Ui::make([UiField::make()->control($field->uiControl(new FieldContext('distance', $value)))]),
+        new UiContext(namespace: 'fields'),
+    )));
+    $crawler = new Crawler($html);
+
+    expect($value)->toBe(['value' => '1.2.3', 'unit' => 'kilometer'])
+        ->and($crawler->filter('input[name="fields[distance][value]"]')->attr('value'))->toBe('1.2.3')
+        ->and($crawler->filter('craft-select option[selected]')->attr('value'))->toBe('kilometer');
+});
+
+test('search indexes the number, not its formatted text', function () {
+    $field = new Number(['showUnit' => true, 'units' => ['kilometer']]);
+
+    I18N::withLocale('en-US', 'en-US', function () use ($field) {
+        expect($field->getSearchKeywords(new NumberData(1234, 'kilometer'), new Entry))->toContain('1234');
+    });
+});
