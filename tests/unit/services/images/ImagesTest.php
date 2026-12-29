@@ -166,7 +166,7 @@ class ImagesTest extends TestCase
     {
         return [
             'rotate, strip' => [null, true, false],
-            'rotate, preserve' => [Imagick::ORIENTATION_UNDEFINED, true, true],
+            'rotate, preserve' => [0, true, true], // Imagick::ORIENTATION_UNDEFINED
             'no rotate, strip' => [null, false, false],
             'no rotate, preserve' => [4, false, true],
         ];
