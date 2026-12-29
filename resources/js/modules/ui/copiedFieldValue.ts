@@ -287,9 +287,8 @@ function numberText(value: unknown, props: object): string {
     unit?: unknown;
   };
   const units = (props as {units?: {label: string; value: string}[]}).units;
-  const label = (
-    units?.find((option) => option.value === unit) ?? units?.[0]
-  )?.label;
+  const label = (units?.find((option) => option.value === unit) ?? units?.[0])
+    ?.label;
 
   return text && label ? `${text} ${label}` : text;
 }
