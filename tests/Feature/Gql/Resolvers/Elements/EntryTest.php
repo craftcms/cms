@@ -197,6 +197,7 @@ it('ignores null argument values without throwing', function () {
 });
 
 it('reads from source field for relational resolution', function () {
+    createResolverEntryFixture();
     gqlActivateFullAccessSchema();
 
     $entryQuery = EntryElement::find();
@@ -207,6 +208,77 @@ it('reads from source field for relational resolution', function () {
     $result = Entry::prepareQuery($source, [], 'relatedEntries');
 
     expect($result)->toBeInstanceOf(EntryQuery::class);
+});
+
+it('returns no entries from a field when the schema has no section access', function () {
+    app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => []]));
+
+    $source = new stdClass;
+    $source->relatedEntries = EntryElement::find();
+
+    $result = Entry::prepareQuery($source, [], 'relatedEntries');
+
+    expect($result)->toBeInstanceOf(ElementCollection::class)
+        ->and($result)->toBeEmpty();
+});
+
+it('limits a relation field that isn’t eager-loaded to the sections the schema can read', function (bool $canReadTarget) {
+    $field = Field::factory()->create(['handle' => 'entriesField', 'type' => Entries::class]);
+    $articles = createResolverEntryFixture('articles');
+    $secret = createResolverEntryFixture('secret');
+    $articles['entryType']->update(['fieldLayoutId' => FieldLayout::factory()->forField($field)->create()->id]);
+    EntryTypes::refreshEntryTypes();
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+
+    $article = EntryModel::factory()->forSection($articles['section'])->forEntryType($articles['entryType'])->createElement();
+    $secretEntry = EntryModel::factory()->forSection($secret['section'])->forEntryType($secret['entryType'])->createElement();
+    $article->setFieldValue('entriesField', [$secretEntry->id]);
+
+    $scope = ["sections.{$articles['section']->uid}:read"];
+    if ($canReadTarget) {
+        $scope[] = "sections.{$secret['section']->uid}:read";
+    }
+
+    app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => $scope]));
+
+    expect(Entry::prepareQuery($article, [], 'entriesField')->ids())->toBe($canReadTarget ? [$secretEntry->id] : []);
+})->with([
+    'target section readable' => [true],
+    'target section outside the schema' => [false],
+]);
+
+it('limits a field’s entries to the schema’s sections, whatever the arguments are', function () {
+    $fixture = createResolverEntryFixture();
+    app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => ["sections.{$fixture['section']->uid}:read"]]));
+
+    $source = new stdClass;
+    $source->relatedEntries = EntryElement::find();
+
+    // `fieldId` is an argument, so it can't make the query look like a field's nested entries
+    $query = Entry::prepareQuery($source, ['fieldId' => 5], 'relatedEntries');
+    $wheres = $query->getQuery()->wheres;
+
+    expect($query->fieldId)->toBe(5)
+        ->and($wheres)->toHaveCount(1)
+        ->and($wheres[0]['type'])->toBe('In')
+        ->and($wheres[0]['column'])->toBe('entries.sectionId')
+        ->and($wheres[0]['values'])->toBe([$fixture['section']->id]);
+});
+
+it('doesn’t limit a field’s nested entries to the schema’s sections, whatever the arguments are', function () {
+    $fixture = createResolverEntryFixture();
+    app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => ["sections.{$fixture['section']->uid}:read"]]));
+
+    $source = new stdClass;
+    $source->nestedEntries = EntryElement::find()->fieldId(5);
+
+    // Nested entries don't belong to a section, and clearing `fieldId` doesn't change whose entries they are
+    $query = Entry::prepareQuery($source, ['fieldId' => null], 'nestedEntries');
+
+    expect($query)->toBeInstanceOf(EntryQuery::class)
+        ->and($query->fieldId)->toBeNull()
+        ->and($query->getQuery()->wheres)->toBe([]);
 });
 
 it('narrows entries to those related to all relatedToAll ids', function () {
