@@ -93,7 +93,7 @@ enum UnitType : string
     public static function format(int|float $number, string $unit, ?int $decimals = null): string
     {
         $precision = match (true) {
-            $decimals === null => '',
+            $decimals === null => ' precision-unlimited',
             $decimals === 0 => ' precision-integer',
             default => ' .' . str_repeat('0', $decimals),
         };
@@ -120,7 +120,7 @@ enum UnitType : string
 
             if (is_string($formatted)) {
                 $digits = (string)(new NumberFormatter($locale, NumberFormatter::DECIMAL))->format($number);
-                $text = trim(str_replace($digits, '', $formatted), " \u{00A0}\u{202F}\u{200E}\u{200F}\u{061C}");
+                $text = (string)preg_replace('/^[\s\x{00A0}\x{202F}\x{200E}\x{200F}\x{061C}]+|[\s\x{00A0}\x{202F}\x{200E}\x{200F}\x{061C}]+$/u', '', str_replace($digits, '', $formatted));
             } else {
                 $text = $unit;
             }

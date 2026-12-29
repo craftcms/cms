@@ -130,6 +130,8 @@ class NumericValueSqlTest extends TestCase
         self::assertSame([$ids[1], $ids[3]], $query('< 4')->ids());
         self::assertSame([$ids[2]], $query('4.75')->ids());
         self::assertSame([$ids[1], $ids[3], $ids[2], $ids[0]], $query()->orderBy(new Expression($layoutField->getValueSql()))->ids());
+        // The unit is a string, even on PostgreSQL, which casts the value to a number
+        self::assertSame([$ids[2], $ids[3]], $query()->andWhere(new Expression(sprintf("%s = 'mile'", $layoutField->getValueSql('unit'))))->ids());
     }
 
     #[DataProvider('incompatibleValues')]

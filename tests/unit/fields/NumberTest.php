@@ -12,6 +12,7 @@ use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\Entry;
 use craft\enums\UnitType;
+use craft\fields\conditions\NumberFieldConditionRule;
 use craft\fields\data\NumberData;
 use craft\fields\Number;
 use craft\i18n\Locale;
@@ -19,6 +20,7 @@ use craft\test\TestCase;
 use GraphQL\GraphQL;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Schema;
+use ReflectionMethod;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
@@ -188,7 +190,14 @@ class NumberTest extends TestCase
             self::assertSame('Kilogramm', $value->getUnitName());
         });
 
+        // Unit names keep their multibyte characters
+        $this->withFormattingLocale('ru', function (): void {
+            self::assertSame('Метр', UnitType::unitName('meter'));
+        });
+
         $this->withFormattingLocale('en-US', function (): void {
+            // All decimals are shown by default, beyond ICU’s default of six
+            self::assertSame('0.0000001 m', (new NumberData(0.0000001, 'meter'))->format());
             self::assertSame('2 hr', (new NumberData(2, 'hour'))->format());
             self::assertSame('Hour', UnitType::unitName('hour'));
             self::assertSame(UnitType::Duration, (new NumberData(2, 'hour'))->getUnitType());
@@ -304,11 +313,33 @@ class NumberTest extends TestCase
 
     public function testInputSchemaTakesABareNumberOrANumberWithOneOfTheFieldsUnits(): void
     {
-        $schema = (new Number(['showUnit' => true, 'units' => ['kilometer', 'mile']]))->getInputSchema();
+        $field = new Number(['showUnit' => true, 'units' => ['kilometer', 'mile']]);
+        $schema = $field->getInputSchema();
 
         self::assertSame(['number', 'object'], $schema['type']);
         self::assertSame(['kilometer', 'mile'], $schema['properties']['unit']['enum']);
+        // MCP reads it from here for values nested in other fields, such as Matrix entries
+        self::assertSame($schema, $field->getContentGqlMutationArgumentType()['inputSchema']);
         self::assertSame(['type' => 'number'], (new Number())->getInputSchema());
+    }
+
+    #[DataProvider('conditionDataProvider')]
+    public function testConditionsCompareTheNumberOfValuesWithAUnit(string $operator, string $value, bool $expected): void
+    {
+        $rule = new NumberFieldConditionRule(['operator' => $operator, 'value' => $value]);
+        $match = new ReflectionMethod($rule, 'matchFieldValue');
+
+        self::assertSame($expected, $match->invoke($rule, new NumberData(5, 'kilometer')));
+    }
+
+    public static function conditionDataProvider(): array
+    {
+        return [
+            ['=', '5', true],
+            ['=', '6', false],
+            ['>', '4', true],
+            ['<', '5', false],
+        ];
     }
 
     /**

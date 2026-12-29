@@ -589,6 +589,8 @@ JS;
             'name' => $this->handle,
             'type' => $this->showUnit && $this->fullGraphqlData ? NumberDataInput::getType() : NumberType::getType(),
             'description' => $this->instructions,
+            // MCP describes values nested in other fields’ input, such as Matrix entries, with this field’s own schema
+            'inputSchema' => $this->getInputSchema(),
         ];
     }
 
