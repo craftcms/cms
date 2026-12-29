@@ -69,15 +69,15 @@ $createFile = function (string $filename, VolumeFolder $folder): void {
     $tempPath = tempnam(sys_get_temp_dir(), 'asset');
     file_put_contents($tempPath, $filename);
 
-    $asset = new Asset();
+    $asset = new Asset;
     $asset->tempFilePath = $tempPath;
     $asset->setFilename($filename);
     $asset->newFolderId = $folder->id;
     $asset->setVolumeId($folder->volumeId);
     $asset->setScenario(Asset::SCENARIO_CREATE);
 
-    if (!Craft::$app->getElements()->saveElement($asset)) {
-        throw new Exception("Couldn’t save $filename: " . implode(' ', $asset->getFirstErrors()));
+    if (! Craft::$app->getElements()->saveElement($asset)) {
+        throw new Exception("Couldn’t save $filename: ".implode(' ', $asset->getFirstErrors()));
     }
 };
 
