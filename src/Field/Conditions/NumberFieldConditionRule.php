@@ -8,6 +8,7 @@ use CraftCms\Cms\Condition\BaseNumberConditionRule;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionRuleInterface;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementQueryConditionRuleInterface;
 use CraftCms\Cms\Field\Conditions\Contracts\FieldConditionRuleInterface;
+use CraftCms\Cms\Field\Data\NumberData;
 use Money\Money;
 
 /**
@@ -23,11 +24,13 @@ class NumberFieldConditionRule extends BaseNumberConditionRule implements Elemen
         return $this->paramValue();
     }
 
-    /** @param Money|float|int|null $value */
+    /** @param Money|NumberData|float|int|null $value */
     protected function matchFieldValue(mixed $value): bool
     {
         if ($value instanceof Money) {
             $value = (float) $value->getAmount();
+        } elseif ($value instanceof NumberData) {
+            $value = $value->value;
         }
 
         return $this->matchValue($value);

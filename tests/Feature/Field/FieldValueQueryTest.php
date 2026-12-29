@@ -142,7 +142,9 @@ test('number fields compare values saved before and after they showed a unit', f
         ->and($query()->numericValue('>= 4')->ids())->toBe([$result->element->id])
         ->and($query()->numericValue('< 4')->ids())->toBe([$other->id])
         ->and($query()->numericValue('2.75')->ids())->toBe([$other->id])
-        ->and($query()->orderBy('numericValue')->ids())->toBe([$other->id, $result->element->id]);
+        ->and($query()->orderBy('numericValue')->ids())->toBe([$other->id, $result->element->id])
+        // The unit is a string, even on PostgreSQL, which casts the value to a number
+        ->and($query()->whereRaw(sprintf('%s = ?', DB::getQueryGrammar()->getValue($field->getValueSql('unit'))), ['mile'])->ids())->toBe([$other->id]);
 });
 
 test('money fields compare and sort amounts above 99,999,999.99', function () {

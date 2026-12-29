@@ -630,7 +630,7 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
         ];
     }
 
-    /** @return array{name:string,type:Type,description:string|null} */
+    /** @return array{name:string,type:Type,description:string|null,inputSchema:array<string, mixed>} */
     #[Override]
     public function getContentGqlMutationArgumentType(): array
     {
@@ -638,6 +638,8 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
             'name' => $this->handle,
             'type' => $this->showUnit && $this->fullGraphqlData ? NumberDataInput::getType() : NumberType::getType(),
             'description' => $this->instructions,
+            // MCP describes values nested in other fields’ input, such as Matrix entries, with this field’s own schema
+            'inputSchema' => $this->getInputSchema(),
         ];
     }
 

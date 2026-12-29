@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Field\Conditions\NumberFieldConditionRule;
 use CraftCms\Cms\Field\Data\NumberData;
 use CraftCms\Cms\Field\Enums\UnitType;
 use CraftCms\Cms\Field\FieldContext;
@@ -190,8 +191,15 @@ test('NumberData formats the number with its unit for the formatting locale', fu
             ->and($value->getUnitName())->toBe('Kilogramm');
     });
 
+    // Unit names keep their multibyte characters
+    I18N::withLocale('en-US', 'ru', function () {
+        expect(UnitType::unitName('meter'))->toBe('Метр');
+    });
+
     I18N::withLocale('en-US', 'en-US', function () {
-        expect(new NumberData(2, 'hour')->format())->toBe('2 hr')
+        // All decimals are shown by default, beyond ICU's default of six
+        expect(new NumberData(0.0000001, 'meter')->format())->toBe('0.0000001 m')
+            ->and(new NumberData(2, 'hour')->format())->toBe('2 hr')
             ->and(UnitType::unitName('hour'))->toBe('Hour')
             ->and(new NumberData(2, 'hour')->getUnitType())->toBe(UnitType::Duration);
     });
@@ -274,9 +282,25 @@ test('GraphQL mutations take the unit in full data mode', function () {
 });
 
 test('the MCP input schema takes a bare number or a number with one of the field’s units', function () {
-    $schema = new Number(['showUnit' => true, 'units' => ['kilometer', 'mile']])->getInputSchema();
+    $field = new Number(['showUnit' => true, 'units' => ['kilometer', 'mile']]);
+    $schema = $field->getInputSchema();
 
     expect($schema['type'])->toBe(['number', 'object'])
+        // MCP reads it from here for values nested in other fields, such as Matrix entries
+        ->and($field->getContentGqlMutationArgumentType()['inputSchema'])->toBe($schema)
         ->and($schema['properties']['unit']['enum'])->toBe(['kilometer', 'mile'])
         ->and(new Number()->getInputSchema())->toBe(['type' => 'number']);
 });
+
+test('conditions compare the number of values with a unit', function (string $operator, string $value, bool $expected) {
+    $rule = Mockery::mock(NumberFieldConditionRule::class)->makePartial()->shouldAllowMockingProtectedMethods();
+    $rule->operator = $operator;
+    $rule->value = $value;
+
+    expect(new ReflectionMethod($rule, 'matchFieldValue')->invoke($rule, new NumberData(5, 'kilometer')))->toBe($expected);
+})->with([
+    ['=', '5', true],
+    ['=', '6', false],
+    ['>', '4', true],
+    ['<', '5', false],
+]);
