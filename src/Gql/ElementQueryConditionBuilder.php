@@ -40,22 +40,25 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
+use GraphQL\Error\Error;
 use GraphQL\Error\UserError;
-use GraphQL\Language\AST\ArgumentNode;
+use GraphQL\Executor\Values;
+use GraphQL\Language\AST\DirectiveNode;
 use GraphQL\Language\AST\FieldNode;
 use GraphQL\Language\AST\FragmentDefinitionNode;
 use GraphQL\Language\AST\FragmentSpreadNode;
 use GraphQL\Language\AST\InlineFragmentNode;
+use GraphQL\Language\AST\ListValueNode;
 use GraphQL\Language\AST\Node;
-use GraphQL\Language\AST\NodeList;
-use GraphQL\Type\Definition\Argument;
+use GraphQL\Language\AST\VariableNode;
+use GraphQL\Type\Definition\Directive;
+use GraphQL\Type\Definition\FieldDefinition;
 use GraphQL\Type\Definition\HasFieldsType;
 use GraphQL\Type\Definition\NamedType;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use GraphQL\Type\Definition\UnionType;
-use GraphQL\Utils\AST;
 use InvalidArgumentException;
 use WeakMap;
 
@@ -138,7 +141,11 @@ class ElementQueryConditionBuilder extends Component
      *
      * @param  FieldInterface|null  $startingParentField  the starting parent field for the extraction, if any
      */
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws Error if an argument’s value doesn’t fit the type that its field or directive defines for it
+     */
     public function extractQueryConditions(?FieldInterface $startingParentField = null): array
     {
         /** @var ArrayObject<int, FieldNode> $fieldNodes */
@@ -165,18 +172,46 @@ class ElementQueryConditionBuilder extends Component
     }
 
     /**
-     * @param  list<ArgumentNode>|NodeList<ArgumentNode>  $argumentNodes
+     * Returns the values of the arguments that a field or directive defines, coerced to the arguments’ types like the
+     * values GraphQL resolves it with.
+     *
+     * Arguments keep the order they were written in, and a single value that was written for a list argument isn’t
+     * wrapped in a list, so element queries still split comma-separated strings such as `"foo, bar"`.
+     *
      * @return array<string, mixed>
+     *
+     * @throws Error if a value doesn’t fit its argument’s type
      */
-    private function _extractArguments(NodeList|array $argumentNodes): array
+    private function _argumentValues(FieldDefinition|Directive $definition, FieldNode|DirectiveNode $node): array
     {
+        $values = Values::getArgumentValues($definition, $node, $this->_resolveInfo->variableValues);
         $arguments = [];
 
-        foreach ($argumentNodes as $argumentNode) {
-            $arguments[$argumentNode->name->value] = AST::valueFromASTUntyped($argumentNode->value, $this->_resolveInfo->variableValues);
+        foreach ($node->arguments as $argumentNode) {
+            $name = $argumentNode->name->value;
+
+            if (! array_key_exists($name, $values)) {
+                continue;
+            }
+
+            $value = $values[$name];
+
+            if (
+                ! $argumentNode->value instanceof ListValueNode
+                && ! $argumentNode->value instanceof VariableNode
+                && is_array($value)
+                && array_is_list($value)
+                && count($value) === 1
+                && is_scalar($value[0])
+            ) {
+                $value = $value[0];
+            }
+
+            $arguments[$name] = $value;
         }
 
-        return $arguments;
+        // Arguments that weren’t written get their default values, if they have any
+        return $arguments + $values;
     }
 
     private function _isAdditionalEagerLoadableNode(string $nodeName, mixed $parentField): bool
@@ -432,17 +467,17 @@ class ElementQueryConditionBuilder extends Component
     /** @return array<string, mixed> */
     private function _extractTransformDirectiveArguments(Node $node): array
     {
-        $arguments = [];
         $directives = $node->directives ?? [];
 
         foreach ($directives as $directive) {
             if ($directive->name->value === 'transform') {
-                $arguments = $this->_extractArguments($directive->arguments ?? []);
-                break;
+                $definition = $this->_resolveInfo->schema->getDirective('transform');
+
+                return $definition !== null ? $this->_argumentValues($definition, $directive) : [];
             }
         }
 
-        return $arguments;
+        return [];
     }
 
     /**
@@ -670,12 +705,9 @@ class ElementQueryConditionBuilder extends Component
                 if ($possibleTransforms || $craftContentField || $otherEagerLoadableNode || $isSpecialField) {
                     $plan = new EagerLoadPlan;
 
-                    // Any arguments? Only the ones the field defines, as GraphQL might not have validated this node
-                    $arguments = $fieldDefinition !== null ? array_filter(
-                        $this->_extractArguments($subNode->arguments),
-                        fn (string $name): bool => $fieldDefinition->getArg($name) instanceof Argument,
-                        ARRAY_FILTER_USE_KEY,
-                    ) : [];
+                    // Any arguments? Only the ones the field defines, with values of the types it defines for them, as
+                    // GraphQL might not have validated this node
+                    $arguments = $fieldDefinition !== null ? $this->_argumentValues($fieldDefinition, $subNode) : [];
 
                     if ($possibleTransforms) {
                         $transforms = $this->_prepareTransformArguments($this->_extractTransformDirectiveArguments($subNode));

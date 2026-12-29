@@ -27,6 +27,7 @@ use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\Gql\ArgumentManager;
 use CraftCms\Cms\Gql\Contracts\GqlInlineFragmentInterface;
 use CraftCms\Cms\Gql\Data\GqlSchema;
+use CraftCms\Cms\Gql\Directives\Transform as TransformDirective;
 use CraftCms\Cms\Gql\ElementQueryConditionBuilder;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Section\Models\Section as SectionModel;
@@ -42,6 +43,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup as UserGroupModel;
 use CraftCms\Cms\User\Users as UsersService;
+use GraphQL\Error\Error as GraphQLError;
 use GraphQL\Language\AST\FragmentDefinitionNode;
 use GraphQL\Language\Parser;
 use GraphQL\Type\Definition\FieldDefinition;
@@ -195,11 +197,11 @@ function eagerLoadPlansForMatrixQuery(
     $document = Parser::parse($query);
     $operation = $document->definitions[0];
     $resolveInfo = new ResolveInfo(
-        new FieldDefinition(['name' => 'entry', 'type' => gqlTypeWithAnyField('EntryInterface')]),
+        new FieldDefinition(['name' => 'entry', 'type' => gqlTypeWithAnyField('EntryInterface', $document)]),
         new ArrayObject([$operation->selectionSet->selections[0]]),
         new ObjectType(['name' => 'Query', 'fields' => []]),
         ['entry'],
-        gqlSchemaWithAnyField(),
+        gqlSchemaWithAnyField($document),
         collect($document->definitions)
             ->whereInstanceOf(FragmentDefinitionNode::class)
             ->keyBy(fn (FragmentDefinitionNode $fragment) => $fragment->name->value)
@@ -756,6 +758,31 @@ GRAPHQL);
     ]);
 });
 
+it('doesn’t eager-load transforms from a `@transform` argument value that doesn’t fit its type', function () {
+    Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect());
+
+    $document = Parser::parse('{ assets @transform(width: "100") { url } }');
+    $operation = $document->definitions[0];
+    $assetType = new ObjectType(['name' => 'AssetInterface', 'fields' => ['url' => Type::string()]]);
+    $resolveInfo = new ResolveInfo(
+        new FieldDefinition(['name' => 'assets', 'type' => Type::listOf($assetType)]),
+        new ArrayObject([$operation->selectionSet->selections[0]]),
+        new ObjectType(['name' => 'Query', 'fields' => []]),
+        ['assets'],
+        new Schema(['directives' => [TransformDirective::create()]]),
+        [],
+        null,
+        $operation,
+        [],
+    );
+
+    $builder = new ElementQueryConditionBuilder(['resolveInfo' => $resolveInfo]);
+    $builder->setArgumentManager(new ArgumentManager);
+
+    expect(fn () => $builder->extractQueryConditions())
+        ->toThrow(GraphQLError::class, 'Argument "width" has invalid value "100"');
+});
+
 /**
  * Returns the criteria of the eager-loading plan for a relation field queried with the given arguments.
  *
@@ -802,11 +829,11 @@ function relationFieldPlanCriteria(string $fieldClass, string $arguments, array 
     $document = Parser::parse("{ entry { related($arguments) { id } } }");
     $operation = $document->definitions[0];
     $resolveInfo = new ResolveInfo(
-        new FieldDefinition(['name' => 'entry', 'type' => gqlTypeWithAnyField('EntryInterface')]),
+        new FieldDefinition(['name' => 'entry', 'type' => gqlTypeWithAnyField('EntryInterface', $document)]),
         new ArrayObject([$operation->selectionSet->selections[0]]),
         new ObjectType(['name' => 'Query', 'fields' => []]),
         ['entry'],
-        gqlSchemaWithAnyField(),
+        gqlSchemaWithAnyField($document),
         [],
         null,
         $operation,
@@ -992,11 +1019,11 @@ it('limits counts to the elements the schema allows the counted field to return'
     $document = Parser::parse("query { entries { $selections } }");
     $operation = $document->definitions[0];
     $resolveInfo = new ResolveInfo(
-        new FieldDefinition(['name' => 'entries', 'type' => Type::listOf(gqlTypeWithAnyField('EntryInterface'))]),
+        new FieldDefinition(['name' => 'entries', 'type' => Type::listOf(gqlTypeWithAnyField('EntryInterface', $document))]),
         new ArrayObject([$operation->selectionSet->selections[0]]),
         new ObjectType(['name' => 'Query', 'fields' => []]),
         ['entries'],
-        gqlSchemaWithAnyField(),
+        gqlSchemaWithAnyField($document),
         [],
         null,
         $operation,
