@@ -204,8 +204,8 @@ it('queries addresses by distance with the distanceTo argument', function () {
         ->and($result['data']['addresses'][0]['m'])->toEqualWithDelta(111195.08, 0.01);
 });
 
-it('keeps the distance field when an address custom field has the handle distance', function () {
-    $field = FieldModel::factory()->create(['handle' => 'distance', 'type' => PlainText::class]);
+it('keeps native fields when an address custom field has the same handle', function (string $handle, array $expected) {
+    $field = FieldModel::factory()->create(['handle' => $handle, 'type' => PlainText::class]);
     FieldLayoutModel::factory()->forField($field)->create(['type' => AddressElement::class]);
     Fields::refreshFields();
 
@@ -214,10 +214,12 @@ it('keeps the distance field when an address custom field has the handle distanc
         '{ __type(name: "Address") { fields { name type { name } args { name } } } }',
     );
 
-    $distance = collect($result['data']['__type']['fields'])->firstWhere('name', 'distance');
-
-    expect($distance)->toBe(['name' => 'distance', 'type' => ['name' => 'Float'], 'args' => [['name' => 'unit']]]);
-});
+    expect(collect($result['data']['__type']['fields'])->firstWhere('name', $handle))->toBe($expected);
+})->with([
+    'distance' => ['distance', ['name' => 'distance', 'type' => ['name' => 'Float'], 'args' => [['name' => 'unit']]]],
+    'latitude' => ['latitude', ['name' => 'latitude', 'type' => ['name' => 'Float'], 'args' => []]],
+    'longitude' => ['longitude', ['name' => 'longitude', 'type' => ['name' => 'Float'], 'args' => []]],
+]);
 
 it('requires a latitude and longitude in the distanceTo argument', function () {
     $result = app(Gql::class)->executeQuery(
