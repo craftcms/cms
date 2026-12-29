@@ -9,6 +9,7 @@ use CraftCms\Cms\Field\Enums\UnitType;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Support\Facades\I18N;
+use CraftCms\Cms\Ui\Controls\Number as NumberControl;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
@@ -304,3 +305,22 @@ test('conditions compare the number of values with a unit', function (string $op
     ['>', '4', true],
     ['<', '5', false],
 ]);
+
+test('a raw number beside a unit is posted without the control’s locale', function () {
+    $control = NumberControl::make('distance')->locale('de-DE')->units([['label' => 'mi', 'value' => 'mile'], ['label' => 'km', 'value' => 'kilometer']])->value(1234.5);
+    $crawler = new Crawler(app(UiHtmlRenderer::class)->render(app(UiResolver::class)->resolve(
+        Ui::make([UiField::make()->control($control)]),
+        new UiContext(namespace: 'fields'),
+    )));
+
+    expect($crawler->filter('input[name="fields[distance][value]"]')->attr('value'))->toBe('1234.5')
+        ->and($crawler->filter('input[name="fields[distance][locale]"]'))->toHaveCount(0);
+});
+
+test('only a missing value gets the default, not one cleared in a form', function (bool $showUnit) {
+    $field = new Number(['defaultValue' => 5, 'showUnit' => $showUnit, 'units' => ['mile']]);
+    $default = $field->normalizeValue(null, null);
+
+    expect($showUnit ? $default->value : $default)->toBe(5)
+        ->and($field->normalizeValue(['value' => null, 'locale' => 'en-US'] + ($showUnit ? ['unit' => 'mile'] : []), null))->toBeNull();
+})->with(['without a unit' => false, 'with a unit' => true]);

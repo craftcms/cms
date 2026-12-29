@@ -401,6 +401,11 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
     #[Override]
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
+        // Only a missing value gets the default, not one cleared in a form, which is posted with its locale
+        if ($value === null && isset($this->defaultValue) && $this->isFresh($element)) {
+            $value = $this->defaultValue;
+        }
+
         $unit = null;
 
         if ($value instanceof NumberData) {
@@ -414,10 +419,6 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
             $value = isset($value['locale'], $value['value'])
                 ? I18N::normalizeNumber($value['value'], $value['locale'])
                 : $value['value'];
-        }
-
-        if ($value === null && isset($this->defaultValue) && $this->isFresh($element)) {
-            $value = $this->defaultValue;
         }
 
         // Keep input that isn't a number as is, so validation rejects it instead of saving what a cast makes of it

@@ -117,6 +117,9 @@ describe('acceptsValue', () => {
     expect(takes(withUnits, {value: '5', unit: 'kilometer'})).toBe(true);
     expect(takes(withUnits, {value: '5', unit: 'pound'})).toBe(false);
     expect(takes(withUnits, {value: '11', unit: 'mile'})).toBe(false);
+    expect(
+      takes(control('craft:number', {units}), {value: 'abc', unit: 'mile'})
+    ).toBe(false);
     expect(takes(withUnits, '5')).toBe(true);
     expect(
       takes(control('craft:number', {units, locale: 'de-DE'}), {

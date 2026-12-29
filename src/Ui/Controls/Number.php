@@ -34,7 +34,7 @@ class Number extends Text
         $units = $control->props['units'] ?? null;
 
         if ($units !== null) {
-            return self::renderWithUnitHtml($control, is_array($value) ? $value : ['value' => $value], $units, $attributes, $renderer);
+            return self::renderWithUnitHtml($control, $value, $units, $attributes, $renderer);
         }
 
         // A bare number is raw, even beside a locale, so it's posted without one.
@@ -53,15 +53,16 @@ class Number extends Text
     /**
      * Renders the input with its unit: as a suffix when there's only one, and otherwise as a select beside it.
      *
-     * @param  array<string, mixed>  $value
      * @param  list<array{label: string, value: string}>  $units
      * @param  array<string, mixed>  $attributes
      */
-    private static function renderWithUnitHtml(ControlPayload $control, array $value, array $units, array $attributes, UiHtmlRenderer $renderer): string
+    private static function renderWithUnitHtml(ControlPayload $control, mixed $value, array $units, array $attributes, UiHtmlRenderer $renderer): string
     {
+        // A bare number is raw, even beside a locale, so it's posted without one.
+        $locale = isset($control->props['locale']) && is_array($value) ? ($value['locale'] ?? $control->props['locale']) : null;
+        $value = is_array($value) ? $value : ['value' => $value];
         $name = $attributes['name'];
         $unit = $value['unit'] ?? $units[0]['value'] ?? null;
-        $locale = isset($control->props['locale']) ? ($value['locale'] ?? $control->props['locale']) : null;
 
         $html = parent::renderHtml($control, $value['value'] ?? null, $name === null ? $attributes : ['name' => "{$name}[value]"] + $attributes, $renderer);
 

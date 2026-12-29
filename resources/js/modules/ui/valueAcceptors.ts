@@ -210,7 +210,9 @@ const number: UiValueAcceptor = (control, snapshot) => {
   if (isRecord(value) && value.locale === undefined && 'unit' in value) {
     return (
       typeof locale !== 'string' &&
-      (isBlank(value.value) || text(control, {...snapshot, value: value.value}))
+      (isBlank(value.value) ||
+        (isNumeric(value.value) &&
+          text(control, {...snapshot, value: value.value})))
     );
   }
 
