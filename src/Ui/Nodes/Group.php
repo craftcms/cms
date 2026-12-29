@@ -53,6 +53,12 @@ class Group extends Container implements FieldGridItem
     use HasLayout;
     use HasVisibility;
 
+    public const string VARIANT_PLAIN = 'plain';
+
+    public const string VARIANT_BOX = 'box';
+
+    public const string VARIANT_PANE = 'pane';
+
     private bool $collapsible = false;
 
     private bool $expanded = false;
@@ -63,8 +69,13 @@ class Group extends Container implements FieldGridItem
 
     private bool $fieldset = false;
 
-    /** How many labelled sections the one being rendered is inside. */
-    private static int $sectionDepth = 0;
+    /** @var self::VARIANT_*|null */
+    private ?string $variant = null;
+
+    private ?int $headingLevel = null;
+
+    /** The heading level for a labelled section that doesn’t set its own. */
+    private static int $nextHeadingLevel = 2;
 
     private ?int $width = null;
 
@@ -85,10 +96,11 @@ class Group extends Container implements FieldGridItem
         $heading = $collapsible && ($node->props['heading'] ?? false);
         $section = $label && (! $collapsible || $heading);
         // Nested sections take the next heading level down.
-        $level = min(2 + self::$sectionDepth, 6);
+        $outerLevel = self::$nextHeadingLevel;
+        $level = $node->props['headingLevel'] ?? $outerLevel;
 
         if ($section) {
-            self::$sectionDepth++;
+            self::$nextHeadingLevel = min($level + 1, 6);
         }
 
         try {
@@ -96,9 +108,7 @@ class Group extends Container implements FieldGridItem
                 'slot' => $collapsible ? 'content' : null,
             ]);
         } finally {
-            if ($section) {
-                self::$sectionDepth--;
-            }
+            self::$nextHeadingLevel = $outerLevel;
         }
 
         $attributes = [
@@ -108,6 +118,10 @@ class Group extends Container implements FieldGridItem
 
         if (isset($node->props['width'])) {
             $attributes['class'] = trim(($attributes['class'] ?? '')." width-{$node->props['width']}");
+        }
+
+        if (isset($node->props['variant'])) {
+            $attributes['class'] = trim(($attributes['class'] ?? '')." group-variant group-variant--{$node->props['variant']}");
         }
 
         if ($collapsible) {
@@ -130,7 +144,15 @@ class Group extends Container implements FieldGridItem
             return Html::tag('fieldset', Html::tag('legend', Html::encode($label)).$children, $attributes);
         }
 
-        return Html::tag('div', Html::tag("h$level", Html::encode($label), ['class' => 'group-label']).$children, $attributes);
+        $labelAttributes = ['class' => 'group-label'];
+
+        if (isset($node->props['variant'])) {
+            $labelAttributes['id'] = Html::id("$node->uid-label");
+            $attributes['role'] = 'group';
+            $attributes['aria-labelledby'] = $labelAttributes['id'];
+        }
+
+        return Html::tag('div', Html::tag("h$level", Html::encode($label), $labelAttributes).$children, $attributes);
     }
 
     /**
@@ -185,6 +207,32 @@ class Group extends Container implements FieldGridItem
     public function heading(bool $heading = true): static
     {
         $this->heading = $heading;
+
+        return $this;
+    }
+
+    /**
+     * Sets the group apart from the fields around it: in a box, in a filled
+     * pane, or as a plain group, which gets a line between it and a plain group
+     * right above it when both are full width. Its label names it for assistive
+     * technology. Section appearance only.
+     *
+     * @param  self::VARIANT_*|null  $variant
+     */
+    public function variant(?string $variant): static
+    {
+        $this->variant = $variant;
+
+        return $this;
+    }
+
+    /**
+     * The level of the group’s label, when it comes under a heading that isn’t
+     * one of the groups it’s in. Those are counted already.
+     */
+    public function headingLevel(?int $level): static
+    {
+        $this->headingLevel = $level;
 
         return $this;
     }
@@ -267,6 +315,10 @@ class Group extends Container implements FieldGridItem
             ...($this->asField ? ['asField' => true] : []),
             ...($this->fieldset && ! $this->asField && ! $this->collapsible ? ['fieldset' => true] : []),
             ...($this->asField && $this->required ? ['required' => true] : []),
+            ...($this->asField ? [] : Arr::whereNotNull([
+                'variant' => $this->variant,
+                'headingLevel' => $this->headingLevel,
+            ])),
             ...Arr::whereNotNull([
                 'instructions' => $this->instructions,
                 ...$this->fieldPresentationProps(),

@@ -6,7 +6,15 @@
   import '@craftcms/ui/components/spinner/spinner';
   import {t} from '@craftcms/ui/utilities/translate';
   import {useMounted} from '@vueuse/core';
-  import {computed, inject, provide, ref, watch, type InjectionKey} from 'vue';
+  import {
+    computed,
+    inject,
+    provide,
+    ref,
+    useId,
+    watch,
+    type InjectionKey,
+  } from 'vue';
   import {useDelayedLoading} from '@/common/composables/useDelayedLoading';
   import UiLayoutList from './UiLayoutList.vue';
   import {collapsedState, rememberCollapsedState} from './collapsedSections';
@@ -33,6 +41,10 @@
     expanded?: boolean;
     /** Puts a collapsible group's button in a heading — see `Nodes\Group::heading()`. */
     heading?: boolean;
+    /** Sets the group apart from the fields around it — see `Nodes\Group::variant()`. */
+    variant?: 'plain' | 'box' | 'pane';
+    /** The label's level, when it's under a heading that isn't one of the groups it's in. */
+    headingLevel?: number;
     /** Renders the group as one field rather than a section — see `Nodes\Group`. */
     asField?: boolean;
     /** Renders a labelled section as a `fieldset` rather than under a heading. */
@@ -71,7 +83,9 @@
   const headingLevelKey: InjectionKey<number> = Symbol.for(
     'craft.ui.groupHeadingLevel'
   );
-  const headingLevel = inject(headingLevelKey, 2);
+  const inheritedHeadingLevel = inject(headingLevelKey, 2);
+  const headingLevel = props.node.props.headingLevel ?? inheritedHeadingLevel;
+  const labelId = useId();
   const isCollapsibleHeading = Boolean(
     props.node.props.collapsible &&
     props.node.props.heading &&
@@ -85,6 +99,10 @@
   if (isSection) {
     provide(headingLevelKey, Math.min(headingLevel + 1, 6));
   }
+  /** Its label names it, as nothing else says which fields it holds. */
+  const isNamedGroup = Boolean(
+    props.node.props.variant && isSection && !props.node.props.collapsible
+  );
   const refreshingFields = useOptionalUiRenderer()?.refreshingFields;
   const loading = computed(() => {
     if (!props.node.props.dependsOn) {
@@ -290,12 +308,17 @@
       :heading-level="isCollapsibleHeading ? headingLevel : undefined"
       :appearance="isCollapsibleHeading ? 'plain' : undefined"
       :searchable="isCollapsibleHeading || undefined"
+      :role="isNamedGroup ? 'group' : undefined"
+      :aria-labelledby="isNamedGroup ? labelId : undefined"
       .open="node.props.collapsible ? open : undefined"
       :class="{
         [`width-${node.props.width}`]: Boolean(node.props.width),
         hidden: Boolean(node.props.hidden),
         'group-container': true,
         'collapsible-heading': isCollapsibleHeading,
+        [`group-variant group-variant--${node.props.variant}`]: Boolean(
+          node.props.variant && !node.props.collapsible
+        ),
       }"
       :hidden="node.props.hidden || undefined"
       :data-ui-node="node.uid"
@@ -330,6 +353,7 @@
         <component
           :is="`h${headingLevel}`"
           v-else
+          :id="isNamedGroup ? labelId : undefined"
           :class="{'group-label': true, [`cp-h${headingLevel}`]: true}"
         >
           {{ node.props.label }}
@@ -341,7 +365,11 @@
           node.props.layout ??
           (isCollapsibleHeading ? undefined : {direction: 'vertical'})
         "
-        :field-group="isCollapsibleHeading ? {separated: true} : undefined"
+        :field-group="
+          isCollapsibleHeading || node.props.variant
+            ? {separated: true}
+            : undefined
+        "
         :class="{'group-fields-loading': showLoading}"
         :nodes="node.children ?? []"
         :values="values"
@@ -393,6 +421,74 @@
 
   .collapsible-heading > [slot='summary'] {
     margin-block-start: var(--c-spacing-sm);
+  }
+
+  .group-variant {
+    /* Columns with long content mustn't widen the grid. */
+    min-inline-size: 0;
+  }
+
+  .group-variant > .group-label {
+    margin-block: 0 var(--c-spacing-md);
+    font-size: var(--c-text-md);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  /* As a Content Block field's "grouped" and "pane" view modes; see
+     `content-block.css`. */
+  .group-variant--box,
+  .group-variant--pane {
+    /* Half the gap between columns, as in craft-field-group. */
+    --_half-gap: calc(
+      min(
+          var(--c-field-group-separator-spacing, var(--c-spacing-lg)) * 2,
+          100cqi / 12
+        ) /
+        2
+    );
+    /* How far it reaches into the gap beside another column, so its fields line
+       up with ones outside it. Boxes stay at least --c-spacing-md apart. */
+    --_reach: min(
+      var(--c-spacing-lg) + 1px,
+      var(--_half-gap) - var(--c-spacing-md) / 2
+    );
+    padding: var(--c-spacing-lg);
+    border: 1px solid var(--c-color-neutral-border-quiet);
+    border-radius: var(--c-radius-md);
+  }
+
+  .group-variant--pane {
+    background-color: var(--c-surface-sunken);
+  }
+
+  .group-variant--box:has(+ [data-follows-column]),
+  .group-variant--pane:has(+ [data-follows-column]) {
+    margin-inline-end: calc(var(--_reach) * -1);
+    padding-inline-end: calc(var(--_reach) - 1px);
+  }
+
+  .group-variant--box[data-follows-column],
+  .group-variant--pane[data-follows-column] {
+    margin-inline-start: calc(var(--_reach) * -1);
+    padding-inline-start: calc(var(--_reach) - 1px);
+  }
+
+  /* A box's edge already sets the columns on both sides of it apart. */
+  .group-variant--box[data-follows-column]::before,
+  .group-variant--pane[data-follows-column]::before,
+  .group-variant--box + :deep([data-follows-column])::before,
+  .group-variant--pane + :deep([data-follows-column])::before {
+    display: none;
+  }
+
+  /* Nothing else shows where one plain group ends and the next one starts. The
+     space under the line is the gap that's above it. */
+  .group-variant--plain.width-100 + .group-variant--plain.width-100 {
+    padding-block-start: var(
+      --gap,
+      var(--c-field-group-gap, var(--c-spacing-lg))
+    );
+    border-block-start: 1px solid var(--c-color-neutral-border-quiet);
   }
 
   .group-errors {

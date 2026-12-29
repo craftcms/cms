@@ -9,6 +9,7 @@
 - Improved the performance of edit pages with large Table fields. ([#22333](https://github.com/craftcms/cms/pull/22333))
 - Text condition rules now have “does not begin with” and “does not end with” operators. ([#16276](https://github.com/craftcms/cms/pull/16276), [#22264](https://github.com/craftcms/cms/pull/22264))
 - Heading field layout elements now have a “Collapsible” setting, which lets authors collapse everything up to the next heading or horizontal rule. ([#14016](https://github.com/craftcms/cms/discussions/14016))
+- Field layouts can now have Field Group elements, which group the fields after them side by side, in a box or pane, or behind a collapsible label.
 - Condition rules’ operator menus are now only as wide as the selected operator. ([#22264](https://github.com/craftcms/cms/pull/22264))
 - Uploaded images now keep their EXIF orientation when the `images.preserveExifData` config setting is enabled and `images.rotateOnUploadByExifData` is disabled. ([#6947](https://github.com/craftcms/cms/issues/6947))
 - Improved the performance of element queries that use `relatedTo()`. ([#22236](https://github.com/craftcms/cms/pull/22236))
@@ -18,6 +19,8 @@
 - GraphQL queries are no longer validated more strictly when `devMode` is enabled, so fields defined by an interface’s implementing types can be selected without inline fragments in both modes. ([#7165](https://github.com/craftcms/cms/issues/7165))
 - Added the `security.statefulDomains` config setting, which lets first-party front ends authenticate GraphQL API requests with Craft’s session. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
 - Updated web-auth/webauthn-lib to 5.4. ([#22044](https://github.com/craftcms/cms/pull/22044))
+- Added `CraftCms\Cms\FieldLayout\LayoutElements\FieldGroup`.
+- Added `CraftCms\Cms\Ui\Nodes\Group::headingLevel()` and `variant()`.
 - Added `CraftCms\Cms\FieldLayout\LayoutElements\Heading::$collapsible`. ([#14016](https://github.com/craftcms/cms/discussions/14016))
 - Added `CraftCms\Cms\Ui\Nodes\Group::heading()`. ([#14016](https://github.com/craftcms/cms/discussions/14016))
 - Added `CraftCms\Cms\Gql\Data\GqlSchema::$session`. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))

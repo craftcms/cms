@@ -13,6 +13,7 @@ use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\FieldLayout\Enums\TabType;
 use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\FieldLayout\LayoutElements\FieldGroup;
 use CraftCms\Cms\FieldLayout\LayoutElements\Heading;
 use CraftCms\Cms\FieldLayout\LayoutElements\HorizontalRule;
 use CraftCms\Cms\FieldLayout\LayoutElements\LineBreak;
@@ -385,6 +386,15 @@ class FieldLayoutTab extends FieldLayoutComponent
     public function heading(string $heading, ?Closure $configure = null): static
     {
         $element = Heading::make($heading);
+        $configure?->__invoke($element);
+
+        return $this->add($element);
+    }
+
+    /** @param (Closure(FieldGroup): mixed)|null $configure */
+    public function fieldGroup(string $label = '', ?Closure $configure = null): static
+    {
+        $element = FieldGroup::make($label);
         $configure?->__invoke($element);
 
         return $this->add($element);

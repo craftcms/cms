@@ -212,3 +212,115 @@ it('spaces an open section as a plain heading and its fields', async () => {
     0
   );
 });
+
+/** A group from a field layout's Field Group element. */
+const layoutGroup = (uid: string, props = {}): UiNodePayload => ({
+  type: 'CraftCms\\Cms\\Ui\\Nodes\\Group',
+  component: 'craft:group',
+  uid,
+  gridItem: true,
+  props: {variant: 'plain', width: 100, ...props},
+  children: [field(`${uid}-field`, uid)],
+});
+
+/** The UIDs of the groups with a line above them. */
+const lines = () =>
+  [...document.querySelectorAll<HTMLElement>('.group-container')]
+    .filter((group) => {
+      const {borderTopStyle, borderBottomStyle} = getComputedStyle(group);
+
+      // A box has a border on every side.
+      return borderTopStyle === 'solid' && borderBottomStyle === 'none';
+    })
+    .map((group) => group.dataset.uiNode);
+
+async function mountNodes(nodes: UiNodePayload[]) {
+  const container = document.createElement('div');
+  // Not the default gap, so the space around a line has to come from it.
+  container.style.setProperty('--c-field-group-gap', '30px');
+  document.body.append(container);
+  app = createApp({
+    render: () =>
+      h(UiRenderer, {
+        payload: {
+          scope: [],
+          refreshable: false,
+          nodes,
+          values: {},
+          errors: [],
+          globalErrors: [],
+        },
+      }),
+  });
+  const components = createCpComponentRegistry();
+  registerUiComponents(components);
+  components.install(app);
+  app.mount(container);
+  await customElements.whenDefined('craft-field-group');
+  await nextTick();
+}
+
+it('puts a line between stacked plain groups, labelled or not', async () => {
+  await mountNodes([
+    layoutGroup('one'),
+    layoutGroup('two'),
+    layoutGroup('three', {label: 'Three'}),
+  ]);
+
+  expect(lines()).toEqual(['two', 'three']);
+
+  const [one, two] = ['one', 'two'].map((uid) =>
+    document.querySelector(`[data-ui-node="${uid}"]`)!
+  );
+  const line = two!.getBoundingClientRect().top;
+  const above = line - one!.getBoundingClientRect().bottom;
+  const below =
+    two!.querySelector('craft-field')!.getBoundingClientRect().top - line - 1;
+  expect(above).toBe(30);
+  expect(below).toBeCloseTo(above, 0);
+});
+
+it.each([
+  ['plain groups side by side', [{width: 50}, {width: 50}]],
+  ['a full-width group after a narrower one', [{width: 50}, {width: 100}]],
+  ['boxes', [{variant: 'box'}, {variant: 'box'}]],
+  ['panes', [{variant: 'pane'}, {variant: 'pane'}]],
+  ['a plain group after a box', [{variant: 'box'}, {}]],
+  ['a box after a plain group', [{}, {variant: 'box'}]],
+  [
+    'collapsible groups',
+    [
+      {collapsible: true, label: 'One'},
+      {collapsible: true, label: 'Two'},
+    ],
+  ],
+  ['groups from elsewhere', [{variant: undefined}, {variant: undefined}]],
+])('puts no line between %s', async (_, groups) => {
+  await mountNodes(
+    groups.map((props, index) => layoutGroup(`group-${index}`, props))
+  );
+
+  expect(document.querySelectorAll('.group-container')).toHaveLength(2);
+  expect(lines()).toEqual([]);
+});
+
+it('puts no line between plain groups with a field between them', async () => {
+  await mountNodes([
+    layoutGroup('one'),
+    field('between', 'Between'),
+    layoutGroup('two'),
+  ]);
+
+  expect(lines()).toEqual([]);
+});
+
+it('puts the line between plain groups in a collapsible section too', async () => {
+  await mountNodes([
+    {
+      ...section({expanded: true}),
+      children: [layoutGroup('one'), layoutGroup('two')],
+    },
+  ]);
+
+  expect(lines()).toEqual(['two']);
+});

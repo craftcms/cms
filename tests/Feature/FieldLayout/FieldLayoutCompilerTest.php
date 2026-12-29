@@ -17,6 +17,7 @@ use CraftCms\Cms\FieldLayout\FieldLayoutCompiler;
 use CraftCms\Cms\FieldLayout\FieldLayoutTab;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Entries\EntryTitleField;
+use CraftCms\Cms\FieldLayout\LayoutElements\FieldGroup;
 use CraftCms\Cms\FieldLayout\LayoutElements\Heading;
 use CraftCms\Cms\FieldLayout\LayoutElements\HorizontalRule;
 use CraftCms\Cms\FieldLayout\LayoutElements\LineBreak;
@@ -264,6 +265,81 @@ it('renders a collapsible section open when a field in it has an error', functio
     $crawler = new Crawler(app(UiHtmlRenderer::class)->render($payload));
 
     expect($crawler->filter('craft-disclosure[data-ui-node="section"][open]'))->toHaveCount(1);
+});
+
+it('puts what follows a field group into it, inside the section it comes under', function () {
+    $tip = fn (string $uid) => new Tip(['uid' => $uid, 'tip' => $uid]);
+    $group = fn (string $uid, array $config = []) => new FieldGroup(['uid' => $uid, ...$config]);
+    $layout = FieldLayout::make(CraftCms\Cms\Entry\Elements\Entry::class)
+        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(
+            $group('first', ['label' => 'First', 'width' => 50]),
+            $tip('in-first'),
+            $group('second', ['style' => 'box', 'width' => 50]),
+            $tip('in-second'),
+            new LineBreak(['uid' => 'break']),
+            $tip('after-break'),
+            new Heading(['uid' => 'section', 'heading' => 'Energy', 'collapsible' => 'closed']),
+            $group('solar', ['label' => 'Solar']),
+            $tip('in-solar'),
+            $group('battery'),
+            $tip('in-battery'),
+            new Heading(['uid' => 'plain', 'heading' => 'Details']),
+            $group('under-heading', ['label' => 'Under heading', 'style' => 'pane']),
+            $tip('in-under-heading'),
+            new HorizontalRule(['uid' => 'rule']),
+            $tip('after-rule'),
+            $group('advanced', ['style' => 'collapsible']),
+            $tip('in-advanced'),
+            $group('empty'),
+        ));
+
+    $payload = app(FieldLayoutCompiler::class)->compile($layout);
+    $tree = (fn (array $nodes): array => collect($nodes)->mapWithKeys(fn ($node) => [$node->uid => $tree($node->children ?? [])])->all());
+    $children = collect($payload->nodes)->keyBy('uid');
+
+    expect($tree($payload->nodes))->toBe([
+        'first' => ['in-first' => []],
+        'second' => ['in-second' => []],
+        'after-break' => [],
+        'section' => ['solar' => ['in-solar' => []], 'battery' => ['in-battery' => []]],
+        'plain' => [],
+        'under-heading' => ['in-under-heading' => []],
+        'rule' => [],
+        'after-rule' => [],
+        'advanced' => ['in-advanced' => []],
+    ])
+        ->and($children['first']->props)->toBe(['label' => 'First', 'variant' => 'plain', 'width' => 50])
+        ->and($children['second']->props)->toBe(['label' => null, 'variant' => 'box', 'width' => 50])
+        ->and($children['advanced']->props)->toMatchArray(['label' => 'Advanced', 'collapsible' => true]);
+
+    $crawler = new Crawler(app(UiHtmlRenderer::class)->render($payload));
+    $level = fn (string $uid) => $crawler->filter("[data-ui-node=\"$uid\"] > .group-label")->nodeName();
+    $first = $crawler->filter('[data-ui-node="first"]');
+    expect($level('first'))->toBe('h2')
+        ->and($level('solar'))->toBe('h3')
+        ->and($level('under-heading'))->toBe('h3')
+        ->and($first->attr('role'))->toBe('group')
+        ->and($first->attr('aria-labelledby'))->toBe($first->filter('.group-label')->attr('id'))
+        ->and($crawler->filter('[data-ui-node="second"]')->attr('role'))->toBeNull();
+});
+
+it('leaves what follows a hidden field group out of the group before it', function () {
+    Event::listen(function (FieldLayoutComponentShowInFormResolving $event): void {
+        if ($event->fieldLayoutComponent->uid === 'hidden') {
+            $event->showInForm = false;
+        }
+    });
+    $layout = FieldLayout::make(CraftCms\Cms\Entry\Elements\Entry::class)
+        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(
+            new FieldGroup(['uid' => 'shown']),
+            new Tip(['uid' => 'in-shown', 'tip' => 'Tip']),
+            new FieldGroup(['uid' => 'hidden']),
+            new Tip(['uid' => 'after-hidden', 'tip' => 'Tip']),
+        ));
+
+    $children = app(FieldLayoutCompiler::class)->compile($layout)->nodes;
+
+    expect(array_column($children, 'uid'))->toBe(['shown', 'after-hidden']);
 });
 
 it('preserves missing persisted UI providers without submitting their values', function () {
