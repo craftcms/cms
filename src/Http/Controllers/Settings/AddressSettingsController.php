@@ -53,6 +53,8 @@ class AddressSettingsController
         $fieldLayout->reservedFieldHandles = [
             'address',
             'countryCode',
+            'distance',
+            'distanceTo',
             'fullName',
             'latLong',
             'organization',

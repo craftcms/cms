@@ -68,3 +68,41 @@ it('can save the address field layout', function () {
     expect(ProjectConfig::get(sprintf('%s.%s', ProjectConfigPaths::PATH_ADDRESS_FIELD_LAYOUTS, $layoutUid)))
         ->not->toBeNull();
 });
+
+it('reserves handles the address element and query use', function (string $handle, bool $reserved) {
+    $fieldUid = Str::uuid()->toString();
+
+    $response = post(action([AddressSettingsController::class, 'store']), [
+        'fieldLayout' => json_encode([
+            'uid' => Str::uuid()->toString(),
+            'tabs' => [
+                [
+                    'uid' => Str::uuid()->toString(),
+                    'name' => 'Content',
+                    'elements' => [
+                        [
+                            'uid' => Str::uuid()->toString(),
+                            'type' => LabelField::class,
+                        ],
+                    ],
+                ],
+            ],
+        ]),
+        'generatedFields' => [
+            [
+                'uid' => $fieldUid,
+                'name' => 'Generated',
+                'handle' => $handle,
+                'template' => '',
+            ],
+        ],
+    ]);
+
+    $reserved
+        ? $response->assertSessionHasErrors("generatedFields.$fieldUid.handle")
+        : $response->assertSessionHasNoErrors();
+})->with([
+    'distance' => ['distance', true],
+    'distanceTo' => ['distanceTo', true],
+    'other handle' => ['distanceFromOffice', false],
+]);
