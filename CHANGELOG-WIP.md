@@ -75,6 +75,7 @@
 - Added `craft\config\GeneralConfig::$statefulDomains` and `statefulDomains()`. ([#21627](https://github.com/craftcms/cms/pull/21627))
 - Added `craft\models\GqlSchema::$session`. ([#21627](https://github.com/craftcms/cms/pull/21627))
 - Added `craft\web\Request::getIsFromStatefulDomain()`. ([#21627](https://github.com/craftcms/cms/pull/21627))
+- Added `craft\web\Controller::authenticateStatefulRequest()`, which lets plugin actions authenticate requests from domains listed in the `statefulDomains` config setting with the session. ([#22327](https://github.com/craftcms/cms/pull/22327))
 - Added `craft\gql\resolvers\mutations\Address`. ([#20390](https://github.com/craftcms/cms/pull/20390))
 - Added `craft\helpers\App::composerCommand()`. ([#20487](https://github.com/craftcms/cms/pull/20487))
 - Added `craft\helpers\App::craftCommand()`. ([#20487](https://github.com/craftcms/cms/pull/20487))
