@@ -233,24 +233,15 @@
   }
 
   // Rows that can't be chosen, such as already-related elements or ones past
-  // a branch limit. The checkbox alone fades too little to tell them apart,
-  // so the row gets stripes, unlike a selected row's tint, and quiet text that
-  // still reads. Links and the structure toggle in it still work, so they keep
-  // their color.
+  // a branch limit. A half-faded checkbox is hard to tell from an enabled
+  // one, so theirs is a solid gray box instead.
   :deep(tr[data-unselectable]) {
     cursor: not-allowed;
 
-    > td {
-      background-image: repeating-linear-gradient(
-        -45deg,
-        transparent 0 6px,
-        var(--c-color-neutral-fill-quiet) 6px 12px
-      );
-      color: var(--c-text-quiet);
-    }
-
-    .label-link {
-      color: inherit;
+    craft-checkbox > input:disabled:not(:checked) {
+      opacity: 1;
+      border-color: transparent;
+      background-color: var(--c-color-neutral-fill-normal);
     }
   }
 
