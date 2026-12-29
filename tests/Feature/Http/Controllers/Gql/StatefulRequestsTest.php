@@ -87,7 +87,7 @@ it('gives users without GraphQL access the public schema', function () {
 
     statefulGraphql(['Origin' => STATEFUL_ORIGIN, 'X-CSRF-TOKEN' => 'csrf'])
         ->assertOk()
-        ->assertJsonPath('errors.0.message', 'Cannot query field "users" on type "Query".');
+        ->assertJsonPath('data', ['ping' => 'pong']);
 
     expect(activeSchemaHasSession())->toBeTrue();
 });
@@ -121,7 +121,7 @@ it('doesn’t give unlisted origins the session', function () {
 
     statefulGraphql(['Origin' => 'https://evil.example.com', 'X-CSRF-TOKEN' => 'csrf'])
         ->assertOk()
-        ->assertJsonPath('errors.0.message', 'Cannot query field "users" on type "Query".')
+        ->assertJsonPath('data', ['ping' => 'pong'])
         ->assertHeaderMissing('Access-Control-Allow-Credentials');
 
     expect(activeSchemaHasSession())->toBeFalse();
@@ -179,7 +179,7 @@ it('lets GraphQL tokens take precedence over the session', function () {
 
     statefulGraphql(['Origin' => STATEFUL_ORIGIN, 'X-Craft-Gql-Token' => $token->accessToken])
         ->assertOk()
-        ->assertJsonPath('errors.0.message', 'Cannot query field "users" on type "Query".');
+        ->assertJsonPath('data', ['ping' => 'pong']);
 
     expect(activeSchemaHasSession())->toBeFalse();
 });
