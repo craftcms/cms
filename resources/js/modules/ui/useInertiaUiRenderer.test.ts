@@ -422,12 +422,6 @@ describe('useInertiaUiRenderer', () => {
     expect(integration.onMutation({fields: {ink: 'base64:dGVhbA=='}})).toBe(
       false
     );
-    expect(
-      integration.onMutation({
-        title: 'Changed',
-        fields: {ink: 'base64:dGVhbA=='},
-      })
-    ).toBe(true);
 
     // Once edited away from it, going back to the default is an edit too, as
     // an autosave may already have stored the other value.
@@ -435,6 +429,15 @@ describe('useInertiaUiRenderer', () => {
     expect(integration.onMutation({fields: {ink: 'base64:dGVhbA=='}})).toBe(
       true
     );
+    await nextTick();
+    expect(form.isDirty).toBe(true);
+
+    expect(
+      integration.onMutation({
+        title: 'Changed',
+        fields: {ink: 'base64:dGVhbA=='},
+      })
+    ).toBe(true);
   });
 
   it('takes values shown on a deferred tab in place of the server’s as defaults, not edits', async () => {
@@ -580,8 +583,8 @@ describe('useInertiaUiRenderer', () => {
     expect(form.data()).toEqual(values);
     expect(form.isDirty).toBe(false);
 
-    // An autosave stored the default
-    integration.rebase(structuredClone(values));
+    // An autosave stored another value
+    integration.rebase({fields: {ink: 'base64:cmVk'}});
     integration.onMutation({});
     await nextTick();
 

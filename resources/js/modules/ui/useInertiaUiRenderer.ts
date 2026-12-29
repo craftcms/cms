@@ -11,7 +11,7 @@ import {
   visitControls,
 } from './runtime';
 import {initialValueOf, useUiValues} from './renderer/useUiValues';
-import {cloneRaw} from './renderer/uiTree';
+import {cloneRaw, isWithin} from './renderer/uiTree';
 
 export interface UiRendererInstance {
   /** The payload as the form shows it, with its own refreshes applied. */
@@ -105,10 +105,11 @@ export function useInertiaUiRenderer<
   let seeds: Seeds = new Map();
   /** The payload {@link seeds} were last read from. */
   let seededFrom: UiPayload | null | undefined;
-  /** The seeded delta groups edited away from their seed, as JSON paths. */
-  const editedGroups = new Set<string>();
-  /** The seeded delta groups a save has stored, as JSON paths. */
-  const settledGroups = new Set<string>();
+  /**
+   * The delta groups no longer seeded, as JSON paths: those a save stored, or
+   * an author edited away from their seed.
+   */
+  const droppedGroups = new Set<string>();
 
   // Held as the form's defaults, so it's submitted without reading as an edit.
   seedMutation();
@@ -174,22 +175,31 @@ export function useInertiaUiRenderer<
 
   /**
    * `mutation`, without the groups still holding the values they started with.
-   * Once a group is edited to another value, editing it back is an edit too:
-   * an autosave may already have stored the other value.
+   *
+   * A group edited to another value stops being seeded, so it's no longer a
+   * form default, and editing it back is an edit too: an autosave may already
+   * have stored the other value.
    */
   function withoutSeed(mutation: UiPayload['values']): UiPayload['values'] {
     let result = clone(mutation);
+    const kept: Seeds = new Map();
 
-    for (const [key, {group, value: seeded}] of seeds) {
+    for (const [key, seed] of seeds) {
+      const {group, value: seeded} = seed;
       const value = valueAt(result, group);
 
-      if (value === undefined || editedGroups.has(key)) {
+      if (
+        value !== undefined &&
+        JSON.stringify(value) !== JSON.stringify(seeded)
+      ) {
+        droppedGroups.add(key);
+
         continue;
       }
 
-      if (JSON.stringify(value) !== JSON.stringify(seeded)) {
-        editedGroups.add(key);
+      kept.set(key, seed);
 
+      if (value === undefined) {
         continue;
       }
 
@@ -210,6 +220,10 @@ export function useInertiaUiRenderer<
           unsetValue(result, group.slice(0, depth));
         }
       }
+    }
+
+    if (kept.size !== seeds.size) {
+      applySeeds(kept);
     }
 
     return result;
@@ -243,7 +257,7 @@ export function useInertiaUiRenderer<
       }
     }
 
-    for (const key of settledGroups) {
+    for (const key of droppedGroups) {
       next.delete(key);
     }
 
@@ -251,19 +265,23 @@ export function useInertiaUiRenderer<
   }
 
   /**
-   * Stops seeding the groups a save stored: those `savedValues` holds the
-   * seeded values for, or every group when a save submitted the whole form.
+   * Stops seeding the groups a save stored: those `savedValues` holds a value
+   * for outside the scopes in `kept`, which the save left alone, or every
+   * group when a save submitted the whole form.
    */
-  function settleSeeds(savedValues?: UiPayload['values']): void {
+  function settleSeeds(
+    savedValues?: UiPayload['values'],
+    kept: string[][] = []
+  ): void {
     const next: Seeds = new Map();
 
     for (const [key, seed] of seeds) {
       if (
         savedValues === undefined ||
-        JSON.stringify(valueAt(savedValues, seed.group)) ===
-          JSON.stringify(seed.value)
+        (valueAt(savedValues, seed.group) !== undefined &&
+          !kept.some((scope) => isWithin(seed.group, scope)))
       ) {
-        settledGroups.add(key);
+        droppedGroups.add(key);
       } else {
         next.set(key, seed);
       }
@@ -364,7 +382,7 @@ export function useInertiaUiRenderer<
    * mutation itself.
    */
   function rebase(savedValues: UiPayload['values'], kept?: string[][]): void {
-    settleSeeds(savedValues);
+    settleSeeds(savedValues, kept);
     renderer.value?.rebase?.(savedValues, kept);
   }
 
@@ -386,8 +404,7 @@ export function useInertiaUiRenderer<
   function seedMutation(): void {
     seededFrom = toValue(payload);
     seeds = seedsOf(seededFrom);
-    editedGroups.clear();
-    settledGroups.clear();
+    droppedGroups.clear();
     replaceMutation(treeOf(seeds));
     appliedMutation = '{}';
     form.defaults();
