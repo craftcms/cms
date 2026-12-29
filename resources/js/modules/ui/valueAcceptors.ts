@@ -194,13 +194,11 @@ const number: UiValueAcceptor = (control, snapshot) => {
     return true;
   }
 
-  // Raw numbers go in native number inputs, and numbers formatted for the
-  // locale they were entered in, such as `1,999`, in the controls that format
-  // them, which would read a raw `1999.5` in their own locale.
+  // Bare numbers are raw, and NumberControl keeps them raw even in the
+  // controls that format numbers for a locale. Numbers formatted for the
+  // locale they were entered in, such as `1,999`, go only in those controls.
   if (!isRecord(value)) {
-    return (
-      typeof locale !== 'string' && isNumeric(value) && text(control, snapshot)
-    );
+    return isNumeric(value) && text(control, snapshot);
   }
 
   const amount = isScalar(value.value)
