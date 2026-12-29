@@ -149,6 +149,7 @@
 - Fixed a bug where transforms and thumbnails of SVGs with a width or height attribute, but not both, were broken. ([#3191](https://github.com/craftcms/cms/issues/3191))
 - Fixed a bug where element actions in legacy element indexes could stay disabled if they were selected before the element count loaded. ([#22293](https://github.com/craftcms/cms/pull/22293))
 - Fixed a bug where asset folders and files couldn’t be renamed when only the case of their name changed. ([#2641](https://github.com/craftcms/cms/issues/2641), [#22283](https://github.com/craftcms/cms/pull/22283))
+- Fixed a bug where content was resized several times while the details panel slid open or shut, and a horizontal scrollbar could flash. ([#22232](https://github.com/craftcms/cms/issues/22232))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
