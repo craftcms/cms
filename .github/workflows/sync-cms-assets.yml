@@ -156,6 +156,10 @@ jobs:
       github.event.action == 'closed' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       !contains(fromJSON('["main", "6.x", "6.x-canary"]'), github.head_ref)
+    # The sync job's group, so a sync still running when the PR closes can't recreate the branch afterward
+    concurrency:
+      group: sync-cms-assets-${{ github.event.pull_request.head.repo.full_name }}:${{ github.head_ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     steps:
       - name: Delete branch
