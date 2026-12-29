@@ -39,6 +39,56 @@ it('uses intrinsic widths when space allows and stacks them when it does not', a
   );
 });
 
+it('fills the row with a third and two thirds at every width they share it', async () => {
+  const fieldGroup = document.createElement('craft-field-group');
+  fieldGroup.innerHTML = `
+    <div class="width-33">Source</div>
+    <div class="width-66">Subpath</div>
+  `;
+  document.body.append(fieldGroup);
+  await fieldGroup.updateComplete;
+  const [source, subpath] = fieldGroup.querySelectorAll<HTMLElement>('div');
+
+  for (const width of ['960px', '720px']) {
+    fieldGroup.style.width = width;
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
+    expect(subpath!.getBoundingClientRect().top).toBe(
+      source!.getBoundingClientRect().top
+    );
+    expect(subpath!.getBoundingClientRect().right).toBeCloseTo(
+      fieldGroup.getBoundingClientRect().right,
+      0
+    );
+  }
+});
+
+it('wraps quarters and halves as Craft 5’s field layouts did', async () => {
+  const fieldGroup = document.createElement('craft-field-group');
+  fieldGroup.innerHTML = `
+    <div class="width-25">Artist</div>
+    <div class="width-25">Year</div>
+    <div class="width-50">Medium</div>
+  `;
+  document.body.append(fieldGroup);
+  await fieldGroup.updateComplete;
+  const [artist, year, medium] =
+    fieldGroup.querySelectorAll<HTMLElement>('div');
+  const box = (el: HTMLElement) => el.getBoundingClientRect();
+
+  fieldGroup.style.width = '960px';
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  expect(box(medium!).top).toBe(box(artist!).top);
+  expect(box(medium!).right).toBeCloseTo(box(fieldGroup).right, 0);
+
+  fieldGroup.style.width = '720px';
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  expect(box(year!).top).toBe(box(artist!).top);
+  expect(box(year!).right).toBeCloseTo(box(fieldGroup).right, 0);
+  expect(box(medium!).top).toBeGreaterThan(box(artist!).top);
+  expect(box(medium!).width).toBeCloseTo(box(fieldGroup).width, 0);
+});
+
 it('sizes an intrinsic select for its longest option', async () => {
   const fieldGroup = document.createElement('craft-field-group');
   fieldGroup.classList.add('auto-widths');
