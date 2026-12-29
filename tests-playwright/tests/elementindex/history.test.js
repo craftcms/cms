@@ -187,7 +187,9 @@ test.describe('Asset filters', () => {
     await expect(page.locator('.elements [data-folder-name]')).toHaveCount(0);
 
     // Clearing the filter hides the checkbox
-    await (await openFilterHud(page))
+    await (
+      await openFilterHud(page)
+    )
       .getByRole('button', {name: 'Clear'})
       .click();
     await expect(subfoldersCheckbox(page)).toBeHidden();
