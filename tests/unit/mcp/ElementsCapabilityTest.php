@@ -97,6 +97,32 @@ class ElementsCapabilityTest extends TestCase
         self::assertStringContainsString('orderBy', (string) $result['error']);
     }
 
+    /**
+     * elements_list accepts criteria its schema doesn’t list, so apply() only sets the ones that are criteria.
+     */
+    public function testApplyOnlySetsCriteria(): void
+    {
+        $query = Entry::find();
+        $criteria = (new ElementQueryCriteria())->apply($query, [
+            'sectionId' => 1000,
+            'site' => '*',
+            'limit' => 5,
+            'queryCacheDuration' => 3600,
+            'elementType' => User::class,
+            'asArray' => true,
+            'cachedResult' => [],
+        ]);
+
+        self::assertEquals(['sectionId' => 1000, 'site' => '*', 'limit' => 5, 'offset' => 0], $criteria);
+        self::assertSame(1000, $query->sectionId);
+        self::assertSame(Craft::$app->getSites()->getAllSiteIds(), $query->siteId);
+        self::assertSame(5, $query->limit);
+        self::assertNull($query->queryCacheDuration);
+        self::assertSame(Entry::class, $query->elementType);
+        self::assertFalse($query->asArray);
+        self::assertNull($query->getCachedResult());
+    }
+
     public function testApplyKeepsEagerLoadingHandleList(): void
     {
         $query = Entry::find();
