@@ -2251,7 +2251,7 @@ class StringHelper extends \yii\helpers\StringHelper
     public static function toKebabCase(string $str, string $glue = '-', bool $lower = true, bool $removePunctuation = true): string
     {
         $words = self::toWords($str, $lower, $removePunctuation);
-        $words = Arr::whereNotEmpty(array_map(fn ($str): string => trim($str, $glue), $words));
+        $words = Arr::whereNotEmpty(array_map(fn (string $str): string => trim($str, $glue), $words));
 
         return implode($glue, $words);
     }

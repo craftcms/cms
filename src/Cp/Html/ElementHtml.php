@@ -1235,7 +1235,7 @@ readonly class ElementHtml
             return false;
         }
 
-        return array_all($this->containerFields($element), fn ($field): bool => ! (Json::encode($this->containerContent($field, $previous)) !== Json::encode($this->containerContent($field, $element))));
+        return array_all($this->containerFields($element), fn (FieldInterface $field): bool => ! (Json::encode($this->containerContent($field, $previous)) !== Json::encode($this->containerContent($field, $element))));
     }
 
     /**

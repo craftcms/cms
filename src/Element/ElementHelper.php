@@ -336,7 +336,7 @@ class ElementHelper
             return true;
         }
 
-        return array_any(self::supportedSitesForElement($element), fn ($siteInfo) => $user->can(sprintf('editSite:%s', $siteInfo['siteUid'])));
+        return array_any(self::supportedSitesForElement($element), fn (array $siteInfo) => $user->can(sprintf('editSite:%s', $siteInfo['siteUid'])));
     }
 
     /**

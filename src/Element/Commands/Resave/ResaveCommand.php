@@ -316,7 +316,7 @@ abstract class ResaveCommand extends Command
             return true;
         }
 
-        return array_any($withFields, fn ($field): bool => (bool) $fieldLayout->getFieldByUid($field->uid));
+        return array_any($withFields, fn (FieldInterface $field): bool => (bool) $fieldLayout->getFieldByUid($field->uid));
     }
 
     /**

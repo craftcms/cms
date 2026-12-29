@@ -14,6 +14,7 @@ use CraftCms\Cms\FieldLayout\Events\FieldLayoutCustomFieldsResolving;
 use CraftCms\Cms\FieldLayout\Events\FieldLayoutUIElementsResolving;
 use CraftCms\Cms\FieldLayout\Events\FieldLayoutUiResolving;
 use CraftCms\Cms\FieldLayout\FieldLayoutElement;
+use CraftCms\Cms\FieldLayout\FieldLayoutTab;
 use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
 use CraftCms\Cms\FieldLayout\NativeFields;
 use CraftCms\Cms\Ui\Contracts\Node;
@@ -146,7 +147,7 @@ trait LegacyConstants
 
             try {
                 $nodes = $event->ui->nodes();
-                $tabUids = array_map(fn($tab) => $tab->uid, $event->fieldLayout->getTabs());
+                $tabUids = array_map(fn(FieldLayoutTab $tab): ?string => $tab->uid, $event->fieldLayout->getTabs());
                 $ordered = [];
 
                 foreach ($yiiEvent->tabs as $index => $tab) {
