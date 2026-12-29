@@ -7,16 +7,18 @@
 - Added `craft\gql\base\RelationArgumentHandler::criteriaType()`.
 - `craft\elements\Entry::canChangeAuthor()` is now public.
 - Suspended users are no longer activated when they verify their email address.
+- Duplicating an element now requires permission to edit its site, and the duplicate only goes to other sites the user can edit or that a new element would propagate to.
 - The `entries/move-to-section`, `utilities/apply-new-migrations`, and `utilities/db-backup-perform-action` actions now require POST requests.
 - The `auth/method-setup-html` action now requires an elevated session.
-- Duplicating an element now requires permission to edit its site, and the duplicate only goes to other sites the user can edit or that a new element would propagate to.
+- The `ul()` and `ol()` Twig functions’ `item` option must now be an arrow function in sandboxed templates.
 - GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them.
 - GraphQL queries can no longer pass arguments to fields selected on an interface or union type that doesn’t define them.
 - GraphQL element resolvers now only apply arguments that set element query params.
 - Image transforms with an unsupported `mode` or `interlace` value are now generated with `crop` or `none` instead.
 - Option labels and Range field suffixes are no longer output as HTML in element index columns and cards.
 - Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-846q-854f-jh7g)
-- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-gwrf-wwf8-2r8p)
+- Fixed [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerabilities. (GHSA-gwrf-wwf8-2r8p, GHSA-hgh5-ppcj-x9c7)
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-gv7f-2jq2-9cxp)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) path traversal vulnerability. (GHSA-4hch-6g6m-57xv)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) CSRF vulnerability. (GHSA-fjhh-qcmr-77vh)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-37xr-599c-vq4x)
