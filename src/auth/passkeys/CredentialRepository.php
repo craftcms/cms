@@ -11,6 +11,7 @@ namespace craft\auth\passkeys;
 use Craft;
 use craft\helpers\DateTimeHelper;
 use craft\helpers\Db;
+use craft\helpers\StringHelper;
 use craft\records\WebAuthn;
 use ParagonIE\ConstantTime\Base64UrlSafe;
 use Webauthn\CredentialRecord;
@@ -50,8 +51,12 @@ class CredentialRepository
      */
     public function findAllForUserEntity(PublicKeyCredentialUserEntity $publicKeyCredentialUserEntity): array
     {
-        // Get the user ID by their UID.
-        $user = Craft::$app->getUsers()->getUserByUid($publicKeyCredentialUserEntity->id);
+        // The user entity’s ID is the user’s base64url-encoded UID, though it can also be the raw UID
+        $uid = $publicKeyCredentialUserEntity->id;
+        if (!StringHelper::isUUID($uid)) {
+            $uid = Base64UrlSafe::decodeNoPadding($uid);
+        }
+        $user = Craft::$app->getUsers()->getUserByUid($uid);
 
         $keySources = [];
         if ($user && $user->id) {

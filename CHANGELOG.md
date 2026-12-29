@@ -74,6 +74,7 @@
 - Fixed a bug where changes to entries nested within other nested entries could be lost. ([#22190](https://github.com/craftcms/cms/issues/22190))
 - Fixed an error that occurred when saving a Money field value that wasn’t a number. ([#22212](https://github.com/craftcms/cms/issues/22212))
 - Fixed a bug where field label tooltips in the field layout designer displayed HTML entities instead of special characters. ([#22257](https://github.com/craftcms/cms/pull/22257))
+- Fixed a bug where users could register a second passkey on a device that already held one of theirs. ([#22041](https://github.com/craftcms/cms/issues/22041), [#22094](https://github.com/craftcms/cms/pull/22094))
 
 ## 5.12.8 - 2026-12-22
 

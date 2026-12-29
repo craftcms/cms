@@ -17,6 +17,7 @@ use craft\test\TestCase;
 use ParagonIE\ConstantTime\Base64UrlSafe;
 use Symfony\Component\Uid\Uuid;
 use Webauthn\CredentialRecord;
+use Webauthn\PublicKeyCredentialCreationOptions;
 use Webauthn\PublicKeyCredentialRequestOptions;
 use Webauthn\TrustPath\EmptyTrustPath;
 
@@ -160,6 +161,19 @@ class AuthTest extends TestCase
         self::assertFalse($this->verifyPasskey($this->user, $credentialId, $userHandle));
         $this->privateKey = $userKey;
         self::assertTrue($this->verifyPasskey($this->user, $credentialId, $userHandle));
+    }
+
+    /**
+     * Test that passkey creation options exclude the user’s registered passkeys, so an authenticator can’t register another one.
+     */
+    public function testPasskeyCreationOptionsExcludeRegisteredPasskeys(): void
+    {
+        $credentialId = random_bytes(16);
+        self::assertTrue($this->registerPasskey($this->user, $credentialId));
+
+        $options = Craft::$app->getAuth()->getPasskeyCreationOptions($this->user);
+        self::assertInstanceOf(PublicKeyCredentialCreationOptions::class, $options);
+        self::assertSame([$credentialId], array_map(fn ($descriptor) => $descriptor->id, $options->excludeCredentials));
     }
 
     private function userHandle(User $user, bool $raw): string
