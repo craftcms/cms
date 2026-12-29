@@ -196,8 +196,9 @@ export function useInertiaUiRenderer<
   function adoptSeed(): void {
     const next = initialMutation();
     // Keys whose defaults were settled, such as by an autosave, are cleared too.
-    const changed = [...new Set([...Object.keys(seed), ...Object.keys(next)])]
-      .filter((key) => JSON.stringify(next[key]) !== JSON.stringify(seed[key]));
+    const changed = [
+      ...new Set([...Object.keys(seed), ...Object.keys(next)]),
+    ].filter((key) => JSON.stringify(next[key]) !== JSON.stringify(seed[key]));
     seed = next;
 
     if (!changed.length) {
