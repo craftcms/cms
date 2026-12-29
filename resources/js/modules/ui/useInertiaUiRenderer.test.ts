@@ -426,6 +426,41 @@ describe('useInertiaUiRenderer', () => {
     ).toBe(true);
   });
 
+  it('takes values shown on a deferred tab in place of the server’s as defaults, not edits', async () => {
+    const ink = {
+      control: {
+        path: ['fields', 'ink'],
+        deltaGroup: ['fields', 'ink'],
+        mode: 'editable',
+        initialValue: null,
+      },
+    };
+    const currentPayload = ref<UiPayload>({...rootPayload, values: {}});
+    let form!: InertiaForm<{fields?: Record<string, string>}>;
+    let integration!: TestIntegration;
+
+    mount(() => {
+      form = useForm<{fields?: Record<string, string>}>({});
+      integration = useInertiaUiRenderer(form, currentPayload);
+    });
+
+    currentPayload.value = {
+      ...rootPayload,
+      nodes: [ink] as unknown as UiPayload['nodes'],
+      values: {fields: {ink: 'base64:dGVhbA=='}},
+    };
+    await nextTick();
+
+    expect(integration.onMutation({fields: {ink: 'base64:dGVhbA=='}})).toBe(
+      false
+    );
+    await nextTick();
+    expect(form.data()).toEqual({fields: {ink: 'base64:dGVhbA=='}});
+    expect(form.isDirty).toBe(false);
+
+    expect(integration.onMutation({fields: {ink: 'base64:cmVk'}})).toBe(true);
+  });
+
   it('maps all Laravel errors for a root form', async () => {
     let form!: InertiaForm<{title: string; enabled: boolean}>;
     let integration!: TestIntegration;

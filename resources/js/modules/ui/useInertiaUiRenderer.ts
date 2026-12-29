@@ -2,7 +2,13 @@ import type {InertiaForm} from '@inertiajs/vue3';
 import {computed, shallowRef, toValue, watch, type MaybeRefOrGetter} from 'vue';
 import type {UiChangeKind, UiPayload, UiValue} from './types';
 import type {UiValueSnapshot} from './valueAccess';
-import {pathsMatch, visitControls} from './runtime';
+import {
+  isRecord,
+  pathsMatch,
+  unsetValue,
+  valueAt,
+  visitControls,
+} from './runtime';
 import {initialValueOf, useUiValues} from './renderer/useUiValues';
 import {cloneRaw} from './renderer/uiTree';
 
@@ -74,15 +80,23 @@ export function useInertiaUiRenderer<
     return seeded ? useUiValues(current!).mutation(current!.nodes) : {};
   }
 
-  /** The mutation last applied to the form, serialized. */
+  /**
+   * The edits in the mutation last applied to the form, serialized, leaving
+   * out the values the payload starts out with.
+   */
   let appliedMutation = '{}';
+  /** The mutation the payload starts out with, as {@link initialMutation}. */
+  let seed: UiPayload['values'] = {};
 
   // Held as the form's defaults, so it's submitted without reading as an edit.
   seedMutation();
 
   watch(
     () => toValue(payload),
-    (currentPayload) => (values.value = clone(currentPayload?.values ?? {}))
+    (currentPayload) => {
+      values.value = clone(currentPayload?.values ?? {});
+      adoptSeed();
+    }
   );
 
   watch(
@@ -123,13 +137,83 @@ export function useInertiaUiRenderer<
    * a tick later for callers that can wait.
    */
   function onMutation(mutation: UiPayload['values']): boolean {
-    const serialized = JSON.stringify(mutation);
+    const edits = withoutSeed(mutation);
+    const serialized = JSON.stringify(edits);
     const repeated = serialized === appliedMutation;
     appliedMutation = serialized;
     replaceMutation(mutation);
     values.value = renderer.value?.currentValues() ?? values.value;
 
-    return !repeated && Object.keys(mutation).length > 0;
+    return !repeated && Object.keys(edits).length > 0;
+  }
+
+  /** `mutation`, without the groups still holding the values they started with. */
+  function withoutSeed(mutation: UiPayload['values']): UiPayload['values'] {
+    const current = toValue(payload);
+
+    if (!current || !Object.keys(seed).length) {
+      return mutation;
+    }
+
+    const result = clone(mutation);
+
+    visitControls(current.nodes, (control) => {
+      const group = control.deltaGroup;
+      const seeded = valueAt(seed, group);
+
+      if (
+        seeded !== undefined &&
+        JSON.stringify(valueAt(result, group)) === JSON.stringify(seeded)
+      ) {
+        unsetValue(result, group);
+
+        // Drop the records the group leaves empty.
+        for (let depth = group.length - 1; depth > 0; depth--) {
+          const parent = valueAt(result, group.slice(0, depth));
+
+          if (isRecord(parent) && !Object.keys(parent).length) {
+            unsetValue(result, group.slice(0, depth));
+          }
+        }
+      }
+    });
+
+    return result;
+  }
+
+  /**
+   * Takes the values a payload newly starts out with, such as those of a
+   * deferred tab, as the form's defaults, so they're submitted without
+   * reading as edits.
+   */
+  function adoptSeed(): void {
+    const next = initialMutation();
+
+    if (mutationKey !== undefined) {
+      seed = next;
+
+      return;
+    }
+
+    const changed = Object.keys(next).filter(
+      (key) => JSON.stringify(next[key]) !== JSON.stringify(seed[key])
+    );
+    seed = next;
+
+    if (!changed.length) {
+      return;
+    }
+
+    for (const key of changed) {
+      rootKeys.add(key);
+      claimed.add(key);
+    }
+
+    form.defaults(
+      Object.fromEntries(
+        changed.map((key) => [key, clone(next[key])])
+      ) as Partial<T>
+    );
   }
 
   function replaceMutation(mutation: UiPayload['values']): void {
@@ -201,9 +285,9 @@ export function useInertiaUiRenderer<
   }
 
   function seedMutation(): void {
-    const mutation = initialMutation();
-    replaceMutation(mutation);
-    appliedMutation = JSON.stringify(mutation);
+    seed = initialMutation();
+    replaceMutation(seed);
+    appliedMutation = '{}';
     form.defaults();
   }
 

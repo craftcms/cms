@@ -82,17 +82,15 @@ export function useUiValues(initial: UiPayload) {
    * the baseline as well as the values, rather than reading as edits.
    */
   function adoptDeferred(nodes: UiNodePayload[], source: UiValues): void {
+    // A group's baseline can come from a control nested in another, such as a
+    // Matrix block's field, so every control's initial value applies first.
+    const seeded = withInitialValues(source, nodes);
+
     visitControls(nodes, (control) => {
       const group = control.deltaGroup;
 
       if (valueAt(baseline, group) === undefined) {
-        setPathValue(baseline, group, cloneRaw(valueAt(source, group)));
-
-        const initialValue = initialValueOf(control);
-
-        if (initialValue !== undefined) {
-          setPathValue(baseline, control.path, initialValue);
-        }
+        setPathValue(baseline, group, cloneRaw(valueAt(seeded, group)));
       }
 
       if (valueAt(values, group) === undefined) {
