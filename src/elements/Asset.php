@@ -479,7 +479,6 @@ class Asset extends Element
                 $query = Craft::$app->controller->getElementQuery();
                 if (
                     $query instanceof AssetQuery &&
-                    isset($query->search) &&
                     $query->includeSubfolders
                 ) {
                     $actions[] = ShowInFolder::class;
