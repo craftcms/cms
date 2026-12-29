@@ -60,6 +60,58 @@ class FieldValueTest extends TestCase
         self::assertSame('Teal', $input->filter('input[checked] + label')->text());
     }
 
+    #[DataProvider('radioButtonsExistingValues')]
+    public function testRadioButtonsDefaultOnExistingElements(mixed $storedValue, bool $hasDefault, bool $customOptions, ?string $checked, bool $modified): void
+    {
+        $field = new RadioButtons([
+            'handle' => 'ink',
+            'customOptions' => $customOptions,
+            'options' => [
+                ['label' => 'Scarlet', 'value' => 'red'],
+                ['label' => 'Teal', 'value' => 'teal', 'default' => $hasDefault],
+            ],
+        ]);
+        $entry = $this->make(Entry::class, [
+            'getIsFresh' => false,
+            'isFieldModified' => false,
+            'isFieldOutdated' => false,
+        ]);
+        $value = $field->normalizeValue($storedValue, $entry);
+        $entry = $this->make(Entry::class, [
+            'getFieldValue' => $value,
+            'isFieldModified' => false,
+            'isFieldOutdated' => false,
+        ]);
+        $view = Craft::$app->getView();
+        $view->setIsDeltaRegistrationActive(true);
+        $view->setInitialDeltaValue('ink', 'unchanged');
+
+        try {
+            $input = new Crawler($field->getInputHtml($value, null));
+        } finally {
+            $view->setIsDeltaRegistrationActive(false);
+        }
+        $checkedLabels = $input->filter('input[type=radio][checked] + label')->each(fn (Crawler $node) => $node->text());
+        self::assertSame($checked !== null ? [$checked] : [], $checkedLabels);
+        self::assertSame($modified, $field->getStatus($entry) !== null);
+        if ($modified) {
+            // the default gets posted when the element is saved
+            self::assertNull($view->getInitialDeltaValues()['ink']);
+        }
+    }
+
+    public static function radioButtonsExistingValues(): array
+    {
+        return [
+            'empty, with default' => [null, true, false, 'Teal', true],
+            'empty, without default' => [null, false, false, null, false],
+            'removed option, with default' => ['gone', true, false, 'Teal', true],
+            'selected option, with default' => ['red', true, false, 'Scarlet', false],
+            'empty, with default and custom options' => [null, true, true, 'Teal', true],
+            'custom value, with default' => ['Mauve', true, true, 'Other:', false],
+        ];
+    }
+
     #[DataProvider('invalidValues')]
     public function testInvalidValues(string $type, array $value, array $settings = []): void
     {

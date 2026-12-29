@@ -29,6 +29,7 @@
 ### Control Panel
 
 - Element editors’ Sites panes now have “Enable for all sites” and “Disable for all sites” actions. ([#21486](https://github.com/craftcms/cms/discussions/21486), [#21492](https://github.com/craftcms/cms/pull/21492))
+- Radio Buttons fields now select their default option for existing elements without a valid value, like Dropdown fields. ([#13689](https://github.com/craftcms/cms/issues/13689))
 - Text condition rules now have a “does not contain” operator. ([#21940](https://github.com/craftcms/cms/discussions/21940), [#21943](https://github.com/craftcms/cms/pull/21943))
 - Text condition rules now have “does not begin with” and “does not end with” operators. ([#16276](https://github.com/craftcms/cms/pull/16276), [#22263](https://github.com/craftcms/cms/pull/22263))
 - Condition rules’ operator menus are now only as wide as the selected operator. ([#22263](https://github.com/craftcms/cms/pull/22263))

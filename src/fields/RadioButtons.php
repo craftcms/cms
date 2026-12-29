@@ -11,6 +11,7 @@ namespace craft\fields;
 use Craft;
 use craft\base\ElementInterface;
 use craft\base\SortableFieldInterface;
+use craft\enums\AttributeStatus;
 use craft\fields\data\SingleOptionFieldData;
 
 /**
@@ -42,11 +43,34 @@ class RadioButtons extends BaseOptionsField implements SortableFieldInterface
         return true;
     }
 
+    public function getStatus(ElementInterface $element): ?array
+    {
+        // If the default option is going to be selected in place of an empty or invalid value (via inputHtml()),
+        // preemptively mark the field as modified
+        /** @var SingleOptionFieldData $value */
+        $value = $element->getFieldValue($this->handle);
+
+        if ($this->selectsDefaultInstead($value)) {
+            return [
+                AttributeStatus::Modified,
+                Craft::t('app', 'This field has been modified.'),
+            ];
+        }
+
+        return parent::getStatus($element);
+    }
+
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         /** @var SingleOptionFieldData $value */
-        if (!$value->valid && !$this->customOptions) {
+        $selectDefault = $this->selectsDefaultInstead($value);
+
+        if ($selectDefault || (!$value->valid && !$this->customOptions)) {
             Craft::$app->getView()->setInitialDeltaValue($this->handle, null);
+        }
+
+        if ($selectDefault) {
+            $value = $this->normalizeValue($this->defaultValue(), null);
         }
 
         $options = $this->translatedOptions(true, $value, $element);
@@ -70,5 +94,18 @@ class RadioButtons extends BaseOptionsField implements SortableFieldInterface
     protected function optionsSettingLabel(): string
     {
         return Craft::t('app', 'Radio Button Options');
+    }
+
+    /**
+     * Returns whether the default option should be selected in place of the given value,
+     * because the value is empty or doesn’t match an option (and isn’t a custom option).
+     */
+    private function selectsDefaultInstead(SingleOptionFieldData $value): bool
+    {
+        if ($value->valid || $this->defaultValue() === null) {
+            return false;
+        }
+
+        return !$this->customOptions || $value->value === null || $value->value === '';
     }
 }
