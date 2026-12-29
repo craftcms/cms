@@ -17,9 +17,12 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Component\Contracts\Chippable;
 use CraftCms\Cms\Component\Contracts\Identifiable;
 use CraftCms\Cms\Cp\Html\ElementHtml;
+use CraftCms\Cms\Http\Middleware\AuthenticateStatefulRequest;
+use CraftCms\Cms\Http\Middleware\PreventRequestForgery;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 use yii\base\Action;
@@ -580,6 +583,31 @@ abstract class Controller extends \yii\web\Controller
         if (!$this->request->getAcceptsJson() && !$this->request->getIsOptions()) {
             throw new BadRequestHttpException('Request must accept JSON in response');
         }
+    }
+
+    /**
+     * Returns whether the request authenticates with the session, as a request from a first-party front end listed in
+     * the `security.statefulDomains` config setting, for actions whose clients otherwise send tokens.
+     *
+     * Those actions disable CSRF validation, as token requests can’t send a CSRF token. Requests from stateful domains
+     * that don’t send a bearer token use the session instead, so their CSRF token is validated, as it is for any other
+     * session request that changes data. Guests that send no CSRF token are treated like any other request.
+     *
+     * @throws BadRequestHttpException if the CSRF token is invalid
+     * @since 5.13.0
+     */
+    public function authenticateStatefulRequest(): bool
+    {
+        $request = request();
+
+        try {
+            // Craft’s own middleware, as the bound one skips verification for actions that disable CSRF validation
+            (new AuthenticateStatefulRequest(app(PreventRequestForgery::class)))->handle($request, fn (): \Illuminate\Http\Response => new \Illuminate\Http\Response());
+        } catch (TokenMismatchException $e) {
+            throw new BadRequestHttpException(Craft::t('yii', 'Unable to verify your data submission.'), previous: $e);
+        }
+
+        return $request->attributes->get(AuthenticateStatefulRequest::ATTRIBUTE) === true;
     }
 
     /**
