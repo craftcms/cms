@@ -461,6 +461,104 @@ describe('useInertiaUiRenderer', () => {
     expect(integration.onMutation({fields: {ink: 'base64:cmVk'}})).toBe(true);
   });
 
+  it('leaves a seeded root delta group out of its change check', async () => {
+    const seededPayload: UiPayload = {
+      ...rootPayload,
+      nodes: [
+        {
+          control: {
+            path: ['ink'],
+            deltaGroup: [],
+            mode: 'editable',
+            initialValue: null,
+          },
+        },
+      ] as unknown as UiPayload['nodes'],
+      values: {ink: 'base64:dGVhbA=='},
+    };
+    let integration!: TestIntegration;
+
+    mount(() => {
+      integration = useInertiaUiRenderer(
+        useForm<{ink?: string}>({}),
+        seededPayload
+      );
+    });
+
+    expect(integration.onMutation({ink: 'base64:dGVhbA=='})).toBe(false);
+    expect(integration.onMutation({ink: 'base64:cmVk'})).toBe(true);
+  });
+
+  it('clears a default once the server holds it, so the form isn’t left dirty', async () => {
+    const ink = (initialValue?: null) => ({
+      control: {
+        path: ['fields', 'ink'],
+        deltaGroup: ['fields', 'ink'],
+        mode: 'editable',
+        ...(initialValue === null ? {initialValue} : {}),
+      },
+    });
+    const values = {fields: {ink: 'base64:dGVhbA=='}};
+    const currentPayload = ref<UiPayload>({
+      ...rootPayload,
+      nodes: [ink(null)] as unknown as UiPayload['nodes'],
+      values,
+    });
+    let form!: InertiaForm<{fields?: Record<string, string>}>;
+    let integration!: TestIntegration;
+
+    mount(() => {
+      form = useForm<{fields?: Record<string, string>}>({});
+      integration = useInertiaUiRenderer(form, currentPayload);
+    });
+
+    // An autosave stored the default, so the payload no longer seeds it
+    currentPayload.value = {
+      ...rootPayload,
+      nodes: [ink()] as unknown as UiPayload['nodes'],
+      values,
+    };
+    await nextTick();
+    integration.onMutation({});
+    await nextTick();
+
+    expect(form.isDirty).toBe(false);
+  });
+
+  it('takes defaults arriving on a deferred tab as the scoped form’s defaults', async () => {
+    const currentPayload = ref<UiPayload>({...payload, values: {}});
+    let form!: InertiaForm<{title: string; settings: TestSettings}>;
+    let integration!: TestIntegration;
+
+    mount(() => {
+      form = useForm({title: 'Example', settings: {}});
+      integration = useInertiaUiRenderer(form, currentPayload, {
+        mutationKey: 'settings',
+      });
+    });
+
+    currentPayload.value = {
+      ...payload,
+      nodes: [
+        {
+          control: {
+            path: ['settings', 'ink'],
+            deltaGroup: ['settings', 'ink'],
+            mode: 'editable',
+            initialValue: null,
+          },
+        },
+      ] as unknown as UiPayload['nodes'],
+      values: {settings: {ink: 'teal'}},
+    };
+    await nextTick();
+
+    expect(integration.onMutation({settings: {ink: 'teal'}})).toBe(false);
+    await nextTick();
+    expect(form.settings).toEqual({ink: 'teal'});
+    expect(form.isDirty).toBe(false);
+  });
+
   it('maps all Laravel errors for a root form', async () => {
     let form!: InertiaForm<{title: string; enabled: boolean}>;
     let integration!: TestIntegration;

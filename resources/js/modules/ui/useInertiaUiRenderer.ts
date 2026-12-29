@@ -155,7 +155,7 @@ export function useInertiaUiRenderer<
       return mutation;
     }
 
-    const result = clone(mutation);
+    let result = clone(mutation);
 
     visitControls(current.nodes, (control) => {
       const group = control.deltaGroup;
@@ -165,6 +165,13 @@ export function useInertiaUiRenderer<
         seeded !== undefined &&
         JSON.stringify(valueAt(result, group)) === JSON.stringify(seeded)
       ) {
+        // A group at the root is the whole mutation.
+        if (!group.length) {
+          result = {};
+
+          return;
+        }
+
         unsetValue(result, group);
 
         // Drop the records the group leaves empty.
@@ -188,19 +195,22 @@ export function useInertiaUiRenderer<
    */
   function adoptSeed(): void {
     const next = initialMutation();
-
-    if (mutationKey !== undefined) {
-      seed = next;
-
-      return;
-    }
-
-    const changed = Object.keys(next).filter(
-      (key) => JSON.stringify(next[key]) !== JSON.stringify(seed[key])
-    );
+    // Keys whose defaults were settled, such as by an autosave, are cleared too.
+    const changed = [...new Set([...Object.keys(seed), ...Object.keys(next)])]
+      .filter((key) => JSON.stringify(next[key]) !== JSON.stringify(seed[key]));
     seed = next;
 
     if (!changed.length) {
+      return;
+    }
+
+    if (mutationKey !== undefined) {
+      if (changed.includes(mutationKey)) {
+        form.defaults({
+          [mutationKey]: clone(next[mutationKey] ?? {}),
+        } as unknown as Partial<T>);
+      }
+
       return;
     }
 
@@ -211,7 +221,10 @@ export function useInertiaUiRenderer<
 
     form.defaults(
       Object.fromEntries(
-        changed.map((key) => [key, clone(next[key])])
+        changed.map((key) => [
+          key,
+          next[key] === undefined ? undefined : clone(next[key]),
+        ])
       ) as Partial<T>
     );
   }
