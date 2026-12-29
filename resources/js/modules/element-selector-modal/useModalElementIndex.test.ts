@@ -685,8 +685,10 @@ describe('structure sources', () => {
 
       return {
         index,
-        toggle: async (label: string, checked: boolean) => {
-          row(label).toggleSelected(checked);
+        /** Checks or unchecks a row as clicking it would. */
+        toggle: async (label: string, checked: boolean, shiftKey = false) => {
+          index.view.selection.selectRow(row(label), {checked, shiftKey});
+          await nextTick();
           await nextTick();
         },
         /** The rows that can't be selected right now. */
@@ -877,22 +879,19 @@ describe('structure sources', () => {
       });
 
       it('keeps the ancestors a Shift-click range leaves out', async () => {
-        const {index, selected} = mountTree(null, {selectAncestors: true});
-        const row = (label: string) =>
-          index.view.table
-            .getRowModel()
-            .rows.find(({original}) => original.label === label)!;
+        const {toggle, selected} = mountTree(null, {selectAncestors: true});
 
-        index.view.selection.selectRow(row('Apple'), {checked: true});
-        await nextTick();
-        index.view.selection.selectRow(row('Fuji'), {
-          checked: true,
-          shiftKey: true,
-        });
-        await nextTick();
-        await nextTick();
-
+        await toggle('Apple', true);
+        await toggle('Fuji', true, true);
         expect(selected()).toEqual(['Apple', 'Food', 'Fruit', 'Fuji', 'Gala']);
+      });
+
+      it('keeps the selection when a Shift-click range narrows it', async () => {
+        const {toggle, selected} = mountTree(null, {selectAncestors: true});
+
+        await toggle('Gala', true);
+        await toggle('Apple', true, true);
+        expect(selected()).toEqual(['Apple', 'Food', 'Fruit', 'Gala']);
       });
 
       it('leaves an ancestor that’s already related alone', async () => {
