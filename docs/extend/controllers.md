@@ -226,6 +226,19 @@ public function beforeAction($action): bool
 Only disable CSRF validation when you have some other means of validating the authenticity of a request, like a webhook signature or shared secret.
 :::
 
+An action whose clients send tokens can also let first-party front ends listed in the <config5:statefulDomains> config setting use the session, like the GraphQL API does. `authenticateStatefulRequest()` returns `true` when a request from one of those domains doesn’t send a bearer token, after validating its CSRF token. Guests that send no CSRF token get `false`, like any other request:
+
+```php
+public function actionApi(): Response
+{
+    $user = $this->authenticateStatefulRequest()
+        ? static::currentUser()
+        : $this->userFromToken();
+
+    // ...
+}
+```
+
 ## Sending Responses
 
 You may want to send different types of responses based on request conditions. All of the following situations involve calling the appropriate response factory method and _returning_ the result.
