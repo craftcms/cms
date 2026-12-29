@@ -188,7 +188,7 @@ class WorkbenchServiceProvider extends ServiceProvider
                         ->href('workbench/import-run')
                         ->icon('arrow-down-to-bracket')
                         ->subnav(collect(ImportRunPagesController::PAGES)
-                            ->map(fn (string $label, string $page) => new NavItem()
+                            ->map(fn (string $label, string $page): NavItem => new NavItem()
                                 ->label($label)
                                 ->href("workbench/import-run/{$page}"))
                             ->values()

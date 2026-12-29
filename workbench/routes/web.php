@@ -52,7 +52,7 @@ Route::middleware(['craft', 'craft.cp', 'auth', 'can:accessCp'])
             ->name('workbench.ported-pages');
         Route::post('workbench/ported-pages/updater-step/{step}', [PortedPagesController::class, 'updaterStep'])
             ->whereNumber('step');
-        Route::get('workbench/import-run', fn () => redirect(cp_url('workbench/import-run/queued')));
+        Route::get('workbench/import-run', fn (): Redirector|\Illuminate\Http\RedirectResponse => redirect(cp_url('workbench/import-run/queued')));
         Route::get('workbench/import-run/{page}', ImportRunPagesController::class)
             ->whereIn('page', array_keys(ImportRunPagesController::PAGES))
             ->name('workbench.import-run');

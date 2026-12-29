@@ -173,7 +173,7 @@ class GuidesSeeder extends Seeder
     private function matrix(string $handle, string $name, array $entryTypes): FieldInterface
     {
         return $this->field($handle, $name, Matrix::class, [
-            'entryTypes' => array_map(fn (EntryType $entryType) => $entryType->id, $entryTypes),
+            'entryTypes' => array_map(fn (EntryType $entryType): ?int => $entryType->id, $entryTypes),
             'viewMode' => Matrix::VIEW_MODE_BLOCKS,
             'createButtonLabel' => "Add {$name}",
         ]);
