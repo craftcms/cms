@@ -131,6 +131,28 @@ describe('NumberControl', () => {
     expect(updates).toEqual([{value: '1234.56', unit: 'mile'}]);
   });
 
+  it('keeps a raw number without a unit raw where the control shows units', async () => {
+    const {input, locale, updates} = await mountNumber(
+      {
+        inputType: 'text',
+        locale: 'de-DE',
+        units: [
+          {label: 'mi', value: 'mile'},
+          {label: 'km', value: 'kilometer'},
+        ],
+      },
+      {value: '1234.5'}
+    );
+
+    expect(locale).toBeNull();
+
+    input.value = '1234.56';
+    input.dispatchEvent(new InputEvent('input', {bubbles: true}));
+
+    // Takes the first unit, and no locale that would read it as 123456
+    expect(updates).toEqual([{value: '1234.56', unit: 'mile'}]);
+  });
+
   it('holds a raw number in a native number input without a locale', async () => {
     const {input, locale, updates} = await mountNumber(
       {inputType: 'number', step: 0.5},

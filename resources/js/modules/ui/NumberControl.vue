@@ -51,8 +51,11 @@
     }
 
     // A raw number held with a unit, such as a bare number after its first
-    // edit, stays raw.
-    return 'unit' in props.value ? undefined : props.control.props.locale;
+    // edit, stays raw. With units, every record without a locale is raw, even
+    // one that gets the first unit by default.
+    return 'unit' in props.value || props.control.props.units
+      ? undefined
+      : props.control.props.locale;
   });
   // With units, the value is always held as `value` and `unit` keys, and the
   // first unit is chosen by default.
