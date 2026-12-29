@@ -4,7 +4,7 @@
   import '@craftcms/ui/components/reorder-button/reorder-button';
   import {t} from '@craftcms/ui/utilities/translate';
   import {computed, nextTick, onMounted, ref} from 'vue';
-  import {inputName} from './runtime';
+  import {inputName, pathsMatch} from './runtime';
   import {useOptionalUiRenderer} from './renderer/context';
   import type {
     NestedUiPayload,
@@ -194,7 +194,59 @@
       getDragState(row.id),
       getDropState(row.id),
       slots['row-actions'] && {},
+      staticCells.value,
+      activatedCells.value[row.id],
     ];
+  }
+
+  /**
+   * Tables with more cells than this draw their text cells as plain textareas
+   * until each is focused, as building every cell's control makes big tables
+   * slow to load and edit.
+   */
+  const STATIC_CELL_THRESHOLD = 250;
+  const staticCells = computed(
+    () =>
+      props.editable &&
+      rows.value.length * visibleColumns.value.length > STATIC_CELL_THRESHOLD
+  );
+  /** The columns of each row, by row ID, whose controls have been built. */
+  const activatedCells = ref<Record<string, ReadonlySet<string>>>({});
+
+  /** Whether a cell shows a plain textarea in place of its control. */
+  function previewsCell(row: TableRow, index: number, key: string): boolean {
+    if (!staticCells.value || activatedCells.value[row.id]?.has(key)) {
+      return false;
+    }
+
+    const control = rowCells.value[index]?.get(key)?.control;
+    const value = row.value[key];
+
+    return (
+      control !== undefined &&
+      control.mode === 'editable' &&
+      ['craft:textarea', 'craft:text'].includes(control.component) &&
+      !control.props.monospace &&
+      !control.props.textExpanderTriggers &&
+      !props.control.props.columns[key]?.static &&
+      !disabledCell(row, key) &&
+      (value == null || ['string', 'number'].includes(typeof value)) &&
+      (errorsCleared.value ||
+        !props.control.props.errors?.[rowKey(index)]?.[key]) &&
+      !(props.errors ?? []).some((error) =>
+        pathsMatch(error.path, control.path)
+      )
+    );
+  }
+
+  /** Builds a previewed cell's control and moves focus into it. */
+  async function activateCell(row: TableRow, key: string): Promise<void> {
+    activatedCells.value = {
+      ...activatedCells.value,
+      [row.id]: new Set([...(activatedCells.value[row.id] ?? []), key]),
+    };
+    await nextTick();
+    await focusRow(row.id, key);
   }
 
   onMounted(() => {
@@ -396,6 +448,7 @@
     'craft-input-color',
     'craft-checkbox',
     'craft-switch',
+    '.cp-table-cell-preview',
   ].join(', ');
 
   function focusCell(event: MouseEvent): void {
@@ -403,6 +456,10 @@
     const cell = event.currentTarget as HTMLElement;
     const control = cell.querySelector<HTMLElement>(cellFocusControls);
     if (!control) return;
+    if (control.matches('.cp-table-cell-preview')) {
+      control.focus();
+      return;
+    }
     // Prefer the control's own input (e.g. a color picker's text input over its
     // swatch, or a combobox's textbox over its clear button), unless it's
     // hidden, as with icon pickers. Some controls slot a wrapper around their input.
@@ -691,8 +748,55 @@
                 :name="inputName([...control.path, rowKey(index), rowIdField])"
                 :value="row.value[rowIdField] ?? row.key"
               />
+              <template v-if="previewsCell(row, index, key)">
+                <div class="cp-table-cell-heading">
+                  <span aria-hidden="true">{{
+                    heading(key) || t('Value')
+                  }}</span>
+                  <craft-info-icon
+                    v-if="column.infoHtml"
+                    class="cp-table-cell-info"
+                    :label="
+                      t('More info about {name}', {
+                        name: cellLabel(
+                          heading(key) || t('Value'),
+                          rowName(row),
+                          index
+                        ),
+                      })
+                    "
+                  >
+                    <span v-html="column.infoHtml" />
+                  </craft-info-icon>
+                </div>
+                <textarea
+                  class="cp-table-cell-preview"
+                  rows="1"
+                  :aria-label="cellLabel(heading(key), rowName(row), index)"
+                  :aria-required="
+                    rowCells[index]!.get(key)!.props.required
+                      ? 'true'
+                      : undefined
+                  "
+                  :placeholder="
+                    rowCells[index]!.get(key)!.control!.props.placeholder as
+                      | string
+                      | undefined
+                  "
+                  :value="String(row.value[key] ?? '')"
+                  @focus="activateCell(row, key)"
+                  @input="
+                    updateCell(
+                      index,
+                      key,
+                      ($event.target as HTMLTextAreaElement).value,
+                      'typing'
+                    )
+                  "
+                />
+              </template>
               <TableCell
-                v-if="rowCells[index]!.has(key)"
+                v-else-if="rowCells[index]!.has(key)"
                 :node="rowCells[index]!.get(key)!"
                 :heading="heading(key)"
                 :info-html="column.infoHtml as string | undefined"
@@ -829,6 +933,26 @@
 
   .row--dragging {
     opacity: 0.4;
+  }
+
+  .cp-table-cell-preview {
+    color: var(--c-input-text, var(--c-text-default));
+    field-sizing: content;
+    resize: none;
+
+    @media (pointer: none), (pointer: coarse) {
+      font-size: 1rem;
+    }
+  }
+
+  .cp-table-cell-heading:has(+ .cp-table-cell-preview) {
+    margin-block-end: var(--_cell-label-gap, 0);
+    padding-block-start: var(--_cell-label-padding-block-start);
+    padding-inline: var(--_cell-label-padding-inline);
+  }
+
+  td:has(> .cp-table-cell-preview) {
+    cursor: text;
   }
 
   /* Row action buttons sit as close to the cell edge as the money input's clear button */

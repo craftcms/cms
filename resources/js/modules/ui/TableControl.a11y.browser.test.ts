@@ -512,3 +512,37 @@ it('labels inputs from their own table when tables share column keys', async () 
   const ids = [...root.querySelectorAll('[id]')].map((element) => element.id);
   expect(ids.length).toBe(new Set(ids).size);
 });
+
+it('draws big tables’ text cells as named textareas that become their controls when focused', async () => {
+  const keys = Array.from({length: 70}, (_, index) => `row${index}`);
+  const root = await mount({
+    scope: [],
+    refreshable: false,
+    globalErrors: [],
+    errors: [],
+    values: {sites: Object.fromEntries(keys.map((key) => [key, row]))},
+    nodes: [table('sites', keys)],
+  });
+
+  const preview = page
+    .getByRole('textbox', {name: 'Title, row 3', exact: true})
+    .element() as HTMLTextAreaElement;
+  expect(preview.closest('td > craft-field')).toBeNull();
+  expect(preview.value).toBe('Craft');
+  expect(
+    page.getByRole('switch', {name: 'Enabled, row 3', exact: true}).elements()
+  ).toHaveLength(1);
+
+  await userEvent.click(preview);
+  await vi.waitFor(() => {
+    expect(document.activeElement?.closest('td > craft-field')).not.toBeNull();
+  });
+  const control = document.activeElement as HTMLInputElement;
+  expect(
+    page.getByRole('textbox', {name: 'Title, row 3', exact: true}).element()
+  ).toBe(control);
+  expect(root.querySelectorAll('.cp-table-cell-preview')).toHaveLength(69);
+
+  await userEvent.keyboard(' CMS');
+  expect(control.value).toBe('Craft CMS');
+});
