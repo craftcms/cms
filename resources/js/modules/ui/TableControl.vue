@@ -208,8 +208,12 @@
    * slow to load and edit.
    */
   const STATIC_CELL_THRESHOLD = 250;
+  /** Previews size to their text the way the controls do only where browsers support `field-sizing`. */
+  const previewsFit =
+    typeof CSS !== 'undefined' && CSS.supports?.('field-sizing', 'content');
   const staticCells = computed(
     () =>
+      previewsFit &&
       props.editable &&
       rows.value.length * visibleColumns.value.length > STATIC_CELL_THRESHOLD
   );
@@ -250,7 +254,13 @@
     return (
       control !== undefined &&
       control.mode === 'editable' &&
-      ['craft:textarea', 'craft:text'].includes(control.component) &&
+      // One-row textareas and plain text inputs, whose sizes previews can match and whose values they can show
+      ((control.component === 'craft:textarea' &&
+        Number(control.props.rows ?? 2) <= 1) ||
+        (control.component === 'craft:text' &&
+          ['text', 'email', 'url', 'search', 'tel'].includes(
+            String(control.props.inputType ?? 'text')
+          ))) &&
       !control.props.monospace &&
       !control.props.textExpanderTriggers &&
       !props.control.props.columns[key]?.static &&
@@ -980,6 +990,8 @@
 
   .cp-table-cell-preview {
     field-sizing: content;
+    max-block-size: calc(30lh + 2 * var(--_input-padding-block));
+    overflow-y: auto;
     font-variant-numeric: tabular-nums;
     resize: none;
 
