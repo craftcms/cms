@@ -9,9 +9,17 @@
 namespace crafttests\unit\fields;
 
 use Codeception\Attribute\DataProvider;
+use Craft;
 use craft\elements\Entry;
+use craft\enums\UnitType;
+use craft\fields\data\NumberData;
 use craft\fields\Number;
+use craft\i18n\Locale;
 use craft\test\TestCase;
+use GraphQL\GraphQL;
+use GraphQL\Type\Definition\ObjectType;
+use GraphQL\Type\Schema;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * Unit tests for the Number field.
@@ -96,5 +104,228 @@ class NumberTest extends TestCase
         }
 
         self::assertContains('0.3', $samples);
+    }
+
+    public function testUnitSettingsDefaultToAllOfTheTypesUnits(): void
+    {
+        $weight = ['milligram', 'gram', 'kilogram', 'ounce', 'pound'];
+
+        self::assertSame($weight, (new Number(['unitType' => 'weight']))->units);
+        self::assertSame(['pound', 'kilogram'], (new Number(['unitType' => 'weight', 'units' => ['pound', 'mile', 'kilogram']]))->units);
+        // The settings form posts each unit type’s units separately
+        self::assertSame(['pound', 'gram'], (new Number(['unitType' => 'weight', 'units' => ['distance' => ['mile'], 'weight' => ['pound', 'gram']]]))->units);
+        self::assertSame($weight, (new Number(['unitType' => 'weight', 'units' => ['distance' => ['mile']]]))->units);
+        self::assertSame([], (new Number(['unitType' => 'weight', 'units' => ['weight' => '']]))->units);
+    }
+
+    public function testUnitSettingsRequireAUnitWhileTheFieldShowsOne(): void
+    {
+        foreach ([true, false] as $showUnit) {
+            $field = new Number([
+                'validateHandleUniqueness' => false,
+                'name' => 'Weight',
+                'handle' => 'weight',
+                'showUnit' => $showUnit,
+                'unitType' => 'weight',
+                'units' => ['weight' => ''],
+            ]);
+
+            self::assertSame(!$showUnit, $field->validate());
+            self::assertSame($showUnit ? ['At least one unit must be selected.'] : [], $field->getErrors('units'));
+        }
+    }
+
+    public function testGraphqlModeDefaultsToFullDataForNewFieldsOnly(): void
+    {
+        self::assertTrue((new Number())->fullGraphqlData);
+        self::assertFalse((new Number(['id' => 1]))->fullGraphqlData);
+        self::assertTrue((new Number(['id' => 1, 'graphqlMode' => 'full']))->fullGraphqlData);
+        self::assertFalse((new Number(['graphqlMode' => 'number']))->fullGraphqlData);
+    }
+
+    #[DataProvider('unitValueDataProvider')]
+    public function testValuesWithAUnitKeepItAndOthersGetTheFirstUnit(mixed $value, int|float $number, string $unit): void
+    {
+        $field = new Number(['showUnit' => true, 'unitType' => 'distance', 'units' => ['mile', 'kilometer'], 'decimals' => 1]);
+        $normalized = $field->normalizeValue($value, null);
+
+        self::assertInstanceOf(NumberData::class, $normalized);
+        self::assertSame($number, $normalized->value);
+        self::assertSame($unit, $normalized->unit);
+        self::assertSame(['value' => round($number, 1), 'unit' => $unit], $field->serializeValue($normalized, null));
+        self::assertEquals($normalized, $field->normalizeValue($field->serializeValue($normalized, null), null));
+    }
+
+    public static function unitValueDataProvider(): array
+    {
+        return [
+            'submitted with a locale' => [['value' => '1.234,5', 'locale' => 'de-DE', 'unit' => 'kilometer'], 1234.5, 'kilometer'],
+            'stored' => [['value' => 3, 'unit' => 'kilometer'], 3, 'kilometer'],
+            'a bare number saved before the unit was shown' => [12, 12, 'mile'],
+            'a unit the field doesn’t offer' => [['value' => 3, 'unit' => 'meter'], 3, 'mile'],
+            'a unit of another type' => [['value' => 3, 'unit' => 'pound'], 3, 'mile'],
+        ];
+    }
+
+    public function testValuesKeepOnlyTheirNumberOnceTheFieldStopsShowingAUnit(): void
+    {
+        self::assertSame(3.5, (new Number())->normalizeValue(['value' => 3.5, 'unit' => 'mile'], null));
+        self::assertNull((new Number(['showUnit' => true]))->normalizeValue(null, null));
+    }
+
+    public function testNumberDataFormatsTheNumberWithItsUnitForTheFormattingLocale(): void
+    {
+        $value = new NumberData(1234.5, 'kilogram');
+
+        $this->withFormattingLocale('de-DE', function () use ($value): void {
+            self::assertSame('1.234,5 kg', (string)$value);
+            self::assertSame('1.234,50 kg', $value->format(2));
+            self::assertSame('kg', $value->getUnitLabel());
+            self::assertSame('Kilogramm', $value->getUnitName());
+        });
+
+        $this->withFormattingLocale('en-US', function (): void {
+            self::assertSame('2 hr', (new NumberData(2, 'hour'))->format());
+            self::assertSame('Hour', UnitType::unitName('hour'));
+            self::assertSame(UnitType::Duration, (new NumberData(2, 'hour'))->getUnitType());
+        });
+    }
+
+    public function testElementValidationChecksTheNumberOfValuesWithAUnit(): void
+    {
+        $field = new Number(['handle' => 'weight', 'name' => 'Weight', 'showUnit' => true, 'min' => 1, 'max' => 10]);
+        $errors = [];
+        $element = $this->createPartialMock(Entry::class, ['getFieldValue', 'addError']);
+        $element->method('getFieldValue')->willReturnCallback(fn (): mixed => $this->elementValue);
+        $element->method('addError')->willReturnCallback(function (string $attribute, string $error) use (&$errors): void {
+            $errors[$attribute][] = $error;
+        });
+
+        foreach ([[5, []], [11, ['Weight must be no greater than 10.']], [0.5, ['Weight must be no less than 1.']]] as [$number, $expected]) {
+            $errors = [];
+            $this->elementValue = new NumberData($number, 'kilogram');
+            foreach ($field->getElementValidationRules() as $rule) {
+                $rule[0]($element);
+            }
+            self::assertSame($expected !== [] ? ['field:weight' => $expected] : [], $errors);
+        }
+    }
+
+    private mixed $elementValue = null;
+
+    public function testInputShowsASingleUnitAsItsSuffixAndPostsIt(): void
+    {
+        $field = new Number(['handle' => 'weight', 'showUnit' => true, 'unitType' => 'weight', 'units' => ['kilogram'], 'suffix' => 'each']);
+        $crawler = $this->withFormattingLocale('en-US', fn (): \Symfony\Component\DomCrawler\Crawler => new Crawler($field->getInputHtml(new NumberData(3, 'kilogram'), null)));
+
+        self::assertCount(1, $crawler->filter('input[type="hidden"][name="weight[unit]"][value="kilogram"]'));
+        self::assertCount(0, $crawler->filter('select'));
+        self::assertStringContainsString('kg', $crawler->filter('.flex > div[aria-hidden="true"]')->text());
+        self::assertStringNotContainsString('each', $crawler->text());
+    }
+
+    #[DataProvider('unitSelectDataProvider')]
+    public function testInputListsSeveralUnitsBesideTheNumberWithTheValuesUnitSelected(int|float $value, ?float $step): void
+    {
+        $field = new Number(['handle' => 'distance', 'showUnit' => true, 'unitType' => 'distance', 'units' => ['mile', 'kilometer'], 'step' => $step]);
+        $crawler = $this->withFormattingLocale('en-US', fn (): \Symfony\Component\DomCrawler\Crawler => new Crawler($field->getInputHtml(new NumberData($value, 'kilometer'), null)));
+        $options = $crawler->filter('select[name="distance[unit]"] option');
+
+        self::assertSame([['mile', 'mi'], ['kilometer', 'km']], $options->each(fn (Crawler $option): array => [$option->attr('value'), $option->text()]));
+        self::assertSame('kilometer', $crawler->filter('select option[selected]')->attr('value'));
+        self::assertSame('Unit', $crawler->filter('select')->attr('aria-label'));
+        self::assertSame((string)$value, $crawler->filter('input[name="distance[value]"]')->attr('value'));
+    }
+
+    public static function unitSelectDataProvider(): array
+    {
+        return [
+            'formatted for the locale' => [3, null],
+            // Fields with a step keep a native number input
+            'raw' => [2.5, 0.5],
+        ];
+    }
+
+    public function testElementIndexPreviewsShowTheUnitInPlaceOfTheSuffix(): void
+    {
+        $field = new Number(['showUnit' => true, 'units' => ['kilometer', 'mile'], 'suffix' => 'each', 'decimals' => 1]);
+
+        $this->withFormattingLocale('en-US', function () use ($field): void {
+            self::assertSame("1,234.5\u{00A0}mi", $field->getPreviewHtml(new NumberData(1234.5, 'mile'), new Entry()));
+            self::assertStringEndsWith("\u{00A0}km", $field->previewPlaceholderHtml(null, null));
+        });
+    }
+
+    #[DataProvider('graphqlDataProvider')]
+    public function testGraphqlReturnsTheNumberAndUnitInFullDataModeAndOnlyTheNumberOtherwise(bool $fullGraphqlData, string $query, mixed $expected): void
+    {
+        $field = new Number(['handle' => 'distance', 'showUnit' => true, 'units' => ['mile'], 'fullGraphqlData' => $fullGraphqlData]);
+        $type = $field->getContentGqlType();
+        $source = new class() {
+            public function getFieldValue(string $handle): NumberData
+            {
+                return new NumberData(26.2, 'mile');
+            }
+        };
+        $schema = new Schema([
+            'query' => new ObjectType([
+                'name' => 'Query',
+                'fields' => [
+                    'distance' => is_array($type) ? $type : ['type' => $type, 'resolve' => fn ($root) => $root->getFieldValue('distance')],
+                ],
+            ]),
+        ]);
+
+        $result = $this->withFormattingLocale('en-US', fn (): array => GraphQL::executeQuery($schema, $query, $source)->toArray());
+
+        self::assertSame(['data' => ['distance' => $expected]], $result);
+    }
+
+    public static function graphqlDataProvider(): array
+    {
+        return [
+            'full data' => [true, '{ distance { value unit unitLabel unitName unitType formatted(decimals: 2) } }', [
+                'value' => 26.2, 'unit' => 'mile', 'unitLabel' => 'mi', 'unitName' => 'Mile', 'unitType' => 'distance', 'formatted' => '26.20 mi',
+            ]],
+            'number only' => [false, '{ distance }', 26.2],
+        ];
+    }
+
+    public function testGraphqlMutationsTakeTheUnitInFullDataMode(): void
+    {
+        self::assertSame('NumberDataInput', (new Number(['showUnit' => true]))->getContentGqlMutationArgumentType()['type']->name);
+        self::assertSame('Number', (new Number(['showUnit' => true, 'fullGraphqlData' => false]))->getContentGqlMutationArgumentType()['type']->name);
+        self::assertSame('Number', (new Number())->getContentGqlMutationArgumentType()['type']->name);
+    }
+
+    public function testInputSchemaTakesABareNumberOrANumberWithOneOfTheFieldsUnits(): void
+    {
+        $schema = (new Number(['showUnit' => true, 'units' => ['kilometer', 'mile']]))->getInputSchema();
+
+        self::assertSame(['number', 'object'], $schema['type']);
+        self::assertSame(['kilometer', 'mile'], $schema['properties']['unit']['enum']);
+        self::assertSame(['type' => 'number'], (new Number())->getInputSchema());
+    }
+
+    /**
+     * Runs a callback with another formatting locale.
+     *
+     * @template T
+     * @param callable(): T $callback
+     * @return T
+     */
+    private function withFormattingLocale(string $locale, callable $callback): mixed
+    {
+        $original = Craft::$app->getFormattingLocale();
+        $originalFormatter = Craft::$app->getFormatter();
+        Craft::$app->set('formattingLocale', new Locale($locale));
+        Craft::$app->set('formatter', Craft::$app->getFormattingLocale()->getFormatter());
+
+        try {
+            return $callback();
+        } finally {
+            Craft::$app->set('formattingLocale', $original);
+            Craft::$app->set('formatter', $originalFormatter);
+        }
     }
 }
