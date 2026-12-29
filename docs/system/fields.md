@@ -174,7 +174,7 @@ Moving field layout elements between tabs (and across the content-sidebar divide
 :::
 
 By default, each field will be displayed at the full width (100%) of its tab.
-Use the field width control on any element in a **Content** tab to adjust this in increments of 25%.
+Use the field width control on any element in a **Content** tab to adjust this, in quarters or thirds.
 Fields can appear side-by-side as long as the user’s browser window is wide enough.
 On narrow screens, fields may be shown at full width, even if they are configured differently.
 

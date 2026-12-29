@@ -76,8 +76,11 @@ export default css`
     --_divider: var(--_segment-divider);
   }
 
+  /* It's the color of the outline around the filled run, so it runs over it.
+     Inside it, rounding to device pixels can leave a gap between them. */
   .slide-picker__segment.is-last-active:not(:last-child)::after {
     --_divider: var(--_segment-active-border);
+    inset-block: 0;
   }
 
   .slide-picker.is-previewing .slide-picker__track::before {
@@ -92,12 +95,13 @@ export default css`
 
   .slide-picker.is-previewing .slide-picker__segment:not(:last-child)::after {
     --_divider: var(--_segment-border);
+    inset-block: 1px;
   }
 
   .slide-picker.is-previewing
     .slide-picker__segment.is-previewed:not(:last-child)::after {
     --_divider: var(--_segment-preview-border);
-    inline-size: 2px;
+    border-inline-end-width: 2px;
   }
 
   :host(:focus-visible) .slide-picker__segment.is-last-active {
