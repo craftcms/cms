@@ -337,7 +337,7 @@ Which schema a request gets depends on who is signed in:
 | Signed-in user without that permission | The public schema |
 | Guest | The public schema |
 
-Session requests have to be `POST` requests. Any session request that sends an invalid CSRF token, and a signed-in user’s request that sends none, gets a `419` response. Guests can leave out the token, and their requests are treated like any other public request.
+Session requests have to be `POST` requests. A session request from another origin that sends an invalid CSRF token, and a signed-in user’s request that sends none, gets a `419` response. As with Craft’s forms, requests from Craft’s own origin pass the CSRF check by their origin alone. Guests can leave out the token, and their requests are treated like any other public request.
 
 Plugins can tell that a request runs with the session from `CraftCms\Cms\Gql\Data\GqlSchema::$session`.
 
