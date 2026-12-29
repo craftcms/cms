@@ -162,6 +162,7 @@
 - Fixed a bug where content was resized several times while the details panel slid open or shut, and a horizontal scrollbar could flash. ([#22232](https://github.com/craftcms/cms/issues/22232))
 - Fixed a bug where deleting an archived entry didn’t delete its nested entries in other sites, in Matrix fields that kept them per site. ([#22314](https://github.com/craftcms/cms/pull/22314))
 - Fixed a bug where control panel forms could be submitted again while the previous submission was still loading. Legacy forms that download a file can opt out with a `data-allow-resubmit` attribute. ([#1972](https://github.com/craftcms/cms/issues/1972))
+- Fixed a bug where UUID keys in project config YAML files weren’t sorted alphabetically. ([#12710](https://github.com/craftcms/cms/issues/12710))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
