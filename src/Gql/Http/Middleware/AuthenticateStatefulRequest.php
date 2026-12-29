@@ -5,29 +5,21 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Gql\Http\Middleware;
 
 use Closure;
-use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use CraftCms\Cms\Http\Middleware\AuthenticateStatefulRequest as BaseAuthenticateStatefulRequest;
 use Illuminate\Http\Request;
 
 /**
  * Lets the GraphQL API’s requests from first-party front ends listed in the `security.statefulDomains` config
- * setting run with the session, like Laravel Sanctum’s `EnsureFrontendRequestsAreStateful` middleware.
+ * setting run with the session.
  *
- * Those requests must be `POST` requests with a valid CSRF token, as any other session request from another origin
- * must. Requests with a GraphQL token or an access token use it instead, unless they select a schema with an
- * `X-Craft-Gql-Schema` header, which only admins’ sessions can. Guests that send no CSRF token are treated like any
- * other public request.
+ * GraphQL requests can run mutations, so those requests must be `POST` requests, which have their CSRF token verified.
+ * Requests with a GraphQL token or an access token use it instead, unless they select a schema with an
+ * `X-Craft-Gql-Schema` header, which only admins’ sessions can.
  *
  * @since 6.0.0
  */
-readonly class AuthenticateStatefulRequest
+class AuthenticateStatefulRequest extends BaseAuthenticateStatefulRequest
 {
-    /** The request attribute that’s `true` when the request runs with the session. */
-    public const string SESSION_ATTRIBUTE = 'craft.gqlSession';
-
-    public function __construct(
-        private PreventRequestForgery $preventRequestForgery,
-    ) {}
-
     /** @param Closure(Request): mixed $next */
     public function handle(Request $request, Closure $next): mixed
     {
@@ -38,33 +30,18 @@ readonly class AuthenticateStatefulRequest
             'Requests from stateful domains must use POST to send an X-Craft-Gql-Schema header.',
         );
 
-        if (! $this->isSessionRequest($request)) {
-            return $next($request);
-        }
-
-        $request->attributes->set(self::SESSION_ATTRIBUTE, true);
-
-        return $this->preventRequestForgery->handle($request, $next);
+        return parent::handle($request, $next);
     }
 
-    private function isSessionRequest(Request $request): bool
+    protected function isStatefulRequest(Request $request): bool
     {
-        if (! $request->isMethod('POST') || ! $request->isFromStatefulDomain()) {
-            return false;
-        }
+        return $request->isMethod('POST') && parent::isStatefulRequest($request);
+    }
 
+    protected function sendsToken(Request $request): bool
+    {
         // Admins’ X-Craft-Gql-Schema requests use the session, whatever tokens they also send
-        if (
-            ! $request->headers->has('X-Craft-Gql-Schema') &&
-            ($request->headers->has('X-Craft-Gql-Token') || $request->bearerToken() !== null)
-        ) {
-            return false;
-        }
-
-        // Guests that send no CSRF token, such as cookie-less public queries, are treated like any other request
-        return $request->craftUser() !== null ||
-            $request->input('_token') !== null ||
-            $request->headers->has('X-CSRF-TOKEN') ||
-            $request->headers->has('X-XSRF-TOKEN');
+        return ! $request->headers->has('X-Craft-Gql-Schema') &&
+            ($request->headers->has('X-Craft-Gql-Token') || parent::sendsToken($request));
     }
 }
