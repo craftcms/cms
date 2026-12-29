@@ -19,6 +19,7 @@ use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Models\User as OAuthUser;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -32,7 +33,7 @@ use function CraftCms\Cms\t;
 /**
  * @since 6.0.0
  */
-readonly class ApiController extends GqlController
+readonly class ApiController extends GqlController implements HasMiddleware
 {
     /** The header that GraphQL tokens can be sent in, alongside a user’s access token in the Authorization header. */
     private const string GQL_TOKEN_HEADER = 'X-Craft-Gql-Token';
@@ -42,6 +43,16 @@ readonly class ApiController extends GqlController
         private Gql $gql,
         private SiteSites $sites,
     ) {}
+
+    /**
+     * Lets requests from stateful domains use the session, on every route to the API, including custom ones.
+     *
+     * @return list<class-string>
+     */
+    public static function middleware(): array
+    {
+        return [AuthenticateStatefulRequest::class];
+    }
 
     public function __invoke(Request $request): Response
     {

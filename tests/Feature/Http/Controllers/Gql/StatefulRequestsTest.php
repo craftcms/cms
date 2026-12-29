@@ -6,16 +6,19 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\Data\GqlToken;
 use CraftCms\Cms\Gql\Gql;
+use CraftCms\Cms\Http\Controllers\Gql\ApiController;
 use CraftCms\Cms\Support\Facades\Gql as GqlFacade;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\call;
 use function Pest\Laravel\get;
+use function Pest\Laravel\postJson;
 
 const STATEFUL_ORIGIN = 'https://spa.example.com';
 
@@ -140,6 +143,26 @@ it('requires a valid CSRF token for admins’ schema overrides, whatever tokens 
     'GraphQL token' => [['X-Craft-Gql-Token' => 'bogus']],
     'bearer token' => [['Authorization' => 'Bearer bogus']],
 ]);
+
+it('rejects schema overrides from stateful domains that aren’t POST requests', function () {
+    actingAs(User::findOne());
+
+    get(route('craft.graphql.api').'?query=%7Bping%7D', ['Origin' => STATEFUL_ORIGIN, 'X-Craft-Gql-Schema' => '*'])
+        ->assertBadRequest();
+
+    get(route('craft.graphql.api').'?query=%7Bping%7D', ['X-Craft-Gql-Schema' => '*'])
+        ->assertOk()
+        ->assertJsonPath('data.ping', 'pong');
+});
+
+it('gives custom routes to the API the session', function () {
+    Route::middleware(['web', 'craft', 'craft.web'])->any('custom-api', ApiController::class);
+    actingAs(statefulUser());
+
+    postJson('/custom-api', ['query' => STATEFUL_QUERY], ['Origin' => STATEFUL_ORIGIN, 'X-CSRF-TOKEN' => 'csrf'])
+        ->assertOk()
+        ->assertJsonPath('data', ['ping' => 'pong', 'users' => []]);
+});
 
 it('lets GraphQL tokens take precedence over the session', function () {
     $schema = new GqlSchema(['name' => 'Ping only', 'scope' => [statefulSiteScope()]]);

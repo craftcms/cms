@@ -31,6 +31,13 @@ readonly class AuthenticateStatefulRequest
     /** @param Closure(Request): mixed $next */
     public function handle(Request $request, Closure $next): mixed
     {
+        // CSRF verification skips reads, so schema overrides, which use the session, must be POST requests
+        abort_if(
+            $request->headers->has('X-Craft-Gql-Schema') && ! $request->isMethod('POST') && $request->isFromStatefulDomain(),
+            400,
+            'Requests from stateful domains must use POST to send an X-Craft-Gql-Schema header.',
+        );
+
         if (! $this->isSessionRequest($request)) {
             return $next($request);
         }

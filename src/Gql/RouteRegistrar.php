@@ -7,7 +7,6 @@ namespace CraftCms\Cms\Gql;
 use CraftCms\Cms\Auth\OAuthServer\OAuthResources;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Gql\Http\Middleware\AuthenticateAccessToken;
-use CraftCms\Cms\Gql\Http\Middleware\AuthenticateStatefulRequest;
 use CraftCms\Cms\Http\Controllers\Gql\ApiController;
 use CraftCms\Cms\Mcp\EndpointConflicts;
 use CraftCms\Cms\Support\Facades\Deprecator;
@@ -48,12 +47,12 @@ class RouteRegistrar
             $cp = app(Settings::class)->isCpRoute() || trim((string) Cms::config()->routing->cpTrigger, '/') === '';
 
             // Access tokens are authenticated before the control panel and maintenance mode checks. Clients send
-            // tokens rather than sessions, so the endpoint skips CSRF verification, except for requests from
-            // stateful domains that use the session.
+            // tokens rather than sessions, so the endpoint skips CSRF verification. The controller verifies it for
+            // requests from stateful domains that use the session.
             $this->router->allowDuringMaintenance()
                 ->name('craft.graphql.api')
                 ->any($path, ApiController::class)
-                ->middleware(['web', 'craft', $cp ? 'craft.cp' : 'craft.web', AuthenticateAccessToken::class, AuthenticateStatefulRequest::class])
+                ->middleware(['web', 'craft', $cp ? 'craft.cp' : 'craft.web', AuthenticateAccessToken::class])
                 ->withoutMiddleware(PreventRequestForgery::class)
                 ->defaults(Settings::ROUTE_MARKER, true);
         } else {
