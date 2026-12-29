@@ -236,6 +236,39 @@ class HtmlHelperTest extends TestCase
         Html::svg('<svg><g>', throwException: true);
     }
 
+    #[DataProvider('svgFilesDataProvider')]
+    public function testSvgFiles(string $expected, string $filename, string $contents): void
+    {
+        $path = sys_get_temp_dir() . '/' . uniqid('svg', true) . $filename;
+        file_put_contents($path, $contents);
+
+        try {
+            self::assertSame($expected, Html::svg($path));
+        } finally {
+            unlink($path);
+        }
+    }
+
+    /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function svgFilesDataProvider(): array
+    {
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg"><circle id="foo" r="1"/></svg>';
+        $png = file_get_contents(dirname(__DIR__, 2) . '/_data/assets/files/google.png');
+
+        return [
+            'svg tag' => [$svg, 'icon.svg', $svg],
+            'uppercase extension' => [$svg, 'icon.SVG', $svg],
+            'leading whitespace' => ["\n$svg", 'icon.svg', "\n$svg"],
+            'xml declaration' => [$svg, 'icon.svg', "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n$svg"],
+            'comment before the svg tag' => ["<!-- Comment -->\n$svg", 'icon.svg', "<!-- Comment -->\n$svg"],
+            'png with an svg extension' => ['', 'icon.svg', $png],
+            'png with an svg extension that contains an svg tag' => ['', 'icon.svg', $png . $svg],
+            'png' => ['', 'icon.png', $png],
+        ];
+    }
+
     /**
      * @param string[] $expectedPresent Strings that should be present in the sanitized SVG
      * @param string[] $expectedAbsent Strings that should not be present in the sanitized SVG
