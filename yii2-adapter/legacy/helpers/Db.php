@@ -596,7 +596,7 @@ class Db
                 }
 
                 // Unescape any asterisks and :empty:/:notempty:
-                if (in_array(strtolower($val), ['\\:empty:', '\\:notempty:', '\\not :empty:'])) {
+                if (in_array(strtolower($val), ['\\:empty:', '\\:notempty:', '\\not :empty:'], true)) {
                     $val = ltrim($val, '\\');
                 } else {
                     $val = str_replace('\*', '*', $val);

@@ -499,7 +499,7 @@ class AssetIndexer
         bool $analyzeImages = false,
     ): Asset {
         $dirname = dirname($path);
-        if (in_array($dirname, ['.', '/', '\\'])) {
+        if (in_array($dirname, ['.', '/', '\\'], true)) {
             $dirname = '';
         }
 

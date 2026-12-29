@@ -757,7 +757,7 @@ class GqlHelper
         }
         $tok = trim($tok);
 
-        return in_array($tok, ['__schema', '__type']);
+        return in_array($tok, ['__schema', '__type'], true);
     }
 
     public static function isMutation(string $query, ?string $operationName = null): bool

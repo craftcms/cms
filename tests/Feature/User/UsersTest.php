@@ -396,7 +396,7 @@ test('account transitions do not publish failed writes', function (string $metho
     $user = UserModel::factory()->locked()->pending()->createElement([
         'active' => false,
         'suspended' => $method === 'unsuspendUser',
-        'unverifiedEmail' => in_array($method, ['activateUser', 'verifyEmailForUser']) ? 'verified@example.test' : null,
+        'unverifiedEmail' => in_array($method, ['activateUser', 'verifyEmailForUser'], true) ? 'verified@example.test' : null,
     ]);
     $attributes = ['active', 'pending', 'locked', 'suspended', 'unverifiedEmail', 'email', 'username', 'invalidLoginCount', 'lastLoginDate', 'lastInvalidLoginDate'];
     $original = UserModel::findOrFail($user->id)->only($attributes);
