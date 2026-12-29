@@ -362,7 +362,6 @@ export default class CraftDisclosure extends LitElement {
     heading.className = `cp-h${level}`;
     heading.slot = 'invoker';
     button.removeAttribute('slot');
-    button.setAttribute('flush', 'inline-start block');
     button.setAttribute('align', 'start');
     // The whole heading is the target, and a long one wraps.
     heading.style.display = 'flex';

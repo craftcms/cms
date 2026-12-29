@@ -211,6 +211,12 @@ it('puts the default invoker in a heading, which is all a target', async () => {
   expect(height).toBeGreaterThan(24);
   expect(document.elementFromPoint(right - 4, top + 8)).toBe(button);
 
+  // Its background reaches as far past the disclosure on both sides.
+  const edges = disclosure.getBoundingClientRect();
+  const target = button.getBoundingClientRect();
+  expect(edges.left - target.left).toBeGreaterThan(0);
+  expect(target.right - edges.right).toBeCloseTo(edges.left - target.left, 1);
+
   heading.style.color = 'rgb(1, 2, 3)';
   expect(getComputedStyle(button).color).toBe('rgb(1, 2, 3)');
 
@@ -292,7 +298,9 @@ it('opens when the browser finds something in searchable content', async () => {
 
 it('wraps a long heading', async () => {
   const {disclosure} = await section();
-  document.body.style.width = '320px';
+  // The button's background reaches into the padding.
+  document.body.style.cssText =
+    'box-sizing: border-box; width: 320px; padding-inline: 16px;';
   const before = disclosure.querySelector('h3')!.getBoundingClientRect().height;
   disclosure.label = 'Shipping and handling '.repeat(5);
   await disclosure.updateComplete;
@@ -301,6 +309,6 @@ it('wraps a long heading', async () => {
   expect(
     disclosure.querySelector('h3')!.getBoundingClientRect().height
   ).toBeGreaterThan(before);
-  expect(disclosure.scrollWidth).toBeLessThanOrEqual(320);
-  document.body.style.width = '';
+  expect(document.body.scrollWidth).toBeLessThanOrEqual(320);
+  document.body.style.cssText = '';
 });
