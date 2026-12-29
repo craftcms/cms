@@ -416,6 +416,17 @@ trait QueriesNestedElements
     #[\Override]
     public function createElement(array $row): ElementInterface
     {
+        return parent::createElement($this->addOwnersToRow($row));
+    }
+
+    /**
+     * Adds the owner passed to [[owner()]] to a result row, so the element gets that instance.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function addOwnersToRow(array $row): array
+    {
         $ownersBySite = $this->owners[$row['ownerId'] ?? null] ?? [];
         $owner = $ownersBySite[$row['siteId'] ?? null]
             ?? ($this->elementType::isLocalized() ? null : (Arr::first($ownersBySite)));
@@ -428,7 +439,7 @@ trait QueriesNestedElements
             }
         }
 
-        return parent::createElement($row);
+        return $row;
     }
 
     /**

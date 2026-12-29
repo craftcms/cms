@@ -222,6 +222,12 @@ describe('distanceTo', function () {
 
         expect($address)->toBe($placeholder)
             ->and($address->distance)->toEqualWithDelta($degree, 0.01);
+
+        $placeholder->distance = null;
+        $address = new AddressQuery()->distanceTo(['latitude' => 0, 'longitude' => 0])->cursor()->first();
+
+        expect($address)->toBe($placeholder)
+            ->and($address->distance)->toEqualWithDelta($degree, 0.01);
     });
 
     it('finds addresses across the antimeridian', function () use ($degree, $createAddresses, $distances) {

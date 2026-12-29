@@ -7,9 +7,13 @@ use CraftCms\Cms\Address\Models\Address as AddressModel;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\Queries\AddressQuery;
+use CraftCms\Cms\Field\Models\Field as FieldModel;
+use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Gql\Resolvers\Elements\Address;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup;
@@ -198,6 +202,21 @@ it('queries addresses by distance with the distanceTo argument', function () {
         ->and(array_column($result['data']['addresses'], 'organization'))->toBe(['near', 'far'])
         ->and($result['data']['addresses'][0]['km'])->toEqualWithDelta(111.19508, 0.00001)
         ->and($result['data']['addresses'][0]['m'])->toEqualWithDelta(111195.08, 0.01);
+});
+
+it('keeps the distance field when an address custom field has the handle distance', function () {
+    $field = FieldModel::factory()->create(['handle' => 'distance', 'type' => PlainText::class]);
+    FieldLayoutModel::factory()->forField($field)->create(['type' => AddressElement::class]);
+    Fields::refreshFields();
+
+    $result = app(Gql::class)->executeQuery(
+        new GqlSchema(['scope' => ['usergroups.everyone:read']]),
+        '{ __type(name: "Address") { fields { name type { name } args { name } } } }',
+    );
+
+    $distance = collect($result['data']['__type']['fields'])->firstWhere('name', 'distance');
+
+    expect($distance)->toBe(['name' => 'distance', 'type' => ['name' => 'Float'], 'args' => [['name' => 'unit']]]);
 });
 
 it('requires a latitude and longitude in the distanceTo argument', function () {

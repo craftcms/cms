@@ -8,6 +8,7 @@ use CraftCms\Cms\Address\Addresses;
 use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Address\Enums\DistanceUnit;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Enums\ElementQueryParamType;
 use CraftCms\Cms\Element\Queries\Attributes\ElementQueryParam;
 use CraftCms\Cms\Element\Queries\Concerns\QueriesNestedElements;
@@ -1313,6 +1314,22 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
     }
 
     /**
+     * @param  array<string, mixed>  $row
+     */
+    #[Override]
+    public function createElement(array $row): ElementInterface
+    {
+        $element = parent::createElement($this->addOwnersToRow($row));
+
+        // Placeholder elements are returned as they are, so give them the distance this query calculated, too
+        if ($element instanceof Address && array_key_exists('distance', $row)) {
+            $element->distance = $row['distance'] === null ? null : (float) $row['distance'];
+        }
+
+        return $element;
+    }
+
+    /**
      * @param  stdClass[]  $items
      * @return Address[]|array<array<string, mixed>>
      */
@@ -1321,11 +1338,12 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
     {
         $elements = parent::hydrate($items);
 
-        if ($this->distanceTo === null || $this->asArray) {
+        if ($this->distanceTo === null || $this->asArray || ! $this->withProvisionalDrafts) {
             return $elements;
         }
 
-        // Placeholder elements are returned as they are, so give them the distance this query calculated, too
+        // Provisional drafts replace their canonical addresses after createElement(), so give them the canonical
+        // address’s distance
         $distances = [];
 
         foreach ($items as $row) {
@@ -1335,7 +1353,7 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
         }
 
         foreach ($elements as $element) {
-            if ($element instanceof Address && array_key_exists($key = "$element->id-$element->siteId", $distances)) {
+            if ($element instanceof Address && array_key_exists($key = "{$element->getCanonicalId()}-$element->siteId", $distances)) {
                 $element->distance = $distances[$key];
             }
         }
