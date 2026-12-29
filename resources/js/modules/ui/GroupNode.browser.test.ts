@@ -169,6 +169,16 @@ it('remembers what the user opened, but not what an error did', async () => {
   app!.unmount();
 
   expect((await mount(section({expanded: true}))).disclosure.open).toBe(false);
+  app!.unmount();
+
+  // From the keyboard too.
+  const fourth = await mount();
+  fourth.button.focus();
+  await userEvent.keyboard('{Enter}');
+  await expect.poll(() => fourth.disclosure.open).toBe(true);
+  app!.unmount();
+
+  expect((await mount()).disclosure.open).toBe(true);
 });
 
 it('spaces an open section as a plain heading and its fields', async () => {

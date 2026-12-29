@@ -228,6 +228,8 @@ it('puts what follows a collapsible heading into a group, up to the next heading
             $tip('also-in-closed'),
             new Heading(['uid' => 'open', 'heading' => 'Story', 'collapsible' => 'open']),
             $tip('in-open'),
+            new HorizontalRule(['uid' => 'hidden-rule']),
+            $tip('after-hidden-rule'),
             new HorizontalRule(['uid' => 'rule']),
             $tip('after-rule'),
             new Heading(['uid' => 'empty', 'heading' => 'Empty', 'collapsible' => 'closed']),
@@ -236,17 +238,24 @@ it('puts what follows a collapsible heading into a group, up to the next heading
             new Heading(['uid' => 'last', 'heading' => 'Last', 'collapsible' => 'closed']),
         ));
     $layout->getTabs()[0]->uid = 'tab-content';
+    // A section ends at a horizontal rule even when the rule is hidden.
+    Event::listen(FieldLayoutComponentShowInFormResolving::class, function (FieldLayoutComponentShowInFormResolving $event) {
+        if ($event->fieldLayoutComponent->uid === 'hidden-rule') {
+            $event->showInForm = false;
+            $event->handled = true;
+        }
+    });
 
     $payload = app(FieldLayoutCompiler::class)->compile($layout);
     $children = $payload->nodes[0]->children;
     $uids = fn (array $nodes): array => array_column($nodes, 'uid');
 
-    expect($uids($children))->toBe(['before', 'closed', 'open', 'rule', 'after-rule', 'plain', 'after-plain'])
+    expect($uids($children))->toBe(['before', 'closed', 'open', 'after-hidden-rule', 'rule', 'after-rule', 'plain', 'after-plain'])
         ->and($uids($children[1]->children))->toBe(['in-closed', 'break', 'also-in-closed'])
         ->and($children[1]->props)->toBe(['label' => 'Shipping', 'collapsible' => true, 'heading' => true, 'width' => 100])
         ->and($uids($children[2]->children))->toBe(['in-open'])
         ->and($children[2]->props)->toMatchArray(['label' => 'Story', 'expanded' => true])
-        ->and($children[5]->type)->toBe(HeadingNode::class);
+        ->and($children[6]->type)->toBe(HeadingNode::class);
 
     $crawler = new Crawler(app(UiHtmlRenderer::class)->render($payload));
     expect($crawler->filter('craft-disclosure[data-ui-node="closed"][heading-level="2"][searchable]:not([open])'))->toHaveCount(1)
@@ -263,7 +272,8 @@ it('renders a collapsible section open when a field in it has an error', functio
     $payload = app(FieldLayoutCompiler::class)->compile($layout, context: new UiContext(errors: ['body' => ['Nope.']]));
     $crawler = new Crawler(app(UiHtmlRenderer::class)->render($payload));
 
-    expect($crawler->filter('craft-disclosure[data-ui-node="section"][open]'))->toHaveCount(1);
+    expect($crawler->filter('craft-disclosure[data-ui-node="section"][open]'))->toHaveCount(1)
+        ->and($crawler->filter('craft-disclosure[data-ui-node="section"] > [slot="summary"]')->text())->toBe('Body');
 });
 
 it('preserves missing persisted UI providers without submitting their values', function () {

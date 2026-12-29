@@ -77,6 +77,11 @@ class FieldLayoutCompiler
             $section = null;
 
             foreach ($layoutTab->getElements() as $layoutElement) {
+                // A section ends at the next heading or horizontal rule, even one that's hidden.
+                if ($layoutElement instanceof Heading || $layoutElement instanceof HorizontalRule) {
+                    $section = null;
+                }
+
                 if (! $layoutElement->showInForm($element)) {
                     continue;
                 }
@@ -97,10 +102,6 @@ class FieldLayoutCompiler
                     $section = $node;
 
                     continue;
-                }
-
-                if ($layoutElement instanceof Heading || $layoutElement instanceof HorizontalRule) {
-                    $section = null;
                 }
 
                 if ($section === null) {

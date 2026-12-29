@@ -110,6 +110,17 @@ class Group extends Container implements FieldGridItem
             $attributes['class'] = trim(($attributes['class'] ?? '')." width-{$node->props['width']}");
         }
 
+        if ($heading) {
+            $fieldNames = implode(', ', array_unique(array_filter(self::fieldLabels($node->children ?? []))));
+
+            if ($fieldNames !== '') {
+                $children = Html::tag('span', Html::encode($fieldNames), [
+                    'slot' => 'summary',
+                    'class' => 'group-field-names',
+                ]).$children;
+            }
+        }
+
         if ($collapsible) {
             return Html::tag('craft-disclosure', $children, [
                 'label' => $label,
@@ -131,6 +142,28 @@ class Group extends Container implements FieldGridItem
         }
 
         return Html::tag('div', Html::tag("h$level", Html::encode($label), ['class' => 'group-label']).$children, $attributes);
+    }
+
+    /**
+     * The labels of the visible fields among the nodes, including ones in groups, but not ones nested in a field.
+     * Matches `fields` in `GroupNode.vue`.
+     *
+     * @param  list<NodePayload>  $nodes
+     * @return list<string>
+     */
+    private static function fieldLabels(array $nodes): array
+    {
+        return array_merge(...array_map(function (NodePayload $node): array {
+            if (($node->props['hidden'] ?? false) || $node->type === HiddenField::class) {
+                return [];
+            }
+
+            if ($node->control !== null || ($node->props['asField'] ?? false)) {
+                return [(string) ($node->props['label'] ?? '')];
+            }
+
+            return self::fieldLabels($node->children ?? []);
+        }, $nodes));
     }
 
     /**

@@ -307,14 +307,23 @@ export default class CraftDisclosure extends LitElement {
 
     trigger?.setAttribute('aria-expanded', String(open));
 
-    if (summary) {
+    if (summary && trigger) {
       summary.id ||= uniqueId('disclosure-summary');
 
-      // An open section's content says it all, so it isn't summarized.
-      if (open) {
-        trigger?.removeAttribute('aria-describedby');
+      // An open section's content says it all, so it isn't summarized. Other
+      // descriptions the trigger has are left alone.
+      const ids = (trigger.getAttribute('aria-describedby') ?? '')
+        .split(/\s+/)
+        .filter((id) => id && id !== summary.id);
+
+      if (!open) {
+        ids.push(summary.id);
+      }
+
+      if (ids.length) {
+        trigger.setAttribute('aria-describedby', ids.join(' '));
       } else {
-        trigger?.setAttribute('aria-describedby', summary.id);
+        trigger.removeAttribute('aria-describedby');
       }
     }
 
@@ -331,6 +340,11 @@ export default class CraftDisclosure extends LitElement {
         content.setAttribute('hidden', 'until-found');
       }
     } else {
+      // Left from when it was searchable.
+      if (content.getAttribute('hidden') === 'until-found') {
+        content.removeAttribute('hidden');
+      }
+
       content.style.setProperty('display', open ? '' : 'none');
     }
   }

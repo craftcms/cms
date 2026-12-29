@@ -266,6 +266,15 @@ it('describes the trigger with the summary only while the content is hidden', as
   await disclosure.updateComplete;
   expect(summary.checkVisibility()).toBe(false);
   expect(button.hasAttribute('aria-describedby')).toBe(false);
+
+  // Its other descriptions stay put.
+  button.setAttribute('aria-describedby', 'help');
+  disclosure.hide();
+  await disclosure.updateComplete;
+  expect(button.getAttribute('aria-describedby')).toBe(`help ${summary.id}`);
+  disclosure.show();
+  await disclosure.updateComplete;
+  expect(button.getAttribute('aria-describedby')).toBe('help');
 });
 
 it('hides searchable content without leaving room for it or a Tab stop', async () => {
@@ -281,6 +290,14 @@ it('hides searchable content without leaving room for it or a Tab stop', async (
   button.focus();
   await userEvent.keyboard('{Tab}');
   expect(document.activeElement?.textContent).toBe('After');
+
+  // Once it's no longer searchable, opening it still shows the content.
+  disclosure.searchable = false;
+  await disclosure.updateComplete;
+  disclosure.show();
+  await disclosure.updateComplete;
+  expect(content.hasAttribute('hidden')).toBe(false);
+  expect(content.getBoundingClientRect().height).toBeGreaterThan(0);
 });
 
 it('opens when the browser finds something in searchable content', async () => {
