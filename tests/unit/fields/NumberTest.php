@@ -169,7 +169,8 @@ class NumberTest extends TestCase
             'submitted with a locale' => [['value' => '1.234,5', 'locale' => 'de-DE', 'unit' => 'kilometer'], 1234.5, 'kilometer'],
             'stored' => [['value' => 3, 'unit' => 'kilometer'], 3, 'kilometer'],
             'a bare number saved before the unit was shown' => [12, 12, 'mile'],
-            'a unit the field doesn’t offer' => [['value' => 3, 'unit' => 'meter'], 3, 'mile'],
+            // Read in another unit, the quantity would change
+            'a unit removed from the settings' => [['value' => 3, 'unit' => 'meter'], 3, 'meter'],
             'a unit of another type' => [['value' => 3, 'unit' => 'pound'], 3, 'mile'],
         ];
     }
@@ -311,6 +312,15 @@ class NumberTest extends TestCase
         self::assertSame('NumberDataInput', (new Number(['showUnit' => true]))->getContentGqlMutationArgumentType()['type']->name);
         self::assertSame('Number', (new Number(['showUnit' => true, 'fullGraphqlData' => false]))->getContentGqlMutationArgumentType()['type']->name);
         self::assertSame('Number', (new Number())->getContentGqlMutationArgumentType()['type']->name);
+    }
+
+    public function testInputStillListsAUnitRemovedFromTheSettingsForValuesThatHaveIt(): void
+    {
+        $field = new Number(['name' => 'Distance', 'handle' => 'distance', 'showUnit' => true, 'unitType' => 'distance', 'units' => ['kilometer']]);
+        $crawler = $this->withFormattingLocale('en-US', fn (): Crawler => new Crawler($field->getInputHtml(new NumberData(10, 'mile'), null)));
+
+        self::assertSame(['kilometer', 'mile'], $crawler->filter('select[name="distance[unit]"] option')->each(fn (Crawler $option): ?string => $option->attr('value')));
+        self::assertSame('mile', $crawler->filter('select option[selected]')->attr('value'));
     }
 
     public function testInputSchemaTakesABareNumberOrANumberWithOneOfTheFieldsUnits(): void
