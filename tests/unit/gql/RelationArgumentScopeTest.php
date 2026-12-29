@@ -18,6 +18,7 @@ use craft\fieldlayoutelements\entries\EntryTitleField;
 use craft\fields\Entries;
 use craft\gql\ArgumentManager;
 use craft\gql\ArgumentsOnDefinedFields;
+use craft\gql\resolvers\elements\Entry as EntryResolver;
 use craft\helpers\Db;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
@@ -119,6 +120,22 @@ class RelationArgumentScopeTest extends TestCase
     public function testCriteriaIgnoreEntriesOutsideTheSchema(): void
     {
         self::assertSame([], $this->_queryArticlesRelatedToSecret([
+            "sections.{$this->articles->uid}:read",
+        ]));
+    }
+
+    /**
+     * Tests that a relation field that wasn’t eager-loaded, such as on a mutation’s result, only returns entries
+     * the schema can read as well.
+     */
+    public function testFieldsThatArentEagerLoadedOnlyReturnReadableEntries(): void
+    {
+        self::assertEquals([$this->secretEntry->id], $this->_resolveRelatedEntryIds([
+            "sections.{$this->articles->uid}:read",
+            "sections.{$this->secret->uid}:read",
+        ]));
+
+        self::assertEquals([], $this->_resolveRelatedEntryIds([
             "sections.{$this->articles->uid}:read",
         ]));
     }
@@ -385,6 +402,25 @@ GQL);
         } finally {
             Event::off(Gql::class, Gql::EVENT_DEFINE_GQL_VALIDATION_RULES, $callback);
         }
+    }
+
+    /**
+     * Resolves the article’s relation field without eager-loading it, and returns the IDs of the entries it returns.
+     *
+     * @param string[] $scope
+     * @return int[]
+     */
+    private function _resolveRelatedEntryIds(array $scope): array
+    {
+        Craft::$app->getGql()->setActiveSchema(new GqlSchema([
+            'name' => 'Relation Scope Test Schema',
+            'scope' => $scope,
+        ]));
+
+        $article = Entry::find()->id($this->article->id)->status(null)->one();
+        $article->setFieldValue($this->field->handle, [$this->secretEntry->id]);
+
+        return EntryResolver::prepareQuery($article, [], $this->field->handle)->ids();
     }
 
     /**

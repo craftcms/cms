@@ -140,6 +140,27 @@ class PrepareQueryTest extends TestCase
     }
 
     /**
+     * Entries from a field that wasn’t eager-loaded are limited to the schema’s sections, whatever the arguments are.
+     */
+    public function testFieldEntriesAreLimitedToSchemaSections(): void
+    {
+        $section = Craft::$app->getEntries()->getSectionByUid(self::SECTION_UID);
+        $result = EntryResolver::prepareQuery((object)['field' => EntryElement::find()], ['fieldId' => 5], 'field');
+
+        self::assertEquals(['in', 'entries.sectionId', [$section->id]], $result->where);
+    }
+
+    /**
+     * A field’s nested entries aren’t, as they don’t belong to a section.
+     */
+    public function testNestedFieldEntriesAreNotLimitedToSchemaSections(): void
+    {
+        $result = EntryResolver::prepareQuery((object)['field' => EntryElement::find()->fieldId(5)], ['fieldId' => null], 'field');
+
+        self::assertNull($result->where);
+    }
+
+    /**
      * Arguments can only set query params, whichever resolver applies them and wherever they came from.
      */
     #[DataProvider('illegalArgumentProvider')]
