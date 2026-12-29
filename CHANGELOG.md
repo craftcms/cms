@@ -45,7 +45,7 @@
 - Fixed a bug where horizontal rules in field layouts had no spacing around them in element edit forms. ([#22026](https://github.com/craftcms/cms/issues/22026), [#22027](https://github.com/craftcms/cms/pull/22027))
 - Fixed a bug where the Activity panel showed `__blank__` instead of the field name when a field’s label was hidden. ([#22157](https://github.com/craftcms/cms/pull/22157))
 - Fixed a bug where a long queue job description could overflow the control panel’s main navigation. ([#22231](https://github.com/craftcms/cms/issues/22231), [#22291](https://github.com/craftcms/cms/pull/22291))
-- Fixed a bug where a queue job’s description showed in the collapsed main navigation. ([#22301](https://github.com/craftcms/cms/issues/22301))
+- Fixed a bug where a queue job’s description showed in the collapsed main navigation. ([#22301](https://github.com/craftcms/cms/issues/22301), [#22306](https://github.com/craftcms/cms/pull/22306))
 - Fixed a bug where a screen’s side panel could cover its content in narrow windows, with no way to close it. ([#22053](https://github.com/craftcms/cms/issues/22053), [#22059](https://github.com/craftcms/cms/pull/22059))
 - Fixed a bug where reordering entries in a Matrix field could leave gaps in their sort order if another user had deleted an entry. ([#22113](https://github.com/craftcms/cms/pull/22113))
 - Fixed a bug where element indexes offered inline editing for trashed elements. ([#22251](https://github.com/craftcms/cms/pull/22251))
