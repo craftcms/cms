@@ -1,0 +1,175 @@
+import {Meta} from '@storybook/addon-docs/blocks';
+
+<Meta title="Plugins/Drag and Drop" />
+
+# Drag and drop
+
+Craft's lists all reorder the same way. While an item is dragged, it stays in
+place, faded, and a line shows where it will land. A copy of it follows the
+pointer. Each item's `craft-reorder-button` is the drag handle, and its menu
+moves the item without a drag: Move up, Move down, and Move, which moves it
+with the arrow keys.
+
+A plugin gets the same behavior from two pieces:
+
+| Export         | Use it for                                                                       |
+| -------------- | -------------------------------------------------------------------------------- |
+| `DragList`     | A list your Vue component renders.                                               |
+| `SortableList` | A list rendered somewhere else, such as a Twig template or markup from a script. |
+
+Both import from `@craftcms/cp`. See **CP/DragList** and **CP/SortableList**
+for working examples.
+
+## DragList
+
+`DragList` renders the list and each item's element. You render what goes
+inside each item through its `item` slot, and put `setHandleRef` on the
+item's reorder button. The list reports a move with `reorder`, and you update
+your own array:
+
+```vue
+<script setup lang="ts">
+  import {ref} from 'vue';
+  import {DragList} from '@craftcms/cp';
+
+  const stops = ref([
+    {id: 1, name: 'Lisbon'},
+    {id: 2, name: 'Porto'},
+    {id: 3, name: 'Braga'},
+  ]);
+
+  function reorder(from: number, to: number) {
+    const [stop] = stops.value.splice(from, 1);
+    stops.value.splice(to, 0, stop!);
+  }
+</script>
+
+<template>
+  <DragList
+    class="flex flex-col gap-sm"
+    :items="stops"
+    :item-key="(stop) => stop.id"
+    :item-label="(stop) => stop.name"
+    @reorder="reorder"
+  >
+    <template
+      #item="{item, index, setHandleRef, position, orientation, moveTo}"
+    >
+      <span>{{ item.name }}</span>
+      <craft-reorder-button
+        :ref="setHandleRef"
+        :label="`Reorder ${item.name}`"
+        :position="position"
+        :orientation="orientation"
+        @craft-reorder="
+          (e) => moveTo(e.detail.direction === 'up' ? index - 1 : index + 2)
+        "
+      ></craft-reorder-button>
+    </template>
+  </DragList>
+</template>
+```
+
+`DragList` adds Move to the button's menu and runs the keyboard move itself.
+Move up and Move down are yours to handle, through the slot's `moveTo`, which
+takes a gap counted from 0, before the first item. Space the items with the
+list's own `gap`; the line is drawn in the middle of it.
+
+| Prop                     | What it does                                                                                                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items`                  | The items, in order.                                                                                                                                                            |
+| `itemKey`                | Returns an item's unique key.                                                                                                                                                   |
+| `itemLabel`              | Returns an item's name, for what screen readers hear during a keyboard move. Defaults to the item's first line of text.                                                         |
+| `orientation`            | `vertical` (the default), `horizontal` for a row that wraps, or `grid`.                                                                                                         |
+| `indicator`              | `line` (the default), or `shadow`, which takes the dragged item out of the list and puts a placeholder its size where it will land.                                             |
+| `draggees`               | Returns the items a drag of an item carries, such as the selection it's in. Their copies follow as a stack. `reorder` reports only the grabbed item, so move the rest yourself. |
+| `enabled`                | Turns dragging off, such as while the list saves.                                                                                                                               |
+| `tag`, `itemTag`         | The list's and each item's element. Default `ul` and `li`.                                                                                                                      |
+| `itemClass`, `itemAttrs` | Classes, attributes and listeners for each item's element.                                                                                                                      |
+
+| Slot prop       | What it is                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `item`, `index` | The item and its index.                                                                    |
+| `setHandleRef`  | Put it on the reorder button, as its `ref`.                                                |
+| `position`      | `first`, `middle`, `last` or `only`, for the button, so it disables moves that go nowhere. |
+| `orientation`   | `vertical` or `horizontal`, for the button's Move up and Move down labels.                 |
+| `moveTo`        | Moves the item into a gap.                                                                 |
+| `dragging`      | Whether the item is being dragged.                                                         |
+
+Use `line` unless items differ in size and the reader needs to see the list
+reflow. Craft uses `shadow` only in the field layout designer and for entry
+type groups.
+
+## SortableList
+
+`SortableList` adds the same dragging to markup that's already in the page.
+Give it the list, a function that returns the items in order, and a selector
+for the handle within each item:
+
+```twig
+<ul id="stops">
+  {% for stop in stops %}
+    <li data-id="{{ stop.id }}" data-name="{{ stop.name }}">
+      {{ stop.name }}
+      <craft-reorder-button move-mode label="{{ 'Reorder {name}'|t('my-plugin', {name: stop.name}) }}"></craft-reorder-button>
+    </li>
+  {% endfor %}
+</ul>
+```
+
+```ts
+import {SortableList} from '@craftcms/cp';
+import type {CraftReorderButton} from '@craftcms/ui';
+
+const list = document.getElementById('stops')!;
+const items = () => [...list.querySelectorAll<HTMLElement>(':scope > li')];
+
+const sorter = new SortableList({
+  list,
+  getItems: items,
+  handle: 'craft-reorder-button',
+  getLabel: (li) => li.dataset.name!,
+  onSort: () => save(items().map((li) => li.dataset.id)),
+});
+
+// The reorder button's Move.
+list.addEventListener('craft-reorder-start', (event) => {
+  const button = event.target as CraftReorderButton;
+  sorter.startKeyboardMove(button.closest('li')!, button);
+});
+```
+
+`SortableList` moves the elements itself, then calls `onSort` if the order
+changed. Handle the button's Move up and Move down (`craft-reorder`) by moving
+the `li` and calling `onSort` yourself, and keep each button's `position` in
+step with its place, as the **CP/SortableList** stories do.
+
+| Option        | What it does                                                                                                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list`        | The element that holds the items.                                                                                                                                                     |
+| `getItems`    | Returns the items in order. It's called on each drag and move, so it can read the DOM.                                                                                                |
+| `handle`      | Matches the element in each item that starts a drag.                                                                                                                                  |
+| `onSort`      | Called after items move to a new place.                                                                                                                                               |
+| `orientation` | `vertical` (the default) or `horizontal`.                                                                                                                                             |
+| `indicator`   | `line` (the default) or `shadow`.                                                                                                                                                     |
+| `getDraggees` | Returns the items a drag of an item carries, in list order. They move together.                                                                                                       |
+| `getLabel`    | Returns an item's name, for keyboard move announcements.                                                                                                                              |
+| `lists`       | Splits the items into several lists that items move between, such as groups. Each list ends with an empty end item that can't be dragged, so an item can land at the end of any list. |
+
+Call `refresh()` after adding or removing items, and `destroy()` when the list
+goes away.
+
+## Accessibility
+
+Every drag needs another way to make the same move (WCAG 2.5.7). The reorder
+button gives it one, so give every draggable item a button and a `label` that
+names the item, such as "Reorder Lisbon". During a keyboard move, both pieces
+announce each position and the drop in Craft's live region. Announce the
+result of Move up and Move down yourself with `announce()` from
+`@craftcms/cp`.
+
+## Plugins that use Garnish
+
+`Garnish.DragSort` and the Craft 5 classes built on it still work, and pick up
+Craft 6's drop styling. They're kept for compatibility; new code should use
+`DragList` or `SortableList`.

@@ -103,6 +103,17 @@ export function closestRegistered<T>(
 }
 
 /**
+ * Offset of an element relative to the document, like jQuery's `.offset()`.
+ * Use this to compare an element with the pointer's page coordinates, or to
+ * position something appended to `<body>`.
+ */
+export function getPageOffset(elem: Element): {top: number; left: number} {
+  const rect = elem.getBoundingClientRect();
+
+  return {top: rect.top + window.scrollY, left: rect.left + window.scrollX};
+}
+
+/**
  * Offset of an element relative to the document, adjusted for a non-window
  * scroll container (parity with legacy `getOffset`).
  */

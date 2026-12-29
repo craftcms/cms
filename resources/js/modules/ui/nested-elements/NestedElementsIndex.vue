@@ -103,7 +103,8 @@
     rowReorder: {
       enabled: () =>
         props.editable && Boolean(queryState?.payload.value.reorderable),
-      move: (from, to) => operations?.reorder(from, to),
+      move: (from, to, withDraggees) =>
+        operations?.reorder(from, to, withDraggees),
     },
     columns: (columns, {elementIndex}) =>
       computed(() => [

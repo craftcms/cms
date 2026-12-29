@@ -140,10 +140,11 @@ export default BaseDrag.extend(
       if (this.settings.removeDraggee) {
         this.$draggee.hide();
       } else if (this.settings.collapseDraggees) {
-        this.$targetItem.css('visibility', 'hidden');
+        this.$targetItem.css('visibility', 'hidden').addClass('cp-drag-slot');
         this.$draggee.not(this.$targetItem).hide();
       } else if (this.settings.hideDraggee) {
-        this.$draggee.css('visibility', 'hidden');
+        // The control panel draws the space left as a drag shadow.
+        this.$draggee.css('visibility', 'hidden').addClass('cp-drag-slot');
       }
     },
 
@@ -173,7 +174,7 @@ export default BaseDrag.extend(
       if (this.settings.removeDraggee || this.settings.collapseDraggees) {
         $newDraggee.hide();
       } else if (this.settings.hideDraggee) {
-        $newDraggee.css('visibility', 'hidden');
+        $newDraggee.css('visibility', 'hidden').addClass('cp-drag-slot');
       }
     },
 
@@ -432,7 +433,7 @@ export default BaseDrag.extend(
 
       this.helpers = null;
 
-      this.$draggee.show().css('visibility', '');
+      this.$draggee.show().css('visibility', '').removeClass('cp-drag-slot');
 
       this.onReturnHelpersToDraggees();
 

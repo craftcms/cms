@@ -121,6 +121,9 @@ export default class CraftSelectRich extends FormAssociated(
     return layer && pane && reference ? {layer, pane, reference} : undefined;
   });
 
+  /** The invokers this select has rendered its selection into. */
+  #renderedInvokers = new WeakSet<Element>();
+
   constructor() {
     super();
     this.addEventListener('craft-selected-change', this.#onOptionSelected);
@@ -354,6 +357,12 @@ export default class CraftSelectRich extends FormAssociated(
     invoker.singleOption = single;
     invoker.plain = this._plainInvoker;
     invoker.disabled = this.#disabled;
+    // A copy of a select (`cloneNode()`) brings the selection it was showing,
+    // which Lit doesn't know to replace.
+    if (!this.#renderedInvokers.has(invoker)) {
+      invoker.replaceChildren();
+      this.#renderedInvokers.add(invoker);
+    }
     render(this._selectedTemplate(selected), invoker);
 
     // With one option there's nothing to open, but the field still says

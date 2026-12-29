@@ -268,7 +268,17 @@
 
   // ───────────────────────────── reordering ─────────────────────────────
 
-  function reorder(startIndex: number, finishIndex: number): void {
+  /**
+   * Moves the element at `startIndex` to `finishIndex`. A selected element
+   * brings the rest of the selection, which is dragged with it, and they
+   * land together in the order they were in. A keyboard Move
+   * (`withDraggees` false) moves only the one element, as it previews.
+   */
+  function reorder(
+    startIndex: number,
+    finishIndex: number,
+    withDraggees = true
+  ): void {
     const next = [...ids.value];
     const [moved] = next.splice(startIndex, 1);
 
@@ -276,7 +286,25 @@
       return;
     }
 
-    next.splice(finishIndex, 0, moved);
+    const group =
+      withDraggees && selectedIds.value.length > 1 && isSelected(moved)
+        ? ids.value.filter((id) => isSelected(id))
+        : [moved];
+    let index = finishIndex;
+
+    // Each element pulled out from before the landing point moves it back one.
+    for (const id of group) {
+      const at = next.indexOf(id);
+      if (at === -1) {
+        continue;
+      }
+      next.splice(at, 1);
+      if (at < index) {
+        index--;
+      }
+    }
+
+    next.splice(index, 0, ...group);
     updateValue(next);
   }
 
@@ -721,6 +749,7 @@
             :selectable="selectable"
             :select-all="false"
             :sortable="sortable"
+            drag-selection
             @edit="(element) => openEditor(element.id)"
             @reorder="reorder"
           >

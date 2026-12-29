@@ -1852,6 +1852,40 @@ describe('ElementSelectControl', () => {
       ).toEqual([true, false]);
     });
 
+    // A pointer drag carries the selection, but a keyboard Move previews only
+    // the one card, so it must commit only that card.
+    it('moves only the selected card a keyboard Move moves', async () => {
+      const root = await mount({
+        props: {viewMode: 'cards', limit: null},
+        value: [5, 6, 7],
+      });
+      const boxes = root.querySelectorAll<HTMLElement>(
+        '.card-grid craft-checkbox'
+      );
+
+      toggleCheckbox(boxes[0]!, true);
+      toggleCheckbox(boxes[2]!, true);
+      await nextTick();
+
+      const button = root.querySelector<HTMLElement>(
+        '.card-grid > li:first-child craft-reorder-button'
+      )!;
+      const press = (key: string) => {
+        button.dispatchEvent(new KeyboardEvent('keydown', {key}));
+        button.dispatchEvent(new KeyboardEvent('keyup', {key}));
+      };
+
+      button.dispatchEvent(
+        new CustomEvent('craft-reorder-start', {bubbles: true, composed: true})
+      );
+      press('ArrowDown');
+      press('ArrowDown');
+      press('Enter');
+      await nextTick();
+
+      expect(updates.at(-1)).toEqual([6, 7, 5]);
+    });
+
     // The bodies render from `value`, not the server's element list, so a
     // selection can't target an element that isn't on screen.
     /** Select-all checkboxes: the toolbar's, plus any a body draws of its own. */
@@ -2705,6 +2739,30 @@ describe('ElementSelectControl', () => {
       await nextTick();
 
       expect(updates.at(-1)).toEqual([6, 5, 7]);
+    });
+
+    // Cards drag the selection with them, as Craft 5's did, so a reorder of a
+    // selected card lands the whole selection together, in order.
+    it('moves the whole selection with a selected card', async () => {
+      const root = await mount({
+        props: {viewMode: 'cards'},
+        value: [5, 6, 7, 8],
+      });
+      for (const index of [0, 2]) {
+        const box = root.querySelectorAll<HTMLInputElement>(
+          '.card-grid > li craft-checkbox'
+        )[index]!;
+        box.checked = true;
+        box.dispatchEvent(new Event('change', {bubbles: true}));
+      }
+      await nextTick();
+
+      handles(root)[2]!.dispatchEvent(
+        new CustomEvent('craft-reorder', {detail: {direction: 'down'}})
+      );
+      await nextTick();
+
+      expect(updates.at(-1)).toEqual([6, 8, 5, 7]);
     });
 
     /**

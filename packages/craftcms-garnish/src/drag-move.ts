@@ -10,7 +10,7 @@
  */
 
 import {BaseDrag, type BaseDragSettings} from './drag/base-drag';
-import {getOffset} from './utils/dom';
+import {getPageOffset} from './utils/dom';
 
 export {type BaseDragSettings};
 
@@ -50,7 +50,7 @@ function containingBlockOrigin(el: HTMLElement): {left: number; top: number} {
     return {left: 0, top: 0};
   }
 
-  const offset = getOffset(parent);
+  const offset = getPageOffset(parent);
   return {
     left: offset.left + parent.clientLeft - parent.scrollLeft,
     top: offset.top + parent.clientTop - parent.scrollTop,

@@ -6,6 +6,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Route;
 use Workbench\App\Http\Controllers\ChipsController;
+use Workbench\App\Http\Controllers\DragAndDropController;
 use Workbench\App\Http\Controllers\ErrorPagesController;
 use Workbench\App\Http\Controllers\HeadingsController;
 use Workbench\App\Http\Controllers\LayoutSlotsDemoController;
@@ -36,6 +37,10 @@ Route::middleware(['craft', 'craft.cp', 'auth', 'can:accessCp'])
             ->name('workbench.layout-slots');
         Route::get('workbench/chips', ChipsController::class)
             ->name('workbench.chips');
+        Route::get('workbench/drag-and-drop', DragAndDropController::class)
+            ->name('workbench.drag-and-drop');
+        Route::post('workbench/drag-and-drop/reorder', [DragAndDropController::class, 'reorder'])
+            ->name('workbench.drag-and-drop.reorder');
         // Section landing URLs, so a section and its first page get nav ids of their own.
         Route::get('workbench/special-pages', fn (): Redirector|RedirectResponse => redirect(cp_url('workbench/special-pages/dbupdate')));
         Route::get('workbench/error-pages', fn (): Redirector|RedirectResponse => redirect(cp_url('workbench/error-pages/404')));

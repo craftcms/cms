@@ -43,4 +43,27 @@ describe('GroupedEntryTypeManager', () => {
       'General',
     ]);
   });
+
+  it('moves a group from the keyboard with its reorder button’s Move', () => {
+    const manager = new GroupedEntryTypeManager(container);
+    const button = container.querySelector<HTMLElement>(
+      '.entry-type-group--titlebar craft-reorder-button'
+    )!;
+    const press = (key: string) => {
+      button.dispatchEvent(new KeyboardEvent('keydown', {key}));
+      button.dispatchEvent(new KeyboardEvent('keyup', {key}));
+    };
+
+    button.dispatchEvent(
+      new CustomEvent('craft-reorder-start', {bubbles: true, composed: true})
+    );
+    press('ArrowRight');
+    press('Enter');
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(manager.groups.map((group) => group.name)).toEqual([
+      'Media',
+      'General',
+    ]);
+  });
 });

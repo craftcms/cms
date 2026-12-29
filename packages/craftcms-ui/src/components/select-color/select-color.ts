@@ -296,7 +296,12 @@ export default class CraftSelectColor extends CraftSelectRich {
       container
     );
 
-    for (const option of this.#renderedOptions) {
+    // Every option is rendered from `colors`, including any a copy of the
+    // select (`cloneNode()`) brought along.
+    for (const option of [
+      ...this.#renderedOptions,
+      ...this.querySelectorAll(':scope > craft-option'),
+    ]) {
       option.remove();
     }
     this.#renderedOptions = [...container.children];

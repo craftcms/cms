@@ -448,7 +448,7 @@ export class BaseElementSelectInput extends Base<BaseElementSelectInputSettings>
             case 'list-inline':
             case 'thumbs':
             case 'large':
-              return '> .element > .chip-content > .chip-actions > .move-btn';
+              return '> .element > [slot="suffix"] > .move-btn, > .element > .chip-content > .chip-actions > .move-btn';
             case 'cards':
               return '> .element > .card-titlebar > .card-actions-container > .card-actions > .move-btn';
             default:
@@ -711,7 +711,7 @@ export class BaseElementSelectInput extends Base<BaseElementSelectInputSettings>
         }
         $(reorderButton).appendTo(
           $element.find(
-            '> .chip-content > .chip-actions, > .card-titlebar > .card-actions-container > .card-actions'
+            '> [slot="suffix"], > .chip-content > .chip-actions, > .card-titlebar > .card-actions-container > .card-actions'
           )
         );
       }

@@ -11,7 +11,8 @@ import {promptInDialog} from '@/common/utils/prompt-dialog';
 import {Grid} from '@/modules/grid/grid';
 import {Tab} from './tab';
 import {CardViewDesigner} from './card-view-designer';
-import {ElementDrag, TabDrag} from './drags';
+import {ElementSort} from './element-sort';
+import {TabSort} from './tab-sort';
 import {
   cvdData,
   fldElementData,
@@ -71,8 +72,8 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
   /** Keeps the workspace a whole number of grid cells tall. */
   workspaceHeightObserver: ResizeObserver | null = null;
   sidebarTabHeightObserver: ResizeObserver | null = null;
-  elementDrag: ElementDrag | null = null;
-  tabDrag: TabDrag | null = null;
+  elementDrag: ElementSort | null = null;
+  tabDrag: TabSort | null = null;
 
   cvd: CardViewDesigner | null = null;
   $cvd: any = null;
@@ -186,7 +187,7 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
       this.initTab(tab);
     }
 
-    this.elementDrag = new ElementDrag(this);
+    this.elementDrag = new ElementSort(this);
     if (!this.settings!.readOnly) {
       this.initLibraryElements(
         this.$libraryContainer.querySelectorAll('.fld-element')
@@ -194,7 +195,7 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
     }
 
     if (this.settings!.customizableTabs) {
-      this.tabDrag = new TabDrag(this);
+      this.tabDrag = new TabSort(this);
 
       this.addListener(this.$newTabBtn, 'activate', () => {
         void this.addTab('content');
@@ -560,6 +561,15 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
   }
 
   /** Every tab, in layout order: the content tabs, then the sidebar tabs. */
+  /**
+   * Updates the tabs' and elements' reorder buttons after tabs move. Elements
+   * are counted across tabs, in tab order.
+   */
+  refreshReorderPositions(): void {
+    this.tabDrag?.updatePositions();
+    this.elementDrag?.updatePositions();
+  }
+
   tabElements(): HTMLElement[] {
     return Array.from(
       this.$tabContainer.querySelectorAll(

@@ -440,6 +440,19 @@ export const BulkActionsBar = defineAsyncComponent(
   () => import('./modules/elements/components/BulkActionsBarShell.vue')
 );
 
+/**
+ * Drag-and-drop reordering that looks and behaves like Craft's own lists:
+ * `DragList` for a list Vue renders, `SortableList` for one rendered
+ * elsewhere, such as by the server. See Plugins/Drag and Drop.
+ */
+export const DragList = defineAsyncComponent(
+  () => import('./common/components/DragList.vue')
+);
+export {
+  SortableList,
+  type SortableListOptions,
+} from './common/utils/sortable-list';
+
 /** Keeping chips, cards and element data current as elements are saved. */
 export {
   onElementChanged,

@@ -248,7 +248,7 @@ describe('ElementChips', () => {
         new CustomEvent('craft-reorder', {detail: {direction: 'up'}})
       );
 
-      expect(emitted.reorder![0]).toEqual([1, 0]);
+      expect(emitted.reorder![0]).toEqual([1, 0, true]);
     });
 
     it('ignores a move that would fall off the end', async () => {

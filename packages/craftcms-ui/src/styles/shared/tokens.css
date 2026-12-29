@@ -155,6 +155,9 @@
   --c-spacing-lg: calc(var(--c-spacing) * 4);
   --c-spacing-xl: calc(var(--c-spacing) * 8);
   --c-spacing-2xl: calc(var(--c-spacing) * 16);
+  /* How far each card in a stack sits from the one in front of it: the
+     notification stack, and a dragged selection's copies. */
+  --c-stack-spacing: var(--c-spacing-md);
 
   --c-size-touch-target: calc(32rem / 16);
   --c-size-touch-target-sm: calc(24rem / 16);
@@ -369,6 +372,17 @@
   --c-layer-dialog-shade: calc(var(--c-layer-dialog) - 1);
   --c-layer-dialog: 10002;
   --c-layer-debug: 2147483000;
+
+  /* Drag and drop */
+  --c-drop-line-size: calc(2rem / 16);
+  --c-drop-line-color: var(--c-color-accent-fill-loud);
+  --c-drop-line-terminal-size: calc(8rem / 16);
+  --c-drop-shadow-fill: var(--c-color-neutral-fill-quiet);
+  --c-drop-shadow-border-color: var(--c-color-neutral-border-quiet);
+  --c-drop-shadow-radius: var(--c-radius-md);
+  --c-drop-target-fill: var(--c-color-accent-fill-quiet);
+  --c-drag-source-opacity: 0.4;
+  --c-drag-helper-opacity: 0.7;
 
   /* Callouts */
   --c-callout-radius: var(--c-pane-radius);

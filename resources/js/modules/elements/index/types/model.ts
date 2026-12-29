@@ -94,20 +94,33 @@ export interface ElementIndexView {
   structure?: {
     readonly reorderable: boolean;
     canMoveRow(this: void, id: string | number, move: StructureMove): boolean;
+    /** `announced`: a keyboard move has announced the drop already. */
     moveRow(
       this: void,
       id: string | number,
-      move: StructureMove
+      move: StructureMove,
+      announced?: boolean
     ): Promise<void>;
   };
   rowReorder?: {
     enabled: ComputedRef<boolean>;
-    move(this: void, from: number, to: number): void | Promise<void>;
+    /**
+     * Moves the row at `from` to `to`, along with the rest of the selection
+     * when it's part of one: cards are dragged with the selection. A keyboard
+     * Move (`withDraggees` false) moves only the one card.
+     */
+    move(
+      this: void,
+      from: number,
+      to: number,
+      withDraggees?: boolean
+    ): void | Promise<void>;
   };
 }
 
 export interface ElementIndexOperations {
-  refresh(this: void): Promise<void>;
+  /** `silent` reloads without the loading state, keeping the rows on screen. */
+  refresh(this: void, options?: {silent?: boolean}): Promise<void>;
   clearSelection(this: void): void;
   findRow(this: void, id: string | number): ElementIndexRow | undefined;
   captureSelection(this: void): () => void;

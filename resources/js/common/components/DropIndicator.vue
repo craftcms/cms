@@ -1,86 +1,81 @@
 <script setup lang="ts">
+  /**
+   * The line showing where a dragged item will land: centered in the gap on
+   * the given edge of the item it's drawn in. Set `--cp-drop-gap` on the list
+   * to the space between its items, so the line sits in the middle of it.
+   */
   import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
 
   defineProps<{
     edge?: Edge | null;
+    /**
+     * Spans the item it's drawn in. Otherwise it overflows to span a table
+     * row from the one cell it's drawn in.
+     */
     contained?: boolean;
-    inline?: boolean;
-    visible?: boolean;
+    /**
+     * How far the line starts from the item's start edge, such as the level
+     * a dragged tree item would land at.
+     */
+    inset?: string;
   }>();
 </script>
 
 <template>
   <div
-    v-if="edge || inline"
-    :class="{
-      'drop-indicator': true,
-      'drop-indicator--contained': contained,
-      'drop-indicator--top': edge === 'top',
-      'drop-indicator--bottom': edge === 'bottom',
-      'drop-indicator--left': edge === 'left',
-      'drop-indicator--right': edge === 'right',
-      'drop-indicator--horizontal': !edge || ['top', 'bottom'].includes(edge),
-      'drop-indicator--vertical': edge && ['left', 'right'].includes(edge),
-      'drop-indicator--inline': inline,
-      'drop-indicator--active': visible,
-    }"
+    v-if="edge"
+    :class="[
+      'cp-drop-line',
+      edge === 'top' || edge === 'bottom'
+        ? 'cp-drop-line--horizontal'
+        : 'cp-drop-line--vertical',
+      'drop-indicator',
+      `drop-indicator--${edge}`,
+      {'drop-indicator--contained': contained},
+    ]"
+    :style="inset ? {'--_inset': inset} : undefined"
   />
 </template>
 
-<style scoped lang="scss">
+<style scoped>
+  /* The line's look is `cp-drop-line`'s. Its ring sticks out half its width
+     before the item, and is centered on the gap. */
   .drop-indicator {
-    position: absolute;
-    inset-inline-start: 0;
-    width: 2000px; // Large enough to span any table
-    height: calc(2rem / 16);
-    background-color: var(--c-color-accent-fill-loud, #2563eb);
-    pointer-events: none;
-    z-index: 10;
+    --_terminal: var(--c-drop-line-terminal-size);
+    --_offset: calc(var(--cp-drop-gap, 0px) / -2 - var(--_terminal) / 2);
   }
 
-  .drop-indicator--contained {
-    width: 100%;
+  .drop-indicator--top,
+  .drop-indicator--bottom {
+    inset-inline-start: calc(var(--_inset, 0px) - var(--_terminal) / 2);
+    width: 2000px;
   }
 
-  .drop-indicator--inline {
-    position: relative;
-    inset-block: auto;
-    background-color: transparent;
+  .drop-indicator--left,
+  .drop-indicator--right {
+    inset-block: calc(var(--_terminal) / -2) 0;
   }
 
-  .drop-indicator--active {
-    background-color: var(--c-color-accent-fill-loud, #2563eb);
-  }
-
-  /* Forced colors would paint the line in the page color, so draw it in Highlight. */
-  @media (forced-colors: active) {
-    .drop-indicator {
-      forced-color-adjust: none;
-      background-color: Highlight;
-    }
-
-    .drop-indicator--inline {
-      background-color: transparent;
-    }
-
-    .drop-indicator--active {
-      background-color: Highlight;
-    }
+  :is(.drop-indicator--top, .drop-indicator--bottom).drop-indicator--contained {
+    width: auto;
+    inset-inline-end: 0;
   }
 
   .drop-indicator--top {
-    inset-block-start: -1px; // Account for border-collapse in tables
-
-    &.drop-indicator--contained {
-      inset-block-start: 0;
-    }
+    inset-block-start: var(--_offset);
   }
 
   .drop-indicator--bottom {
-    inset-block-end: -1px; // Account for border-collapse in tables
+    inset-block-end: var(--_offset);
+  }
 
-    &.drop-indicator--contained {
-      inset-block-end: 0;
-    }
+  .drop-indicator--left:dir(ltr),
+  .drop-indicator--right:dir(rtl) {
+    inset-inline-start: var(--_offset);
+  }
+
+  .drop-indicator--right:dir(ltr),
+  .drop-indicator--left:dir(rtl) {
+    inset-inline-end: var(--_offset);
   }
 </style>

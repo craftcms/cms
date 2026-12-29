@@ -4,12 +4,8 @@
   import '@craftcms/ui/components/checkbox/checkbox';
   import '@craftcms/ui/components/reorder-button/reorder-button';
   import {t} from '@craftcms/ui';
-  import {computed, ref} from 'vue';
-  import DragShadow from '@/common/components/DragShadow.vue';
-  import {
-    useReorderableItems,
-    type DropState,
-  } from '@/common/composables/useReorderableItems';
+  import {ref} from 'vue';
+  import DragList from '@/common/components/DragList.vue';
   import type {
     Selectable,
     SelectableId,
@@ -56,6 +52,15 @@
       ) => Record<string, unknown> | undefined;
       /** The select checkbox's accessible label, resolved per item. */
       selectLabel?: (id: Id, index: number) => string | undefined;
+      /** The item's name, for keyboard move announcements. */
+      itemLabel?: (id: Id) => string | undefined;
+      /**
+       * The items a drag of `id` carries along with it. See `DragList`'s
+       * `draggees`; the consumer moves them on `reorder`.
+       */
+      draggees?: (id: Id) => Id[];
+      /** The opacity of the dragged cards' copies. Defaults to `--c-drag-helper-opacity`. */
+      helperOpacity?: number;
     }>(),
     {
       selectable: false,
@@ -70,11 +75,19 @@
       itemAttrs: undefined,
       cardAttrs: undefined,
       selectLabel: undefined,
+      itemLabel: undefined,
+      draggees: undefined,
+      helperOpacity: undefined,
     }
   );
 
   const emit = defineEmits<{
-    (event: 'reorder', startIndex: number, finishIndex: number): void;
+    (
+      event: 'reorder',
+      startIndex: number,
+      finishIndex: number,
+      withDraggees: boolean
+    ): void;
     (event: 'item-click', id: Id, mouseEvent: MouseEvent): void;
     (event: 'item-dblclick', id: Id, mouseEvent: MouseEvent): void;
     (event: 'header-dblclick', id: Id, mouseEvent: MouseEvent): void;
@@ -87,24 +100,6 @@
     ): void;
   }>();
 
-  const {setItemRef, setHandleRef, getDragState, getDropState, getRowPosition} =
-    useReorderableItems({
-      getItemIds: () => props.ids,
-      onReorder: (startIndex, finishIndex) =>
-        emit('reorder', startIndex, finishIndex),
-      enabled: () => props.sortable && !props.interactionsDisabled,
-    });
-
-  const reorderOrientation = computed(() =>
-    props.singleColumn ? 'vertical' : 'horizontal'
-  );
-
-  function overDropState(id: Id): Extract<DropState, {type: 'is-over'}> | null {
-    const state = getDropState(id);
-
-    return state.type === 'is-over' ? state : null;
-  }
-
   function move(index: number, delta: number): void {
     const target = index + delta;
 
@@ -112,7 +107,7 @@
       return;
     }
 
-    emit('reorder', index, target);
+    emit('reorder', index, target, true);
   }
 
   /**
@@ -197,39 +192,39 @@
       ?.querySelectorAll<HTMLElement>(':scope > [tabindex]')
       ?.[index]?.focus();
   }
-
-  defineExpose({setItemRef, setHandleRef, getDragState, getRowPosition});
 </script>
 
 <template>
-  <component :is="tag" :class="listClass" @click.capture="rememberShift">
-    <component
-      :is="itemTag"
-      v-for="(id, index) in ids"
-      :key="id"
-      :ref="(el: unknown) => setItemRef(el as HTMLElement, id)"
-      v-bind="itemAttrs?.(id, index)"
-      :class="[
-        itemClass?.(id, index),
-        {
-          sel: selection.isSelected(id),
-          'is-dragging': getDragState(id).type === 'is-dragging',
-          'is-dragging-away':
-            getDragState(id).type === 'is-dragging-and-left-self',
-        },
-      ]"
-      :data-selected="selection.isSelected(id) ? '' : undefined"
-      :tabindex="selectable ? 0 : undefined"
-      @click="emit('item-click', id, $event)"
-      @dblclick="emit('item-dblclick', id, $event)"
-      @keydown="onItemKeydown(id, index, $event)"
-    >
-      <DragShadow
-        v-if="overDropState(id)?.closestEdge === 'top'"
-        class="mb-md"
-        :height="overDropState(id)?.draggingRect?.height"
-      />
-
+  <DragList
+    :tag="tag"
+    :item-tag="itemTag"
+    :class="listClass"
+    :items="ids"
+    :item-key="(id) => id"
+    :item-label="itemLabel"
+    :draggees="draggees"
+    :helper-opacity="helperOpacity"
+    :orientation="singleColumn ? 'vertical' : 'grid'"
+    :enabled="sortable && !interactionsDisabled"
+    :item-class="
+      (id, index) => [itemClass?.(id, index), {sel: selection.isSelected(id)}]
+    "
+    :item-attrs="
+      (id, index) => ({
+        ...itemAttrs?.(id, index),
+        'data-selected': selection.isSelected(id) ? '' : undefined,
+        tabindex: selectable ? 0 : undefined,
+        onClick: (event: MouseEvent) => emit('item-click', id, event),
+        onDblclick: (event: MouseEvent) => emit('item-dblclick', id, event),
+        onKeydown: (event: KeyboardEvent) => onItemKeydown(id, index, event),
+      })
+    "
+    @click.capture="rememberShift"
+    @reorder="
+      (from, to, withDraggees) => emit('reorder', from, to, withDraggees)
+    "
+  >
+    <template #item="{item: id, index, setHandleRef, position, orientation}">
       <craft-card
         v-bind="cardAttrs?.(id, index)"
         .active="selection.isSelected(id)"
@@ -266,15 +261,15 @@
             <slot name="actions" :id="id" :index="index" />
             <span
               v-if="sortable"
-              :ref="(el: unknown) => setHandleRef(el as HTMLElement, id)"
+              :ref="setHandleRef"
               class="drag-handle"
               data-drag-handle
             >
               <craft-reorder-button
                 class="move-btn"
                 .disabled="interactionsDisabled || ids.length < 2"
-                :position="getRowPosition(index)"
-                :orientation="reorderOrientation"
+                :position="position"
+                :orientation="orientation"
                 @craft-reorder="
                   (event: CustomEvent<{direction: 'up' | 'down'}>) => {
                     event.stopPropagation();
@@ -290,14 +285,8 @@
 
         <slot name="footer" :id="id" :index="index" />
       </craft-card>
-
-      <DragShadow
-        v-if="overDropState(id)?.closestEdge === 'bottom'"
-        class="mt-md"
-        :height="overDropState(id)?.draggingRect?.height"
-      />
-    </component>
-  </component>
+    </template>
+  </DragList>
 </template>
 
 <style scoped>

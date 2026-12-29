@@ -145,7 +145,7 @@
     () => props.readOnly ?? page.props.readOnly ?? false
   );
   const emit = defineEmits<{
-    reorder: [startIndex: number, finishIndex: number];
+    reorder: [startIndex: number, finishIndex: number, announced: boolean];
     'action-performed': [];
     'load-error': [error: unknown];
     'action-error': [error: unknown];
@@ -165,9 +165,10 @@
   const showEmptyState = computed(
     () => !!managed && !hasRows.value && !loading.value && !slots['empty-row']
   );
+  // Loading and saving only disable the reorder buttons (see
+  // `interactions-disabled`), so the focused one survives a save.
   const reorderable = computed(
-    () =>
-      props.reorderable && !managed?.orderingDisabled.value && !loading.value
+    () => props.reorderable && !managed?.orderingDisabled.value
   );
   const from = computed(() => props.from ?? managed?.from.value);
   const to = computed(() => props.to ?? managed?.to.value);
@@ -203,13 +204,13 @@
     managed?.removeRows(ids);
   }
 
-  function onReorder(start: number, end: number): void {
+  function onReorder(start: number, end: number, announced: boolean): void {
     if (managed && props.reorderRows) {
       void managed
-        .reorder(start, end, props.reorderRows)
+        .reorder(start, end, props.reorderRows, announced)
         .catch((error) => emit('action-error', error));
     } else {
-      emit('reorder', start, end);
+      emit('reorder', start, end, announced);
     }
   }
 
@@ -356,7 +357,9 @@
         :empty-row="!showEmptyState"
         :selection="selection"
         :get-row-label="getRowLabel"
-        :interactions-disabled="interactionsDisabled || loading"
+        :interactions-disabled="
+          interactionsDisabled || loading || !!managed?.reordering.value
+        "
         @reorder="onReorder"
       >
         <template #empty-row v-if="$slots['empty-row'] || managed">

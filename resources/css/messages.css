@@ -15,7 +15,7 @@
  */
 .cp-messages {
   --cp-messages-gap: var(--c-spacing-md);
-  --cp-messages-lift: var(--c-spacing-md);
+  --cp-messages-lift: var(--c-stack-spacing);
   --cp-messages-direction: -1;
   --cp-messages-inset: var(--c-spacing-md);
   --cp-messages-duration: 400ms;

@@ -1,23 +1,24 @@
 import {createApp, h, nextTick} from 'vue';
 import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import '@craftcms/ui/components/checkbox/checkbox';
-import type {useReorderableRows} from '@/common/composables/useReorderableRows';
+import type {useDragAndDrop} from '@/common/composables/useDragAndDrop';
 import DataTable from './DataTable.vue';
 import {useCraftTable} from '@/common/table/craftTable';
 import {useTableRowSelection} from '@/common/composables/useTableRowSelection';
 
-let reorderableRows: Parameters<typeof useReorderableRows>[0] | undefined;
-vi.mock('@/common/composables/useReorderableRows', async (importOriginal) => {
+let reorderableRows: Parameters<typeof useDragAndDrop>[0] | undefined;
+vi.mock('@/common/composables/useDragAndDrop', async (importOriginal) => {
   const actual =
     await importOriginal<
-      typeof import('@/common/composables/useReorderableRows')
+      typeof import('@/common/composables/useDragAndDrop')
     >();
 
   return {
-    useReorderableRows: (options: Parameters<typeof useReorderableRows>[0]) => {
+    ...actual,
+    useDragAndDrop: (options: Parameters<typeof useDragAndDrop>[0]) => {
       reorderableRows = options;
 
-      return actual.useReorderableRows(options);
+      return actual.useDragAndDrop(options);
     },
   };
 });
@@ -227,9 +228,9 @@ it('reports a drop among rows after one that can’t be reordered by their index
   mountTable({canReorderRow: (row) => row.id !== 1, onReorder});
   await nextTick();
 
-  reorderableRows!.onReorder(0, 1);
+  reorderableRows!.onReorder!(0, 1);
 
-  expect(onReorder).toHaveBeenCalledWith(1, 2);
+  expect(onReorder).toHaveBeenCalledWith(1, 2, false);
 });
 
 /** Sets a checkbox the way a user would, ending with its `change`. */

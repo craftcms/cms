@@ -14,6 +14,7 @@
   import type {StructureMove} from '@/modules/elements/index/composables/useElementIndexStructure';
   import {
     type StructureDropType,
+    STRUCTURE_INDENT,
     useStructureDrag,
   } from '@/modules/elements/index/composables/useStructureDrag';
   import {
@@ -23,6 +24,7 @@
     type TableSpacingValue,
   } from '@/common/types';
   import DropIndicator from '@/common/components/DropIndicator.vue';
+  import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
   import type {ElementIndexItemBehavior} from '@/modules/elements/types/item-behavior';
 
   const props = withDefaults(
@@ -89,9 +91,17 @@
 
   const emit = defineEmits<{
     toggleStructure: [id: string | number];
-    moveStructureRow: [id: string | number, move: StructureMove];
+    moveStructureRow: [
+      id: string | number,
+      move: StructureMove,
+      announced?: boolean,
+    ];
     moveStructureRowTo: [id: string | number, value: string];
-    reorder: [startIndex: number, finishIndex: number];
+    /**
+     * `withDraggees` is false for a keyboard Move, which moves only the row,
+     * not the rest of the selection.
+     */
+    reorder: [startIndex: number, finishIndex: number, withDraggees: boolean];
   }>();
 
   const readOnly = computed(() => props.selection.readOnly.value);
@@ -119,7 +129,8 @@
       props.reorderable &&
       props.structure &&
       !props.interactionsDisabled,
-    onMove: (id, move) => emit('moveStructureRow', id, move),
+    onMove: (id, move, announced) =>
+      emit('moveStructureRow', id, move, announced),
     blockedDrops: (sourceId, targetId) => {
       const blocked = (
         Object.entries(structureDropMoves) as Array<
@@ -158,6 +169,20 @@
     }
   }
 
+  /** Indents a structure row's drop line to the level the row would take. */
+  function structureDropInset(rowId: string | number): string | undefined {
+    const instruction = structureDrag.instructionFor(rowId);
+    const level =
+      instruction?.type === 'reparent'
+        ? instruction.desiredLevel
+        : instruction?.type === 'reorder-above' ||
+            instruction?.type === 'reorder-below'
+          ? instruction.currentLevel
+          : 0;
+
+    return level ? `${level * STRUCTURE_INDENT}px` : undefined;
+  }
+
   function structurePosition(id: string | number) {
     const up = props.canMoveRow(id, {type: 'up'});
     const down = props.canMoveRow(id, {type: 'down'});
@@ -189,7 +214,7 @@
         : undefined,
       class: {
         error: props.itemBehavior?.hasErrors?.(row.original),
-        'row--dragging': structureDrag.isDragging(row.id),
+        'cp-drag-source': structureDrag.isDragging(row.id),
         'row--drop-child':
           structureDrag.instructionFor(row.id)?.type === 'make-child',
       },
@@ -220,7 +245,7 @@
     :row-attributes="rowAttributes"
     :row-behavior="itemBehavior"
     @row-ref="(el, row) => structureDrag.setRowRef(el, row.id)"
-    @reorder="(from, to) => emit('reorder', from, to)"
+    @reorder="(from, to, announced) => emit('reorder', from, to, !announced)"
   >
     <template #leading-header>
       <th
@@ -274,6 +299,7 @@
         <DropIndicator
           v-if="reorderable && !readOnly"
           :edge="structureDropEdge(row.id)"
+          :inset="structureDropInset(row.id)"
         />
       </td>
       <td
@@ -289,6 +315,15 @@
             .canIndent="canMoveRow(row.original.id, {type: 'indent'})"
             .canOutdent="canMoveRow(row.original.id, {type: 'outdent'})"
             .moves="structureMoves(row.original.id)"
+            move-mode
+            @craft-reorder-start="
+              (event: Event) =>
+                structureDrag.startKeyboardMove({
+                  index: table.getRowModel().rows.indexOf(row),
+                  button: event.target as CraftReorderButton,
+                  label: rowLabel(row),
+                })
+            "
             :ref="(el: any) => structureDrag.setHandleRef(el, row.id)"
             @craft-reorder="onStructureReorder(row.original.id, $event)"
             @craft-move="
@@ -439,11 +474,14 @@
     overflow: visible;
   }
 
-  :deep(.row--dragging) {
-    opacity: 0.4;
+  :deep(.row--drop-child > td) {
+    background-color: var(--c-drop-target-fill);
   }
 
-  :deep(.row--drop-child > td) {
-    background-color: var(--c-color-accent-fill-quiet);
+  @media (forced-colors: active) {
+    :deep(.row--drop-child) {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
   }
 </style>

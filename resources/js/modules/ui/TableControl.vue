@@ -17,7 +17,8 @@
   import TableCell from './table/TableCell.vue';
   import {rowFields} from './table/rowUis';
   import {firstFocusableWithin, isInteractiveClick} from '@/common/utils/dom';
-  import {useReorderableRows} from '@/common/composables/useReorderableRows';
+  import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
+  import {useDragAndDrop} from '@/common/composables/useDragAndDrop';
   import DropIndicator from '@/common/components/DropIndicator.vue';
   import {useAutopopulation} from './table/useAutopopulation';
   import {useTableRows} from './table/useTableRows';
@@ -122,17 +123,19 @@
       !props.control.props.staticRows &&
       props.control.props.allowReorder
   );
-  const {setRowRef, setHandleRef, getDragState, getDropState} =
-    useReorderableRows({
-      getRowIds: () => rows.value.map((row) => row.id),
-      onReorder: moveRow,
-      enabled: () => Boolean(canReorder.value),
-    });
+  const {
+    setItemRef,
+    setHandleRef,
+    getDragState,
+    getDropEdge,
+    startKeyboardMove,
+    isKeyboardMove,
+  } = useDragAndDrop({
+    getItemIds: () => rows.value.map((row) => row.id),
+    onReorder: moveRow,
+    enabled: () => Boolean(canReorder.value),
+  });
 
-  function closestEdge(id: string) {
-    const state = getDropState(id);
-    return state.type === 'is-over' ? state.closestEdge : null;
-  }
   const effectiveValues = computed(() => props.values ?? {});
   const effectiveTouched = computed(
     () => props.touchedPaths ?? new Set<string>()
@@ -299,7 +302,13 @@
     const [row] = rows.value.splice(index, 1);
     rows.value.splice(next, 0, row!);
     commit('discrete');
-    status.value = t('Row moved to position {position}.', {position: next + 1});
+
+    // A keyboard move announces the drop itself.
+    if (!isKeyboardMove()) {
+      status.value = t('Row moved to position {position}.', {
+        position: next + 1,
+      });
+    }
     return true;
   }
 
@@ -602,11 +611,11 @@
             :key="row.id"
             :ref="
               (element) =>
-                setRowRef(element as HTMLTableRowElement | null, row.id)
+                setItemRef(element as HTMLTableRowElement | null, row.id)
             "
             :class="{
               hidden,
-              'row--dragging': getDragState(row.id).type === 'is-dragging',
+              'cp-drag-source': getDragState(row.id).type !== 'idle',
             }"
             :hidden="hidden"
             :data-row-id="row.id"
@@ -631,7 +640,7 @@
               @paste="paste(index, key, $event)"
               @click="focusCell"
             >
-              <DropIndicator :edge="closestEdge(row.id)" contained />
+              <DropIndicator :edge="getDropEdge(row.id)" contained />
               <input
                 v-if="
                   editable &&
@@ -707,7 +716,7 @@
               "
               class="thin row-actions"
             >
-              <DropIndicator :edge="closestEdge(row.id)" contained />
+              <DropIndicator :edge="getDropEdge(row.id)" contained />
               <div class="flex items-center justify-end gap-xs">
                 <slot
                   name="row-actions"
@@ -732,7 +741,16 @@
                       setHandleRef(element as HTMLElement | null, row.id)
                   "
                   .disabled="!canReorder"
+                  .moveMode="true"
                   @craft-reorder="reorder(index, $event)"
+                  @craft-reorder-start="
+                    (event: Event) =>
+                      startKeyboardMove({
+                        index,
+                        button: event.target as CraftReorderButton,
+                        label: name || t('Row {index}', {index: index + 1}),
+                      })
+                  "
                 />
                 <craft-button
                   v-if="editable && control.props.allowDelete"
@@ -775,10 +793,6 @@
     margin-inline: calc(var(--cp-scroll-bleed, 0px) * -1);
     padding-inline: var(--cp-scroll-bleed, 0px);
     scroll-padding-inline: var(--cp-scroll-bleed, 0px);
-  }
-
-  .row--dragging {
-    opacity: 0.4;
   }
 
   /* Row action buttons sit as close to the cell edge as the money input's clear button */

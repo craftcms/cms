@@ -9,9 +9,8 @@
   import {CraftActionItem, t, type ReorderMove} from '@craftcms/ui';
   import ActionMenu from '@/common/components/ActionMenu.vue';
   import type {ActionItem} from '@/common/types';
-  import {useReorderableItems} from '@/common/composables/useReorderableItems';
-  import DropIndicator from '@/common/components/DropIndicator.vue';
-  import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
+  import DragList from '@/common/components/DragList.vue';
+  import type {UseDragAndDropOptions} from '@/common/composables/useDragAndDrop';
 
   const props = defineProps<{
     items: T[];
@@ -85,95 +84,6 @@
     }))
   );
 
-  function spanOf(index: number): number {
-    return Math.max(1, props.span?.(index) ?? 1);
-  }
-
-  /**
-   * Moves the rows starting at `from` into `gap` — counted from 0 (before the
-   * first row) to the row count (after the last). A gap inside or at either end
-   * of the rows being moved leaves them where they are.
-   */
-  function move(from: number, gap: number): void {
-    const span = spanOf(from);
-
-    if (gap < 0 || gap > props.items.length) return;
-    if (gap >= from && gap <= from + span) return;
-
-    emit('reorder', from, gap > from ? gap - span : gap);
-  }
-
-  const {setItemRef, setHandleRef, getDragState, getDropIndex, getDropIntoId} =
-    useReorderableItems({
-      getItemIds: () => rows.value.map((row) => row.id),
-      // The drag layer reports where a single row would end up; the gap it
-      // dropped into is what a multi-row move needs.
-      onReorder: (from, to) => move(from, to > from ? to + 1 : to),
-      enabled: () => props.items.length > 1,
-      type: props.dragType,
-      dropInto: props.accepts
-        ? {
-            accepts: (dragged, targetId) => {
-              const row = rows.value.find((row) => row.id === String(targetId));
-
-              return (
-                dragged.type === props.accepts &&
-                !!row &&
-                (props.canDropInto?.(row.item) ?? true)
-              );
-            },
-            onDrop: (targetId, dragged) =>
-              emit('drop-into', String(targetId), String(dragged.id)),
-          }
-        : undefined,
-    });
-
-  /** The row being dragged, if any — the first of the rows moving with it. */
-  const draggingIndex = computed(() =>
-    rows.value.findIndex((row) => getDragState(row.id).type !== 'idle')
-  );
-
-  /** Whether a row is being dragged, on its own or along with the row above. */
-  function isDragging(index: number): boolean {
-    const from = draggingIndex.value;
-
-    return from !== -1 && index >= from && index < from + spanOf(from);
-  }
-
-  /** Where a row sits for its Move up/Move down actions, counting what it carries. */
-  function position(index: number): 'first' | 'middle' | 'last' | 'only' {
-    const first = index === 0;
-    const last = index + spanOf(index) >= props.items.length;
-
-    if (first && last) return 'only';
-    if (first) return 'first';
-
-    return last ? 'last' : 'middle';
-  }
-
-  /**
-   * Which edge of this row carries the drop line, if any. Every gap is drawn
-   * by the row below it — only the gap after the last row falls to that row's
-   * bottom — so the line between two rows has exactly one owner.
-   */
-  function dropEdge(index: number): Edge | null {
-    const gap = getDropIndex();
-    const from = draggingIndex.value;
-
-    // Nowhere new: the rows would land back where they are.
-    if (
-      gap === null ||
-      (from !== -1 && gap >= from && gap <= from + spanOf(from))
-    ) {
-      return null;
-    }
-
-    if (gap === index) return 'top';
-    if (gap === index + 1 && index === props.items.length - 1) return 'bottom';
-
-    return null;
-  }
-
   const uid = useId();
   const labelIds = new Map<string, string>();
 
@@ -208,6 +118,26 @@
     return labelIds.get(id)!;
   }
 
+  type Row = (typeof rows.value)[number];
+
+  const dropInto = computed<UseDragAndDropOptions['dropInto']>(() =>
+    props.accepts
+      ? {
+          accepts: (dragged, targetId) => {
+            const row = rows.value.find((row) => row.id === String(targetId));
+
+            return (
+              dragged.type === props.accepts &&
+              !!row &&
+              (props.canDropInto?.(row.item) ?? true)
+            );
+          },
+          onDrop: (targetId, dragged) =>
+            emit('drop-into', String(targetId), String(dragged.id)),
+        }
+      : undefined
+  );
+
   function select(item: T, id: string): void {
     if (props.disabled?.(item)) return;
 
@@ -216,38 +146,49 @@
 </script>
 
 <template>
-  <ol class="cs-list" @focusin="syncFocusRing" @focusout="syncFocusRing">
-    <!-- The row is a plain list item rather than the button itself: a native
-      drag can't start from inside a <button>, and the handle and menu are
-      controls of their own that mustn't nest inside another. -->
-    <li
-      v-for="row in rows"
-      :key="row.id"
-      :ref="(el) => setItemRef(el as HTMLElement | null, row.id)"
-      :data-row-id="row.id"
-      :data-color="row.id === selected ? 'accent' : undefined"
-      :class="{
+  <!-- The row is a plain list item rather than the button itself: a native
+    drag can't start from inside a <button>, and the handle and menu are
+    controls of their own that mustn't nest inside another. -->
+  <DragList
+    class="cs-list"
+    tag="ol"
+    :items="rows"
+    :item-key="(row: Row) => row.id"
+    :item-class="
+      (row: Row) => ({
         'cs-item': true,
         'cs-item--active': row.id === selected,
         'cs-item--heading': row.type === 'heading',
-        'cs-item--dragging': isDragging(row.index),
-        'cs-item--drop-target': getDropIntoId() === row.id,
         'cs-item--focus-ring': focusRingRowId === row.id,
-      }"
-    >
+      })
+    "
+    :item-attrs="
+      (row: Row) => ({
+        'data-row-id': row.id,
+        'data-color': row.id === selected ? 'accent' : undefined,
+      })
+    "
+    :enabled="items.length > 1"
+    :span="span"
+    :type="dragType"
+    :drop-into="dropInto"
+    @reorder="(from, to) => emit('reorder', from, to)"
+    @focusin="syncFocusRing"
+    @focusout="syncFocusRing"
+  >
+    <template #item="{item: row, setHandleRef, position, moveTo}">
       <span class="cs-item__control cs-item__control--handle">
         <craft-reorder-button
           class="cs-item__handle"
-          :position="position(row.index)"
+          :position="position"
           :moves="row.moves"
-          :ref="(el: HTMLElement) => setHandleRef(el, row.id)"
+          :ref="setHandleRef"
           @craft-reorder="
             (e: CustomEvent<{direction: 'up' | 'down'}>) =>
-              move(
-                row.index,
+              moveTo(
                 e.detail.direction === 'up'
                   ? row.index - 1
-                  : row.index + spanOf(row.index) + 1
+                  : row.index + Math.max(1, span?.(row.index) ?? 1) + 1
               )
           "
           @craft-move="
@@ -306,14 +247,8 @@
           </template>
         </ActionMenu>
       </span>
-
-      <DropIndicator
-        contained
-        class="cs-item__drop-indicator"
-        :edge="dropEdge(row.index)"
-      />
-    </li>
-  </ol>
+    </template>
+  </DragList>
 </template>
 
 <style scoped lang="scss">
@@ -327,8 +262,11 @@
     list-style: none;
   }
 
-  .cs-item {
+  // The rows are DragList's, so rules for the rows themselves reach them
+  // with :deep().
+  .cs-list :deep(.cs-item) {
     --_gap: var(--c-spacing-xs);
+    --cp-drop-gap: var(--_gap);
 
     position: relative;
     display: flex;
@@ -363,7 +301,7 @@
     padding-inline-start: 0;
   }
 
-  .cs-item--focus-ring {
+  .cs-list :deep(.cs-item--focus-ring) {
     z-index: 1;
     outline: var(--c-focus-outline-width) var(--c-focus-outline-style)
       var(--c-color-focus-outline);
@@ -371,20 +309,23 @@
   }
 
   // The selected row's border would run into a tight ring, so it's set apart.
-  .cs-item--focus-ring.cs-item--active {
+  .cs-list :deep(.cs-item--focus-ring.cs-item--active) {
     outline-offset: var(--c-focus-outline-offset);
   }
 
   @media (hover: hover) {
     // Only over the item itself: the handle and menu show their own hover.
-    .cs-item:not(.cs-item--active, .cs-item--dragging):has(
-        .cs-item__select:hover
+    .cs-list
+      :deep(
+        .cs-item:not(.cs-item--active, .cp-drag-source):has(
+            .cs-item__select:hover
+          )
       ) {
       background-color: var(--c-color-neutral-fill-quiet);
     }
   }
 
-  .cs-item--heading {
+  .cs-list :deep(.cs-item--heading) {
     margin-block-start: var(--c-spacing-md);
     // On the row rather than the label, so the controls' one-line box (`1lh`)
     // measures the heading's line, not the body text's.
@@ -406,39 +347,19 @@
 
   // `data-color="accent"` points the palette tokens at the accent colors, so
   // the label and the `inherit` buttons inside take the row's colors with it.
-  .cs-item--active {
+  .cs-list :deep(.cs-item--active) {
     background-color: var(--c-color-fill-quiet);
     border-color: var(--c-color-border-loud);
     color: var(--c-color-on-quiet);
   }
 
-  // The row being dragged stays where it was, grayed out, so you can see where
-  // it came from while the line shows where it's going.
-  .cs-item--dragging {
-    opacity: 0.4;
-  }
-
-  // A row from the other list is about to be dropped onto this one.
-  .cs-item--drop-target {
-    background-color: var(--c-color-accent-fill-quiet);
+  .cs-list :deep(.cs-item.cp-drop-target) {
     border-color: transparent;
   }
 
-  // Centered in the gap between rows rather than on the row's own edge, so the
-  // bottom of one row and the top of the next draw the same line.
-  // Scoped under `.cs-item` to outrank DropIndicator's own contained offsets.
-  .cs-item .cs-item__drop-indicator.drop-indicator--top {
-    inset-block-start: calc(var(--_gap) / -2 - 1px);
-  }
-
-  .cs-item .cs-item__drop-indicator.drop-indicator--bottom {
-    inset-block-end: calc(var(--_gap) / -2 - 1px);
-  }
-
-  // A heading's margin widens the gap above it, so the line above one belongs
-  // in the middle of that larger gap.
-  .cs-item--heading .cs-item__drop-indicator.drop-indicator--top {
-    inset-block-start: calc((var(--_gap) + var(--c-spacing-md)) / -2 - 1px);
+  // A heading's margin widens the gap above it.
+  .cs-list :deep(.cs-item--heading) {
+    --cp-drop-gap: calc(var(--_gap) + var(--c-spacing-md));
   }
 
   // The handle and the menu each sit in a box as tall as a one-line row — the

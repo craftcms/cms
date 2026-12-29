@@ -330,6 +330,32 @@ it('moves options by dragging them by their reorder buttons', async () => {
   ]);
 });
 
+it('drops an option let go of in the gap between two others beside the nearer one', async () => {
+  const {page} = await import('vite-plus/test/browser');
+  const {element} = await create({sortable: true});
+  element.style.setProperty('--c-checkbox-group-spacing', '40px');
+  await settle(element);
+  const rows = shadow(element).querySelectorAll<HTMLElement>('.row');
+  const host = element.getBoundingClientRect();
+  const above = rows[1]!.getBoundingClientRect();
+  const below = rows[2]!.getBoundingClientRect();
+  expect(below.top - above.bottom).toBeGreaterThanOrEqual(30);
+
+  // In the gap, nearer the option below it.
+  await page
+    .elementLocator(rows[0]!.querySelector('craft-reorder-button')!)
+    .dropTo(page.elementLocator(element), {
+      targetPosition: {x: 10, y: below.top - host.top - 5},
+    });
+  await settle(element);
+
+  expect(element.options.map((option) => option.value)).toEqual([
+    'author',
+    'title',
+    'postDate',
+  ]);
+});
+
 it('lists only checked options in add-menu, offering the rest to add', async () => {
   const {element, form} = await create({
     name: 'columns',

@@ -153,6 +153,10 @@
         })
       "
       role="list"
+      :item-label="
+        (uid) =>
+          modelValue.find((stage) => stage.uid === uid)?.name || undefined
+      "
       @reorder="moveStage"
     >
       <template #label="{index}">

@@ -13,13 +13,12 @@
    */
   import {t} from '@craftcms/ui';
   import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
-  import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
   import {useResizeObserver} from '@vueuse/core';
   import {computed, nextTick, ref, useTemplateRef, watch} from 'vue';
   import ActionMenu from '@/common/components/ActionMenu.vue';
   import type {ActionItems} from '@/common/types';
   import DropIndicator from '@/common/components/DropIndicator.vue';
-  import {useReorderableItems} from '@/common/composables/useReorderableItems';
+  import {useDragAndDrop} from '@/common/composables/useDragAndDrop';
   import {
     headingTag,
     provideHeadingLevel,
@@ -441,10 +440,11 @@
     setItemRef,
     setHandleRef,
     getDragState,
-    getDropIndex,
+    getDropEdge,
     getDropIntoId,
-    getRowPosition,
-  } = useReorderableItems({
+    getPosition,
+    startKeyboardMove,
+  } = useDragAndDrop({
     getItemIds: () => props.tabs.map(({key}) => key),
     enabled: () => !locked.value,
     onReorder: (from, to) => emit('reorderTabs', from, to),
@@ -472,25 +472,6 @@
       pendingFocus = null;
       emit('move', widget, key, from.key, index);
     }
-  }
-
-  const draggingIndex = computed(() =>
-    props.tabs.findIndex(({key}) => getDragState(key).type !== 'idle')
-  );
-
-  /** Which edge of this tab carries the drop line, as in `WidgetManager`. */
-  function dropEdge(index: number): Edge | null {
-    const gap = getDropIndex();
-    const from = draggingIndex.value;
-
-    if (gap === null || (from !== -1 && (gap === from || gap === from + 1))) {
-      return null;
-    }
-
-    if (gap === index) return 'top';
-    if (gap === index + 1 && index === props.tabs.length - 1) return 'bottom';
-
-    return null;
   }
 </script>
 
@@ -587,9 +568,17 @@
                     setHandleRef(el, tab.key)
                 "
                 :label="`${t('Reorder')} ${tab.name}`"
-                :position="getRowPosition(index)"
+                :position="getPosition(index)"
                 flush="inline-start"
                 .disabled="locked"
+                move-mode
+                @craft-reorder-start="
+                  startKeyboardMove({
+                    index,
+                    button: $event.target as CraftReorderButton,
+                    label: tab.name,
+                  })
+                "
                 @craft-reorder="
                   emit(
                     'reorderTabs',
@@ -654,7 +643,7 @@
               >
             </div>
           </div>
-          <DropIndicator contained :edge="dropEdge(index)" />
+          <DropIndicator contained :edge="getDropEdge(tab.key)" />
         </li>
       </ul>
       <div v-if="!readOnly" class="dashboard-settings__footer">

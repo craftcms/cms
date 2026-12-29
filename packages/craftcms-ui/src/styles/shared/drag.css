@@ -1,0 +1,147 @@
+.cp-drag-source {
+  opacity: var(--c-drag-source-opacity);
+}
+
+/* The line showing where a dragged item will land, as pragmatic drag-and-drop
+   draws it: a ring at its start, sticking out half its width past the item,
+   and a line from there to the item's end. Whatever draws it sizes and places
+   the box: as tall as the ring for a horizontal line, centered on the gap,
+   or as wide for a vertical one. Drawn with borders, which forced colors
+   keep. */
+.cp-drop-line {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* Drawn in the top layer by a list outside Vue, in viewport coordinates,
+   without a popover's look. */
+.cp-drop-line:popover-open {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  overflow: visible;
+  background: none;
+}
+
+.cp-drop-line::before,
+.cp-drop-line::after {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
+  border: 0 solid var(--c-drop-line-color);
+}
+
+.cp-drop-line::before {
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: var(--c-drop-line-terminal-size);
+  block-size: var(--c-drop-line-terminal-size);
+  border-width: var(--c-drop-line-size);
+  border-radius: 50%;
+}
+
+.cp-drop-line--horizontal {
+  block-size: var(--c-drop-line-terminal-size);
+}
+
+.cp-drop-line--horizontal::after {
+  inset-block-start: calc(50% - var(--c-drop-line-size) / 2);
+  inset-inline: var(--c-drop-line-terminal-size) 0;
+  border-block-start-width: var(--c-drop-line-size);
+}
+
+.cp-drop-line--vertical {
+  inline-size: var(--c-drop-line-terminal-size);
+}
+
+.cp-drop-line--vertical::after {
+  inset-block: var(--c-drop-line-terminal-size) 0;
+  inset-inline-start: calc(50% - var(--c-drop-line-size) / 2);
+  border-inline-start-width: var(--c-drop-line-size);
+}
+
+/* Taken out of the list for a drag, so the shadow can take its slot. It's
+   still in the document, which the drag needs. Important, so it beats the
+   list's own (unlayered) `display` for its items. */
+.cp-drag-lifted {
+  display: none !important;
+}
+
+/* A placeholder the dragged item's size, in the slot it would land in. */
+.cp-drag-shadow {
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  border: 1px dashed var(--c-drop-shadow-border-color);
+  border-radius: var(--c-drop-shadow-radius);
+  background-color: var(--c-drop-shadow-fill);
+  list-style: none;
+  pointer-events: none;
+}
+
+.cp-drop-target {
+  background-color: var(--c-drop-target-fill);
+}
+
+/* Garnish keeps a dragged item in its list, hidden, so the space it leaves
+   shows where it would land. That space is drawn like the shadow above.
+   Important, so it beats the inline `visibility: hidden` and the item's own
+   look. */
+.cp-drag-slot {
+  visibility: visible !important;
+  border-color: transparent !important;
+  border-radius: var(--c-drop-shadow-radius);
+  outline: 1px dashed var(--c-drop-shadow-border-color) !important;
+  outline-offset: -1px;
+  background: var(--c-drop-shadow-fill) !important;
+  box-shadow: none !important;
+  color: transparent !important;
+}
+
+.cp-drag-slot * {
+  visibility: hidden !important;
+}
+
+/* Garnish appends its helper to `<body>`, so a list item's clone would
+   otherwise get the default list marker. */
+.draghelper {
+  list-style: none;
+}
+
+/* The copy of a dragged item that follows the pointer, drawn toward the slot
+   it would land in. It's a popover, in the top layer, without a popover's
+   look, and placed with `transform` from the viewport's top left corner,
+   whatever the direction. */
+.cp-drag-helper {
+  position: fixed;
+  inset-block: 0 auto;
+  inset-inline: 0 auto;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  color: inherit;
+  list-style: none;
+  pointer-events: none;
+  opacity: var(--c-drag-helper-opacity);
+}
+
+/* Its left edge, where a right-to-left page's inline end is. */
+.cp-drag-helper:dir(rtl) {
+  inset-inline: auto 0;
+}
+
+@media (forced-colors: active) {
+  .cp-drop-line::before,
+  .cp-drop-line::after {
+    border-color: Highlight;
+  }
+
+  .cp-drop-target {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
