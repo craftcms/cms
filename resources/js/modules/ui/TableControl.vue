@@ -295,12 +295,18 @@
     updateCell(index, key, preview.value, 'typing');
   }
 
-  /** Builds a previewed cell's control and moves focus into it. */
-  async function activateCell(row: TableRow, key: string): Promise<void> {
+  /** Keeps a cell's control built from now on, so a focused control isn't swapped back for a preview, such as when its error clears. */
+  function keepCell(row: TableRow, key: string): void {
+    if (!staticCells.value || activatedCells.value[row.id]?.has(key)) return;
     activatedCells.value = {
       ...activatedCells.value,
       [row.id]: new Set([...(activatedCells.value[row.id] ?? []), key]),
     };
+  }
+
+  /** Builds a previewed cell's control and moves focus into it. */
+  async function activateCell(row: TableRow, key: string): Promise<void> {
+    keepCell(row, key);
     await nextTick();
     await focusRow(row.id, key);
   }
@@ -797,6 +803,7 @@
               @keydown="navigate(index, key, $event)"
               @paste="paste(index, key, $event)"
               @click="focusCell"
+              @focusin="keepCell(row, key)"
             >
               <DropIndicator :edge="closestEdge(row.id)" contained />
               <input

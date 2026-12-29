@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import {page, userEvent} from 'vite-plus/test/browser/context';
-import {createApp, h, nextTick, type App} from 'vue';
+import {createApp, h, nextTick, ref, type App, type Ref} from 'vue';
 import '../../../css/cp.css';
 import {createCpComponentRegistry} from '@/bootstrap/components';
 import UiRenderer from './UiRenderer.vue';
@@ -127,10 +127,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function mount(source: UiPayload = payload): Promise<HTMLElement> {
+async function mount(
+  source: UiPayload = payload,
+  errors?: Ref<UiPayload['errors']>
+): Promise<HTMLElement> {
   host = document.createElement('div');
   document.body.append(host);
-  app = createApp({render: () => h(UiRenderer, {payload: source})});
+  app = createApp({
+    render: () => h(UiRenderer, {payload: source, errors: errors?.value}),
+  });
   const registry = createCpComponentRegistry();
   registerUiComponents(registry);
   registry.install(app);
@@ -624,4 +629,34 @@ it('draws big tables’ text and number cells as named inputs that become their 
 
   await userEvent.keyboard('5');
   expect(numberControl.value).toBe('125');
+});
+
+it('keeps a big table’s focused cell control when its error clears', async () => {
+  const keys = Array.from({length: 70}, (_, index) => `row${index}`);
+  const errors = ref<UiPayload['errors']>([
+    {path: ['sites', 'row2', 'title'], messages: ['Use a unique title.']},
+  ]);
+  await mount(
+    {
+      scope: [],
+      refreshable: false,
+      globalErrors: [],
+      errors: [],
+      values: {sites: Object.fromEntries(keys.map((key) => [key, row]))},
+      nodes: [withPreviewedCells(table('sites', keys))],
+    },
+    errors
+  );
+
+  const control = page
+    .getByRole('textbox', {name: 'Title, row 3', exact: true})
+    .element() as HTMLTextAreaElement;
+  expect(control.closest('td > craft-field')).not.toBeNull();
+  control.focus();
+
+  errors.value = [];
+  await nextTick();
+  await nextTick();
+  expect(control.isConnected).toBe(true);
+  expect(document.activeElement).toBe(control);
 });
