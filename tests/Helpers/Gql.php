@@ -8,7 +8,6 @@ use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Support\Facades\Gql as GqlFacade;
 use GraphQL\Language\AST\ArgumentNode;
 use GraphQL\Language\AST\DocumentNode;
-use GraphQL\Language\AST\Node;
 use GraphQL\Language\AST\NodeKind;
 use GraphQL\Language\Visitor;
 use GraphQL\Type\Definition\CustomScalarType;
@@ -80,7 +79,7 @@ function gqlArgumentsOfAnyValue(DocumentNode $document): array
 {
     $type = new CustomScalarType([
         'name' => 'AnyValue',
-        'parseLiteral' => fn (Node $valueNode, ?array $variables = null): mixed => AST::valueFromASTUntyped($valueNode, $variables),
+        'parseLiteral' => AST::valueFromASTUntyped(...),
     ]);
     $arguments = [];
 
@@ -103,7 +102,7 @@ function gqlTypeWithAnyFieldAndArguments(string $name, array $arguments): Object
     return new class(['name' => $name, 'fields' => []], $arguments) extends ObjectType
     {
         /** @param array<string, array{type: ScalarType}> $anyFieldArguments */
-        public function __construct(array $config, private array $anyFieldArguments)
+        public function __construct(array $config, private readonly array $anyFieldArguments)
         {
             parent::__construct($config);
         }
