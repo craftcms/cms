@@ -83,7 +83,7 @@ readonly class NumberData implements Serializable, Stringable
     /**
      * Returns the number and unit formatted for the formatting locale, such as “1,234.5 km”.
      *
-     * @param int|null $decimals The number of decimal places to show. All of them are shown by default.
+     * @param int|null $decimals The number of decimal places to show, from 0 to 16. All of them are shown by default.
      */
     #[AllowedInSandbox]
     public function format(?int $decimals = null): string

@@ -71,7 +71,7 @@ class NumberDataType implements GeneratorInterface, SingleGeneratorInterface
                         'decimals' => [
                             'name' => 'decimals',
                             'type' => Type::int(),
-                            'description' => 'The number of decimal places to show. All of them are shown by default.',
+                            'description' => 'The number of decimal places to show, from 0 to 16. All of them are shown by default.',
                         ],
                     ],
                 ],

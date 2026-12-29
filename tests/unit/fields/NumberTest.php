@@ -17,6 +17,7 @@ use craft\fields\data\NumberData;
 use craft\fields\Number;
 use craft\i18n\Locale;
 use craft\test\TestCase;
+use craft\web\twig\SecurityPolicy;
 use GraphQL\GraphQL;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Schema;
@@ -333,6 +334,44 @@ class NumberTest extends TestCase
             // A value cleared in a form is posted with its locale
             self::assertNull($field->normalizeValue(['value' => null, 'locale' => 'en-US'] + ($showUnit ? ['unit' => 'mile'] : []), null));
         }
+    }
+
+    public function testDecimalPlacesAreLimitedToTheOnesNumberFieldsStore(): void
+    {
+        $this->withFormattingLocale('en-US', function (): void {
+            self::assertSame('1 m', (new NumberData(1.25, 'meter'))->format(-1));
+            self::assertSame('1.2500000000000000 m', (new NumberData(1.25, 'meter'))->format(PHP_INT_MAX));
+        });
+    }
+
+    public function testSandboxedTemplatesCanReadAValuesUnitType(): void
+    {
+        $policy = new SecurityPolicy();
+        $value = new NumberData(3, 'mile');
+
+        $policy->checkMethodAllowed($value, 'getUnitType');
+        $policy->checkPropertyAllowed($value->getUnitType(), 'value');
+        $this->addToAssertionCount(1);
+    }
+
+    public function testInputThatIsntANumberKeepsItsUnitUntilItsCorrected(): void
+    {
+        $field = new Number(['handle' => 'distance', 'showUnit' => true, 'units' => ['mile', 'kilometer']]);
+        $value = $field->normalizeValue(['value' => '1.2.3', 'locale' => 'en-US', 'unit' => 'kilometer'], null);
+        $crawler = $this->withFormattingLocale('en-US', fn (): \Symfony\Component\DomCrawler\Crawler => new Crawler($field->getInputHtml($value, null)));
+
+        self::assertSame(['value' => '1.2.3', 'unit' => 'kilometer'], $value);
+        self::assertSame('1.2.3', $crawler->filter('input[name="distance[value]"]')->attr('value'));
+        self::assertSame('kilometer', $crawler->filter('select option[selected]')->attr('value'));
+    }
+
+    public function testSearchIndexesTheNumberNotItsFormattedText(): void
+    {
+        $field = new Number(['showUnit' => true, 'units' => ['kilometer']]);
+
+        $this->withFormattingLocale('en-US', function () use ($field): void {
+            self::assertStringContainsString('1234', $field->getSearchKeywords(new NumberData(1234, 'kilometer'), new Entry()));
+        });
     }
 
     #[DataProvider('conditionDataProvider')]

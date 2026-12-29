@@ -9,6 +9,7 @@
 namespace craft\enums;
 
 use Craft;
+use craft\web\twig\AllowedInSandbox;
 use IntlException;
 use MessageFormatter;
 use NumberFormatter;
@@ -22,8 +23,14 @@ use NumberFormatter;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.13.0
  */
+#[AllowedInSandbox]
 enum UnitType : string
 {
+    /**
+     * The most decimal places numbers can be formatted with, which is as many as Number fields store.
+     */
+    public const MAX_DECIMALS = 16;
+
     case Distance = 'distance';
     case Duration = 'duration';
     case FileSize = 'fileSize';
@@ -88,10 +95,14 @@ enum UnitType : string
     /**
      * Formats a number with a unit, such as “1,234.5 km”, in the formatting locale.
      *
-     * @param int|null $decimals The number of decimal places to show. All of them are shown by default.
+     * @param int|null $decimals The number of decimal places to show, from 0 to [[MAX_DECIMALS]]. All of them are shown by default.
      */
     public static function format(int|float $number, string $unit, ?int $decimals = null): string
     {
+        if ($decimals !== null) {
+            $decimals = max(0, min($decimals, self::MAX_DECIMALS));
+        }
+
         $precision = match (true) {
             $decimals === null => ' precision-unlimited',
             $decimals === 0 => ' precision-integer',

@@ -312,9 +312,12 @@ class Number extends Field implements
                 : $value['value'];
         }
 
-        // Keep input that isn't a number as is, so validation rejects it instead of saving what a cast makes of it
+        $unit = is_string($unit) && in_array($unit, $this->units, true) ? $unit : $this->defaultUnit();
+
+        // Keep input that isn't a number as is, so validation rejects it instead of saving what a cast makes of it.
+        // With a unit, it keeps the unit too, so the author doesn’t have to choose it again.
         if (is_string($value) && $value !== '' && !is_numeric($value)) {
-            return $value;
+            return $this->showUnit ? ['value' => $value, 'unit' => $unit] : $value;
         }
 
         $value = $this->_normalizeNumber($value);
@@ -323,7 +326,28 @@ class Number extends Field implements
             return $value;
         }
 
-        return new NumberData($value, is_string($unit) && in_array($unit, $this->units, true) ? $unit : $this->defaultUnit());
+        return new NumberData($value, $unit);
+    }
+
+    /**
+     * Splits a value into its number and unit: a [[NumberData]] object, input that isn’t a number kept with its unit,
+     * or a number without one.
+     *
+     * @return array{0: mixed, 1: string|null}
+     */
+    private function splitUnit(mixed $value): array
+    {
+        return match (true) {
+            $value instanceof NumberData => [$value->value, $value->unit],
+            is_array($value) && array_key_exists('value', $value) => [$value['value'], $value['unit'] ?? null],
+            default => [$value, null],
+        };
+    }
+
+    protected function searchKeywords(mixed $value, ElementInterface $element): string
+    {
+        // Index the number as is, not formatted with its unit, so searching for it finds it
+        return (string)$this->splitUnit($value)[0];
     }
 
     private function _normalizeNumber(mixed $value): float|int|null
@@ -346,10 +370,12 @@ class Number extends Field implements
             return null;
         }
 
-        if ($value instanceof NumberData) {
+        [$number, $unit] = $this->splitUnit($value);
+
+        if ($unit !== null) {
             return [
-                'value' => $this->serializeValue($value->value, $element),
-                'unit' => $value->unit,
+                'value' => $this->serializeValue($number, $element),
+                'unit' => $unit,
             ];
         }
 
@@ -364,13 +390,10 @@ class Number extends Field implements
         $view = Craft::$app->getView();
         $formatter = Craft::$app->getFormatter();
         $unit = null;
+        [$value, $valueUnit] = $this->splitUnit($value);
 
         if ($this->showUnit) {
-            $unit = $value instanceof NumberData && in_array($value->unit, $this->units, true) ? $value->unit : $this->defaultUnit();
-        }
-
-        if ($value instanceof NumberData) {
-            $value = $value->value;
+            $unit = in_array($valueUnit, $this->units, true) ? $valueUnit : $this->defaultUnit();
         }
 
         try {
@@ -455,7 +478,7 @@ JS;
             [
                 function (ElementInterface $element): void {
                     $value = $element->getFieldValue($this->handle);
-                    $model = new DynamicModel(['value' => $value instanceof NumberData ? $value->value : $value]);
+                    $model = new DynamicModel(['value' => $this->splitUnit($value)[0]]);
                     $model->setAttributeLabels(['value' => $this->getUiLabel()]);
                     $model->addRule('value', 'number', ['min' => $this->min, 'max' => $this->max]);
 
@@ -507,12 +530,7 @@ JS;
             return '';
         }
 
-        $unit = null;
-
-        if ($value instanceof NumberData) {
-            $unit = $value->unit;
-            $value = $value->value;
-        }
+        [$value, $unit] = $this->splitUnit($value);
 
         $formatted = match (true) {
             // Input that isn't a number is kept as entered until it fails validation, so show it as text
