@@ -8,7 +8,7 @@
 ### Administration
 
 - Craft no longer bundles Composer. Installing, updating, and removing Composer packages now requires Composer 2.2 or later to be installed and available in the PHP process’s `PATH` environment variable. Control panel package installation and updating are disabled when Composer is unavailable; update information and management of already-downloaded plugins remain available.
-- Number fields now have a “Show Unit” setting, which lets authors choose a unit along with the number. ([#2884](https://github.com/craftcms/cms/issues/2884))
+- Number fields now have a “Show Unit” setting, which lets authors choose a unit along with the number. ([#2884](https://github.com/craftcms/cms/issues/2884), [#22318](https://github.com/craftcms/cms/pull/22318))
 - Terminal commands shown in the control panel and console output for the current environment now use `ddev craft` and `ddev composer` when Craft is running in DDEV, including the Plugin Store’s installation instructions and the OAuth signing key instructions on the **Settings** → **MCP** and **My Account** → **Tokens** screens. The Plugin Store no longer shows separate “Shell” and “DDEV” tabs. ([#20487](https://github.com/craftcms/cms/pull/20487))
 - Commands suggested by the `entrify/*`, `entry-types/merge`, `fields/merge`, `fields/auto-merge`, `setup`, `setup/welcome`, and `update` console commands now use `ddev craft` when Craft is running in DDEV, and `php craft` otherwise. ([#20702](https://github.com/craftcms/cms/pull/20702))
 - Added the “HTML Purifier caches” option to the Caches utility and the `clear-caches/html-purifier` command. ([#20861](https://github.com/craftcms/cms/pull/20861))
@@ -72,10 +72,10 @@
 
 - Added `craft\services\Composer::MIN_VERSION`, `getIsAvailable()`, `getIsAvailableForUi()`, and `getUnavailableReason()`.
 - Added `craft\gql\mutations\Address`. ([#20390](https://github.com/craftcms/cms/pull/20390))
-- Added `craft\enums\UnitType`. ([#2884](https://github.com/craftcms/cms/issues/2884))
-- Added `craft\fields\Number::$fullGraphqlData`, `$showUnit`, `$unitType`, and `$units`. ([#2884](https://github.com/craftcms/cms/issues/2884))
-- Added `craft\fields\data\NumberData`. ([#2884](https://github.com/craftcms/cms/issues/2884))
-- Added `craft\gql\types\NumberData`, `craft\gql\types\generators\NumberDataType`, and `craft\gql\types\input\NumberData`. ([#2884](https://github.com/craftcms/cms/issues/2884))
+- Added `craft\enums\UnitType`. ([#2884](https://github.com/craftcms/cms/issues/2884), [#22318](https://github.com/craftcms/cms/pull/22318))
+- Added `craft\fields\Number::$fullGraphqlData`, `$showUnit`, `$unitType`, and `$units`. ([#2884](https://github.com/craftcms/cms/issues/2884), [#22318](https://github.com/craftcms/cms/pull/22318))
+- Added `craft\fields\data\NumberData`. ([#2884](https://github.com/craftcms/cms/issues/2884), [#22318](https://github.com/craftcms/cms/pull/22318))
+- Added `craft\gql\types\NumberData`, `craft\gql\types\generators\NumberDataType`, and `craft\gql\types\input\NumberData`. ([#2884](https://github.com/craftcms/cms/issues/2884), [#22318](https://github.com/craftcms/cms/pull/22318))
 - Added `craft\config\GeneralConfig::$statefulDomains` and `statefulDomains()`. ([#21627](https://github.com/craftcms/cms/pull/21627))
 - Added `craft\models\GqlSchema::$session`. ([#21627](https://github.com/craftcms/cms/pull/21627))
 - Added `craft\web\Request::getIsFromStatefulDomain()`. ([#21627](https://github.com/craftcms/cms/pull/21627))
