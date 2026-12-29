@@ -201,7 +201,7 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
             $control->units(array_map(fn (string $unit): array => [
                 'label' => UnitType::unitLabel($unit),
                 'value' => $unit,
-            ], $this->units), t('{label} unit', ['label' => $this->getUiLabel()]));
+            ], $this->units), $this->name ? t('{label} unit', ['label' => $this->getUiLabel()]) : null);
         } else {
             $control->suffix($this->suffix === null ? null : t($this->suffix, category: 'site'));
         }
