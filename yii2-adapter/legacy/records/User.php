@@ -56,6 +56,9 @@ class User extends ActiveRecord
         return Table::USERS;
     }
 
+    /**
+     * @return ActiveQuery<static>
+     */
     public static function find(): ActiveQuery
     {
         return parent::find()
@@ -63,11 +66,17 @@ class User extends ActiveRecord
             ->where(['element.dateDeleted' => null]);
     }
 
+    /**
+     * @return ActiveQuery<static>
+     */
     public static function findWithTrashed(): ActiveQuery
     {
         return static::find()->where([]);
     }
 
+    /**
+     * @return ActiveQuery<static>
+     */
     public static function findTrashed(): ActiveQuery
     {
         return static::find()->where(['not', ['element.dateDeleted' => null]]);

@@ -46,7 +46,11 @@ class ImagesConfig extends BaseConfig
         '3:2' => 1.5,
     ];
 
-    /** Whether Craft should favor reduced file sizes over lossless encoding where supported. */
+    /**
+     * Whether Craft should favor reduced file sizes over lossless encoding where supported.
+     *
+     * When enabled, PNG images are saved with the highest compression level.
+     */
     public bool $optimizeFilesize = true;
 
     /** Whether CMYK should be preserved as the colorspace when manipulating images. */

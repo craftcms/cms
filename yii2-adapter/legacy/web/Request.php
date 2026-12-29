@@ -583,6 +583,19 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     }
 
     /**
+     * Returns whether the request comes from a first-party front end listed in the
+     * `security.statefulDomains` config setting.
+     *
+     * Requests match by their `Origin` header, or their `Referer` header if they have no `Origin`.
+     *
+     * @since 5.13.0
+     */
+    public function getIsFromStatefulDomain(): bool
+    {
+        return request()->isFromStatefulDomain();
+    }
+
+    /**
      * Returns whether a specific controller action was requested.
      *
      * There are several ways that this method could return `true`:

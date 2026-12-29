@@ -17,9 +17,9 @@ class FieldTranslationMethodCompatibilityTest extends TestCase
 
         $field->translationMethod = 'site';
 
-        self::assertSame('site', $field->translationMethod);
-        self::assertSame('site', $field->translationMethodValue);
-        self::assertSame(TranslationMethod::Site->description(), $field->getTranslationDescription(null));
+        $this->assertSame('site', $field->translationMethod);
+        $this->assertSame('site', $field->translationMethodValue);
+        $this->assertSame(TranslationMethod::Site->description(), $field->getTranslationDescription(null));
     }
 
     public function testLegacyFieldFallsBackForInvalidTranslationMethodAssignment(): void
@@ -29,8 +29,8 @@ class FieldTranslationMethodCompatibilityTest extends TestCase
 
         $field->translationMethod = 'invalid';
 
-        self::assertSame(TranslationMethod::None->value, $field->translationMethod);
-        self::assertSame(TranslationMethod::None->value, $field->translationMethodValue);
-        self::assertNull($field->getTranslationDescription(null));
+        $this->assertSame(TranslationMethod::None->value, $field->translationMethod);
+        $this->assertSame(TranslationMethod::None->value, $field->translationMethodValue);
+        $this->assertNull($field->getTranslationDescription(null));
     }
 }

@@ -136,7 +136,7 @@ class PrepareQueryTest extends TestCase
         $result = call_user_func_array([$resolverClass, 'prepareQuery'], $preparationArguments);
 
         // Test if results valid
-        self::assertTrue($testFunction($result));
+        $this->assertTrue($testFunction($result));
     }
 
     public function relationalFieldQueryPreparationProvider(): array

@@ -57,7 +57,7 @@ class ViewTest extends TestCase
     #[DataProvider('normalizeObjectTemplateDataProvider')]
     public function testNormalizeObjectTemplate(string $expected, string $template): void
     {
-        self::assertSame($expected, $this->view->normalizeObjectTemplate($template));
+        $this->assertSame($expected, $this->view->normalizeObjectTemplate($template));
     }
 
     public function testDoesTemplateExistWithCustomSite(): void
@@ -65,7 +65,7 @@ class ViewTest extends TestCase
         // Ensure that the current site is the one with the testSite3 handle
         Sites::setCurrentSite(Sites::getSiteByHandle('testSite3'));
 
-        self::assertSame(
+        $this->assertSame(
             Aliases::get('@craftunittemplates/testSite3/craft.twig'),
             CraftTest::normalizePathSeparators($this->view->resolveTemplate('craft'))
         );
@@ -87,7 +87,7 @@ class ViewTest extends TestCase
             $expected = CraftTest::normalizePathSeparators(Aliases::get($expected));
         }
 
-        self::assertSame($expected, CraftTest::normalizePathSeparators($this->view->resolveTemplate($name)));
+        $this->assertSame($expected, CraftTest::normalizePathSeparators($this->view->resolveTemplate($name)));
     }
 
     /**
@@ -122,7 +122,7 @@ class ViewTest extends TestCase
                 $expected = CraftTest::normalizePathSeparators(Aliases::get($expected));
             }
 
-            self::assertSame($expected, $this->_resolveTemplate(Aliases::get($basePath), $name));
+            $this->assertSame($expected, $this->_resolveTemplate(Aliases::get($basePath), $name));
         } finally {
             Cms::config()->templates->defaultExtensions = $originalExtensions;
             Cms::config()->templates->indexFilenames = $originalFilenames;
@@ -136,7 +136,7 @@ class ViewTest extends TestCase
     public function testRenderString(): void
     {
         $result = $this->view->renderString('{{ arg1 }}-{{ arg2 }}', ['arg1' => 'Craft', 'arg2' => 'CMS']);
-        self::assertSame('Craft-CMS', $result);
+        $this->assertSame('Craft-CMS', $result);
     }
 
     /**
@@ -146,7 +146,7 @@ class ViewTest extends TestCase
     #[DataProvider('renderObjectTemplateDataProvider')]
     public function testRenderObjectTemplate(string $expected, string $template, mixed $object, array $variables = []): void
     {
-        self::assertSame($expected, $this->view->renderObjectTemplate($template, $object, $variables));
+        $this->assertSame($expected, $this->view->renderObjectTemplate($template, $object, $variables));
     }
 
     /**
@@ -156,16 +156,16 @@ class ViewTest extends TestCase
     public function testSetSiteTemplateMode(): void
     {
         $this->view->setTemplateMode(TemplateMode::Site->value);
-        self::assertSame(
+        $this->assertSame(
             Aliases::get('@crafttestsfolder/templates'),
             CraftTest::normalizePathSeparators($this->view->templatesPath)
         );
-        self::assertSame(
+        $this->assertSame(
             ['twig', 'html', 'blade.php'],
             TemplateMode::get()->defaultTemplateExtensions()
         );
 
-        self::assertSame(
+        $this->assertSame(
             ['index'],
             TemplateMode::get()->indexTemplateFilenames()
         );
@@ -178,17 +178,17 @@ class ViewTest extends TestCase
     public function testSetCpTemplateMode(): void
     {
         $this->view->setTemplateMode(TemplateMode::Cp->value);
-        self::assertSame(
+        $this->assertSame(
             Craft::$app->getPath()->getCpTemplatesPath(),
             $this->view->templatesPath
         );
 
-        self::assertSame(
+        $this->assertSame(
             ['twig', 'html', 'blade.php'],
             TemplateMode::get()->defaultTemplateExtensions()
         );
 
-        self::assertSame(
+        $this->assertSame(
             ['index'],
             TemplateMode::get()->indexTemplateFilenames()
         );
@@ -214,26 +214,26 @@ class ViewTest extends TestCase
         $this->view->hook('demoHook', fn ($val) => $val[0]);
 
         $var = ['333'];
-        self::assertSame('22333', $this->view->invokeHook('demoHook', $var));
-        self::assertSame('', $this->view->invokeHook('hook-that-dont-exists', $var));
+        $this->assertSame('22333', $this->view->invokeHook('demoHook', $var));
+        $this->assertSame('', $this->view->invokeHook('hook-that-dont-exists', $var));
     }
 
     #[DataProvider('namespaceInputsDataProvider')]
     public function testNamespaceInputs(string $expected, string $html, ?string $namespace = null, bool $otherAttributes = true): void
     {
-        self::assertSame($expected, $this->view->namespaceInputs($html, $namespace, $otherAttributes));
+        $this->assertSame($expected, $this->view->namespaceInputs($html, $namespace, $otherAttributes));
     }
 
     #[DataProvider('namespaceInputNameDataProvider')]
     public function testNamespaceInputName(string $expected, string $string, ?string $namespace = null): void
     {
-        self::assertSame($expected, $this->view->namespaceInputName($string, $namespace));
+        $this->assertSame($expected, $this->view->namespaceInputName($string, $namespace));
     }
 
     #[DataProvider('namespaceInputIdDataProvider')]
     public function testNamespaceInputId(string $expected, string $string, ?string $namespace = null): void
     {
-        self::assertSame($expected, $this->view->namespaceInputId($string, $namespace));
+        $this->assertSame($expected, $this->view->namespaceInputId($string, $namespace));
     }
 
     #[DataProvider('getTemplateRootsDataProvider')]
@@ -248,7 +248,7 @@ class ViewTest extends TestCase
                 $registry->register(TemplateMode::Site, $handle, ...(array)$path);
             }
 
-            self::assertSame($expected, TemplateMode::Site->templateRoots());
+            $this->assertSame($expected, TemplateMode::Site->templateRoots());
         } finally {
             app()->instance(TemplateRoots::class, $originalRegistry);
         }
@@ -258,22 +258,22 @@ class ViewTest extends TestCase
     {
         $view = Craft::$app->getView();
 
-        self::assertFalse($view->clearJsBuffer());
+        $this->assertFalse($view->clearJsBuffer());
 
         $view->startJsBuffer();
         $view->registerJs('var foo = true;', View::POS_END);
         $view->registerJs('var bar = true', View::POS_BEGIN);
-        self::assertSame("<script type=\"text/javascript\">var bar = true;\nvar foo = true;\n</script>", $view->clearJsBuffer());
+        $this->assertSame("<script type=\"text/javascript\">var bar = true;\nvar foo = true;\n</script>", $view->clearJsBuffer());
 
         $view->startJsBuffer();
         $view->registerJs('var foo = true;', View::POS_END);
         $view->registerJs('var bar = true', View::POS_BEGIN);
-        self::assertSame("var bar = true;\nvar foo = true;\n", $view->clearJsBuffer(false));
+        $this->assertSame("var bar = true;\nvar foo = true;\n", $view->clearJsBuffer(false));
 
         $view->startJsBuffer();
         $view->registerJs('var foo = true;', View::POS_END);
         $view->registerJs('var bar = true', View::POS_BEGIN);
-        self::assertSame([
+        $this->assertSame([
             View::POS_BEGIN => "<script type=\"text/javascript\">var bar = true;</script>",
             View::POS_END => "<script type=\"text/javascript\">var foo = true;</script>",
         ], $view->clearJsBuffer(true, false));
@@ -281,7 +281,7 @@ class ViewTest extends TestCase
         $view->startJsBuffer();
         $view->registerJs('var foo = true;', View::POS_END, 'foo');
         $view->registerJs('var bar = true', View::POS_BEGIN, 'bar');
-        self::assertSame([
+        $this->assertSame([
             View::POS_BEGIN => [
                 'bar' => 'var bar = true;',
             ],
@@ -295,11 +295,11 @@ class ViewTest extends TestCase
     {
         $view = Craft::$app->getView();
 
-        self::assertFalse($view->clearScriptBuffer());
+        $this->assertFalse($view->clearScriptBuffer());
 
         $view->startScriptBuffer();
         $view->registerScript('let foo = true', View::POS_END, ['type' => 'module'], 'foo');
-        self::assertSame([
+        $this->assertSame([
             View::POS_END => [
                 'foo' => '<script type="module">let foo = true</script>',
             ],
@@ -310,11 +310,11 @@ class ViewTest extends TestCase
     {
         $view = Craft::$app->getView();
 
-        self::assertFalse($view->clearCssBuffer());
+        $this->assertFalse($view->clearCssBuffer());
 
         $view->startCssBuffer();
         $view->registerCss('#foo { color: red; }', ['type' => 'text/css'], 'foo');
-        self::assertSame([
+        $this->assertSame([
             'foo' => '<style type="text/css">#foo { color: red; }</style>',
         ], $view->clearCssBuffer());
     }
@@ -337,7 +337,7 @@ TWIG;
 
         $view = Craft::$app->getView();
         Craft::$app->set('view', $this->view);
-        self::assertSame($expected, $this->view->renderPageTemplate('event-tags'));
+        $this->assertSame($expected, $this->view->renderPageTemplate('event-tags'));
         Craft::$app->set('view', $view);
     }
 
@@ -363,8 +363,8 @@ TWIG;
             Event::off(View::class, View::EVENT_END_PAGE, $endHandler);
         }
 
-        self::assertTrue($beginTriggered);
-        self::assertTrue($endTriggered);
+        $this->assertTrue($beginTriggered);
+        $this->assertTrue($endTriggered);
     }
 
     public function testRenderPageTemplateBeforeAndAfterEvents(): void
@@ -387,7 +387,7 @@ TWIG;
             Event::off(View::class, View::EVENT_AFTER_RENDER_PAGE_TEMPLATE, $afterHandler);
         }
 
-        self::assertSame('Hello iam Template Event [after]', $output);
+        $this->assertSame('Hello iam Template Event [after]', $output);
     }
 
     public static function normalizeObjectTemplateDataProvider(): array

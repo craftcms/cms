@@ -36,6 +36,8 @@ it('loads and transforms images with each driver', function (ImageDriver $driver
         $compressed = $images->loadImage($sourcePath);
         $uncompressed = $images->loadImage($sourcePath);
 
+        // Optimized PNGs always get the highest compression level, regardless of quality.
+        Cms::config()->images->optimizeFilesize = false;
         $compressed->setQuality(1)->saveAs($compressedPath);
         $uncompressed->setQuality(100)->saveAs($uncompressedPath);
         copy(dirname(__DIR__, 2).'/_data/assets/files/image-rotated-180.jpg', $orientationPath);
@@ -52,6 +54,7 @@ it('loads and transforms images with each driver', function (ImageDriver $driver
             ->and($images->getExifData($orientationPath))->not->toHaveKey('ifd0.Orientation');
     } finally {
         Cms::config()->images->driver = $original;
+        Cms::config()->images->optimizeFilesize = true;
         app()->forgetInstance(Images::class);
     }
 })->with(ImageDriver::cases());
