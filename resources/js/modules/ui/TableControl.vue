@@ -258,6 +258,8 @@
       control.component === 'craft:textarea' &&
       Number(control.props.rows ?? 2) <= 1 &&
       !control.props.showCharsLeft &&
+      !control.props.enlarged &&
+      control.props.maxLength == null &&
       !control.props.monospace &&
       !control.props.textExpanderTriggers &&
       !props.control.props.columns[key]?.static &&
@@ -269,6 +271,18 @@
         pathsMatch(error.path, control.path)
       )
     );
+  }
+
+  /** Passes text typed into a preview before its control is built to the table, without line breaks in single-line cells, as the control does. */
+  function previewInput(index: number, key: string, event: Event): void {
+    const preview = event.target as HTMLTextAreaElement;
+    if (
+      cellNode(index, key).control!.props.singleLine &&
+      /[\r\n]/.test(preview.value)
+    ) {
+      preview.value = preview.value.replace(/\r\n?|\n/g, ' ');
+    }
+    updateCell(index, key, preview.value, 'typing');
   }
 
   /** Builds a previewed cell's control and moves focus into it. */
@@ -829,14 +843,7 @@
                     "
                     :value="String(row.value[key] ?? '')"
                     @focus="activateCell(row, key)"
-                    @input="
-                      updateCell(
-                        index,
-                        key,
-                        ($event.target as HTMLTextAreaElement).value,
-                        'typing'
-                      )
-                    "
+                    @input="previewInput(index, key, $event)"
                   />
                 </div>
               </template>

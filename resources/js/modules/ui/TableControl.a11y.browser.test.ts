@@ -571,7 +571,7 @@ it('draws big tables’ text cells as named textareas that become their controls
   ).toHaveLength(1);
 
   preview.focus();
-  preview.value = 'Craft!';
+  preview.value = 'Craft\n!';
   preview.dispatchEvent(new Event('input', {bubbles: true}));
   await vi.waitFor(() => {
     expect(document.activeElement?.closest('td > craft-field')).not.toBeNull();
@@ -582,8 +582,8 @@ it('draws big tables’ text cells as named textareas that become their controls
   ).toBe(control);
   expect(root.querySelectorAll('.cp-table-cell-preview')).toHaveLength(69);
 
-  expect(control.value).toBe('Craft!');
+  expect(control.value).toBe('Craft !');
 
   await userEvent.keyboard(' CMS');
-  expect(control.value).toBe('Craft! CMS');
+  expect(control.value).toBe('Craft ! CMS');
 });
