@@ -150,6 +150,7 @@
 - Added `craft\base\conditions\BaseCondition::resolveSelectableConditionRuleTypes()`. ([#22028](https://github.com/craftcms/cms/pull/22028))
 - Added `craft\base\conditions\BaseCondition::selectableConditionRuleTypesFor()`. ([#22028](https://github.com/craftcms/cms/pull/22028))
 - `craft\elements\db\ElementQuery::criteriaAttributes()` and `getCriteria()` no longer include custom field handles that match the query’s own properties. ([#19640](https://github.com/craftcms/cms/pull/19640))
+- Control panel forms can now have a `data-allow-resubmit` attribute, which lets them be submitted again while a previous submission is loading, such as forms that download a file. ([#1972](https://github.com/craftcms/cms/issues/1972))
 
 ### Performance
 
@@ -207,3 +208,4 @@
 - Fixed a bug where JavaScript and CSS registered by templates could be output twice when `head()` or `endBody()` was called from an included template. ([#11533](https://github.com/craftcms/cms/issues/11533))
 - Fixed a bug where indexing remote images left temporary files behind, and downloaded TIFF files in full to read their dimensions. ([#6784](https://github.com/craftcms/cms/issues/6784), [#7212](https://github.com/craftcms/cms/issues/7212), [#22270](https://github.com/craftcms/cms/pull/22270))
 - Fixed a bug where asset folders and files couldn’t be renamed when only the case of their name changed. ([#2641](https://github.com/craftcms/cms/issues/2641), [#22282](https://github.com/craftcms/cms/pull/22282))
+- Fixed a bug where control panel forms could be submitted again while the previous submission was still loading. ([#1972](https://github.com/craftcms/cms/issues/1972))
