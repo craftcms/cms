@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Field\Data\NumberData;
+use CraftCms\Cms\Field\Enums\UnitType;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Support\Facades\I18N;
@@ -11,6 +13,9 @@ use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
+use GraphQL\GraphQL;
+use GraphQL\Type\Definition\ObjectType;
+use GraphQL\Type\Schema;
 use Symfony\Component\DomCrawler\Crawler;
 
 test('number settings retain bounds outside the integer range', function () {
@@ -127,4 +132,151 @@ test('previewPlaceholderHtml counts steps from min and can sample max', function
     }
 
     expect(array_values(array_unique($samples)))->toEqualCanonicalizing(['0.2', '0.3']);
+});
+
+test('unit settings select all of the unit type’s units by default, and read the posted units of the chosen type', function () {
+    expect(new Number(['unitType' => 'weight'])->units)->toBe(['milligram', 'gram', 'kilogram', 'ounce', 'pound'])
+        ->and(new Number(['unitType' => 'weight', 'units' => ['pound', 'mile', 'kilogram']])->units)->toBe(['pound', 'kilogram'])
+        // The settings form posts each unit type’s units separately
+        ->and(new Number(['unitType' => 'weight', 'units' => ['distance' => ['mile'], 'weight' => ['pound', 'gram']]])->units)->toBe(['pound', 'gram'])
+        ->and(new Number(['unitType' => 'weight', 'units' => ['distance' => ['mile']]])->units)->toBe(['milligram', 'gram', 'kilogram', 'ounce', 'pound'])
+        ->and(new Number(['unitType' => 'weight', 'units' => ['weight' => '']])->units)->toBe([]);
+});
+
+test('unit settings require a unit while the field shows one', function (bool $showUnit) {
+    $field = new Number(['validateHandleUniqueness' => false, 'name' => 'Weight', 'handle' => 'weight', 'showUnit' => $showUnit, 'unitType' => 'weight', 'units' => ['weight' => '']]);
+
+    // The error is shown beside the unit type’s own setting
+    expect($field->validate())->toBe(! $showUnit)
+        ->and($field->errors()->get('units.weight'))->toBe($showUnit ? ['At least one unit must be selected.'] : []);
+})->with([true, false]);
+
+test('the GraphQL mode defaults to full data for new fields only', function () {
+    expect(new Number()->fullGraphqlData)->toBeTrue()
+        ->and(new Number(['id' => 1])->fullGraphqlData)->toBeFalse()
+        ->and(new Number(['id' => 1, 'graphqlMode' => 'full'])->fullGraphqlData)->toBeTrue()
+        ->and(new Number(['graphqlMode' => 'number'])->fullGraphqlData)->toBeFalse();
+});
+
+test('values with a unit keep it, and others get the first unit', function (mixed $value, int|float $number, string $unit) {
+    $field = new Number(['showUnit' => true, 'unitType' => 'distance', 'units' => ['mile', 'kilometer'], 'decimals' => 1]);
+    $normalized = $field->normalizeValue($value, null);
+
+    expect($normalized)->toBeInstanceOf(NumberData::class)
+        ->and($normalized->value)->toBe($number)
+        ->and($normalized->unit)->toBe($unit)
+        ->and($field->serializeValue($normalized, null))->toBe(['value' => round($number, 1), 'unit' => $unit])
+        ->and($field->normalizeValue($field->serializeValue($normalized, null), null))->toEqual($normalized);
+})->with([
+    'submitted with a locale' => [['value' => '1.234,5', 'locale' => 'de-DE', 'unit' => 'kilometer'], 1234.5, 'kilometer'],
+    'stored' => [['value' => 3, 'unit' => 'kilometer'], 3, 'kilometer'],
+    'a bare number saved before the unit was shown' => [12, 12, 'mile'],
+    'a unit the field doesn’t offer' => [['value' => 3, 'unit' => 'meter'], 3, 'mile'],
+    'a unit of another type' => [['value' => 3, 'unit' => 'pound'], 3, 'mile'],
+]);
+
+test('values keep only their number once the field stops showing a unit', function () {
+    expect(new Number()->normalizeValue(['value' => 3.5, 'unit' => 'mile'], null))->toBe(3.5)
+        ->and(new Number(['showUnit' => true])->normalizeValue(null, null))->toBeNull();
+});
+
+test('NumberData formats the number with its unit for the formatting locale', function () {
+    $value = new NumberData(1234.5, 'kilogram');
+
+    I18N::withLocale('en-US', 'de-DE', function () use ($value) {
+        expect((string) $value)->toBe('1.234,5 kg')
+            ->and($value->format(2))->toBe('1.234,50 kg')
+            ->and($value->getUnitLabel())->toBe('kg')
+            ->and($value->getUnitName())->toBe('Kilogramm');
+    });
+
+    I18N::withLocale('en-US', 'en-US', function () {
+        expect(new NumberData(2, 'hour')->format())->toBe('2 hr')
+            ->and(UnitType::unitName('hour'))->toBe('Hour')
+            ->and(new NumberData(2, 'hour')->getUnitType())->toBe(UnitType::Duration);
+    });
+});
+
+test('the control shows a single unit as its suffix and posts it', function () {
+    $field = new Number(['showUnit' => true, 'unitType' => 'weight', 'units' => ['kilogram'], 'suffix' => 'each']);
+    $control = $field->uiControl(new FieldContext('weight', new NumberData(3, 'kilogram')));
+    $html = I18N::withLocale('en-US', 'en-US', fn () => app(UiHtmlRenderer::class)->render(app(UiResolver::class)->resolve(
+        Ui::make([UiField::make()->control($control)]),
+        new UiContext(namespace: 'fields'),
+    )));
+    $crawler = new Crawler($html);
+
+    expect($control->props()['suffix'])->toBe('kg')
+        ->and($crawler->filter('input[type="hidden"][name="fields[weight][unit]"][value="kilogram"]'))->toHaveCount(1)
+        ->and($crawler->filter('craft-select'))->toHaveCount(0);
+});
+
+test('the control lists several units beside the number, with the value’s unit selected', function (int|float $value, string $selected, string $numberName) {
+    $field = new Number(['showUnit' => true, 'unitType' => 'distance', 'units' => ['mile', 'kilometer'], 'step' => $value === 3 ? null : 0.5]);
+    $html = I18N::withLocale('en-US', 'en-US', fn () => app(UiHtmlRenderer::class)->render(app(UiResolver::class)->resolve(
+        Ui::make([UiField::make()->control($field->uiControl(new FieldContext('distance', new NumberData($value, $selected))))]),
+        new UiContext(namespace: 'fields'),
+    )));
+    $crawler = new Crawler($html);
+    $options = $crawler->filter('craft-select select[name="fields[distance][unit]"] option');
+
+    expect($options->each(fn (Crawler $option) => [$option->attr('value'), $option->text()]))->toBe([['mile', 'mi'], ['kilometer', 'km']])
+        ->and($crawler->filter('craft-select option[selected]')->attr('value'))->toBe($selected)
+        ->and($crawler->filter("input[name=\"$numberName\"]")->attr('value'))->toBe((string) $value);
+})->with([
+    'formatted for the locale' => [3, 'kilometer', 'fields[distance][value]'],
+    // Fields with a step keep a native number input
+    'raw' => [2.5, 'kilometer', 'fields[distance][value]'],
+]);
+
+test('element index previews show the unit in place of the suffix', function () {
+    $field = new Number(['showUnit' => true, 'units' => ['kilometer', 'mile'], 'suffix' => 'each', 'decimals' => 1]);
+
+    I18N::withLocale('en-US', 'en-US', function () use ($field) {
+        expect($field->getPreviewHtml(new NumberData(1234.5, 'mile'), new Entry))->toBe("1,234.5\u{00A0}mi")
+            ->and($field->previewPlaceholderHtml(null, null))->toEndWith("\u{00A0}km");
+    });
+});
+
+test('GraphQL returns the number and unit in full data mode, and only the number otherwise', function (bool $fullGraphqlData, string $query, mixed $expected) {
+    $field = new Number(['handle' => 'distance', 'showUnit' => true, 'units' => ['mile'], 'fullGraphqlData' => $fullGraphqlData]);
+    $type = $field->getContentGqlType();
+    $source = new class
+    {
+        public function getFieldValue(string $handle): NumberData
+        {
+            return new NumberData(26.2, 'mile');
+        }
+    };
+    $schema = new Schema([
+        'query' => new ObjectType([
+            'name' => 'Query',
+            'fields' => [
+                'distance' => is_array($type) ? $type : ['type' => $type, 'resolve' => fn ($root) => $root->getFieldValue('distance')],
+            ],
+        ]),
+    ]);
+
+    $result = I18N::withLocale('en-US', 'en-US', fn () => GraphQL::executeQuery($schema, $query, $source)->toArray());
+
+    expect($result)->toBe(['data' => ['distance' => $expected]]);
+})->with([
+    'full data' => [true, '{ distance { value unit unitLabel unitName unitType formatted(decimals: 2) } }', [
+        'value' => 26.2, 'unit' => 'mile', 'unitLabel' => 'mi', 'unitName' => 'Mile', 'unitType' => 'distance', 'formatted' => '26.20 mi',
+    ]],
+    'number only' => [false, '{ distance }', 26.2],
+]);
+
+test('GraphQL mutations take the unit in full data mode', function () {
+    expect(new Number(['showUnit' => true])->getContentGqlMutationArgumentType()['type']->name)->toBe('NumberDataInput')
+        ->and(new Number(['showUnit' => true, 'fullGraphqlData' => false])->getContentGqlMutationArgumentType()['type']->name)->toBe('Number')
+        ->and(new Number()->getContentGqlMutationArgumentType()['type']->name)->toBe('Number');
+});
+
+test('the MCP input schema takes a bare number or a number with one of the field’s units', function () {
+    $schema = new Number(['showUnit' => true, 'units' => ['kilometer', 'mile']])->getInputSchema();
+
+    expect($schema['type'])->toBe(['number', 'object'])
+        ->and($schema['properties']['unit']['enum'])->toBe(['kilometer', 'mile'])
+        ->and(new Number()->getInputSchema())->toBe(['type' => 'number']);
 });

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Date;
@@ -13,6 +14,7 @@ use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\Range;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Query;
 use Illuminate\Support\Facades\DB;
 
@@ -59,6 +61,8 @@ test('numeric custom fields compare and sort by their declared type', function (
 })->with([
     'native integer' => [Number::class, ['min' => null], Query::TYPE_INTEGER],
     'native decimal' => [Number::class, ['min' => null, 'decimals' => 3], Query::TYPE_DECIMAL, true],
+    'native integer with a unit' => [Number::class, ['min' => null, 'showUnit' => true], Query::TYPE_INTEGER],
+    'native decimal with a unit' => [Number::class, ['min' => null, 'decimals' => 3, 'showUnit' => true], Query::TYPE_DECIMAL, true],
     'fractional range' => [Range::class, ['min' => -10, 'max' => 20, 'step' => 0.125], Query::TYPE_DECIMAL, true],
     'plugin tinyint' => [NumericQueryField::class, [], Query::TYPE_TINYINT],
     'plugin smallint' => [NumericQueryField::class, [], Query::TYPE_SMALLINT],
@@ -116,6 +120,29 @@ test('numeric field comparisons retain their type across field layouts', functio
     expect($query()->numericValue('>= 4')->ids())->toBe([$result->element->id])
         ->and($query()->numericValue('< 4')->ids())->toBe([$other->id])
         ->and($query()->numericValue('2.75')->ids())->toBe([$other->id]);
+});
+
+test('number fields compare values saved before and after they showed a unit', function () {
+    $result = EntryModel::factory()
+        ->withField('numericValue', Number::class, ['decimals' => 2], value: 10.5)
+        ->createElementWithFields();
+    $other = EntryModel::factory()
+        ->withFieldLayout(FieldLayout::factory()->forField($result->fields->get('numericValue')))
+        ->createElement();
+    $field = $other->getFieldLayout()->getFieldByHandle('numericValue');
+    $field->showUnit = true;
+    $other->setFieldValue('numericValue', ['value' => 2.75, 'unit' => 'mile']);
+    expect(Elements::saveElement($other))->toBeTrue();
+
+    $query = fn () => Entry::find()->id([$result->element->id, $other->id]);
+    $content = fn (int $id) => Json::decode(DB::table(Table::ELEMENTS_SITES)->where('elementId', $id)->value('content')) ?: [];
+
+    expect(array_values($content($result->element->id)))->toBe([10.5])
+        ->and(array_values($content($other->id)))->toEqual([['value' => 2.75, 'unit' => 'mile']])
+        ->and($query()->numericValue('>= 4')->ids())->toBe([$result->element->id])
+        ->and($query()->numericValue('< 4')->ids())->toBe([$other->id])
+        ->and($query()->numericValue('2.75')->ids())->toBe([$other->id])
+        ->and($query()->orderBy('numericValue')->ids())->toBe([$other->id, $result->element->id]);
 });
 
 test('money fields compare and sort amounts above 99,999,999.99', function () {

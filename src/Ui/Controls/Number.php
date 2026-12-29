@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Ui\Controls;
 
+use CraftCms\Cms\Cp\Components\Select;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Ui\ControlPayload;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
+
+use function CraftCms\Cms\t;
 
 /**
  * @since 6.0.0
@@ -20,9 +23,20 @@ class Number extends Text
 
     private ?string $locale = null;
 
+    /**
+     * @var list<array{label: string, value: string}>|null
+     */
+    private ?array $units = null;
+
     #[\Override]
     public static function renderHtml(ControlPayload $control, mixed $value, array $attributes, UiHtmlRenderer $renderer): string
     {
+        $units = $control->props['units'] ?? null;
+
+        if ($units !== null) {
+            return self::renderWithUnitHtml($control, is_array($value) ? $value : ['value' => $value], $units, $attributes, $renderer);
+        }
+
         // A bare number is raw, even beside a locale, so it's posted without one.
         if (! isset($control->props['locale']) || ! is_array($value)) {
             return parent::renderHtml($control, $value, $attributes, $renderer);
@@ -34,6 +48,46 @@ class Number extends Text
         return $name === null
             ? $input
             : Html::hiddenInput("{$name}[locale]", $value['locale'] ?? $control->props['locale'])->render().$input;
+    }
+
+    /**
+     * Renders the input with its unit: as a suffix when there's only one, and otherwise as a select beside it.
+     *
+     * @param  array<string, mixed>  $value
+     * @param  list<array{label: string, value: string}>  $units
+     * @param  array<string, mixed>  $attributes
+     */
+    private static function renderWithUnitHtml(ControlPayload $control, array $value, array $units, array $attributes, UiHtmlRenderer $renderer): string
+    {
+        $name = $attributes['name'];
+        $unit = $value['unit'] ?? $units[0]['value'] ?? null;
+        $locale = isset($control->props['locale']) ? ($value['locale'] ?? $control->props['locale']) : null;
+
+        $html = parent::renderHtml($control, $value['value'] ?? null, $name === null ? $attributes : ['name' => "{$name}[value]"] + $attributes, $renderer);
+
+        if ($name !== null && $locale !== null) {
+            $html = Html::hiddenInput("{$name}[locale]", $locale)->render().$html;
+        }
+
+        // A single unit is shown as the input's suffix (see props()), and a read-only select isn't posted
+        if (count($units) === 1 || $attributes['readonly']) {
+            $html .= $name === null ? '' : Html::hiddenInput("{$name}[unit]", $unit)->render();
+
+            if (count($units) === 1) {
+                return $html;
+            }
+        }
+
+        $select = Select::make()
+            ->name($name === null || $attributes['readonly'] ? null : "{$name}[unit]")
+            ->options($units)
+            ->value($unit)
+            ->label(t('Unit'))
+            ->labelSrOnly()
+            ->disabled($attributes['disabled'] || $attributes['readonly'])
+            ->toHtml();
+
+        return Html::tag('div', $html.$select, ['class' => ['flex', 'flex-nowrap', 'items-center', 'gap-xs']]);
     }
 
     #[\Override]
@@ -63,6 +117,20 @@ class Number extends Text
         return $this;
     }
 
+    /**
+     * Sets the units authors can choose from, beside the number, with the first one chosen by default.
+     *
+     * The value is then held and posted with a `unit` key, alongside its `value` key.
+     *
+     * @param  list<array{label: string, value: string}>|null  $units
+     */
+    public function units(?array $units): static
+    {
+        $this->units = $units;
+
+        return $this;
+    }
+
     #[\Override]
     public function props(mixed $value = null): array
     {
@@ -70,6 +138,9 @@ class Number extends Text
             ...parent::props($value),
             'size' => $this->size,
             'locale' => $this->locale,
+            'units' => $this->units,
+            // A single unit is shown as the input's suffix
+            ...(count($this->units ?? []) === 1 ? ['suffix' => $this->units[0]['label']] : []),
         ], fn (mixed $value): bool => $value !== null);
     }
 }

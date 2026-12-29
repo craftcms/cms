@@ -29,6 +29,7 @@ test('valid scalar field values pass element validation', function (string $hand
 })->with([
     ['emailField', Email::class, [], 'dev@example.com'],
     ['numberField', Number::class, ['min' => 5, 'max' => 10], 7],
+    ['numberField', Number::class, ['min' => 5, 'max' => 10, 'showUnit' => true], ['value' => 7, 'unit' => 'mile']],
     ['rangeField', Range::class, ['min' => 1, 'max' => 5], 3],
     ['dateField', Date::class, ['min' => '2020-01-01'], new DateTime('2020-01-02')],
     ['timeField', Time::class, ['min' => '09:00', 'max' => '17:00'], '10:00'],
@@ -52,6 +53,8 @@ test('invalid scalar field values add element errors', function (string $handle,
 })->with([
     ['emailField', Email::class, [], 'not-an-email'],
     ['numberField', Number::class, ['min' => 5, 'max' => 10], 2],
+    ['numberField', Number::class, ['min' => 5, 'max' => 10, 'showUnit' => true], ['value' => 2, 'unit' => 'mile']],
+    ['numberField', Number::class, ['showUnit' => true], ['value' => '12kg', 'unit' => 'kilogram']],
     ['rangeField', Range::class, ['min' => 1, 'max' => 5], 7],
     ['dateField', Date::class, ['min' => '2020-01-02'], new DateTime('2020-01-01')],
     ['timeField', Time::class, ['min' => '09:00', 'max' => '17:00'], '08:00'],
@@ -108,6 +111,7 @@ test('control panel errors emphasize the field label and not matching words in t
         ->and($result->element->errors()->first('testField'))->toBe(str_replace('*', '', $expected));
 })->with([
     'JSON field rule' => [Json::class, ['name' => 'JSON'], new Json()->normalizeValueFromRequest('{invalid', null), '*JSON* must be valid JSON.'],
+    'Number minimum with a unit' => [Number::class, ['name' => 'distance', 'min' => 5, 'showUnit' => true], ['value' => 2, 'unit' => 'mile'], 'The *distance* field must be at least 5.'],
     'Laravel email rule' => [Email::class, ['name' => 'email address'], 'invalid', 'The *email address* field must be a valid email address.'],
     'Money minimum' => [Money::class, ['name' => 'no less', 'currency' => 'USD', 'min' => 10000], ['currency' => 'USD', 'value' => 50], '*no less* must be no less than $100.00.'],
     'Money maximum' => [Money::class, ['name' => 'no greater', 'currency' => 'USD', 'max' => 50000], ['currency' => 'USD', 'value' => 501], '*no greater* must be no greater than $500.00.'],

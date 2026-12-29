@@ -108,6 +108,23 @@ describe('acceptsValue', () => {
     expect(takes(formatted, {value: '2.000,01', locale: 'de-DE'})).toBe(false);
     expect(takes(formatted, {value: null, locale: 'de-DE'})).toBe(true);
     expect(takes(formatted, '1999.5')).toBe(false);
+    // Numbers held with a unit take only the units the control offers.
+    const units = [
+      {label: 'mi', value: 'mile'},
+      {label: 'km', value: 'kilometer'},
+    ];
+    const withUnits = control('craft:number', {min: 1, max: 10, units});
+    expect(takes(withUnits, {value: '5', unit: 'kilometer'})).toBe(true);
+    expect(takes(withUnits, {value: '5', unit: 'pound'})).toBe(false);
+    expect(takes(withUnits, {value: '11', unit: 'mile'})).toBe(false);
+    expect(takes(withUnits, '5')).toBe(true);
+    expect(
+      takes(control('craft:number', {units, locale: 'de-DE'}), {
+        value: '1.234,5',
+        locale: 'de-DE',
+        unit: 'mile',
+      })
+    ).toBe(true);
     // A native number input can't hold a formatted number.
     expect(
       takes(control('craft:number', {}), {value: '1,999', locale: 'en-US'})
