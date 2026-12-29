@@ -255,6 +255,104 @@ Authenticated requests can use the [`currentUser` query](#the-currentuser-query)
 Results for authenticated requests are [cached](#caching) separately for each user, and vary by their current permissions.
 :::
 
+#### Authenticating with the Session <Since ver="5.13.0" feature="Session authentication for GraphQL" />
+
+A first-party front end, such as a single-page app on `shop.example.com`, can sign users in with Craft’s own login and send GraphQL requests as them, without OAuth or tokens in the browser. Craft keeps the user signed in with its session cookie, as it does for Twig templates. This works like [Laravel Sanctum’s SPA authentication](https://laravel.com/docs/sanctum#spa-authentication), without installing Sanctum.
+
+List the front end’s domains in the [`security.statefulDomains`](../reference/config/security.md#statefuldomains) config setting:
+
+```php
+// config/craft/general.php
+->security(\CraftCms\Cms\Config\SecurityConfig::create()
+    ->statefulDomains([
+        'shop.example.com',
+        'localhost:3000',
+    ])
+)
+```
+
+Each domain is a host name, plus the port if it isn’t the default. Domains can contain `*` wildcards, such as `*.example.com`. The setting can also be set with a `CRAFT_SECURITY_STATEFUL_DOMAINS` environment variable, as a comma-separated list.
+
+The front end then:
+
+1. Gets a CSRF token from the `users/session-info` action.
+2. Signs the user in by posting their credentials to the `users/login` action.
+3. Sends GraphQL requests to the API with the CSRF token in an `X-CSRF-Token` header.
+4. Signs the user out by posting to the logout path (`routing.logoutPath`, which is `logout` by default).
+
+Every request has to include credentials, so the browser sends the session cookie:
+
+```js
+const craft = 'https://cms.example.com';
+
+async function csrfToken() {
+  const response = await fetch(`${craft}/actions/users/session-info`, {
+    credentials: 'include',
+    headers: {Accept: 'application/json'},
+  });
+  return (await response.json()).csrfTokenValue;
+}
+
+async function login(loginName, password) {
+  const response = await fetch(`${craft}/actions/users/login`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-CSRF-Token': await csrfToken(),
+    },
+    body: JSON.stringify({loginName, password}),
+  });
+  if (!response.ok) {
+    throw new Error((await response.json()).message);
+  }
+}
+
+async function graphql(query, variables = {}) {
+  const response = await fetch(`${craft}/api`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-CSRF-Token': await csrfToken(),
+    },
+    body: JSON.stringify({query, variables}),
+  });
+  return response.json();
+}
+
+await login('jane@example.com', 'correct horse battery staple');
+const {data} = await graphql('{ currentUser { fullName } }');
+```
+
+The CSRF token changes when the user signs in or out, so fetch a new one afterwards. Clients that read the `XSRF-TOKEN` cookie and send it back in an `X-XSRF-TOKEN` header, as Axios does, work too.
+
+Which schema a request gets depends on who is signed in:
+
+| Visitor | Schema |
+| --- | --- |
+| Signed-in user with the “Access the GraphQL API” permission | Built from their [permissions](../system/user-management.md#permissions), like an [access token](#authenticating-as-a-user) with the `graphql:write` scope |
+| Signed-in user without that permission | The public schema |
+| Guest | The public schema |
+
+Session requests have to be `POST` requests. Any session request that sends an invalid CSRF token, and a signed-in user’s request that sends none, gets a `419` response. Guests can leave out the token, and their requests are treated like any other public request.
+
+Plugins can tell that a request runs with the session from `CraftCms\Cms\Gql\Data\GqlSchema::$session`.
+
+Craft sends listed domains CORS headers that allow credentials (`Access-Control-Allow-Origin: <origin>` and `Access-Control-Allow-Credentials: true`), and answers their preflight requests. Requests from other domains don’t get the session, even when they send its cookie.
+
+::: tip
+Results for session requests aren’t [cached](#caching), since they can depend on the session.
+:::
+
+::: warning
+Browsers only send Craft’s session cookie to a front end on the same site, which means the same registrable domain, such as `shop.example.com` and `cms.example.com`. A front end on an unrelated domain should use [OAuth](#authenticating-as-a-user) instead.
+:::
+
+Requests with an `Authorization` header or an `X-Craft-Gql-Token` header ignore the session and use their token, so the same front end can still send token requests.
+
 ## Examples
 
 ### Basic Query

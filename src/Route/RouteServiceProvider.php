@@ -22,6 +22,7 @@ use CraftCms\Cms\Http\Middleware\ExtractNamespace;
 use CraftCms\Cms\Http\Middleware\ForgetTriggerParameters;
 use CraftCms\Cms\Http\Middleware\HandleActionRequest;
 use CraftCms\Cms\Http\Middleware\HandleInertiaRequests;
+use CraftCms\Cms\Http\Middleware\HandleStatefulCors;
 use CraftCms\Cms\Http\Middleware\HandleTemplateRequest;
 use CraftCms\Cms\Http\Middleware\HandleTokenRequest;
 use CraftCms\Cms\Http\Middleware\PreventRequestForgery as CraftPreventRequestForgery;
@@ -129,6 +130,8 @@ class RouteServiceProvider extends ServiceProvider
             HandleTokenRequest::class,
             StripSiteBasePath::class,
             HandleActionRequest::class,
+            // Outside Laravel’s `HandleCors`, so its headers don’t replace these for stateful domains
+            HandleStatefulCors::class,
             ...array_filter($globalMiddleware, fn (string $middleware): bool => ! $trustsProxies($middleware)),
         ]);
 

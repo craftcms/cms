@@ -11,6 +11,7 @@ use CraftCms\Cms\Gql\Exceptions\GqlException;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Gql\Http\Middleware\AuthenticateAccessToken;
+use CraftCms\Cms\Gql\Http\Middleware\AuthenticateStatefulRequest;
 use CraftCms\Cms\Http\Responses\GqlResponse;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Site\Sites as SiteSites;
@@ -116,7 +117,8 @@ readonly class ApiController extends GqlController
 
         $response = new GqlResponse($singleQuery ? reset($result) : $result);
 
-        if ($hasMutations || $cache === false) {
+        // Results for session requests can depend on the session, so keep them out of shared caches
+        if ($hasMutations || $cache === false || $schema->session) {
             $response->nocache();
         }
 
@@ -212,6 +214,14 @@ readonly class ApiController extends GqlController
             return $this->gql->getSchemaForUser($oauthUser->asElement(), $oauthUser->tokenCan(Gql::SCOPE_WRITE));
         }
 
+        if ($request->attributes->get(AuthenticateStatefulRequest::SESSION_ATTRIBUTE) === true) {
+            $schema = $this->resolveSessionSchema($request);
+
+            if ($schema) {
+                return $schema;
+            }
+        }
+
         $token = $this->resolveToken($request, $this->gql);
 
         if (! $token) {
@@ -233,6 +243,35 @@ readonly class ApiController extends GqlController
         }
 
         return $token->getSchema();
+    }
+
+    /**
+     * Returns the schema for a request from a first-party front end listed in the `security.statefulDomains` config
+     * setting, which {@see AuthenticateStatefulRequest} has checked.
+     *
+     * Signed-in users with permission to use the GraphQL API get the schema for their account, and everyone else gets
+     * the public schema, if it’s enabled. Either way, the schema can use the session.
+     */
+    private function resolveSessionSchema(Request $request): ?GqlSchema
+    {
+        $user = $request->craftUser();
+
+        if ($user?->can('accessGraphql')) {
+            $schema = $this->gql->getSchemaForUser($user->asElement());
+        } else {
+            $schema = $this->resolvePublicToken($this->gql)?->getSchema();
+
+            if (! $schema) {
+                return null;
+            }
+
+            // Don’t change the cached public schema
+            $schema = clone $schema;
+        }
+
+        $schema->session = true;
+
+        return $schema;
     }
 
     private function resolveToken(Request $request, Gql $gqlService): ?GqlToken

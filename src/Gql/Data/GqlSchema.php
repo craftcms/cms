@@ -38,6 +38,14 @@ class GqlSchema extends Component implements Stringable
      */
     public ?User $user = null;
 
+    /**
+     * Whether the schema runs with the request’s session, for a first-party front end listed in the
+     * `security.statefulDomains` config setting.
+     *
+     * Schema components can use the session, such as a cart stored in it. Results aren’t cached.
+     */
+    public bool $session = false;
+
     /** @var array<string, array<string, list<string>|true>> */
     private array $_cachedPairs = [];
 
