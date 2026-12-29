@@ -156,6 +156,28 @@ class AssetIndexerTest extends TestCase
         }
     }
 
+    public function testIndexingDownloadedImageTheDriverCantLoadReadsItsHeader(): void
+    {
+        $volume = Craft::$app->getVolumes()->getVolumeById(1000);
+        $fsPath = Craft::$app->getPath()->getTempPath() . '/asset-indexer-test-' . StringHelper::randomString(6);
+        $volume->setFs(new MockNonLocalFs(['handle' => 'assetIndexerTestRemote', 'path' => $fsPath]));
+
+        try {
+            // A TIFF with dimensions but no image data, which the image driver can't load
+            $volume->write('images/header-only.tif', "MM\x00\x2A" . pack('Nn', 8, 2) . pack('nnNN', 256, 3, 1, 37 << 16) . pack('nnNN', 257, 3, 1, 19 << 16) . pack('N', 0));
+
+            $indexer = Craft::$app->getAssetIndexer();
+            $session = $indexer->createIndexingSession([$volume], isCli: true);
+            // Caching downloads the image rather than reading its size from a stream
+            $asset = $indexer->indexFile($volume, 'images/header-only.tif', $session->id, cacheImages: true);
+            $saved = Asset::find()->id($asset->id)->one();
+
+            self::assertSame([37, 19], [$saved->getWidth(), $saved->getHeight()]);
+        } finally {
+            FileHelper::removeDirectory($fsPath);
+        }
+    }
+
     public static function remoteImageProvider(): array
     {
         return [
