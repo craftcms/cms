@@ -8,6 +8,7 @@ use CraftCms\Cms\Field\Data\NumberData;
 use CraftCms\Cms\Field\Enums\UnitType;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Number;
+use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Twig\SecurityPolicy;
 use CraftCms\Cms\Ui\Controls\Number as NumberControl;
@@ -144,6 +145,22 @@ test('unit settings select all of the unit type’s units by default, and read t
         ->and(new Number(['unitType' => 'weight', 'units' => ['distance' => ['mile'], 'weight' => ['pound', 'gram']]])->units)->toBe(['pound', 'gram'])
         ->and(new Number(['unitType' => 'weight', 'units' => ['distance' => ['mile']]])->units)->toBe(['milligram', 'gram', 'kilogram', 'ounce', 'pound'])
         ->and(new Number(['unitType' => 'weight', 'units' => ['weight' => '']])->units)->toBe([]);
+});
+
+test('unit settings keep their saved values while the field doesn’t show a unit', function () {
+    app()->instance(GqlSettings::class, new GqlSettings(['enabled' => true]));
+    $context = new UiContext(namespace: 'settings');
+    $field = new Number(['showUnit' => false, 'unitType' => 'weight', 'units' => ['pound'], 'fullGraphqlData' => false]);
+    $payload = app(UiResolver::class)->resolve($field->settingsUi($context), $context);
+    $crawler = new Crawler(app(UiHtmlRenderer::class)->render($payload));
+
+    // Turning Show Unit on refreshes the settings from these values, which would otherwise fall back to the defaults
+    expect($payload->values['settings']['unitType'])->toBe('weight')
+        ->and($payload->values['settings']['units']['weight'])->toBe(['pound'])
+        ->and($payload->values['settings']['graphqlMode'])->toBe('number')
+        ->and($crawler->filter('[name="settings[unitType]"]')->closest('[hidden]'))->not->toBeNull()
+        // A hidden required field would keep the settings from saving
+        ->and($crawler->filter('craft-checkbox-select[name="settings[units][weight]"]')->attr('required'))->toBeNull();
 });
 
 test('unit settings require a unit while the field shows one', function (bool $showUnit) {

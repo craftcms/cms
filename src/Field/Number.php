@@ -140,7 +140,8 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
             ->add(UiField::make(t('Show Unit'))
                 ->instructions(t('Whether authors should choose a unit along with the number.'))
                 ->control(Lightswitch::make('showUnit')->value($this->showUnit)->reactive()))
-            ->when($this->showUnit, fn (Ui $ui): Ui => $ui->add(
+            // Hidden rather than left out while Show Unit is off, so the saved unit settings stay in the payload
+            ->add(
                 Group::make('number-unit-settings', [
                     UiField::make(t('Unit Type'))
                         ->control(Choice::make('unitType')
@@ -154,7 +155,7 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
                     Group::make('number-units', [
                         UiField::make(t('Units'))
                             ->instructions(t('Which units should authors be able to choose from? The first one is selected by default.'))
-                            ->required()
+                            ->required($this->showUnit)
                             // Each unit type has its own setting, so switching types doesn’t carry the selection over
                             ->control(Choice::make("units.$this->unitType")
                                 ->sortable()
@@ -171,8 +172,8 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
                                 ['label' => t('Number only'), 'value' => 'number'],
                             ])->withoutPlaceholder()->value($this->fullGraphqlData ? 'full' : 'number')),
                     ] : []),
-                ])->dependsOn('settings.showUnit'),
-            ));
+                ])->dependsOn('settings.showUnit')->visible($this->showUnit),
+            );
     }
 
     /**
