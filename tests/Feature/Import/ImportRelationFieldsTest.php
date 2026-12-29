@@ -3,8 +3,15 @@
 declare(strict_types=1);
 
 use CraftCms\Aliases\Aliases;
+use CraftCms\Cms\Asset\Conditions\AssetCondition;
+use CraftCms\Cms\Asset\Conditions\ViewableConditionRule as AssetViewableConditionRule;
+use CraftCms\Cms\Asset\Elements\Asset as AssetElement;
 use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
+use CraftCms\Cms\Entry\Conditions\EntryCondition;
+use CraftCms\Cms\Entry\Conditions\SavableConditionRule as EntrySavableConditionRule;
+use CraftCms\Cms\Entry\Conditions\SectionConditionRule;
+use CraftCms\Cms\Entry\Conditions\ViewableConditionRule as EntryViewableConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Import\EntryImporter;
 use CraftCms\Cms\Entry\Import\EntryImportTransformer;
@@ -24,6 +31,7 @@ use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Tests\Support\ImportFixtures;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 beforeEach(function () {
     $this->import = app(Import::class);
@@ -294,6 +302,30 @@ describe('matching related elements by an attribute', function () {
         expect(($this->importEntries)(['elsewhere', 'related entry']))->toBe([$this->relatedEntry->id]);
 
         ImportLog::shouldHaveReceived('warning')->withArgs(fn (string $message) => str_contains($message, '“elsewhere”'))->once();
+    });
+
+    it('relates elements without a signed-in user, ignoring only the selection condition’s rules on the current user', function () {
+        $otherSection = Section::factory()->withEntryTypes($this->entryType)->create(['minAuthors' => 0]);
+        ($this->createEntry)('elsewhere', section: $otherSection);
+        $sectionRule = fn (Section $section) => ['class' => SectionConditionRule::class, 'operator' => 'in', 'values' => [$section->uid]];
+        $condition = fn (string $class, string $elementType, array $rules) => [
+            'class' => $class,
+            'elementType' => $elementType,
+            'conditionRules' => ['operator' => 'and', 'rules' => $rules],
+        ];
+        Fields::saveField(tap(Fields::getFieldByHandle('myEntries'), fn (EntriesField $field) => $field->setSelectionCondition($condition(EntryCondition::class, EntryElement::class, [
+            ['class' => EntryViewableConditionRule::class, 'value' => true],
+            ['operator' => 'or', 'rules' => [['class' => EntrySavableConditionRule::class, 'value' => true], $sectionRule($otherSection)]],
+            $sectionRule($this->section),
+        ]))));
+        Fields::saveField(tap(Fields::getFieldByHandle('myAssets'), fn (AssetsField $field) => $field->setSelectionCondition($condition(AssetCondition::class, AssetElement::class, [
+            ['class' => AssetViewableConditionRule::class, 'value' => true],
+        ]))));
+        Fields::refreshFields();
+
+        expect(Auth::user())->toBeNull()
+            ->and(($this->importEntries)(['elsewhere', 'related entry']))->toBe([$this->relatedEntry->id])
+            ->and(($this->importEntries)([$this->relatedAsset->filename], 'filename', 'myAssets'))->toBe([$this->relatedAsset->id]);
     });
 
     it('relates existing assets by filename and title without uploading anything', function () {
