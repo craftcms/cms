@@ -155,6 +155,9 @@ class SecurityConfig extends BaseConfig
      *
      * Craft sends these domains CORS headers that allow credentials, and answers their preflight requests.
      *
+     * Plugin routes whose clients send tokens can let these requests run with the session too, with the
+     * `CraftCms\Cms\Http\Middleware\AuthenticateStatefulRequest` middleware.
+     *
      * Each domain is a host name, plus the port if it isn’t the default. Domains can contain `*` wildcards, and a
      * scheme is ignored. Requests match by their `Origin` header, or their `Referer` header if they have no `Origin`.
      *
