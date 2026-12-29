@@ -102,7 +102,7 @@
 - Live Preview no longer uses iFrame Resizer. The previewed page always scrolls within its iframe.
 - Live Preview’s editor is now docked to the right of the preview, with the element’s details panels beside it. Slideouts opened from the editor now cover it as nested views, with a Back button.
 - `edit/{id}` control panel URLs now return a 404 error, rather than a 500 error, for elements that don’t have their own edit page, such as addresses and content blocks, and a 404 error, rather than a 400 error, for elements that don’t exist. ([#20698](https://github.com/craftcms/cms/pull/20698))
-- Address queries now have a `distanceTo` param, which sets each address’s `distance` from a point and can narrow results by distance. It’s also available in GraphQL and MCP address queries. ([#17227](https://github.com/craftcms/cms/discussions/17227), [#22275](https://github.com/craftcms/cms/pull/22275))
+- Address queries now have a `distanceTo` param, which sets each address’s `distance` from a point and can narrow results by distance in meters, kilometers, miles, feet, yards, or nautical miles. Addresses’ `getDistance()` method returns their distance in any of those units. It’s also available in GraphQL and MCP address queries. ([#17227](https://github.com/craftcms/cms/discussions/17227), [#22275](https://github.com/craftcms/cms/pull/22275))
 - Addresses’ `latitude` and `longitude` are now stored as numbers. Coordinates that aren’t valid numbers are cleared on upgrade, and kept in `latitude_old` and `longitude_old` columns. ([#22275](https://github.com/craftcms/cms/pull/22275))
 - United Kingdom administrative areas (counties) now come from `commerceguys/addressing`, and are stored by their ISO codes rather than their names. Existing UK addresses are migrated automatically, and Administrative Area condition rules that reference county names are normalized to the new codes. ([#19488](https://github.com/craftcms/cms/pull/19488))
 - Fixed a bug where eager-loading users’ addresses included addresses from their Addresses fields. ([#21564](https://github.com/craftcms/cms/pull/21564))
@@ -411,6 +411,8 @@
 ### Extensibility
 - `CraftCms\Cms\Address\Elements\Address::$latitude` and `$longitude` are now floats. ([#22275](https://github.com/craftcms/cms/pull/22275))
 - Added `CraftCms\Cms\Address\Elements\Address::$distance`. ([#22275](https://github.com/craftcms/cms/pull/22275))
+- Added `CraftCms\Cms\Address\Elements\Address::getDistance()`. ([#22275](https://github.com/craftcms/cms/pull/22275))
+- Added `CraftCms\Cms\Address\Enums\DistanceUnit`. ([#22275](https://github.com/craftcms/cms/pull/22275))
 - Added `CraftCms\Cms\Element\Queries\AddressQuery::distanceTo()`. ([#22275](https://github.com/craftcms/cms/pull/22275))
 - Updated jQuery to 4. jQuery Migrate is loaded with it and restores the APIs jQuery 4 removed, logging a warning when they’re used. ([#21569](https://github.com/craftcms/cms/pull/21569))
 - Added `CraftCms\Cms\Element\ElementStatuses` and `CraftCms\Cms\Element\Events\ElementStatusChanged`. ([#9394](https://github.com/craftcms/cms/discussions/9394), [#10858](https://github.com/craftcms/cms/discussions/10858), [#21096](https://github.com/craftcms/cms/pull/21096))

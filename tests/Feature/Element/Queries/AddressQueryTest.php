@@ -1,5 +1,6 @@
 <?php
 
+use CraftCms\Cms\Address\Enums\DistanceUnit;
 use CraftCms\Cms\Address\Models\Address;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Queries\AddressQuery;
@@ -156,6 +157,38 @@ describe('distanceTo', function () {
             ->and(array_keys($distances(['latitude' => 0, 'longitude' => 0, 'min' => '111196', 'max' => 2.5 * $degree])))->toBe(['twoDegrees']);
     });
 
+    it('narrows results by distances in other units', function (DistanceUnit|string $unit, float $metersPerUnit) use ($degree, $createAddresses, $distances) {
+        $createAddresses([
+            'oneDegree' => [0, 1],
+            'twoDegrees' => [0, 2],
+        ]);
+
+        $limit = fn (float $meters): float => $meters / $metersPerUnit;
+
+        expect(array_keys($distances(['latitude' => 0, 'longitude' => 0, 'max' => $limit($degree - 1), 'unit' => $unit])))->toBe([])
+            ->and(array_keys($distances(['latitude' => 0, 'longitude' => 0, 'max' => $limit($degree + 1), 'unit' => $unit])))->toBe(['oneDegree'])
+            ->and(array_keys($distances(['latitude' => 0, 'longitude' => 0, 'min' => $limit($degree + 1), 'unit' => $unit])))->toBe(['twoDegrees']);
+    })->with([
+        'kilometers' => ['km', 1000],
+        'miles' => ['mi', 1609.344],
+        'feet' => ['ft', 0.3048],
+        'nautical miles enum' => [DistanceUnit::NauticalMiles, 1852],
+    ]);
+
+    it('converts distances to other units', function () use ($degree, $createAddresses) {
+        $createAddresses(['oneDegree' => [0, 1]]);
+
+        $address = new AddressQuery()->distanceTo(['latitude' => 0, 'longitude' => 0, 'unit' => 'mi'])->one();
+
+        expect($address->distance)->toEqualWithDelta($degree, 0.01)
+            ->and($address->getDistance())->toEqualWithDelta($degree, 0.01)
+            ->and($address->getDistance('km'))->toEqualWithDelta($degree / 1000, 0.00001)
+            ->and($address->getDistance('mi'))->toEqualWithDelta($degree / 1609.344, 0.00001)
+            ->and($address->getDistance(DistanceUnit::Yards))->toEqualWithDelta($degree / 0.9144, 0.01)
+            ->and(new AddressQuery()->one()->getDistance('km'))->toBeNull()
+            ->and(fn () => $address->getDistance('furlongs'))->toThrow(InvalidArgumentException::class);
+    });
+
     it('finds addresses across the antimeridian', function () use ($degree, $createAddresses, $distances) {
         $createAddresses([
             'acrossAntimeridian' => [0, -179.5],
@@ -267,5 +300,7 @@ describe('distanceTo', function () {
         'infinite longitude' => [['latitude' => 0, 'longitude' => INF]],
         'infinite max' => [['latitude' => 0, 'longitude' => 0, 'max' => INF]],
         'overflowing min' => [['latitude' => 0, 'longitude' => 0, 'min' => '1e309']],
+        'unknown unit' => [['latitude' => 0, 'longitude' => 0, 'max' => 10, 'unit' => 'furlongs']],
+        'non-string unit' => [['latitude' => 0, 'longitude' => 0, 'max' => 10, 'unit' => 1000]],
     ]);
 });

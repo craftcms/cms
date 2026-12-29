@@ -11,6 +11,7 @@ use CommerceGuys\Addressing\Subdivision\SubdivisionUpdater;
 use CraftCms\Cms\Address\Addresses;
 use CraftCms\Cms\Address\Concerns\LegacyConstants;
 use CraftCms\Cms\Address\Conditions\AddressCondition;
+use CraftCms\Cms\Address\Enums\DistanceUnit;
 use CraftCms\Cms\Address\Models\Address as AddressModel;
 use CraftCms\Cms\Address\Validation\AddressRules;
 use CraftCms\Cms\Cms;
@@ -34,6 +35,7 @@ use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Twig\Attributes\AllowedInSandbox;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\RulesetValidation\Attributes\Ruleset;
+use InvalidArgumentException;
 use Override;
 use RuntimeException;
 
@@ -507,6 +509,26 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         }
 
         return $items;
+    }
+
+    /**
+     * Returns the address’s distance from the point passed to {@see AddressQuery::distanceTo()} in the given unit, if
+     * the address was fetched by a query that set it.
+     *
+     * ```twig
+     * {{ address.getDistance('mi')|number_format(1) }} mi
+     * ```
+     *
+     * @param  DistanceUnit|string  $unit  The unit or its abbreviation: `m`, `km`, `mi`, `ft`, `yd`, or `nmi`
+     *
+     * @throws InvalidArgumentException if the unit isn’t valid
+     */
+    #[AllowedInSandbox]
+    public function getDistance(DistanceUnit|string $unit = DistanceUnit::Meters): ?float
+    {
+        $unit = DistanceUnit::fromValue($unit);
+
+        return $this->distance === null ? null : $this->distance / $unit->meters();
     }
 
     #[AllowedInSandbox]

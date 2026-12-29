@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Element\Queries;
 
 use CraftCms\Cms\Address\Addresses;
 use CraftCms\Cms\Address\Elements\Address;
+use CraftCms\Cms\Address\Enums\DistanceUnit;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Enums\ElementQueryParamType;
 use CraftCms\Cms\Element\Queries\Attributes\ElementQueryParam;
@@ -323,20 +324,20 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
     public array|string|null $lastName = null;
 
     /**
-     * @var array<string, mixed>|null The point to measure each address’s distance from, and the minimum and maximum
-     *                                distances to narrow the results by.
+     * @var array<string, mixed>|null The point to measure each address’s distance from, the minimum and maximum
+     *                                distances to narrow the results by, and the unit those distances are in.
      *                                ---
      *                                ```php
      *                                // fetch addresses within 25 km of a point, nearest first
      *                                $addresses = \CraftCms\Cms\Address\Elements\Address::find()
-     *                                ->distanceTo(['latitude' => 44.0473, 'longitude' => -121.3338, 'max' => 25000])
+     *                                ->distanceTo(['latitude' => 44.0473, 'longitude' => -121.3338, 'max' => 25, 'unit' => 'km'])
      *                                ->orderBy('distance')
      *                                ->all();
      *                                ```
      *                                ```twig
      *                                {# fetch addresses within 25 km of a point, nearest first #}
-     *                                {% set addresses = addresses()()
-     *                                .distanceTo({latitude: 44.0473, longitude: -121.3338, max: 25000})
+     *                                {% set addresses = addresses()
+     *                                .distanceTo({latitude: 44.0473, longitude: -121.3338, max: 25, unit: 'km'})
      *                                .orderBy('distance')
      *                                .all() %}
      *                                ```
@@ -1105,8 +1106,11 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
      * | - | -
      * | `latitude` | The point’s latitude, from `-90` to `90`. (Required.)
      * | `longitude` | The point’s longitude, from `-180` to `180`. (Required.)
-     * | `min` | The minimum distance in meters.
-     * | `max` | The maximum distance in meters.
+     * | `min` | The minimum distance.
+     * | `max` | The maximum distance.
+     * | `unit` | The unit `min` and `max` are in: `m` (the default), `km`, `mi`, `ft`, `yd`, or `nmi`.
+     *
+     * Each address’s `distance` is in meters. Call `getDistance()` with a unit to get it in another unit.
      *
      * Order the results by distance with `orderBy('distance')`. Set `max` on large sites, so only addresses near the
      * point are checked.
@@ -1116,7 +1120,7 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
      * ```twig
      * {# Fetch addresses within 25 km of a point, nearest first #}
      * {% set {elements-var} = {twig-method}
-     *   .distanceTo({latitude: 44.0473, longitude: -121.3338, max: 25000})
+     *   .distanceTo({latitude: 44.0473, longitude: -121.3338, max: 25, unit: 'km'})
      *   .orderBy('distance')
      *   .all() %}
      * ```
@@ -1124,7 +1128,7 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
      * ```php
      * // Fetch addresses within 25 km of a point, nearest first
      * ${elements-var} = {php-method}
-     *     ->distanceTo(['latitude' => 44.0473, 'longitude' => -121.3338, 'max' => 25000])
+     *     ->distanceTo(['latitude' => 44.0473, 'longitude' => -121.3338, 'max' => 25, 'unit' => 'km'])
      *     ->orderBy('distance')
      *     ->all();
      * ```
@@ -1135,7 +1139,7 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
      *
      * @uses $distanceTo
      */
-    #[ElementQueryParam(ElementQueryParamType::Distance, 'Sets each address’s `distance` to its distance in meters from a point, and narrows the results by `min` and `max` distances in meters.')]
+    #[ElementQueryParam(ElementQueryParamType::Distance, 'Sets each address’s `distance` to its distance in meters from a point, and narrows the results by `min` and `max` distances, in meters unless `unit` is `km`, `mi`, `ft`, `yd`, or `nmi`.')]
     public function distanceTo(?array $value): self
     {
         $this->distanceTo = $value;
@@ -1150,7 +1154,7 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
      */
     private function applyDistanceTo(array $value): void
     {
-        $invalidKeys = array_diff(array_keys($value), ['latitude', 'longitude', 'min', 'max']);
+        $invalidKeys = array_diff(array_keys($value), ['latitude', 'longitude', 'min', 'max', 'unit']);
 
         if ($invalidKeys !== []) {
             throw new InvalidArgumentException(sprintf('Invalid distanceTo key: %s', implode(', ', $invalidKeys)));
@@ -1168,16 +1172,23 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
 
         $latitude = (float) $latitude;
         $longitude = (float) $longitude;
+        $unit = $value['unit'] ?? null;
+
+        if ($unit !== null && $unit !== '' && ! $unit instanceof DistanceUnit && ! is_string($unit)) {
+            throw new InvalidArgumentException('distanceTo’s unit must be a distance unit, such as km or mi.');
+        }
+
+        $unit = $unit === null || $unit === '' ? DistanceUnit::Meters : DistanceUnit::fromValue($unit);
         $limits = [];
 
         foreach (['min', 'max'] as $key) {
             $limit = $value[$key] ?? null;
 
             if ($limit !== null && $limit !== '' && (! is_numeric($limit) || ! is_finite((float) $limit) || $limit < 0)) {
-                throw new InvalidArgumentException("distanceTo’s $key must be a number of meters, 0 or greater.");
+                throw new InvalidArgumentException("distanceTo’s $key must be a number, 0 or greater.");
             }
 
-            $limits[$key] = $limit === null || $limit === '' ? null : (float) $limit;
+            $limits[$key] = $limit === null || $limit === '' ? null : (float) $limit * $unit->meters();
         }
 
         $distance = $this->distanceSql($latitude, $longitude);

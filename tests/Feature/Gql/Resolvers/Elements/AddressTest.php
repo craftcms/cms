@@ -188,6 +188,16 @@ it('queries addresses by distance with the distanceTo argument', function () {
     expect($result['errors'] ?? null)->toBeNull()
         ->and(array_column($result['data']['addresses'], 'organization'))->toBe(['near', 'far'])
         ->and($result['data']['addresses'][0]['distance'])->toEqualWithDelta(111195.08, 0.01);
+
+    $result = app(Gql::class)->executeQuery(
+        new GqlSchema(['scope' => ["usergroups.{$group->uid}:read"]]),
+        '{ addresses(distanceTo: {latitude: 0, longitude: 0, max: 250, unit: mi}, orderBy: "distance") { organization km: distance(unit: km) m: distance } }',
+    );
+
+    expect($result['errors'] ?? null)->toBeNull()
+        ->and(array_column($result['data']['addresses'], 'organization'))->toBe(['near', 'far'])
+        ->and($result['data']['addresses'][0]['km'])->toEqualWithDelta(111.19508, 0.00001)
+        ->and($result['data']['addresses'][0]['m'])->toEqualWithDelta(111195.08, 0.01);
 });
 
 it('requires a latitude and longitude in the distanceTo argument', function () {

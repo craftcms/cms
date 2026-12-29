@@ -163,7 +163,8 @@ describe('distanceTo criteria', function () {
 
         expect($schema['type'])->toBe('object')
             ->and($schema['required'])->toBe(['latitude', 'longitude'])
-            ->and(array_keys($schema['properties']))->toBe(['latitude', 'longitude', 'min', 'max']);
+            ->and(array_keys($schema['properties']))->toBe(['latitude', 'longitude', 'min', 'max', 'unit'])
+            ->and($schema['properties']['unit']['enum'])->toBe(['m', 'km', 'mi', 'ft', 'yd', 'nmi']);
     });
 
     it('lists addresses by distance', function () {
@@ -172,7 +173,7 @@ describe('distanceTo criteria', function () {
         }
 
         $result = ($this->callTool)(['type' => 'addresses', 'criteria' => [
-            'distanceTo' => ['latitude' => 0, 'longitude' => 0, 'max' => 400000],
+            'distanceTo' => ['latitude' => 0, 'longitude' => 0, 'max' => 400, 'unit' => 'km'],
             'orderBy' => 'distance',
         ]]);
 

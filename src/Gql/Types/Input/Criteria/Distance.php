@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Gql\Types\Input\Criteria;
 
+use CraftCms\Cms\Address\Enums\DistanceUnit;
 use CraftCms\Cms\Gql\GqlEntityRegistry;
+use GraphQL\Type\Definition\EnumType;
 use GraphQL\Type\Definition\InputObjectType;
 use GraphQL\Type\Definition\Type;
 
@@ -33,14 +35,39 @@ class Distance extends InputObjectType
                 'min' => [
                     'name' => 'min',
                     'type' => Type::float(),
-                    'description' => 'The minimum distance in meters.',
+                    'description' => 'The minimum distance, in meters unless `unit` is set.',
                 ],
                 'max' => [
                     'name' => 'max',
                     'type' => Type::float(),
-                    'description' => 'The maximum distance in meters.',
+                    'description' => 'The maximum distance, in meters unless `unit` is set.',
+                ],
+                'unit' => [
+                    'name' => 'unit',
+                    'type' => self::getUnitType(),
+                    'description' => 'The unit `min` and `max` are in.',
                 ],
             ],
+        ]));
+    }
+
+    /**
+     * Returns the enum type for distance units, such as `km` and `mi`.
+     */
+    public static function getUnitType(): EnumType
+    {
+        $typeName = 'DistanceUnit';
+
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): EnumType => new EnumType([
+            'name' => $typeName,
+            'description' => 'A unit of distance.',
+            'values' => array_combine(
+                array_column(DistanceUnit::cases(), 'value'),
+                array_map(fn (DistanceUnit $unit): array => [
+                    'value' => $unit->value,
+                    'description' => preg_replace('/(?<!^)[A-Z]/', ' $0', $unit->name),
+                ], DistanceUnit::cases()),
+            ),
         ]));
     }
 }
