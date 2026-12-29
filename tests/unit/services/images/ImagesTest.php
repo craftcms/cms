@@ -158,7 +158,7 @@ class ImagesTest extends TestCase
         }
 
         // The image is always re-saved, so any embedded code is cleaned
-        self::assertStringNotContainsString('<?php', file_get_contents($path));
+        self::assertStringNotContainsString('<?php', (string) file_get_contents($path));
         self::assertSame($expected, $this->images->getExifData($path)['ifd0.Orientation'] ?? null);
     }
 
