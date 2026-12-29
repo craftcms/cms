@@ -294,7 +294,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
             if ($owner->getIsRevision()) {
                 return false;
             }
-            $authorized = array_any($element->getOwners(['revisions' => false]), fn ($otherOwner): bool => $otherOwner->id !== $owner->id && $user->can('save', $otherOwner));
+            $authorized = array_any($element->getOwners(['revisions' => false]), fn (ElementInterface $otherOwner): bool => $otherOwner->id !== $owner->id && $user->can('save', $otherOwner));
 
             if (! $authorized) {
                 return false;

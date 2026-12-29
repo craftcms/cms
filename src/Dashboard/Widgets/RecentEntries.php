@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Dashboard\Widgets;
 use Closure;
 use CraftCms\Cms\Component\Contracts\ProjectConfigCompatible;
 use CraftCms\Cms\Condition\BaseMultiSelectConditionRule;
+use CraftCms\Cms\Condition\Contracts\ConditionComponentInterface;
 use CraftCms\Cms\Condition\Enums\GroupOperator;
 use CraftCms\Cms\Cp\RequestedSite;
 use CraftCms\Cms\Edition;
@@ -283,7 +284,7 @@ class RecentEntries extends Widget implements ProjectConfigCompatible
             return null;
         }
 
-        $rules = array_values(array_filter($group->getRules(), fn ($rule): bool => $rule instanceof $ruleClass));
+        $rules = array_values(array_filter($group->getRules(), fn (ConditionComponentInterface $rule): bool => $rule instanceof $ruleClass));
 
         if (count($rules) !== 1) {
             return null;

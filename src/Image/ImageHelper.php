@@ -738,7 +738,7 @@ class ImageHelper
             $brands[] = substr($ftyp, $i, 4);
         }
 
-        return array_any($brands, fn ($brand): bool => in_array($brand, ['avif', 'heic', 'heif'], true));
+        return array_any($brands, fn (string $brand): bool => in_array($brand, ['avif', 'heic', 'heif'], true));
     }
 
     /** @return array{int,int}|null */

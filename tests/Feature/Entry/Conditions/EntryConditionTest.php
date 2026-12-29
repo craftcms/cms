@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Condition\Contracts\ConditionComponentInterface;
 use CraftCms\Cms\Element\Conditions\DateCreatedConditionRule;
 use CraftCms\Cms\Element\Conditions\DateUpdatedConditionRule;
 use CraftCms\Cms\Element\Conditions\IdConditionRule;
@@ -107,7 +108,7 @@ describe('config round-trip', function () {
         $postDateRule->endDate = '2025-12-31';
         $condition->addConditionRule($postDateRule);
 
-        $ruleConfigs = array_map(fn ($rule) => $rule->getConfig(), $condition->getConditionRules()->getRules());
+        $ruleConfigs = array_map(fn (ConditionComponentInterface $rule) => $rule->getConfig(), $condition->getConditionRules()->getRules());
 
         $restored = new EntryCondition(Entry::class);
         $restored->setConditionRules($ruleConfigs);

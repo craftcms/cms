@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\FieldLayout;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\FieldLayout\Enums\TabType;
 use CraftCms\Cms\FieldLayout\Events\FieldLayoutUiResolving;
 use CraftCms\Cms\Ui\Nodes\Tab;
@@ -148,13 +149,13 @@ class FieldLayoutCompiler
      */
     private function hasFormElements(FieldLayoutTab $layoutTab, ?ElementInterface $element): bool
     {
-        return array_any($layoutTab->getElements(), fn ($layoutElement) => $layoutElement->showInForm($element));
+        return array_any($layoutTab->getElements(), fn (FieldLayoutElement $layoutElement) => $layoutElement->showInForm($element));
     }
 
     private function normalizeErrors(FieldLayout $layout, UiContext $context): UiContext
     {
         $fieldHandles = array_fill_keys(array_map(
-            fn ($field): string => $field->handle,
+            fn (FieldInterface $field): string => $field->handle,
             $layout->getCustomFields(),
         ), true);
         $errors = [];

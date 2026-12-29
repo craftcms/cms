@@ -1258,7 +1258,7 @@ class Assets extends BaseRelationField
             $subpath = $this->restrictedLocationSubpath;
 
             if ($this->allowSubfolders && $resolveSubtreeDefaultLocation) {
-                $subpath = implode('/', Arr::whereNotEmpty(array_map(fn ($segment): string => trim($segment, '/'), [
+                $subpath = implode('/', Arr::whereNotEmpty(array_map(fn (string $segment): string => trim($segment, '/'), [
                     $subpath ?? '',
                     $this->restrictedDefaultUploadSubpath ?? '',
                 ])));
