@@ -102,3 +102,22 @@ it('keeps a truncated description’s descenders and ascenders visible', async (
     expect(text.bottom, el.className).toBeLessThanOrEqual(box.bottom + 0.5);
   }
 });
+
+it('lets keyboard users reach a collapsed job’s details without queue access', async () => {
+  const indicator = (await renderIndicator({})) as HTMLElement & {
+    iconOnly: boolean;
+    updateComplete: Promise<boolean>;
+  };
+  indicator.iconOnly = true;
+  await indicator.updateComplete;
+  const item = indicator.shadowRoot!.querySelector('craft-nav-item')!;
+  await (item as unknown as {updateComplete: Promise<boolean>}).updateComplete;
+
+  const row = item.shadowRoot!.querySelector<HTMLElement>('.nav-item')!;
+  expect(row.tagName).toBe('BUTTON');
+  expect(row.getAttribute('aria-label')).toContain(description);
+
+  const tooltip = item.shadowRoot!.querySelector('craft-tooltip')!;
+  row.focus({focusVisible: true} as FocusOptions);
+  await expect.poll(() => tooltip.hasAttribute('open')).toBe(true);
+});

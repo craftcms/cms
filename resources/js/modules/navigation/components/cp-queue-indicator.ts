@@ -125,7 +125,13 @@ class CpQueueIndicator extends LitElement {
     const url = this.#queueManagerUrl;
 
     return html`
-      <craft-nav-item .href=${url} ?icon-only=${this.iconOnly}>
+      <!-- Collapsed, the job's details are only in the tooltip, so a row with
+        no link is a button that keyboard users can focus to show it. -->
+      <craft-nav-item
+        .href=${url}
+        ?icon-only=${this.iconOnly}
+        ?button=${this.iconOnly && !url}
+      >
         <craft-progress
           slot="prefix"
           progress=${this.#progress}
