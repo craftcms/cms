@@ -8,6 +8,7 @@ use CraftCms\Cms\Address\Addresses;
 use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Address\Enums\DistanceUnit;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Enums\ElementQueryParamType;
 use CraftCms\Cms\Element\Queries\Attributes\ElementQueryParam;
 use CraftCms\Cms\Element\Queries\Concerns\QueriesNestedElements;
@@ -1305,6 +1306,22 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
                 ->orWhere('addresses.longitude', '<=', $maxLongitude - 360)),
             default => $this->query->whereBetween('addresses.longitude', [$minLongitude, $maxLongitude]),
         };
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     */
+    #[Override]
+    public function createElement(array $row): ElementInterface
+    {
+        $element = parent::createElement($row);
+
+        // Placeholder elements are returned as they are, so give them the distance this query calculated, too
+        if ($element instanceof Address && array_key_exists('distance', $row)) {
+            $element->distance = $row['distance'] === null ? null : (float) $row['distance'];
+        }
+
+        return $element;
     }
 
     /** @return Collection<int, FieldLayout> */

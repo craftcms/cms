@@ -743,7 +743,7 @@ The same param is available as the `distanceTo` argument in GraphQL address quer
 }
 ```
 
-Distances are measured along a sphere, so they can differ from the distance along roads or Earth’s actual shape by up to 0.6%. Set `max` whenever you can: it lets the database look only at addresses near the point, while sorting every address by distance gets slower as the number of addresses grows.
+Distances are measured in a straight line along a sphere, so they can differ from distances on Earth’s actual shape by up to 0.6%. They aren’t distances along roads, which are usually longer. Set `max` whenever you can: it lets the database look only at addresses near the point, while sorting every address by distance gets slower as the number of addresses grows.
 
 ::: warning
 Protect your users’ personal information by carefully auditing queries and displaying private addresses only on pages that [require login](../twig/tags.md#requirelogin).

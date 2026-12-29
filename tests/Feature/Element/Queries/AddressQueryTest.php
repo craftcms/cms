@@ -7,6 +7,7 @@ use CraftCms\Cms\Element\Queries\AddressQuery;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\Addresses;
 use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
 use Illuminate\Support\Facades\DB;
 
@@ -187,6 +188,18 @@ describe('distanceTo', function () {
             ->and($address->getDistance(DistanceUnit::Yards))->toEqualWithDelta($degree / 0.9144, 0.01)
             ->and(new AddressQuery()->one()->getDistance('km'))->toBeNull()
             ->and(fn () => $address->getDistance('furlongs'))->toThrow(InvalidArgumentException::class);
+    });
+
+    it('sets the distance on placeholder addresses', function () use ($degree, $createAddresses) {
+        $createAddresses(['oneDegree' => [0, 1]]);
+
+        $placeholder = new AddressQuery()->one();
+        Elements::setPlaceholderElement($placeholder);
+
+        $address = new AddressQuery()->distanceTo(['latitude' => 0, 'longitude' => 0])->one();
+
+        expect($address)->toBe($placeholder)
+            ->and($address->distance)->toEqualWithDelta($degree, 0.01);
     });
 
     it('finds addresses across the antimeridian', function () use ($degree, $createAddresses, $distances) {
