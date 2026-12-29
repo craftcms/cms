@@ -941,6 +941,16 @@ describe('structure sources', () => {
       expect(selected()).toEqual(['Fuji']);
     });
 
+    it('lets a single choice move to another branch, since it replaces the last', async () => {
+      const {toggle, disabled, selected} = mountTree(1, {multiSelect: false});
+
+      await toggle('Gala', true);
+      expect(disabled()).toEqual([]);
+
+      await toggle('Tea', true);
+      expect(selected()).toEqual(['Tea']);
+    });
+
     it('leaves a flat listing alone, which can’t show which rows share a branch', async () => {
       const {toggle, disabled} = mountTree(1, {mode: 'table'});
 

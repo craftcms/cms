@@ -139,11 +139,17 @@ export function useModalElementIndex(options: Options) {
     options.branchLimit?.() ? treeRows.value : null
   );
 
-  /** The selection with `extra` and the related elements counted toward the branch limit. */
+  /**
+   * The selection with `extra` and the related elements counted toward the
+   * branch limit. Picking one row at a time replaces the selection, so it
+   * doesn't count then.
+   */
   function branchIds(extra: Array<string | number> = []): Set<string> {
+    const multi = !selectFolders && (options.multiSelect ?? true);
+
     return new Set(
       [
-        ...index.view.selection.selectedIds.value,
+        ...(multi ? index.view.selection.selectedIds.value : []),
         ...(options.branchElementIds?.() ?? []),
         ...extra,
       ].map(String)
