@@ -136,8 +136,9 @@ test('number fields compare values saved before and after they showed a unit', f
 
     $query = fn () => Entry::find()->id([$result->element->id, $other->id]);
     $content = fn (int $id) => Json::decode(DB::table(Table::ELEMENTS_SITES)->where('elementId', $id)->value('content')) ?: [];
-    $rangeSql = fn (Entry $entry) => DB::getQueryGrammar()->getValue(tap(new Range, function (Range $range) use ($entry) {
-        $range->layoutElement = $entry->getFieldLayout()->getFieldByHandle('numericValue')->layoutElement;
+    // Range and Money fields, which Number fields can be converted to, read both shapes too
+    $convertedSql = fn (Field $converted, Entry $entry) => DB::getQueryGrammar()->getValue(tap($converted, function (Field $converted) use ($entry) {
+        $converted->layoutElement = $entry->getFieldLayout()->getFieldByHandle('numericValue')->layoutElement;
     })->getValueSql());
 
     expect(array_values($content($result->element->id)))->toBe([10.5])
@@ -146,9 +147,10 @@ test('number fields compare values saved before and after they showed a unit', f
         ->and($query()->numericValue('< 4')->ids())->toBe([$other->id])
         ->and($query()->numericValue('2.75')->ids())->toBe([$other->id])
         ->and($query()->orderBy('numericValue')->ids())->toBe([$other->id, $result->element->id])
-        // Range fields, which Number fields can be converted to, read both shapes too
-        ->and($query()->whereRaw(sprintf('%s > 4', $rangeSql($result->element)))->ids())->toBe([$result->element->id])
-        ->and($query()->whereRaw(sprintf('%s < 4', $rangeSql($other)))->ids())->toBe([$other->id])
+        ->and($query()->whereRaw(sprintf('%s > 4', $convertedSql(new Range, $result->element)))->ids())->toBe([$result->element->id])
+        ->and($query()->whereRaw(sprintf('%s < 4', $convertedSql(new Range, $other)))->ids())->toBe([$other->id])
+        ->and($query()->whereRaw(sprintf('%s > 4', $convertedSql(new Money(['currency' => 'USD']), $result->element)))->ids())->toBe([$result->element->id])
+        ->and($query()->whereRaw(sprintf('%s < 4', $convertedSql(new Money(['currency' => 'USD']), $other)))->ids())->toBe([$other->id])
         // The unit is a string, even on PostgreSQL, which casts the value to a number
         ->and($query()->whereRaw(sprintf('%s = ?', DB::getQueryGrammar()->getValue($field->getValueSql('unit'))), ['mile'])->ids())->toBe([$other->id]);
 });

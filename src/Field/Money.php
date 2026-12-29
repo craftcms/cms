@@ -274,6 +274,18 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
         return Query::TYPE_DECIMAL;
     }
 
+    /**
+     * Values are read from bare amounts, and from the `value` key that Number fields which show a unit store numbers
+     * under, as fields can be converted from Number fields.
+     *
+     * @return array{value: string}
+     */
+    #[Override]
+    protected function dbTypeForValueSql(): array
+    {
+        return ['value' => Query::TYPE_DECIMAL];
+    }
+
     #[Override]
     public static function modifyQuery(Builder $query, array $instances, mixed $value, ElementQueryInterface $elementQuery): void
     {
@@ -319,6 +331,15 @@ class Money extends Field implements DefaultableFieldInterface, InlineEditableFi
                 $value = $this->defaultValue;
             } else {
                 // Allow a `null` value
+                return null;
+            }
+        }
+
+        if (is_array($value) && array_key_exists('unit', $value) && ! isset($value['locale'])) {
+            // Saved by a Number field that showed a unit, before the field was converted
+            $value = $value['value'] ?? null;
+
+            if ($value === null) {
                 return null;
             }
         }
