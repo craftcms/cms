@@ -18,10 +18,13 @@ class CpQueueIndicator extends LitElement {
       display: none;
     }
 
-    /* Truncated to one line. Screen readers still read the whole description. */
-    .title {
+    /* Truncated to one line. Screen readers still read the whole description,
+       and a collapsed nav's tooltip shows it all. Clipped only across: the nav
+       item trims the label's box to its cap height, so clipping down too would
+       cut off descenders. */
+    :host(:not([icon-only])) .title {
       display: block;
-      overflow: hidden;
+      overflow: clip visible;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -39,6 +42,9 @@ class CpQueueIndicator extends LitElement {
   hasReservedJobs: boolean = false;
   @property({type: Boolean, attribute: 'has-waiting-jobs'})
   hasWaitingJobs: boolean = false;
+  /** Collapsed to a rail, like the nav's other items. */
+  @property({type: Boolean, reflect: true, attribute: 'icon-only'})
+  iconOnly: boolean = false;
 
   #queue: QueueService = QueueService.getInstance();
 
@@ -119,7 +125,13 @@ class CpQueueIndicator extends LitElement {
     const url = this.#queueManagerUrl;
 
     return html`
-      <craft-nav-item .href=${url}>
+      <!-- Collapsed, the job's details are only in the tooltip, so a row with
+        no link is a button that keyboard users can focus to show it. -->
+      <craft-nav-item
+        .href=${url}
+        ?icon-only=${this.iconOnly}
+        ?button=${this.iconOnly && !url}
+      >
         <craft-progress
           slot="prefix"
           progress=${this.#progress}
