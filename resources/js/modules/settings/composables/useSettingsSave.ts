@@ -162,6 +162,9 @@ export function useSettingsSave<T extends object>(
     preventDefault: 'always',
   });
 
+  /** Whether {@link UseSettingsSaveOptions.prepare} is still running for a save. */
+  let preparing = false;
+
   function save({
     redirect = true,
     action: actionOverride,
@@ -175,6 +178,12 @@ export function useSettingsSave<T extends object>(
       ? 'errors'
       : true,
   }: FormSaveOptions = {}) {
+    // Ignore saves while one is under way, so repeated save shortcuts and
+    // clicks don't send duplicate requests.
+    if (form.processing || preparing) {
+      return;
+    }
+
     options.onBeforeSave?.();
 
     const submitOptions = redirect
@@ -361,11 +370,16 @@ export function useSettingsSave<T extends object>(
 
     if (options.prepare) {
       const prepare = options.prepare;
-      void prepare().then((ready) => {
-        if (ready) {
-          confirmAndSubmit();
-        }
-      });
+      preparing = true;
+      void prepare()
+        .then((ready) => {
+          if (ready) {
+            confirmAndSubmit();
+          }
+        })
+        .finally(() => {
+          preparing = false;
+        });
 
       return;
     }

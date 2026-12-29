@@ -151,6 +151,7 @@
 - Fixed a bug where element actions in legacy element indexes could stay disabled if they were selected before the element count loaded. ([#22293](https://github.com/craftcms/cms/pull/22293))
 - Fixed a bug where asset folders and files couldn’t be renamed when only the case of their name changed. ([#2641](https://github.com/craftcms/cms/issues/2641), [#22283](https://github.com/craftcms/cms/pull/22283))
 - Fixed a bug where content was resized several times while the details panel slid open or shut, and a horizontal scrollbar could flash. ([#22232](https://github.com/craftcms/cms/issues/22232))
+- Fixed a bug where control panel forms could be submitted again while the previous submission was still loading. Legacy forms that download a file can opt out with a `data-allow-resubmit` attribute. ([#1972](https://github.com/craftcms/cms/issues/1972))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
