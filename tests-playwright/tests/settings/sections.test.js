@@ -88,8 +88,89 @@ test.describe('Sections - Page', () => {
       await route.abort().catch(() => {});
     });
 
+    // Wait for the first POST, so the second navigation doesn't cancel it
     await page.keyboard.press('ControlOrMeta+s');
+    await expect.poll(() => posts).toBe(1);
     await page.keyboard.press('ControlOrMeta+s');
+    await expect.poll(() => posts).toBe(2);
+  });
+
+  // Submit buttons' formmethod and formtarget override the form's
+  test('Respect submit buttons’ method and target overrides', async ({
+    page,
+  }) => {
+    await page.goto('./settings/sections/new');
+
+    // Hold each test POST, then drop it, so it never replaces the page
+    const posts = {};
+    await page.context().route('**/repeated-submit-test/*', async (route) => {
+      const name = new URL(route.request().url()).pathname.split('/').pop();
+      if (route.request().method() === 'POST') {
+        posts[name] = (posts[name] ?? 0) + 1;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await route.abort().catch(() => {});
+    });
+
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        `<form method="post" action="/repeated-submit-test/new-tab">
+          <button id="new-tab-btn" formtarget="_blank">New tab</button>
+        </form>
+        <form method="get" action="/repeated-submit-test/post-override">
+          <button id="post-override-btn" formmethod="post">Post</button>
+        </form>`
+      );
+    });
+
+    // A POST that opens in a new tab doesn't lock the page
+    const popupPromise = page.waitForEvent('popup');
+    await page.click('#new-tab-btn');
+    await (await popupPromise).close();
+
+    // A GET form submitted as a POST does
+    await page.evaluate(() => {
+      // Leave a gap, so the second navigation doesn't cancel the first
+      const btn = document.getElementById('post-override-btn');
+      btn.click();
+      setTimeout(() => btn.click(), 100);
+    });
+
+    await expect.poll(() => posts).toEqual({'new-tab': 1, 'post-override': 1});
+  });
+
+  // Delta forms submit a generated form, which needs the opt-out too
+  test('Allow repeated submits for delta forms with data-allow-resubmit', async ({
+    page,
+  }) => {
+    await page.goto('./settings/sections/new');
+
+    // The generated form posts to the current URL
+    let posts = 0;
+    await page.route('**/settings/sections/new', async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.continue();
+        return;
+      }
+      posts++;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await route.abort().catch(() => {});
+    });
+
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        `<form id="delta-form" method="post" data-confirm-unload data-delta data-allow-resubmit>
+          <input type="hidden" name="foo" value="bar">
+        </form>`
+      );
+      Craft.cp.initSpecialForms();
+      const form = document.getElementById('delta-form');
+      form.requestSubmit();
+      setTimeout(() => form.requestSubmit(), 100);
+    });
+
     await expect.poll(() => posts).toBe(2);
   });
 });
