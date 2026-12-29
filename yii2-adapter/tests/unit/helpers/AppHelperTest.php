@@ -29,13 +29,13 @@ class AppHelperTest extends TestCase
     {
         $config = App::$method();
 
-        self::assertFalse($this->_areKeysMissing($config, $desiredConfig));
+        $this->assertFalse($this->_areKeysMissing($config, $desiredConfig));
 
         // Make sure we aren't passing in anything unknown or invalid.
-        self::assertTrue(class_exists($config['class']));
+        $this->assertTrue(class_exists($config['class']));
 
         // Make sure its a component
-        self::assertContains(Component::class, class_parents($config['class']));
+        $this->assertContains(Component::class, class_parents($config['class']));
     }
 
     /**
@@ -60,14 +60,14 @@ class AppHelperTest extends TestCase
         ]);
         $result = App::mailerConfig($mailSettings);
 
-        self::assertFalse($this->_areKeysMissing($result, ['class', 'messageClass', 'from', 'replyTo', 'template', 'transport']));
+        $this->assertFalse($this->_areKeysMissing($result, ['class', 'messageClass', 'from', 'replyTo', 'template', 'transport']));
 
         // Make sure its a component
-        self::assertContains(Component::class, class_parents($result['class']));
-        self::assertTrue(class_exists($result['class']));
-        self::assertSame(['legacy@craft.test' => 'Legacy Name'], $result['from']);
-        self::assertSame('legacy-reply@craft.test', $result['replyTo']);
-        self::assertSame(app('mail.manager')->mailer()->getSymfonyTransport(), $result['transport']);
+        $this->assertContains(Component::class, class_parents($result['class']));
+        $this->assertTrue(class_exists($result['class']));
+        $this->assertSame(['legacy@craft.test' => 'Legacy Name'], $result['from']);
+        $this->assertSame('legacy-reply@craft.test', $result['replyTo']);
+        $this->assertSame(app('mail.manager')->mailer()->getSymfonyTransport(), $result['transport']);
     }
 
     public static function configsDataProvider(): array

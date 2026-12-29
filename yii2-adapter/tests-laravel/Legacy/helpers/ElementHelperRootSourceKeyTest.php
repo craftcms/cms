@@ -11,8 +11,8 @@ class ElementHelperRootSourceKeyTest extends TestCase
 {
     public function testRootSourceKeyReturnsRootSegment(): void
     {
-        self::assertSame('foo', ElementHelper::rootSourceKey('foo'));
-        self::assertSame('foo', ElementHelper::rootSourceKey('foo/bar'));
-        self::assertSame('foo', ElementHelper::rootSourceKey('foo/bar/baz'));
+        $this->assertSame('foo', ElementHelper::rootSourceKey('foo'));
+        $this->assertSame('foo', ElementHelper::rootSourceKey('foo/bar'));
+        $this->assertSame('foo', ElementHelper::rootSourceKey('foo/bar/baz'));
     }
 }

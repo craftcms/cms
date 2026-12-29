@@ -34,9 +34,9 @@ class QueryBuilderTest extends TestCase
         $sql = $db->getQueryBuilder()->createTable('foo', ['id' => Schema::TYPE_PK], $options);
 
         if ($contains) {
-            self::assertStringContainsString($needle, $sql);
+            $this->assertStringContainsString($needle, $sql);
         } else {
-            self::assertStringNotContainsString($needle, $sql);
+            $this->assertStringNotContainsString($needle, $sql);
         }
     }
 

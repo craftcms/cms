@@ -32,19 +32,19 @@ class PgsqlDbHelperTest extends TestCase
     #[DataProvider('sqlTypesDataProvider')]
     public function testTypeSupport(string $type, bool $supported): void
     {
-        self::assertSame($supported, Db::isTypeSupported($type));
+        $this->assertSame($supported, Db::isTypeSupported($type));
     }
 
     #[DataProvider('getTextualColumnStorageCapacityDataProvider')]
     public function testGetTextualColumnStorageCapacity(int|null|false $expected, string $columnType): void
     {
-        self::assertSame($expected, Db::getTextualColumnStorageCapacity($columnType));
+        $this->assertSame($expected, Db::getTextualColumnStorageCapacity($columnType));
     }
 
     #[DataProvider('parseParamDataProvider')]
     public function testParseParam(string|array $expected, string $column, mixed $value, string $defaultOperator = '=', bool $caseInsensitive = false): void
     {
-        self::assertSame($expected, Db::parseParam($column, $value, $defaultOperator, $caseInsensitive));
+        $this->assertSame($expected, Db::parseParam($column, $value, $defaultOperator, $caseInsensitive));
     }
 
     /**
@@ -53,7 +53,7 @@ class PgsqlDbHelperTest extends TestCase
     #[DataProvider('getTextualColumnTypeByContentLengthDataProvider')]
     public function testGetTextualColumnTypeByContentLength(string $expected, int $contentLength): void
     {
-        self::assertSame($expected, Db::getTextualColumnTypeByContentLength($contentLength));
+        $this->assertSame($expected, Db::getTextualColumnTypeByContentLength($contentLength));
     }
 
     public static function parseParamDataProvider(): array

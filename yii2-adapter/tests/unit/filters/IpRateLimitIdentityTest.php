@@ -52,15 +52,15 @@ class IpRateLimitIdentityTest extends TestCase
     public function test_get_rate_limit(): void
     {
         [$limit, $window] = $this->identity->getRateLimit($this->request, $this->action);
-        self::assertSame(3, $limit);
-        self::assertSame(10, $window);
+        $this->assertSame(3, $limit);
+        $this->assertSame(10, $window);
     }
 
     public function test_load_allowance_returns_default_when_cache_empty(): void
     {
         [$allowance, $timestamp] = $this->identity->loadAllowance($this->request, $this->action);
-        self::assertSame(3, $allowance);
-        self::assertEqualsWithDelta(time(), $timestamp, 1);
+        $this->assertSame(3, $allowance);
+        $this->assertEqualsWithDelta(time(), $timestamp, 1);
     }
 
     public function test_save_and_load_allowance(): void
@@ -68,8 +68,8 @@ class IpRateLimitIdentityTest extends TestCase
         $this->identity->saveAllowance($this->request, $this->action, 1, 1000000);
 
         [$allowance, $timestamp] = $this->identity->loadAllowance($this->request, $this->action);
-        self::assertSame(1, $allowance);
-        self::assertSame(1000000, $timestamp);
+        $this->assertSame(1, $allowance);
+        $this->assertSame(1000000, $timestamp);
     }
 
     public function test_different_ips_get_independent_allowances(): void
@@ -87,11 +87,11 @@ class IpRateLimitIdentityTest extends TestCase
 
         // Second IP should still have full allowance (cache miss = default)
         [$allowance, $timestamp] = $otherIdentity->loadAllowance($this->request, $this->action);
-        self::assertSame(3, $allowance);
-        self::assertEqualsWithDelta(time(), $timestamp, 1);
+        $this->assertSame(3, $allowance);
+        $this->assertEqualsWithDelta(time(), $timestamp, 1);
 
         // First IP should still be exhausted
         [$allowance] = $this->identity->loadAllowance($this->request, $this->action);
-        self::assertSame(0, $allowance);
+        $this->assertSame(0, $allowance);
     }
 }

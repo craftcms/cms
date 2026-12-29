@@ -90,7 +90,7 @@ class ArgumentHandlerTest extends TestCase
             $registry->remove('initial');
         }
 
-        self::assertEquals($expectedResult, json_decode($result['data']['integrationQuery'], true));
+        $this->assertEquals($expectedResult, json_decode($result['data']['integrationQuery'], true));
     }
 
     /**
@@ -111,13 +111,13 @@ class ArgumentHandlerTest extends TestCase
 
         $arguments = $argumentManager->prepareArguments($arguments);
 
-        self::assertSame($expectedRelatedTo, $arguments['relatedTo']);
+        $this->assertSame($expectedRelatedTo, $arguments['relatedTo']);
     }
 
     public function relationArgumentHandlerProvider(): array
     {
         $getIds = function (string $elementClass, array $criteria = []) {
-            self::assertSame($criteria['expected'], $elementClass);
+            $this->assertSame($criteria['expected'], $elementClass);
             return $criteria['return'];
         };
 

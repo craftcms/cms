@@ -56,7 +56,7 @@ class CraftCodeceptionModuleTest extends TestCase
 
         $process->run();
 
-        self::assertSame(1, $process->getExitCode(), $process->getOutput() . $process->getErrorOutput());
+        $this->assertSame(1, $process->getExitCode(), $process->getOutput() . $process->getErrorOutput());
     }
 
     public function testEventHandler(): void

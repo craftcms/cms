@@ -24,19 +24,19 @@ class UrlHelperTest extends TestCase
     #[DataProvider('isFullUrlDataProvider')]
     public function testIsFullUrl(bool $expected, string $url): void
     {
-        self::assertSame($expected, UrlHelper::isFullUrl($url));
+        $this->assertSame($expected, UrlHelper::isFullUrl($url));
     }
 
     #[DataProvider('encodeParamsDataProvider')]
     public function testEncodeParams(string $expected, string $url): void
     {
-        self::assertSame($expected, UrlHelper::encodeParams($url));
+        $this->assertSame($expected, UrlHelper::encodeParams($url));
     }
 
     #[DataProvider('rootRelativeUrlDataProvider')]
     public function testRootRelativeUrl(string $expected, string $url): void
     {
-        self::assertSame($expected, UrlHelper::rootRelativeUrl($url));
+        $this->assertSame($expected, UrlHelper::rootRelativeUrl($url));
     }
 
     public static function isFullUrlDataProvider(): array

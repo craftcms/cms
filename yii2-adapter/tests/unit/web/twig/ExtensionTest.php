@@ -726,7 +726,7 @@ class ExtensionTest extends TestCase
     public function test_encenc_filter(): void
     {
         $enc = renderString('{{ "foo"|encenc }}');
-        self::assertStringStartsWith('base64:', $enc);
+        $this->assertStringStartsWith('base64:', $enc);
     }
 
     public function test_filter_filter(): void
@@ -755,7 +755,7 @@ class ExtensionTest extends TestCase
         );
 
         // invalid value
-        self::expectException(RuntimeError::class);
+        $this->expectException(RuntimeError::class);
         renderString('{% do "foo"|group("bar") %}');
     }
 
@@ -763,7 +763,7 @@ class ExtensionTest extends TestCase
     {
         $result = renderString('{{ "test"|hash }}');
 
-        self::assertEquals(Crypt::decrypt($result), 'test');
+        $this->assertEquals(Crypt::decrypt($result), 'test');
 
         $this->testRenderResult(
             '098f6bcd4621d373cade4e832627b4f6',
@@ -1111,20 +1111,20 @@ class ExtensionTest extends TestCase
         $contents = file_get_contents($path);
 
         $svg = renderString('{{ svg(path) }}', compact('path'));
-        self::assertStringStartsWith('<svg', $svg);
-        self::assertStringContainsString('id="Symbols"', $svg);
+        $this->assertStringStartsWith('<svg', $svg);
+        $this->assertStringContainsString('id="Symbols"', $svg);
 
         $svg = renderString('{{ svg(contents) }}', compact('contents'));
-        self::assertStringStartsWith('<svg', $svg);
-        self::assertRegExp('/id="\w+\-Symbols"/', $svg);
+        $this->assertStringStartsWith('<svg', $svg);
+        $this->assertRegExp('/id="\w+\-Symbols"/', $svg);
 
         $svg = renderString('{{ svg(contents, namespace=false) }}', compact('contents'));
-        self::assertStringStartsWith('<svg', $svg);
-        self::assertStringContainsString('id="Symbols"', $svg);
+        $this->assertStringStartsWith('<svg', $svg);
+        $this->assertStringContainsString('id="Symbols"', $svg);
 
         // deprecated
         $svg = renderString('{{ svg(contents, class="foobar") }}', compact('contents'));
-        self::assertStringContainsString('class="foobar"', $svg);
+        $this->assertStringContainsString('class="foobar"', $svg);
     }
 
     public function test_tag_function(): void
@@ -1192,7 +1192,7 @@ class ExtensionTest extends TestCase
             '{{ h1({html: "<script>alert(\'Hello\');</script>"}) }}'
         );
 
-        self::expectException(RuntimeError::class);
+        $this->expectException(RuntimeError::class);
         $this->view->renderString("{{ heading(7, 'Hello') }}");
     }
 
@@ -1336,7 +1336,7 @@ EOL;
         TemplateMode $templateMode = TemplateMode::Site,
     ) {
         $result = renderString($renderString, $variables, $templateMode);
-        self::assertSame(
+        $this->assertSame(
             $expectedString,
             $result
         );

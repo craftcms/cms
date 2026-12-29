@@ -33,7 +33,7 @@ class LegacyHtmlPurifierConfigRegistrarTest extends TestCase
 
         $sanitized = app(HtmlSanitizerManager::class)->sanitize('<a id="a" target="_blank" onclick="bad()">Hello</a>', 'test');
 
-        self::assertSame('<a id="a" target="_blank" rel="noreferrer noopener">Hello</a>', $sanitized);
+        $this->assertSame('<a id="a" target="_blank" rel="noreferrer noopener">Hello</a>', $sanitized);
     }
 
     public function test_html_purifier_sanitizer_can_be_used_directly(): void
@@ -42,6 +42,6 @@ class LegacyHtmlPurifierConfigRegistrarTest extends TestCase
             'Attr.EnableID' => true,
         ]));
 
-        self::assertSame('<p id="test">Hello</p>', $sanitized);
+        $this->assertSame('<p id="test">Hello</p>', $sanitized);
     }
 }

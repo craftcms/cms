@@ -59,11 +59,11 @@ class AssetsControllerTest extends TestCase
 
         try {
             $controller->actionSaveAsset();
-            self::fail('assets/save-asset accepted a GET request.');
+            $this->fail('assets/save-asset accepted a GET request.');
         } catch (MethodNotAllowedHttpException) {
         }
 
-        self::assertSame($originalTitle, Asset::find()->id($asset->id)->one()->title);
+        $this->assertSame($originalTitle, Asset::find()->id($asset->id)->one()->title);
     }
 
     protected function _before(): void

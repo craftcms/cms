@@ -37,9 +37,9 @@ class UriValidatorTest extends TestCase
         $validates = $this->uriValidator->validate($input);
 
         if ($mustValidate) {
-            self::assertTrue($validates);
+            $this->assertTrue($validates);
         } else {
-            self::assertFalse($validates);
+            $this->assertFalse($validates);
         }
     }
 

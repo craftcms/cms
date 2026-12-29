@@ -147,11 +147,11 @@ class InterfaceAndGeneratorTest extends TestCase
             $typeName = $getTypeNameByContext($context);
 
             // Make sure the specific type entity exists and can be loaded.
-            self::assertInstanceOf(ObjectType::class, TypeLoader::loadType($typeName));
+            $this->assertInstanceOf(ObjectType::class, TypeLoader::loadType($typeName));
 
             // Make sure the generated types are pre-loaded, when asserting valid.
             if ($preloaded) {
-                self::assertArrayHasKey($typeName, Craft::$app->getGql()->getSchemaDef(null, true)->getTypeMap());
+                $this->assertArrayHasKey($typeName, Craft::$app->getGql()->getSchemaDef(null, true)->getTypeMap());
             }
         }
     }
@@ -189,8 +189,8 @@ class InterfaceAndGeneratorTest extends TestCase
         ]);
         TableRowType::generateTypes($tableField);
         $typeName = TableRowType::getName($tableField);
-        self::assertNotFalse(GqlEntityRegistry::getEntity($typeName));
-        self::assertInstanceOf(ObjectType::class, TypeLoader::loadType($typeName));
+        $this->assertNotFalse(GqlEntityRegistry::getEntity($typeName));
+        $this->assertInstanceOf(ObjectType::class, TypeLoader::loadType($typeName));
     }
 
 

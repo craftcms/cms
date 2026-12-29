@@ -1594,6 +1594,7 @@ class NestedElementManager extends Component
                 ->revisions(null)
                 ->trashed(null)
                 ->status(null)
+                ->archived($owner->archived)
                 ->indexBy('siteId')
                 ->all();
         }
