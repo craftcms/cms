@@ -471,20 +471,19 @@ class Gql extends Component
     /**
      * Return a set of validation rules to use.
      *
-     * @param bool $debug Whether debugging validation rules should be allowed.
+     * @param bool $debug Whether the query is being executed in debug mode
      * @param bool $isIntrospectionQuery Whether this is an introspection query
      */
     public function getValidationRules(bool $debug = false, bool $isIntrospectionQuery = false): array
     {
         $validationRules = DocumentValidator::defaultRules();
 
-        if (!$debug) {
-            // Remove the rules which would generate a full schema just for a nice message, to avoid performance hit.
-            unset(
-                $validationRules[KnownTypeNames::class],
-                $validationRules[FieldsOnCorrectType::class]
-            );
-        }
+        // Remove the rules which would generate a full schema, and would reject fields selected on an interface
+        // that only its implementing types define
+        unset(
+            $validationRules[KnownTypeNames::class],
+            $validationRules[FieldsOnCorrectType::class]
+        );
 
         $generalConfig = Craft::$app->getConfig()->getGeneral();
 
@@ -524,7 +523,7 @@ class Gql extends Component
      * @param string $query The query string to execute.
      * @param array|null $variables The variables to use.
      * @param string|null $operationName The operation name.
-     * @param bool $debugMode Whether debug mode validations rules should be used for GraphQL.
+     * @param bool $debugMode Whether to include debug messages and traces in errors.
      * @since 3.3.11
      */
     public function executeQuery(

@@ -71,7 +71,7 @@ class GraphqlSessionCest
         $csrf = $this->csrfToken($I);
 
         $data = $this->graphql($I, ['Origin' => self::ORIGIN, 'X-CSRF-Token' => $csrf]);
-        $I->assertStringContainsString('Cannot query field "users"', $data['errors'][0]['message']);
+        $I->assertSame(['ping' => 'pong'], $data['data']);
     }
 
     public function testSignedInRequestsNeedAValidCsrfToken(FunctionalTester $I): void
@@ -105,7 +105,7 @@ class GraphqlSessionCest
 
         // Treated like any other request without a token, so the user's own schema doesn't apply
         $data = $this->graphql($I, ['Origin' => 'https://evil.example.com', 'X-CSRF-Token' => $csrf]);
-        $I->assertStringContainsString('Cannot query field "users"', $data['errors'][0]['message']);
+        $I->assertSame(['ping' => 'pong'], $data['data']);
         $I->assertNotSame('https://evil.example.com', Craft::$app->getResponse()->getHeaders()->get('Access-Control-Allow-Origin'));
         $I->assertFalse(Craft::$app->getGql()->getActiveSchema()->session);
     }
@@ -127,7 +127,7 @@ class GraphqlSessionCest
 
         // No CSRF token is needed, and the token's schema can't query users
         $data = $this->graphql($I, ['Origin' => self::ORIGIN, 'X-Craft-Gql-Token' => $token->accessToken]);
-        $I->assertStringContainsString('Cannot query field "users"', $data['errors'][0]['message']);
+        $I->assertSame(['ping' => 'pong'], $data['data']);
     }
 
     public function testResponsesVaryByOrigin(FunctionalTester $I): void
