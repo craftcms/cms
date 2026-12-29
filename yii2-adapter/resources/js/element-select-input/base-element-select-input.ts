@@ -1149,6 +1149,12 @@ export class BaseElementSelectInput extends Base<BaseElementSelectInputSettings>
           !this._$replaceElement
             ? this.getSelectedElementIds()
             : [],
+        // The field relates a selection's ancestors too, so the modal selects
+        // them as well, unless it's picking a single element.
+        selectAncestors: () =>
+          Boolean(this.settings.maintainHierarchy) &&
+          this.settings.limit != 1 &&
+          !this._$replaceElement,
         hideOnSelect: false,
         showSiteMenu: this.settings.showSiteMenu,
         siteIds: this.settings.siteIds,

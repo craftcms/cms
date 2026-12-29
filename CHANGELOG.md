@@ -9,6 +9,7 @@
 - Condition rules’ operator menus are now only as wide as the selected operator. ([#22264](https://github.com/craftcms/cms/pull/22264))
 - Improved the performance of element queries that use `relatedTo()`. ([#22236](https://github.com/craftcms/cms/pull/22236))
 - Relation fields that maintain hierarchy now disable elements in other branches within their selector modals once the branch limit is reached. ([#1847](https://github.com/craftcms/cms/issues/1847))
+- Selecting an element in a relation field’s selector modal now selects its ancestors too, when the field maintains hierarchy.
 - Updated web-auth/webauthn-lib to 5.4. ([#22044](https://github.com/craftcms/cms/pull/22044))
 - Added `craft\console\controllers\EntrifyController::EVENT_ENTRIFY_CATEGORIES`, `EVENT_ENTRIFY_GLOBAL_SET`, and `EVENT_ENTRIFY_TAGS`. ([#13391](https://github.com/craftcms/cms/pull/13391))
 - Added `craft\events\EntrifyCategoriesEvent`, `EntrifyGlobalSetEvent`, and `EntrifyTagsEvent`. ([#13391](https://github.com/craftcms/cms/pull/13391))

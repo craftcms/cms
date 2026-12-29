@@ -95,6 +95,12 @@ export interface ElementSelectorOptions {
    * read each time the selector opens.
    */
   branchElementIds?: () => number[];
+  /**
+   * Returns whether selecting an element selects its ancestors too, as
+   * relation fields that maintain hierarchy relate them. Read each time the
+   * selector opens.
+   */
+  selectAncestors?: () => boolean;
   /** Add each selection to the disabled set, so it can't be picked twice. */
   disableElementsOnSelect?: boolean;
   hideOnSelect?: boolean;

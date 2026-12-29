@@ -621,14 +621,18 @@ describe('structure sources', () => {
     })();
 
     function mountTree(
-      branchLimit: number,
+      branchLimit: number | null,
       {
         branchElementIds = () => [],
+        disabledElementIds = () => [],
+        selectAncestors = false,
         mode = 'structure',
         hidden = [],
         bounds = true,
       }: {
         branchElementIds?: () => number[];
+        disabledElementIds?: () => number[];
+        selectAncestors?: boolean;
         mode?: string;
         /** Whether rows carry their structure bounds. */
         bounds?: boolean;
@@ -662,6 +666,8 @@ describe('structure sources', () => {
           params: {elementType: 'Entry'},
           branchLimit: () => branchLimit,
           branchElementIds,
+          disabledElementIds,
+          selectAncestors: () => selectAncestors,
         })
       )!;
 
@@ -684,6 +690,13 @@ describe('structure sources', () => {
             .map(({original}) => original.label),
         selected: () =>
           index.selectedElements.value.map(({id}) => tree[id - 1]![0]).sort(),
+        /** The rows marked to fade, as they can't be chosen. */
+        faded: () =>
+          index.view.elementIndex.data
+            .filter(
+              (r) => index.itemBehavior.attrs?.(r)?.['data-unselectable'] === ''
+            )
+            .map(({label}) => label),
       };
     }
 
@@ -791,6 +804,77 @@ describe('structure sources', () => {
       await nextTick();
 
       expect(selected()).toEqual(['Apple', 'Food', 'Fruit', 'Gala']);
+    });
+
+    it('fades the rows that can’t be chosen', async () => {
+      const {toggle, faded} = mountTree(1, {disabledElementIds: () => [10]});
+      expect(faded()).toEqual(['Tea']);
+
+      await toggle('Fruit', true);
+      expect(faded()).toEqual(['Veg', 'Drinks', 'Tea']);
+    });
+
+    describe('selecting ancestors', () => {
+      it('selects a row’s ancestors with it', async () => {
+        const {toggle, selected} = mountTree(null, {selectAncestors: true});
+
+        await toggle('Gala', true);
+        expect(selected()).toEqual(['Apple', 'Food', 'Fruit', 'Gala']);
+
+        // A second branch brings only the ancestors it doesn't share
+        await toggle('Cavendish', true);
+        expect(selected()).toEqual([
+          'Apple',
+          'Banana',
+          'Cavendish',
+          'Food',
+          'Fruit',
+          'Gala',
+        ]);
+      });
+
+      it('deselects a row’s descendants with it, which would bring it back', async () => {
+        const {toggle, selected} = mountTree(null, {selectAncestors: true});
+
+        await toggle('Gala', true);
+        await toggle('Tea', true);
+        await toggle('Fruit', false);
+        expect(selected()).toEqual(['Drinks', 'Food', 'Tea']);
+      });
+
+      it('leaves an ancestor that’s already related alone', async () => {
+        const {toggle, selected} = mountTree(null, {
+          selectAncestors: true,
+          disabledElementIds: () => [1],
+        });
+
+        await toggle('Apple', true);
+        expect(selected()).toEqual(['Apple', 'Fruit']);
+      });
+
+      it('keeps within the branch limit', async () => {
+        const {toggle, selected, disabled} = mountTree(1, {
+          selectAncestors: true,
+        });
+
+        await toggle('Gala', true);
+        expect(selected()).toEqual(['Apple', 'Food', 'Fruit', 'Gala']);
+        expect(disabled()).toEqual([
+          'Fuji',
+          'Banana',
+          'Cavendish',
+          'Veg',
+          'Drinks',
+          'Tea',
+        ]);
+      });
+
+      it('isn’t done unless asked', async () => {
+        const {toggle, selected} = mountTree(null);
+
+        await toggle('Gala', true);
+        expect(selected()).toEqual(['Gala']);
+      });
     });
 
     it('leaves a flat listing alone, which can’t show which rows share a branch', async () => {

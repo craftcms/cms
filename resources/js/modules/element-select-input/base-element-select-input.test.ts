@@ -68,6 +68,9 @@ it('hands its modal the branch limit and the elements that count toward it', () 
   }).getModalSettings();
   expect(settings.branchLimit).toBe(2);
   expect(settings.branchElementIds()).toEqual([1, 2]);
+  // The field relates ancestors too, so the modal selects them
+  expect(settings.selectAncestors()).toBe(true);
+  expect(boot({}).getModalSettings().selectAncestors()).toBe(false);
 
   // A branch limit of 1 replaces what's related
   expect(

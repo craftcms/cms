@@ -23,6 +23,7 @@
     /** See `useModalElementIndex`. */
     branchLimit?: number | null;
     branchElementIds?: () => number[];
+    selectAncestors?: () => boolean;
     /** Picks folders rather than elements; see `useModalElementIndex`. */
     selectFolders?: boolean;
     disabledFolderIds?: number[];
@@ -55,6 +56,7 @@
     disabledElementIds: () => props.disabledElementIds ?? [],
     branchLimit: () => props.branchLimit ?? null,
     branchElementIds: () => props.branchElementIds?.() ?? [],
+    selectAncestors: () => props.selectAncestors?.() ?? false,
     selectFolders: props.selectFolders,
     disabledFolderIds: () => props.disabledFolderIds ?? [],
     readOnly: props.readOnly,
@@ -226,6 +228,16 @@
   .modal-element-index {
     display: grid;
     height: 100%;
+  }
+
+  // Rows that can't be chosen, such as already-related elements or ones past
+  // a branch limit. The checkbox alone fades too little to tell them apart.
+  :deep(tr[data-unselectable]) {
+    cursor: not-allowed;
+
+    > td:not(.cp-table-cell--select) {
+      opacity: 0.5;
+    }
   }
 
   // Embedded in a screen rather than a modal: the index flows with the page,

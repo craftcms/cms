@@ -5,7 +5,11 @@ import {
   type ElementIndexRow,
 } from '@/modules/elements/index/composables/useContentIndexData';
 import {useDetachedElementIndex} from '@/modules/elements/index/composables/useDetachedElementIndex';
-import {idsWithinBranchLimit} from '@/modules/elements/index/composables/useElementIndexStructure';
+import {
+  ancestorIndexes,
+  descendantIndexes,
+  idsWithinBranchLimit,
+} from '@/modules/elements/index/composables/useElementIndexStructure';
 import {isInteractiveClick} from '@/common/utils/dom';
 import type {ElementIndexItemBehavior} from '@/modules/elements/types/item-behavior';
 import type {ActionItemButton} from '@/common/types';
@@ -84,6 +88,12 @@ interface Options {
   /** Elements already related that count toward `branchLimit`. */
   branchElementIds?: () => number[];
   /**
+   * Selects each selected row's ancestors along with it, and deselects a
+   * row's descendants along with it, for relation fields that maintain
+   * hierarchy, which relate an element's ancestors too.
+   */
+  selectAncestors?: () => boolean;
+  /**
    * Picks folders rather than elements, for the folder picker: folder rows
    * become selectable (bar `disabledFolderIds`), one at a time, and still open
    * from their title link or Enter.
@@ -108,25 +118,24 @@ export function useModalElementIndex(options: Options) {
   );
   const selectFolders = options.selectFolders ?? false;
   /**
-   * The rows to measure branches against, once the index exists, or `null`
-   * when there's no branch limit or the listing isn't in tree order, such as
-   * a flat view or search results, which can't show which rows share a branch.
+   * The listing's rows once the index exists, or `null` when they aren't in
+   * tree order, such as a flat view or search results, which can't show which
+   * rows share a branch.
    */
-  const branchRows = computed((): Row[] | null => {
-    const limit = options.branchLimit?.();
-
-    if (!limit || selectFolders) {
-      return null;
-    }
-
+  const treeRows = computed((): Row[] | null => {
     const {view} = index;
 
-    return view.mode.value === 'structure' &&
+    return !selectFolders &&
+      view.mode.value === 'structure' &&
       view.elementIndex.source?.structureId != null &&
       !(index.payload.value as ModalIndexData).search
       ? view.data.value
       : null;
   });
+  /** The rows to measure branches against, or `null` without a branch limit. */
+  const branchRows = computed((): Row[] | null =>
+    options.branchLimit?.() ? treeRows.value : null
+  );
 
   /** The selection with `extra` and the related elements counted toward the branch limit. */
   function branchIds(extra: Array<string | number> = []): Set<string> {
@@ -158,6 +167,18 @@ export function useModalElementIndex(options: Options) {
       rows.filter((r) => ids.has(String(r.id))).length
     );
   }
+  function canSelect(row: Row): boolean {
+    return (
+      !options.readOnly &&
+      (selectFolders
+        ? Boolean(row.isFolder) &&
+          !disabledFolderIds.value.has(Number(row.folderId))
+        : !row.isFolder &&
+          !disabledIds.value.has(Number(row.id)) &&
+          fitsBranchLimit(row))
+    );
+  }
+
   // The folder the modal opened in, such as an Assets field's upload location,
   // is where it starts rather than where it stays: it seeds the query that
   // switching sources and opening folders update.
@@ -179,14 +200,7 @@ export function useModalElementIndex(options: Options) {
     readOnly: options.readOnly,
     storageKey: options.storageKey,
     onError: options.onError,
-    enableRowSelection: (row): boolean =>
-      !options.readOnly &&
-      (selectFolders
-        ? Boolean(row.isFolder) &&
-          !disabledFolderIds.value.has(Number(row.folderId))
-        : !row.isFolder &&
-          !disabledIds.value.has(Number(row.id)) &&
-          fitsBranchLimit(row)),
+    enableRowSelection: canSelect,
     // A move has one destination.
     multiSelect: !selectFolders,
     structure: true,
@@ -199,43 +213,94 @@ export function useModalElementIndex(options: Options) {
 
   const {table} = index.view;
 
-  // Selecting several rows at once, as select-all and Shift-click ranges do,
-  // checks each row against the selection before it, so it can go over the
-  // limit. Deselect the newest rows in tree order until it fits, keeping the
-  // related elements' branches, so the modal shows what the field will get.
-  watch(index.view.selection.selectedIds, (selectedIds) => {
-    const rows = branchRows.value;
+  // Keeps the selection to what the field will get, so the modal shows it:
+  //
+  // - With `selectAncestors`, a row brings its ancestors along, as the server
+  //   adds them, and deselecting a row deselects its descendants, which would
+  //   bring it straight back.
+  // - Selecting several rows at once, as select-all and Shift-click ranges do,
+  //   checks each row against the selection before it, so it can go over the
+  //   branch limit. Deselect the newest rows in tree order until it fits,
+  //   keeping the related elements' branches.
+  watch(index.view.selection.selectedIds, (selectedIds, previousIds = []) => {
+    const rows = treeRows.value;
 
     if (!rows) {
       return;
     }
 
-    const limit = options.branchLimit!()!;
-    const ids = branchIds();
     const selected = new Set(selectedIds.map(String));
-    const fits = () =>
-      idsWithinBranchLimit(rows, ids, limit).length ===
-      rows.filter((row) => ids.has(String(row.id))).length;
-    const dropped: string[] = [];
+    const next = new Set(selected);
 
-    for (let i = rows.length - 1; i >= 0 && !fits(); i--) {
-      const id = String(rows[i]!.id);
+    if (options.selectAncestors?.()) {
+      const deselected = new Set(
+        previousIds.map(String).filter((id) => !selected.has(id))
+      );
 
-      if (selected.has(id)) {
-        ids.delete(id);
-        dropped.push(id);
+      rows.forEach((row, i) => {
+        if (deselected.has(String(row.id))) {
+          for (const d of descendantIndexes(rows, i)) {
+            next.delete(String(rows[d]!.id));
+          }
+        }
+      });
+      rows.forEach((row, i) => {
+        if (next.has(String(row.id))) {
+          for (const a of ancestorIndexes(rows, i)) {
+            const ancestor = rows[a]!;
+
+            // An ancestor already related stays as it is.
+            if (!disabledIds.value.has(Number(ancestor.id))) {
+              next.add(String(ancestor.id));
+            }
+          }
+        }
+      });
+    }
+
+    if (branchRows.value) {
+      const limit = options.branchLimit!()!;
+      const ids = branchIds();
+
+      // Measure the selection as it's about to be, not as it was.
+      for (const id of selected) {
+        if (!next.has(id)) {
+          ids.delete(id);
+        }
+      }
+      for (const id of next) {
+        ids.add(id);
+      }
+
+      const fits = () =>
+        idsWithinBranchLimit(rows, ids, limit).length ===
+        rows.filter((row) => ids.has(String(row.id))).length;
+
+      for (let i = rows.length - 1; i >= 0 && !fits(); i--) {
+        const id = String(rows[i]!.id);
+
+        if (next.has(id)) {
+          ids.delete(id);
+          next.delete(id);
+        }
       }
     }
 
-    if (dropped.length) {
+    const added = [...next].filter((id) => !selected.has(id));
+    const dropped = [...selected].filter((id) => !next.has(id));
+
+    if (added.length || dropped.length) {
       table.setRowSelection((current) => {
-        const next = {...current};
+        const updated = {...current};
 
         for (const id of dropped) {
-          delete next[id];
+          delete updated[id];
+        }
+        for (const id of added) {
+          updated[id] = true;
         }
 
-        return next;
+        return updated;
       });
     }
   });
@@ -309,7 +374,25 @@ export function useModalElementIndex(options: Options) {
    * folders, where it (and Space) selects the folder as any row would.
    */
   const itemBehavior: ElementIndexItemBehavior<IndexItem> = {
-    attrs: (row) => (row.isFolder ? {'data-is-folder': ''} : undefined),
+    attrs(row) {
+      const attrs: Record<string, string> = {};
+
+      if (row.isFolder) {
+        attrs['data-is-folder'] = '';
+      }
+
+      // Faded, so they stand apart from the rows that can be chosen. Folders
+      // that open rather than get chosen aren't.
+      if (
+        !options.readOnly &&
+        (selectFolders || !row.isFolder) &&
+        !canSelect(row as Row)
+      ) {
+        attrs['data-unselectable'] = '';
+      }
+
+      return Object.keys(attrs).length ? attrs : undefined;
+    },
     onClick(row, event) {
       if (!row.isFolder || typeof row.folderId !== 'number') {
         return false;

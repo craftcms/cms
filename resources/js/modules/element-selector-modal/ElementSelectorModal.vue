@@ -162,6 +162,7 @@
       :disabled-element-ids="disabledElementIds"
       :branch-limit="controller.options.branchLimit"
       :branch-element-ids="controller.options.branchElementIds"
+      :select-ancestors="controller.options.selectAncestors"
       @selection-change="
         (elements: SelectedElement[]) => controller.setSelection(elements)
       "

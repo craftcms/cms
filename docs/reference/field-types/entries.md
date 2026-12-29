@@ -34,7 +34,7 @@ Entries fields have the following settings:
 
 - **Sources** — Which sections (or other entry index sources) the field should be able to relate entries from.
 - **Selectable Entries Condition** — Rules that determine which entries should be available for selection.
-- **Maintain Hierarchy** — When selecting from a [structure section](../element-types/entries.md#structures), should the entries’ order and hierarchy be preserved? (This option is available only when _all_ the selected **Sources** are structures.)
+- **Maintain Hierarchy** — When selecting from a [structure section](../element-types/entries.md#structures), should the entries’ order and hierarchy be preserved? (This option is available only when _all_ the selected **Sources** are structures.) Selecting an entry also relates its ancestors, and the selector’s structured table view checks them along with it.
 
   When **enabled**, the following options become available:
 

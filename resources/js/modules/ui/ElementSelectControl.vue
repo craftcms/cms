@@ -440,6 +440,10 @@
         // the server drops before applying the limit.
         branchElementIds: () =>
           replacesBranch.value || replacing !== null ? [] : ids.value,
+        // The field relates a selection's ancestors too, so the modal selects
+        // them as well, unless it's picking a single element.
+        selectAncestors: () =>
+          maintainHierarchy.value && replacing === null && remaining !== 1,
         // Already-related elements can't be picked again — except the one being
         // replaced, which would otherwise disable the obvious no-op choice.
         disabledElementIds: [
