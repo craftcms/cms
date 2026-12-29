@@ -220,6 +220,19 @@ it('puts the default invoker in a heading, which is all a target', async () => {
   heading.style.color = 'rgb(1, 2, 3)';
   expect(getComputedStyle(button).color).toBe('rgb(1, 2, 3)');
 
+  // Hovered, it keeps that color, on a fill tinted from it.
+  await userEvent.hover(button);
+  await expect
+    .poll(() => getComputedStyle(button).backgroundColor)
+    .not.toBe('rgba(0, 0, 0, 0)');
+  expect(getComputedStyle(button).color).toBe('rgb(1, 2, 3)');
+  const darkFill = getComputedStyle(button).backgroundColor;
+  heading.style.color = 'rgb(200, 0, 0)';
+  expect(getComputedStyle(button).color).toBe('rgb(200, 0, 0)');
+  expect(getComputedStyle(button).backgroundColor).not.toBe(darkFill);
+  await userEvent.unhover(button);
+  heading.style.color = 'rgb(1, 2, 3)';
+
   // The label starts where the summary under it does, rather than in the middle.
   const label = document.createRange();
   label.selectNodeContents(button);

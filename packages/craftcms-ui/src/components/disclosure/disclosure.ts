@@ -377,10 +377,11 @@ export default class CraftDisclosure extends LitElement {
     heading.slot = 'invoker';
     button.removeAttribute('slot');
     button.setAttribute('align', 'start');
+    // Takes the heading's color, with hover and press fills tinted to match.
+    button.toggleAttribute('inherit', true);
     // The whole heading is the target, and a long one wraps.
     heading.style.display = 'flex';
-    button.style.cssText =
-      'flex: 1; color: inherit; text-align: start; white-space: normal;';
+    button.style.cssText = 'flex: 1; text-align: start; white-space: normal;';
     heading.append(button);
     this.prepend(heading);
   }
