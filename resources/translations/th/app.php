@@ -3802,6 +3802,7 @@ return [
     '{item} picked up.' => 'หยิบ {item} ขึ้นมา',
     '{item} removed.' => 'ลบ {item} ออกแล้ว',
     '{label} Settings' => 'การตั้งค่า {label}',
+    '{label} unit' => 'หน่วยของ {label}',
     '{loaded} of {total}' => '{loaded} จาก {total}',
     '{max, plural, =1{Author} other {Authors}}' => '{max, plural, =1{ผู้เขียน} other {ผู้เขียน}}',
     '{modality} Model' => 'โมเดล{modality}',

@@ -3802,6 +3802,7 @@ return [
     '{item} picked up.' => '{item}を取得しました。',
     '{item} removed.' => '{item}を削除しました。',
     '{label} Settings' => '{label}の設定',
+    '{label} unit' => '{label}の単位',
     '{loaded} of {total}' => '{total}中{loaded}',
     '{max, plural, =1{Author} other {Authors}}' => '{max, plural, =1{投稿者} other {投稿者}}',
     '{modality} Model' => '{modality}モデル',

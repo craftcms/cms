@@ -21,7 +21,9 @@
   type NumberUnit = {label: string; value: string};
 
   const props = defineProps<{
-    control: UiControlPayload<TextControlProps & {units?: NumberUnit[]}>;
+    control: UiControlPayload<
+      TextControlProps & {units?: NumberUnit[]; unitLabel?: string}
+    >;
     value: UiValue;
     label?: string;
     editable: boolean;
@@ -168,7 +170,7 @@
     v-if="units && units.length > 1"
     slot="suffix"
     class="ms-xs"
-    :label="t('Unit')"
+    :label="control.props.unitLabel ?? t('Unit')"
     label-sr-only
     .disabled="!editable"
   >

@@ -3802,6 +3802,7 @@ return [
     '{item} picked up.' => '{item} diambil.',
     '{item} removed.' => '{item} dihapus.',
     '{label} Settings' => 'Pengaturan {label}',
+    '{label} unit' => 'Satuan {label}',
     '{loaded} of {total}' => '{loaded} dari {total}',
     '{max, plural, =1{Author} other {Authors}}' => '{max, plural, =1{Penulis} other {Penulis}}',
     '{modality} Model' => 'Model {modality}',

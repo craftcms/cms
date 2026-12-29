@@ -3802,6 +3802,7 @@ return [
     '{item} picked up.' => '{item} alındı.',
     '{item} removed.' => '{item} kaldırıldı.',
     '{label} Settings' => '{label} Ayarları',
+    '{label} unit' => '{label} birimi',
     '{loaded} of {total}' => '{loaded}/{total}',
     '{max, plural, =1{Author} other {Authors}}' => '{max, plural, =1{Yazar} other {Yazar}}',
     '{modality} Model' => '{modality} Modeli',

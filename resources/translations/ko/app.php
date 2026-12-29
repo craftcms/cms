@@ -3802,6 +3802,7 @@ return [
     '{item} picked up.' => '{item}이(가) 픽업되었습니다.',
     '{item} removed.' => '{item}이(가) 제거되었습니다.',
     '{label} Settings' => '{label} 설정',
+    '{label} unit' => '{label} 단위',
     '{loaded} of {total}' => '{loaded}/{total}',
     '{max, plural, =1{Author} other {Authors}}' => '{max, plural, =1{작성자} other {작성자}}',
     '{modality} Model' => '{modality} 모델',

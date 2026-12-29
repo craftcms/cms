@@ -3802,6 +3802,7 @@ return [
     '{item} picked up.' => '{item}已拾起。',
     '{item} removed.' => '已移除{item}。',
     '{label} Settings' => '{label}设置',
+    '{label} unit' => '{label}单位',
     '{loaded} of {total}' => '{loaded}/{total}',
     '{max, plural, =1{Author} other {Authors}}' => '{max, plural, =1{作者} other {作者}}',
     '{modality} Model' => '{modality}模型',

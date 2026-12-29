@@ -15,6 +15,7 @@ describe('NumberControl', () => {
 
   type NumberProps = TextControlProps & {
     units?: {label: string; value: string}[];
+    unitLabel?: string;
   };
 
   async function mountNumber(props: NumberProps, value: UiValue) {
@@ -156,12 +157,19 @@ describe('NumberControl', () => {
           {label: 'mi', value: 'mile'},
           {label: 'km', value: 'kilometer'},
         ],
+        unitLabel: 'Distance unit',
       },
       {value: '3', locale: 'en-US', unit: 'kilometer'}
     );
     const select = container.querySelector<HTMLSelectElement>(
       'craft-select select'
     )!;
+
+    // Named after its field, so several unit menus in one form are told apart
+    expect(
+      (container.querySelector('craft-select') as HTMLElement & {label: string})
+        .label
+    ).toBe('Distance unit');
 
     expect(input.name).toBe('fields[weight][value]');
     expect(select.name).toBe('fields[weight][unit]');

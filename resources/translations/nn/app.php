@@ -3802,6 +3802,7 @@ return [
     '{item} picked up.' => '{item} plukka opp.',
     '{item} removed.' => '{item} fjerna.',
     '{label} Settings' => 'Innstillingar for {label}',
+    '{label} unit' => 'Eining for {label}',
     '{loaded} of {total}' => '{loaded} av {total}',
     '{max, plural, =1{Author} other {Authors}}' => '{max, plural, =1{Forfattar} other {Forfattarar}}',
     '{modality} Model' => '{modality}-modell',

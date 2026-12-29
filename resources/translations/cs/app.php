@@ -3802,6 +3802,7 @@ return [
     '{item} picked up.' => '{item}: zvednuto.',
     '{item} removed.' => 'Odebráno: {item}.',
     '{label} Settings' => 'Nastavení: {label}',
+    '{label} unit' => 'Jednotka pro {label}',
     '{loaded} of {total}' => '{loaded} z {total}',
     '{max, plural, =1{Author} other {Authors}}' => '{max, plural, =1{Autor} few{Autoři} other {Autorů}}',
     '{modality} Model' => 'Model: {modality}',

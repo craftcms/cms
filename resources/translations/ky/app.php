@@ -3802,6 +3802,7 @@ return [
     '{item} picked up.' => '{item} алынды.',
     '{item} removed.' => '{item} алып салынды.',
     '{label} Settings' => '{label} жөндөөлөрү',
+    '{label} unit' => '{label} бирдиги',
     '{loaded} of {total}' => '{total} ичинен {loaded}',
     '{max, plural, =1{Author} other {Authors}}' => '{max, plural, =1{Автор} other{Авторлор}}',
     '{modality} Model' => '{modality} модели',

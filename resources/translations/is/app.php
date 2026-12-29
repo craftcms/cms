@@ -3802,6 +3802,7 @@ return [
     '{item} picked up.' => '{item} tekið upp.',
     '{item} removed.' => '{item} fjarlægt.',
     '{label} Settings' => 'Stillingar {label}',
+    '{label} unit' => 'Eining fyrir {label}',
     '{loaded} of {total}' => '{loaded} af {total}',
     '{max, plural, =1{Author} other {Authors}}' => '{max, plural, =1{Höfundur} other{Höfundar}}',
     '{modality} Model' => 'Líkan fyrir {modality}',

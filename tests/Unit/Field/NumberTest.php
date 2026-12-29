@@ -241,7 +241,7 @@ test('the control shows a single unit as its suffix and posts it', function () {
 });
 
 test('the control lists several units beside the number, with the value’s unit selected', function (int|float $value, string $selected, string $numberName) {
-    $field = new Number(['showUnit' => true, 'unitType' => 'distance', 'units' => ['mile', 'kilometer'], 'step' => $value === 3 ? null : 0.5]);
+    $field = new Number(['name' => 'Distance', 'showUnit' => true, 'unitType' => 'distance', 'units' => ['mile', 'kilometer'], 'step' => $value === 3 ? null : 0.5]);
     $html = I18N::withLocale('en-US', 'en-US', fn () => app(UiHtmlRenderer::class)->render(app(UiResolver::class)->resolve(
         Ui::make([UiField::make()->control($field->uiControl(new FieldContext('distance', new NumberData($value, $selected))))]),
         new UiContext(namespace: 'fields'),
@@ -254,7 +254,9 @@ test('the control lists several units beside the number, with the value’s unit
         ->and($crawler->filter("input[name=\"$numberName\"]")->attr('value'))->toBe((string) $value)
         // The select sits in the field's suffix slot, so the input keeps the field's label and instructions
         ->and($crawler->filter('craft-field > [slot="input"]')->nodeName())->toBe('craft-input')
-        ->and($crawler->filter('craft-field > craft-select[slot="suffix"]'))->toHaveCount(1);
+        ->and($crawler->filter('craft-field > craft-select[slot="suffix"]'))->toHaveCount(1)
+        // Named after its field, so several unit menus in one form are told apart
+        ->and($crawler->filter('craft-select')->attr('label'))->toBe('Distance unit');
 })->with([
     'formatted for the locale' => [3, 'kilometer', 'fields[distance][value]'],
     // Fields with a step keep a native number input

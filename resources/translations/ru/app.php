@@ -3802,6 +3802,7 @@ return [
     '{item} picked up.' => 'Элемент {item} захвачен.',
     '{item} removed.' => '{item}: удалено.',
     '{label} Settings' => 'Настройки ({label})',
+    '{label} unit' => 'Единица измерения для {label}',
     '{loaded} of {total}' => '{loaded} из {total}',
     '{max, plural, =1{Author} other {Authors}}' => '{max, plural, few {автора} many {авторов}=1{автор} other {автора}}',
     '{modality} Model' => 'Модель ({modality})',

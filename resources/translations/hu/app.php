@@ -3802,6 +3802,7 @@ return [
     '{item} picked up.' => '{item} felvéve.',
     '{item} removed.' => '{item} eltávolítva.',
     '{label} Settings' => '{label} beállításai',
+    '{label} unit' => '{label} mértékegysége',
     '{loaded} of {total}' => '{loaded} / {total}',
     '{max, plural, =1{Author} other {Authors}}' => '{max, plural, =1{Szerző} other {Szerző}}',
     '{modality} Model' => '{modality} modell',

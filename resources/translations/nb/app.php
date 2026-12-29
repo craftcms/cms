@@ -3802,6 +3802,7 @@ return [
     '{item} picked up.' => '{item} plukket opp.',
     '{item} removed.' => '{item} fjernet.',
     '{label} Settings' => 'Innstillinger for {label}',
+    '{label} unit' => 'Enhet for {label}',
     '{loaded} of {total}' => '{loaded} av {total}',
     '{max, plural, =1{Author} other {Authors}}' => '{max, plural, =1{Forfatter} other {Forfattere}}',
     '{modality} Model' => '{modality}-modell',

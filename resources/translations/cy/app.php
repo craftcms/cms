@@ -3802,6 +3802,7 @@ return [
     '{item} picked up.' => 'Wedi codi {item}.',
     '{item} removed.' => 'Wedi tynnu {item}.',
     '{label} Settings' => 'Gosodiadau {label}',
+    '{label} unit' => 'Uned {label}',
     '{loaded} of {total}' => '{loaded} o {total}',
     '{max, plural, =1{Author} other {Authors}}' => '{max, plural, =1{Awdur} other {Awduron}}',
     '{modality} Model' => 'Model {modality}',

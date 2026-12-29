@@ -28,6 +28,8 @@ class Number extends Text
      */
     private ?array $units = null;
 
+    private ?string $unitLabel = null;
+
     #[\Override]
     public static function renderHtml(ControlPayload $control, mixed $value, array $attributes, UiHtmlRenderer $renderer): string
     {
@@ -76,7 +78,7 @@ class Number extends Text
             ->name($name === null || $attributes['readonly'] ? null : "{$name}[unit]")
             ->options($units)
             ->value($unit)
-            ->label(t('Unit'))
+            ->label($control->props['unitLabel'] ?? t('Unit'))
             ->labelSrOnly()
             ->disabled($attributes['disabled'] || $attributes['readonly'])
             ->attributes(['slot' => 'suffix', 'class' => 'ms-xs'])
@@ -120,10 +122,12 @@ class Number extends Text
      * The value is then held and posted with a `unit` key, alongside its `value` key.
      *
      * @param  list<array{label: string, value: string}>|null  $units
+     * @param  string|null  $label  The unit menu's accessible name, such as “Weight unit”. Defaults to “Unit”.
      */
-    public function units(?array $units): static
+    public function units(?array $units, ?string $label = null): static
     {
         $this->units = $units;
+        $this->unitLabel = $label;
 
         return $this;
     }
@@ -136,6 +140,7 @@ class Number extends Text
             'size' => $this->size,
             'locale' => $this->locale,
             'units' => $this->units,
+            'unitLabel' => $this->unitLabel,
             // A single unit is shown as the input's suffix
             ...(count($this->units ?? []) === 1 ? ['suffix' => $this->units[0]['label']] : []),
         ], fn (mixed $value): bool => $value !== null);

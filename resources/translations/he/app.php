@@ -3802,6 +3802,7 @@ return [
     '{item} picked up.' => 'ה{item} נאסף.',
     '{item} removed.' => '{item} הוסר.',
     '{label} Settings' => 'הגדרות {label}',
+    '{label} unit' => 'יחידה עבור {label}',
     '{loaded} of {total}' => '{loaded} מתוך {total}',
     '{max, plural, =1{Author} other {Authors}}' => '{max, plural, =1{מחבר} other {מחברים}}',
     '{modality} Model' => 'מודל {modality}',

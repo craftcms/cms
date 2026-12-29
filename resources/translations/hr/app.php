@@ -3802,6 +3802,7 @@ return [
     '{item} picked up.' => 'Podignuto: {item}.',
     '{item} removed.' => 'Uklonjeno: {item}.',
     '{label} Settings' => 'Postavke: {label}',
+    '{label} unit' => 'Jedinica za {label}',
     '{loaded} of {total}' => '{loaded} od {total}',
     '{max, plural, =1{Author} other {Authors}}' => '{max, plural, =1{Autor} other {Autori}}',
     '{modality} Model' => 'Model ({modality})',

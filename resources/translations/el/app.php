@@ -3802,6 +3802,7 @@ return [
     '{item} picked up.' => 'Το {item} επιλέχθηκε.',
     '{item} removed.' => 'Το {item} αφαιρέθηκε.',
     '{label} Settings' => 'Ρυθμίσεις {label}',
+    '{label} unit' => 'Μονάδα για {label}',
     '{loaded} of {total}' => '{loaded} από {total}',
     '{max, plural, =1{Author} other {Authors}}' => '{max, plural, =1{Συντάκτης} other {Συντάκτες}}',
     '{modality} Model' => 'Μοντέλο {modality}',

@@ -3802,6 +3802,7 @@ return [
     '{item} picked up.' => '{item} aufgenommen.',
     '{item} removed.' => '{item} entfernt.',
     '{label} Settings' => '{label}-Einstellungen',
+    '{label} unit' => 'Einheit für {label}',
     '{loaded} of {total}' => '{loaded} von {total}',
     '{max, plural, =1{Author} other {Authors}}' => '{max, plural, =1{Autor} other {Autoren}}',
     '{modality} Model' => '{modality}-Modell',

@@ -3802,6 +3802,7 @@ return [
     '{item} picked up.' => '{item} برداشته شد.',
     '{item} removed.' => '{item} حذف شد.',
     '{label} Settings' => 'تنظیمات {label}',
+    '{label} unit' => 'واحد {label}',
     '{loaded} of {total}' => '{loaded} از {total}',
     '{max, plural, =1{Author} other {Authors}}' => '{max, plural, =1{Author} other {Authors}}',
     '{modality} Model' => 'مدل {modality}',
