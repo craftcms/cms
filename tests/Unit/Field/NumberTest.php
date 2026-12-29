@@ -191,7 +191,8 @@ test('values with a unit keep it, and others get the first unit', function (mixe
     'submitted with a locale' => [['value' => '1.234,5', 'locale' => 'de-DE', 'unit' => 'kilometer'], 1234.5, 'kilometer'],
     'stored' => [['value' => 3, 'unit' => 'kilometer'], 3, 'kilometer'],
     'a bare number saved before the unit was shown' => [12, 12, 'mile'],
-    'a unit the field doesn’t offer' => [['value' => 3, 'unit' => 'meter'], 3, 'mile'],
+    // Read in another unit, the quantity would change
+    'a unit removed from the settings' => [['value' => 3, 'unit' => 'meter'], 3, 'meter'],
     'a unit of another type' => [['value' => 3, 'unit' => 'pound'], 3, 'mile'],
 ]);
 
@@ -262,6 +263,18 @@ test('the control lists several units beside the number, with the value’s unit
     // Fields with a step keep a native number input
     'raw' => [2.5, 'kilometer', 'fields[distance][value]'],
 ]);
+
+test('the control still lists a unit removed from the settings for values that have it', function () {
+    $field = new Number(['name' => 'Distance', 'showUnit' => true, 'unitType' => 'distance', 'units' => ['kilometer']]);
+    $html = I18N::withLocale('en-US', 'en-US', fn () => app(UiHtmlRenderer::class)->render(app(UiResolver::class)->resolve(
+        Ui::make([UiField::make()->control($field->uiControl(new FieldContext('distance', new NumberData(10, 'mile'))))]),
+        new UiContext(namespace: 'fields'),
+    )));
+    $crawler = new Crawler($html);
+
+    expect($crawler->filter('craft-select option')->each(fn (Crawler $option) => $option->attr('value')))->toBe(['kilometer', 'mile'])
+        ->and($crawler->filter('craft-select option[selected]')->attr('value'))->toBe('mile');
+});
 
 test('element index previews show the unit in place of the suffix', function () {
     $field = new Number(['showUnit' => true, 'units' => ['kilometer', 'mile'], 'suffix' => 'each', 'decimals' => 1]);

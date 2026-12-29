@@ -184,6 +184,14 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
         return $this->units[0] ?? UnitType::from($this->unitType)->units()[0];
     }
 
+    /**
+     * Returns whether a unit belongs to the field’s unit type, whether or not it’s still selected.
+     */
+    private function isUnitOfType(mixed $unit): bool
+    {
+        return is_string($unit) && in_array($unit, UnitType::from($this->unitType)->units(), true);
+    }
+
     #[Override]
     public function uiControl(FieldContext $context): Control
     {
@@ -194,22 +202,19 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
             ->size($this->size)
             ->prefix($this->prefix === null ? null : t($this->prefix, category: 'site'));
 
-        $value = $context->value;
         $unit = null;
+        [$value, $valueUnit] = $this->splitUnit($context->value);
 
         if ($this->showUnit) {
+            $unit = $this->isUnitOfType($valueUnit) ? $valueUnit : $this->defaultUnit();
+            // A unit removed from the settings is still listed for values that have it, until the author changes it
+            $units = in_array($unit, $this->units, true) ? $this->units : [...$this->units, $unit];
             $control->units(array_map(fn (string $unit): array => [
                 'label' => UnitType::unitLabel($unit),
                 'value' => $unit,
-            ], $this->units), $this->name ? t('{label} unit', ['label' => $this->getUiLabel()]) : null);
+            ], $units), $this->name ? t('{label} unit', ['label' => $this->getUiLabel()]) : null);
         } else {
             $control->suffix($this->suffix === null ? null : t($this->suffix, category: 'site'));
-        }
-
-        [$value, $valueUnit] = $this->splitUnit($value);
-
-        if ($this->showUnit) {
-            $unit = in_array($valueUnit, $this->units, true) ? $valueUnit : $this->defaultUnit();
         }
 
         $formatter = I18N::getFormatter();
@@ -423,7 +428,8 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
                 : $value['value'];
         }
 
-        $unit = is_string($unit) && in_array($unit, $this->units, true) ? $unit : $this->defaultUnit();
+        // Units removed from the settings are kept, so existing quantities aren't read in another unit
+        $unit = $this->isUnitOfType($unit) ? $unit : $this->defaultUnit();
 
         // Keep input that isn't a number as is, so validation rejects it instead of saving what a cast makes of it.
         // With a unit, it keeps the unit too, so the author doesn't have to choose it again.
