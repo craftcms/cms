@@ -406,6 +406,7 @@
 - Fixed a bug where aborting an update after a failed database backup left the system in maintenance mode. ([#20547](https://github.com/craftcms/cms/pull/20547))
 - Fixed a bug where restoring an element cleared the search keywords of its Matrix fields and other fields with nested elements. ([#21471](https://github.com/craftcms/cms/pull/21471))
 - Fixed a bug where PostgreSQL database restores could report success after a SQL error, leaving the database partly restored. ([#21907](https://github.com/craftcms/cms/pull/21907))
+- Fixed a bug where UUID keys in project config YAML files weren’t sorted alphabetically. ([#12710](https://github.com/craftcms/cms/issues/12710))
 
 ### Extensibility
 - Updated jQuery to 4. jQuery Migrate is loaded with it and restores the APIs jQuery 4 removed, logging a warning when they’re used. ([#21569](https://github.com/craftcms/cms/pull/21569))
