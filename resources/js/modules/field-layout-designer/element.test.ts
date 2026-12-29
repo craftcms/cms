@@ -43,31 +43,24 @@ function widthButton(width: number): {
   return {button, config};
 }
 
-it('names the width button by its width, describes it by the field it sizes, and names its sliders Width', async () => {
+it('names the width button by its width, describes it by the field it sizes, and names its choices', async () => {
   const {button} = widthButton(50);
   await button.updateComplete;
   await button.shadowRoot!.querySelector('craft-tooltip')!.updateComplete;
   const invoker =
     button.shadowRoot!.querySelector<HTMLElement>('craft-button')!;
-  const sliders = [
-    ...button.shadowRoot!.querySelectorAll<HTMLElement>(
-      'craft-slide-picker-slider'
-    ),
-  ];
+  const group =
+    button.shadowRoot!.querySelector<HTMLElement>('craft-radio-group')!;
 
   expect(computeAccessibleName(invoker)).toBe('50% width');
   expect(computeAccessibleDescription(invoker)).toBe('Body');
-  expect(sliders.map((slider) => computeAccessibleName(slider))).toEqual([
-    'Width Quarters',
-    'Width Thirds',
-  ]);
+  expect(computeAccessibleName(group)).toBe('Width');
 });
 
 it('offers every width in the FieldWidth enum', () => {
   const {button} = widthButton(33);
-  const widths = button.scales!.flatMap(({values}) => values);
 
-  expect([...new Set(widths)].sort((a, b) => a - b)).toEqual([
+  expect(button.choices!.map(({value}) => value)).toEqual([
     25, 33, 50, 66, 75, 100,
   ]);
   expect(button.value).toBe(33);

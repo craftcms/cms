@@ -145,16 +145,19 @@ export const ValueLabel: Story = {
 };
 
 /**
- * A field's width in the field layout designer, in quarters or thirds. The
- * values aren't evenly spaced, so each scale gets its own slider. The button
- * shows the scale that has the value.
+ * A field's width in the field layout designer. Quarters and thirds don't make
+ * one even scale, so each width is a picture to choose.
  */
-export const Scales: Story = {
+export const Choices: Story = {
   args: {
     ...Default.args,
-    scales: [
-      {label: 'Quarters', values: [25, 50, 75, 100]},
-      {label: 'Thirds', values: [33, 66, 100]},
+    choices: [
+      {value: 25, label: '1/4', segments: 4, filled: 1},
+      {value: 33, label: '1/3', segments: 3, filled: 1},
+      {value: 50, label: '1/2', segments: 4, filled: 2},
+      {value: 66, label: '2/3', segments: 3, filled: 2},
+      {value: 75, label: '3/4', segments: 4, filled: 3},
+      {value: 100, label: 'Full', segments: 4, filled: 4},
     ],
     value: 33,
   },

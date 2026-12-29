@@ -17,7 +17,7 @@ use CraftCms\Cms\Ui\Nodes\Field;
  * maximum rather than a guarantee.
  *
  * The field layout designer's width button writes the same value onto a layout
- * element, and offers these widths as quarters and thirds.
+ * element, and offers each of these widths.
  */
 enum FieldWidth: int
 {

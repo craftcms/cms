@@ -97,20 +97,13 @@ export default css`
   .slide-picker.is-previewing
     .slide-picker__segment.is-previewed:not(:last-child)::after {
     --_divider: var(--_segment-preview-border);
-    inline-size: 2px;
+    border-inline-end-width: 2px;
   }
 
   :host(:focus-visible) .slide-picker__segment.is-last-active {
     outline: var(--c-focus-outline-width) solid var(--c-color-focus-outline);
     outline-offset: var(--c-focus-outline-offset);
     z-index: 1;
-  }
-
-  /* With no current segment, the ring goes around them all. */
-  :host(:focus-visible) .slide-picker.is-unset .slide-picker__track {
-    border-radius: var(--c-radius-sm);
-    outline: var(--c-focus-outline-width) solid var(--c-color-focus-outline);
-    outline-offset: var(--c-focus-outline-offset);
   }
 
   :host([readonly]) .slide-picker__segment {

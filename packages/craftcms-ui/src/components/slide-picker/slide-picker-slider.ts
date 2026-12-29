@@ -34,13 +34,6 @@ export default class CraftSlidePickerSlider extends LitElement {
   readOnly = false;
   /** Announces a value, as `aria-valuetext` and each segment's tooltip. */
   @property({attribute: false}) valueText: (value: number) => string = String;
-  /**
-   * Set when none of the slider's values is selected, to what's announced
-   * instead, as when the value was picked on another slider for the same
-   * setting. The slider then shows no filled segments, and reports one step
-   * below `min` as its value and its minimum, until a value is picked.
-   */
-  @property({attribute: false}) unsetText?: string;
 
   /**
    * The value the pointer is previewing, or null. Tracked here rather than
@@ -101,20 +94,8 @@ export default class CraftSlidePickerSlider extends LitElement {
     return !this.readOnly && !this.disabled;
   }
 
-  get #isUnset(): boolean {
-    return this.unsetText !== undefined;
-  }
-
   get #number(): number {
-    if (this.#isUnset) {
-      return this.min - this.step;
-    }
     return this.value === '' ? this.min : Number(this.value);
-  }
-
-  /** The lowest value it reports, which is below `min` while unset. */
-  get #lowest(): number {
-    return Math.min(this.min, this.#number);
   }
 
   #values(): number[] {
@@ -170,23 +151,17 @@ export default class CraftSlidePickerSlider extends LitElement {
 
     if (event.key in next) {
       event.preventDefault();
-      // An unset slider has nothing below it to go down to.
-      if (next[event.key]! >= this.#lowest) {
-        this.#setValue(next[event.key]!);
-      }
+      this.#setValue(next[event.key]!);
     }
   };
 
   override updated(changed: PropertyValues<this>) {
     super.updated(changed);
 
-    this.setAttribute('aria-valuemin', String(this.#lowest));
+    this.setAttribute('aria-valuemin', String(this.min));
     this.setAttribute('aria-valuemax', String(this.max));
     this.setAttribute('aria-valuenow', String(this.#number));
-    this.setAttribute(
-      'aria-valuetext',
-      this.unsetText ?? this.valueText(this.#number)
-    );
+    this.setAttribute('aria-valuetext', this.valueText(this.#number));
     this.setAttribute('aria-readonly', String(this.readOnly));
     this.setAttribute('aria-disabled', String(this.disabled));
 
@@ -206,7 +181,6 @@ export default class CraftSlidePickerSlider extends LitElement {
         class=${classMap({
           'slide-picker': true,
           'is-previewing': preview !== null,
-          'is-unset': this.#isUnset,
         })}
         @pointerleave=${this.#endPreview}
       >

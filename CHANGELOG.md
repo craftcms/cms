@@ -7,7 +7,7 @@
 - Improved the performance of the dashboard and element indexes. ([#22302](https://github.com/craftcms/cms/pull/22302))
 - Improved the performance of Plain Text, Markdown, and Table fields with long text values. ([#22055](https://github.com/craftcms/cms/issues/22055), [#22170](https://github.com/craftcms/cms/pull/22170))
 - Field layout elements’ widths can now be set to thirds in the field layout designer.
-- Added the `scales` property to the `craft-slide-picker-button` component.
+- Added the `choices` property to the `craft-slide-picker-button` component.
 - Text condition rules now have “does not begin with” and “does not end with” operators. ([#16276](https://github.com/craftcms/cms/pull/16276), [#22264](https://github.com/craftcms/cms/pull/22264))
 - Condition rules’ operator menus are now only as wide as the selected operator. ([#22264](https://github.com/craftcms/cms/pull/22264))
 - Improved the performance of element queries that use `relatedTo()`. ([#22236](https://github.com/craftcms/cms/pull/22236))
@@ -153,6 +153,7 @@
 - Fixed a bug where element actions in legacy element indexes could stay disabled if they were selected before the element count loaded. ([#22293](https://github.com/craftcms/cms/pull/22293))
 - Fixed a bug where asset folders and files couldn’t be renamed when only the case of their name changed. ([#2641](https://github.com/craftcms/cms/issues/2641), [#22283](https://github.com/craftcms/cms/pull/22283))
 - Fixed a bug where content was resized several times while the details panel slid open or shut, and a horizontal scrollbar could flash. ([#22232](https://github.com/craftcms/cms/issues/22232))
+- Fixed a bug where the lines in slide pickers could be uneven when the browser was zoomed or the display was scaled.
 
 ## 6.0.0-beta.6 - 2026-12-22
 

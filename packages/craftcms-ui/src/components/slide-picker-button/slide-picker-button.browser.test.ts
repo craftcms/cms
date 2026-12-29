@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, expect, it} from 'vite-plus/test';
 import {cdp, page, userEvent} from 'vite-plus/test/browser';
-import {contrast} from '../../../test/contrast';
+import {backdropOf, contrast} from '../../../test/contrast';
 import {outlineRows, pixels} from '../../../test/pixels';
 import {movePointerAway} from '../../../test/pointer';
 import type CraftSlidePickerButton from './slide-picker-button.js';
@@ -36,7 +36,7 @@ function track(button: CraftSlidePickerButton): HTMLElement {
 }
 
 function divider(segment: Element): string {
-  return getComputedStyle(segment, '::after').backgroundColor;
+  return getComputedStyle(segment, '::after').borderInlineEndColor;
 }
 
 function slider(button: CraftSlidePickerButton): HTMLElement {
@@ -391,181 +391,221 @@ it('posts its value under its name, and puts it back on reset', async () => {
   expect(new FormData(form).has('width')).toBe(false);
 });
 
-const quartersAndThirds = [
-  {label: 'Quarters', values: [25, 50, 75, 100]},
-  {label: 'Thirds', values: [33, 66, 100]},
-];
-
-async function renderScales(
+async function renderChoices(
   value: number,
   attributes = ''
 ): Promise<CraftSlidePickerButton> {
   const button = await render(
-    `<craft-slide-picker-button slider-label="Width" value-unit="% width" value="${value}" ${attributes}></craft-slide-picker-button><p>Elsewhere</p>`
+    `<craft-slide-picker-button slider-label="Width" value-unit="% width" value="${value}" ${attributes}></craft-slide-picker-button>`
   );
-  button.scales = quartersAndThirds;
+  button.choices = [
+    {value: 25, label: '1/4', segments: 4, filled: 1},
+    {value: 33, label: '1/3', segments: 3, filled: 1},
+    {value: 50, label: '1/2', segments: 4, filled: 2},
+    {value: 66, label: '2/3', segments: 3, filled: 2},
+    {value: 75, label: '3/4', segments: 4, filled: 3},
+    {value: 100, label: 'Full', segments: 4, filled: 4},
+  ];
   await button.updateComplete;
   return button;
 }
 
-function sliders(button: CraftSlidePickerButton): HTMLElement[] {
-  return [
-    ...button.shadowRoot!.querySelectorAll<HTMLElement>(
-      'craft-slide-picker-slider'
-    ),
-  ];
+function cards(button: CraftSlidePickerButton): HTMLElement[] {
+  return [...button.shadowRoot!.querySelectorAll<HTMLElement>('craft-radio')];
 }
 
-function filledSegments(element: Element): number {
-  return element.shadowRoot!.querySelectorAll('.is-active').length;
-}
-
-async function openScales(button: CraftSlidePickerButton): Promise<void> {
+async function openChoices(button: CraftSlidePickerButton): Promise<void> {
   await userEvent.click(invoker(button));
-  await expect.poll(() => sliders(button)[0]!.checkVisibility()).toBe(true);
+  await expect.poll(() => cards(button)[0]!.checkVisibility()).toBe(true);
 }
 
 it.each([
-  {value: 75, segments: 4, active: 3, filled: [3, 0]},
-  {value: 66, segments: 3, active: 2, filled: [0, 2]},
-  {value: 100, segments: 4, active: 4, filled: [4, 3]},
-  {value: 40, segments: 4, active: 1, filled: [0, 0]},
+  {value: 75, segments: 4, filled: 3},
+  {value: 66, segments: 3, filled: 2},
+  {value: 100, segments: 4, filled: 4},
+  {value: 40, segments: 3, filled: 1},
 ])(
-  'shows $value on the scales that have it',
-  async ({value, segments, active, filled}) => {
-    const button = await renderScales(value);
-    await openScales(button);
+  'draws $value on the button with the segments of its choice, at one size',
+  async ({value, segments, filled}) => {
+    const button = await renderChoices(value);
 
     expect(track(button).querySelectorAll('.segment')).toHaveLength(segments);
-    expect(track(button).querySelectorAll('.is-active')).toHaveLength(active);
-    expect(sliders(button).map(filledSegments)).toEqual(filled);
+    expect(track(button).querySelectorAll('.is-active')).toHaveLength(filled);
+    expect(track(button).getBoundingClientRect().width).toBeCloseTo(37, 0);
   }
 );
 
-it('sets a value from any scale, with one input and change event each', async () => {
-  const button = await renderScales(50);
+it('sets the value from a choice, with one input and change event', async () => {
+  const button = await renderChoices(50);
   const events: string[] = [];
   button.addEventListener('input', () => events.push(`input ${button.value}`));
   button.addEventListener('change', () =>
     events.push(`change ${button.value}`)
   );
-  await openScales(button);
-  const [quarters, thirds] = sliders(button) as [HTMLElement, HTMLElement];
+  await openChoices(button);
 
-  await userEvent.click(
-    thirds.shadowRoot!.querySelectorAll('.slide-picker__segment')[0]!
-  );
+  await userEvent.click(cards(button)[1]!);
+
+  expect(events).toEqual(['input 33', 'change 33']);
+  await expect
+    .element(page.getByRole('button'))
+    .toHaveAccessibleName('33% width');
+
+  button.value = 75;
+  await expect.element(page.getByRole('radio', {name: '3/4'})).toBeChecked();
+});
+
+it('names the group of choices, and each choice by its label and value', async () => {
+  const button = await renderChoices(33);
+  await openChoices(button);
+
+  await expect
+    .element(page.getByRole('radiogroup'))
+    .toHaveAccessibleName('Width');
+  await expect
+    .element(page.getByRole('radio', {checked: true}))
+    .toHaveAccessibleName('1/3 (33% width)');
+  expect(page.getByRole('radio').elements()).toHaveLength(6);
+});
+
+it('picks a choice with the arrow keys, shows its focus ring, and returns focus on Escape', async () => {
+  const button = await renderChoices(50);
+  invoker(button).focus();
+  await userEvent.keyboard('{Enter}');
+  await expect.poll(() => cards(button)[0]!.checkVisibility()).toBe(true);
+  await userEvent.tab();
+  await userEvent.keyboard('{ArrowRight}');
   await button.updateComplete;
-  expect(sliders(button).map(filledSegments)).toEqual([0, 1]);
 
-  await userEvent.click(
-    quarters.shadowRoot!.querySelectorAll('.slide-picker__segment')[1]!
+  expect(button.value).toBe(66);
+  const ring = getComputedStyle(
+    cards(button)[3]!.shadowRoot!.querySelector('.choice-field__icon')!
   );
-  await button.updateComplete;
-  expect(sliders(button).map(filledSegments)).toEqual([2, 0]);
+  expect(ring.outlineStyle).toBe('solid');
+  expect(parseFloat(ring.outlineWidth)).toBeGreaterThanOrEqual(2);
 
-  expect(events).toEqual(['input 33', 'change 33', 'input 50', 'change 50']);
+  await userEvent.keyboard('{Escape}');
+  await expect
+    .poll(() => button.shadowRoot!.activeElement)
+    .toBe(invoker(button));
+  expect(cards(button)[0]!.checkVisibility()).toBe(false);
+});
+
+it('disables the choices while read-only', async () => {
+  const button = await renderChoices(50, 'readonly');
+  await openChoices(button);
+
+  for (const radio of page.getByRole('radio').elements()) {
+    await expect.element(page.elementLocator(radio)).toBeDisabled();
+  }
   await expect
     .element(page.getByRole('button'))
     .toHaveAccessibleName('50% width');
 });
 
-it('names each scale’s slider, and reports a valid value and the current width on an empty one', async () => {
-  const button = await renderScales(50);
-  await openScales(button);
-  const state = (element: HTMLElement) =>
-    ['valuemin', 'valuenow', 'valuemax', 'valuetext'].map((name) =>
-      element.getAttribute(`aria-${name}`)
-    );
-  const [quarters, thirds] = sliders(button) as [HTMLElement, HTMLElement];
+it('shows the choices in one row, each at least 24×24 CSS px, and wraps them in a narrow window', async () => {
+  await page.viewport(600, 720);
+  const button = await renderChoices(50);
+  await openChoices(button);
+  const pane = button.shadowRoot!.querySelector<HTMLElement>('.content')!;
+  const rows = () =>
+    new Set(cards(button).map((card) => card.getBoundingClientRect().top)).size;
 
-  await expect
-    .element(page.elementLocator(quarters))
-    .toHaveAccessibleName('Width Quarters');
-  await expect
-    .element(page.elementLocator(thirds))
-    .toHaveAccessibleName('Width Thirds');
-  expect(state(quarters)).toEqual(['1', '2', '4', '50% width']);
-  expect(state(thirds)).toEqual(['0', '0', '3', '50% width']);
-});
-
-it('moves from an empty scale to its first value with the arrow keys and Home, and no lower', async () => {
-  for (const [keys, value] of [
-    ['{ArrowDown}', 50],
-    ['{ArrowLeft}', 50],
-    ['{ArrowUp}', 33],
-    ['{ArrowRight}{ArrowRight}', 66],
-    ['{ArrowRight}{ArrowDown}', 33],
-    ['{Home}', 33],
-    ['{End}', 100],
-  ] as const) {
-    const button = await renderScales(50);
-    await openScales(button);
-    sliders(button)[1]!.focus();
-    await userEvent.keyboard(keys);
-
-    expect(button.value, keys).toBe(value);
+  await expect.poll(rows).toBe(1);
+  for (const card of cards(button)) {
+    const {width, height} = card
+      .querySelector('input')!
+      .getBoundingClientRect();
+    expect(width).toBeGreaterThanOrEqual(24);
+    expect(height).toBeGreaterThanOrEqual(24);
   }
+
+  await page.viewport(320, 720);
+  await expect.poll(rows).toBeGreaterThan(1);
+  expect(pane.getBoundingClientRect().right).toBeLessThanOrEqual(320);
+  expect(pane.getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
 });
 
-it('shows a focus ring on an empty scale', async () => {
-  const button = await renderScales(50);
-  invoker(button).focus();
-  await userEvent.keyboard('{Enter}');
-  await expect.poll(() => sliders(button)[0]!.checkVisibility()).toBe(true);
-  await userEvent.tab();
-  await userEvent.tab();
-  const thirds = sliders(button)[1]!;
-  const ring = getComputedStyle(
-    thirds.shadowRoot!.querySelector('.slide-picker__track')!
+it('draws the current choice in Highlight, in forced colors mode', async () => {
+  await cdp().send('Emulation.setEmulatedMedia', {
+    features: [{name: 'forced-colors', value: 'active'}],
+  });
+  const button = await renderChoices(50);
+  await openChoices(button);
+  const probe = document.createElement('span');
+  probe.style.cssText = 'forced-color-adjust: none; color: Highlight';
+  document.body.append(probe);
+
+  expect(
+    getComputedStyle(cards(button)[2]!.querySelector('.segments')!, '::before')
+      .backgroundColor
+  ).toBe(getComputedStyle(probe).color);
+});
+
+it('draws the lines between segments as borders, like the outline, so both round to the same thickness at any zoom', async () => {
+  const button = await renderChoices(50);
+  const line = getComputedStyle(track(button).children[0]!, '::after');
+  const outline = getComputedStyle(track(button), '::after');
+
+  expect(line.borderInlineEndStyle).toBe('solid');
+  expect(line.borderInlineEndWidth).toBe(outline.borderInlineEndWidth);
+  expect(line.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+});
+
+it.each(['light', 'dark'] as const)(
+  'outlines and divides the empty segments of choices at 3:1 in the %s theme',
+  async (theme) => {
+    const button = await renderChoices(33);
+    const surface = document.createElement('div');
+    surface.dataset.theme = theme;
+    surface.style.backgroundColor = 'var(--c-surface-default)';
+    button.replaceWith(surface);
+    surface.append(button);
+    await openChoices(button);
+
+    const low = [
+      ...button.shadowRoot!.querySelectorAll<HTMLElement>('.segments'),
+    ].flatMap((element) => {
+      const {borderTopColor, backgroundColor} = getComputedStyle(
+        element,
+        '::after'
+      );
+      const dividers = [...element.children]
+        .slice(0, -1)
+        .filter((segment) => !segment.matches('.is-active'))
+        .map(divider);
+      return [borderTopColor, ...dividers]
+        .map((line) => contrast(line, backgroundColor, backdropOf(element)))
+        .filter((ratio) => ratio < 3);
+    });
+
+    expect(low).toEqual([]);
+  }
+);
+
+it('keeps its whole outline when it starts partway through a device pixel', async () => {
+  await cdp().send('Emulation.setDeviceMetricsOverride', {
+    width: window.innerWidth,
+    height: window.innerHeight,
+    deviceScaleFactor: 2,
+    mobile: false,
+  });
+  const button = await render(
+    `<div class="surface" style="background-color: var(--c-surface-default); padding: 8.25px; display: inline-block"><craft-slide-picker-button slider-label="Width" min="25" max="100" step="25" value="50"></craft-slide-picker-button></div>`
   );
-
-  expect(button.shadowRoot!.activeElement).toBe(thirds);
-  expect(ring.outlineStyle).toBe('solid');
-  expect(parseFloat(ring.outlineWidth)).toBeGreaterThanOrEqual(2);
-});
-
-it('keeps every scale from changing while read-only', async () => {
-  const button = await renderScales(50, 'readonly');
-  await openScales(button);
-
-  for (const element of sliders(button)) {
-    await userEvent.click(
-      element.shadowRoot!.querySelectorAll('.slide-picker__segment')[0]!
-    );
-    expect(element.getAttribute('aria-readonly')).toBe('true');
-  }
-  expect(button.value).toBe(50);
-});
-
-it('makes the scales equally wide, with segments of at least 24×24 CSS px', async () => {
-  const button = await renderScales(33);
-  await openScales(button);
-  const tracks = sliders(button).map((element) =>
-    element
-      .shadowRoot!.querySelector('.slide-picker__track')!
-      .getBoundingClientRect()
+  const surface = document.querySelector('.surface')!;
+  const image = await pixels(surface);
+  const from = surface.getBoundingClientRect();
+  const box = track(button).getBoundingClientRect();
+  const x = Math.round((box.right - from.left - 6) * 2);
+  const y = Math.round((box.top - from.top) * 2);
+  const back = String(image.at(1, 1));
+  const inside = String(image.at(x, y + 16));
+  const column = Array.from({length: 38}, (_, row) =>
+    String(image.at(x, y - 3 + row))
   );
+  const line = column.filter((pixel) => pixel !== back && pixel !== inside);
 
-  expect(tracks[1]!.width).toBeCloseTo(tracks[0]!.width, 0);
-  expect(tracks[1]!.left).toBeCloseTo(tracks[0]!.left, 0);
-  for (const element of sliders(button)) {
-    for (const segment of element.shadowRoot!.querySelectorAll(
-      '.slide-picker__segment'
-    )) {
-      const {width, height} = segment.getBoundingClientRect();
-      expect(width).toBeGreaterThanOrEqual(24);
-      expect(height).toBeGreaterThanOrEqual(24);
-    }
-  }
-});
-
-it('keeps the button the same size on every scale', async () => {
-  const button = await renderScales(50);
-  const {width} = track(button).getBoundingClientRect();
-
-  button.value = 33;
-  await button.updateComplete;
-
-  expect(track(button).getBoundingClientRect().width).toBeCloseTo(width, 0);
+  expect(line).toHaveLength(4);
+  expect(new Set(line).size).toBe(1);
 });

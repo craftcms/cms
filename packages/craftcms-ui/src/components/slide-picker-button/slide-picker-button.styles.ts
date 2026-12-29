@@ -24,11 +24,6 @@ export default css`
     pointer-events: none;
   }
 
-  /* The same width whatever scale it shows, as wide as four segments. */
-  .segments.is-scale {
-    --_pitch: calc(36rem / 16 / var(--_count));
-  }
-
   .segments::before {
     border-color: var(--c-color-neutral-border-loud);
     background-color: var(
@@ -42,7 +37,7 @@ export default css`
   }
 
   .segments::after {
-    border-color: var(--c-color-neutral-border-normal);
+    border-color: var(--_empty-outline, var(--c-color-neutral-border-normal));
     background-color: var(
       --c-slide-picker-segment-fill,
       var(--c-color-neutral-fill-quiet)
@@ -60,8 +55,12 @@ export default css`
   }
 
   .segment:not(:last-child)::after {
-    --_divider: var(--c-color-neutral-border-quiet);
+    --_divider: var(--_empty-divider, var(--c-color-neutral-border-quiet));
     ${segmentDividerStyles}
+  }
+
+  .segment.is-active:not(:last-child)::after {
+    --_divider: var(--c-color-neutral-border-quiet);
   }
 
   .segment.is-last-active:not(:last-child)::after {
@@ -79,28 +78,92 @@ export default css`
     inline-size: min-content;
   }
 
+  /* The empty segments' lines tell thirds from quarters, so they're darker. */
+  .has-choices {
+    --_empty-outline: var(--c-color-neutral-border-loud);
+    --_empty-divider: var(--c-color-neutral-border-normal);
+  }
+
+  /* As wide on the button as four segments, however many there are. */
+  .has-choices .segments {
+    --_pitch: calc(36rem / 16 / var(--_count));
+  }
+
+  /* A row of pictures is wider than other popovers are allowed to be. */
+  .has-choices::part(popup) {
+    max-width: calc(100vw - 1rem);
+  }
+
+  /* Cards overlap by a pixel. In a window too narrow for a row, they wrap. */
+  .has-choices .content {
+    --_card: calc(66rem / 16);
+    inline-size: min(
+      (var(--_card) - 1px) * var(--_choices) + 1px,
+      100vw - 4rem
+    );
+  }
+
+  craft-radio-group {
+    --c-radio-card-min-size: var(--_card);
+    --c-radio-card-max-size: var(--_card);
+    inline-size: 100%;
+  }
+
+  craft-radio {
+    --_padding: calc(8rem / 16);
+  }
+
+  /* What choice-inputs.css does for a card's input on a page, which doesn't
+     reach in here. The card draws the focus ring. */
+  craft-radio > input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  craft-radio > input:is(:checked, :disabled) {
+    cursor: default;
+  }
+
+  craft-radio > [slot='icon'] {
+    display: flex;
+  }
+
+  .has-choices craft-radio .segments {
+    --_pitch: calc((48rem / 16 - 1px) / var(--_count));
+  }
+
+  /* As tall as the slide picker's segments below. */
+  craft-radio .segment {
+    block-size: calc(32rem / 16 + 2px);
+  }
+
+  craft-radio[checked] {
+    --_empty-outline: var(--c-color-accent-border-loud);
+  }
+
+  craft-radio[checked] .segments::before {
+    border-color: var(--c-color-accent-border-loud);
+    background-color: var(
+      --c-slide-picker-segment-active-fill,
+      var(--c-color-accent-fill-loud)
+    );
+  }
+
+  craft-radio[checked] .segment.is-active:not(:last-child)::after {
+    --_divider: var(--c-color-accent-fill-quiet);
+  }
+
+  craft-radio[checked] .segment.is-last-active:not(:last-child)::after {
+    --_divider: var(--c-color-accent-border-loud);
+  }
+
   craft-slide-picker {
     --c-slide-picker-segment-width: calc(40rem / 16);
-    --c-slide-picker-segment-height: calc(32rem / 16);
-  }
-
-  .scales {
-    display: grid;
-    grid-template-columns: auto auto;
-    align-items: center;
-    gap: var(--c-spacing-sm) var(--c-spacing-md);
-  }
-
-  .scale-label {
-    font-size: var(--text-sm);
-  }
-
-  /* Each as wide as four segments of a slide picker above, which are their
-     own width plus a 1px line. */
-  .scales craft-slide-picker-slider {
-    --c-slide-picker-segment-width: calc(
-      (40rem / 16 + 1px) * 4 / var(--_count) - 1px
-    );
     --c-slide-picker-segment-height: calc(32rem / 16);
   }
 
@@ -118,7 +181,8 @@ export default css`
   }
 
   @media (forced-colors: active) {
-    .segments::before {
+    .segments::before,
+    craft-radio[checked] .segments::before {
       border-color: Highlight;
       background-color: Highlight;
     }
@@ -134,11 +198,13 @@ export default css`
       --_divider: ButtonBorder;
     }
 
-    .segment.is-active:not(:last-child)::after {
+    .segment.is-active:not(:last-child)::after,
+    craft-radio[checked] .segment.is-active:not(:last-child)::after {
       --_divider: Canvas;
     }
 
-    .segment.is-last-active:not(:last-child)::after {
+    .segment.is-last-active:not(:last-child)::after,
+    craft-radio[checked] .segment.is-last-active:not(:last-child)::after {
       --_divider: Highlight;
     }
   }

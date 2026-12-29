@@ -102,9 +102,13 @@ export class Element extends Base {
       widthSlider.itemLabel = this.getLabel() ?? '';
       widthSlider.valueLabel = (num) => t('{num}% width', {num});
       // The widths in PHP's `FieldWidth` enum.
-      widthSlider.scales = [
-        {label: t('Quarters'), values: [25, 50, 75, 100]},
-        {label: t('Thirds'), values: [33, 66, 100]},
+      widthSlider.choices = [
+        {value: 25, label: '1/4', segments: 4, filled: 1},
+        {value: 33, label: '1/3', segments: 3, filled: 1},
+        {value: 50, label: '1/2', segments: 4, filled: 2},
+        {value: 66, label: '2/3', segments: 3, filled: 2},
+        {value: 75, label: '3/4', segments: 4, filled: 3},
+        {value: 100, label: t('Full'), segments: 4, filled: 4},
       ];
       widthSlider.setAttribute('value', `${this.config.width || 100}`);
       widthSlider.setAttribute('flush', 'inline-end');
