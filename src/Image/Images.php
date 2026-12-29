@@ -521,7 +521,18 @@ class Images
             return;
         }
 
-        $this->loadImage($filePath)->saveAs($filePath, true);
+        $image = $this->loadImage($filePath);
+
+        // Imagick images lose their orientation when they’re loaded, so restore it if it’s being kept
+        $native = $image instanceof Raster ? $image->getInterventionImage()?->core()->native() : null;
+        if ($native instanceof Imagick && $native->getImageOrientation() === Imagick::ORIENTATION_UNDEFINED) {
+            $orientation = ExifOrientation::tryFrom((int) $image->getInterventionImage()->core()->meta()->get('originalImageOrientation', 0));
+            if ($orientation !== null) {
+                $native->setImageOrientation($orientation->value);
+            }
+        }
+
+        $image->saveAs($filePath, true);
     }
 
     public function rotateImageByExifData(string $filePath): bool

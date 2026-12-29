@@ -321,7 +321,7 @@ it('keeps or removes orientation exif data based on the config settings', functi
     $config->preserveExifData = $preserveExifData;
 
     $path = $this->sandboxPath.'/image-rotated-180.jpg';
-    $oldContents = file_get_contents($path);
+    file_put_contents($path, '<?php echo 1; ?>', FILE_APPEND);
 
     try {
         $this->service->cleanImage($path);
@@ -331,7 +331,7 @@ it('keeps or removes orientation exif data based on the config settings', functi
     }
 
     // The image is always re-saved, so any embedded code is cleaned
-    expect(file_get_contents($path))->not->toBe($oldContents)
+    expect(file_get_contents($path))->not->toContain('<?php')
         ->and($this->service->getExifData($path)['ifd0.Orientation'] ?? null)->toBe($expected);
 })->with([
     'rotate, strip' => [null, true, false],

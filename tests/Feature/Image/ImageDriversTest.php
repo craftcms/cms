@@ -56,6 +56,37 @@ it('loads and transforms images with each driver', function (ImageDriver $driver
     }
 })->with(ImageDriver::cases());
 
+it('keeps the orientation of uploads that are not rotated when EXIF data is preserved', function (ImageDriver $driver) {
+    if (! extension_loaded('exif')) {
+        $this->markTestSkipped('Need ext-exif to read the orientation.');
+    }
+
+    $config = Cms::config()->images;
+    $original = [$config->driver, $config->rotateOnUploadByExifData, $config->preserveExifData];
+    $config->driver = $driver->value;
+    $config->rotateOnUploadByExifData = false;
+    $config->preserveExifData = true;
+    app()->forgetInstance(Images::class);
+
+    try {
+        $images = app(Images::class);
+        $path = storage_path("framework/testing/kept-orientation-{$driver->value}.jpg");
+        copy(dirname(__DIR__, 2).'/_data/assets/files/image-rotated-180.jpg', $path);
+        $images->cleanImage($path);
+
+        // GD can’t write EXIF data
+        expect($images->getExifData($path)['ifd0.Orientation'] ?? null)->toBe($driver === ImageDriver::Gd ? null : 4);
+    } catch (Throwable $e) {
+        if ($driver !== ImageDriver::Vips || getenv('CRAFT_REQUIRE_VIPS') || isset($images)) {
+            throw $e;
+        }
+        $this->markTestSkipped($e->getMessage());
+    } finally {
+        [$config->driver, $config->rotateOnUploadByExifData, $config->preserveExifData] = $original;
+        app()->forgetInstance(Images::class);
+    }
+})->with(ImageDriver::cases());
+
 it('encodes every format reported by each driver', function (ImageDriver $driver, string $format) {
     $original = Cms::config()->images->driver;
     Cms::config()->images->driver = $driver->value;
