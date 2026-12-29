@@ -113,7 +113,9 @@ class NumberTest extends TestCase
         self::assertSame($weight, (new Number(['unitType' => 'weight']))->units);
         self::assertSame(['pound', 'kilogram'], (new Number(['unitType' => 'weight', 'units' => ['pound', 'mile', 'kilogram']]))->units);
         // The settings form posts each unit type’s units separately
+        // @phpstan-ignore mspirkovYii2.baseObjectInstantiationValidation (as posted by the field settings form)
         self::assertSame(['pound', 'gram'], (new Number(['unitType' => 'weight', 'units' => ['distance' => ['mile'], 'weight' => ['pound', 'gram']]]))->units);
+        // @phpstan-ignore mspirkovYii2.baseObjectInstantiationValidation (as posted by the field settings form)
         self::assertSame($weight, (new Number(['unitType' => 'weight', 'units' => ['distance' => ['mile']]]))->units);
         self::assertSame([], (new Number(['unitType' => 'weight', 'units' => ['weight' => '']]))->units);
     }
@@ -139,7 +141,9 @@ class NumberTest extends TestCase
     {
         self::assertTrue((new Number())->fullGraphqlData);
         self::assertFalse((new Number(['id' => 1]))->fullGraphqlData);
+        // @phpstan-ignore mspirkovYii2.baseObjectInstantiationValidation (as posted by the field settings form)
         self::assertTrue((new Number(['id' => 1, 'graphqlMode' => 'full']))->fullGraphqlData);
+        // @phpstan-ignore mspirkovYii2.baseObjectInstantiationValidation (as posted by the field settings form)
         self::assertFalse((new Number(['graphqlMode' => 'number']))->fullGraphqlData);
     }
 
