@@ -54,7 +54,7 @@ it('converts legacy event items into action menu descriptors', function(): void 
         ->and($sync['behavior']['params'])->toBe(['id' => 1])
         ->and($sync['behavior']['confirm'])->toBe('Sync it?')
         ->and(Crypt::decrypt($sync['behavior']['redirect']))->toBe('entries')
-        ->and(array_search('Sync', $labels))->toBeLessThan(array_search('Delete entry', $labels))
+        ->and(array_search('Sync', $labels, true))->toBeLessThan(array_search('Delete entry', $labels, true))
         ->and(end($labels))->toBe('Purge')
         ->and(legacyMenuDescriptor($this->entry, 'Purge', ElementActionContext::Field))->toBeNull();
 });
