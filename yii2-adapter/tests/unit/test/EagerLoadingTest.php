@@ -62,14 +62,14 @@ class EagerLoadingTest extends TestCase
         $this->assertNotNull($entry);
 
         // check if simple relational field e.g. related entry was eager loaded
-        $this->assertNotEmpty($entry->getEagerLoadedElements('relatedEntry'));
+        $this->assertNotCount(0, $entry->getEagerLoadedElements('relatedEntry'));
 
         // check if matrix field was eager loaded
         $matrixSecond = $entry->getEagerLoadedElements('matrixSecond');
-        $this->assertNotEmpty($matrixSecond);
+        $this->assertNotCount(0, $matrixSecond);
 
         // check if relational field inside a matrix field was eager loaded
-        $this->assertNotEmpty($matrixSecond[0]->getEagerLoadedElements('entriesSubfield'));
+        $this->assertNotCount(0, $matrixSecond[0]->getEagerLoadedElements('entriesSubfield'));
 
         // check if eager loading field that's not part of the layout returns empty result
         $this->assertEmpty($matrixSecond[1]->getEagerLoadedElements('entriesSubfield'));
@@ -83,7 +83,7 @@ class EagerLoadingTest extends TestCase
     public function testEagerLoadingScenario2(): void
     {
         $entry = Entry::find()->sectionId(1004)->with(['revisions'])->one();
-        $this->assertNotEmpty($entry->getEagerLoadedElements('revisions'));
+        $this->assertNotCount(0, $entry->getEagerLoadedElements('revisions'));
     }
 
     /**

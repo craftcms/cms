@@ -10,6 +10,7 @@ use craft\elements\actions\Delete as LegacyDelete;
 use CraftCms\Cms\Element\Actions\Delete;
 use CraftCms\Cms\Element\Contracts\ElementActionInterface;
 use CraftCms\Yii2Adapter\Tests\TestCase;
+use Symfony\Component\HttpFoundation\Response;
 
 class ElementActionCompatibilityTest extends TestCase
 {
@@ -62,7 +63,7 @@ class ElementActionCompatibilityTest extends TestCase
 
         $downloadResponse = $action->getResponse();
 
-        $this->assertNotNull($downloadResponse);
+        $this->assertInstanceOf(Response::class, $downloadResponse);
         $this->assertSame('downloaded', $downloadResponse->getContent());
         $this->assertStringContainsString('entries.txt', (string)$downloadResponse->headers->get('content-disposition'));
     }
