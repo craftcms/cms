@@ -206,7 +206,7 @@ class ImportHelper
                 'canBeCleared' => $arguments[5] ?? $arguments['canBeCleared'] ?? true,
                 'canBeSet' => $arguments[6] ?? $arguments['canBeSet'] ?? true,
                 'isList' => $arguments[7] ?? $arguments['isList'] ?? false,
-                'defaultValue' => $property->getDefaultValue(),
+                'defaultValue' => $property->hasDefaultValue() ? $property->getDefaultValue() : null,
                 'trait' => self::declaringTrait($property->getDeclaringClass(), $property->getName()),
                 'icon' => self::propertyIcon($property),
                 'defaultValueInput' => self::propertyDefaultValueInput($property),
