@@ -51,7 +51,7 @@ class Number extends Text
     }
 
     /**
-     * Renders the input with its unit: as a suffix when there's only one, and otherwise as a select beside it.
+     * Renders the input with its unit: as a suffix when there's only one, and otherwise as a select in the field's suffix slot.
      *
      * @param  list<array{label: string, value: string}>  $units
      * @param  array<string, mixed>  $attributes
@@ -65,30 +65,26 @@ class Number extends Text
         $unit = $value['unit'] ?? $units[0]['value'] ?? null;
 
         $html = parent::renderHtml($control, $value['value'] ?? null, $name === null ? $attributes : ['name' => "{$name}[value]"] + $attributes, $renderer);
-
-        if ($name !== null && $locale !== null) {
-            $html = Html::hiddenInput("{$name}[locale]", $locale)->render().$html;
-        }
+        $hiddenInputs = $name !== null && $locale !== null ? Html::hiddenInput("{$name}[locale]", $locale)->render() : '';
 
         // A single unit is shown as the input's suffix (see props()), and a read-only select isn't posted
-        if (count($units) === 1 || $attributes['readonly']) {
-            $html .= $name === null ? '' : Html::hiddenInput("{$name}[unit]", $unit)->render();
-
-            if (count($units) === 1) {
-                return $html;
-            }
+        if ($name !== null && (count($units) === 1 || $attributes['readonly'])) {
+            $hiddenInputs .= Html::hiddenInput("{$name}[unit]", $unit)->render();
         }
 
-        $select = Select::make()
+        $select = count($units) > 1 ? Select::make()
             ->name($name === null || $attributes['readonly'] ? null : "{$name}[unit]")
             ->options($units)
             ->value($unit)
             ->label(t('Unit'))
             ->labelSrOnly()
             ->disabled($attributes['disabled'] || $attributes['readonly'])
-            ->toHtml();
+            ->attributes(['slot' => 'suffix', 'class' => 'ms-xs'])
+            ->toHtml() : '';
 
-        return Html::tag('div', $html.$select, ['class' => ['flex', 'flex-nowrap', 'items-center', 'gap-xs']]);
+        // The input comes first, so it takes the field's `input` slot and keeps the field's label, instructions, and
+        // errors. The select goes in the field's suffix slot, as NumberControl.vue places it.
+        return $html.$select.$hiddenInputs;
     }
 
     #[\Override]

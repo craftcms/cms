@@ -218,7 +218,9 @@ test('the control shows a single unit as its suffix and posts it', function () {
 
     expect($control->props()['suffix'])->toBe('kg')
         ->and($crawler->filter('input[type="hidden"][name="fields[weight][unit]"][value="kilogram"]'))->toHaveCount(1)
-        ->and($crawler->filter('craft-select'))->toHaveCount(0);
+        ->and($crawler->filter('craft-select'))->toHaveCount(0)
+        // The input, not a hidden input, takes the field's input slot, so it keeps the field's label and instructions
+        ->and($crawler->filter('craft-field > [slot="input"]')->nodeName())->toBe('craft-input');
 });
 
 test('the control lists several units beside the number, with the value’s unit selected', function (int|float $value, string $selected, string $numberName) {
@@ -232,7 +234,10 @@ test('the control lists several units beside the number, with the value’s unit
 
     expect($options->each(fn (Crawler $option) => [$option->attr('value'), $option->text()]))->toBe([['mile', 'mi'], ['kilometer', 'km']])
         ->and($crawler->filter('craft-select option[selected]')->attr('value'))->toBe($selected)
-        ->and($crawler->filter("input[name=\"$numberName\"]")->attr('value'))->toBe((string) $value);
+        ->and($crawler->filter("input[name=\"$numberName\"]")->attr('value'))->toBe((string) $value)
+        // The select sits in the field's suffix slot, so the input keeps the field's label and instructions
+        ->and($crawler->filter('craft-field > [slot="input"]')->nodeName())->toBe('craft-input')
+        ->and($crawler->filter('craft-field > craft-select[slot="suffix"]'))->toHaveCount(1);
 })->with([
     'formatted for the locale' => [3, 'kilometer', 'fields[distance][value]'],
     // Fields with a step keep a native number input
