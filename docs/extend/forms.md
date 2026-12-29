@@ -191,8 +191,7 @@ Group::make('advanced-settings', [
     ->collapsible();
 ```
 
-When a collapsible group divides up a long form, call `heading()` as well.
-Its label becomes a heading, and the names of its fields are displayed beneath it while the group is closed.
+When a collapsible group divides up a long form, call `heading()` as well, so its label becomes a heading.
 
 ::: tip
 Containers can affect how their child nodes are nested in the resulting DOM or accessibility tree, but do not impact nested controls’ paths.

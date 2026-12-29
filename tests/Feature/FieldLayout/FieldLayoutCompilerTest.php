@@ -272,8 +272,7 @@ it('renders a collapsible section open when a field in it has an error', functio
     $payload = app(FieldLayoutCompiler::class)->compile($layout, context: new UiContext(errors: ['body' => ['Nope.']]));
     $crawler = new Crawler(app(UiHtmlRenderer::class)->render($payload));
 
-    expect($crawler->filter('craft-disclosure[data-ui-node="section"][open]'))->toHaveCount(1)
-        ->and($crawler->filter('craft-disclosure[data-ui-node="section"] > [slot="summary"]')->text())->toBe('Body');
+    expect($crawler->filter('craft-disclosure[data-ui-node="section"][open]'))->toHaveCount(1);
 });
 
 it('preserves missing persisted UI providers without submitting their values', function () {

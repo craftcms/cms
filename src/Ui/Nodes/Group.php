@@ -110,17 +110,6 @@ class Group extends Container implements FieldGridItem
             $attributes['class'] = trim(($attributes['class'] ?? '')." width-{$node->props['width']}");
         }
 
-        if ($heading) {
-            $fieldNames = implode(', ', array_unique(array_filter(self::fieldLabels($node->children ?? []))));
-
-            if ($fieldNames !== '') {
-                // Wrapped, as the page's styles for the names would beat the disclosure's for hiding its summary.
-                $children = Html::tag('div', Html::tag('span', Html::encode($fieldNames), [
-                    'class' => 'group-field-names',
-                ]), ['slot' => 'summary']).$children;
-            }
-        }
-
         if ($collapsible) {
             return Html::tag('craft-disclosure', $children, [
                 'label' => $label,
@@ -142,28 +131,6 @@ class Group extends Container implements FieldGridItem
         }
 
         return Html::tag('div', Html::tag("h$level", Html::encode($label), ['class' => 'group-label']).$children, $attributes);
-    }
-
-    /**
-     * The labels of the visible fields among the nodes, including ones in groups, but not ones nested in a field.
-     * Matches `fields` in `GroupNode.vue`.
-     *
-     * @param  list<NodePayload>  $nodes
-     * @return list<string>
-     */
-    private static function fieldLabels(array $nodes): array
-    {
-        return array_merge(...array_map(function (NodePayload $node): array {
-            if (($node->props['hidden'] ?? false) || $node->type === HiddenField::class) {
-                return [];
-            }
-
-            if ($node->control !== null || ($node->props['asField'] ?? false)) {
-                return [(string) ($node->props['label'] ?? '')];
-            }
-
-            return self::fieldLabels($node->children ?? []);
-        }, $nodes));
     }
 
     /**
@@ -210,8 +177,7 @@ class Group extends Container implements FieldGridItem
 
     /**
      * Puts a collapsible group's button in a heading, for one that divides up a
-     * form rather than tucking away a few settings. While it's closed, the
-     * names of its fields show under the heading. In forms rendered with Vue,
+     * form rather than tucking away a few settings. In forms rendered with Vue,
      * each person's open and closed ones are remembered. Ignored unless the group is
      * {@see self::collapsible()}, as other sections' labels are already headings.
      */

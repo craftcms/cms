@@ -116,11 +116,6 @@
 
     return visibleFields(props.node.children ?? []);
   });
-  const fieldNames = computed(() =>
-    [
-      ...new Set(fields.value.map(({props: {label}}) => label).filter(Boolean)),
-    ].join(', ')
-  );
   const fieldsWithErrors = computed(() => {
     if (!props.node.props.collapsible) {
       return [];
@@ -317,19 +312,13 @@
       "
     >
       <div
-        v-if="
-          node.props.collapsible &&
-          (fieldsWithErrors.length > 0 || (isCollapsibleHeading && fieldNames))
-        "
+        v-if="node.props.collapsible && fieldsWithErrors.length > 0"
         slot="summary"
       >
-        <strong v-if="fieldsWithErrors.length > 0" class="group-errors">
+        <strong class="group-errors">
           <craft-icon name="triangle-exclamation" />
           {{ errorSummary }}
         </strong>
-        <span v-if="isCollapsibleHeading" class="group-field-names">{{
-          fieldNames
-        }}</span>
       </div>
       <template v-if="!node.props.collapsible && node.props.label">
         <legend v-if="node.props.fieldset">{{ node.props.label }}</legend>

@@ -879,18 +879,6 @@ craft-card:has(> [data-cover]):has(
   font-weight: var(--font-weight-semibold);
 }
 
-/* The names of a closed collapsible heading Group's fields, under its heading. */
-.group-field-names {
-  display: block;
-  color: var(--c-text-quiet);
-  font-size: var(--c-text-sm);
-}
-
-/* Rendered by PHP; the Vue form spaces its own. */
-craft-disclosure > [slot='summary']:has(> .group-field-names) {
-  margin-block-start: var(--c-spacing-sm);
-}
-
 /* A UI node's layout (see `Nodes\Concerns\HasLayout`): a column or a row,
    spaced by the node. Unset, the gap matches the one between fields. Every
    layout sets its own, so a nested one never takes its parent's. */
