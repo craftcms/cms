@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Addresses;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
@@ -106,6 +107,25 @@ it('builds a field layout with a new tab', function () {
         'Content' => ['title', 'body'],
         'Details' => ['summary'],
     ]);
+});
+
+it('removes a single-use field from the field library once it is added', function () {
+    Field::factory()->create(['name' => 'Body', 'handle' => 'body', 'type' => PlainText::class]);
+    Field::factory()->create(['name' => 'Addresses', 'handle' => 'addresses', 'type' => Addresses::class]);
+    Fields::refreshFields();
+
+    $entryType = EntryType::factory()
+        ->withFieldLayout(FieldLayout::factory()->withContentTab([new EntryTitleField]))
+        ->create(['name' => 'Article', 'handle' => 'article']);
+
+    visitCp("settings/entry-types/$entryType->id")
+        ->click('#main >> role=tab[name="Content"]')
+        ->click('#main .fld-tab >> role=button[name="Add"]')
+        ->assertVisible('.fld-library .fld-field[data-attribute="addresses"]')
+        ->click('.fld-library .fld-field[data-attribute="addresses"]')
+        ->assertPresent('#main .fld-tab .fld-field[data-attribute="addresses"]')
+        ->assertVisible('.fld-library .fld-field[data-attribute="body"]')
+        ->assertMissing('.fld-library .fld-field[data-attribute="addresses"]');
 });
 
 it('fits the layout element type switch in the field layout picker', function () {

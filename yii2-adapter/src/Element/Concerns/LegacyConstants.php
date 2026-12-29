@@ -95,7 +95,7 @@ trait LegacyConstants
 
     public static function registerEvents(): void
     {
-        Event::listen(function(ElementCacheTagsResolving $event) {
+        Event::listen(function(ElementCacheTagsResolving $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_DEFINE_CACHE_TAGS)) {
                 return;
             }
@@ -110,7 +110,7 @@ trait LegacyConstants
             $event->tags = $yiiEvent->value;
         });
 
-        Event::listen(function(ElementSourcesResolving $event) {
+        Event::listen(function(ElementSourcesResolving $event): void {
             if (!self::hasEventHandlers($event->elementType, Element::EVENT_REGISTER_SOURCES)) {
                 return;
             }
@@ -125,7 +125,7 @@ trait LegacyConstants
             $event->sources = $yiiEvent->sources;
         });
 
-        Event::listen(function(ElementFieldLayoutsResolving $event) {
+        Event::listen(function(ElementFieldLayoutsResolving $event): void {
             if (!self::hasEventHandlers($event->elementType, Element::EVENT_REGISTER_FIELD_LAYOUTS)) {
                 return;
             }
@@ -140,7 +140,7 @@ trait LegacyConstants
             $event->fieldLayouts = $yiiEvent->fieldLayouts;
         });
 
-        Event::listen(function(ElementPreviewTargetsResolving $event) {
+        Event::listen(function(ElementPreviewTargetsResolving $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_REGISTER_PREVIEW_TARGETS)) {
                 return;
             }
@@ -155,7 +155,7 @@ trait LegacyConstants
             $event->previewTargets = $yiiEvent->previewTargets;
         });
 
-        Event::listen(function(ElementActionsResolving $event) {
+        Event::listen(function(ElementActionsResolving $event): void {
             if (!self::hasEventHandlers($event->elementType, Element::EVENT_REGISTER_ACTIONS)) {
                 return;
             }
@@ -170,7 +170,7 @@ trait LegacyConstants
             $event->actions = $yiiEvent->actions;
         });
 
-        Event::listen(function(ElementExportersResolving $event) {
+        Event::listen(function(ElementExportersResolving $event): void {
             if (!self::hasEventHandlers($event->elementType, Element::EVENT_REGISTER_EXPORTERS)) {
                 return;
             }
@@ -185,7 +185,7 @@ trait LegacyConstants
             $event->exporters = $yiiEvent->exporters;
         });
 
-        Event::listen(function(ElementRendering $event) {
+        Event::listen(function(ElementRendering $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_RENDER)) {
                 return;
             }
@@ -205,7 +205,7 @@ trait LegacyConstants
             $event->variables = $yiiEvent->variables;
         });
 
-        Event::listen(function(ElementKeywordsResolving $event) {
+        Event::listen(function(ElementKeywordsResolving $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_DEFINE_KEYWORDS)) {
                 return;
             }
@@ -224,7 +224,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(ElementSortOptionsResolving $event) {
+        Event::listen(function(ElementSortOptionsResolving $event): void {
             if (!self::hasEventHandlers($event->elementType, Element::EVENT_REGISTER_SORT_OPTIONS)) {
                 return;
             }
@@ -238,7 +238,7 @@ trait LegacyConstants
             $event->sortOptions = $yiiEvent->sortOptions;
         });
 
-        Event::listen(function(ElementTableAttributesResolving $event) {
+        Event::listen(function(ElementTableAttributesResolving $event): void {
             if (!self::hasEventHandlers($event->elementType, Element::EVENT_REGISTER_TABLE_ATTRIBUTES)) {
                 return;
             }
@@ -252,7 +252,7 @@ trait LegacyConstants
             $event->tableAttributes = $yiiEvent->tableAttributes;
         });
 
-        Event::listen(function(ElementDefaultTableAttributesResolving $event) {
+        Event::listen(function(ElementDefaultTableAttributesResolving $event): void {
             if (!self::hasEventHandlers($event->elementType, Element::EVENT_REGISTER_DEFAULT_TABLE_ATTRIBUTES)) {
                 return;
             }
@@ -267,7 +267,7 @@ trait LegacyConstants
             $event->tableAttributes = $yiiEvent->tableAttributes;
         });
 
-        Event::listen(function(ElementCardAttributesResolving $event) {
+        Event::listen(function(ElementCardAttributesResolving $event): void {
             if (!self::hasEventHandlers($event->elementType, Element::EVENT_REGISTER_CARD_ATTRIBUTES)) {
                 return;
             }
@@ -282,7 +282,7 @@ trait LegacyConstants
             $event->cardAttributes = $yiiEvent->cardAttributes;
         });
 
-        Event::listen(function(ElementDefaultCardAttributesResolving $event) {
+        Event::listen(function(ElementDefaultCardAttributesResolving $event): void {
             if (!self::hasEventHandlers($event->elementType, Element::EVENT_REGISTER_DEFAULT_CARD_ATTRIBUTES)) {
                 return;
             }
@@ -296,7 +296,7 @@ trait LegacyConstants
             $event->cardAttributes = $yiiEvent->cardAttributes;
         });
 
-        Event::listen(function(ElementSearchableAttributesResolving $event) {
+        Event::listen(function(ElementSearchableAttributesResolving $event): void {
             if (!self::hasEventHandlers($event->elementType, Element::EVENT_REGISTER_SEARCHABLE_ATTRIBUTES)) {
                 return;
             }
@@ -310,7 +310,7 @@ trait LegacyConstants
             $event->attributes = $yiiEvent->attributes;
         });
 
-        Event::listen(function(QueryForTableAttributePreparing $event) {
+        Event::listen(function(QueryForTableAttributePreparing $event): void {
             if (!self::hasEventHandlers($event->elementType, Element::EVENT_PREP_QUERY_FOR_TABLE_ATTRIBUTE)) {
                 return;
             }
@@ -327,7 +327,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(ElementEagerLoadingMapResolving $event) {
+        Event::listen(function(ElementEagerLoadingMapResolving $event): void {
             if (!self::hasEventHandlers($event->elementType, Element::EVENT_DEFINE_EAGER_LOADING_MAP)) {
                 return;
             }
@@ -346,7 +346,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(SetEagerLoadedElements $event) {
+        Event::listen(function(SetEagerLoadedElements $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_SET_EAGER_LOADED_ELEMENTS)) {
                 return;
             }
@@ -365,7 +365,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(ElementLifecycleSaving $event) {
+        Event::listen(function(ElementLifecycleSaving $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_BEFORE_SAVE)) {
                 return;
             }
@@ -382,7 +382,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(ElementLifecycleSaved $event) {
+        Event::listen(function(ElementLifecycleSaved $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_AFTER_SAVE)) {
                 return;
             }
@@ -395,7 +395,7 @@ trait LegacyConstants
             self::triggerEvent($event->element::class, Element::EVENT_AFTER_SAVE, $yiiEvent);
         });
 
-        Event::listen(function(ElementLifecyclePropagated $event) {
+        Event::listen(function(ElementLifecyclePropagated $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_AFTER_PROPAGATE)) {
                 return;
             }
@@ -408,7 +408,7 @@ trait LegacyConstants
             self::triggerEvent($event->element::class, Element::EVENT_AFTER_PROPAGATE, $yiiEvent);
         });
 
-        Event::listen(function(ElementLifecycleDeleting $event) {
+        Event::listen(function(ElementLifecycleDeleting $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_BEFORE_DELETE)) {
                 return;
             }
@@ -424,7 +424,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(ElementLifecycleDeleted $event) {
+        Event::listen(function(ElementLifecycleDeleted $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_AFTER_DELETE)) {
                 return;
             }
@@ -436,7 +436,7 @@ trait LegacyConstants
             self::triggerEvent($event->element::class, Element::EVENT_AFTER_DELETE, $yiiEvent);
         });
 
-        Event::listen(function(ElementLifecycleRestoring $event) {
+        Event::listen(function(ElementLifecycleRestoring $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_BEFORE_RESTORE)) {
                 return;
             }
@@ -452,7 +452,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(ElementLifecycleRestored $event) {
+        Event::listen(function(ElementLifecycleRestored $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_AFTER_RESTORE)) {
                 return;
             }
@@ -464,7 +464,7 @@ trait LegacyConstants
             self::triggerEvent($event->element::class, Element::EVENT_AFTER_RESTORE, $yiiEvent);
         });
 
-        Event::listen(function(ElementAltActionsResolving $event) {
+        Event::listen(function(ElementAltActionsResolving $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_DEFINE_ALT_ACTIONS)) {
                 return;
             }
@@ -479,7 +479,7 @@ trait LegacyConstants
             $event->altActions = $yiiEvent->altActions;
         });
 
-        Event::listen(function(ElementActionMenuItemsResolving $event) {
+        Event::listen(function(ElementActionMenuItemsResolving $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_DEFINE_ACTION_MENU_ITEMS)) {
                 return;
             }
@@ -495,7 +495,7 @@ trait LegacyConstants
         });
 
         // The Inertia editor and element chips read descriptors, so legacy items are converted for them.
-        Event::listen(function(ElementActionMenuDescriptorsResolving $event) {
+        Event::listen(function(ElementActionMenuDescriptorsResolving $event): void {
             $legacy = app(LegacyActionMenuItems::class);
             $items = [];
 
@@ -515,7 +515,7 @@ trait LegacyConstants
             $legacy->addOverrideItems($event);
         });
 
-        Event::listen(function(ElementSidebarHtmlResolving $event) {
+        Event::listen(function(ElementSidebarHtmlResolving $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_DEFINE_SIDEBAR_HTML)) {
                 return;
             }
@@ -530,7 +530,7 @@ trait LegacyConstants
             $event->html = $yiiEvent->html;
         });
 
-        Event::listen(function(ElementMetaFieldsHtmlResolving $event) {
+        Event::listen(function(ElementMetaFieldsHtmlResolving $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_DEFINE_META_FIELDS_HTML)) {
                 return;
             }
@@ -546,7 +546,7 @@ trait LegacyConstants
             $event->html = $yiiEvent->html;
         });
 
-        Event::listen(function(ElementMetadataResolving $event) {
+        Event::listen(function(ElementMetadataResolving $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_DEFINE_METADATA)) {
                 return;
             }
@@ -561,7 +561,7 @@ trait LegacyConstants
             $event->metadata = $yiiEvent->metadata;
         });
 
-        Event::listen(function(ElementHtmlAttributesResolving $event) {
+        Event::listen(function(ElementHtmlAttributesResolving $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_REGISTER_HTML_ATTRIBUTES)) {
                 return;
             }
@@ -576,7 +576,7 @@ trait LegacyConstants
             $event->htmlAttributes = $yiiEvent->htmlAttributes;
         });
 
-        Event::listen(function(ElementAttributeHtmlResolving $event) {
+        Event::listen(function(ElementAttributeHtmlResolving $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_DEFINE_ATTRIBUTE_HTML)) {
                 return;
             }
@@ -593,7 +593,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(ElementInlineAttributeInputHtmlResolving $event) {
+        Event::listen(function(ElementInlineAttributeInputHtmlResolving $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_DEFINE_INLINE_ATTRIBUTE_INPUT_HTML)) {
                 return;
             }
@@ -610,7 +610,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(SetRoute $event) {
+        Event::listen(function(SetRoute $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_SET_ROUTE)) {
                 return;
             }
@@ -628,7 +628,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(ElementUrlResolving $event) {
+        Event::listen(function(ElementUrlResolving $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_BEFORE_DEFINE_URL)) {
                 return;
             }
@@ -646,7 +646,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(ElementUrlResolved $event) {
+        Event::listen(function(ElementUrlResolved $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_DEFINE_URL)) {
                 return;
             }
@@ -664,7 +664,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(ElementMovingInStructure $event) {
+        Event::listen(function(ElementMovingInStructure $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_BEFORE_MOVE_IN_STRUCTURE)) {
                 return;
             }
@@ -681,7 +681,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(ElementMovedInStructure $event) {
+        Event::listen(function(ElementMovedInStructure $event): void {
             if (!self::hasEventHandlers($event->element::class, Element::EVENT_AFTER_MOVE_IN_STRUCTURE)) {
                 return;
             }

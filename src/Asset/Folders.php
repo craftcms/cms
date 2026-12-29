@@ -25,6 +25,7 @@ use CraftCms\Cms\Filesystem\Exceptions\FsObjectNotFoundException;
 use CraftCms\Cms\Image\ImageTransformer;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Volumes;
+use CraftCms\Cms\Support\Str;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Filesystem\FilesystemAdapter;
@@ -145,10 +146,20 @@ class Folders
             ->where('volumeId', $parentFolder->volumeId)
             ->whereNotNull('parentId');
 
-        if ($parentFolder->path !== null) {
-            $escapedPath = str_replace('_', '\\_', $parentFolder->path);
-            $query->where('path', 'like', $escapedPath.'%');
-        }
+        $grammar = $query->getGrammar();
+        $table = $grammar->wrapTable(Table::VOLUMEFOLDERS);
+        $parentId = $grammar->wrap('parentId');
+        $query->whereRaw(<<<SQL
+            id IN (
+                WITH RECURSIVE folders AS (
+                    SELECT id FROM $table WHERE id = ?
+                    UNION
+                    SELECT child.id FROM $table child
+                    JOIN folders ON child.$parentId = folders.id
+                )
+                SELECT id FROM folders
+            )
+            SQL, [$parentFolder->id]);
 
         if ($orderBy) {
             $query->orderBy($orderBy);
@@ -342,12 +353,17 @@ class Folders
             throw new AssetOperationException(t("It\u{2019}s not possible to rename the top folder of a Volume."));
         }
 
-        $conflictingFolder = $this->findFolder([
+        if ($newName === $folder->name) {
+            return $newName;
+        }
+
+        // Skip the folder itself, so it can change only the case of its name on case-insensitive databases
+        $folderExists = $this->findFolders([
             'parentId' => $folder->parentId,
             'name' => $newName,
-        ]);
+        ])->contains(fn (VolumeFolder $conflictingFolder): bool => $conflictingFolder->id !== $folder->id);
 
-        if ($conflictingFolder) {
+        if ($folderExists) {
             throw new FsObjectExistsException(t('A folder with the name “{folderName}” already exists in the folder.', [
                 'folderName' => $newName,
             ]));
@@ -632,7 +648,7 @@ class Folders
             $this->applyParam($query, 'parentId', $criteria->parentId);
         }
 
-        if ($criteria->name) {
+        if ($criteria->name !== null) {
             $this->applyParam($query, 'name', $criteria->name);
         }
 
@@ -675,19 +691,17 @@ class Folders
     private function buildFolderTree(array $folders): array
     {
         $tree = [];
-        /** @var VolumeFolder[] $referenceStore */
-        $referenceStore = [];
 
         foreach ($folders as $folder) {
             $folder->setChildren([]);
+        }
 
-            if ($folder->parentId && isset($referenceStore[$folder->parentId])) {
-                $referenceStore[$folder->parentId]->addChild($folder);
+        foreach ($folders as $folder) {
+            if (isset($folders[$folder->parentId])) {
+                $folders[$folder->parentId]->addChild($folder);
             } else {
                 $tree[] = $folder;
             }
-
-            $referenceStore[$folder->id] = $folder;
         }
 
         return $tree;
@@ -712,6 +726,27 @@ class Folders
 
         if ($targetPath === $sourcePath) {
             return;
+        }
+
+        // On case-insensitive storage, both paths point to the same directory, which would be deleted once its files
+        // were moved, so move them through a temporary directory instead. The paths are only known to be separate when
+        // the target doesn't exist yet, or when the parent lists both under their exact names, which only
+        // case-sensitive storage does.
+        if (
+            mb_convert_case($targetPath, MB_CASE_FOLD) === mb_convert_case($sourcePath, MB_CASE_FOLD) &&
+            $disk->directoryExists($targetPath)
+        ) {
+            $parentPath = str_contains($sourcePath, '/') ? substr($sourcePath, 0, strrpos($sourcePath, '/') + 1) : '';
+            $siblings = array_map(fn (string $path): string => trim($path, '/'), $disk->directories($parentPath));
+
+            if (! in_array($sourcePath, $siblings, true) || ! in_array($targetPath, $siblings, true)) {
+                // Use a short name, since appending to a long one could exceed the filesystem's name limit
+                $tempPath = $parentPath.Str::random(16);
+                $this->renameDirectoryOnDisk($disk, $sourcePath, $tempPath);
+                $this->renameDirectoryOnDisk($disk, $tempPath, $targetPath);
+
+                return;
+            }
         }
 
         if (! $disk->makeDirectory($targetPath)) {

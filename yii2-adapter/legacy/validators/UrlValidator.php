@@ -13,8 +13,6 @@ use CraftCms\Cms\Support\PHP;
 use yii\validators\UrlValidator as YiiUrlValidator;
 
 /**
- * Class UrlValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

@@ -23,11 +23,7 @@ class SavableConditionRule extends BaseLightswitchConditionRule implements Eleme
 {
     public static function isSelectableForCondition(ConditionInterface $condition): bool
     {
-        if (! $condition instanceof AssetCondition) {
-            return false;
-        }
-
-        return true;
+        return $condition instanceof AssetCondition;
     }
 
     public function getLabel(): string

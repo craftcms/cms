@@ -25,25 +25,16 @@ abstract class BaseBatchedElementJob extends BaseBatchedJob
     /** @internal */
     public string $bulkOpKey;
 
-    /**
-     * {@inheritdoc}
-     */
     protected function before(): void
     {
         $this->bulkOpKey = BulkOps::start();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     protected function beforeBatch(): void
     {
         BulkOps::resume($this->bulkOpKey);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     protected function after(): void
     {
         BulkOps::end($this->bulkOpKey);

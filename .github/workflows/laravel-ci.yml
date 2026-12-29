@@ -80,6 +80,58 @@ jobs:
       - name: Run Rector
         run: vendor/bin/rector process --dry-run --ansi
 
+  rector-yii2-adapter:
+    name: 'Code Quality / Rector (Yii2 Adapter)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: yii2-adapter
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv, imagick, fileinfo
+          coverage: none
+        env:
+          COMPOSER_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMPOSER_AUTH_JSON: |
+            {
+              "http-basic": {
+                "repo.packagist.com": {
+                  "username": "${{ secrets.packagist_username }}",
+                  "password": "${{ secrets.packagist_token }}"
+                }
+              }
+            }
+
+      # yii2-adapter requires the root package at self.version
+      - name: Set versions
+        run: |
+          composer config version "6.x-dev"
+          composer --working-dir=.. config version "6.x-dev"
+
+      - name: Install dependencies
+        uses: ramsey/composer-install@v3
+        with:
+          working-directory: yii2-adapter
+
+      # Rector's default cache directory, used on CI because yii2-adapter/rector.php sets a file cache
+      - name: Rector Cache
+        uses: actions/cache@v4
+        with:
+          path: /tmp/rector_cached_files
+          key: ${{ runner.os }}-rector-yii2-adapter-${{ github.run_id }}
+          restore-keys: ${{ runner.os }}-rector-yii2-adapter-
+
+      - name: Run Rector
+        run: vendor/bin/rector process --dry-run --ansi
+
   phpstan:
     name: 'Code Quality / Phpstan'
     runs-on: ubuntu-latest
@@ -207,6 +259,23 @@ jobs:
             -o Acquire::Retries=3 -o Acquire::http::Timeout=20 \
             libvips42t64
 
+      # The backup tests run pg_dump, which refuses to dump a newer server than
+      # itself, and postgres:latest can be newer than the runner's client.
+      - name: Install the PostgreSQL client
+        if: matrix.os == 'ubuntu-latest' && matrix.db == 'pgsql'
+        run: |
+          major=$(PGPASSWORD=mysecretpassword psql -h 127.0.0.1 -U root -d craft_test -tAc 'SHOW server_version_num' | cut -c1-2)
+          sudo apt-get update -o Acquire::Retries=3
+          sudo apt-get install -y --no-install-recommends \
+            -o Acquire::Retries=3 -o Acquire::http::Timeout=20 \
+            postgresql-common
+          # Adds the PostgreSQL apt repository, which has every major version's client
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends \
+            -o Acquire::Retries=3 -o Acquire::http::Timeout=20 \
+            "postgresql-client-$major"
+          pg_dump --version
+
       - name: Copy tests .env
         shell: bash
         run: |
@@ -321,7 +390,7 @@ jobs:
           if-no-files-found: ignore
 
   yii2-adapter-tests:
-    needs: [pint, phpstan, rector]
+    needs: [pint, phpstan, rector, rector-yii2-adapter]
     name: 'Tests / Yii2 Adapter'
     runs-on: ubuntu-latest
     timeout-minutes: 10

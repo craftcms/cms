@@ -410,6 +410,21 @@ it('reloads a cached key after another process changes the config or the key is 
         ->and($projectConfig->get()['laterRoot']['value'])->toBe('After');
 })->with(['config changed' => false, 'key evicted' => true]);
 
+it('caches project config when its cache duration is zero', function () {
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->cacheDuration = 0;
+    DB::table(Table::PROJECTCONFIG)->insert(['path' => 'laterRoot.value', 'value' => '"Before"']);
+    Cache::forget(ProjectConfig::STORED_CACHE_KEY);
+    $projectConfig->reset();
+    expect($projectConfig->get('laterRoot.value'))->toBe('Before');
+
+    DB::table(Table::PROJECTCONFIG)->where('path', 'laterRoot.value')->update(['value' => '"After"']);
+    $this->travel(2)->days();
+    $projectConfig->reset();
+
+    expect($projectConfig->get('laterRoot.value'))->toBe('Before');
+});
+
 it('reads the database once per request when the cache keeps nothing', function () {
     config(['cache.stores.none' => ['driver' => 'null']]);
     Cache::setDefaultDriver('none');

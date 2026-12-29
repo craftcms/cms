@@ -294,6 +294,50 @@ it('indexes the content block each site restores', function (bool $archived) {
     'archived owner' => true,
 ]);
 
+it('restores each site’s nested entries when a Matrix field keeps them per site', function (bool $archived) {
+    $blockType = EntryType::factory()->create(['hasTitleField' => true]);
+    $field = Field::factory()->create([
+        'handle' => 'blocks',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$blockType->id], 'propagationMethod' => 'none'],
+    ]);
+    Fields::refreshFields();
+    $section = Section::factory()->withEntryTypes($blockType)->create();
+    $secondSite = Site::factory()->create();
+    Sites::refreshSites();
+    SectionSiteSettings::factory()->create(['sectionId' => $section->id, 'siteId' => $secondSite->id, 'hasUrls' => false]);
+    Sections::refreshSections();
+
+    $owner = Entry::factory()
+        ->forSection($section)
+        ->withFieldLayout(FieldLayout::factory()->forField($field))
+        ->createElement();
+    $titlesBySite = [$owner->siteId => 'Alpha', $secondSite->id => 'Bravo'];
+
+    foreach ($titlesBySite as $siteId => $title) {
+        $siteOwner = EntryElement::find()->id($owner->id)->siteId($siteId)->status(null)->one();
+        $siteOwner->setFieldValueFromRequest('blocks', [
+            'entries' => ['new1' => ['type' => $blockType->handle, 'title' => $title]],
+            'sortOrder' => ['new1'],
+        ]);
+
+        expect(app(Elements::class)->saveElement($siteOwner))->toBeTrue();
+    }
+
+    DB::table(Table::ELEMENTS)->where('id', $owner->id)->update(['archived' => $archived]);
+
+    expect(app(Elements::class)->deleteElement(EntryElement::find()->id($owner->id)->status(null)->archived($archived)->one()))->toBeTrue()
+        ->and(app(Elements::class)->restoreElement(EntryElement::find()->id($owner->id)->siteId($secondSite->id)->status(null)->archived($archived)->trashed()->one()))->toBeTrue();
+
+    foreach ($titlesBySite as $siteId => $title) {
+        expect(EntryElement::find()->id($owner->id)->siteId($siteId)->status(null)->archived($archived)->one()
+            ->getFieldValue('blocks')->status(null)->pluck('title')->all())->toBe([$title]);
+    }
+})->with([
+    'live owner' => false,
+    'archived owner' => true,
+]);
+
 it('indexes a restored element rather than its placeholder', function () {
     ['owner' => $owner, 'field' => $blockField] = createContentBlockOwner('Alpha');
     $draft = app(Drafts::class)->createDraft($owner, 1);

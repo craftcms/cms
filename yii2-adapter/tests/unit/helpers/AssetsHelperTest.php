@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\Assets;
 use craft\test\TestCase;
 use CraftCms\Cms\Asset\Elements\Asset;
@@ -32,9 +33,9 @@ class AssetsHelperTest extends TestCase
     protected UnitTester $tester;
 
     /**
-     * @dataProvider generateUrlDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('generateUrlDataProvider')]
     public function testGenerateUrl(string $expected, array $params): void
     {
         $this->tester->haveFixtures([
@@ -46,7 +47,7 @@ class AssetsHelperTest extends TestCase
         $assetQuery = Asset::find();
 
         foreach ($params as $key => $value) {
-            $assetQuery->$key = $value;
+            $assetQuery->{$key} = $value;
         }
 
         $asset = $assetQuery->firstOrFail();
@@ -65,9 +66,7 @@ class AssetsHelperTest extends TestCase
         self::assertStringContainsString('.test', $tempPath);
     }
 
-    /**
-     * @dataProvider prepareAssetNameDataProvider
-     */
+    #[DataProvider('prepareAssetNameDataProvider')]
     public function testPrepareAssetName(string $expected, string $name, bool $isFilename, bool $preventPluginModifications): void
     {
         self::assertSame($expected, Assets::prepareAssetName($name, $isFilename, $preventPluginModifications));
@@ -88,34 +87,28 @@ class AssetsHelperTest extends TestCase
         self::assertSame('t est.notafile', Assets::prepareAssetName('t est.notafile'));
     }
 
-    /**
-     * @dataProvider filename2TitleDataProvider
-     */
+    #[DataProvider('filename2TitleDataProvider')]
     public function testFilename2Title(string $expected, string $filename): void
     {
         self::assertSame($expected, Assets::filename2Title($filename));
     }
 
-    /**
-     * @dataProvider getFileKindLabelDataProvider
-     */
+    #[DataProvider('getFileKindLabelDataProvider')]
     public function testGetFileKindLabel(string $expected, string $kind): void
     {
         self::assertSame($expected, Assets::getFileKindLabel($kind));
     }
 
-    /**
-     * @dataProvider getFileKindByExtensionDataProvider
-     */
+    #[DataProvider('getFileKindByExtensionDataProvider')]
     public function testGetFileKindByExtension(string $expected, string $file): void
     {
         self::assertSame($expected, Assets::getFileKindByExtension($file));
     }
 
     /**
-     * @dataProvider parseFileLocationDataProvider
      * @throws \Exception
      */
+    #[DataProvider('parseFileLocationDataProvider')]
     public function testParseFileLocation(array $expected, string $location): void
     {
         self::assertSame($expected, Assets::parseFileLocation($location));
@@ -123,13 +116,13 @@ class AssetsHelperTest extends TestCase
 
     public function testParseFileLocationException(): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             Assets::parseFileLocation('!@#$%^&*()_');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             Assets::parseFileLocation('');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             Assets::parseFileLocation('{folder:string}.');
         });
     }
@@ -140,15 +133,13 @@ class AssetsHelperTest extends TestCase
         self::assertSame(1, Assets::getMaxUploadSize());
     }
 
-    /**
-     * @dataProvider parseSrcsetSizeDataProvider
-     */
+    #[DataProvider('parseSrcsetSizeDataProvider')]
     public function testParseSrcsetSize(array|false $expected, mixed $size): void
     {
         if (is_array($expected)) {
             self::assertSame($expected, Assets::parseSrcsetSize($size));
         } else {
-            $this->tester->expectThrowable(InvalidArgumentException::class, function() use ($size): void {
+            $this->tester->expectThrowable(InvalidArgumentException::class, function () use ($size): void {
                 Assets::parseSrcsetSize($size);
             });
         }

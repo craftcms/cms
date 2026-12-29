@@ -35,9 +35,6 @@ class I18N extends \yii\i18n\I18N
 
     /**
      * Returns a locale by its ID.
-     *
-     * @param string $localeId
-     * @return LegacyLocale
      */
     public function getLocaleById(string $localeId): LegacyLocale
     {
@@ -66,7 +63,7 @@ class I18N extends \yii\i18n\I18N
     public function getAllLocales(): array
     {
         return I18NFacade::getAllLocales()
-            ->map(fn(Locale $locale) => LegacyLocale::fromNewLocale($locale))
+            ->map(fn (Locale $locale): LegacyLocale => LegacyLocale::fromNewLocale($locale))
             ->all();
     }
 
@@ -83,7 +80,7 @@ class I18N extends \yii\i18n\I18N
     public function getAppLocales(): array
     {
         return I18NFacade::getAppLocales()
-            ->map(fn(Locale $locale) => LegacyLocale::fromNewLocale($locale))
+            ->map(fn (Locale $locale): LegacyLocale => LegacyLocale::fromNewLocale($locale))
             ->all();
     }
 
@@ -102,8 +99,6 @@ class I18N extends \yii\i18n\I18N
     /**
      * Returns whether the given locale ID is a supported app locale ID.
      *
-     * @param string $localeId
-     * @return bool
      * @since 3.6.0
      */
     public function validateAppLocaleId(string $localeId): bool
@@ -123,7 +118,7 @@ class I18N extends \yii\i18n\I18N
     {
         return app(\CraftCms\Cms\Translation\I18N::class)
             ->getSiteLocales()
-            ->map(fn(Locale $locale) => LegacyLocale::fromNewLocale($locale))
+            ->map(fn (Locale $locale): LegacyLocale => LegacyLocale::fromNewLocale($locale))
             ->all();
     }
 
@@ -163,21 +158,17 @@ class I18N extends \yii\i18n\I18N
 
     /**
      * Returns a list of locales that are editable by the current user.
-     *
-     * @return array
      */
     public function getEditableLocales(): array
     {
         return app(\CraftCms\Cms\Translation\I18N::class)
             ->getEditableLocales()
-            ->map(fn(Locale $locale) => LegacyLocale::fromNewLocale($locale))
+            ->map(fn (Locale $locale): LegacyLocale => LegacyLocale::fromNewLocale($locale))
             ->all();
     }
 
     /**
      * Returns an array of the editable locale IDs.
-     *
-     * @return array
      */
     public function getEditableLocaleIds(): array
     {

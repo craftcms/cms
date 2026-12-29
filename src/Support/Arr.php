@@ -98,13 +98,13 @@ class Arr extends \Illuminate\Support\Arr
         }
 
         if (is_object($object)) {
-            if (! empty($properties)) {
+            if ($properties !== []) {
                 $className = $object::class;
                 if (! empty($properties[$className])) {
                     $result = [];
                     foreach ($properties[$className] as $key => $name) {
                         if (is_int($key)) {
-                            $result[$name] = $object->$name;
+                            $result[$name] = $object->{$name};
                         } else {
                             $result[$key] = static::get($object, $name);
                         }
@@ -151,7 +151,7 @@ class Arr extends \Illuminate\Support\Arr
     {
         $result = array_shift($arrays);
 
-        while (! empty($arrays)) {
+        while ($arrays !== []) {
             foreach (array_shift($arrays) as $key => $value) {
                 if (is_int($key) && array_key_exists($key, $result)) {
                     $result[] = $value;
@@ -207,7 +207,7 @@ class Arr extends \Illuminate\Support\Arr
      *
      * @param  array<array-key, mixed>  $array
      *
-     * @since 6.x
+     * @since 6.0.0
      */
     public static function isOrdered(array $array): bool
     {

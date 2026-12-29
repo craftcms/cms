@@ -39,7 +39,7 @@ class MailPanel extends \yii\debug\panels\MailPanel
             return;
         }
 
-        Event::on(BaseMailer::class, BaseMailer::EVENT_AFTER_SEND, function($event): void {
+        Event::on(BaseMailer::class, BaseMailer::EVENT_AFTER_SEND, function ($event): void {
             /* @var $event MailEvent */
             $message = $event->message;
             /* @var $message MessageInterface */

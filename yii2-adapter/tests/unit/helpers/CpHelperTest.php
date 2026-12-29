@@ -9,6 +9,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\Cp;
 use craft\test\TestCase;
 use CraftCms\Cms\Twig\Exceptions\TemplateLoaderException;
@@ -128,7 +129,7 @@ class CpHelperTest extends TestCase
         self::assertStringContainsString('label="Label"', $withLabel);
         self::assertStringNotContainsString('label="', Cp::fieldHtml('<input>', ['label' => '__blank__']));
         // invalid site ID
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             Cp::fieldHtml('<input>', ['siteId' => -1]);
         });
         // fieldset
@@ -155,14 +156,12 @@ class CpHelperTest extends TestCase
         self::assertMatchesRegularExpression('/<ul [^>]*class="error-list"/', $withErrors);
         self::assertStringContainsString('<li>Very bad</li>', $withErrors);
         // invalid template path
-        $this->tester->expectThrowable(TemplateLoaderException::class, function() {
+        $this->tester->expectThrowable(TemplateLoaderException::class, function (): void {
             Cp::fieldHtml('template:invalid/template.twig', []);
         });
     }
 
-    /**
-     * @dataProvider fieldMethodsDataProvider
-     */
+    #[DataProvider('fieldMethodsDataProvider')]
     public function test_field_methods(string $needle, string $method, array $config = []): void
     {
         self::assertStringContainsString($needle, call_user_func([Cp::class, $method], $config));

@@ -70,10 +70,10 @@ class UserQuery extends ElementQuery
             'users.lastLoginDate',
             'users.lockoutDate',
             'users.hasDashboard',
+            'users.passwordResetRequired',
             'users.affiliatedSiteId',
             'users.active',
             'users.fullName',
-            'users.rememberToken',
         ]);
 
         $identities = DB::table(Table::SSO_IDENTITIES)
@@ -98,7 +98,7 @@ class UserQuery extends ElementQuery
             );
 
             // Order by was not set so we can fall back to the applyDefaultOrder logic in FormatsResults
-            if (empty($orders)) {
+            if ($orders === []) {
                 return;
             }
 

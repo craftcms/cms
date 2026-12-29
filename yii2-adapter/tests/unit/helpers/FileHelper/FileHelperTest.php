@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\helpers\FileHelper;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\FileHelper;
 use craft\test\TestCase;
 use CraftCms\Cms\Support\Str;
@@ -18,8 +19,6 @@ use yii\base\Exception;
 use yii\base\InvalidConfigException;
 
 /**
- * Class FileHelperTest.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2
@@ -77,47 +76,39 @@ class FileHelperTest extends TestCase
 
     public function testClearException(): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             FileHelper::clearDirectory('not-a-dir');
         });
     }
 
-    /**
-     * @dataProvider normalizePathDataProvider
-     */
+    #[DataProvider('normalizePathDataProvider')]
     public function testNormalizePath(string $expected, string $path, string $ds): void
     {
         self::assertSame($expected, FileHelper::normalizePath($path, $ds));
     }
 
-    /**
-     * @dataProvider absolutePathDataProvider
-     */
+    #[DataProvider('absolutePathDataProvider')]
     public function testAbsolutePath(string $expected, string $to, ?string $from, string $ds): void
     {
         self::assertSame($expected, FileHelper::absolutePath($to, $from, $ds));
     }
 
-    /**
-     * @dataProvider relativePathDataProvider
-     */
+    #[DataProvider('relativePathDataProvider')]
     public function testRelativePath(string $expected, string $to, ?string $from, string $ds): void
     {
         self::assertSame($expected, FileHelper::relativePath($to, $from, $ds));
     }
 
-    /**
-     * @dataProvider isWithinDataProvider
-     */
+    #[DataProvider('isWithinDataProvider')]
     public function testIsWithin(bool $expected, string $path, string $parentPath): void
     {
         self::assertSame($expected, FileHelper::isWithin($path, $parentPath));
     }
 
     /**
-     * @dataProvider isDirectoryEmptyDataProvider
      * @throws ErrorException
      */
+    #[DataProvider('isDirectoryEmptyDataProvider')]
     public function testIsDirectoryEmpty(bool $expected, string $dir): void
     {
         self::assertSame($expected, FileHelper::isDirectoryEmpty($dir));
@@ -125,62 +116,54 @@ class FileHelperTest extends TestCase
 
     public function testIsDirEmptyExceptions(): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             FileHelper::isDirectoryEmpty('aaaaa//notadir');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             FileHelper::isDirectoryEmpty(__DIR__ . '/sandbox/isdirempty/dotfile/no/test');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             FileHelper::isDirectoryEmpty('ftp://google.com');
         });
     }
 
     /**
-     * @dataProvider mimeTypeDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('mimeTypeDataProvider')]
     public function testGetMimeType(?string $expected, string $file, ?string $magicFile, bool $checkExtension): void
     {
         self::assertSame($expected, FileHelper::getMimeType($file, $magicFile, $checkExtension));
     }
 
-    /**
-     * @dataProvider getExtensionByMimeTypeDataProvider
-     */
+    #[DataProvider('getExtensionByMimeTypeDataProvider')]
     public function testGetExtensionByMimeType(string $expected, string $mimeType): void
     {
         self::assertSame($expected, FileHelper::getExtensionByMimeType($mimeType));
     }
 
-    /**
-     * @dataProvider sanitizeFilenameDataProvider
-     */
+    #[DataProvider('sanitizeFilenameDataProvider')]
     public function testSanitizeFilename(string $expected, string $filename, array $options): void
     {
         self::assertSame($expected, FileHelper::sanitizeFilename($filename, $options));
     }
 
-    /**
-     * @dataProvider isSvgDataProvider
-     */
+    #[DataProvider('isSvgDataProvider')]
     public function testIsSvg(bool $expected, string $file, ?string $magicFile, bool $checkExtension): void
     {
         self::assertSame($expected, FileHelper::isSvg($file, $magicFile, $checkExtension));
     }
 
-    /**
-     * @dataProvider isGifDataProvider
-     */
+    #[DataProvider('isGifDataProvider')]
     public function testIsGif(bool $expected, string $input, ?string $magicFile, bool $checkExtension): void
     {
         self::assertSame($expected, FileHelper::isGif($input, $magicFile, $checkExtension));
     }
 
     /**
-     * @dataProvider writeToFileDataProvider
      * @throws ErrorException
      */
+    #[DataProvider('writeToFileDataProvider')]
     public function testWriteToFile(string|false $content, string $file, string $contents, array $options, bool $removeDir = false, string $removeableDir = ''): void
     {
         FileHelper::writeToFile($file, $contents, $options);
@@ -217,14 +200,12 @@ class FileHelperTest extends TestCase
 
     public function testWriteToFileExceptions(): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             FileHelper::writeToFile('notafile/folder', 'somecontent', ['createDirs' => false]);
         });
     }
 
-    /**
-     * @dataProvider findClosestFileDataProvider
-     */
+    #[DataProvider('findClosestFileDataProvider')]
     public function testFindClosestFile(string|null|false $expected, string $dir, array $options = []): void
     {
         if ($expected === false) {
@@ -235,9 +216,7 @@ class FileHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider uniqueNameDataProvider
-     */
+    #[DataProvider('uniqueNameDataProvider')]
     public function testUniqueName(string $expectedPattern, string $baseName): void
     {
         $expectedPattern = str_replace('{id}', '[\w\.]{23}', $expectedPattern);

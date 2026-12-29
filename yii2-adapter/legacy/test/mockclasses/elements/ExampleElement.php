@@ -11,8 +11,6 @@ namespace craft\test\mockclasses\elements;
 use CraftCms\Cms\Element\Element;
 
 /**
- * Class ExampleElement.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2

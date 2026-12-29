@@ -21,6 +21,7 @@ use Laravel\Ai\Prompts\AgentPrompt;
 use Laravel\Ai\Responses\Data\ToolCall;
 use Laravel\Ai\Skills\Skill;
 use Laravel\Passport\Passport;
+use Symfony\Component\Yaml\Yaml;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\deleteJson;
@@ -240,6 +241,65 @@ it('only offers MCP clients the skills to manage, and links to edit them, if the
         ->not->toContain('skills_create')
         ->not->toContain('skills_update')
         ->not->toContain('skills_delete');
+});
+
+it('serves skills through the MCP skills extension, as SKILL.md files that match their entries', function () {
+    mcpUser([]);
+    // The slug is cut after its 50th character, a hyphen, and the description needs quoting in YAML.
+    $skill = AgentSkill::query()->create([
+        'title' => str_repeat('a', 49).' Bcd',
+        'description' => 'Use for: "quoted" #tags, and more.',
+        'body' => "# Heading\n\n---\n\nBody.",
+    ]);
+    $name = str_repeat('a', 49)."-$skill->id";
+    $uri = "skill://$name/SKILL.md";
+
+    // An empty object, which says the server doesn’t read directories.
+    expect(McpRequest::send($this, 'server/discover')->assertOk()->getContent())->toContain('"io.modelcontextprotocol/skills":{}');
+
+    $listed = McpRequest::send($this, 'skills/list')
+        ->assertOk()
+        ->assertJsonPath('result.resultType', 'complete')
+        ->assertJsonPath('result.ttlMs', 0)
+        ->assertJsonPath('result.cacheScope', 'private')
+        ->json('result.skills');
+
+    expect($listed)->toHaveCount(1)
+        ->and($listed[0]['uri'])->toBe($uri)
+        ->and($listed[0]['frontmatter'])->toBe(['name' => $name, 'description' => 'Use for: "quoted" #tags, and more.'])
+        ->and($name)->toMatch('/^[a-z0-9]+(-[a-z0-9]+)*$/')
+        ->and(strlen($name))->toBeLessThanOrEqual(64);
+
+    $read = McpRequest::send($this, 'resources/read', ['uri' => $uri])
+        ->assertOk()
+        ->assertJsonPath('result.contents.0.uri', $uri)
+        ->assertJsonPath('result.contents.0.mimeType', 'text/markdown')
+        ->json('result.contents.0.text');
+
+    expect($listed[0]['resources'])->toBe([[
+        'uri' => $uri,
+        'digest' => 'sha256:'.hash('sha256', $read),
+        'size' => strlen($read),
+    ]])
+        ->and(preg_match('/\A---\n(.*?)\n---\n\n(.*)\z/s', $read, $matches))->toBe(1)
+        ->and(Yaml::parse($matches[1]))->toBe($listed[0]['frontmatter'])
+        ->and($matches[2])->toBe("# Heading\n\n---\n\nBody.\n");
+
+    McpRequest::send($this, 'skills/get', ['uri' => $uri])
+        ->assertOk()
+        ->assertJsonPath('result.skill', $listed[0])
+        ->assertJsonPath('result.cacheScope', 'private');
+
+    // Renaming a skill moves it to a new URI, and the old one no longer serves it.
+    $skill->update(['title' => 'Voice']);
+
+    McpRequest::send($this, 'skills/get', ['uri' => $uri])
+        ->assertJsonPath('error.code', -32602);
+    McpRequest::send($this, 'resources/read', ['uri' => $uri])
+        ->assertJsonPath('error.code', -32602);
+    McpRequest::send($this, 'skills/get', ['uri' => "skill://voice-$skill->id/SKILL.md"])
+        ->assertOk()
+        ->assertJsonPath('result.skill.frontmatter.name', "voice-$skill->id");
 });
 
 it('lets the assistant manage skills, but not load them as MCP clients do', function () {

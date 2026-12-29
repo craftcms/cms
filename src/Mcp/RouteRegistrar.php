@@ -29,6 +29,7 @@ use CraftCms\Cms\Mcp\Http\Middleware\RequireAnyTokenScope;
 use CraftCms\Cms\Mcp\Http\Middleware\SetActivityOrigin;
 use CraftCms\Cms\Route\Routes;
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Routing\Route;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
 
@@ -184,6 +185,10 @@ class RouteRegistrar
      */
     private function endpoints(Settings $settings): array
     {
+        if (! $settings->enabled && ! $settings->publicEnabled) {
+            return [null, null, null, []];
+        }
+
         // OAuth routes would replace existing routes at their paths, so the authorization endpoint needs them all free
         $authorizationRoute = $this->path($settings->enabled, $settings->authorizationRoute);
 

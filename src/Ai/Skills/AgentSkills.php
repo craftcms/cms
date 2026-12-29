@@ -36,6 +36,21 @@ readonly class AgentSkills
     }
 
     /**
+     * Returns a skill by its `SKILL.md` URI, as {@see AgentSkill::uri()} returns it.
+     */
+    public function findByUri(string $uri): ?AgentSkill
+    {
+        if (! preg_match('#^skill://[^/]*-(\d+)/SKILL\.md$#', $uri, $matches)) {
+            return null;
+        }
+
+        $skill = $this->find((int) $matches[1]);
+
+        // A URI with an old title isn’t the skill’s anymore.
+        return $skill?->uri() === $uri ? $skill : null;
+    }
+
+    /**
      * Saves a skill.
      */
     public function save(AgentSkill $skill): void

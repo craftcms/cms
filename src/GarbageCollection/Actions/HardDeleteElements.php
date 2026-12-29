@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\GarbageCollection\Actions;
 
+use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Eloquent\EloquentElement;
@@ -52,6 +53,27 @@ class HardDeleteElements extends GarbageCollectionAction
      */
     private function deleteTrashedElements(array $normalElementTypes, array $nestedElementTypes): void
     {
+        // Users keep their photos while they’re in the trash, unless there’s a trash disk, so delete the photos of the
+        // users being purged
+        $this->hardDeleteQuery(DB::table(Table::ELEMENTS, 'e'), 'e')
+            ->join(Table::USERS.' as u', 'u.id', 'e.id')
+            ->whereNotNull('u.photoId')
+            ->pluck('u.photoId')
+            ->chunk($this->garbageCollection::CHUNK_SIZE)
+            ->each(function ($photoIds): void {
+                $photos = Asset::find()
+                    ->id($photoIds->values()->all())
+                    ->site('*')
+                    ->unique()
+                    ->status(null)
+                    ->trashed(null)
+                    ->all();
+
+                foreach ($photos as $photo) {
+                    Elements::deleteElement($photo, true);
+                }
+            });
+
         // Eloquent elements take their models with them, and stay in the trash if a model refuses to go
         [$eloquentElementTypes, $normalElementTypes] = collect($normalElementTypes)
             ->partition(fn (string $elementType): bool => is_subclass_of($elementType, EloquentElement::class))
@@ -75,7 +97,7 @@ class HardDeleteElements extends GarbageCollectionAction
                 ->delete();
         }
 
-        if (empty($nestedElementTypes)) {
+        if ($nestedElementTypes === []) {
             return;
         }
 

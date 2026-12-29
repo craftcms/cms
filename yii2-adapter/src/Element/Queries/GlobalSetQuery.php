@@ -62,7 +62,7 @@ class GlobalSetQuery extends ElementQuery
             'globalsets.uid as globalSetUid',
         ]);
 
-        $this->beforeQuery(function(self $query) {
+        $this->beforeQuery(function(self $query): void {
             $this->applyHandleParam($query);
             $this->applyEditableParam($query);
             $this->applyRefParam($query);

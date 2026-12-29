@@ -387,7 +387,9 @@ it('rejects an invalid section type when refreshing', function () {
 });
 
 it('404s when a section does not exist', function () {
-    get(action([SectionsController::class, 'edit'], [999]))
+    $missingId = Section::withTrashed()->max('id') + 1;
+
+    get(action([SectionsController::class, 'edit'], [$missingId]))
         ->assertNotFound();
 });
 

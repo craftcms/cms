@@ -46,13 +46,13 @@ class CountryFieldConditionRule extends BaseMultiSelectConditionRule implements 
         return $this->paramValue();
     }
 
-    /** @param string|null $value */
     protected function matchFieldValue(mixed $value): bool
     {
-        if (! $this->field() instanceof Country) {
+        $field = $this->field();
+        if (! $field instanceof Country) {
             return true;
         }
 
-        return $this->matchValue($value);
+        return $this->matchValue($field->serializeValue($value));
     }
 }

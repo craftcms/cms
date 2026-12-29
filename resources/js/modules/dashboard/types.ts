@@ -1,4 +1,5 @@
 import type {UiPayload, UiValues} from '@/modules/ui/types';
+import type {UserAvatarData} from '@/common/types';
 
 export type WidgetType = CraftCms.Cms.Dashboard.Data.WidgetTypeData;
 
@@ -49,6 +50,8 @@ export type AvatarStackPerson = {
   id?: number | string | null;
   /** Shown in the avatar's tooltip, and read by screen readers. */
   name: string;
-  /** The avatar's thumbnail markup, such as a user's `getThumbHtml()`. */
+  /** The `<craft-avatar>` attributes that show a user, such as their `getAvatar()`. Takes precedence over `thumbHtml`. */
+  avatar?: UserAvatarData | null;
+  /** The avatar's thumbnail markup, such as an element's `getThumbHtml()`. */
   thumbHtml?: string | null;
 };

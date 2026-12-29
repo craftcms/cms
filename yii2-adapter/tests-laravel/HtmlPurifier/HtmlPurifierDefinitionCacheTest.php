@@ -11,20 +11,20 @@ uses(TestCase::class);
 
 // https://github.com/craftcms/cms/issues/20847
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->basePath = Craft::$app->getPath()->getHtmlPurifierCachePath(false);
     $this->cachePath = $this->basePath . DIRECTORY_SEPARATOR . 'HTML';
     FileHelper::removeDirectory($this->basePath);
 });
 
-afterEach(function() {
+afterEach(function(): void {
     if (is_file($this->basePath)) {
         unlink($this->basePath);
     }
     FileHelper::removeDirectory($this->basePath);
 });
 
-it('caches the HTML definition for array configs and no config', function() {
+it('caches the HTML definition for array configs and no config', function(): void {
     $html = '<figure><a href="https://example.com" download="file.pdf">Link</a><figcaption>Caption</figcaption></figure>';
 
     // Run each config twice, so the second call is served from the definition cache
@@ -51,7 +51,7 @@ it('caches the HTML definition for array configs and no config', function() {
     }
 });
 
-it('purifies when caching is disabled or the cache directory can’t be created', function() {
+it('purifies when caching is disabled or the cache directory can’t be created', function(): void {
     $html = '<figure><figcaption>Caption</figcaption></figure>';
     file_put_contents($this->basePath, '');
 
@@ -59,7 +59,7 @@ it('purifies when caching is disabled or the cache directory can’t be created'
         ->and(HtmlPurifier::process($html, fn(HTMLPurifier_Config $config) => $config->set('Cache.DefinitionImpl', null)))->toBe($html);
 });
 
-it('purifies when caches are cleared while purifying or can’t be cleaned up', function() {
+it('purifies when caches are cleared while purifying or can’t be cleaned up', function(): void {
     $html = '<p><mark>Hi</mark></p>';
 
     expect(HtmlPurifier::process($html, fn() => FileHelper::removeDirectory($this->basePath)))->toBe($html);
@@ -70,7 +70,7 @@ it('purifies when caches are cleared while purifying or can’t be cleaned up', 
     expect(HtmlPurifier::process($html))->toBe($html);
 });
 
-it('caches definitions for configs passed to enableDefinitionCache() by ID', function() {
+it('caches definitions for configs passed to enableDefinitionCache() by ID', function(): void {
     $html = '<p data-foo="bar">Hi</p><figure><figcaption>Caption</figcaption></figure>';
     $builds = 0;
 
@@ -99,7 +99,7 @@ it('caches definitions for configs passed to enableDefinitionCache() by ID', fun
         ->and(glob($this->cachePath . DIRECTORY_SEPARATOR . '*.ser'))->toHaveCount(2);
 });
 
-it('lets config objects, closures, and subclasses edit the HTML definition', function() {
+it('lets config objects, closures, and subclasses edit the HTML definition', function(): void {
     $html = '<p data-foo="bar">Hi</p>';
 
     $config = HTMLPurifier_Config::createDefault();
@@ -109,7 +109,7 @@ it('lets config objects, closures, and subclasses edit the HTML definition', fun
     expect(HtmlPurifier::process($html, $config))->toBe($html);
 
     for ($i = 0; $i < 2; $i++) {
-        expect(HtmlPurifier::process($html, function(HTMLPurifier_Config $config) {
+        expect(HtmlPurifier::process($html, function(HTMLPurifier_Config $config): void {
             $config->getHTMLDefinition(true)->addAttribute('p', 'data-foo', 'Text');
         }))->toBe($html);
     }
@@ -124,7 +124,7 @@ it('lets config objects, closures, and subclasses edit the HTML definition', fun
     expect($purifier::process($html))->toBe($html);
 });
 
-it('clears the caches from the Caches utility', function() {
+it('clears the caches from the Caches utility', function(): void {
     HtmlPurifier::process('<p>Hi</p>');
     $legacyCachePath = Craft::$app->getPath()->getRuntimePath() . DIRECTORY_SEPARATOR . 'HTML';
     FileHelper::createDirectory($legacyCachePath);

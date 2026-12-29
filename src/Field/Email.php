@@ -83,19 +83,19 @@ class Email extends Field implements InlineEditableFieldInterface, InputSchemaFi
         return Text::make($context->path)
             ->inputType('email')
             ->placeholder(t($this->placeholder, category: 'site'))
-            ->value($context->value);
+            ->value(is_string($context->value) ? $context->value : null);
     }
 
     #[Override]
     public function normalizeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
-        return $value !== '' ? $value : null;
+        return $value === '' || $value === [] ? null : $value;
     }
 
     #[Override]
     public function serializeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
-        return $value !== null ? Str::idnToUtf8Email($value) : null;
+        return is_string($value) ? Str::idnToUtf8Email($value) : null;
     }
 
     #[Override]
@@ -125,7 +125,7 @@ class Email extends Field implements InlineEditableFieldInterface, InputSchemaFi
     #[Override]
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
-        if (! $value) {
+        if (! is_string($value) || $value === '') {
             return '';
         }
         $value = Html::encode($value);

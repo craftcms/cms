@@ -14,8 +14,6 @@ use CraftCms\Cms\Translation\Locale;
 use yii\i18n\MissingTranslationEvent;
 
 /**
- * Class Localization
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  * @deprecated 6.0.0 use {@see I18N} instead.
@@ -29,9 +27,6 @@ class Localization
 
     /**
      * Normalizes a language into the correct format (e.g. `en-US`).
-     *
-     * @param string $language
-     * @return string
      */
     public static function normalizeLanguage(string $language): string
     {
@@ -55,8 +50,6 @@ class Localization
 
     /**
      * Looks for a missing translation string in Yii's core translations.
-     *
-     * @param MissingTranslationEvent $event
      */
     public static function findMissingTranslation(MissingTranslationEvent $event): void
     {

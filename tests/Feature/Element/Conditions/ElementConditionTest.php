@@ -9,6 +9,13 @@ use CraftCms\Cms\Element\Conditions\SlugConditionRule;
 use CraftCms\Cms\Element\Conditions\TitleConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Field\Conditions\LightswitchFieldConditionRule;
+use CraftCms\Cms\Field\Conditions\TextFieldConditionRule;
+use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Conditions\AdminConditionRule;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\DB;
@@ -281,6 +288,119 @@ describe('rule validation', function () {
 
         expect($condition->getConditionRules()->getRules())->toHaveCount(2)
             ->and($condition->layoutLoads)->toBe(0);
+    });
+
+    it('validates field rules against the field layouts', function () {
+        $field = Field::factory()->create(['handle' => 'ruleTestText', 'type' => PlainText::class]);
+        Fields::refreshFields();
+        $layoutElementUid = Str::uuid()->toString();
+
+        $condition = layoutCountingCondition();
+        $condition->setFieldLayouts([[
+            'tabs' => [[
+                'name' => 'Content',
+                'elements' => [[
+                    'uid' => $layoutElementUid,
+                    'type' => CustomField::class,
+                    'fieldUid' => $field->uid,
+                ]],
+            ]],
+        ]]);
+        $condition->setConditionRules([
+            ['class' => TextFieldConditionRule::class, 'fieldUid' => $field->uid, 'layoutElementUid' => $layoutElementUid, 'operator' => '=', 'value' => 'foo'],
+        ]);
+
+        expect($condition->getConditionRules()->getRules())->toHaveCount(1)
+            ->and($condition->getConditionRules()->getRules()[0])->toBeInstanceOf(TextFieldConditionRule::class);
+
+        // No field in the layouts offers a Lightswitch rule
+        expect(fn () => $condition->addConditionRule($condition->createConditionRule([
+            'class' => LightswitchFieldConditionRule::class,
+            'fieldUid' => $field->uid,
+            'layoutElementUid' => $layoutElementUid,
+        ])))->toThrow(InvalidArgumentException::class, 'Invalid condition rule');
+    });
+
+    it('validates field rules created without the condition', function () {
+        $field = Field::factory()->create(['handle' => 'ruleTestText', 'type' => PlainText::class]);
+        Fields::refreshFields();
+        $layoutElementUid = Str::uuid()->toString();
+        $layout = [
+            'tabs' => [[
+                'name' => 'Content',
+                'elements' => [[
+                    'uid' => $layoutElementUid,
+                    'type' => CustomField::class,
+                    'fieldUid' => $field->uid,
+                ]],
+            ]],
+        ];
+        $config = ['fieldUid' => $field->uid, 'layoutElementUid' => $layoutElementUid, 'operator' => '=', 'value' => 'foo'];
+
+        $condition = layoutCountingCondition();
+        $condition->setFieldLayouts([$layout]);
+        $condition->setConditionRules([new TextFieldConditionRule($config)]);
+        expect($condition->getConditionRules()->getRules())->toHaveCount(1);
+
+        $condition = layoutCountingCondition();
+        $condition->setFieldLayouts([$layout]);
+        $condition->addConditionRule(new TextFieldConditionRule($config));
+        expect($condition->getConditionRules()->getRules())->toHaveCount(1);
+    });
+
+    it('ignores fields missing from the field layouts', function () {
+        $field = Field::factory()->create(['handle' => 'ruleTestText', 'type' => PlainText::class]);
+        $missingField = Field::factory()->create(['handle' => 'missingText', 'type' => PlainText::class]);
+        Fields::refreshFields();
+
+        $condition = layoutCountingCondition();
+        $condition->setFieldLayouts([[
+            'tabs' => [[
+                'name' => 'Content',
+                'elements' => [[
+                    'uid' => Str::uuid()->toString(),
+                    'type' => CustomField::class,
+                    'fieldUid' => $field->uid,
+                ]],
+            ]],
+        ]]);
+        $condition->setConditionRules([
+            ['class' => TextFieldConditionRule::class, 'fieldUid' => $missingField->uid, 'layoutElementUid' => Str::uuid()->toString(), 'operator' => '=', 'value' => 'foo'],
+        ]);
+
+        // The rule is kept, but it ignores the missing field each time, rather than failing elements
+        expect($condition->getConditionRules()->getRules())->toHaveCount(1)
+            ->and($condition->matchElement(new Entry))->toBeTrue()
+            ->and($condition->matchElement(new Entry))->toBeTrue();
+    });
+
+    it('uses field layouts set after its rules', function () {
+        $field = Field::factory()->create(['handle' => 'ruleTestText', 'type' => PlainText::class]);
+        Fields::refreshFields();
+        $layout = fn (string $label, string $uid): array => [
+            'tabs' => [[
+                'name' => 'Content',
+                'elements' => [[
+                    'uid' => $uid,
+                    'type' => CustomField::class,
+                    'fieldUid' => $field->uid,
+                    'label' => $label,
+                ]],
+            ]],
+        ];
+        $secondUid = Str::uuid()->toString();
+
+        // Element indexes set the field layouts after creating the condition with its rules
+        $condition = layoutCountingCondition();
+        $condition->setFieldLayouts([$layout('First', Str::uuid()->toString())]);
+        $condition->setConditionRules([
+            ['class' => TextFieldConditionRule::class, 'fieldUid' => $field->uid, 'layoutElementUid' => $secondUid, 'operator' => '=', 'value' => 'foo'],
+        ]);
+        $condition->setFieldLayouts([$layout('Second', $secondUid)]);
+
+        $rules = $condition->getConditionRules()->getRules();
+        expect($rules)->toHaveCount(1)
+            ->and($rules[0]->getLabel())->toBe('Second');
     });
 
     it('still rejects rules the condition doesn’t offer', function () {

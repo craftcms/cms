@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Mcp\Capabilities;
 
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Elements as ElementService;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Entries;
@@ -375,6 +376,11 @@ readonly class Elements
 
         $element = $adapter->find($id, $uid, $siteId) ?? throw $this->notFound($adapter);
 
+        // A draft that shares a nested element can't authorize changing it in a live owner
+        if ($element instanceof NestedElementInterface && ! Gate::forUser($actor)->allows('saveWithOwners', $element)) {
+            throw new ToolCallException(sprintf('You are not authorized to save this %s.', $element::lowerDisplayName()));
+        }
+
         return $this->withNestedSummaries($adapter, $adapter->update($element, $attributes, $fields, $actor), $fields);
     }
 
@@ -411,6 +417,16 @@ readonly class Elements
 
         if ($element->getIsDraft()) {
             throw new ToolCallException('Use drafts_delete to delete a draft.');
+        }
+
+        // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
+        if (
+            $element instanceof NestedElementInterface &&
+            $element->getPrimaryOwnerId() &&
+            $element->getIsCanonical() &&
+            ! Gate::forUser($this->actor->user())->allows('saveCanonical', $element)
+        ) {
+            throw $this->notFound($adapter);
         }
 
         $inheritor = null;

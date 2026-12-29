@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Controllers\Dashboard\Widgets\FeedController;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Cache;
@@ -14,7 +15,8 @@ it('requires login', function () {
         ->assertUnauthorized();
 });
 
-it('caches data under the key of the url', function () {
+it('caches feed data for the current user and URL', function (int $cacheDuration, ?string $afterTwoDays) {
+    Cms::config()->cacheDuration = $cacheDuration;
     $user = User::find()->one();
     actingAs($user);
     $key = sprintf('feed:%s:https://craftcms.com/news.rss', $user->id);
@@ -27,7 +29,14 @@ it('caches data under the key of the url', function () {
     ])->assertOk();
 
     expect(Cache::get($key))->toBe('just some data');
-});
+
+    $this->travel(2)->days();
+
+    expect(Cache::get($key))->toBe($afterTwoDays);
+})->with([
+    'one day' => [86400, null],
+    'no cache expiry' => [0, 'just some data'],
+]);
 
 it('requires a valid url', function () {
     actingAs(User::find()->one());

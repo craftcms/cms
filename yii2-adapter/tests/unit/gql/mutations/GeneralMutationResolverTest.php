@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\gql\mutations;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub\Expected;
 use craft\gql\base\ElementMutationResolver;
 use craft\gql\base\Mutation;
@@ -21,6 +22,7 @@ use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Gql\Resolvers\MutationResolver;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Str;
 use crafttests\fixtures\SectionsFixture;
@@ -59,8 +61,8 @@ class GeneralMutationResolverTest extends TestCase
             'three' => ['four', 'five'],
         ];
         $valueNormalizers = [
-            'reverseArgument' => fn(string $value) => strrev($value),
-            'allCaps' => fn(string $value) => strtoupper($value),
+            'reverseArgument' => fn (string $value): string => strrev($value),
+            'allCaps' => fn (string $value): string => strtoupper($value),
         ];
 
         $this->resolver = new EntryMutationResolver($testData, $valueNormalizers);
@@ -79,7 +81,7 @@ class GeneralMutationResolverTest extends TestCase
         self::assertSame($this->resolver->getResolutionData($testKey), $testString);
         self::assertNull($this->resolver->getResolutionData(uniqid('test', true)));
 
-        $normalizer = fn($value) => strlen($value);
+        $normalizer = fn ($value): int => strlen($value);
 
         $this->resolver->setValueNormalizer($testKey, $normalizer);
         self::assertSame($this->invokeMethod($this->resolver, 'normalizeValue', [$testKey, $testString]), $normalizer($testString));
@@ -111,8 +113,8 @@ class GeneralMutationResolverTest extends TestCase
      * Test whether populating an element with data behaves as expected.
      *
      * @throws ReflectionException
-     * @dataProvider populatingElementWithDataProvider
      */
+    #[DataProvider('populatingElementWithDataProvider')]
     public function testPopulatingElementWithData(array $contentFields, array $arguments): void
     {
         $entry = $this->make(Entry::class, [
@@ -203,7 +205,7 @@ class GeneralMutationResolverTest extends TestCase
             'sections' => SectionsFixture::class,
         ]);
 
-        \CraftCms\Cms\Support\Facades\Elements::partialMock()
+        Elements::partialMock()
             ->shouldReceive('saveElement')
             ->andReturn(false);
 
@@ -235,13 +237,13 @@ class GeneralMutationResolverTest extends TestCase
 
         /// Setting values on an entry will store this for us.
         $entry = $this->make(Entry::class, [
-            'setFieldValueFromRequest' => function($name, $value) use (&$values): void {
+            'setFieldValueFromRequest' => function ($name, $value) use (&$values): void {
                 $values[$name] = $value;
             },
         ]);
 
         // Set up the normalizer to make some measurable impact
-        $normalizer = function($value) {
+        $normalizer = function ($value) {
             $value['normalized'] = true;
             return $value;
         };
@@ -273,7 +275,7 @@ class GeneralMutationResolverTest extends TestCase
             'one' => $entry,
         ]);
 
-        \CraftCms\Cms\Support\Facades\Elements::partialMock()
+        Elements::partialMock()
             ->shouldReceive('saveElement')->andReturn(true)
             ->shouldReceive('createElementQuery')->andReturn($query);
 
@@ -281,7 +283,7 @@ class GeneralMutationResolverTest extends TestCase
         // Also mock our input type definitions
         $mutationResolver = $this->make(EntryMutationResolver::class, [
             'getEntryElement' => $entry,
-            'saveElement' => fn($entry) => $entry,
+            'saveElement' => fn ($entry) => $entry,
             'performStructureOperations' => true,
             'argumentTypeDefsByName' => [
                 'parentField' => $parentObjectType,

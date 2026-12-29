@@ -43,12 +43,12 @@ class SingleSectionUriValidator extends UriFormatValidator
             ->whereNull(['elements.draftId', 'elements.revisionId', 'elements.dateDeleted'])
             ->when(
                 DB::isMysql(),
-                fn(Builder $query) => $query->where('elements_sites.uri', $model->uriFormat),
-                fn(Builder $query) => $query->where(new Lower('elements_sites.uri'), mb_strtolower($model->uriFormat)),
+                fn (Builder $query) => $query->where('elements_sites.uri', $model->uriFormat),
+                fn (Builder $query) => $query->where(new Lower('elements_sites.uri'), mb_strtolower($model->uriFormat)),
             )
             ->when(
                 $section->id,
-                fn(Builder $query) => $query->join(Table::ENTRIES . ' as entries', 'entries.id', '=', 'elements.id')
+                fn (Builder $query) => $query->join(Table::ENTRIES . ' as entries', 'entries.id', '=', 'elements.id')
                     ->whereNot('entries.sectionId', $section->id),
             );
 

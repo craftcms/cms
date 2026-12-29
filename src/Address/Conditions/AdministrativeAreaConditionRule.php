@@ -30,11 +30,7 @@ class AdministrativeAreaConditionRule extends BaseMultiSelectConditionRule imple
 {
     public static function isSelectableForCondition(ConditionInterface $condition): bool
     {
-        if (! $condition instanceof AddressCondition) {
-            return false;
-        }
-
-        return true;
+        return $condition instanceof AddressCondition;
     }
 
     public string $countryCode = 'US';
@@ -80,7 +76,9 @@ class AdministrativeAreaConditionRule extends BaseMultiSelectConditionRule imple
 
     protected function options(): array
     {
-        $administrativeAreas = Addresses::getSubdivisionRepository()->getList([$this->countryCode], app()->getLocale());
+        $administrativeAreas = $this->countryCode === ''
+            ? []
+            : Addresses::getSubdivisionRepository()->getList([$this->countryCode], app()->getLocale());
         // Allow custom states that are currently in the administrative areas list to remain in the list.
         foreach ($this->getValues() as $val) {
             if (! array_key_exists($val, $administrativeAreas)) {

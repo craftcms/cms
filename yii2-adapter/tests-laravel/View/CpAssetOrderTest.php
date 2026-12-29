@@ -68,7 +68,7 @@ class CraftAxiosDependentAssetBundle extends AssetBundle
     ];
 }
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->withoutVite();
 
     HtmlStack::clear();
@@ -79,7 +79,7 @@ beforeEach(function() {
     $view->registeredJsFiles = [];
 });
 
-it('renders the internal CP asset files before Yii asset bundle dependents', function() {
+it('renders the internal CP asset files before Yii asset bundle dependents', function(): void {
     $view = Craft::$app->getView();
 
     $view->registerAssetBundle(CpAssetDependentAssetBundle::class);
@@ -92,7 +92,7 @@ it('renders the internal CP asset files before Yii asset bundle dependents', fun
         ->and($html)->not->toContain('xregexp-all.js');
 });
 
-it('resolves Yii jQuery asset bundles to the internal jQuery asset', function() {
+it('resolves Yii jQuery asset bundles to the internal jQuery asset', function(): void {
     $view = Craft::$app->getView();
 
     $view->registerAssetBundle(YiiJqueryDependentAssetBundle::class);
@@ -108,7 +108,7 @@ it('resolves Yii jQuery asset bundles to the internal jQuery asset', function() 
         ->and($html)->not->toContain('cpresources');
 });
 
-it('renders the internal jQuery asset before Craft asset bundle dependents', function() {
+it('renders the internal jQuery asset before Craft asset bundle dependents', function(): void {
     $view = Craft::$app->getView();
 
     $view->registerAssetBundle(CraftJqueryDependentAssetBundle::class);
@@ -120,7 +120,7 @@ it('renders the internal jQuery asset before Craft asset bundle dependents', fun
         ->and(strpos($html, 'legacy/jquery/dist/jquery.js'))->toBeLessThan(strpos($html, 'https://example.test/assets/depends-on-craft-jquery.js'));
 });
 
-it('renders other internal assets before Craft asset bundle dependents', function() {
+it('renders other internal assets before Craft asset bundle dependents', function(): void {
     $view = Craft::$app->getView();
 
     $view->registerAssetBundle(CraftAxiosDependentAssetBundle::class);
@@ -132,10 +132,10 @@ it('renders other internal assets before Craft asset bundle dependents', functio
         ->and(strpos($html, 'legacy/axios/dist/axios.js'))->toBeLessThan(strpos($html, 'https://example.test/assets/depends-on-craft-axios.js'));
 });
 
-it('renders the global axios before plugin bundles that only depend on the CP asset', function() {
+it('renders the global axios before plugin bundles that only depend on the CP asset', function(): void {
     // Core's CP bundle no longer loads axios; plugins written for Craft 5 got
     // it implicitly through CpAsset, so the adapter registers it for CP requests.
-    app(RegisterLegacyCompatAssets::class)->handle(Request::create(cp_url('dashboard')), fn() => null);
+    app(RegisterLegacyCompatAssets::class)->handle(Request::create(cp_url('dashboard')), fn(): null => null);
 
     $view = Craft::$app->getView();
     $view->registerAssetBundle(CpAssetDependentAssetBundle::class);
@@ -146,8 +146,8 @@ it('renders the global axios before plugin bundles that only depend on the CP as
         ->and(strpos($html, 'legacy/axios/dist/axios.js'))->toBeLessThan(strpos($html, 'https://example.test/assets/dependent.js'));
 });
 
-it('does not register the global axios outside the control panel', function() {
-    app(RegisterLegacyCompatAssets::class)->handle(Request::create('/'), fn() => null);
+it('does not register the global axios outside the control panel', function(): void {
+    app(RegisterLegacyCompatAssets::class)->handle(Request::create('/'), fn(): null => null);
 
     $view = Craft::$app->getView();
     $view->registerAssetBundle(CpAssetDependentAssetBundle::class);
@@ -155,8 +155,8 @@ it('does not register the global axios outside the control panel', function() {
     expect($view->placeholderHtml()['bodyEndHtml'])->not->toContain('legacy/axios/dist/axios.js');
 });
 
-it('renders Craft.js before plugin bundles that depend on the CP asset outside the control panel', function() {
-    app(RegisterLegacyCompatAssets::class)->handle(Request::create('/'), fn() => null);
+it('renders Craft.js before plugin bundles that depend on the CP asset outside the control panel', function(): void {
+    app(RegisterLegacyCompatAssets::class)->handle(Request::create('/'), fn(): null => null);
 
     $view = Craft::$app->getView();
     $view->registerAssetBundle(CpAssetDependentAssetBundle::class);
@@ -169,8 +169,8 @@ it('renders Craft.js before plugin bundles that depend on the CP asset outside t
         ->and($html)->not->toContain('legacy/cpcompat/dist/ui.js');
 });
 
-it('renders Craft.js once, before the frozen legacy CP scripts, in the control panel', function() {
-    app(RegisterLegacyCompatAssets::class)->handle(Request::create(cp_url('dashboard')), fn() => null);
+it('renders Craft.js once, before the frozen legacy CP scripts, in the control panel', function(): void {
+    app(RegisterLegacyCompatAssets::class)->handle(Request::create(cp_url('dashboard')), fn(): null => null);
 
     $view = Craft::$app->getView();
     $view->registerAssetBundle(CpAssetDependentAssetBundle::class);
@@ -185,7 +185,7 @@ it('renders Craft.js once, before the frozen legacy CP scripts, in the control p
         ->and(strpos($html, 'legacy/cpcompat/dist/publishable-sections.js'))->toBeLessThan(strpos($html, 'https://example.test/assets/dependent.js'));
 });
 
-it('registers the XRegExp compatibility asset', function() {
+it('registers the XRegExp compatibility asset', function(): void {
     $view = Craft::$app->getView();
 
     $view->registerAssetBundle(XregexpAsset::class);
@@ -193,7 +193,7 @@ it('registers the XRegExp compatibility asset', function() {
     expect($view->placeholderHtml()['bodyEndHtml'])->toContain('xregexp-all.js');
 });
 
-it('uses the current scoped HtmlStack after scoped instances are flushed', function() {
+it('uses the current scoped HtmlStack after scoped instances are flushed', function(): void {
     $view = Craft::$app->getView();
 
     app(HtmlStackService::class)->js('window.firstScopedStack = true', Position::Head);
@@ -209,7 +209,7 @@ it('uses the current scoped HtmlStack after scoped instances are flushed', funct
         ->not->toContain('window.firstScopedStack = true;');
 });
 
-it('writes the window.Craft config for the Craft 5 CP bundle only outside the control panel', function(bool $isCpRequest) {
+it('writes the window.Craft config for the Craft 5 CP bundle only outside the control panel', function(bool $isCpRequest): void {
     // Control panel documents write the config from their own layout.
     request()->attributes->set('isCpRequest', $isCpRequest);
     $view = Craft::$app->getView();

@@ -77,7 +77,11 @@ abstract readonly class AuthenticationController
         if (! $skipTwoFactor && ! $this->generalConfig->security->disable2fa && $this->auth->hasActiveMethod($user)) {
             $this->auth->setUser($user, $remember, $loginUser);
 
-            if (! $request->isCpRequest() && ! $request->wantsJson()) {
+            if ($request->isCpRequest()) {
+                return cp_redirect(CpAuthPath::TwoFactorChallenge->value);
+            }
+
+            if (! $request->wantsJson()) {
                 if (! $loginPath = $this->generalConfig->routing->getLoginPath()) {
                     $this->auth->setUser(null);
                     throw new RuntimeException('User requires two-step verification, but the loginPath config setting is disabled.');
@@ -130,8 +134,8 @@ abstract readonly class AuthenticationController
     protected function processTokenRequest(Request $request): Response|array
     {
         $request->validate([
-            'uid' => ['required'],
-            'code' => ['required'],
+            'uid' => ['required', 'string'],
+            'code' => ['required', 'string'],
         ]);
 
         /** @var User|null $user */
@@ -152,15 +156,24 @@ abstract readonly class AuthenticationController
 
         event(new UserEmailVerifying($user));
 
-        /** @var PasswordBroker $broker */
-        $broker = Password::broker(Cms::config()->security->getAuthPasswordBroker());
-        if (! $broker->tokenExists($user, $request->input('code'))) {
+        if (! $this->isValidCode($user, $request->input('code'))) {
             return $this->processInvalidToken($request, $user);
         }
 
         event(new EmailVerified($user));
 
         return [$user, $request->input('uid'), $request->input('code')];
+    }
+
+    /**
+     * Returns whether a code from a token request is valid for the user.
+     */
+    protected function isValidCode(User $user, string $code): bool
+    {
+        /** @var PasswordBroker $broker */
+        $broker = Password::broker(Cms::config()->security->getAuthPasswordBroker());
+
+        return $broker->tokenExists($user, $code);
     }
 
     protected function processInvalidToken(Request $request, ?User $user = null): Response

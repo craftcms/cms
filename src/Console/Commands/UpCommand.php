@@ -241,7 +241,7 @@ class UpCommand extends Command implements Isolatable
 
         $issues = $license->issues([LicenseKeyStatus::Astray->value]);
 
-        if (empty($issues)) {
+        if ($issues === []) {
             return true;
         }
 

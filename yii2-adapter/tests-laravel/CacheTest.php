@@ -10,7 +10,7 @@ use yii\base\InvalidCallException;
 
 uses(TestCase::class);
 
-test('Yii and Craft share ownership of legacy collections', function() {
+test('Yii and Craft share ownership of legacy collections', function(): void {
     $elements = Craft::$app->getElements();
     $caches = app(ElementCaches::class);
     $elements->startCollectingCacheInfo();
@@ -23,7 +23,7 @@ test('Yii and Craft share ownership of legacy collections', function() {
         ->and(fn() => $elements->stopCollectingCacheInfo())->toThrow(InvalidCallException::class);
 });
 
-test('values set with a native dependency are read back until it is invalidated', function() {
+test('values set with a native dependency are read back until it is invalidated', function(): void {
     $cache = new Cache(['keyPrefix' => 'adapter-test']);
 
     $cache->set('probe', 'hello', 60, new TagDependency('adapter-cache-test'));

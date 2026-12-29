@@ -122,6 +122,28 @@ describe('photo selection', function () {
         actingAs($this->user);
     });
 
+    it('allows profile edits and photo removal after the photo volume is unset', function () {
+        $this->user->setPhoto($this->photo);
+        Elements::saveElement($this->user);
+        ProjectConfig::set('users.photoVolumeUid', null);
+
+        post(action(SaveUserController::class), [
+            'userId' => $this->user->id,
+            'firstName' => 'Updated',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $user = User::findOne($this->user->id);
+        expect($user->firstName)->toBe('Updated')
+            ->and($user->photoId)->toBe($this->photo->id);
+
+        post(action(SaveUserController::class), [
+            'userId' => $user->id,
+            'deletePhoto' => true,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        expect(User::findOne($user->id)->photoId)->toBeNull();
+    });
+
     it('uses an uploaded asset selected in the photo folder as the user photo', function () {
         post(action(SaveUserController::class), [
             'userId' => $this->user->id,

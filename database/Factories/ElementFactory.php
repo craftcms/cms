@@ -21,7 +21,7 @@ class ElementFactory extends Factory
 
     public function title(string $title): static
     {
-        return $this->afterCreating(function (Element $element) use ($title) {
+        return $this->afterCreating(function (Element $element) use ($title): void {
             DB::table(Table::ELEMENTS_SITES)
                 ->where('elementId', $element->id)
                 ->update(['title' => $title]);
@@ -30,7 +30,7 @@ class ElementFactory extends Factory
 
     public function slug(string $slug): static
     {
-        return $this->afterCreating(function (Element $element) use ($slug) {
+        return $this->afterCreating(function (Element $element) use ($slug): void {
             DB::table(Table::ELEMENTS_SITES)
                 ->where('elementId', $element->id)
                 ->update(['slug' => $slug]);
@@ -51,7 +51,7 @@ class ElementFactory extends Factory
     #[Override]
     public function configure(): self
     {
-        return $this->afterCreating(function (Element $element) {
+        return $this->afterCreating(function (Element $element): void {
             DB::table(Table::ELEMENTS_SITES)
                 ->insert([
                     'elementId' => $element->id,

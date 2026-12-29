@@ -106,59 +106,59 @@ trait LegacyFieldConstants
 
     public static function registerEvents(): void
     {
-        Event::listen(function(FieldLifecycleSaving $event) {
+        Event::listen(function(FieldLifecycleSaving $event): void {
             self::triggerModelEvent($event, $event->field::EVENT_BEFORE_SAVE, $event->isNew);
         });
 
-        Event::listen(function(FieldLifecycleSaved $event) {
+        Event::listen(function(FieldLifecycleSaved $event): void {
             self::triggerModelEvent($event, $event->field::EVENT_AFTER_SAVE, $event->isNew);
         });
 
-        Event::listen(function(FieldLifecycleDeleting $event) {
+        Event::listen(function(FieldLifecycleDeleting $event): void {
             self::triggerModelEvent($event, $event->field::EVENT_BEFORE_DELETE);
         });
 
-        Event::listen(function(FieldDeletionApplying $event) {
+        Event::listen(function(FieldDeletionApplying $event): void {
             self::triggerEvent($event, $event->field::EVENT_BEFORE_APPLY_DELETE);
         });
 
-        Event::listen(function(FieldLifecycleDeleted $event) {
+        Event::listen(function(FieldLifecycleDeleted $event): void {
             self::triggerEvent($event, $event->field::EVENT_AFTER_DELETE);
         });
 
-        Event::listen(function(FieldElementSaving $event) {
+        Event::listen(function(FieldElementSaving $event): void {
             self::triggerFieldElementEvent($event, $event->field::EVENT_BEFORE_ELEMENT_SAVE);
         });
 
-        Event::listen(function(FieldElementSaved $event) {
+        Event::listen(function(FieldElementSaved $event): void {
             self::triggerFieldElementEvent($event, $event->field::EVENT_AFTER_ELEMENT_SAVE);
         });
 
-        Event::listen(function(FieldElementPropagated $event) {
+        Event::listen(function(FieldElementPropagated $event): void {
             self::triggerFieldElementEvent($event, $event->field::EVENT_AFTER_ELEMENT_PROPAGATE);
         });
 
-        Event::listen(function(FieldElementDeleting $event) {
+        Event::listen(function(FieldElementDeleting $event): void {
             self::triggerFieldElementEvent($event, $event->field::EVENT_BEFORE_ELEMENT_DELETE);
         });
 
-        Event::listen(function(FieldElementDeleted $event) {
+        Event::listen(function(FieldElementDeleted $event): void {
             self::triggerFieldElementEvent($event, $event->field::EVENT_AFTER_ELEMENT_DELETE);
         });
 
-        Event::listen(function(FieldElementRestoring $event) {
+        Event::listen(function(FieldElementRestoring $event): void {
             self::triggerFieldElementEvent($event, $event->field::EVENT_BEFORE_ELEMENT_RESTORE);
         });
 
-        Event::listen(function(FieldElementRestored $event) {
+        Event::listen(function(FieldElementRestored $event): void {
             self::triggerFieldElementEvent($event, $event->field::EVENT_AFTER_ELEMENT_RESTORE);
         });
 
-        Event::listen(function(FieldMergeIntoCompleted $event) {
+        Event::listen(function(FieldMergeIntoCompleted $event): void {
             self::triggerFieldEvent($event, $event->field::EVENT_AFTER_MERGE_INTO, $event->persistingField);
         });
 
-        Event::listen(function(FieldMergeFromCompleted $event) {
+        Event::listen(function(FieldMergeFromCompleted $event): void {
             self::triggerFieldEvent($event, $event->field::EVENT_AFTER_MERGE_FROM, $event->outgoingField);
         });
 
@@ -184,7 +184,7 @@ trait LegacyFieldConstants
 
     private static function assetsEvents(): void
     {
-        Event::listen(function(AssetsUploadedFilesLocating $event) {
+        Event::listen(function(AssetsUploadedFilesLocating $event): void {
             if (!$event->field instanceof \CraftCms\Cms\Field\Assets) {
                 return;
             }
@@ -214,7 +214,7 @@ trait LegacyFieldConstants
 
     private static function optionsFieldEvents(): void
     {
-        Event::listen(function(InputOptionsResolving $event) {
+        Event::listen(function(InputOptionsResolving $event): void {
             if (!$event->field instanceof \CraftCms\Cms\Field\BaseOptionsField) {
                 return;
             }
@@ -243,7 +243,7 @@ trait LegacyFieldConstants
 
     private static function relationFieldEvents(): void
     {
-        Event::listen(function(ElementCriteriaResolving $event) {
+        Event::listen(function(ElementCriteriaResolving $event): void {
             if (!$event->field instanceof \CraftCms\Cms\Field\BaseRelationField) {
                 return;
             }
@@ -276,7 +276,7 @@ trait LegacyFieldConstants
         }
 
         $registry = app(LinkTypes::class);
-        $types = $registry->types()->reject(fn(string $type) => $type === Url::class);
+        $types = $registry->types()->reject(fn(string $type): bool => $type === Url::class);
         $yiiEvent = new RegisterComponentTypesEvent(['types' => $types->all()]);
         YiiEvent::trigger(Link::class, Link::EVENT_REGISTER_LINK_TYPES, $yiiEvent);
         $registry->remove(...$types->diff($yiiEvent->types));
@@ -292,7 +292,7 @@ trait LegacyFieldConstants
 
     private static function matrixEvents(): void
     {
-        Event::listen(function(EntryTypesForFieldResolving $event) {
+        Event::listen(function(EntryTypesForFieldResolving $event): void {
             if (!$event->field instanceof \CraftCms\Cms\Field\Matrix) {
                 return;
             }
@@ -430,7 +430,6 @@ trait LegacyFieldConstants
      */
     public function validateCustomFieldAttribute(string $attribute, ?array $params = null): void
     {
-        /** @var array|null $params */
         [$field, $method, $fieldParams] = $params;
 
         if (is_string($method) && !is_callable($method)) {
@@ -477,7 +476,7 @@ trait LegacyFieldConstants
         }
 
         return [
-            function(string $attribute, mixed $value, Closure $fail) use ($element) {
+            function(string $attribute, mixed $value, Closure $fail) use ($element): void {
                 $scenario = $element->ruleset->getScenario();
                 $isEmpty = fn() => $this->isValueEmpty($element->getFieldValue($this->handle), $element);
 

@@ -379,6 +379,58 @@ it('preserves visibility when renaming an asset within its volume', function (st
         ->and(Asset::findOne($asset->id)->filename)->toBe('renamed.txt');
 })->with(['root' => '', 'subpath' => 'uploads/']);
 
+it('renames an asset when only the case of its filename changes', function () {
+    $disk = Storage::fake('test-disk');
+    config()->set('filesystems.disks.test-disk.root', $disk->path(''));
+    $volume = Volume::factory()->create(['disk' => 'test-disk']);
+    $folder = app(Folders::class)->getRootFolderByVolumeId($volume->id);
+    // A trashed asset with a case variant of the name doesn’t block the rename
+    $trashed = AssetModel::factory()->createElement([
+        'volumeId' => $volume->id,
+        'folderId' => $folder->id,
+        'filename' => 'REPORT.txt',
+        'kind' => FileKind::Text->value,
+    ]);
+    app(Elements::class)->deleteElement($trashed);
+    $asset = AssetModel::factory()->createElement([
+        'volumeId' => $volume->id,
+        'folderId' => $folder->id,
+        'filename' => 'report.txt',
+        'kind' => FileKind::Text->value,
+    ]);
+    $disk->put('report.txt', 'contents');
+
+    expect($this->assets->moveAsset($asset, $folder, 'Report.txt'))->toBeTrue()
+        ->and($disk->get('Report.txt'))->toBe('contents')
+        ->and(Asset::findOne($asset->id)->filename)->toBe('Report.txt');
+});
+
+it('rejects a case-only rename onto another asset’s filename with non-ASCII letters', function () {
+    $disk = Storage::fake('test-disk');
+    config()->set('filesystems.disks.test-disk.root', $disk->path(''));
+    $volume = Volume::factory()->create(['disk' => 'test-disk']);
+    $folder = app(Folders::class)->getRootFolderByVolumeId($volume->id);
+    $create = fn (string $filename) => AssetModel::factory()->createElement([
+        'volumeId' => $volume->id,
+        'folderId' => $folder->id,
+        'filename' => $filename,
+        'kind' => FileKind::Text->value,
+    ]);
+    $disk->put('RÉPORT.txt', 'other');
+
+    if ($disk->exists('réport.txt')) {
+        $this->markTestSkipped('Only case-sensitive storage can hold both names.');
+    }
+
+    $create('RÉPORT.txt');
+    $asset = $create('réport.txt');
+    $disk->put('réport.txt', 'contents');
+
+    expect($this->assets->moveAsset($asset, $folder, 'RÉPORT.txt'))->toBeFalse()
+        ->and($asset->locationError)->toBe(Asset::ERROR_FILENAME_CONFLICT)
+        ->and($disk->get('RÉPORT.txt'))->toBe('other');
+});
+
 it('uses the disk native move when renaming within a volume', function () {
     $disk = Storage::fake('test-disk');
     config()->set('filesystems.disks.test-disk.root', $disk->path(''));

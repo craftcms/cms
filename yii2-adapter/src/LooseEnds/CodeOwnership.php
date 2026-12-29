@@ -331,7 +331,7 @@ class CodeOwnership
         }
 
         // Check deeper paths first, so a package nested inside another package’s directory wins.
-        uksort($paths, fn(string $a, string $b) => strlen($b) <=> strlen($a));
+        uksort($paths, fn(string $a, string $b): int => strlen($b) <=> strlen($a));
 
         return $this->packagePaths = $paths;
     }

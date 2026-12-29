@@ -37,7 +37,7 @@ class MigrateController
     public function __invoke(Request $request, GeneralConfig $generalConfig, Updates $updates, ProjectConfig $projectConfig, Maintenance $maintenance, Backups $backups, Migrator $migrator): Response
     {
         $handles = $updates->pendingMigrationHandles(true);
-        $runMigrations = ! empty($handles);
+        $runMigrations = $handles !== [];
 
         if ($applyProjectConfigChanges = $request->boolean('applyProjectConfigChanges')) {
             $applyProjectConfigChanges = $projectConfig->areChangesPending(force: true);

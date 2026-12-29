@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Address\Elements\Address;
+use CraftCms\Cms\Asset\Data\Volume as VolumeData;
+use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Cp\Enums\Appearance;
 use CraftCms\Cms\Cp\Html\ElementHtml;
 use CraftCms\Cms\Element\Elements;
@@ -12,6 +14,8 @@ use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Markdown as MarkdownField;
+use CraftCms\Cms\Field\Number;
+use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Http\Controllers\App\RenderController;
 use CraftCms\Cms\Http\Controllers\RelationalFieldsController;
 use CraftCms\Cms\Http\Middleware\SendBroadcasts;
@@ -178,6 +182,29 @@ test('render components validates required payload', function () {
         ->assertJsonValidationErrors(['components']);
 });
 
+test('render components requires a menu ID for menu items', function () {
+    postJson(action([RenderController::class, 'components']), [
+        'components' => [
+            ['type' => SectionData::class, 'id' => Section::factory()->create()->getKey(), 'instances' => [[]]],
+        ],
+        'withMenuItems' => true,
+    ])->assertJsonValidationErrors('menuId');
+});
+
+test('render components refreshes a field after its type changes', function () {
+    $field = new PlainText(['name' => 'Summary', 'handle' => 'summary']);
+    Fields::saveField($field);
+
+    $html = postJson(action([RenderController::class, 'components']), [
+        'components' => [
+            ['type' => Number::class, 'id' => $field->id, 'instances' => [[]]],
+        ],
+    ])->assertOk()->json('components.'.Number::class.'.'.$field->id.'.0');
+
+    $chip = new Crawler($html)->filter('craft-chip');
+    expect($chip->attr('data-type'))->toBe(PlainText::class);
+});
+
 test('render components skips unresolved component types', function () {
     $response = postJson(action([RenderController::class, 'components']), [
         'components' => [
@@ -258,6 +285,20 @@ test('render components ignores overrides other than the name, handle, and descr
     $chip = new Crawler($html)->filter('craft-chip');
     expect($chip->attr('data-label'))->toBe('Custom label')
         ->and($chip->filter('craft-icon[slot="icon"]')->attr('name'))->toBe('house');
+});
+
+test('render components returns a volume chip', function () {
+    $id = Volume::factory()->create(['name' => 'Photos'])->getKey();
+
+    $html = postJson(action([RenderController::class, 'components']), [
+        'components' => [
+            ['type' => VolumeData::class, 'id' => $id, 'instances' => [[]]],
+        ],
+    ])->assertOk()->json('components.'.VolumeData::class.'.'.$id.'.0');
+
+    $chip = new Crawler($html)->filter('craft-chip');
+    expect($chip->attr('data-label'))->toBe('Photos')
+        ->and($chip->attr('data-id'))->toBe((string) $id);
 });
 
 test('render components rejects types that are not chippable', function (string $type) {

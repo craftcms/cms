@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Mcp\Public;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
+use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\UserQuery;
@@ -267,14 +268,22 @@ readonly class ElementQuery
 
         $sectionIds = $this->access->ids('sections');
         $fieldIds = $this->access->ids('nestedEntryFields');
+        $flags = $this->access->elementFlags();
 
-        $query->where(static function (Builder $query) use ($sectionIds, $fieldIds): void {
+        $query->where(static function (Builder $query) use ($sectionIds, $fieldIds, $flags): void {
             if ($sectionIds !== []) {
                 $query->orWhereIn('entries.sectionId', $sectionIds);
             }
 
             if ($fieldIds !== []) {
-                $query->orWhereIn('entries.fieldId', $fieldIds);
+                $query->orWhere(fn (Builder $query) => $query
+                    ->whereIn('entries.fieldId', $fieldIds)
+                    ->whereExists(ElementHelper::publicOwnerQuery(
+                        'elements.id',
+                        $flags['drafts'],
+                        $flags['revisions'],
+                        $flags['inactive'],
+                    )));
             }
         });
     }

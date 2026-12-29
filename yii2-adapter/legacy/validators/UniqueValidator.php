@@ -15,8 +15,6 @@ use yii\db\ActiveRecord;
 use yii\validators\UniqueValidator as YiiUniqueValidator;
 
 /**
- * Class UniqueValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -68,9 +66,9 @@ class UniqueValidator extends YiiUniqueValidator
                     $pkColumn = $v;
                 }
 
-                if ($model->$pkAttribute) {
+                if ($model->{$pkAttribute}) {
                     $exists = true;
-                    $pkFilter[] = ['not', ["$tableName.$pkColumn" => $model->$pkAttribute]];
+                    $pkFilter[] = ['not', ["$tableName.$pkColumn" => $model->{$pkAttribute}]];
                 }
             }
 
@@ -80,7 +78,7 @@ class UniqueValidator extends YiiUniqueValidator
                         $currentFilter = $this->filter;
 
                         // Wrap the closure in another closure that will add the PK filter
-                        $this->filter = function(ActiveQueryInterface $query) use ($currentFilter, $pkFilter): void {
+                        $this->filter = function (ActiveQueryInterface $query) use ($currentFilter, $pkFilter): void {
                             $currentFilter($query);
                             $query->andWhere($pkFilter);
                         };
@@ -104,8 +102,8 @@ class UniqueValidator extends YiiUniqueValidator
             $newTargetAttributes = [];
             foreach ($targetAttributes as $k => $v) {
                 $a = is_int($k) ? $v : $k;
-                $originalAttributes[$a] = $model->$a;
-                $model->$a = mb_strtolower($model->$a);
+                $originalAttributes[$a] = $model->{$a};
+                $model->{$a} = mb_strtolower($model->{$a});
                 $newTargetAttributes[$a] = "lower([[$v]])";
             }
             $this->targetAttribute = $newTargetAttributes;
@@ -115,7 +113,7 @@ class UniqueValidator extends YiiUniqueValidator
 
         $this->targetAttribute = $originalTargetAttribute;
         foreach ($originalAttributes as $k => $v) {
-            $model->$k = $v;
+            $model->{$k} = $v;
         }
     }
 

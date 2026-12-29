@@ -143,9 +143,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * @param array $data
-     * @param string|null $idpIdentifier
-     * @return User|null
      * @throws InvalidConfigException
      */
     protected function findUser(array $data, ?string $idpIdentifier = null): ?User
@@ -179,9 +176,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * @param User $user
-     * @param array $data
-     * @return User
      * @throws Throwable
      * @throws ElementNotFoundException
      * @throws Exception
@@ -222,9 +216,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * @param User $user
-     * @param array $data
-     * @return bool
      * @throws Throwable
      */
     private function assignUserToGroups(User $user, array $data): bool
@@ -255,7 +246,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * @param User $user
      * @throws Throwable
      */
     private function enableUser(User $user): void
@@ -281,9 +271,6 @@ abstract class BaseExternalProvider extends BaseProvider
     /**
      * Find or create, populate and sync a provider resource user to Craft User
      *
-     * @param array $data
-     * @param string|null $idpIdentifier
-     * @return User
      * @throws Throwable
      * @throws ElementNotFoundException
      * @throws Exception
@@ -302,14 +289,6 @@ abstract class BaseExternalProvider extends BaseProvider
         );
     }
 
-    /**
-     * Populate a User
-     *
-     * @param User $user
-     * @param array $data
-     *
-     * @return User
-     */
     protected function populateUser(User $user, array $data): User
     {
         // Populate user via callable
@@ -330,11 +309,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * Normalize a callback
-     *
-     * @param mixed $callback
-     * @param string|null $defaultClass
-     * @return callable|null
      * @throws InvalidConfigException
      */
     protected function normalizeCallback(mixed $callback, string $defaultClass = null): ?callable

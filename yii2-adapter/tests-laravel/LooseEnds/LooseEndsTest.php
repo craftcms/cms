@@ -84,17 +84,17 @@ it('tracks usage from plugins installed from a local path apart from the project
 
     $usage->flush();
 
-    expect(app(LooseEndsStore::class)->usages()->map(fn($row) => [$row->plugin, $row->file])->sortBy(0)->values()->all())
+    expect(app(LooseEndsStore::class)->usages()->map(fn($row): array => [$row->plugin, $row->file])->sortBy(0)->values()->all())
         ->toBe([[null, 'composer.json'], ['local-plugin', 'composer.json']])
         // The plugin leads the path it's relative to, outside the monospaced path.
         ->and(LooseEndsUtility::contentHtml())->toMatch('#Local Plugin\s*</span>.*?<code>composer\.json:3</code>#s');
 
     $plugins = fn(string $source) => collect(LooseEndsUtility::report($source)['sections'])
-        ->flatMap(fn(array $section) => $section['items'])
+        ->flatMap(fn(array $section): array => $section['items'])
         ->map(fn(array $item) => $item['plugin']['handle'] ?? null)
         ->unique()->values()->all();
     $filters = fn(string $source) => collect(collect(LooseEndsUtility::report($source)['sections'])->firstWhere('key', 'code')['filters'])
-        ->map(fn(array $filter) => [$filter['label'], $filter['count'], $filter['current']])->all();
+        ->map(fn(array $filter): array => [$filter['label'], $filter['count'], $filter['current']])->all();
 
     expect($plugins(''))->toEqualCanonicalizing([null, 'local-plugin'])
         ->and($plugins('project'))->toBe([null])
@@ -106,7 +106,7 @@ it('tracks usage from plugins installed from a local path apart from the project
 });
 
 it('adds the plugin column to a table created without it', function(): void {
-    Schema::create(LooseEndsStore::TABLE, function(Blueprint $table) {
+    Schema::create(LooseEndsStore::TABLE, function(Blueprint $table): void {
         $table->increments('id');
         $table->string('key');
         $table->char('fingerprint', 40);
@@ -202,7 +202,7 @@ it('reports each removed general config setting that is set', function(string $m
 
         $type = $method->getParameters()[0]->getType();
         $types = $type instanceof ReflectionUnionType ? $type->getTypes() : [$type];
-        $name = collect($types)->map(fn(ReflectionNamedType $type) => $type->getName())->first(fn(string $name) => isset($samples[$name]));
+        $name = collect($types)->map(fn(ReflectionNamedType $type): string => $type->getName())->first(fn(string $name): bool => isset($samples[$name]));
 
         yield $method->name => [$method->name, $samples[$name]];
     }
@@ -346,7 +346,7 @@ it('reports Craft 5 environment variables with the values their replacements nee
             $_ENV[$name] = $_SERVER[$name] = $value;
         }
     };
-    $original = array_map(fn(string $name) => getenv($name) === false ? null : getenv($name), array_combine(array_keys($vars), array_keys($vars)));
+    $original = array_map(fn(string $name): string|array|false|null => getenv($name) === false ? null : getenv($name), array_combine(array_keys($vars), array_keys($vars)));
 
     $defaultConnection = Config::get('database.default');
     $configPath = $this->app->configPath();
@@ -387,7 +387,7 @@ it('reports Craft 5 environment variables with the values their replacements nee
     ],
     'driver, as the connection’s driver without `config/database.php`' => [
         ['CRAFT_DB_DRIVER' => 'mysql', 'DB_CONNECTION' => null],
-        fn() => sprintf('`CRAFT_DB_DRIVER` → `DB_CONNECTION=%s`', config('database.connections.' . config('database.default') . '.driver')),
+        fn(): string => sprintf('`CRAFT_DB_DRIVER` → `DB_CONNECTION=%s`', config('database.connections.' . config('database.default') . '.driver')),
         false,
     ],
 ]);
@@ -474,11 +474,11 @@ it('reports volumes with a separate Craft 5 transform filesystem until a transfo
     $unregisteredDefault = collect(app(LooseEndsChecks::class)->database())->firstWhere('key', 'database.volume-transform-filesystems');
 
     // The default's driver can't be built from its settings, so volumes fall back to craft
-    app(AssetTransformers::class)->extend('imgix', fn() => throw new InvalidAssetTransformException('The imgix driver needs a domain.'));
+    app(AssetTransformers::class)->extend('imgix', fn(): never => throw new InvalidAssetTransformException('The imgix driver needs a domain.'));
     $unbuildableDefault = collect(app(LooseEndsChecks::class)->database())->firstWhere('key', 'database.volume-transform-filesystems');
 
     // The default doesn't store transforms
-    app(AssetTransformers::class)->forgetTransformers()->extend('imgix', fn() => new class() implements AssetTransformDriver {
+    app(AssetTransformers::class)->forgetTransformers()->extend('imgix', fn(): object => new class() implements AssetTransformDriver {
         public function definition(): AssetTransformDriverDefinition
         {
             return new AssetTransformDriverDefinition();
@@ -503,7 +503,7 @@ it('reports volumes with a separate Craft 5 transform filesystem until a transfo
 it('doesn’t claim nothing depends on the adapter when recorded usage can’t be read', function(): void {
     Schema::partialMock()->shouldReceive('hasTable')->with(LooseEndsStore::TABLE)->andThrow(new RuntimeException('Database unavailable.'));
 
-    expect(fn() => LooseEndsUtility::contentHtml())->toThrow(RuntimeException::class, 'Database unavailable.');
+    expect(fn(): string => LooseEndsUtility::contentHtml())->toThrow(RuntimeException::class, 'Database unavailable.');
 });
 
 it('reports usage that couldn’t be saved, rather than claiming nothing depends on the adapter', function(): void {

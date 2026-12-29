@@ -71,7 +71,7 @@ class UploadedFile extends \yii\web\UploadedFile
         }
 
         if ($ensureTempFilesExist) {
-            $instances = array_values(array_filter($instances, fn(UploadedFile $instance): bool => is_uploaded_file($instance->tempName)));
+            $instances = array_values(array_filter($instances, fn (UploadedFile $instance): bool => is_uploaded_file($instance->tempName)));
         }
 
         return $instances;

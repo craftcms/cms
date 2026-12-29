@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\App;
 use craft\mail\transportadapters\Sendmail;
 use craft\models\MailSettings;
@@ -23,11 +24,7 @@ use yii\base\Component;
  */
 class AppHelperTest extends TestCase
 {
-    /**
-     * @dataProvider configsDataProvider
-     * @param string $method
-     * @param array $desiredConfig
-     */
+    #[DataProvider('configsDataProvider')]
     public function testConfigIndexes(string $method, array $desiredConfig): void
     {
         $config = App::$method();
@@ -73,9 +70,6 @@ class AppHelperTest extends TestCase
         self::assertSame(app('mail.manager')->mailer()->getSymfonyTransport(), $result['transport']);
     }
 
-    /**
-     * @return array
-     */
     public static function configsDataProvider(): array
     {
         return [
@@ -89,11 +83,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @param array $configArray
-     * @param array $desiredSchemaArray
-     * @return bool
-     */
     private function _areKeysMissing(array $configArray, array $desiredSchemaArray): bool
     {
         foreach ($desiredSchemaArray as $desiredSchemaItem) {

@@ -60,7 +60,7 @@ trait QueriesAuthors
 
         $method = $value ? 'whereExists' : 'whereNotExists';
 
-        $query->$method(DB::table(Table::ENTRIES_AUTHORS)->whereColumn('authorId', 'elements.id'));
+        $query->{$method}(DB::table(Table::ENTRIES_AUTHORS)->whereColumn('authorId', 'elements.id'));
     }
 
     public static function applyAuthorOf(Builder $query, ?ElementInterface $value): void

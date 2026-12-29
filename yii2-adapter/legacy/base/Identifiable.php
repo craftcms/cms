@@ -12,8 +12,6 @@ if (false) {
     {
         /**
          * Returns the ID of the component, which should be used as the value of hidden inputs.
-         *
-         * @return string|int|null
          */
         public function getId(): string|int|null;
     }

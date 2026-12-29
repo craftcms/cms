@@ -10,11 +10,13 @@ use CraftCms\Cms\Dashboard\Dashboard;
 use CraftCms\Cms\Dashboard\Data\WidgetData;
 use CraftCms\Cms\Dashboard\Widgets\Custom;
 use CraftCms\Cms\Dashboard\Widgets\MissingWidget;
+use CraftCms\Cms\Dashboard\Widgets\QuickPost;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiPayload;
 use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\View\HtmlStack;
+use ReflectionMethod;
 
 trait InteractsWithWidgets
 {
@@ -84,6 +86,15 @@ trait InteractsWithWidgets
      */
     protected function widgetHasSettings(WidgetInterface $widget): bool
     {
+        if (new ReflectionMethod($widget, 'settingsUi')->getReturnType()?->allowsNull() === false) {
+            return true;
+        }
+
+        // Quick Post has settings only when the user can create entries in at least one section.
+        if ($widget::class === QuickPost::class) {
+            return QuickPost::isSelectable();
+        }
+
         return $widget->settingsUi(new UiContext(namespace: "widget{$widget->id}-settings")) !== null;
     }
 

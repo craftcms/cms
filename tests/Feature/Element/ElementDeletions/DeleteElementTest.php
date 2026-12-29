@@ -22,10 +22,14 @@ use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Section\Enums\SectionType;
+use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Section\Models\SectionSiteSettings;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Structure\Models\StructureElement;
 use CraftCms\Cms\Structure\Structures;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Structures as StructuresFacade;
 use CraftCms\Cms\User\Elements\User;
@@ -587,3 +591,46 @@ it('updates the URIs of structure children it moves up in every site', function 
         ->and(elementUri($child->id, $primarySiteId))->toBe('child')
         ->and(elementUri($grandchild->id, $primarySiteId))->toBe('grandchild');
 });
+
+it('deletes each site’s nested entries when a Matrix field keeps them per site', function (bool $archived) {
+    $blockType = EntryType::factory()->create(['hasTitleField' => true]);
+    $field = Field::factory()->create([
+        'handle' => 'blocks',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$blockType->id], 'propagationMethod' => 'none'],
+    ]);
+    Fields::refreshFields();
+    $section = Section::factory()->withEntryTypes($blockType)->create();
+    $secondSite = Site::factory()->create();
+    Sites::refreshSites();
+    SectionSiteSettings::factory()->create(['sectionId' => $section->id, 'siteId' => $secondSite->id, 'hasUrls' => false]);
+    Sections::refreshSections();
+
+    $owner = EntryModel::factory()
+        ->forSection($section)
+        ->withFieldLayout(FieldLayout::factory()->forField($field))
+        ->createElement();
+    $siteIds = [$owner->siteId, $secondSite->id];
+
+    foreach ($siteIds as $siteId) {
+        $siteOwner = Entry::find()->id($owner->id)->siteId($siteId)->status(null)->one();
+        $siteOwner->setFieldValueFromRequest('blocks', [
+            'entries' => ['new1' => ['type' => $blockType->handle, 'title' => "Block $siteId"]],
+            'sortOrder' => ['new1'],
+        ]);
+
+        expect(Elements::saveElement($siteOwner))->toBeTrue();
+    }
+
+    DB::table(Table::ELEMENTS)->where('id', $owner->id)->update(['archived' => $archived]);
+
+    expect(Elements::deleteElement(Entry::find()->id($owner->id)->status(null)->archived($archived)->one()))->toBeTrue();
+
+    foreach ($siteIds as $siteId) {
+        expect(Entry::find()->primaryOwnerId($owner->id)->siteId($siteId)->status(null)->count())->toBe(0)
+            ->and(Entry::find()->primaryOwnerId($owner->id)->siteId($siteId)->status(null)->trashed()->where('elements.deletedWithOwner', true)->count())->toBe(1);
+    }
+})->with([
+    'live owner' => false,
+    'archived owner' => true,
+]);

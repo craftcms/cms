@@ -91,7 +91,7 @@ class DefaultWidgets
         $key = $definition->handle ? "custom-$name" : 'custom-file-'.str_replace('.', '-', $name);
 
         if (str_contains($name, '.') || strlen($key) > 64) {
-            $key = substr($key, 0, 55).'-'.substr(hash('xxh128', $name), 0, 8);
+            $key = mb_strcut($key, 0, 55, 'UTF-8').'-'.substr(hash('xxh128', $name), 0, 8);
         }
 
         return $key;

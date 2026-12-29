@@ -8,14 +8,17 @@ use CraftCms\Cms\Ai\Models\AgentSkill;
 use CraftCms\Cms\Ai\Skills\AgentSkills;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Mcp\Attributes\RequiresPermission;
+use CraftCms\Cms\Mcp\Skills\SkillsExtension;
 use CraftCms\Cms\Utility\Utilities;
 use CraftCms\Cms\Utility\Utilities\AiGuidance;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Mcp\Schema\Request\CallToolRequest;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpResourceTemplate;
 use Mcp\Server\Capability\Attribute\McpTool;
 use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ResourceNotFoundException;
 use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 
@@ -66,6 +69,23 @@ readonly class Skills
             ?? throw new ToolCallException("Skill [$id] not found. List the skills with skills_list.");
 
         return [...$this->summary($skill), 'instructions' => $skill->body];
+    }
+
+    /**
+     * A skill’s `SKILL.md` file, for MCP clients that support skills, which {@see SkillsExtension} lists.
+     */
+    #[McpResourceTemplate(
+        uriTemplate: 'skill://{name}/SKILL.md',
+        name: 'craft-skills-file',
+        title: 'Craft Skill',
+        description: 'A skill’s SKILL.md file: instructions that the site’s team wrote for a kind of task.',
+        mimeType: 'text/markdown',
+    )]
+    public function file(string $uri): string
+    {
+        $skill = $this->skills->findByUri($uri) ?? throw new ResourceNotFoundException($uri);
+
+        return $skill->markdown();
     }
 
     /**

@@ -24,6 +24,7 @@ use CraftCms\Cms\Route\ProjectConfigRoutes;
 use CraftCms\Cms\Site\SiteGroups;
 use CraftCms\Cms\Support\Template;
 use CraftCms\Cms\Update\Updates;
+use CraftCms\Cms\User\UserGroups;
 use CraftCms\Cms\View\TemplateMode;
 use CraftCms\Cms\View\TemplateRoots;
 use Illuminate\Contracts\Foundation\Application;
@@ -107,6 +108,7 @@ class PrepareCraftForNextOperation
         $app->make(EntryTypes::class)->refreshEntryTypes();
         $app->make(Volumes::class)->reset();
         $app->make(SiteGroups::class)->refreshGroups();
+        $app->make(UserGroups::class)->refreshGroups();
         $app->make(ImageTransforms::class)->reset();
         $app->make(Plugins::class)->refreshPlugins();
         Cms::setDefaultTimezone();

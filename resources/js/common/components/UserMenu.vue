@@ -108,7 +108,7 @@
 
   /* Pressed, the button takes the loud fill, so the initials take the text
      color that goes with it. */
-  .user-menu__button[active] {
+  .user-menu__button[active] :deep(.user-thumbnail--custom) {
     --c-text-default: var(--c-color-on-loud);
   }
 </style>

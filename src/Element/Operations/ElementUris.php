@@ -111,6 +111,7 @@ readonly class ElementUris
 
             $elementInOtherSite = $element->getLocalizedQuery()
                 ->siteId($siteId)
+                ->status(null)
                 ->one();
 
             if ($elementInOtherSite) {
@@ -133,7 +134,7 @@ readonly class ElementUris
         if ($queue) {
             $childIds = $query->ids();
 
-            if (! empty($childIds)) {
+            if ($childIds !== []) {
                 dispatch(new UpdateElementSlugsAndUris(
                     elementType: $element::class,
                     elementId: $childIds,

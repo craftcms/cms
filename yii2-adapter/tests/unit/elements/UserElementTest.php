@@ -32,24 +32,12 @@ use UnitTester;
  */
 class UserElementTest extends TestCase
 {
-    /**
-     * @var Users
-     */
     public Users $users;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var User
-     */
     protected User $activeUser;
 
-    /**
-     * @var User
-     */
     protected User $inactiveUser;
 
     public function testActivationValidation(): void
@@ -74,7 +62,7 @@ class UserElementTest extends TestCase
         } catch (InvalidElementException $e) {
         }
 
-        self::assertNotNull($e);
+        self::assertInstanceOf(InvalidElementException::class, $e);
         self::assertFalse($user->errors()->has('fullName'));
         self::assertTrue($user->errors()->has('username'));
         self::assertTrue($user->errors()->has('email'));
@@ -172,21 +160,21 @@ class UserElementTest extends TestCase
     {
         // Change locked
         $this->activeUser->locked = true;
-        $this->tester->expectThrowable(Exception::class, function() {
+        $this->tester->expectThrowable(Exception::class, function (): void {
             $this->activeUser->afterSave(false);
         });
         $this->activeUser->locked = false;
 
         // Change suspended
         $this->activeUser->suspended = true;
-        $this->tester->expectThrowable(Exception::class, function() {
+        $this->tester->expectThrowable(Exception::class, function (): void {
             $this->activeUser->afterSave(false);
         });
         $this->activeUser->suspended = false;
 
         // Change pending
         $this->activeUser->pending = true;
-        $this->tester->expectThrowable(Exception::class, function() {
+        $this->tester->expectThrowable(Exception::class, function (): void {
             $this->activeUser->afterSave(false);
         });
         $this->activeUser->pending = false;

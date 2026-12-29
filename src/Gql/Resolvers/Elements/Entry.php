@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Gql\Resolvers\Elements;
 
 use BadMethodCallException;
 use CraftCms\Cms\Element\ElementCollection;
+use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
@@ -13,6 +14,7 @@ use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Gql\Resolvers\ElementResolver;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
+use GraphQL\Type\Definition\ResolveInfo;
 use Illuminate\Database\Query\Builder;
 
 /**
@@ -20,6 +22,27 @@ use Illuminate\Database\Query\Builder;
  */
 class Entry extends ElementResolver
 {
+    /**
+     * @internal
+     *
+     * @param  array<string, mixed>  $arguments
+     * @return array<array-key, mixed>
+     */
+    public static function resolveHistory(EntryElement $entry, array $arguments, mixed $context, ResolveInfo $info): array
+    {
+        if (empty($arguments['site']) && empty($arguments['siteId'])) {
+            $arguments['siteId'] = $entry->siteId;
+        }
+        $arguments[$info->fieldName === 'drafts' ? 'draftOf' : 'revisionOf'] = $entry->id;
+
+        $query = self::prepareElementQuery(null, $arguments, $context, $info);
+        if ($entry->fieldId && $query instanceof EntryQuery) {
+            $query->editable(null);
+        }
+
+        return $query->all();
+    }
+
     /** @param array<string, mixed> $arguments */
     public static function prepareQuery(mixed $source, array $arguments, ?string $fieldName = null): mixed
     {
@@ -56,13 +79,21 @@ class Entry extends ElementResolver
                         ->all();
 
                     if (! empty($fieldIds)) {
-                        $query->orWhereIn('entries.fieldId', $fieldIds);
+                        // Only nested entries with an owner the schema could query
+                        $query->orWhere(fn (Builder $query) => $query
+                            ->whereIn('entries.fieldId', $fieldIds)
+                            ->whereExists(ElementHelper::publicOwnerQuery(
+                                'elements.id',
+                                GqlHelper::canQueryDrafts(),
+                                GqlHelper::canQueryRevisions(),
+                                GqlHelper::canQueryInactiveElements(),
+                            )));
                     }
                 }
             });
             // If not, get the prepared element query
         } else {
-            $query = $source->$fieldName;
+            $query = $source->{$fieldName};
         }
 
         // If it's preloaded, it's preloaded.
@@ -72,7 +103,7 @@ class Entry extends ElementResolver
 
         foreach ($arguments as $key => $value) {
             try {
-                $query->$key($value);
+                $query->{$key}($value);
             } catch (BadMethodCallException $e) {
                 if ($value !== null) {
                     throw $e;

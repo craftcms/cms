@@ -75,7 +75,9 @@ test('empty required fields only report that they are required', function (strin
 })->with([
     'plain text' => [PlainText::class, ''],
     'email' => [Email::class, ''],
+    'email after an empty JSON list' => [Email::class, []],
     'number' => [Number::class, null],
+    'JSON null' => [Json::class, new Json()->normalizeValueFromRequest('null', null)],
 ]);
 
 test('time range errors name the field', function () {

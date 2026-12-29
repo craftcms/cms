@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Event;
 
+require_once __DIR__.'/ConfigStorageTestHelpers.php';
+
 beforeEach(function () {
     $this->directory = storage_path('framework/testing/project-config/'.uniqid('', true));
     Path::shouldReceive('config')->with('project')->andReturn($this->directory.'/project');
@@ -76,6 +78,29 @@ it('preserves hidden files and directories when replacing YAML exports', functio
     expect(File::exists($this->directory.'/project/obsolete'))->toBeFalse();
     expect($storage->readYaml('project'))->toBe(['system' => ['name' => 'Example']]);
 });
+
+it('keeps folders with two entries when directory listings omit . and ..', function () {
+    $base = $this->directory.'/project';
+    File::writeToFile("$base/sections/old--cccccccc-cccc-4ccc-8ccc-cccccccccccc.yaml", "handle: old\n");
+
+    $GLOBALS['hideScandirDotEntries'] = true;
+
+    try {
+        new ConfigStorage()->writeYaml('project', [
+            'dateModified' => 1,
+            'sites' => [
+                'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' => ['handle' => 'en'],
+                'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' => ['handle' => 'de'],
+            ],
+        ]);
+    } finally {
+        unset($GLOBALS['hideScandirDotEntries']);
+    }
+
+    expect(File::exists("$base/sites/en--aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.yaml"))->toBeTrue()
+        ->and(File::exists("$base/sites/de--bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.yaml"))->toBeTrue()
+        ->and(File::exists("$base/sections"))->toBeFalse();
+})->issue(21934);
 
 it('replaces YAML exports in place, and keeps them when a write fails', function () {
     $entryTypeUid = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';

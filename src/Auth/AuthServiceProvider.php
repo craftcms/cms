@@ -41,6 +41,7 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Http\Request;
@@ -57,6 +58,8 @@ use Laravel\Passport\Http\Controllers\AuthorizationController as PassportAuthori
 use Laravel\Passport\Passport;
 use League\OAuth2\Server\Exception\OAuthServerException as LeagueException;
 use Override;
+
+use function CraftCms\Cms\craftAuth;
 
 /**
  * @since 6.0.0
@@ -216,7 +219,15 @@ class AuthServiceProvider extends ServiceProvider
 
             app(AuthMethods::class)->setRememberedUsername($user);
 
-            Session::put(Cms::config()->security->getPasswordConfirmationKey(), now()->unix());
+            // A remember cookie doesn't prove the user knows their password, so it can't start an elevated session
+            $passwordConfirmationKey = Cms::config()->security->getPasswordConfirmationKey();
+            $guard = craftAuth();
+
+            if ($guard instanceof SessionGuard && $guard->viaRemember()) {
+                Session::forget($passwordConfirmationKey);
+            } else {
+                Session::put($passwordConfirmationKey, now()->unix());
+            }
 
             Theme::rememberPreference($user);
         });

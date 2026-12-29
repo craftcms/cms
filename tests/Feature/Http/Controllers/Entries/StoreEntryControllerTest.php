@@ -14,6 +14,7 @@ use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Entries as EntriesField;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Field\Money;
 use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Table;
@@ -34,6 +35,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
+use Money\Currency;
+use Money\Money as MoneyLibrary;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertDatabaseHas;
@@ -417,6 +420,35 @@ it('rejects Number field values that aren’t numbers instead of casting them', 
     'letters with a locale' => [['locale' => 'en-US', 'value' => 'abc']],
 ]);
 
+it('rejects Money field values that aren’t amounts instead of failing', function (array $value) {
+    $field = Field::factory()->create(['handle' => 'price', 'type' => Money::class, 'settings' => ['currency' => 'USD']]);
+    $fieldLayout = FieldLayout::create(['type' => Entry::class, 'config' => createFieldLayoutConfig($field)]);
+    $this->entryType->update(['fieldLayoutId' => $fieldLayout->id]);
+
+    EntryTypes::refreshEntryTypes();
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+
+    $entryModel = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->create();
+    $entry = Entry::find()->id($entryModel->id)->status(null)->one();
+    $entry->setFieldValue('price', new MoneyLibrary(550, new Currency('USD')));
+    Elements::saveElement($entry);
+
+    post(action(StoreEntryController::class), [
+        'entryId' => $entryModel->id,
+        'fields' => ['price' => $value],
+    ])->assertInvalid(['price' => 'must be a number']);
+
+    $entry = Entry::find()->id($entryModel->id)->status(null)->one();
+    expect($entry->getFieldValue('price')?->getAmount())->toBe('550');
+})->with([
+    'letters' => [['value' => 'abc']],
+    'a number followed by text' => [['value' => '12.75 USD']],
+    'letters with a locale' => [['locale' => 'en-US', 'value' => 'abc']],
+    'an array' => [['value' => ['foo' => 'abc']]],
+    'an empty array' => [['value' => []]],
+]);
+
 it('can duplicate an entry', function (bool $enabled, bool $postedEnabled, bool $provisional, bool $json, bool $uriConflict) {
     $field = Field::factory()->create(['handle' => 'bodyField', 'type' => PlainText::class]);
     $layout = FieldLayout::create(['type' => Entry::class, 'config' => createFieldLayoutConfig($field)]);
@@ -535,6 +567,68 @@ it('returns the correct entry when duplication or saving fails', function (bool 
         expect(Entry::find()->id($failedEntry->id)->status(null)->one()->title)->toBe('Original title');
     }
 })->with([true, false])->with([true, false]);
+
+it('only duplicates entries for users who can create and save entries in the section', function (array $permissions, bool $canDuplicate, bool $json, mixed $duplicate) {
+    $author = User::factory()->withPermissions(array_map(
+        fn (string $permission) => "$permission:{$this->section->uid}",
+        ['viewEntries', ...$permissions],
+    ))->createElement();
+    actingAs($author);
+
+    $source = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->createElement([
+        'title' => 'Original title',
+    ]);
+    $source->setAuthorIds([$author->id]);
+    expect(Elements::saveElement($source))->toBeTrue();
+
+    $data = [
+        'entryId' => $source->id,
+        'duplicate' => $duplicate,
+        'title' => 'Copy title',
+    ];
+    $response = $json ? postJson(action(StoreEntryController::class), $data) : post(action(StoreEntryController::class), $data);
+
+    if ($canDuplicate) {
+        $json ? $response->assertOk() : $response->assertRedirect();
+        expect(Entry::find()->status(null)->id(['not', $source->id])->one()?->title)->toBe('Copy title');
+    } else {
+        $response->assertForbidden();
+        expect(Entry::find()->status(null)->ids())->toBe([$source->id]);
+    }
+
+    expect(Entry::find()->id($source->id)->status(null)->one()->title)->toBe('Original title');
+})->with([
+    'can create and save' => [['createEntries', 'saveEntries'], true],
+    'cannot create' => [['saveEntries'], false],
+    'cannot save' => [['createEntries'], false],
+])->with([
+    'JSON true' => [true, true],
+    'JSON 1' => [true, 1],
+    'form 1' => [false, '1'],
+]);
+
+it('does not duplicate entries the user cannot view', function () {
+    $peer = User::factory()->createElement();
+    $source = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->createElement([
+        'title' => 'Peer title',
+    ]);
+    $source->setAuthorIds([$peer->id]);
+    expect(Elements::saveElement($source))->toBeTrue();
+
+    $user = User::factory()->withPermissions(array_map(
+        fn (string $permission) => "$permission:{$this->section->uid}",
+        ['viewEntries', 'createEntries', 'saveEntries'],
+    ))->createElement();
+    actingAs($user);
+
+    postJson(action(StoreEntryController::class), [
+        'entryId' => $source->id,
+        'duplicate' => true,
+        'authorIds' => [$user->id],
+    ])->assertForbidden();
+
+    expect(Entry::find()->status(null)->ids())->toBe([$source->id]);
+});
 
 it('handles provisional drafts', function () {
     // 1. Create a live entry

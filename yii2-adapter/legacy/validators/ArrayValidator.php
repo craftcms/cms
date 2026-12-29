@@ -13,8 +13,6 @@ use yii\validators\Validator;
 use function CraftCms\Cms\t;
 
 /**
- * Class ArrayValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

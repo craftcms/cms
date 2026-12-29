@@ -92,14 +92,15 @@ use CraftCms\Cms\Http\Middleware\RequireAdmin;
 use CraftCms\Cms\Http\Middleware\RequireAdminChanges;
 use CraftCms\Cms\Http\Middleware\RequireConfirmedPassword;
 use CraftCms\Cms\Http\Middleware\RequireEdition;
-use CraftCms\Cms\Http\Middleware\RunQueue;
 use CraftCms\Cms\Mcp\Http\Controllers\SettingsController as McpSettingsController;
+use CraftCms\Cms\Queue\Listeners\InjectQueueRunner;
 use CraftCms\Cms\Route\Routes as CraftRoutes;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response;
 
 use function CraftCms\Cms\cp_url;
 
@@ -115,6 +116,8 @@ Route::allowDuringMaintenance()->prefix('install')->group(function (): void {
 });
 
 Route::allowDuringMaintenance()->prefix('updates')->name('updates.')->group(function (): void {
+    // The updater page is posted to, so reloading it requests this URL.
+    Route::get('/', fn (): Redirector|\Illuminate\Http\RedirectResponse => redirect(route('craft.cp.utilities.show', ['id' => 'updates'])))->name('utility');
     Route::post('/', [UpdaterController::class, 'index'])->name('index');
     Route::post(UpdaterController::ACTION_FORCE_UPDATE, [UpdaterController::class, 'forceUpdate'])->name('force-update');
     Route::post(UpdaterController::ACTION_BACKUP, [UpdaterController::class, 'backup'])->name('backup');
@@ -129,7 +132,7 @@ Route::allowDuringMaintenance()->prefix('updates')->name('updates.')->group(func
     Route::post(BaseUpdaterController::ACTION_UPDATE_LICENSE_INFO, [UpdaterController::class, 'updateLicenseInfo'])->name('update-license-info');
 });
 
-Route::allowDuringMaintenance()->middleware(RunQueue::class)->group(function (): void {
+Route::allowDuringMaintenance()->metadata([InjectQueueRunner::RUN_QUEUE => true])->group(function (): void {
     Route::get(CpAuthPath::Login->value, [LoginController::class, 'showLogin']);
     Route::post(CpAuthPath::Login->value, [LoginController::class, 'attemptLogin'])->middleware('throttle:'.LoginRateLimiter::NAME)->name('login.attempt')->allowDuring2faSetup();
     Route::match(['get', 'post'], CpAuthPath::Logout->value, [LoginController::class, 'logout'])->name('logout')->allowDuring2faSetup();
@@ -594,8 +597,8 @@ Route::middleware(['auth', 'can:accessCp'])->group(function (): void {
 
         // Rebrand
         // @TODO: Remove when rebrand assets are refactored
-        Route::get('rebrand/{type}/{filename}', function (string $type, string $filename) {
-            abort_unless(in_array($type, ['icon', 'logo']), 404);
+        Route::get('rebrand/{type}/{filename}', function (string $type, string $filename): Response {
+            abort_unless(in_array($type, ['icon', 'logo'], true), 404);
 
             $file = Storage::disk('rebrand')->path("$type/$filename");
 

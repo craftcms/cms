@@ -27,24 +27,12 @@ use UnitTester;
  */
 class UserTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     public UnitTester $tester;
 
-    /**
-     * @var UserElement
-     */
     public UserElement $userElement;
 
-    /**
-     * @var Config
-     */
     public Config $config;
 
-    /**
-     * @var WebUser
-     */
     public WebUser $user;
 
     public function testGetRemainingSessionTime(): void
@@ -70,22 +58,17 @@ class UserTest extends TestCase
 
     /**
      * Sets the Craft::$app->getSession(); to a stub where the get() method returns what you want.
-     *
-     * @param int|null $returnValue
      */
-    private function _sessionGetStub(?int $returnValue)
+    private function _sessionGetStub(?int $returnValue): void
     {
         Session::invalidate();
 
         $this->tester->mockCraftMethods('session', [
-            'getHasSessionId' => fn() => true,
-            'get' => fn($tokenParam) => $returnValue,
+            'getHasSessionId' => fn (): true => true,
+            'get' => fn ($tokenParam): ?int => $returnValue,
         ]);
     }
 
-    /**
-     * @return UserElement|null
-     */
     private function _getUser(): ?UserElement
     {
         return Craft::$app->getUsers()->getUserById(1);

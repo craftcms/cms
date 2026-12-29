@@ -9,14 +9,14 @@ use function CraftCms\Yii2Adapter\Helpers\Queries\convertBindings;
 
 uses(TestCase::class);
 
-beforeEach(function() {
+beforeEach(function(): void {
     // avoid worrying about different quote syntaxes
     if (!DB::isMysql()) {
         $this->markTestSkipped();
     }
 });
 
-test('buildCondition', function(array $expected, mixed $condition) {
+test('buildCondition', function(array $expected, mixed $condition): void {
     expect(buildCondition($condition))->toBe($expected);
 })->with([
     'and' => [
@@ -41,7 +41,7 @@ test('buildCondition', function(array $expected, mixed $condition) {
     ],
 ]);
 
-test('convertBindings', function(array $expected, string $sql, array $params) {
+test('convertBindings', function(array $expected, string $sql, array $params): void {
     expect(convertBindings($sql, $params))->toBe($expected);
 })->with([
     'and' => [

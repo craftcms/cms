@@ -5,6 +5,21 @@ declare(strict_types=1);
 use CraftCms\Cms\Field\Checkboxes;
 use CraftCms\Cms\Field\FieldContext;
 
+it('keeps explicitly configured groups when the field settings don’t offer groups', function () {
+    $field = new Checkboxes([
+        'options' => [
+            ['optgroup' => 'Paper'],
+            ['label' => 'White', 'value' => 'whitePaper'],
+            ['optgroup' => 'Ink'],
+            ['label' => 'White', 'value' => 'whiteInk'],
+        ],
+    ]);
+
+    $options = $field->uiControl(new FieldContext('value'))->props()['options'];
+
+    expect(array_column($options, 'group'))->toBe(['Paper', 'Ink']);
+});
+
 it('passes option icons and colors to its control', function (string $fieldType) {
     $field = new $fieldType([
         'options' => [

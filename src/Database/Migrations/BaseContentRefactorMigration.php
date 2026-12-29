@@ -57,7 +57,7 @@ class BaseContentRefactorMigration extends Migration
         string $contentTable = 'content',
         string $fieldColumnPrefix = 'field_',
     ): void {
-        if (is_array($ids) && empty($ids)) {
+        if (is_array($ids) && $ids === []) {
             return;
         }
 
@@ -182,7 +182,7 @@ class BaseContentRefactorMigration extends Migration
                 ]);
         }
 
-        if (! empty($fieldsByUid)) {
+        if ($fieldsByUid !== []) {
             $cases = [];
             foreach ($fieldsByUid as $uid => $field) {
                 $cases[] = new CaseRule($uid, new Equal('fieldId', new Value($field->id)));

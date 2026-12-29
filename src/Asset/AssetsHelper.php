@@ -269,32 +269,33 @@ class AssetsHelper
      */
     public static function mirrorFolderStructure(VolumeFolder $sourceParentFolder, VolumeFolder $destinationFolder, array $targetTreeMap = []): array
     {
-        $sourceTree = Folders::getAllDescendantFolders($sourceParentFolder);
-        $previousParent = $sourceParentFolder->getParent();
-        $sourcePrefixLength = strlen((string) $previousParent->path);
-        $folderIdChanges = [];
-
-        foreach ($sourceTree as $sourceFolder) {
-            $relativePath = substr((string) $sourceFolder->path, $sourcePrefixLength);
-
-            // If we have a target tree map, try to see if we should just point to an existing folder.
-            if (! empty($targetTreeMap) && isset($targetTreeMap[$relativePath])) {
-                $folderIdChanges[$sourceFolder->id] = $targetTreeMap[$relativePath];
-            } else {
-                $folder = new VolumeFolder;
-                $folder->name = $sourceFolder->name;
-                $folder->volumeId = $destinationFolder->volumeId;
-                $folder->path = ltrim(rtrim((string) $destinationFolder->path, '/').'/'.$relativePath, '/');
-
-                // Any and all parent folders should be already mirrored
-                $folder->parentId = ($folderIdChanges[$sourceFolder->parentId] ?? $destinationFolder->id);
-                Folders::createFolderForMove($folder);
-
-                $folderIdChanges[$sourceFolder->id] = $folder->id;
+        $folders = Folders::getAllDescendantFolders($sourceParentFolder, asTree: true);
+        $targets = [];
+        foreach ($targetTreeMap as $id) {
+            $target = Folders::getFolderById($id);
+            if ($target) {
+                $targets[$target->parentId][$target->name] = $target;
             }
         }
 
-        return $folderIdChanges;
+        $mirrored = [];
+        for ($i = 0; isset($folders[$i]); $i++) {
+            $sourceFolder = $folders[$i];
+            array_push($folders, ...$sourceFolder->getChildren());
+            $parent = $mirrored[$sourceFolder->parentId] ?? $destinationFolder;
+            $folder = $targets[$parent->id][$sourceFolder->name] ?? null;
+            if (! $folder) {
+                $folder = new VolumeFolder;
+                $folder->name = $sourceFolder->name;
+                $folder->volumeId = $destinationFolder->volumeId;
+                $folder->path = $parent->path.$sourceFolder->name.'/';
+                $folder->parentId = $parent->id;
+                Folders::createFolderForMove($folder);
+            }
+            $mirrored[$sourceFolder->id] = $folder;
+        }
+
+        return array_map(fn (VolumeFolder $folder): int => $folder->id, $mirrored);
     }
 
     /**
@@ -405,26 +406,19 @@ class AssetsHelper
 
     /**
      * Returns the maximum allowed upload size in bytes per all config settings combined.
+     *
+     * Settings that are 0 or negative mean “no limit”, so they’re ignored. If none of them set a limit, `PHP_INT_MAX` is returned.
      */
     public static function getMaxUploadSize(): float|int
     {
-        $maxUpload = PHP::sizeToBytes(ini_get('upload_max_filesize'));
-        $maxPost = PHP::sizeToBytes(ini_get('post_max_size'));
-        $memoryLimit = PHP::sizeToBytes(ini_get('memory_limit'));
+        $limits = array_filter([
+            PHP::sizeToBytes(ini_get('upload_max_filesize')),
+            PHP::sizeToBytes(ini_get('post_max_size')),
+            PHP::sizeToBytes(ini_get('memory_limit')),
+            PHP::sizeToBytes(Cms::config()->assets->maxUploadFileSize),
+        ], fn (int $limit): bool => $limit > 0);
 
-        $uploadInBytes = min($maxUpload, $maxPost);
-
-        if ($memoryLimit > 0) {
-            $uploadInBytes = min($uploadInBytes, $memoryLimit);
-        }
-
-        $configLimit = Cms::config()->assets->maxUploadFileSize;
-
-        if ($configLimit) {
-            return min($uploadInBytes, $configLimit);
-        }
-
-        return $uploadInBytes;
+        return $limits !== [] ? min($limits) : PHP_INT_MAX;
     }
 
     /** The asset limit, independent of the size of individual upload requests. */

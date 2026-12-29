@@ -86,7 +86,6 @@ class TimeRule implements DataAwareRule, ValidationRule, ValidatorAwareRule
             return;
         }
 
-        // If min > max (e.g. 10pm - 2am),
         $min = $max = null;
 
         if (isset($this->min)) {
@@ -107,9 +106,13 @@ class TimeRule implements DataAwareRule, ValidationRule, ValidatorAwareRule
             }
         }
 
+        $time = DateTimeHelper::timeToSeconds($value);
+        $minTime = DateTimeHelper::timeToSeconds($min);
+        $maxTime = DateTimeHelper::timeToSeconds($max);
+
         // Overnight time range? (e.g. 10pm-2am)
-        if ($min !== null && $max !== null && $min > $max) {
-            if ($value < $min && $value > $max) {
+        if ($minTime !== null && $maxTime !== null && $minTime > $maxTime) {
+            if ($time < $minTime && $time > $maxTime) {
                 $fail(t($this->outOfRange, [
                     'attribute' => $label,
                     'min' => I18N::getFormatter()->asTime($min, Locale::LENGTH_SHORT),
@@ -120,14 +123,14 @@ class TimeRule implements DataAwareRule, ValidationRule, ValidatorAwareRule
             return;
         }
 
-        if ($min !== null && $value < $min) {
+        if ($minTime !== null && $time < $minTime) {
             $fail(t($this->tooEarly, [
                 'attribute' => $label,
                 'min' => I18N::getFormatter()->asTime($min, Locale::LENGTH_SHORT),
             ]));
         }
 
-        if ($max !== null && $value > $max) {
+        if ($maxTime !== null && $time > $maxTime) {
             $fail(t($this->tooLate, [
                 'attribute' => $label,
                 'max' => I18N::getFormatter()->asTime($max, Locale::LENGTH_SHORT),

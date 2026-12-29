@@ -30,7 +30,7 @@ readonly class Cms
 {
     public const string NAME = 'Craft CMS';
 
-    public const string VERSION = '6.0.0-beta.4';
+    public const string VERSION = '6.0.0-beta.6';
 
     /**
      * The Craft CMS Canary build, such as `6.0.0-beta.4+20261219.a1b2c3d`. Each build sets it; the source branch

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Asset\AssetsHelper;
 use CraftCms\Cms\Asset\AssetTransformers;
 use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Asset\Elements\Asset;
@@ -20,6 +21,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Events\ElementDeleting;
+use CraftCms\Cms\Filesystem\Exceptions\FilesystemException;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Folders as FoldersFacade;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -269,6 +271,64 @@ it('can check if folders exist', function () {
     expect($this->folders->foldersExist(['volumeId' => $volume->id]))->toBeTrue();
 });
 
+it('can create a folder named 0 alongside another folder', function () {
+    Storage::fake('test-disk');
+    $volume = Volume::factory()->create(['disk' => 'test-disk']);
+    $root = $this->folders->getRootFolderByVolumeId($volume->id);
+    VolumeFolderModel::factory()->create(['volumeId' => $volume->id, 'parentId' => $root->id, 'name' => 'Photos']);
+    $folder = new VolumeFolder(['volumeId' => $volume->id, 'parentId' => $root->id, 'name' => '0', 'path' => '0/']);
+
+    $this->folders->createFolder($folder);
+
+    expect($this->folders->findFolder(['parentId' => $root->id, 'name' => '0'])->path)->toBe('0/');
+});
+
+it('deletes nested assets without touching files in similarly named folders', function (string $name, string $sibling) {
+    $disk = Storage::fake('test-disk');
+    $model = Volume::factory()->create(['disk' => 'test-disk']);
+    $volume = app(Volumes::class)->getVolumeById($model->id);
+    $parent = $this->folders->ensureFolderByFullPathAndVolume($name, $volume);
+    $assets = [];
+    foreach ([$name, $sibling] as $folder) {
+        $child = $this->folders->ensureFolderByFullPathAndVolume("$folder/sub", $volume);
+        $assets[$folder] = AssetModel::factory()->create([
+            'volumeId' => $volume->id,
+            'folderId' => $child->id,
+            'filename' => 'file.txt',
+            'kind' => 'text',
+        ]);
+        $disk->put("$folder/sub/file.txt", $folder);
+    }
+
+    $this->folders->deleteFoldersByIds($parent->id);
+
+    $disk->assertMissing("$name/sub/file.txt");
+    expect(DB::table(Table::ELEMENTS)->where('id', $assets[$name]->id)->exists())->toBeFalse()
+        ->and($disk->get("$sibling/sub/file.txt"))->toBe($sibling)
+        ->and(AssetModel::find($assets[$sibling]->id))->not->toBeNull();
+})->with([['a%', 'abc'], ['a_b', 'axb']]);
+
+it('keeps the folder hierarchy when mirroring paths that differ in case', function () {
+    Storage::fake('test-disk');
+    $model = Volume::factory()->create(['disk' => 'test-disk']);
+    $volume = app(Volumes::class)->getVolumeById($model->id);
+    $parent = $this->folders->ensureFolderByFullPathAndVolume('photos', $volume);
+    $child = VolumeFolderModel::factory()->create([
+        'volumeId' => $volume->id,
+        'parentId' => $parent->id,
+        'name' => 'trip',
+        'path' => 'Photos/trip/',
+    ]);
+    $destination = $this->folders->ensureFolderByFullPathAndVolume('destination', $volume);
+
+    $ids = AssetsHelper::mirrorFolderStructure($parent, $destination);
+
+    expect($ids)->toHaveKey($child->id);
+    $copy = $this->folders->getFolderById($ids[$child->id]);
+    expect($copy->parentId)->toBe($ids[$parent->id])
+        ->and($copy->path)->toBe('destination/photos/trip/');
+});
+
 it('can get all descendant folders', function () {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $root = VolumeFolderModel::factory()->create([
@@ -436,6 +496,89 @@ it('refreshes lookups after updating and deleting an existing folder record', fu
     expect($this->folders->getFolderById($model->id))->toBeNull()
         ->and($this->folders->getFolderByUid($model->uid))->toBeNull()
         ->and($this->folders->getRootFolderByVolumeId($volume->id)->id)->not->toBe($model->id);
+});
+
+it('renames a folder when only the case of its name changes', function () {
+    $volume = Volume::factory()->create(['disk' => 'test-disk']);
+    $disk = Storage::disk('test-disk');
+    $disk->deleteDirectory('');
+    $disk->put('testfolder/sub/report.txt', 'contents');
+    $folder = new VolumeFolder([
+        'name' => 'testfolder',
+        'parentId' => $this->folders->getRootFolderByVolumeId($volume->id)->id,
+        'volumeId' => $volume->id,
+        'path' => 'testfolder/',
+    ]);
+    $this->folders->storeFolderModel($folder);
+
+    try {
+        expect($this->folders->renameFolderById($folder->id, 'Testfolder'))->toBe('Testfolder')
+            ->and($this->folders->getFolderById($folder->id)->path)->toBe('Testfolder/')
+            ->and($disk->get('Testfolder/sub/report.txt'))->toBe('contents')
+            ->and($disk->directories(''))->toBe(['Testfolder']);
+    } finally {
+        $disk->deleteDirectory('');
+    }
+});
+
+it('leaves a folder in place when its case-variant name is already taken on disk', function () {
+    $volume = Volume::factory()->create(['disk' => 'test-disk']);
+    $disk = Storage::disk('test-disk');
+    $disk->deleteDirectory('');
+    $disk->put('testfolder/sub/report.txt', 'contents');
+
+    if ($disk->directoryExists('TESTFOLDER')) {
+        $disk->deleteDirectory('');
+        $this->markTestSkipped('Only case-sensitive storage can hold both names.');
+    }
+
+    // A file below the new name blocks the rename as well as one at it
+    $disk->put('Testfolder/sub', 'file');
+    $folder = new VolumeFolder([
+        'name' => 'testfolder',
+        'parentId' => $this->folders->getRootFolderByVolumeId($volume->id)->id,
+        'volumeId' => $volume->id,
+        'path' => 'testfolder/',
+    ]);
+    $this->folders->storeFolderModel($folder);
+
+    try {
+        expect(fn () => $this->folders->renameFolderById($folder->id, 'Testfolder'))->toThrow(FilesystemException::class)
+            ->and($disk->get('testfolder/sub/report.txt'))->toBe('contents')
+            ->and($this->folders->getFolderById($folder->id)->path)->toBe('testfolder/');
+    } finally {
+        $disk->deleteDirectory('');
+    }
+});
+
+it('merges a case-only folder rename into an empty directory with the new name', function () {
+    $volume = Volume::factory()->create(['disk' => 'test-disk']);
+    $disk = Storage::disk('test-disk');
+    $disk->deleteDirectory('');
+    $disk->put('testfolder/sub/report.txt', 'contents');
+
+    if ($disk->directoryExists('TESTFOLDER')) {
+        $disk->deleteDirectory('');
+        $this->markTestSkipped('Only case-sensitive storage can hold both names.');
+    }
+
+    // Deleting files can leave empty directories behind, such as in transform storage
+    $disk->makeDirectory('Testfolder');
+    $folder = new VolumeFolder([
+        'name' => 'testfolder',
+        'parentId' => $this->folders->getRootFolderByVolumeId($volume->id)->id,
+        'volumeId' => $volume->id,
+        'path' => 'testfolder/',
+    ]);
+    $this->folders->storeFolderModel($folder);
+
+    try {
+        expect($this->folders->renameFolderById($folder->id, 'Testfolder'))->toBe('Testfolder')
+            ->and($disk->get('Testfolder/sub/report.txt'))->toBe('contents')
+            ->and($disk->directories(''))->toBe(['Testfolder']);
+    } finally {
+        $disk->deleteDirectory('');
+    }
 });
 
 it('renames subfolders whose paths differ in case from the renamed folder', function () {

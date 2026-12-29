@@ -174,11 +174,11 @@ class Config extends Component
             foreach ($envConfig as $name => $value) {
                 // Use the fluent methods when possible, in case it has any value normalization logic
                 if (method_exists($config, $name)) {
-                    $config->$name($value);
+                    $config->{$name}($value);
 
                     continue;
                 }
-                $config->$name = $value;
+                $config->{$name} = $value;
             }
 
             return $config;

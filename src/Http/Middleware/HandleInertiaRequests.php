@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
 use CraftCms\Cms\Ai\Tasks\Assistant;
+use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Canary\AutoUpdater;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
@@ -27,6 +28,7 @@ use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Queue\QueueState;
 use CraftCms\Cms\Support\Api;
+use CraftCms\Cms\Support\Facades\Assets;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Flash;
@@ -35,6 +37,7 @@ use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Update\Updates;
 use CraftCms\Cms\User\EditUserScreens;
+use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\Utility\Utilities;
 use CraftCms\Cms\Utility\Utilities\AiGuidance;
 use CraftCms\Cms\View\HtmlStack;
@@ -92,7 +95,9 @@ class HandleInertiaRequests extends Middleware
          * code in cp.ts that figures out when we need a full refresh or not.
          * That check relies on `x-redirect` which is usually set by Yii, but
          * sometimes we need to redirect from within laravel. This adds the
-         * header so our cp.ts code still works.
+         * header so our cp.ts code still works. An `x-redirect` that Yii set
+         * for a redirect is kept, since the request's own URL would run the
+         * action again.
          *
          * Once everything is inertia, this should be able to be removed.
          */
@@ -100,6 +105,7 @@ class HandleInertiaRequests extends Middleware
             $request->isMethod('GET') &&
             $request->inertia() &&
             ! $response->headers->has(Header::INERTIA) &&
+            ! $response->headers->has('X-Redirect') &&
             str_contains((string) $response->headers->get('Content-Type'), 'text/html')
         ) {
             $response->headers->set('X-Redirect', $request->fullUrl());
@@ -277,7 +283,7 @@ class HandleInertiaRequests extends Middleware
                     'email' => $currentUser->email,
                     // Not `->name`, which would load the user's field layout to check that `name` isn't a field
                     'name' => $currentUser->getName(),
-                    'thumbHtml' => $currentUser->getThumbHtml(30),
+                    ...$this->thumbProps($currentUser),
                     // The colors of the user’s default photo, which their own messages and comments are tinted with.
                     'photoColors' => $currentUser->photoColors(),
                     'admin' => $currentUser->admin,
@@ -350,5 +356,27 @@ class HandleInertiaRequests extends Middleware
         $tree = $updatePending ? [] : array_map(fn (NavItem $item): array => $item->toArray(), $nav->getTree());
 
         return Inertia::once(fn (): array => $tree)->as('craft.nav.'.md5(Json::encode($tree)));
+    }
+
+    /**
+     * The user's thumbnail, for the account menu:
+     *
+     * - `thumbHtml`: the thumbnail's HTML.
+     * - `avatar`: the `<craft-avatar>` attributes that show the user, as [[User::getAvatar()]] returns them, at the
+     *   menu's 40px item size.
+     * - `customThumb`: whether the thumbnail comes from the user field layout's thumb sources but isn't an image the
+     *   avatar can show, such as an Icon field's icon, so `thumbHtml` should be shown instead.
+     *
+     * @return array{thumbHtml: string|null, avatar: array{label: string, src: string|null, srcset: string|null, animated: true|null, style: string}, customThumb: bool}
+     */
+    private function thumbProps(User $user): array
+    {
+        $avatar = $user->getAvatar(40);
+
+        return [
+            'thumbHtml' => $user->getThumbHtml(30),
+            'avatar' => $avatar,
+            'customThumb' => $avatar['src'] === null && $user->hasFieldLayoutThumb(),
+        ];
     }
 }

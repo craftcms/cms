@@ -1022,7 +1022,7 @@ class NestedElementManager extends Component
                     $preexistingOtherSiteIds = [];
                 }
 
-                if (! empty($otherSiteIds)) {
+                if ($otherSiteIds !== []) {
                     $ownerQuery = $owner::find()
                         ->drafts($owner->getIsDraft())
                         ->provisionalDrafts($owner->isProvisionalDraft)
@@ -1062,7 +1062,7 @@ class NestedElementManager extends Component
                         $sourceSupportedSiteIds = $this->getSupportedSiteIds($localizedOwner);
 
                         if (
-                            ! empty($preexistingOtherSiteIds) &&
+                            $preexistingOtherSiteIds !== [] &&
                             ! empty($sharedPreexistingOtherSiteIds = array_intersect($preexistingOtherSiteIds, $sourceSupportedSiteIds)) &&
                             $preexistingLocalizedOwner = (clone $ownerQuery)
                                 ->siteId($sharedPreexistingOtherSiteIds)
@@ -1309,7 +1309,7 @@ class NestedElementManager extends Component
             $fieldSiteIds = $this->getSupportedSiteIds($target);
             $otherSiteIds = array_diff($targetSiteIds, $fieldSiteIds);
 
-            if (! empty($otherSiteIds)) {
+            if ($otherSiteIds !== []) {
                 $otherSources = $target::find()
                     ->drafts($source->getIsDraft())
                     ->provisionalDrafts($source->isProvisionalDraft)
@@ -1451,7 +1451,7 @@ class NestedElementManager extends Component
 
         DB::table(Table::ELEMENTS_OWNERS)->insert($ownershipData);
 
-        if (! empty($map)) {
+        if ($map !== []) {
             event(new NestedElementRevisionsCreated(
                 manager: $this,
                 source: $canonical,
@@ -1509,8 +1509,15 @@ class NestedElementManager extends Component
                 ->indexBy('canonicalId')
                 ->all();
 
-            // Keep the derivative's own sort order if it was modified for this site
-            $mergeSortOrder = ! $this->isModified($localizedOwner);
+            // Keep the derivative's own sort order if it was modified for any of the sites that share these nested elements
+            $siteIds = $this->getSupportedSiteIds($canonicalOwner);
+            $mergeSortOrder = true;
+            foreach ($siteIds as $siteId) {
+                if (isset($localizedOwners[$siteId]) && $this->isModified($localizedOwners[$siteId])) {
+                    $mergeSortOrder = false;
+                    break;
+                }
+            }
 
             foreach ($canonicalElements as $canonicalElement) {
                 if (isset($derivativeElements[$canonicalElement->id])) {
@@ -1571,7 +1578,6 @@ class NestedElementManager extends Component
             }
 
             // Keep track of the sites we've already covered
-            $siteIds = $this->getSupportedSiteIds($canonicalOwner);
             foreach ($siteIds as $siteId) {
                 $handledSiteIds[$siteId] = true;
             }
@@ -1592,6 +1598,7 @@ class NestedElementManager extends Component
                 ->revisions(null)
                 ->trashed(null)
                 ->status(null)
+                ->archived($owner->archived)
                 ->indexBy('siteId')
                 ->all();
         }

@@ -14,7 +14,7 @@ use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Symfony\Component\Mailer\Transport\SendmailTransport;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->mailMailer = getenv('MAIL_MAILER');
     putenv('MAIL_MAILER');
     unset($_ENV['MAIL_MAILER'], $_SERVER['MAIL_MAILER']);
@@ -22,7 +22,7 @@ beforeEach(function() {
     RecordingTransport::$sent = [];
 });
 
-afterEach(function() {
+afterEach(function(): void {
     putenv("MAIL_MAILER=$this->mailMailer");
     $_ENV['MAIL_MAILER'] = $_SERVER['MAIL_MAILER'] = $this->mailMailer;
 });
@@ -37,7 +37,7 @@ function saveLegacyTransport(string $type, array $settings, array $email = []): 
     new LegacyTransportCompatibility()->register(app());
 }
 
-it('sends email through a plugin transport adapter saved in the project config', function() {
+it('sends email through a plugin transport adapter saved in the project config', function(): void {
     saveLegacyTransport(PluginTransportAdapter::class, ['apiKey' => 'secret-key']);
 
     Mail::raw('Hello', fn($message) => $message->to('to@example.com')->subject('Legacy transport'));
@@ -48,7 +48,7 @@ it('sends email through a plugin transport adapter saved in the project config',
         ->and(RecordingTransport::$sent[0]['subject'])->toBe('Legacy transport');
 });
 
-it('creates transports from built-in transport adapter settings', function(string $type, array $settings, string $transportClass, string $dsn) {
+it('creates transports from built-in transport adapter settings', function(string $type, array $settings, string $transportClass, string $dsn): void {
     saveLegacyTransport($type, $settings);
 
     $transport = Mail::mailer(LegacyTransportCompatibility::MAILER)->getSymfonyTransport();
@@ -60,7 +60,7 @@ it('creates transports from built-in transport adapter settings', function(strin
     'sendmail' => [Sendmail::class, ['command' => '/usr/sbin/sendmail -t -i'], SendmailTransport::class, 'smtp://sendmail'],
 ]);
 
-it('keeps the default mailer once a Laravel mailer is configured', function(Closure $configure, array $email) {
+it('keeps the default mailer once a Laravel mailer is configured', function(Closure $configure, array $email): void {
     $configure();
     $default = Config::get('mail.default');
 
@@ -69,8 +69,8 @@ it('keeps the default mailer once a Laravel mailer is configured', function(Clos
     expect(Config::get('mail.default'))->toBe($default)
         ->and(Config::get('mail.mailers.' . LegacyTransportCompatibility::MAILER))->not->toBeNull();
 })->with([
-    'mailer chosen in the email settings' => [fn() => null, ['mailer' => 'array']],
-    'MAIL_MAILER set' => [fn() => putenv('MAIL_MAILER=log'), []],
+    'mailer chosen in the email settings' => [fn(): null => null, ['mailer' => 'array']],
+    'MAIL_MAILER set' => [fn(): bool => putenv('MAIL_MAILER=log'), []],
     'default mailer changed in config/mail.php' => [fn() => Config::set('mail.default', 'array'), []],
 ]);
 

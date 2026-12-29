@@ -41,7 +41,7 @@ class DropGlobalSetsSupportCommand extends Command
 
         $this->components->task(
             "Dropping <fg=cyan>$globalSetsTable</> table",
-            function() use ($globalSetsTable) {
+            function() use ($globalSetsTable): void {
                 Schema::dropIfExists($globalSetsTable);
             },
         );
@@ -53,6 +53,6 @@ class DropGlobalSetsSupportCommand extends Command
 
     protected function getDefaultConfirmCallback(): Closure
     {
-        return fn() => !Cms::config()->allowAdminChanges;
+        return fn(): bool => !Cms::config()->allowAdminChanges;
     }
 }

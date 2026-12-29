@@ -22,6 +22,7 @@ use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -54,7 +55,14 @@ readonly class StoreEntryController
         $entryVariable = $this->request->getSigned('entryVariable') ?? 'entry';
 
         $this->enforeSitePermission($entry->getSite());
-        $this->enforceEditEntryPermissions($entry, $duplicate = $this->request->input('duplicate', false));
+        $duplicate = $this->request->boolean('duplicate');
+
+        if ($duplicate) {
+            Gate::authorize('view', $entry);
+            Gate::authorize('duplicate', $entry);
+        } else {
+            $this->enforceEditEntryPermissions($entry);
+        }
 
         // Keep track of whether the entry was disabled as a result of duplication
         $forceDisabled = false;

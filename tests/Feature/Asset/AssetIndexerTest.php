@@ -1019,6 +1019,24 @@ describe('remote images', function () {
             ->and($tempFiles())->toBe($before);
     });
 
+    it('reads the dimensions of a downloaded image the image driver can’t load from its header', function () {
+        // A TIFF with dimensions but no image data
+        $tiff = "MM\x00\x2A".pack('Nn', 8, 2).pack('nnNN', 256, 3, 1, 37 << 16).pack('nnNN', 257, 3, 1, 19 << 16).pack('N', 0);
+        $this->volumeData->sourceDisk()->put('header-only.tif', $tiff);
+
+        $asset = $this->indexer->indexFileByListing($this->volumeData, new FsListing([
+            'dirname' => '',
+            'basename' => 'header-only.tif',
+            'type' => 'file',
+            'fileSize' => strlen($tiff),
+            'dateModified' => $this->volumeData->sourceDisk()->lastModified('header-only.tif'),
+        ]), $this->session->id);
+
+        $record = Asset::findOrFail($asset->id);
+
+        expect([$record->width, $record->height])->toBe([37, 19]);
+    });
+
     it('downloads one whose file has changed', function () {
         $asset = ($this->index)();
         Asset::whereKey($asset->id)->update([

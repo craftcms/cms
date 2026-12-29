@@ -130,7 +130,7 @@ readonly class EmailSettings
             $this->siteOverrides,
         ));
 
-        if (! empty($siteOverrides)) {
+        if ($siteOverrides !== []) {
             $data['siteOverrides'] = $siteOverrides;
         }
 

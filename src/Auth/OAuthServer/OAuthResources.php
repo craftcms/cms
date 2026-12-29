@@ -19,6 +19,7 @@ use CraftCms\Cms\Http\Middleware\PreventStaleDatabaseReads;
 use CraftCms\Cms\Mcp\EndpointConflicts;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use InvalidArgumentException;
 use Laravel\Passport\Http\Controllers\DenyAuthorizationController;
@@ -66,7 +67,10 @@ class OAuthResources
     /** @var array<string, Closure(): (OAuthResource|null)> */
     private array $factories = [];
 
-    public function __construct(private readonly Router $router) {}
+    public function __construct(
+        private readonly Router $router,
+        private readonly EndpointConflicts $conflicts,
+    ) {}
 
     /** @param Closure(): (OAuthResource|null) $factory */
     public function register(string $handle, Closure $factory): void
@@ -141,12 +145,13 @@ class OAuthResources
             "$prefix/register" => ['POST'],
             "$prefix/authorize" => ['GET', 'HEAD', 'POST', 'DELETE'],
         ];
+        $uris = array_keys($paths);
         $triggers = EndpointConflicts::triggers();
 
-        foreach ($this->router->getRoutes()->getRoutes() as $route) {
+        foreach ($this->conflicts->routesMatching($uris, $triggers) as $route) {
             // Matched by the route's URI pattern, like Laravel's UriValidator, so routes with wildcards and trigger
             // placeholders count too
-            $matched = EndpointConflicts::matchingPaths($route, array_keys($paths), $triggers);
+            $matched = EndpointConflicts::matchingPaths($route, $uris, $triggers);
 
             // Settings → Routes routes yield to OAuth routes, through ProjectConfigRouteValidator
             if (
