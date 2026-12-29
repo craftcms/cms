@@ -886,8 +886,8 @@ craft-card:has(> [data-cover]):has(
   font-size: var(--c-text-sm);
 }
 
-/* Rendered by PHP, without the Vue form's summary wrapper. */
-craft-disclosure > .group-field-names[slot='summary'] {
+/* Rendered by PHP; the Vue form spaces its own. */
+craft-disclosure > [slot='summary']:has(> .group-field-names) {
   margin-block-start: var(--c-spacing-sm);
 }
 

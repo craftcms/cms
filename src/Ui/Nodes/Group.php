@@ -114,10 +114,10 @@ class Group extends Container implements FieldGridItem
             $fieldNames = implode(', ', array_unique(array_filter(self::fieldLabels($node->children ?? []))));
 
             if ($fieldNames !== '') {
-                $children = Html::tag('span', Html::encode($fieldNames), [
-                    'slot' => 'summary',
+                // Wrapped, as the page's styles for the names would beat the disclosure's for hiding its summary.
+                $children = Html::tag('div', Html::tag('span', Html::encode($fieldNames), [
                     'class' => 'group-field-names',
-                ]).$children;
+                ]), ['slot' => 'summary']).$children;
             }
         }
 
