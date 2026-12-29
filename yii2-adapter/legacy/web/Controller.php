@@ -602,7 +602,7 @@ abstract class Controller extends \yii\web\Controller
 
         try {
             // Craft’s own middleware, as the bound one skips verification for actions that disable CSRF validation
-            (new AuthenticateStatefulRequest(app(PreventRequestForgery::class)))->handle($request, fn() => new \Illuminate\Http\Response());
+            (new AuthenticateStatefulRequest(app(PreventRequestForgery::class)))->handle($request, fn (): \Illuminate\Http\Response => new \Illuminate\Http\Response());
         } catch (TokenMismatchException $e) {
             throw new BadRequestHttpException(Craft::t('yii', 'Unable to verify your data submission.'), previous: $e);
         }

@@ -9,7 +9,7 @@ use yii\base\Module;
 
 uses(DatabaseTestCase::class);
 
-beforeEach(function(): void {
+beforeEach(function (): void {
     // Laravel skips CSRF verification while running unit tests in the console.
     $this->runningInConsole = new ReflectionProperty(app(), 'isRunningInConsole');
     $this->originalRunningInConsole = $this->runningInConsole->getValue(app());
@@ -28,12 +28,12 @@ beforeEach(function(): void {
     $this->actingAs(User::factory()->create());
 });
 
-afterEach(function(): void {
+afterEach(function (): void {
     $this->runningInConsole->setValue(app(), $this->originalRunningInConsole);
     Cms::config()->security->statefulDomains = [];
 });
 
-it('authenticates requests from stateful domains with the session', function(array $headers, bool $stateful): void {
+it('authenticates requests from stateful domains with the session', function (array $headers, bool $stateful): void {
     $this->withHeaders($headers)
         ->postJson('/actions/test-plugin/api/handle')
         ->assertOk()
@@ -44,7 +44,7 @@ it('authenticates requests from stateful domains with the session', function(arr
     'other domain' => [['Origin' => 'https://evil.example.com'], false],
 ]);
 
-it('validates the CSRF token of requests that authenticate with the session', function(): void {
+it('validates the CSRF token of requests that authenticate with the session', function (): void {
     $this->withHeaders(['Origin' => 'https://spa.example.com', 'X-CSRF-TOKEN' => 'wrong'])
         ->postJson('/actions/test-plugin/api/handle')
         ->assertStatus(400);
