@@ -876,6 +876,25 @@ describe('structure sources', () => {
         expect(selected()).toEqual(['Food']);
       });
 
+      it('keeps the ancestors a Shift-click range leaves out', async () => {
+        const {index, selected} = mountTree(null, {selectAncestors: true});
+        const row = (label: string) =>
+          index.view.table
+            .getRowModel()
+            .rows.find(({original}) => original.label === label)!;
+
+        index.view.selection.selectRow(row('Apple'), {checked: true});
+        await nextTick();
+        index.view.selection.selectRow(row('Fuji'), {
+          checked: true,
+          shiftKey: true,
+        });
+        await nextTick();
+        await nextTick();
+
+        expect(selected()).toEqual(['Apple', 'Food', 'Fruit', 'Fuji', 'Gala']);
+      });
+
       it('leaves an ancestor that’s already related alone', async () => {
         const {toggle, selected} = mountTree(null, {
           selectAncestors: true,

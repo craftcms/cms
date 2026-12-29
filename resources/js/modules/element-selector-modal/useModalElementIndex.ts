@@ -233,9 +233,13 @@ export function useModalElementIndex(options: Options) {
     const next = new Set(selected);
 
     if (options.selectAncestors?.()) {
-      const deselected = new Set(
-        previousIds.map(String).filter((id) => !selected.has(id))
-      );
+      // Only an uncheck takes descendants with it. A Shift-click range swaps
+      // the selection for the range, dropping ancestors the range doesn't
+      // cover without anyone unchecking them; they come back below.
+      const previous = new Set(previousIds.map(String));
+      const deselected = [...selected].some((id) => !previous.has(id))
+        ? new Set<string>()
+        : new Set([...previous].filter((id) => !selected.has(id)));
       // Structure bounds decide ancestry when rows have them, as rows a
       // condition hides leave gaps that levels alone can't account for.
       const hasBounds = rows.every((r) => r.lft != null && r.rgt != null);
