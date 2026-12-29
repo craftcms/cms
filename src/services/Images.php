@@ -351,12 +351,18 @@ class Images extends Component
             return;
         }
 
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+
         try {
-            if (Craft::$app->getConfig()->getGeneral()->rotateImagesOnUploadByExifData) {
+            if ($generalConfig->rotateImagesOnUploadByExifData) {
                 $cleanedByRotation = $this->rotateImageByExifData($filePath);
             }
 
-            $cleanedByStripping = $this->stripOrientationFromExifData($filePath);
+            // Keep the orientation if Craft isn't rotating the image and EXIF data should be preserved,
+            // so browsers or image services can apply it
+            if ($generalConfig->rotateImagesOnUploadByExifData || !$generalConfig->preserveExifData) {
+                $cleanedByStripping = $this->stripOrientationFromExifData($filePath);
+            }
         } catch (Throwable $e) {
             Craft::error('Tried to rotate or strip EXIF data from image and failed: ' . $e->getMessage(), __METHOD__);
         }
