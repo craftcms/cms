@@ -504,8 +504,9 @@ describe('searching subfolders', () => {
     scope.stop();
     // Filters, without a search
     expect(
-      mountIndex(assetsData({canSearchSubfolders: true})).canSearchSubfolders
-        .value
+      mountIndex(
+        assetsData({canSearchSubfolders: true} as Partial<ContentIndexData>)
+      ).canSearchSubfolders.value
     ).toBe(true);
   });
 

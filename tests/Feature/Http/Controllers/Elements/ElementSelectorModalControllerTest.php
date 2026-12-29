@@ -304,6 +304,10 @@ describe('asset folders', function () {
         expect($props['canSearchSubfolders'])->toBeTrue()
             ->and($props['includeSubfolders'])->toBeTrue()
             ->and($ids($props))->toBe([$nestedAsset->id]);
+
+        // The folder picker still lists the subfolders
+        $props = ($this->postAssets)([...$folder, ...$filter, 'foldersOnly' => true]);
+        expect($ids($props))->toBe(["folder:{$child->id}"]);
     });
 
     it('keeps a subfolder source within that subfolder', function () {

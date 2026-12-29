@@ -1326,8 +1326,8 @@ class Asset extends Element
             return false;
         }
 
-        // Filters don't apply to folders, so only list the files they match in subfolders
-        if ($assetQuery->includeSubfolders && ! $assetQuery->search) {
+        // Filters don't apply to folders, so only list the files they match in subfolders, unless only folders are listed
+        if ($assetQuery->includeSubfolders && ! $assetQuery->search && ! self::isFolderIndex()) {
             return false;
         }
 
