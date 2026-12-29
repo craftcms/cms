@@ -236,6 +236,16 @@ class AssetImporter extends ElementImporter
             unset($attributes['filename']);
         }
 
+        // Asset::setAttributesFromRequest() drops `folderId` too, so set it directly on a new asset, and move an existing one via `newFolderId`
+        $folderId = (int) $attributes['folderId'];
+        if ($element->id === null) {
+            $element->folderId = $folderId;
+        } elseif ($folderId !== $element->folderId) {
+            $element->newFolderId = $folderId;
+        }
+
+        unset($attributes['folderId']);
+
         parent::setAttributesForImport($element, $attributes, $data);
 
         // beforeSave() titles a new asset after its filename, but a preview shows the asset without saving it
@@ -245,13 +255,13 @@ class AssetImporter extends ElementImporter
     }
 
     /**
-     * A rename only changes the asset's filename when it's saved.
+     * A rename or move only changes the asset's filename or folder when it's saved.
      */
     #[Override]
     protected function hasPendingChanges(ElementInterface $element): bool
     {
         /** @var Asset $element */
-        return $element->newFilename !== null;
+        return $element->newFilename !== null || $element->newFolderId !== null;
     }
 
     /**

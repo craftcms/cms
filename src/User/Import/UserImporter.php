@@ -85,6 +85,11 @@ class UserImporter extends ElementImporter
             $data,
         );
 
+        // User::setAttributesFromRequest() drops `username` unless the current user can change it, and imports often run without one
+        if (array_key_exists('username', $attributes)) {
+            $element->username = $attributes['username'];
+        }
+
         // deal with user groups & photo
         $this->afterItemImported(function (mixed $user) use ($data, $photoSource): void {
             if (! $user instanceof User) {

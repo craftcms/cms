@@ -139,7 +139,8 @@ it('keeps a site that is already down in maintenance mode after migrating', func
 });
 
 it('brings a site a failed migration run left down back up after migrating', function () {
-    DB::table(Table::MIGRATIONS)->delete();
+    // only Craft's, since other tracks' pending migrations would rightly keep the site down
+    DB::table(Table::MIGRATIONS)->where('track', 'craft')->delete();
     app()->maintenanceMode()->activate(['craftMigrate' => true]);
 
     try {
