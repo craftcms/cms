@@ -335,7 +335,7 @@ it('keeps or removes orientation exif data based on the config settings', functi
         ->and($this->service->getExifData($path)['ifd0.Orientation'] ?? null)->toBe($expected);
 })->with([
     'rotate, strip' => [null, true, false],
-    'rotate, preserve' => [Imagick::ORIENTATION_UNDEFINED, true, true],
+    'rotate, preserve' => [0, true, true], // Imagick::ORIENTATION_UNDEFINED
     'no rotate, strip' => [null, false, false],
     'no rotate, preserve' => [4, false, true],
 ]);
