@@ -7,6 +7,13 @@ on:
       - 6.x
     tags:
       - '*'
+  # craftcms/cms requires `craftcms/cms-assets: self.version`, so a PR branch such as feature/foo is only
+  # installable with Composer once cms-assets has a matching feature/foo branch. Publish one per PR, built
+  # from the PR's own assets, and delete it when the PR closes.
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    branches:
+      - 6.x
 
 permissions:
   contents: read
@@ -14,20 +21,35 @@ permissions:
 # A tag push and its accompanying branch push (e.g. cutting a release) can trigger two runs for the same
 # commit at the same instant. Queue same-commit runs instead of letting them install frontend dependencies
 # concurrently, since simultaneous installs hit the private FontAwesome kit registry with the same token
-# and can come back with an incomplete package.
+# and can come back with an incomplete package. PR runs queue per branch, so pushes to one cms-assets
+# branch never race.
 concurrency:
-  group: sync-cms-assets-${{ github.sha }}
+  group: sync-cms-assets-${{ github.head_ref || github.sha }}
   cancel-in-progress: false
 
 jobs:
   sync:
     name: Sync CMS assets
-    # Forks must not push to craftcms/cms-assets
-    if: github.repository == 'craftcms/cms'
+    # Forks must not push to craftcms/cms-assets, and fork PRs don't get the secrets this needs
+    if: >-
+      github.repository == 'craftcms/cms' && (
+        github.event_name != 'pull_request' || (
+          github.event.action != 'closed' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        )
+      )
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          # Build the PR branch itself, not its merge with the base branch
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Fetch merge commit
+        # The split action takes its commit message from `git show $GITHUB_SHA`, which is the PR's merge commit
+        if: github.event_name == 'pull_request'
+        run: git fetch --no-tags --depth 1 origin "$GITHUB_SHA"
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -94,3 +116,26 @@ jobs:
           branch: '6.x'
           user_name: 'shinybrad'
           user_email: 'shinybrad@pixelandtonic.com'
+
+  delete-branch:
+    name: Delete CMS assets branch
+    # Never delete a version branch, such as 6.x, when a PR from it into another branch closes
+    if: >-
+      github.repository == 'craftcms/cms' &&
+      github.event_name == 'pull_request' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !contains(fromJSON('["main", "6.x", "6.x-canary"]'), github.head_ref)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Delete branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          repo="https://x-access-token:${GITHUB_TOKEN}@github.com/craftcms/cms-assets.git"
+          if git ls-remote --exit-code --heads "$repo" "$BRANCH" > /dev/null; then
+            git push "$repo" --delete "$BRANCH"
+          else
+            echo "cms-assets has no $BRANCH branch"
+          fi
