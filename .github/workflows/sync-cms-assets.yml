@@ -45,7 +45,8 @@ jobs:
           (github.ref_type == 'tag' || github.ref_name == '6.x') && github.sha ||
           format('{0}:{1}', github.event.pull_request.head.repo.full_name || github.repository, github.head_ref || github.ref_name)
         }}
-      cancel-in-progress: false
+      # Every pending run waits its turn, so a stale rerun can't replace a queued build or cleanup
+      queue: max
     runs-on: ubuntu-24.04
     env:
       BRANCH: ${{ github.head_ref || github.ref_name }}
@@ -122,7 +123,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-        run: echo "state=$(gh pr view "$PR_URL" --json state --jq .state)" >> "$GITHUB_OUTPUT"
+        run: |
+          state=$(gh pr view "$PR_URL" --json state --jq .state)
+          echo "state=$state" >> "$GITHUB_OUTPUT"
 
       - name: Monorepo Split
         if: "!startsWith(github.ref, 'refs/tags/') && steps.pr.outputs.state != 'CLOSED' && steps.pr.outputs.state != 'MERGED'"
@@ -171,7 +174,8 @@ jobs:
     # The sync job's group, so a sync still running when the PR closes can't recreate the branch afterward
     concurrency:
       group: sync-cms-assets-${{ github.event.pull_request.head.repo.full_name }}:${{ github.head_ref }}
-      cancel-in-progress: false
+      # Every pending run waits its turn, so a stale rerun can't replace a queued build or cleanup
+      queue: max
     runs-on: ubuntu-24.04
     steps:
       - name: Delete branch
@@ -182,7 +186,8 @@ jobs:
           PR_URL: ${{ github.event.pull_request.html_url }}
         run: |
           # A rerun of an older close event must not delete the branch of a PR that has since reopened
-          if [ "$(gh pr view "$PR_URL" --json state --jq .state)" = "OPEN" ]; then
+          state=$(gh pr view "$PR_URL" --json state --jq .state)
+          if [ "$state" = "OPEN" ]; then
             echo "The PR is open again, so cms-assets keeps its $BRANCH branch"
             exit 0
           fi
