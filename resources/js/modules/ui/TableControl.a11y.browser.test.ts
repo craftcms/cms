@@ -570,7 +570,9 @@ it('draws big tables’ text cells as named textareas that become their controls
     page.getByRole('switch', {name: 'Enabled, row 3', exact: true}).elements()
   ).toHaveLength(1);
 
-  await userEvent.click(preview);
+  preview.focus();
+  preview.value = 'Craft!';
+  preview.dispatchEvent(new Event('input', {bubbles: true}));
   await vi.waitFor(() => {
     expect(document.activeElement?.closest('td > craft-field')).not.toBeNull();
   });
@@ -580,6 +582,8 @@ it('draws big tables’ text cells as named textareas that become their controls
   ).toBe(control);
   expect(root.querySelectorAll('.cp-table-cell-preview')).toHaveLength(69);
 
+  expect(control.value).toBe('Craft!');
+
   await userEvent.keyboard(' CMS');
-  expect(control.value).toBe('Craft CMS');
+  expect(control.value).toBe('Craft! CMS');
 });
