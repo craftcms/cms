@@ -139,6 +139,37 @@ describe('isSiteRequest', function () {
     });
 });
 
+describe('isFromStatefulDomain', function () {
+    afterEach(function () {
+        Cms::config()->security->statefulDomains = [];
+    });
+
+    it('matches the Origin or Referer against the stateful domains', function (bool $expected, array $domains, array $headers) {
+        Cms::config()->security->statefulDomains = $domains;
+        $request = Request::create('/api', 'POST');
+        $request->headers->add($headers);
+
+        expect($request->isFromStatefulDomain())->toBe($expected);
+    })->with([
+        'not configured' => [false, [], ['Origin' => 'https://shop.example.com']],
+        'exact host' => [true, ['shop.example.com'], ['Origin' => 'https://shop.example.com']],
+        'case-insensitive' => [true, ['Shop.Example.com'], ['Origin' => 'https://SHOP.example.com']],
+        'scheme in config is ignored' => [true, ['https://shop.example.com/'], ['Origin' => 'http://shop.example.com']],
+        'lookalike suffix' => [false, ['example.com'], ['Origin' => 'https://evil-example.com']],
+        'lookalike prefix' => [false, ['shop.example.com'], ['Origin' => 'https://shop.example.com.evil.test']],
+        'port must match' => [false, ['localhost:3000'], ['Origin' => 'http://localhost:4000']],
+        'port matches' => [true, ['localhost:3000'], ['Origin' => 'http://localhost:3000']],
+        'port required when configured without one' => [false, ['localhost'], ['Origin' => 'http://localhost:3000']],
+        'wildcard subdomain' => [true, ['*.example.com'], ['Origin' => 'https://shop.example.com']],
+        'wildcard needs a subdomain' => [false, ['*.example.com'], ['Origin' => 'https://example.com']],
+        'dots are literal' => [false, ['shop.example.com'], ['Origin' => 'https://shopxexample.com']],
+        'referer fallback' => [true, ['shop.example.com'], ['Referer' => 'https://shop.example.com/cart?x=1']],
+        'null origin falls back to referer' => [true, ['shop.example.com'], ['Origin' => 'null', 'Referer' => 'https://shop.example.com/']],
+        'origin wins over referer' => [false, ['shop.example.com'], ['Origin' => 'https://evil.test', 'Referer' => 'https://shop.example.com/']],
+        'no headers' => [false, ['shop.example.com'], []],
+    ]);
+});
+
 describe('craftPath', function () {
     it('returns the trimmed site request path', function () {
         expect(Request::create('/news/latest')->craftPath())->toBe('news/latest');

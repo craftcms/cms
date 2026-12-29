@@ -57,12 +57,12 @@ class ButtonedEditorAddress extends Address
     }
 }
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->actingAs(User::findOne());
     Gate::policy(CustomizedEditorAddress::class, AddressPolicy::class);
 });
 
-it('preserves HTML customizations when autosave refreshes the editor payload', function() {
+it('preserves HTML customizations when autosave refreshes the editor payload', function(): void {
     config()->set('auth.providers.users.model', UserModel::class);
     Auth::forgetGuards();
     $this->actingAs(UserModel::query()->firstOrFail());
@@ -88,10 +88,10 @@ it('preserves HTML customizations when autosave refreshes the editor payload', f
         ->and($response->json('screen.editorContainerId'))->toBe('slideout-1');
 });
 
-it('preserves element HTML events and screen customizations in the Inertia editor', function() {
+it('preserves element HTML events and screen customizations in the Inertia editor', function(): void {
     $owner = UserModel::factory()->createElement();
     $address = new CustomizedEditorAddress(['ownerId' => $owner->id, 'countryCode' => 'US']);
-    Event::listen(ElementEditorContentResolving::class, function(ElementEditorContentResolving $event) {
+    Event::listen(ElementEditorContentResolving::class, function(ElementEditorContentResolving $event): void {
         $event->html .= '<label>Delivery instructions<input name="instructions"></label>';
     });
 
@@ -109,11 +109,11 @@ it('preserves element HTML events and screen customizations in the Inertia edito
         ->and($page['props']['editorAssets']['bodyHtml'])->toContain('shippingEditorReady');
 });
 
-it('renders Craft 5 additional buttons in the Inertia editor’s footer', function() {
+it('renders Craft 5 additional buttons in the Inertia editor’s footer', function(): void {
     $owner = UserModel::factory()->createElement();
     $address = new ButtonedEditorAddress(['ownerId' => $owner->id, 'countryCode' => 'US']);
     Gate::policy(ButtonedEditorAddress::class, AddressPolicy::class);
-    YiiEvent::on(ButtonedEditorAddress::class, Element::EVENT_DEFINE_ADDITIONAL_BUTTONS, function(DefineHtmlEvent $event) {
+    YiiEvent::on(ButtonedEditorAddress::class, Element::EVENT_DEFINE_ADDITIONAL_BUTTONS, function(DefineHtmlEvent $event): void {
         $event->html .= '<a class="btn" href="https://example.com/invoice">Invoice</a>';
     });
 
@@ -131,7 +131,7 @@ it('renders Craft 5 additional buttons in the Inertia editor’s footer', functi
         ->and($page['props']['editorAssets']['bodyHtml'])->toContain('labelButtonReady');
 });
 
-it('leaves out additional buttons when nothing defines them', function() {
+it('leaves out additional buttons when nothing defines them', function(): void {
     $owner = UserModel::factory()->createElement();
     $address = new CustomizedEditorAddress(['ownerId' => $owner->id, 'countryCode' => 'US']);
 
@@ -144,9 +144,9 @@ it('leaves out additional buttons when nothing defines them', function() {
     expect($page['props']['editorAdditionalButtonsHtml'])->toBeNull();
 });
 
-it('fires Craft 5 additional buttons handlers registered under legacy element class names', function() {
+it('fires Craft 5 additional buttons handlers registered under legacy element class names', function(): void {
     $entry = new Entry(['title' => 'Legacy handlers']);
-    YiiEvent::on(LegacyEntry::class, Element::EVENT_DEFINE_ADDITIONAL_BUTTONS, function(DefineHtmlEvent $event) {
+    YiiEvent::on(LegacyEntry::class, Element::EVENT_DEFINE_ADDITIONAL_BUTTONS, function(DefineHtmlEvent $event): void {
         $event->html .= '<a class="btn" href="https://example.com/legacy">Legacy</a>';
     });
 

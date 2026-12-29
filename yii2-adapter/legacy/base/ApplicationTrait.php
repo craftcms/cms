@@ -98,8 +98,6 @@ use yii\queue\Queue;
 use yii\web\ServerErrorHttpException;
 
 /**
- * ApplicationTrait
- *
  * @property bool $isInstalled Whether Craft is installed
  * @property-read Addresses $addresses The addresses service
  * @property-read Announcements $announcements The announcements service
@@ -378,7 +376,7 @@ trait ApplicationTrait
         if ($this->_isInitialized) {
             $callback();
         } else {
-            $this->on(WebApplication::EVENT_INIT, function () use ($callback) {
+            $this->on(WebApplication::EVENT_INIT, function () use ($callback): void {
                 $callback();
             });
         }
@@ -605,8 +603,6 @@ trait ApplicationTrait
     }
 
     /**
-     * Enables Maintenance Mode.
-     *
      * @see getIsInMaintenanceMode()
      * @see disableMaintenanceMode()
      */
@@ -618,8 +614,6 @@ trait ApplicationTrait
     }
 
     /**
-     * Disables Maintenance Mode.
-     *
      * @see getIsInMaintenanceMode()
      * @see disableMaintenanceMode()
      */
@@ -656,7 +650,7 @@ trait ApplicationTrait
         if (! $this->_waitingToSaveInfo) {
             $this->_waitingToSaveInfo = true;
 
-            $this->onAfterRequest(function () {
+            $this->onAfterRequest(function (): void {
                 $this->saveInfoAfterRequestHandler();
             });
         }
@@ -1428,7 +1422,7 @@ trait ApplicationTrait
     private function _registerConfigListeners(): void
     {
         // Prune deleted sites from site settings
-        Event::on(Sites::class, Sites::EVENT_AFTER_DELETE_SITE, function (DeleteSiteEvent $event) {
+        Event::on(Sites::class, Sites::EVENT_AFTER_DELETE_SITE, function (DeleteSiteEvent $event): void {
             if (! app(ProjectConfig::class)->isApplyingExternalChanges) {
                 $this->getCategories()->pruneDeletedSite($event);
             }

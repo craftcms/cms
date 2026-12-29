@@ -7,11 +7,11 @@ use CraftCms\Yii2Adapter\Tests\DatabaseTestCase;
 
 uses(DatabaseTestCase::class);
 
-afterEach(function() {
+afterEach(function(): void {
     DeprecatedConcepts::resetSupport();
 });
 
-it('returns no tag groups or global sets when the site has no tags or global sets', function() {
+it('returns no tag groups or global sets when the site has no tags or global sets', function(): void {
     expect(DeprecatedConcepts::supportsTags())->toBeFalse()
         ->and(DeprecatedConcepts::supportsGlobalSets())->toBeFalse()
         ->and(Craft::$app->getTags()->getAllTagGroups())->toBe([])

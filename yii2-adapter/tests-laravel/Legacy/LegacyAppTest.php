@@ -14,7 +14,7 @@ use CraftCms\Yii2Adapter\LegacyApp;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 
-it('only merges configuration for the current application type', function() {
+it('only merges configuration for the current application type', function(): void {
     config()->set('craft.app.web.id', 'web-app');
     config()->set('craft.app.console.id', 'console-app');
 
@@ -25,13 +25,13 @@ it('only merges configuration for the current application type', function() {
     expect(app('Craft')->id)->toBe('web-app');
 });
 
-it('does not resolve a second legacy app while loading legacy plugins', function() {
+it('does not resolve a second legacy app while loading legacy plugins', function(): void {
     LegacyAppTestPlugin::$resolvedCraftApp = null;
 
     $loading = false;
     $loadCount = 0;
     $plugins = Mockery::mock(Plugins::class);
-    $plugins->shouldReceive('getAllPlugins')->andReturnUsing(function() use (&$loading, &$loadCount) {
+    $plugins->shouldReceive('getAllPlugins')->andReturnUsing(function() use (&$loading, &$loadCount): array {
         $loadCount++;
 
         if ($loading) {
@@ -72,12 +72,12 @@ it('does not resolve a second legacy app while loading legacy plugins', function
         ->and($event->headHtml)->toContain('window.legacyAppTest = true;');
 });
 
-it('exposes the announcement service through the legacy application', function() {
+it('exposes the announcement service through the legacy application', function(): void {
     expect(Craft::$app->getAnnouncements())->toBeInstanceOf(Announcements::class)
         ->and(Craft::$app->announcements)->toBe(Craft::$app->getAnnouncements());
 });
 
-it('creates the resource directory when assets are used rather than when the app boots', function() {
+it('creates the resource directory when assets are used rather than when the app boots', function(): void {
     $directory = storage_path('runtime/legacy-assets-' . uniqid());
     Cms::config()->resourceBasePath = "$directory/published";
     app()->forgetInstance('Craft');
@@ -98,7 +98,7 @@ it('creates the resource directory when assets are used rather than when the app
     }
 });
 
-it('retains the legacy mark announcements action', function() {
+it('retains the legacy mark announcements action', function(): void {
     $announcements = Mockery::mock(Announcements::class);
     $announcements->shouldReceive('markAsRead')
         ->once()

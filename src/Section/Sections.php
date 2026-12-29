@@ -413,7 +413,7 @@ class Sections
             return false;
         }
 
-        $sectionEntryTypeIds = array_map(fn ($entryType) => $entryType->id, $section->getEntryTypes());
+        $sectionEntryTypeIds = array_map(fn (EntryType $entryType): ?int => $entryType->id, $section->getEntryTypes());
 
         return $entryTypeIds !== [] && array_diff($entryTypeIds, $sectionEntryTypeIds) === [];
     }
@@ -507,8 +507,6 @@ class Sections
     }
 
     /**
-     * Saves a section.
-     *
      * ---
      *
      * ```php
@@ -1107,14 +1105,11 @@ class Sections
     }
 
     /**
-     * Deletes a section.
-     *
      * ---
      *
      * ```php
      * $success = \CraftCms\Cms\Support\Facades\Sections::deleteSection($section);
      * ```
-     *
      *
      * @return bool Whether the section was deleted successfully
      *

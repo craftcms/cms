@@ -43,8 +43,8 @@ class AddGlobalSetsSupportCommand extends Command
 
         $this->components->task(
             "Creating <fg=cyan>$globalSetsTable</> table",
-            function() use ($globalSetsTable) {
-                Schema::create($globalSetsTable, function(Blueprint $table) {
+            function() use ($globalSetsTable): void {
+                Schema::create($globalSetsTable, function(Blueprint $table): void {
                     $table->integer('id', true);
                     $table->string('name');
                     $table->string('handle');
@@ -63,8 +63,8 @@ class AddGlobalSetsSupportCommand extends Command
 
         $this->components->task(
             'Creating foreign keys',
-            function() use ($globalSetsTable) {
-                Schema::table($globalSetsTable, function(Blueprint $table) {
+            function() use ($globalSetsTable): void {
+                Schema::table($globalSetsTable, function(Blueprint $table): void {
                     $table->foreign('fieldLayoutId')->references('id')->on(Table::FIELDLAYOUTS)->nullOnDelete();
                     $table->foreign('id')->references('id')->on(Table::ELEMENTS)->cascadeOnDelete();
                 });
@@ -78,6 +78,6 @@ class AddGlobalSetsSupportCommand extends Command
 
     protected function getDefaultConfirmCallback(): Closure
     {
-        return fn() => !Cms::config()->allowAdminChanges;
+        return fn(): bool => !Cms::config()->allowAdminChanges;
     }
 }

@@ -272,7 +272,7 @@ class HyphenatedVerbFilterTestController extends \craft\web\Controller
     {
         return [
             ['class' => \yii\filters\VerbFilter::class, 'actions' => ['step-2' => ['POST']]],
-            ['class' => \yii\filters\AccessControl::class, 'only' => ['step4', 'step-4'], 'rules' => [['allow' => true, 'matchCallback' => fn() => true]]],
+            ['class' => \yii\filters\AccessControl::class, 'only' => ['step4', 'step-4'], 'rules' => [['allow' => true, 'matchCallback' => fn(): true => true]]],
         ];
     }
 
@@ -334,7 +334,7 @@ class HyphenatedConditionalFilterTestController extends HyphenatedSingleFilterTe
 {
     protected function filter(): \yii\base\ActionFilter
     {
-        return new class(['only' => ['unrelated'], 'when' => fn() => true]) extends \yii\base\ActionFilter {
+        return new class(['only' => ['unrelated'], 'when' => fn(): true => true]) extends \yii\base\ActionFilter {
             use \craft\filters\ConditionalFilterTrait;
         };
     }
@@ -350,7 +350,7 @@ class HyphenatedActionBehaviorsTestController extends \craft\web\Controller
             'access' => [
                 'class' => \yii\filters\AccessControl::class,
                 'rules' => [['allow' => false]],
-                'denyCallback' => fn() => throw new \yii\web\ForbiddenHttpException(),
+                'denyCallback' => fn(): never => throw new \yii\web\ForbiddenHttpException(),
             ],
         ] : [];
     }
@@ -371,7 +371,7 @@ class HyphenatedRequestedActionBehaviorsTestController extends \craft\web\Contro
             'access' => [
                 'class' => \yii\filters\AccessControl::class,
                 'rules' => [['allow' => false]],
-                'denyCallback' => fn() => throw new \yii\web\ForbiddenHttpException(),
+                'denyCallback' => fn(): never => throw new \yii\web\ForbiddenHttpException(),
             ],
         ] : [];
     }
@@ -499,7 +499,7 @@ class HyphenatedBeforeActionSetupTestController extends \craft\web\Controller
             'access' => [
                 'class' => \yii\filters\AccessControl::class,
                 'rules' => [['allow' => false]],
-                'denyCallback' => fn() => throw new \yii\web\ForbiddenHttpException(),
+                'denyCallback' => fn(): never => throw new \yii\web\ForbiddenHttpException(),
             ],
         ] : [];
     }

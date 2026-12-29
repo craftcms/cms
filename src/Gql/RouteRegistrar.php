@@ -47,7 +47,8 @@ class RouteRegistrar
             $cp = app(Settings::class)->isCpRoute() || trim((string) Cms::config()->routing->cpTrigger, '/') === '';
 
             // Access tokens are authenticated before the control panel and maintenance mode checks. Clients send
-            // tokens rather than sessions, so the endpoint skips CSRF verification.
+            // tokens rather than sessions, so the endpoint skips CSRF verification. The controller verifies it for
+            // requests from stateful domains that use the session.
             $this->router->allowDuringMaintenance()
                 ->name('craft.graphql.api')
                 ->any($path, ApiController::class)
@@ -111,15 +112,14 @@ class RouteRegistrar
             return [null, false, false];
         }
 
-        $routes = $this->router->getRoutes()->getRoutes();
-        $endpointIsFree = $this->conflicts->findIn($routes, $path, Settings::ROUTE_MARKER, 'GraphQL', Router::$verbs) === null;
+        $endpointIsFree = $this->conflicts->find($path, Settings::ROUTE_MARKER, 'GraphQL', Router::$verbs) === null;
         $oauth = $settings->oauthEnabled();
 
         // Access tokens are unusable without the OAuth routes, so while they're accepted, an existing route at one of
         // their paths keeps the API unregistered rather than being replaced, as validation rejects that endpoint.
         if (
-            (! $endpointIsFree && ! $this->hasCustomRoute($routes, $path)) ||
-            ($oauth && $this->resources->conflictIn($routes, $settings->oauthResource(), Settings::ROUTE_MARKER) !== null)
+            (! $endpointIsFree && ! $this->hasCustomRoute($path)) ||
+            ($oauth && $this->resources->conflict($settings->oauthResource(), Settings::ROUTE_MARKER) !== null)
         ) {
             return [null, false, false];
         }
@@ -127,15 +127,11 @@ class RouteRegistrar
         return [$path, $endpointIsFree, $oauth];
     }
 
-    /**
-     * Whether a route outside Craft’s own sends the path to the GraphQL API.
-     *
-     * @param  Route[]  $routes
-     */
-    private function hasCustomRoute(array $routes, string $path): bool
+    /** Whether a route outside Craft’s own sends the path to the GraphQL API. */
+    private function hasCustomRoute(string $path): bool
     {
         return array_any(
-            $routes,
+            $this->conflicts->routesMatching([$path], EndpointConflicts::triggers()),
             fn (Route $route): bool => $route->uri() === $path && $route->getControllerClass() === ApiController::class,
         );
     }

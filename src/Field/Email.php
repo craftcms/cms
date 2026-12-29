@@ -89,7 +89,7 @@ class Email extends Field implements InlineEditableFieldInterface, InputSchemaFi
     #[Override]
     public function normalizeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
-        return $value !== '' ? $value : null;
+        return $value === '' || $value === [] ? null : $value;
     }
 
     #[Override]

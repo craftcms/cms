@@ -14,6 +14,7 @@ use CraftCms\Cms\FieldLayout\Events\FieldLayoutCustomFieldsResolving;
 use CraftCms\Cms\FieldLayout\Events\FieldLayoutUIElementsResolving;
 use CraftCms\Cms\FieldLayout\Events\FieldLayoutUiResolving;
 use CraftCms\Cms\FieldLayout\FieldLayoutElement;
+use CraftCms\Cms\FieldLayout\FieldLayoutTab;
 use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
 use CraftCms\Cms\FieldLayout\NativeFields;
 use CraftCms\Cms\Ui\Contracts\Node;
@@ -83,7 +84,7 @@ trait LegacyConstants
         $cardViewItems = array_flip($this->getCardView());
 
         /** @var BaseField[] */
-        return iterator_to_array($this->_elements(fn(FieldLayoutElement $layoutElement) => (
+        return iterator_to_array($this->_elements(fn(FieldLayoutElement $layoutElement): bool => (
             $layoutElement instanceof BaseField &&
             $layoutElement->previewable() &&
             (isset($cardViewItems[$layoutElement->attribute()]) || isset($cardViewItems["layoutElement:$layoutElement->uid"]))
@@ -101,12 +102,12 @@ trait LegacyConstants
         // filter only the selected attributes
         $attributes = array_filter(
             $this->type::cardAttributes($this),
-            fn($cardAttribute, $key) => isset($cardViewItems[$key]),
+            fn($cardAttribute, $key): bool => isset($cardViewItems[$key]),
             ARRAY_FILTER_USE_BOTH
         );
 
         // ensure we have value set too (not just the label)
-        array_walk($attributes, function(&$attribute, $key) {
+        array_walk($attributes, function(&$attribute, $key): void {
             $attribute['value'] = $key;
         });
 
@@ -131,7 +132,7 @@ trait LegacyConstants
 
     public static function registerEvents(): void
     {
-        Event::listen(function(FieldLayoutUiResolving $event) {
+        Event::listen(function(FieldLayoutUiResolving $event): void {
             if (!YiiEvent::hasHandlers(FieldLayout::class, FieldLayout::EVENT_CREATE_FORM)) {
                 return;
             }
@@ -146,11 +147,11 @@ trait LegacyConstants
 
             try {
                 $nodes = $event->ui->nodes();
-                $tabUids = array_map(fn($tab) => $tab->uid, $event->fieldLayout->getTabs());
+                $tabUids = array_map(fn(FieldLayoutTab $tab): ?string => $tab->uid, $event->fieldLayout->getTabs());
                 $ordered = [];
 
                 foreach ($yiiEvent->tabs as $index => $tab) {
-                    $node = array_find($nodes, fn(Node $node) => $node->uid() === $tab->uid)
+                    $node = array_find($nodes, fn(Node $node): bool => $node->uid() === $tab->uid)
                         ?? $legacyEvents->compileTab(
                             $event->fieldLayout,
                             $tab,
@@ -165,7 +166,7 @@ trait LegacyConstants
                 }
                 $event->ui = Ui::make([
                     ...$ordered,
-                    ...array_filter($nodes, fn(Node $node) => !in_array($node->uid(), $tabUids, true)),
+                    ...array_filter($nodes, fn(Node $node): bool => !in_array($node->uid(), $tabUids, true)),
                 ]);
 
                 if ($yiiEvent->static !== $static) {
@@ -176,7 +177,7 @@ trait LegacyConstants
             }
         });
 
-        Event::listen(function(FieldLayoutCustomFieldsResolving $event) {
+        Event::listen(function(FieldLayoutCustomFieldsResolving $event): void {
             if (YiiEvent::hasHandlers(FieldLayout::class, FieldLayout::EVENT_DEFINE_CUSTOM_FIELDS)) {
                 $yiiEvent = new DefineFieldLayoutCustomFieldsEvent(['fields' => $event->fields]);
                 $yiiEvent->sender = $event->fieldLayout;
@@ -200,7 +201,7 @@ trait LegacyConstants
             return $yiiEvent->fields;
         });
 
-        Event::listen(function(FieldLayoutUIElementsResolving $event) {
+        Event::listen(function(FieldLayoutUIElementsResolving $event): void {
             if (YiiEvent::hasHandlers(FieldLayout::class, FieldLayout::EVENT_DEFINE_UI_ELEMENTS)) {
                 $yiiEvent = new DefineFieldLayoutElementsEvent(['elements' => $event->elements]);
                 $yiiEvent->sender = $event->fieldLayout;

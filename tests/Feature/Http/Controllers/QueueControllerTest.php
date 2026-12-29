@@ -237,14 +237,44 @@ it('cancels all jobs', function () {
     expect(app(JobProgress::class)->getTotalJobs())->toBe(0);
 });
 
+function failQueueJob(): string
+{
+    $queue = app(QueueManager::class)->connection('database');
+    $name = Cms::config()->queue->name;
+    $queue->push(new FindAndReplace('missing', 'replacement'), queue: $name);
+    $job = $queue->pop($name);
+    $error = new RuntimeException('Failed');
+    $job->fail($error);
+    app('queue.failer')->log('database', $name, $job->getRawBody(), $error);
+
+    return $job->uuid();
+}
+
+it('does not retry a released job when retrying all failed jobs', function () {
+    Cms::config()->queue->runAutomatically(false);
+    $released = failQueueJob();
+    $remaining = failQueueJob();
+    $progress = app(JobProgress::class);
+
+    post(action([QueueController::class, 'cancel'], [$released]))->assertRedirect();
+    expect($progress->getFailed()->sole()->uid)->toBe($remaining);
+
+    post(action([QueueController::class, 'retryAll']))->assertRedirectBack();
+
+    Artisan::call('queue:work', [
+        'connection' => 'database',
+        '--queue' => Cms::config()->queue->name,
+        '--stop-when-empty' => true,
+        '--sleep' => 0,
+    ]);
+
+    expect($progress->getProgress($remaining)?->status)->toBe(JobStatus::Done)
+        ->and($progress->getProgress($released))->toBeNull();
+});
+
 it('releases failed jobs when cancelling all jobs', function () {
     Cms::config()->queue->runAutomatically(false);
-    $queue = app(QueueManager::class)->connection('database');
-    $queue->push(new FindAndReplace('missing', 'replacement'), queue: Cms::config()->queue->name);
-    $job = $queue->pop(Cms::config()->queue->name);
-    app('queue.failer')->log('database', Cms::config()->queue->name, $job->getRawBody(), new RuntimeException('Failed'));
-    $job->delete();
-    app(JobProgress::class)->failed($job->uuid(), 'Failed Job', 'Failed');
+    failQueueJob();
 
     post(action([QueueController::class, 'cancelAll']))
         ->assertRedirectBack();
@@ -255,15 +285,10 @@ it('releases failed jobs when cancelling all jobs', function () {
 
 it('explicitly reactivates retried jobs with the same UID', function (string $method) {
     Cms::config()->queue->runAutomatically(false);
-    $queue = app(QueueManager::class)->connection('database');
-    $queue->push(new FindAndReplace('missing', 'replacement'), queue: Cms::config()->queue->name);
-    $job = $queue->pop(Cms::config()->queue->name);
-    $uid = $job->uuid();
-    $failedId = app('queue.failer')->log('database', Cms::config()->queue->name, $job->getRawBody(), new RuntimeException('Failed'));
-    $job->delete();
+    $uid = failQueueJob();
     app(JobProgress::class)->cancel($uid);
 
-    post(action([QueueController::class, $method], $method === 'retry' ? [$failedId] : []))
+    post(action([QueueController::class, $method], $method === 'retry' ? [$uid] : []))
         ->assertRedirectBack();
 
     expect(app(JobProgress::class)->getProgress($uid)?->status)->toBe(JobStatus::Pending);

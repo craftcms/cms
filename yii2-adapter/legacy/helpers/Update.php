@@ -24,10 +24,6 @@ class Update
     {
         $error = PHP::checkConstraint($constraint, $withLink);
 
-        if ($error) {
-            return false;
-        }
-
-        return true;
+        return !$error;
     }
 }

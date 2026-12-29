@@ -35,18 +35,18 @@ class TestSiteBehavior extends Behavior
     }
 }
 
-afterEach(function() {
+afterEach(function(): void {
     Event::off(LegacySite::class, LegacySite::EVENT_DEFINE_BEHAVIORS);
 });
 
-test('legacy site extends the new site data class and exposes the define behaviors event constant', function() {
+test('legacy site extends the new site data class and exposes the define behaviors event constant', function(): void {
     $site = new LegacySite();
 
     expect($site)->toBeInstanceOf(Site::class)
         ->and(LegacySite::EVENT_DEFINE_BEHAVIORS)->toBe('defineBehaviors');
 });
 
-test('site data supports manual behavior attachment and delegated access via macros', function() {
+test('site data supports manual behavior attachment and delegated access via macros', function(): void {
     $site = new Site();
 
     $site->attachBehavior('test:site', TestSiteBehavior::class);
@@ -62,8 +62,8 @@ test('site data supports manual behavior attachment and delegated access via mac
     expect($site->getFoo())->toBe('baz');
 });
 
-test('site data lazily attaches behaviors defined via the legacy define behaviors event', function() {
-    Event::on(LegacySite::class, LegacySite::EVENT_DEFINE_BEHAVIORS, function(DefineBehaviorsEvent $event) {
+test('site data lazily attaches behaviors defined via the legacy define behaviors event', function(): void {
+    Event::on(LegacySite::class, LegacySite::EVENT_DEFINE_BEHAVIORS, function(DefineBehaviorsEvent $event): void {
         $event->behaviors['event:site'] = TestSiteBehavior::class;
     });
 

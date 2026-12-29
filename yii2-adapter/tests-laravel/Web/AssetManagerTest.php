@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 uses(DatabaseTestCase::class);
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->originalState = Craft::$app->state;
     DB::table(Table::RESOURCEPATHS)->delete();
 
@@ -33,7 +33,7 @@ beforeEach(function () {
 
     $this->recordStatements = function (callable $callback): array {
         $statements = [];
-        DB::listen(function ($query) use (&$statements) {
+        DB::listen(function ($query) use (&$statements): void {
             if (str_contains($query->sql, 'resourcepaths')) {
                 $statements[] = strtolower($query->sql);
             }
@@ -41,17 +41,17 @@ beforeEach(function () {
         $callback();
 
         return [
-            'selects' => array_values(array_filter($statements, fn ($sql) => str_starts_with($sql, 'select'))),
-            'writes' => array_values(array_filter($statements, fn ($sql) => str_starts_with($sql, 'insert'))),
+            'selects' => array_values(array_filter($statements, fn ($sql): bool => str_starts_with($sql, 'select'))),
+            'writes' => array_values(array_filter($statements, fn ($sql): bool => str_starts_with($sql, 'insert'))),
         ];
     };
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Craft::$app->state = $this->originalState;
 });
 
-it('stores source paths with one query and writes nothing once they are stored', function () {
+it('stores source paths with one query and writes nothing once they are stored', function (): void {
     $statements = ($this->recordStatements)(fn () => ($this->publish)(['@app/base', '@app/db', '@app/helpers', '@app/base']));
 
     expect($statements['selects'])->toHaveCount(1)
@@ -64,7 +64,7 @@ it('stores source paths with one query and writes nothing once they are stored',
         ->and($statements['writes'])->toBe([]);
 });
 
-it('restores deleted and outdated source paths', function () {
+it('restores deleted and outdated source paths', function (): void {
     ($this->publish)(['@app/base', '@app/db']);
     $expected = ($this->storedPaths)();
     expect($expected)->toHaveCount(2);
@@ -77,7 +77,7 @@ it('restores deleted and outdated source paths', function () {
     expect(($this->storedPaths)())->toEqualCanonicalizing($expected);
 });
 
-it('stores source paths published while and after preparing the response', function () {
+it('stores source paths published while and after preparing the response', function (): void {
     $assetManager = ($this->createAssetManager)();
     $response = new Response();
     Craft::$app->state = Application::STATE_SENDING_RESPONSE;
@@ -99,7 +99,7 @@ it('stores source paths published while and after preparing the response', funct
     expect(($this->storedPaths)())->toHaveCount(4);
 });
 
-it('stores source paths with a hash callback', function (string $hash) {
+it('stores source paths with a hash callback', function (string $hash): void {
     $config = ['hashCallback' => fn (string $path): string => $hash];
 
     ($this->publish)(['@app/base'], $config);
@@ -113,7 +113,7 @@ it('stores source paths with a hash callback', function (string $hash) {
     '12345678',
 ]);
 
-it('does not store source paths when disabled', function () {
+it('does not store source paths when disabled', function (): void {
     ($this->publish)(['@app/base'], ['cacheSourcePaths' => false]);
 
     expect(($this->storedPaths)())->toBe([]);

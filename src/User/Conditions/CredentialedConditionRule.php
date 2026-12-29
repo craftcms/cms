@@ -28,11 +28,7 @@ class CredentialedConditionRule extends BaseLightswitchConditionRule implements 
         }
 
         // Exclude from the Credentialed/Inactive sources
-        if (in_array($condition->sourceKey, ['credentialed', 'inactive'])) {
-            return false;
-        }
-
-        return true;
+        return ! in_array($condition->sourceKey, ['credentialed', 'inactive']);
     }
 
     public function getLabel(): string

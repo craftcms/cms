@@ -18,9 +18,6 @@ use CraftCms\Cms\User\Elements\User;
  */
 class CreateElementCheckEvent extends AuthorizationCheckEvent
 {
-    /**
-     * Constructor
-     */
     public function __construct(User $user, array $attributes, array $config = [])
     {
         $this->attributes = $attributes;

@@ -262,8 +262,6 @@ class Str extends \Illuminate\Support\Str
     }
 
     /**
-     * Escapes shortcodes.
-     *
      * @since 4.5.0
      */
     public static function escapeShortcodes(string $str): string
@@ -389,7 +387,7 @@ class Str extends \Illuminate\Support\Str
 
         array_walk(
             $invisibleCharCodes,
-            fn (&$charCode): ?string => $charCode = preg_replace('/[0-9a-f]{4}/', '\\x{$0}', $charCode)
+            fn (string &$charCode): ?string => $charCode = preg_replace('/[0-9a-f]{4}/', '\\x{$0}', $charCode)
         );
 
         return sprintf('/[%s]/iu', implode('', $invisibleCharCodes));

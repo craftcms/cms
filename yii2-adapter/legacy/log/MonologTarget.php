@@ -24,8 +24,6 @@ use yii\i18n\PhpMessageSource;
 use yii\web\HttpException;
 
 /**
- * Class MonologTarget
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @property-read string $contextMessage
  * @since 4.0.0
@@ -163,7 +161,7 @@ class MonologTarget extends PsrTarget
         $levelMap = Collection::make((array) $this->getLevels());
         $monologLevel = Logger::toMonologLevel($level);
         $messages = Collection::make($messages)
-            ->filter(function ($message) use ($levelMap, $monologLevel) {
+            ->filter(function ($message) use ($levelMap, $monologLevel): bool {
                 $level = $message[1];
                 $psrLevel = is_int($level) ? $levelMap->get($level) : $level;
 

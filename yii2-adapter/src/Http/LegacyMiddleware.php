@@ -7,11 +7,14 @@
  * @license [New BSD License](http://www.opensource.org/licenses/bsd-license.php)
  */
 
+declare(strict_types=1);
+
 namespace CraftCms\Yii2Adapter\Http;
 
 use Closure;
 use Craft;
 use craft\helpers\App;
+use CraftCms\Cms\Queue\Listeners\InjectQueueRunner;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Yii2Adapter\Web\DummyResponse;
 use Illuminate\Foundation\Application;
@@ -95,7 +98,14 @@ class LegacyMiddleware
         self::cleanup();
 
         if ($yiiResponse instanceof \CraftCms\Yii2Adapter\Web\Response) {
-            return $yiiResponse->getIlluminateResponse(true);
+            $response = $yiiResponse->getIlluminateResponse(true);
+
+            // Laravel will give untyped raw data a default Content-Type of text/html.
+            if ($yiiResponse->format === $yiiResponse::FORMAT_RAW && !$response->headers->has('Content-Type')) {
+                request()->attributes->set(InjectQueueRunner::RUN_QUEUE, false);
+            }
+
+            return $response;
         }
 
         return new DummyResponse();
@@ -103,7 +113,7 @@ class LegacyMiddleware
 
     public static function cleanup(): void
     {
-        app()->terminating(function() {
+        app()->terminating(function (): void {
             if (!Craft::$app) {
                 return;
             }

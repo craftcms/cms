@@ -93,9 +93,6 @@ class Sso extends Component
      */
     private ?MemoizableArray $_providers = null;
 
-    /**
-     * Constructor
-     */
     public function __construct(array $config = [])
     {
         Edition::require(Edition::Enterprise);
@@ -140,7 +137,7 @@ class Sso extends Component
      */
     private function initProviders(array $configs = []): MemoizableArray
     {
-        $providers = array_map(function (string $handle, array $config) {
+        $providers = array_map(function (string $handle, array $config): ProviderInterface {
             $config['handle'] = $handle;
             return $this->createAuthProvider($config);
         }, array_keys($configs), $configs);

@@ -31,8 +31,6 @@ use Illuminate\Support\Facades\Event;
 use InvalidArgumentException;
 
 /**
- * Class Assets
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  *
  * @since 3.0.0
@@ -207,7 +205,7 @@ class Assets extends AssetsHelper
 
     public static function registerEvents(): void
     {
-        Event::listen(function (SetAssetFilename $event) {
+        Event::listen(function (SetAssetFilename $event): void {
             if (YiiEvent::hasHandlers(self::class, self::EVENT_SET_FILENAME)) {
                 $yiiEvent = new SetAssetFilenameEvent([
                     'filename' => $event->filename,

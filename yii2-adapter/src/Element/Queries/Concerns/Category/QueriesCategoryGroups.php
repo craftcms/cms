@@ -42,7 +42,7 @@ trait QueriesCategoryGroups
 
     protected function initQueriesGroups(): void
     {
-        $this->beforeQuery(function(CategoryQuery $categoryQuery) {
+        $this->beforeQuery(function(CategoryQuery $categoryQuery): void {
             $this->normalizeGroupId($categoryQuery);
 
             if ($categoryQuery->groupId === []) {
@@ -111,7 +111,7 @@ trait QueriesCategoryGroups
             $this->structureId = $value->structureId;
         } elseif ($value === '*') {
             $this->groupId = Craft::$app->getCategories()->getAllGroupIds();
-        } elseif (Query::normalizeParam($value, function($item) {
+        } elseif (Query::normalizeParam($value, function($item): ?int {
             if (is_string($item)) {
                 $item = Craft::$app->getCategories()->getGroupByHandle($item);
             }

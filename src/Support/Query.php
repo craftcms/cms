@@ -234,7 +234,7 @@ readonly class Query
                     }
 
                     // Unescape any asterisks and :empty:/:notempty:
-                    if (in_array(strtolower($value), ['\\:empty:', '\\:notempty:', '\\not :empty:'])) {
+                    if (in_array(strtolower($value), ['\\:empty:', '\\:notempty:', '\\not :empty:'], true)) {
                         $value = ltrim($value, '\\');
                     } else {
                         $value = str_replace('\*', '*', $value);
@@ -747,7 +747,7 @@ readonly class Query
      */
     public static function escapeParam(string $value): string
     {
-        if (in_array(strtolower($value), [':empty:', 'not :empty:', ':notempty:'])) {
+        if (in_array(strtolower($value), [':empty:', 'not :empty:', ':notempty:'], true)) {
             return "\\$value";
         }
 

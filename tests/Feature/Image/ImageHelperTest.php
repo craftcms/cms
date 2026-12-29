@@ -35,6 +35,7 @@ beforeEach(function () {
         'example-jxl-div8.jxl',
         'example-jxl-ratio.jxl',
         'example-jxl.jxl',
+        'example-tiff-big-endian.tif',
         'example-webp-alpha.webp',
         'example-webp-lossless.webp',
         'example-webp.webp',
@@ -214,6 +215,11 @@ it('parses svg sizes from markup', function (array $expected, string $svg) {
     [[100, 100], (string) file_get_contents(dirname(__DIR__, 2).'/_data/assets/files/gng.svg')],
     [[100, 100], (string) file_get_contents(dirname(__DIR__, 2).'/_data/assets/files/no-dimension-svg.svg')],
     [[100, 100], (string) file_get_contents(dirname(__DIR__, 2).'/_data/assets/files/google.png')],
+    // Only one dimension and no viewBox: the image is square
+    [[800, 800], '<svg xmlns="http://www.w3.org/2000/svg" height="800"></svg>'],
+    [[400, 400], '<svg xmlns="http://www.w3.org/2000/svg" width="400"></svg>'],
+    [[1, 1], '<svg xmlns="http://www.w3.org/2000/svg" width="0.5"></svg>'],
+    [[100, 50], '<svg xmlns="http://www.w3.org/2000/svg" height="800" viewBox="0 0 100 50"></svg>'],
 ]);
 
 it('returns image dimensions from supported stream signatures', function (array|false $expected, string $file) {
@@ -241,7 +247,54 @@ it('returns image dimensions from supported stream signatures', function (array|
     [[333, 217], 'example-jxl-container.jxl'],
     [[640, 480], 'example-jxl-ratio.jxl'],
     [[128, 72], 'example-jxl-div8.jxl'],
+    [[1728, 2376], 'random.tif'],
+    [[37, 19], 'example-tiff-big-endian.tif'],
     [false, 'craft-logo.svg'],
+]);
+
+it('reads a TIFF’s dimensions from a stream that can’t seek', function () {
+    // The IFD is at the end of the file, so the stream is read forward to it
+    $process = proc_open(
+        [PHP_BINARY, '-r', 'readfile($argv[1]);', $this->sandboxPath.'/random.tif'],
+        [1 => ['pipe', 'w']],
+        $pipes,
+    );
+
+    try {
+        expect(stream_get_meta_data($pipes[1])['seekable'])->toBeFalse()
+            ->and(ImageHelper::imageSizeByStream($pipes[1]))->toBe([1728, 2376]);
+    } finally {
+        fclose($pipes[1]);
+        proc_close($process);
+    }
+});
+
+it('reads a TIFF’s dimensions from a stream that starts with other data', function () {
+    $stream = fopen('php://memory', 'r+b');
+    fwrite($stream, 'prefix'.file_get_contents($this->sandboxPath.'/random.tif'));
+    fseek($stream, 6);
+
+    expect(ImageHelper::imageSizeByStream($stream))->toBe([1728, 2376]);
+});
+
+it('returns TIFF dimensions stored as LONG values', function () {
+    $stream = fopen('php://memory', 'r+b');
+    fwrite($stream, "MM\x00\x2A".pack('Nn', 8, 2).pack('nnNN', 256, 4, 1, 70000).pack('nnNN', 257, 4, 1, 3));
+    rewind($stream);
+
+    expect(ImageHelper::imageSizeByStream($stream))->toBe([70000, 3]);
+});
+
+it('doesn’t read TIFF dimensions it can’t trust from a stream', function (string $data) {
+    $stream = fopen('php://memory', 'r+b');
+    fwrite($stream, $data);
+    rewind($stream);
+
+    expect(ImageHelper::imageSizeByStream($stream))->toBeFalse();
+})->with([
+    'an ImageWidth with two values, whose value field holds an offset' => ["MM\x00\x2A".pack('Nn', 8, 2).pack('nnNN', 256, 4, 2, 70000).pack('nnNN', 257, 4, 1, 3)],
+    'a width too big to store' => ["MM\x00\x2A".pack('Nn', 8, 2).pack('nnNN', 256, 4, 1, 0x80000000).pack('nnNN', 257, 4, 1, 3)],
+    'BigTIFF, with a directory that would otherwise be readable' => ["II\x2B\x00".pack('Vv', 8, 2).pack('vvVV', 256, 4, 1, 640).pack('vvVV', 257, 4, 1, 480)],
 ]);
 
 it('throws for non-resource stream input', function () {

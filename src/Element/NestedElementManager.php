@@ -1505,8 +1505,15 @@ class NestedElementManager extends Component
                 ->indexBy('canonicalId')
                 ->all();
 
-            // Keep the derivative's own sort order if it was modified for this site
-            $mergeSortOrder = ! $this->isModified($localizedOwner);
+            // Keep the derivative's own sort order if it was modified for any of the sites that share these nested elements
+            $siteIds = $this->getSupportedSiteIds($canonicalOwner);
+            $mergeSortOrder = true;
+            foreach ($siteIds as $siteId) {
+                if (isset($localizedOwners[$siteId]) && $this->isModified($localizedOwners[$siteId])) {
+                    $mergeSortOrder = false;
+                    break;
+                }
+            }
 
             foreach ($canonicalElements as $canonicalElement) {
                 if (isset($derivativeElements[$canonicalElement->id])) {
@@ -1567,7 +1574,6 @@ class NestedElementManager extends Component
             }
 
             // Keep track of the sites we've already covered
-            $siteIds = $this->getSupportedSiteIds($canonicalOwner);
             foreach ($siteIds as $siteId) {
                 $handledSiteIds[$siteId] = true;
             }
@@ -1588,6 +1594,7 @@ class NestedElementManager extends Component
                 ->revisions(null)
                 ->trashed(null)
                 ->status(null)
+                ->archived($owner->archived)
                 ->indexBy('siteId')
                 ->all();
         }

@@ -121,8 +121,6 @@ class ElementHelper
     }
 
     /**
-     * Normalizes a slug.
-     *
      * @param  string|null  $language  The slug's language.
      */
     public static function normalizeSlug(string $slug, ?string $language = null): string
@@ -338,7 +336,7 @@ class ElementHelper
             return true;
         }
 
-        return array_any(self::supportedSitesForElement($element), fn ($siteInfo) => $user->can(sprintf('editSite:%s', $siteInfo['siteUid'])));
+        return array_any(self::supportedSitesForElement($element), fn (array $siteInfo) => $user->can(sprintf('editSite:%s', $siteInfo['siteUid'])));
     }
 
     /**

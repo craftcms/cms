@@ -13,8 +13,6 @@ use craft\test\ActiveFixture;
 use CraftCms\Cms\Support\Facades\Sites;
 
 /**
- * Class SitesFixture
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2

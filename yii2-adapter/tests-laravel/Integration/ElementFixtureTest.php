@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Event;
 
 uses(DatabaseTestCase::class);
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->actingAs(User::factory()->admin()->create());
 });
 
@@ -49,7 +49,7 @@ function elementFixtureSectionHasVersioning(Section $section): bool
     return Sections::getSectionById($section->id)->enableVersioning;
 }
 
-it('doesn’t create revisions by default, and restores enableVersioning afterward', function() {
+it('doesn’t create revisions by default, and restores enableVersioning afterward', function(): void {
     $entryType = EntryTypeModel::factory()->create(['hasTitleField' => true]);
     $section = Section::factory()
         ->withEntryTypes($entryType)
@@ -77,7 +77,7 @@ it('doesn’t create revisions by default, and restores enableVersioning afterwa
         ->and(elementFixtureHasRevisions($entry))->toBeTrue();
 });
 
-it('creates revisions when the fixture opts in via $createRevisions', function() {
+it('creates revisions when the fixture opts in via $createRevisions', function(): void {
     $entryType = EntryTypeModel::factory()->create(['hasTitleField' => true]);
     $section = Section::factory()
         ->withEntryTypes($entryType)
@@ -101,7 +101,7 @@ it('creates revisions when the fixture opts in via $createRevisions', function()
         ->and(elementFixtureHasRevisions($entry))->toBeTrue();
 });
 
-it('restores enableVersioning even when the fixture save fails', function() {
+it('restores enableVersioning even when the fixture save fails', function(): void {
     $entryType = EntryTypeModel::factory()->create(['hasTitleField' => true]);
     $section = Section::factory()
         ->withEntryTypes($entryType)
@@ -132,7 +132,7 @@ it('restores enableVersioning even when the fixture save fails', function() {
         ->and(elementFixtureSectionHasVersioning($section))->toBeTrue();
 });
 
-it('suppresses versioning independently on a nested Matrix block saved by the fixture', function() {
+it('suppresses versioning independently on a nested Matrix block saved by the fixture', function(): void {
     $blockTextField = Field::factory()->create([
         'name' => 'Block Text',
         'handle' => 'blockText',

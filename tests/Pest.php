@@ -24,9 +24,12 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use CraftCms\DependencyAwareCache\Facades\DependencyCache;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route as LaravelRoute;
 use Illuminate\Routing\RouteCollection;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
@@ -145,6 +148,41 @@ function enableMcp(array $settings = []): void
 }
 
 /**
+ * Caches the router's routes, as `route:cache` does, and returns a router that counts the route objects Laravel creates
+ * from them.
+ *
+ * @param  (Closure(LaravelRoute): bool)|null  $filter  The routes to cache, or null for all of them.
+ */
+function cacheRoutes(?Closure $filter = null): Router
+{
+    $routes = new RouteCollection;
+
+    foreach (Route::getRoutes()->getRoutes() as $route) {
+        if ($filter === null || $filter($route)) {
+            $routes->add($route);
+        }
+    }
+
+    Route::setCompiledRoutes($routes->compile());
+
+    $counter = new class(app(Dispatcher::class), app()) extends Router
+    {
+        public int $created = 0;
+
+        public function newRoute($methods, $uri, $action): LaravelRoute
+        {
+            $this->created++;
+
+            return parent::newRoute($methods, $uri, $action);
+        }
+    };
+
+    Route::getRoutes()->setRouter($counter);
+
+    return $counter;
+}
+
+/**
  * Enables the GraphQL API and re-registers its routes for the new settings.
  *
  * @param  array{enabled?: bool, authenticatedEnabled?: bool, route?: string}  $settings
@@ -250,9 +288,19 @@ expect()->extend('toContainTag', function (string $tag, array $attributes = []) 
  */
 function visitCp(string $path = ''): AwaitableWebpage
 {
+    return visit(cpPath($path))->assertPresent('main[id]');
+}
+
+/**
+ * The URL path of a control panel page, with the configured control panel trigger.
+ *
+ *     visitCp('assets/photos')->assertPathIs(cpPath('assets/photos'));
+ */
+function cpPath(string $path = ''): string
+{
     $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
 
-    return visit('/'.ltrim("$cpTrigger/".ltrim($path, '/'), '/'))->assertPresent('main[id]');
+    return '/'.ltrim("$cpTrigger/".ltrim($path, '/'), '/');
 }
 
 /**

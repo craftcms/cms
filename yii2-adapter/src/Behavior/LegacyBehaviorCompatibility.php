@@ -549,7 +549,7 @@ class LegacyBehaviorCompatibility
     {
         return Utils::getPublicProperties(
             $object,
-            fn(ReflectionProperty $property) => self::isWritablePublicProperty($property),
+            fn(ReflectionProperty $property): bool => self::isWritablePublicProperty($property),
         );
     }
 
@@ -662,6 +662,6 @@ class LegacyBehaviorCompatibility
             return null;
         }
 
-        return array_find_key($state->behaviors, fn($behavior) => $behavior instanceof $name);
+        return array_find_key($state->behaviors, fn($behavior): bool => $behavior instanceof $name);
     }
 }

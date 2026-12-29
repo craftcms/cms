@@ -247,7 +247,6 @@ class Entries extends Component
      * {% set total = craft.app.entries.totalSections %}
      * ```
      *
-     * @return int
      * @since 5.0.0
      */
     public function getTotalSections(): int
@@ -267,7 +266,6 @@ class Entries extends Component
      * {% set total = craft.app.entries.totalEditableSections %}
      * ```
      *
-     * @return int
      * @since 5.0.0
      */
     public function getTotalEditableSections(): int
@@ -287,9 +285,6 @@ class Entries extends Component
      * {% set section = craft.app.entries.getSectionById(1) %}
      * ```
      *
-     * @param int $sectionId
-     *
-     * @return Section|null
      * @since 5.0.0
      */
     public function getSectionById(int $sectionId): ?Section
@@ -309,9 +304,6 @@ class Entries extends Component
      * {% set section = craft.app.entries.getSectionByUid('b3a9eef3-9444-4995-84e2-6dc6b60aebd2') %}
      * ```
      *
-     * @param string $uid
-     *
-     * @return Section|null
      * @since 5.0.0
      */
     public function getSectionByUid(string $uid): ?Section
@@ -331,9 +323,6 @@ class Entries extends Component
      * {% set section = craft.app.entries.getSectionByHandle('news') %}
      * ```
      *
-     * @param string $sectionHandle
-     *
-     * @return Section|null
      * @since 5.0.0
      */
     public function getSectionByHandle(string $sectionHandle): ?Section
@@ -344,8 +333,6 @@ class Entries extends Component
     /**
      * Returns a section’s site-specific settings.
      *
-     * @param int $sectionId
-     *
      * @return SectionSiteSettings[] The section’s site-specific settings.
      * @since 5.0.0
      */
@@ -355,8 +342,6 @@ class Entries extends Component
     }
 
     /**
-     * Saves a section.
-     *
      * ---
      *
      * ```php
@@ -384,7 +369,6 @@ class Entries extends Component
      * @param Section $section The section to be saved
      * @param bool $runValidation Whether the section should be validated
      *
-     * @return bool
      * @throws SectionNotFoundException if $section->id is invalid
      * @throws Throwable if reasons
      * @since 5.0.0
@@ -396,8 +380,6 @@ class Entries extends Component
 
     /**
      * Handle section change
-     *
-     * @param ConfigEvent $event
      *
      * @since 5.0.0
      */
@@ -415,8 +397,6 @@ class Entries extends Component
      * $success = Craft::$app->entries->deleteSectionById(1);
      * ```
      *
-     * @param int $sectionId
-     *
      * @return bool Whether the section was deleted successfully
      * @throws Throwable if reasons
      * @since 5.0.0
@@ -427,15 +407,11 @@ class Entries extends Component
     }
 
     /**
-     * Deletes a section.
-     *
      * ---
      *
      * ```php
      * $success = Craft::$app->entries->deleteSection($section);
      * ```
-     *
-     * @param Section $section
      *
      * @return bool Whether the section was deleted successfully
      * @throws Throwable if reasons
@@ -449,8 +425,6 @@ class Entries extends Component
     /**
      * Handle a section getting deleted
      *
-     * @param ConfigEvent $event
-     *
      * @since 5.0.0
      */
     public function handleDeletedSection(ConfigEvent $event): void
@@ -460,8 +434,6 @@ class Entries extends Component
 
     /**
      * Prune a deleted site from section site settings.
-     *
-     * @param DeleteSiteEvent $event
      *
      * @since 5.0.0
      */
@@ -480,13 +452,6 @@ class Entries extends Component
     /**
      * Returns data for the Sections index page in the control panel.
      *
-     * @param int $page
-     * @param int $limit
-     * @param string|null $searchTerm
-     * @param string $orderBy
-     * @param int $sortDir
-     *
-     * @return array
      * @since 5.5.0
      */
     public function getSectionTableData(
@@ -510,8 +475,6 @@ class Entries extends Component
      * ```php
      * $entryTypes = Craft::$app->entries->getEntryTypesBySectionId(1);
      * ```
-     *
-     * @param int $sectionId
      *
      * @return EntryType[]
      * @since 5.0.0
@@ -547,10 +510,6 @@ class Entries extends Component
      * $entryType = Craft::$app->entries->getEntryTypeById(1);
      * ```
      *
-     * @param int $entryTypeId
-     * @param bool $withTrashed
-     *
-     * @return EntryType|null
      * @since 5.0.0
      */
     public function getEntryTypeById(int $entryTypeId, bool $withTrashed = false): ?EntryType
@@ -561,9 +520,6 @@ class Entries extends Component
     /**
      * Returns an entry type by its UID.
      *
-     * @param string $uid
-     *
-     * @return EntryType|null
      * @since 5.0.0
      */
     public function getEntryTypeByUid(string $uid): ?EntryType
@@ -580,9 +536,6 @@ class Entries extends Component
      * $entryType = Craft::$app->entries->getEntryTypeByHandle('article');
      * ```
      *
-     * @param string $entryTypeHandle
-     *
-     * @return EntryType|null
      * @since 5.0.0
      */
     public function getEntryTypeByHandle(string $entryTypeHandle): ?EntryType
@@ -595,7 +548,6 @@ class Entries extends Component
      *
      * @param EntryType|int|string|array{id?:int,uid?:string,name?:string,handle?:string} $entryType
      *
-     * @return EntryType|null
      * @since 5.6.0
      */
     public function getEntryType(mixed $entryType): ?EntryType
@@ -604,8 +556,6 @@ class Entries extends Component
     }
 
     /**
-     * Saves an entry type.
-     *
      * @param EntryType $entryType The entry type to be saved
      * @param bool $runValidation Whether the entry type should be validated
      *
@@ -621,8 +571,6 @@ class Entries extends Component
 
     /**
      * Handle entry type change
-     *
-     * @param ConfigEvent $event
      *
      * @since 5.0.0
      */
@@ -640,8 +588,6 @@ class Entries extends Component
      * $success = Craft::$app->entries->deleteEntryTypeById(1);
      * ```
      *
-     * @param int $entryTypeId
-     *
      * @return bool Whether the entry type was deleted successfully
      * @throws Throwable if reasons
      * @since 5.0.0
@@ -652,15 +598,11 @@ class Entries extends Component
     }
 
     /**
-     * Deletes an entry type.
-     *
      * ---
      *
      * ```php
      * $success = Craft::$app->entries->deleteEntryType($entryType);
      * ```
-     *
-     * @param EntryType $entryType
      *
      * @return bool Whether the entry type was deleted successfully
      * @throws Throwable if reasons
@@ -673,8 +615,6 @@ class Entries extends Component
 
     /**
      * Handle an entry type getting deleted
-     *
-     * @param ConfigEvent $event
      *
      * @since 5.0.0
      */
@@ -696,13 +636,6 @@ class Entries extends Component
     /**
      * Returns data for the Entry Types index page in the control panel.
      *
-     * @param int $page
-     * @param int $limit
-     * @param string|null $searchTerm
-     * @param string $orderBy
-     * @param int $sortDir
-     *
-     * @return array
      * @since 5.0.0
      * @internal
      */
@@ -729,7 +662,6 @@ class Entries extends Component
      * @param int $entryId The entry’s ID.
      * @param int|string|int[]|null $siteId The site(s) to fetch the entry in.
      * Defaults to the current site.
-     * @param array $criteria
      *
      * @return Entry|null The entry with the given ID, or `null` if an entry could not be found.
      */
@@ -754,10 +686,6 @@ class Entries extends Component
     /**
      * Move entry to a different section.
      *
-     * @param Entry $entry
-     * @param Section $section
-     *
-     * @return bool
      * @throws Exception
      * @throws InvalidElementException
      * @throws Throwable
@@ -773,7 +701,6 @@ class Entries extends Component
      * Reassigns entries to a new author.
      *
      * @param int|int[] $oldUserId
-     * @param int $newUserId
      * @return int The number of affected entries
      * @since 5.10.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Entry\Entries::reassignEntries()} instead.
@@ -785,7 +712,7 @@ class Entries extends Component
 
     public static function registerEvents(): void
     {
-        Event::listen(SectionSaving::class, function (SectionSaving $event) {
+        Event::listen(SectionSaving::class, function (SectionSaving $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_BEFORE_SAVE_SECTION)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_BEFORE_SAVE_SECTION, new SectionEvent([
                     'section' => $event->section,
@@ -794,7 +721,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(SectionSaved::class, function (SectionSaved $event) {
+        Event::listen(SectionSaved::class, function (SectionSaved $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_AFTER_SAVE_SECTION)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_AFTER_SAVE_SECTION, new SectionEvent([
                     'section' => $event->section,
@@ -803,7 +730,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(SectionDeleting::class, function (SectionDeleting $event) {
+        Event::listen(SectionDeleting::class, function (SectionDeleting $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_BEFORE_DELETE_SECTION)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_BEFORE_DELETE_SECTION, new SectionEvent([
                     'section' => $event->section,
@@ -811,7 +738,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(SectionDeletionApplying::class, function (SectionDeletionApplying $event) {
+        Event::listen(SectionDeletionApplying::class, function (SectionDeletionApplying $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_BEFORE_APPLY_SECTION_DELETE)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_BEFORE_APPLY_SECTION_DELETE, new SectionEvent([
                     'section' => $event->section,
@@ -819,7 +746,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(SectionDeleted::class, function (SectionDeleted $event) {
+        Event::listen(SectionDeleted::class, function (SectionDeleted $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_AFTER_DELETE_SECTION)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_AFTER_DELETE_SECTION, new SectionEvent([
                     'section' => $event->section,
@@ -827,7 +754,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(EntryTypeSaving::class, function (EntryTypeSaving $event) {
+        Event::listen(EntryTypeSaving::class, function (EntryTypeSaving $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_BEFORE_SAVE_ENTRY_TYPE)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_BEFORE_SAVE_ENTRY_TYPE, new EntryTypeEvent([
                     'entryType' => $event->entryType,
@@ -836,7 +763,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(EntryTypeSaved::class, function (EntryTypeSaved $event) {
+        Event::listen(EntryTypeSaved::class, function (EntryTypeSaved $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_AFTER_SAVE_ENTRY_TYPE)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_AFTER_SAVE_ENTRY_TYPE, new EntryTypeEvent([
                     'entryType' => $event->entryType,
@@ -845,7 +772,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(EntryTypeDeleting::class, function (EntryTypeDeleting $event) {
+        Event::listen(EntryTypeDeleting::class, function (EntryTypeDeleting $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_BEFORE_DELETE_ENTRY_TYPE)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_BEFORE_DELETE_ENTRY_TYPE, new EntryTypeEvent([
                     'entryType' => $event->entryType,
@@ -853,7 +780,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(EntryTypeDeletionApplying::class, function (EntryTypeDeletionApplying $event) {
+        Event::listen(EntryTypeDeletionApplying::class, function (EntryTypeDeletionApplying $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_BEFORE_APPLY_ENTRY_TYPE_DELETE)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_BEFORE_APPLY_ENTRY_TYPE_DELETE, new EntryTypeEvent([
                     'entryType' => $event->entryType,
@@ -861,7 +788,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(EntryTypeDeleted::class, function (EntryTypeDeleted $event) {
+        Event::listen(EntryTypeDeleted::class, function (EntryTypeDeleted $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_AFTER_DELETE_ENTRY_TYPE)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_AFTER_DELETE_ENTRY_TYPE, new EntryTypeEvent([
                     'entryType' => $event->entryType,
@@ -869,7 +796,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(EntryMovingToSection::class, function (EntryMovingToSection $event) {
+        Event::listen(EntryMovingToSection::class, function (EntryMovingToSection $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_BEFORE_MOVE_TO_SECTION)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_BEFORE_MOVE_TO_SECTION, new MoveEntryEvent([
                     'entry' => $event->entry,
@@ -878,7 +805,7 @@ class Entries extends Component
             }
         });
 
-        Event::listen(EntryMovedToSection::class, function (EntryMovedToSection $event) {
+        Event::listen(EntryMovedToSection::class, function (EntryMovedToSection $event): void {
             if (Craft::$app->getEntries()->hasEventHandlers(self::EVENT_AFTER_MOVE_TO_SECTION)) {
                 Craft::$app->getEntries()->trigger(self::EVENT_AFTER_MOVE_TO_SECTION, new MoveEntryEvent([
                     'entry' => $event->entry,

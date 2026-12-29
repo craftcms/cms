@@ -61,8 +61,6 @@ class Drafts extends Component
     /**
      * Returns drafts for a given element ID that the current user is allowed to edit
      *
-     * @param ElementInterface $element
-     * @param string|null $permission
      * @return ElementInterface[]
      */
     public function getEditableDrafts(ElementInterface $element, ?string $permission = null): array
@@ -98,7 +96,6 @@ class Drafts extends Component
      * Returns the next auto-generated draft name that should be assigned, for the given canonical element.
      *
      * @param int $canonicalId The canonical element’s ID
-     * @return string
      * @since 3.6.5
      */
     public function generateDraftName(int $canonicalId): string
@@ -107,14 +104,6 @@ class Drafts extends Component
     }
 
     /**
-     * Saves an element as a draft.
-     *
-     * @param ElementInterface $element
-     * @param int|null $creatorId
-     * @param string|null $name
-     * @param string|null $notes
-     * @param bool $markAsSaved
-     * @return bool
      * @throws Throwable
      */
     public function saveElementAsDraft(ElementInterface $element, ?int $creatorId = null, ?string $name = null, ?string $notes = null, bool $markAsSaved = true): bool
@@ -142,7 +131,6 @@ class Drafts extends Component
     /**
      * Removes draft data from the given draft.
      *
-     * @param ElementInterface $draft
      * @throws InvalidElementException
      * @since 4.0.0
      */
@@ -162,12 +150,6 @@ class Drafts extends Component
     /**
      * Creates a new row in the `drafts` table.
      *
-     * @param string|null $name
-     * @param string|null $notes
-     * @param int|null $creatorId
-     * @param int|null $canonicalId
-     * @param bool $trackChanges
-     * @param bool $provisional
      * @return int The new draft ID
      * @throws DbException
      * @since 3.6.4
@@ -191,7 +173,7 @@ class Drafts extends Component
             self::EVENT_BEFORE_APPLY_DRAFT => DraftApplying::class,
             self::EVENT_AFTER_APPLY_DRAFT => DraftApplied::class,
         ] as $old => $new) {
-            Event::listen($new, function (\CraftCms\Cms\Element\Events\DraftEvent $event) use ($old) {
+            Event::listen($new, function (\CraftCms\Cms\Element\Events\DraftEvent $event) use ($old): void {
                 if (Craft::$app->getDrafts()->hasEventHandlers($old)) {
                     $yiiEvent = new DraftEvent([
                         'canonical' => $event->canonical,

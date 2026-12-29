@@ -40,9 +40,6 @@ class ElementsTest extends TestCase
      */
     public $elements;
 
-    /**
-     * @return void
-     */
     public function testParseRefs(): void
     {
         $this->markTestSkipped('Port to Laravel');
@@ -85,7 +82,7 @@ class ElementsTest extends TestCase
         ];
 
         foreach ($strings as $label => [$expected, $text]) {
-            self::assertEquals($expected, $this->elements->parseRefs($text), $label);
+            $this->assertEquals($expected, $this->elements->parseRefs($text), $label);
         }
     }
 
@@ -97,12 +94,12 @@ class ElementsTest extends TestCase
         Auth::login($user);
         Craft::$app->getUser()->setIdentity(new IdentityWrapper($user));
 
-        $this->elements->on(Elements::EVENT_AUTHORIZE_VIEW, function (AuthorizationCheckEvent $event) use ($user) {
-            self::assertSame($user->id, $event->user->id);
+        $this->elements->on(Elements::EVENT_AUTHORIZE_VIEW, function (AuthorizationCheckEvent $event) use ($user): void {
+            $this->assertSame($user->id, $event->user->id);
             $event->authorized = true;
         });
 
-        self::assertTrue($this->elements->canView($entry));
+        $this->assertTrue($this->elements->canView($entry));
     }
 
     public function testCanSaveCanonicalUsesAuthorizeSaveEvent(): void
@@ -111,12 +108,12 @@ class ElementsTest extends TestCase
         $user = $this->_getUser();
         $entry->draftId = 100;
 
-        $this->elements->on(Elements::EVENT_AUTHORIZE_SAVE, function (AuthorizationCheckEvent $event) use ($user) {
-            self::assertSame($user->id, $event->user->id);
+        $this->elements->on(Elements::EVENT_AUTHORIZE_SAVE, function (AuthorizationCheckEvent $event) use ($user): void {
+            $this->assertSame($user->id, $event->user->id);
             $event->authorized = true;
         });
 
-        self::assertTrue($this->elements->canSaveCanonical($entry, $user));
+        $this->assertTrue($this->elements->canSaveCanonical($entry, $user));
     }
 
     public function _fixtures(): array

@@ -256,3 +256,112 @@ it('makes the global footer as tall as the header bar, with a hairline as far fr
   expect(spaces()[1]).toBeCloseTo(after, 0);
   sidebar.toggle();
 });
+
+it.each([
+  ['as wide as its track', null],
+  // As a width dragged beside the secondary nav can leave it.
+  ['capped narrower than its track', '250px'],
+])(
+  'resizes the content once, without a scrollbar, as the details column slides shut and open behind it, %s',
+  async (_, cap) => {
+    // A width where the column's last frame overshot the panel by a pixel.
+    await page.viewport(1519, 900);
+
+    const container = document.createElement('div');
+    document.body.append(container);
+    app = createApp({
+      render: () =>
+        h(
+          PageScreen,
+          {title: 'Test'},
+          {
+            default: () => h('p', 'The content of the screen. '.repeat(40)),
+            'content-details': () => h('p', {class: 'meta'}, 'Side panel'),
+          }
+        ),
+    });
+    app.mount(container);
+
+    const main = container.querySelector<HTMLElement>('#content-main')!;
+    const panel = container.querySelector<HTMLElement>('.cp-body__panel')!;
+    const trigger = () =>
+      container.querySelector<HTMLButtonElement>(
+        'button[aria-controls="details-panel-details-panel"]'
+      )!;
+    const details = () =>
+      container.querySelector<HTMLElement>('#details-panel-details-panel')!;
+    await vi.waitFor(() => expect(details().checkVisibility()).toBe(true));
+
+    if (cap) {
+      const layout = container.querySelector<HTMLElement>('.cp-content')!;
+      layout.style.setProperty('--cp-content-details-max', cap);
+      await vi.waitFor(() =>
+        expect(
+          container
+            .querySelector('.cp-content__details')!
+            .getBoundingClientRect().width
+        ).toBe(parseFloat(cap))
+      );
+    }
+
+    const open = main.getBoundingClientRect().width;
+    const pane = () =>
+      container.querySelector<HTMLElement>('.cp-content__details-pane')!;
+    const paneStart = pane().getBoundingClientRect().left;
+
+    /**
+     * The content's widths after clicking the trigger, whether the panel
+     * scrolled sideways, and how far the pane moved while it slid, until `done`.
+     */
+    async function toggle(done: () => boolean) {
+      const widths: number[] = [];
+      let paneMoved = 0;
+      let overflowed = false;
+      const observer = new ResizeObserver(([entry]) => {
+        widths.push(Math.round(entry!.borderBoxSize[0]!.inlineSize));
+      });
+      observer.observe(main);
+      // The observer's first report is the width it starts at.
+      await vi.waitFor(() => expect(widths).toHaveLength(1));
+      trigger().click();
+      await new Promise<void>((resolve) => {
+        const frame = () => {
+          overflowed ||= panel.scrollWidth > panel.clientWidth;
+          // The slide's animations, not the scrollers' scroll-driven fades.
+          const sliding = document
+            .getAnimations()
+            .some((animation) => !(animation instanceof CSSAnimation));
+
+          if (sliding) {
+            paneMoved = Math.max(
+              paneMoved,
+              Math.abs(pane().getBoundingClientRect().left - paneStart)
+            );
+          }
+
+          if (done() && !sliding) {
+            resolve();
+          } else {
+            requestAnimationFrame(frame);
+          }
+        };
+        requestAnimationFrame(frame);
+      });
+      observer.disconnect();
+
+      return {widths: widths.slice(1), overflowed, paneMoved};
+    }
+
+    const shut = await toggle(() => !details().checkVisibility());
+    expect(shut.overflowed).toBe(false);
+    expect(shut.widths).toHaveLength(1);
+    expect(shut.widths[0]).toBeGreaterThan(open);
+    // The content's edge moves across the pane, which holds still behind it.
+    expect(shut.paneMoved).toBeLessThan(1);
+
+    const opened = await toggle(() => details().checkVisibility());
+    expect(opened.overflowed).toBe(false);
+    expect(opened.widths).toEqual([Math.round(open)]);
+    expect(opened.paneMoved).toBeLessThan(1);
+  }
+);

@@ -61,7 +61,7 @@ class Upgrade extends Utility
         }
 
         $version = (int) Cms::VERSION + 1;
-        HtmlStack::jsWithVars(fn ($args) => <<<JS
+        HtmlStack::jsWithVars(fn ($args): string => <<<JS
 window.upgradeUtility = new Craft.UpgradeUtility(...$args)
 JS, [
             [$version, $allPlugins],

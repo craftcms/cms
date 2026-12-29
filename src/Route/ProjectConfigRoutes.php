@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Route;
 
+use Closure;
 use CraftCms\Cms\Http\Controllers\ProjectConfigRouteController;
 use CraftCms\Cms\Route\Data\Route;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Http\Request;
+use Illuminate\Routing\CompiledRouteCollection;
 use Illuminate\Routing\Route as LaravelRoute;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
@@ -83,7 +85,33 @@ class ProjectConfigRoutes
     }
 
     /**
-     * Returns the URIs of the GET routes with one of the {@see ProjectConfigRouteValidator::ENDPOINT_MARKERS} defaults.
+     * Returns the routes with one of the {@see ProjectConfigRouteValidator::ENDPOINT_MARKERS} defaults, which take
+     * precedence over the routes from Settings → Routes.
+     *
+     * With cached routes, it only returns the routes added at runtime. Laravel matches the cached routes first, and a
+     * route added at runtime can’t replace one, so they need no precedence. Getting them would also create a route
+     * object for every cached route, on every request.
+     *
+     * @return list<LaravelRoute>
+     */
+    public function endpointRoutes(): array
+    {
+        $routes = $this->router->getRoutes();
+
+        if ($routes instanceof CompiledRouteCollection) {
+            // Laravel keeps the routes added at runtime in a separate collection, without a way to get them
+            $routes = Closure::bind(fn (): RouteCollection => $this->routes, $routes, CompiledRouteCollection::class)();
+        }
+
+        return array_values(array_filter(
+            $routes->getRoutes(),
+            fn (LaravelRoute $route): bool => $route->defaults !== []
+                && array_any(ProjectConfigRouteValidator::ENDPOINT_MARKERS, fn (string $marker): bool => ! empty($route->defaults[$marker])),
+        ));
+    }
+
+    /**
+     * Returns the URIs of the GET {@see endpointRoutes()}.
      *
      * @param  Collection<int, Route>  $routes
      * @return array<string, true>
@@ -96,13 +124,8 @@ class ProjectConfigRoutes
 
         $uris = [];
 
-        foreach ($this->router->getRoutes()->getRoutes() as $route) {
-            if (
-                $route->defaults !== []
-                && array_any(ProjectConfigRouteValidator::ENDPOINT_MARKERS, fn (string $marker): bool => ! empty($route->defaults[$marker]))
-                && $route->getDomain() === null
-                && in_array('GET', $route->methods(), true)
-            ) {
+        foreach ($this->endpointRoutes() as $route) {
+            if ($route->getDomain() === null && in_array('GET', $route->methods(), true)) {
                 $uris[$route->uri()] = true;
             }
         }

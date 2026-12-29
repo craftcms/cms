@@ -82,8 +82,6 @@ class AssetsController extends Controller
     /**
      * Saves an asset.
      *
-     * @return Response|null
-     *
      * @throws BadRequestHttpException
      *
      * @deprecated in 4.0.0. Save elements directly.

@@ -14,12 +14,14 @@ use CraftCms\Cms\Support\Facades\Assets;
 use CraftCms\Cms\Support\Facades\Folders;
 use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\User\Contracts\CraftUser;
+use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 
 /**
  * @since 6.0.0
  */
+#[Scoped]
 class AssetPolicy extends ElementPolicy
 {
     public function view(CraftUser $user, Asset $asset): bool

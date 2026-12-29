@@ -70,7 +70,7 @@ readonly class ElementIndexHtml
         $siteIds = $config['siteIds'] ?? $this->sites->getEditableSiteIds()->all();
 
         $sortOptions = $this->indexState->sortOptions($elementType)
-            ->map(fn(array $option) => [
+            ->map(fn(array $option): array => [
                 'label' => $option['label'] ?? $option['option'],
                 'attr' => $option['attribute'] ?? $option['key'],
                 'defaultDir' => $option['defaultDir'],
@@ -107,7 +107,7 @@ readonly class ElementIndexHtml
             if (!empty($config['fieldLayouts'])) {
                 $sortOptions = array_merge(
                     $sortOptions,
-                    array_map(fn(array $option) => [
+                    array_map(fn(array $option): array => [
                         'label' => $option['label'],
                         'attr' => $option['attribute'],
                         'defaultDir' => $option['defaultDir'],
@@ -126,7 +126,7 @@ readonly class ElementIndexHtml
         // If all the sources are site-specific, filter out any unneeded site IDs
         if (
             $config['showSiteMenu'] &&
-            $sources->every(fn(array $source) => $source['type'] === 'heading' || isset($source['sites']))
+            $sources->every(fn(array $source): bool => $source['type'] === 'heading' || isset($source['sites']))
         ) {
             $representedSiteIds = [];
             foreach ($sources as $source) {
@@ -136,11 +136,11 @@ readonly class ElementIndexHtml
                     }
                 }
             }
-            $siteIds = array_values(array_filter($siteIds, fn(int $siteId) => isset($representedSiteIds[$siteId])));
+            $siteIds = array_values(array_filter($siteIds, fn(int $siteId): bool => isset($representedSiteIds[$siteId])));
         }
 
         if ($config['registerJs']) {
-            HtmlStack::jsWithVars(fn($elementType, $id, $settings) => <<<JS
+            HtmlStack::jsWithVars(fn($elementType, $id, $settings): string => <<<JS
 Craft.createElementIndex($elementType, $('#' + $id), $settings)
 JS, [
                 $elementType,
@@ -211,6 +211,6 @@ JS, [
 
     private function contextIsAdministrative(string $context): bool
     {
-        return in_array($context, ['index', 'embedded-index', 'field']);
+        return in_array($context, ['index', 'embedded-index', 'field'], true);
     }
 }

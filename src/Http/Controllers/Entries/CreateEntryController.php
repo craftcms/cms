@@ -164,7 +164,7 @@ readonly class CreateEntryController
             if ($editableSiteIds->count() > 1 && $section->propagationMethod !== PropagationMethod::All) {
                 return response(template('_special/sitepicker', [
                     'siteIds' => $editableSiteIds->all(),
-                    'baseUrl' => sprintf('%s/new', $section->getCpIndexUri()),
+                    'baseUrl' => "entries/$section->handle/new",
                 ]));
             }
 

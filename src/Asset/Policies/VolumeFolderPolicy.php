@@ -7,10 +7,12 @@ namespace CraftCms\Cms\Asset\Policies;
 use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Support\Facades\Assets;
 use CraftCms\Cms\User\Contracts\CraftUser;
+use Illuminate\Container\Attributes\Scoped;
 
 /**
  * @since 6.0.0
  */
+#[Scoped]
 class VolumeFolderPolicy
 {
     public function createFolder(CraftUser $user, VolumeFolder $parentFolder): bool

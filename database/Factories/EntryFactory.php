@@ -49,7 +49,7 @@ class EntryFactory extends Factory
     #[Override]
     public function configure(): self
     {
-        return $this->afterCreating(function (Entry $entry) {
+        return $this->afterCreating(function (Entry $entry): void {
             $entry->element?->update([
                 'dateCreated' => $entry->postDate,
                 'dateUpdated' => $entry->postDate,
@@ -64,7 +64,7 @@ class EntryFactory extends Factory
 
     public function pending(bool $pending = true): self
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(fn (array $attributes): array => [
             'postDate' => $pending
                 ? fake()->dateTimeBetween(Date::now()->addDay(), Date::now()->addYear())
                 : fake()->dateTime(Date::now()),
@@ -73,7 +73,7 @@ class EntryFactory extends Factory
 
     public function expired(bool $expired = true): self
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(fn (array $attributes): array => [
             'expiryDate' => $expired
                 ? fake()->dateTime(Date::now())
                 : fake()->dateTimeBetween(Date::now()->addDay(), Date::now()->addYear()),
@@ -82,17 +82,17 @@ class EntryFactory extends Factory
 
     public function forSection(Section $section): static
     {
-        return $this->state(fn () => ['sectionId' => $section->id]);
+        return $this->state(fn (): array => ['sectionId' => $section->id]);
     }
 
     public function forEntryType(EntryType $type): static
     {
-        return $this->state(fn () => ['typeId' => $type->id]);
+        return $this->state(fn (): array => ['typeId' => $type->id]);
     }
 
     public function enabledForSites(int|Site ...$sites): static
     {
-        return $this->afterCreating(function (Entry $entry) use ($sites) {
+        return $this->afterCreating(function (Entry $entry) use ($sites): void {
             $element = EntryElement::find()->id($entry->id)->one();
             $enabledForSite = [$element->siteId => true];
 
@@ -111,7 +111,7 @@ class EntryFactory extends Factory
             $fieldLayout = $fieldLayout->create();
         }
 
-        return $this->afterCreating(function (Entry $entry) use ($fieldLayout) {
+        return $this->afterCreating(function (Entry $entry) use ($fieldLayout): void {
             $this->attachFieldLayoutToModel($entry, $fieldLayout);
             EntryTypes::refreshEntryTypes();
             Fields::refreshFields();
@@ -120,7 +120,7 @@ class EntryFactory extends Factory
 
     public function indexed(): static
     {
-        return $this->afterCreating(function (Entry $entry) {
+        return $this->afterCreating(function (Entry $entry): void {
             Search::indexElementAttributes($this->queryElement($entry->id));
         });
     }

@@ -44,9 +44,9 @@ class ComponentHelperTest extends TestCase
     #[DataProvider('validateComponentClassDataProvider')]
     public function testValidateComponentClass(bool $expected, string $class, ?string $instanceOf = null, string $exceptionClass = Throwable::class): void
     {
-        self::assertSame($expected, Component::validateComponentClass($class, $instanceOf));
+        $this->assertSame($expected, Component::validateComponentClass($class, $instanceOf));
         if (!$expected) {
-            self::expectException($exceptionClass);
+            $this->expectException($exceptionClass);
             Component::validateComponentClass($class, $instanceOf, true);
         }
     }
@@ -57,7 +57,7 @@ class ComponentHelperTest extends TestCase
     #[DataProvider('successfulComponentCreationDataProvider')]
     public function testSuccessfulComponentCreation(callable $callback): void
     {
-        self::assertInstanceOf(
+        $this->assertInstanceOf(
             ComponentInterface::class,
             $callback()
         );
@@ -84,23 +84,23 @@ class ComponentHelperTest extends TestCase
     #[DataProvider('mergeSettingsDataProvider')]
     public function testMergeSettings(array $expected, array $config): void
     {
-        self::assertSame($expected, Component::mergeSettings($config));
+        $this->assertSame($expected, Component::mergeSettings($config));
     }
 
     #[DataProvider('iconSvgDataProvider')]
     public function testIconSvg(string $needle, ?string $icon, string $label): void
     {
         if ($icon === null) {
-            self::assertStringContainsString($needle, Cp::fallbackIconSvg($label));
+            $this->assertStringContainsString($needle, Cp::fallbackIconSvg($label));
         } else {
-            self::assertStringContainsString($needle, Cp::iconSvg($icon, $label));
+            $this->assertStringContainsString($needle, Cp::iconSvg($icon, $label));
         }
     }
 
     #[DataProvider('cleanseConfigDataProvider')]
     public function testCleanseConfig(array $expected, array $config): void
     {
-        self::assertSame($expected, Component::cleanseConfig($config));
+        $this->assertSame($expected, Component::cleanseConfig($config));
     }
 
     public static function validateComponentClassDataProvider(): array
@@ -119,10 +119,10 @@ class ComponentHelperTest extends TestCase
     {
         return [
             'string-to-class-conversion' => [
-                fn () => Component::createComponent(ComponentExample::class),
+                fn (): ComponentInterface => Component::createComponent(ComponentExample::class),
             ],
             'successful-basic' => [
-                fn () => Component::createComponent([
+                fn (): ComponentInterface => Component::createComponent([
                     'type' => ComponentExample::class,
                 ]),
             ],

@@ -33,10 +33,10 @@ class AppTest extends TestCase
     public function testCraftAppGetMethods(string $instance, array $map): void
     {
         $func = $map[0];
-        self::assertInstanceOf($instance, Craft::$app->{$func}());
-        self::assertInstanceOf($instance, Craft::$app->get($map[1]));
+        $this->assertInstanceOf($instance, Craft::$app->{$func}());
+        $this->assertInstanceOf($instance, Craft::$app->get($map[1]));
         // http://www.php.net/manual/en/language.variables.variable.php#example-107
-        self::assertInstanceOf($instance, Craft::$app->{$map[1]});
+        $this->assertInstanceOf($instance, Craft::$app->{$map[1]});
     }
 
     public static function craftAppGetMethodsDataProvider(): array
@@ -45,7 +45,7 @@ class AppTest extends TestCase
 
         // Dont test mailer. The test get's all fussy about it being a mock.
         return Collection::make($content)
-            ->reject(fn ($value) => $value === [Mailer::class, ['getMailer', 'mailer']])
+            ->reject(fn ($value): bool => $value === [Mailer::class, ['getMailer', 'mailer']])
             ->all();
     }
 }

@@ -40,8 +40,6 @@ class ColorData implements Serializable, Stringable
     private array $_hsl;
 
     /**
-     * Constructor.
-     *
      * @param  string  $_hex  hex color value, beginning with `#`, optionally including an alpha channel (e.g. `#ff000080`).
      *                        (Shorthand is not supported, e.g. `#f00`.)
      * @param  string|null  $label  The human-facing label for the color.

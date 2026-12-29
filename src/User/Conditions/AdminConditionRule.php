@@ -30,11 +30,7 @@ class AdminConditionRule extends BaseLightswitchConditionRule implements Element
         }
 
         // Exclude from the Admins source
-        if ($condition->sourceKey === 'admins') {
-            return false;
-        }
-
-        return true;
+        return $condition->sourceKey !== 'admins';
     }
 
     public function getLabel(): string

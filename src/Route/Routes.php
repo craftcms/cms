@@ -282,8 +282,6 @@ class Routes
     }
 
     /**
-     * Updates the route order.
-     *
      * @param  list<string>  $routeUids  An array of each of the route UIDs, in their new order.
      */
     public function updateRouteOrder(array $routeUids): void
