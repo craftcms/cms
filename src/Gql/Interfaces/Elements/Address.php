@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Gql\Interfaces\Elements;
 
 use CraftCms\Cms\Address\Elements\Address as AddressElement;
+use CraftCms\Cms\Address\Enums\DistanceUnit;
 use CraftCms\Cms\Gql\GqlEntityRegistry;
 use CraftCms\Cms\Gql\Interfaces\Element;
 use CraftCms\Cms\Gql\Types\Generators\AddressType;
+use CraftCms\Cms\Gql\Types\Input\Criteria\Distance;
 use CraftCms\Cms\Support\Facades\Gql;
 use GraphQL\Type\Definition\FieldDefinition;
 use GraphQL\Type\Definition\InterfaceType;
@@ -65,13 +67,26 @@ class Address extends Element
         return Gql::prepareFieldDefinitions(array_merge(parent::getFieldDefinitions(), [
             'latitude' => [
                 'name' => 'latitude',
-                'type' => Type::string(),
+                'type' => Type::float(),
                 'description' => 'Latitude',
             ],
             'longitude' => [
                 'name' => 'longitude',
-                'type' => Type::string(),
+                'type' => Type::float(),
                 'description' => 'Longitude',
+            ],
+            'distance' => [
+                'name' => 'distance',
+                'type' => Type::float(),
+                'args' => [
+                    'unit' => [
+                        'name' => 'unit',
+                        'type' => Distance::getUnitType(),
+                        'defaultValue' => DistanceUnit::Meters->value,
+                        'description' => 'The unit to return the distance in.',
+                    ],
+                ],
+                'description' => 'The address’s distance from the point passed to the `distanceTo` argument, in meters unless `unit` is set.',
             ],
         ]), self::getName());
     }

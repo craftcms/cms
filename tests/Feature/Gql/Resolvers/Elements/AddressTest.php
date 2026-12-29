@@ -7,9 +7,13 @@ use CraftCms\Cms\Address\Models\Address as AddressModel;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\Queries\AddressQuery;
+use CraftCms\Cms\Field\Models\Field as FieldModel;
+use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Gql\Resolvers\Elements\Address;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup;
@@ -164,4 +168,64 @@ it('filters addresses by their address fields through the schema', function () {
     $result = app(Gql::class)->executeQuery($schema, '{ addresses(locality: "Bergen") { locality postalCode } }');
 
     expect($result)->toBe(['data' => ['addresses' => [['locality' => 'Bergen', 'postalCode' => '5003']]]]);
+});
+
+it('queries addresses by distance with the distanceTo argument', function () {
+    $group = UserGroup::factory()->create();
+    $user = UserModel::factory()->active()->createElement();
+    app(Users::class)->assignUserToGroups($user->id, [$group->id]);
+
+    foreach (['far' => 3, 'near' => 1, 'tooFar' => 10] as $name => $longitude) {
+        AddressModel::factory()->create([
+            'primaryOwnerId' => $user->id,
+            'organization' => $name,
+            'latitude' => 0,
+            'longitude' => $longitude,
+        ]);
+    }
+
+    $result = app(Gql::class)->executeQuery(
+        new GqlSchema(['scope' => ["usergroups.{$group->uid}:read"]]),
+        '{ addresses(distanceTo: {latitude: 0, longitude: 0, max: 400000}, orderBy: "distance") { organization distance } }',
+    );
+
+    expect($result['errors'] ?? null)->toBeNull()
+        ->and(array_column($result['data']['addresses'], 'organization'))->toBe(['near', 'far'])
+        ->and($result['data']['addresses'][0]['distance'])->toEqualWithDelta(111195.08, 0.01);
+
+    $result = app(Gql::class)->executeQuery(
+        new GqlSchema(['scope' => ["usergroups.{$group->uid}:read"]]),
+        '{ addresses(distanceTo: {latitude: 0, longitude: 0, max: 250, unit: mi}, orderBy: "distance") { organization km: distance(unit: km) m: distance } }',
+    );
+
+    expect($result['errors'] ?? null)->toBeNull()
+        ->and(array_column($result['data']['addresses'], 'organization'))->toBe(['near', 'far'])
+        ->and($result['data']['addresses'][0]['km'])->toEqualWithDelta(111.19508, 0.00001)
+        ->and($result['data']['addresses'][0]['m'])->toEqualWithDelta(111195.08, 0.01);
+});
+
+it('keeps native fields when an address custom field has the same handle', function (string $handle, array $expected) {
+    $field = FieldModel::factory()->create(['handle' => $handle, 'type' => PlainText::class]);
+    FieldLayoutModel::factory()->forField($field)->create(['type' => AddressElement::class]);
+    Fields::refreshFields();
+
+    $result = app(Gql::class)->executeQuery(
+        new GqlSchema(['scope' => ['usergroups.everyone:read']]),
+        '{ __type(name: "Address") { fields { name type { name } args { name } } } }',
+    );
+
+    expect(collect($result['data']['__type']['fields'])->firstWhere('name', $handle))->toBe($expected);
+})->with([
+    'distance' => ['distance', ['name' => 'distance', 'type' => ['name' => 'Float'], 'args' => [['name' => 'unit']]]],
+    'latitude' => ['latitude', ['name' => 'latitude', 'type' => ['name' => 'Float'], 'args' => []]],
+    'longitude' => ['longitude', ['name' => 'longitude', 'type' => ['name' => 'Float'], 'args' => []]],
+]);
+
+it('requires a latitude and longitude in the distanceTo argument', function () {
+    $result = app(Gql::class)->executeQuery(
+        new GqlSchema(['scope' => ['usergroups.everyone:read']]),
+        '{ addresses(distanceTo: {latitude: 0, max: 1000}) { id } }',
+    );
+
+    expect($result['errors'][0]['message'] ?? '')->toContain('longitude');
 });

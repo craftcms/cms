@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Address\Elements\Address as AddressElement;
 use CraftCms\Cms\Address\Models\Address as AddressModel;
 use CraftCms\Cms\Address\Validation\AddressRules;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Support\Facades\Elements;
 
 describe('Country code format validation', function () {
     test('valid country codes are accepted', function (string $code) {
@@ -108,8 +110,47 @@ describe('Latitude validation', function () {
         'greater than 90 is invalid' => ['91', true],
         'less than -90 is invalid' => ['-91', true],
         'null is valid' => [null, false],
+        'blank is valid' => ['', false],
+        'float is valid' => [45.5, false],
+        'text is invalid' => ['north', true],
+        'boolean is invalid' => [false, true],
+        'array is invalid' => [[45.5], true],
     ]);
 });
+
+test('text coordinates are never saved, even without validation', function () {
+    $address = AddressModel::factory()->createElement(['latitude' => 45.5]);
+    $address->latitude = 'north';
+
+    expect(Elements::saveElement($address, runValidation: false))->toBeFalse()
+        ->and($address->errors()->has('latitude'))->toBeTrue()
+        ->and(AddressModel::find($address->id)->latitude)->toBe(45.5);
+});
+
+test('text coordinates fail validation however they are assigned', function (Closure $assign) {
+    $address = $assign(['latitude' => 'north', 'longitude' => ' 12.5 ']);
+
+    $address->validate(['latitude', 'longitude']);
+
+    expect($address->errors()->has('latitude'))->toBeTrue()
+        ->and($address->errors()->has('longitude'))->toBeFalse()
+        ->and($address->latitude)->toBeNull()
+        ->and($address->longitude)->toBe(12.5);
+})->with([
+    'constructor' => [fn (array $values): AddressElement => new AddressElement($values)],
+    'setAttributes()' => [function (array $values): AddressElement {
+        $address = new AddressElement;
+        $address->setAttributes($values);
+
+        return $address;
+    }],
+    'setAttributesFromRequest()' => [function (array $values): AddressElement {
+        $address = new AddressElement;
+        $address->setAttributesFromRequest($values);
+
+        return $address;
+    }],
+]);
 
 describe('Longitude validation', function () {
     test('longitude accepts valid values', function (mixed $value, bool $expectError) {
@@ -128,6 +169,9 @@ describe('Longitude validation', function () {
         'greater than 180 is invalid' => ['181', true],
         'less than -180 is invalid' => ['-181', true],
         'null is valid' => [null, false],
+        'blank is valid' => ['', false],
+        'float is valid' => [120.5, false],
+        'text is invalid' => ['east', true],
     ]);
 });
 

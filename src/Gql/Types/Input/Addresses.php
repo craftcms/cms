@@ -106,20 +106,22 @@ class Addresses extends InputObjectType
                     ],
                     'latitude' => [
                         'name' => 'latitude',
-                        'type' => Type::string(),
+                        'type' => Type::float(),
                         'description' => 'Latitude',
                     ],
                     'longitude' => [
                         'name' => 'longitude',
-                        'type' => Type::string(),
+                        'type' => Type::float(),
                         'description' => 'Longitude',
                     ],
                 ];
 
-                // Get the field input types
+                // Get the field input types, keeping the native `Float` coordinates over custom fields with the same handles
                 foreach (GqlHelper::filterMutableFields(AddressesFacade::getFieldLayout()->getCustomFields()) as $field) {
                     /** @var Field $field */
-                    $fields[$field->handle] = $field->getContentGqlMutationArgumentType();
+                    if (! in_array($field->handle, ['latitude', 'longitude'], true)) {
+                        $fields[$field->handle] = $field->getContentGqlMutationArgumentType();
+                    }
                 }
 
                 return $fields;

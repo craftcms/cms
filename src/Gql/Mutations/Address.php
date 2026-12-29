@@ -33,7 +33,12 @@ class Address extends Mutation
 
         if (self::canSchema('save')) {
             $resolver = new AddressResolver;
-            $customFields = AddressesFacade::getFieldLayout()->getCustomFields();
+            // The native `Float` coordinates take the place of custom fields with the same handles, as they do in the
+            // Address type
+            $customFields = array_values(array_filter(
+                AddressesFacade::getFieldLayout()->getCustomFields(),
+                fn ($field): bool => ! in_array($field->handle, ['latitude', 'longitude'], true),
+            ));
             static::prepareResolver($resolver, $customFields);
 
             $mutationList['save_Address'] = [

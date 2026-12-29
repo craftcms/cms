@@ -102,6 +102,8 @@
 - Live Preview no longer uses iFrame Resizer. The previewed page always scrolls within its iframe.
 - Live Preview’s editor is now docked to the right of the preview, with the element’s details panels beside it. Slideouts opened from the editor now cover it as nested views, with a Back button.
 - `edit/{id}` control panel URLs now return a 404 error, rather than a 500 error, for elements that don’t have their own edit page, such as addresses and content blocks, and a 404 error, rather than a 400 error, for elements that don’t exist. ([#20698](https://github.com/craftcms/cms/pull/20698))
+- Address queries now have a `distanceTo` param, which sets each address’s `distance` from a point and can narrow results by distance in meters, kilometers, miles, feet, yards, or nautical miles. Addresses’ `getDistance()` method returns their distance in any of those units. It’s also available in GraphQL and MCP address queries. ([#17227](https://github.com/craftcms/cms/discussions/17227), [#22275](https://github.com/craftcms/cms/pull/22275))
+- Addresses’ `latitude` and `longitude` are now stored as numbers. Coordinates that aren’t valid numbers are cleared on upgrade, and kept in `latitude_old` and `longitude_old` columns. ([#22275](https://github.com/craftcms/cms/pull/22275))
 - United Kingdom administrative areas (counties) now come from `commerceguys/addressing`, and are stored by their ISO codes rather than their names. Existing UK addresses are migrated automatically, and Administrative Area condition rules that reference county names are normalized to the new codes. ([#19488](https://github.com/craftcms/cms/pull/19488))
 - Fixed a bug where eager-loading users’ addresses included addresses from their Addresses fields. ([#21564](https://github.com/craftcms/cms/pull/21564))
 - Fixed a bug where inline-edited drafts’ validation errors weren’t shown on their element index rows. ([#21685](https://github.com/craftcms/cms/pull/21685))
@@ -345,6 +347,7 @@
 - Added the `canonicalId`, `canonicalUid`, `draftId`, `draftName`, `draftNotes`, `fieldId`, `isDraft`, `isUnpublishedDraft`, `ownerId`, and `sortOrder` fields to addresses, and the `sortOrder` field to content blocks, in GraphQL queries. ([#20251](https://github.com/craftcms/cms/pull/20251))
 - Element query argument descriptions in GraphQL, and the `elements_*` MCP tools’ query criteria descriptions, now name the element type, such as “the entries’ statuses”, rather than referring to “elements”. ([#20250](https://github.com/craftcms/cms/pull/20250))
 - GraphQL mutations now return an error when new Matrix entries aren’t listed in `sortOrder`, rather than ignoring them, and each Matrix entry input can only specify one entry type. ([#19965](https://github.com/craftcms/cms/pull/19965))
+- The `latitude` and `longitude` address fields and mutation arguments in GraphQL are now `Float`s. ([#22275](https://github.com/craftcms/cms/pull/22275))
 - Added the `save_Address` and `deleteAddress` GraphQL mutations, which let authenticated users add, update, and delete their own addresses, as well as the addresses of users they can edit. ([#20390](https://github.com/craftcms/cms/pull/20390))
 - Fixed a bug where rebuilding the project config could disable the public GraphQL token. ([#21498](https://github.com/craftcms/cms/pull/21498))
 
@@ -408,6 +411,11 @@
 - Fixed a bug where PostgreSQL database restores could report success after a SQL error, leaving the database partly restored. ([#21907](https://github.com/craftcms/cms/pull/21907))
 
 ### Extensibility
+- `CraftCms\Cms\Address\Elements\Address::$latitude` and `$longitude` are now floats. ([#22275](https://github.com/craftcms/cms/pull/22275))
+- Added `CraftCms\Cms\Address\Elements\Address::$distance`. ([#22275](https://github.com/craftcms/cms/pull/22275))
+- Added `CraftCms\Cms\Address\Elements\Address::getDistance()`. ([#22275](https://github.com/craftcms/cms/pull/22275))
+- Added `CraftCms\Cms\Address\Enums\DistanceUnit`. ([#22275](https://github.com/craftcms/cms/pull/22275))
+- Added `CraftCms\Cms\Element\Queries\AddressQuery::distanceTo()`. ([#22275](https://github.com/craftcms/cms/pull/22275))
 - Updated jQuery to 4. jQuery Migrate is loaded with it and restores the APIs jQuery 4 removed, logging a warning when they’re used. ([#21569](https://github.com/craftcms/cms/pull/21569))
 - Added `CraftCms\Cms\Element\ElementStatuses` and `CraftCms\Cms\Element\Events\ElementStatusChanged`. ([#9394](https://github.com/craftcms/cms/discussions/9394), [#10858](https://github.com/craftcms/cms/discussions/10858), [#21096](https://github.com/craftcms/cms/pull/21096))
 - Added the `craft-slide-picker-button` component, a button that shows a value as a small copy of a slide picker’s segments and opens a full-size `craft-slide-picker` in a popover, for slide pickers in dense rows. Its tooltip shows the value and is its label, so it’s named by the value, such as “3 columns”, and described by its `item-label`, such as “Recent Entries”. Its `slider-label` labels the slider in the popover. Its `value-unit`, such as `% width`, is shown and announced after the value. ([#20681](https://github.com/craftcms/cms/pull/20681))

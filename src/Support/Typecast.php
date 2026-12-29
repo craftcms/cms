@@ -51,7 +51,7 @@ class Typecast
 
     private const string TYPE_DATETIMEINTERFACE = DateTimeInterface::class;
 
-    /** @var array<class-string, array<string, array{string, bool}>> */
+    /** @var array<class-string, array<string, array{string, bool}|false>> */
     private static array $types = [];
 
     /** @var array<class-string, array<string, array{string, bool}|false|null>> */
@@ -344,14 +344,22 @@ class Typecast
 
             self::$assignableProperties[$className][$ref->getName()] = self::reflectionPropertyIsAssignable($ref);
 
-            $type = $ref->getType();
+            // Cast to the type a set hook accepts, so the hook gets values it can validate or convert itself
+            $type = $ref->hasHook(PropertyHookType::Set) ? $ref->getSettableType() : $ref->getType();
 
             if ($type instanceof ReflectionNamedType) {
                 self::$types[$className][$ref->getName()] = [$type->getName(), $type->allowsNull()];
             } elseif ($type instanceof ReflectionUnionType) {
                 $resolved = self::resolveUnionType($type);
 
-                if ($resolved !== false) {
+                // A set hook that accepts a union Typecast can't cast to converts values itself, so leave them as
+                // they are, rather than falling back to the type of a private property with the same name. If
+                // `string` is its only scalar type, cast scalars to a string, which leaves arrays and objects alone.
+                if ($resolved === false && $ref->hasHook(PropertyHookType::Set)) {
+                    $resolved = self::resolveHookStringType($type);
+                }
+
+                if ($resolved !== false || $ref->hasHook(PropertyHookType::Set)) {
                     self::$types[$className][$ref->getName()] = $resolved;
                 }
             }
@@ -393,6 +401,22 @@ class Typecast
         }
 
         return null;
+    }
+
+    /**
+     * Returns the string type for a union whose only scalar type is `string`, such as `string|array`.
+     *
+     * @return array{string, bool}|false
+     */
+    private static function resolveHookStringType(ReflectionUnionType $type): array|false
+    {
+        $names = array_map(fn (ReflectionNamedType $t): string => $t->getName(), $type->getTypes());
+
+        if (! in_array(self::TYPE_STRING, $names, true) || array_intersect($names, [self::TYPE_BOOL, 'false', 'true', self::TYPE_INT, self::TYPE_FLOAT]) !== []) {
+            return false;
+        }
+
+        return [self::TYPE_STRING, in_array(self::TYPE_NULL, $names, true)];
     }
 
     /** @return array{string, bool}|false */

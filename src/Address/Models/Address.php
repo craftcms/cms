@@ -22,6 +22,15 @@ class Address extends BaseModel
     #[\Override]
     protected $table = Table::ADDRESSES;
 
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'latitude' => 'float',
+            'longitude' => 'float',
+        ];
+    }
+
     /** @return BelongsTo<User, $this> */
     public function primaryOwner(): BelongsTo
     {

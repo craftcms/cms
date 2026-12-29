@@ -33,7 +33,12 @@ class AddressType extends Generator implements GeneratorInterface, SingleGenerat
             'name' => AddressElement::GQL_TYPE_NAME,
             'fields' => function () use ($context) {
                 $context ??= Fields::getLayoutByType(AddressElement::class);
-                $contentFieldGqlTypes = self::getContentFields($context);
+                // Custom fields mustn't replace the interface's `Float` coordinates or `distance(unit:)` field, which
+                // would make the schema invalid
+                $contentFieldGqlTypes = array_diff_key(
+                    self::getContentFields($context),
+                    array_flip(['distance', 'latitude', 'longitude']),
+                );
                 $addressFields = array_merge(AddressInterface::getFieldDefinitions(), $contentFieldGqlTypes);
 
                 return Gql::prepareFieldDefinitions(

@@ -11,6 +11,7 @@ use CommerceGuys\Addressing\Subdivision\SubdivisionUpdater;
 use CraftCms\Cms\Address\Addresses;
 use CraftCms\Cms\Address\Concerns\LegacyConstants;
 use CraftCms\Cms\Address\Conditions\AddressCondition;
+use CraftCms\Cms\Address\Enums\DistanceUnit;
 use CraftCms\Cms\Address\Models\Address as AddressModel;
 use CraftCms\Cms\Address\Validation\AddressRules;
 use CraftCms\Cms\Cms;
@@ -34,6 +35,7 @@ use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Twig\Attributes\AllowedInSandbox;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\RulesetValidation\Attributes\Ruleset;
+use InvalidArgumentException;
 use Override;
 use RuntimeException;
 
@@ -134,20 +136,41 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     public ?string $organizationTaxId = null;
 
     /**
-     * @var string|null Latitude
+     * @var float|null Latitude
+     *
+     * Numeric strings are converted to numbers, and blank strings to `null`. Other values fail validation.
      */
     #[AllowedInSandbox]
     #[ElementProperty(ElementPropertyType::Float, 'The address’s latitude coordinate.', nullable: true, readable: true)]
     #[Gql(exclude: true)]
-    public ?string $latitude = null;
+    public ?float $latitude = null {
+        set(mixed $value) => $this->normalizeCoordinate('latitude', $value);
+    }
 
     /**
-     * @var string|null Longitude
+     * @var float|null Longitude
+     *
+     * Numeric strings are converted to numbers, and blank strings to `null`. Other values fail validation.
      */
     #[AllowedInSandbox]
     #[ElementProperty(ElementPropertyType::Float, 'The address’s longitude coordinate.', nullable: true, readable: true)]
     #[Gql(exclude: true)]
-    public ?string $longitude = null;
+    public ?float $longitude = null {
+        set(mixed $value) => $this->normalizeCoordinate('longitude', $value);
+    }
+
+    /**
+     * @var float|null The distance in meters from the point passed to {@see AddressQuery::distanceTo()}, if the
+     *                 address was fetched by a query that set it
+     */
+    #[AllowedInSandbox]
+    #[ElementProperty(ElementPropertyType::Float, 'The address’s distance in meters from the point passed to the `distanceTo` query param.', nullable: true, readable: true, writable: false)]
+    public ?float $distance = null;
+
+    /**
+     * @var array<string, mixed> Coordinate values that aren’t numbers, indexed by attribute, so validation can report them
+     */
+    private array $invalidCoordinates = [];
 
     /** @param array<string, mixed>|object $config */
     public function __construct(object|array $config = [])
@@ -373,6 +396,39 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         parent::setAttributes($values);
     }
 
+    /**
+     * Returns a coordinate as a number, or `null` if it’s blank or isn’t numeric. Values that aren’t numeric are kept
+     * for validation.
+     */
+    private function normalizeCoordinate(string $attribute, mixed $value): ?float
+    {
+        unset($this->invalidCoordinates[$attribute]);
+
+        if (is_string($value)) {
+            $value = trim($value);
+        }
+
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (! is_int($value) && ! is_float($value) && ! (is_string($value) && is_numeric($value))) {
+            $this->invalidCoordinates[$attribute] = $value;
+
+            return null;
+        }
+
+        return (float) $value;
+    }
+
+    /** @return array<string, mixed> */
+    #[Override]
+    public function validationData(): array
+    {
+        // Validate coordinates that weren’t numbers as they were given, so they fail the `numeric` rule
+        return [...parent::validationData(), ...$this->invalidCoordinates];
+    }
+
     #[Override]
     public function getAttributeLabel(string $attribute): string
     {
@@ -453,6 +509,26 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         }
 
         return $items;
+    }
+
+    /**
+     * Returns the address’s distance from the point passed to {@see AddressQuery::distanceTo()} in the given unit, if
+     * the address was fetched by a query that set it.
+     *
+     * ```twig
+     * {{ address.getDistance('mi')|number_format(1) }} mi
+     * ```
+     *
+     * @param  DistanceUnit|string  $unit  The unit or its abbreviation: `m`, `km`, `mi`, `ft`, `yd`, or `nmi`
+     *
+     * @throws InvalidArgumentException if the unit isn’t valid
+     */
+    #[AllowedInSandbox]
+    public function getDistance(DistanceUnit|string $unit = DistanceUnit::Meters): ?float
+    {
+        $unit = DistanceUnit::fromValue($unit);
+
+        return $this->distance === null ? null : $this->distance / $unit->meters();
     }
 
     #[AllowedInSandbox]
@@ -639,6 +715,15 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
                     $this->locality,
                 );
             }
+        }
+
+        // Never save coordinates that aren’t numbers as null, even when validation is skipped
+        if ($this->invalidCoordinates !== []) {
+            foreach (array_keys($this->invalidCoordinates) as $attribute) {
+                $this->errors()->add($attribute, __('validation.numeric', ['attribute' => $this->getAttributeLabel($attribute)]));
+            }
+
+            return false;
         }
 
         return parent::beforeSave($isNew);

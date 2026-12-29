@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Config\AssetsConfig;
@@ -10,6 +11,7 @@ use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Config\RoutingConfig;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Support\Typecast;
+use CraftCms\Cms\User\Conditions\EmailConditionRule;
 use Illuminate\Support\MessageBag;
 
 test('scalar properties', function (string $class, string $property, mixed $expected, mixed $value) {
@@ -42,6 +44,12 @@ test('scalar properties', function (string $class, string $property, mixed $expe
     [BackupsConfig::class, 'max', false, 'false'],
     [BackupsConfig::class, 'max', false, ''],
     [BackupsConfig::class, 'max', 5, 5],
+    // Set hooks get values cast to a string their union accepts, and other values as they are
+    [EmailConditionRule::class, 'value', '', null],
+    [EmailConditionRule::class, 'value', '5', 5],
+    [EmailConditionRule::class, 'value', ['a', 'b'], ['a', 'b']],
+    [Address::class, 'latitude', 'north', 'north'],
+    [Address::class, 'latitude', null, ''],
 ]);
 
 test('datetime properties', function () {
