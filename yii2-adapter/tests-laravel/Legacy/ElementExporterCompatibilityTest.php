@@ -21,7 +21,7 @@ class ElementExporterCompatibilityTest extends TestCase
     {
         $exporter = Craft::$app->getElements()->createExporter(Raw::class);
 
-        self::assertInstanceOf(\CraftCms\Cms\Element\Exporters\Raw::class, $exporter);
+        $this->assertInstanceOf(\CraftCms\Cms\Element\Exporters\Raw::class, $exporter);
     }
 
     public function testLegacyElementExporterBaseClassStillWorks(): void
@@ -35,8 +35,8 @@ class ElementExporterCompatibilityTest extends TestCase
 
         $exporter->setElementType(Entry::class);
 
-        self::assertSame('entries', $exporter->getFilename());
-        self::assertInstanceOf(ElementExporterInterface::class, $exporter);
+        $this->assertSame('entries', $exporter->getFilename());
+        $this->assertInstanceOf(ElementExporterInterface::class, $exporter);
     }
 
     public function testLegacyRegisterExportersHandlersBridgeIntoRegisterExporters(): void
@@ -45,6 +45,6 @@ class ElementExporterCompatibilityTest extends TestCase
             $event->exporters = [Raw::class];
         });
 
-        self::assertSame([Raw::class], Entry::exporters('*'));
+        $this->assertSame([Raw::class], Entry::exporters('*'));
     }
 }

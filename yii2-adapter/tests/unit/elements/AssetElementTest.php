@@ -73,6 +73,6 @@ class AssetElementTest extends TestCase
 
         $url = $asset->getUrl(['transform' => 'mockedTransform', 'width' => 200]);
 
-        self::assertSame('w=200&h=200', $url);
+        $this->assertSame('w=200&h=200', $url);
     }
 }

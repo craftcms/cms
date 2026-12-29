@@ -48,15 +48,15 @@ class MailerTest extends TestCase
     public function testFromKeyComposition(string $key, array $variables = []): void
     {
         $res = $this->mailer->composeFromKey($key, $variables);
-        self::assertInstanceOf(Message::class, $res);
-        self::assertSame($key, $res->key);
-        self::assertSame($variables, $res->variables);
+        $this->assertInstanceOf(Message::class, $res);
+        $this->assertSame($key, $res->key);
+        $this->assertSame($variables, $res->variables);
     }
 
     public function testSendMail(): void
     {
         $this->_sendMail();
-        self::assertInstanceOf(Message::class, $this->tester->grabLastSentEmail());
+        $this->assertInstanceOf(Message::class, $this->tester->grabLastSentEmail());
     }
 
     /**
@@ -76,7 +76,7 @@ class MailerTest extends TestCase
 
         $this->_sendMail();
 
-        self::assertSame(
+        $this->assertSame(
             $this->mailer->from,
             array_key_first($this->tester->grabLastSentEmail()->getFrom())
         );
@@ -88,8 +88,8 @@ class MailerTest extends TestCase
 
         $variables = $this->tester->grabLastSentEmail()->variables;
 
-        self::assertSame('1', (string)$variables['user']->id);
-        self::assertSame('https://craftcms.com', $variables['link']);
+        $this->assertSame('1', (string)$variables['user']->id);
+        $this->assertSame('https://craftcms.com', $variables['link']);
     }
 
     public function testSendMessageCustomTemplate(): void
@@ -97,8 +97,8 @@ class MailerTest extends TestCase
         $this->_sendMail('test@craft.test');
 
         $lastMessage = $this->tester->grabLastSentEmail();
-        self::assertStringContainsString('https://craftcms.com', $lastMessage->toString());
-        self::assertStringContainsString('activate your account', $lastMessage->toString());
+        $this->assertStringContainsString('https://craftcms.com', $lastMessage->toString());
+        $this->assertStringContainsString('activate your account', $lastMessage->toString());
     }
 
     public function testSendMessageUsesConfiguredSystemMessageTemplate(): void
@@ -118,10 +118,10 @@ class MailerTest extends TestCase
             $lastMessage = $this->tester->grabLastSentEmail();
             $symfonyEmail = $lastMessage->getSymfonyEmail();
 
-            self::assertStringContainsString('custom-system-message', (string)$symfonyEmail->getHtmlBody());
-            self::assertStringContainsString('account_activation', (string)$symfonyEmail->getHtmlBody());
-            self::assertStringContainsString('https://craftcms.com', (string)$symfonyEmail->getHtmlBody());
-            self::assertSame('test@craft.test', array_key_first($lastMessage->to));
+            $this->assertStringContainsString('custom-system-message', (string)$symfonyEmail->getHtmlBody());
+            $this->assertStringContainsString('account_activation', (string)$symfonyEmail->getHtmlBody());
+            $this->assertStringContainsString('https://craftcms.com', (string)$symfonyEmail->getHtmlBody());
+            $this->assertSame('test@craft.test', array_key_first($lastMessage->to));
         } finally {
             if ($originalEmail === null) {
                 $projectConfig->remove('email');
@@ -145,8 +145,8 @@ class MailerTest extends TestCase
             $lastMessage = $this->tester->grabLastSentEmail();
             $symfonyEmail = $lastMessage->getSymfonyEmail();
 
-            self::assertStringContainsString('custom-system-message', (string)$symfonyEmail->getHtmlBody());
-            self::assertStringContainsString('account_activation', (string)$symfonyEmail->getHtmlBody());
+            $this->assertStringContainsString('custom-system-message', (string)$symfonyEmail->getHtmlBody());
+            $this->assertStringContainsString('account_activation', (string)$symfonyEmail->getHtmlBody());
         } finally {
             $this->mailer->template = null;
             Aliases::set('@templates', $originalTemplatesPath);
@@ -180,8 +180,8 @@ class MailerTest extends TestCase
             $lastMessage = $this->tester->grabLastSentEmail();
             $symfonyEmail = $lastMessage->getSymfonyEmail();
 
-            self::assertStringContainsString('site-specific-message', (string)$symfonyEmail->getHtmlBody());
-            self::assertStringNotContainsString('custom-system-message', (string)$symfonyEmail->getHtmlBody());
+            $this->assertStringContainsString('site-specific-message', (string)$symfonyEmail->getHtmlBody());
+            $this->assertStringNotContainsString('custom-system-message', (string)$symfonyEmail->getHtmlBody());
         } finally {
             $this->mailer->siteOverrides = [];
             Aliases::set('@templates', $originalTemplatesPath);
@@ -195,7 +195,7 @@ class MailerTest extends TestCase
         $this->_sendMail();
         $lastMessage = $this->tester->grabLastSentEmail();
 
-        self::assertSame([
+        $this->assertSame([
             'giel@yellowflash.net' => 'Test Recipient',
             'info@craftcms.com' => 'Test Recipient',
         ], $lastMessage->to);
@@ -208,7 +208,7 @@ class MailerTest extends TestCase
         $this->_sendMail();
         $lastMessage = $this->tester->grabLastSentEmail();
 
-        self::assertSame([
+        $this->assertSame([
             'giel@yellowflash.net' => 'Giel',
             'info@craftcms.com' => 'Craft CMS',
         ], $lastMessage->to);
@@ -255,7 +255,7 @@ class MailerTest extends TestCase
             'link' => 'https://craftcms.com',
         ]));
 
-        self::assertSame($desiredLang, $this->tester->grabLastSentEmail()->language);
+        $this->assertSame($desiredLang, $this->tester->grabLastSentEmail()->language);
 
         Sites::getPrimarySite()->setLanguage('en-US');
     }

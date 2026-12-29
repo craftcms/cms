@@ -47,6 +47,23 @@ it('resizes and saves raster images', function () {
         ->and($height)->toBe(30);
 });
 
+it('saves PNGs with the highest compression level when optimizing file sizes', function (ImageDriver $driver) {
+    if (! extension_loaded($driver->value)) {
+        $this->markTestSkipped("The {$driver->value} extension is not loaded.");
+    }
+
+    Cms::config()->images->driver = $driver->value;
+    Cms::config()->images->optimizeFilesize = true;
+    app()->forgetInstance(Images::class);
+
+    $targetPath = $this->sandboxPath.'/optimized.png';
+    (new Raster)->loadImage($this->sandboxPath.'/google.png')->saveAs($targetPath);
+
+    // The FLEVEL bits of the zlib header are 3 for compression levels 7-9
+    $png = file_get_contents($targetPath);
+    expect(ord($png[strpos($png, 'IDAT') + 5]) >> 6)->toBe(3);
+})->with([ImageDriver::Gd, ImageDriver::Imagick]);
+
 it('crops raster images', function () {
     $image = (new Raster)
         ->loadImage($this->sandboxPath.'/google.png')

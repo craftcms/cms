@@ -32,13 +32,13 @@ class ElementResolverClassTest extends TestCase
 {
     public function testElementResolverClassDefaultsToNull(): void
     {
-        self::assertNull($this->_elementResolverClass(ElementType::class));
+        $this->assertNull($this->_elementResolverClass(ElementType::class));
     }
 
     #[DataProvider('builtInResolverClassesDataProvider')]
     public function testBuiltInTypesOverrideElementResolverClass(string $gqlType, string $expectedResolverClass): void
     {
-        self::assertSame($expectedResolverClass, $this->_elementResolverClass($gqlType));
+        $this->assertSame($expectedResolverClass, $this->_elementResolverClass($gqlType));
     }
 
     public static function builtInResolverClassesDataProvider(): array
@@ -67,7 +67,7 @@ class ElementResolverClassTest extends TestCase
 
         $result = $resolverClass::prepareRootQuery(['orderBy' => 'id asc']);
 
-        self::assertSame([
+        $this->assertSame([
             'source' => null,
             'arguments' => ['orderBy' => 'id asc'],
             'fieldName' => null,

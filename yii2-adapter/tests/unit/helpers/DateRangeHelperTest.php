@@ -48,8 +48,8 @@ class DateRangeHelperTest extends TestCase
         [$startDate, $endDate] = DateRange::dateRangeByType($rangeType);
 
         // Simplify the comparison to avoid any micro differences due to slow tests
-        self::assertEquals($expectedStartDate()->getTimestamp(), $startDate->getTimestamp());
-        self::assertEquals($expectedEndDate()->getTimestamp(), $endDate->getTimestamp());
+        $this->assertEquals($expectedStartDate()->getTimestamp(), $startDate->getTimestamp());
+        $this->assertEquals($expectedEndDate()->getTimestamp(), $endDate->getTimestamp());
     }
 
     /**
@@ -101,7 +101,7 @@ class DateRangeHelperTest extends TestCase
     {
         $now = DateTimeHelper::now();
         $dateInterval = DateRange::dateIntervalByTimePeriod($length, $periodType);
-        self::assertEquals((clone $now)->add($expected)->getTimestamp(), (clone $now)->add($dateInterval)->getTimestamp());
+        $this->assertEquals((clone $now)->add($expected)->getTimestamp(), (clone $now)->add($dateInterval)->getTimestamp());
     }
 
     /**

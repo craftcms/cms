@@ -47,7 +47,8 @@ class RouteRegistrar
             $cp = app(Settings::class)->isCpRoute() || trim((string) Cms::config()->routing->cpTrigger, '/') === '';
 
             // Access tokens are authenticated before the control panel and maintenance mode checks. Clients send
-            // tokens rather than sessions, so the endpoint skips CSRF verification.
+            // tokens rather than sessions, so the endpoint skips CSRF verification. The controller verifies it for
+            // requests from stateful domains that use the session.
             $this->router->allowDuringMaintenance()
                 ->name('craft.graphql.api')
                 ->any($path, ApiController::class)

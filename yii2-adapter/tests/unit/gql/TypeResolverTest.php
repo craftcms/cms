@@ -137,9 +137,9 @@ class TypeResolverTest extends TestCase
         $resolvedField = $resolverClass::resolve($sourceElement, $filterParameters, null, $resolveInfo);
 
         if ($mustNotBeSame) {
-            self::assertNotEquals($resolvedField, $elementResults);
+            $this->assertNotEquals($resolvedField, $elementResults);
         } else {
-            self::assertEquals($resolvedField, $elementResults);
+            $this->assertEquals($resolvedField, $elementResults);
         }
     }
 }

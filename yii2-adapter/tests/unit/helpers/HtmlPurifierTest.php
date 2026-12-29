@@ -24,16 +24,16 @@ class HtmlPurifierTest extends TestCase
     #[DataProvider('cleanUtf8DataProvider')]
     public function testCleanUtf8(string $expected, string $string): void
     {
-        self::assertSame($expected, HtmlPurifier::cleanUtf8($string));
+        $this->assertSame($expected, HtmlPurifier::cleanUtf8($string));
     }
 
     public function testConfigure(): void
     {
         $config = HTMLPurifier_Config::createDefault();
         HtmlPurifier::configure($config);
-        self::assertNull($config->get('HTML.DefinitionID'));
-        self::assertSame('', $config->get('Attr.DefaultImageAlt'));
-        self::assertSame('', $config->get('Attr.DefaultInvalidImageAlt'));
+        $this->assertNull($config->get('HTML.DefinitionID'));
+        $this->assertSame('', $config->get('Attr.DefaultImageAlt'));
+        $this->assertSame('', $config->get('Attr.DefaultInvalidImageAlt'));
     }
 
     public function testProcessWithForwardableConfig(): void
@@ -48,8 +48,8 @@ class HtmlPurifierTest extends TestCase
             LegacyUsageSpy::unbind();
         }
 
-        self::assertSame('<p id="test">Hello</p>', $html);
-        self::assertContains('craft\\helpers\\HtmlPurifier::process', $usage->keys);
+        $this->assertSame('<p id="test">Hello</p>', $html);
+        $this->assertContains('craft\\helpers\\HtmlPurifier::process', $usage->keys);
     }
 
     public function testConvertToUtf8(): void
@@ -58,7 +58,7 @@ class HtmlPurifierTest extends TestCase
         $config->set('Core.Encoding', 'iso-8859-1');
         $string = iconv('UTF-8', 'ISO-8859-1//IGNORE', 'Café');
 
-        self::assertSame('Café', HtmlPurifier::convertToUtf8($string, $config));
+        $this->assertSame('Café', HtmlPurifier::convertToUtf8($string, $config));
     }
 
     public static function cleanUtf8DataProvider(): array

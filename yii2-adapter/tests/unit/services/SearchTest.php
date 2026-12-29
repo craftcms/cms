@@ -60,7 +60,7 @@ class SearchTest extends TestCase
         sort($result, SORT_NATURAL);
         sort($filtered, SORT_NATURAL);
 
-        self::assertSame($result, $filtered);
+        $this->assertSame($result, $filtered);
     }
 
     /*
@@ -85,9 +85,9 @@ class SearchTest extends TestCase
         // Get the data from the DB
         $searchIndex = (new Query())->from([Table::SEARCHINDEX])->where(['elementId' => $user->id])->all();
 
-        self::assertSame(' testindexelementattributes1 test com ', $this->_getSearchIndexValueByAttribute('email', $searchIndex));
-        self::assertSame(' john ', $this->_getSearchIndexValueByAttribute('firstname', $searchIndex));
-        self::assertSame(' wilkerson ', $this->_getSearchIndexValueByAttribute('lastname', $searchIndex));
+        $this->assertSame(' testindexelementattributes1 test com ', $this->_getSearchIndexValueByAttribute('email', $searchIndex));
+        $this->assertSame(' john ', $this->_getSearchIndexValueByAttribute('firstname', $searchIndex));
+        $this->assertSame(' wilkerson ', $this->_getSearchIndexValueByAttribute('lastname', $searchIndex));
     }
 
     /**

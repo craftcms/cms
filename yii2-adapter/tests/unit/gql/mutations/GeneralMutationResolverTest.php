@@ -69,25 +69,25 @@ class GeneralMutationResolverTest extends TestCase
 
         // Test constructor storage for values and normalizers
         foreach ($testData as $key => $value) {
-            self::assertSame($this->resolver->getResolutionData($key), $value);
+            $this->assertSame($this->resolver->getResolutionData($key), $value);
         }
 
         foreach ($valueNormalizers as $argument => $valueNormalizer) {
-            self::assertSame($this->invokeMethod($this->resolver, 'normalizeValue', [$argument, $testString]), $valueNormalizer($testString));
+            $this->assertSame($this->invokeMethod($this->resolver, 'normalizeValue', [$argument, $testString]), $valueNormalizer($testString));
         }
 
         // Test setting resolution data and normalizes after construction
         $this->resolver->setResolutionData($testKey, $testString);
-        self::assertSame($this->resolver->getResolutionData($testKey), $testString);
-        self::assertNull($this->resolver->getResolutionData(uniqid('test', true)));
+        $this->assertSame($this->resolver->getResolutionData($testKey), $testString);
+        $this->assertNull($this->resolver->getResolutionData(uniqid('test', true)));
 
         $normalizer = fn ($value): int => strlen($value);
 
         $this->resolver->setValueNormalizer($testKey, $normalizer);
-        self::assertSame($this->invokeMethod($this->resolver, 'normalizeValue', [$testKey, $testString]), $normalizer($testString));
+        $this->assertSame($this->invokeMethod($this->resolver, 'normalizeValue', [$testKey, $testString]), $normalizer($testString));
 
         $this->resolver->setValueNormalizer($testKey, null);
-        self::assertNotSame($this->invokeMethod($this->resolver, 'normalizeValue', [$testKey, $testString]), $normalizer($testString));
+        $this->assertNotSame($this->invokeMethod($this->resolver, 'normalizeValue', [$testKey, $testString]), $normalizer($testString));
     }
 
     /**
@@ -127,7 +127,7 @@ class GeneralMutationResolverTest extends TestCase
 
         foreach ($arguments as $argument => $value) {
             if (!array_key_exists($argument, $contentFields)) {
-                self::assertSame($value, $entry->{$argument});
+                $this->assertSame($value, $entry->{$argument});
             }
         }
     }
@@ -158,13 +158,13 @@ class GeneralMutationResolverTest extends TestCase
         $this->setInaccessibleProperty($this->resolver, 'immutableAttributes', ['id', 'uid', 'title']);
         $this->invokeMethod($this->resolver, 'populateElementWithData', [$entry, $arguments]);
 
-        self::assertSame($entry->id, $testId);
-        self::assertSame($entry->uid, $testUid);
-        self::assertSame($entry->title, $testTitle);
+        $this->assertSame($entry->id, $testId);
+        $this->assertSame($entry->uid, $testUid);
+        $this->assertSame($entry->title, $testTitle);
 
-        self::assertNotSame($entry->id, $arguments['id']);
-        self::assertNotSame($entry->uid, $arguments['uid']);
-        self::assertNotSame($entry->title, $arguments['title']);
+        $this->assertNotSame($entry->id, $arguments['id']);
+        $this->assertNotSame($entry->uid, $arguments['uid']);
+        $this->assertNotSame($entry->title, $arguments['title']);
     }
 
     public static function populatingElementWithDataProvider(): array
@@ -220,13 +220,13 @@ class GeneralMutationResolverTest extends TestCase
         $this->invokeMethod($this->resolver, 'saveElement', [$entry]);
 
         // Ensure scenario unchanged for disabled elements
-        self::assertSame($scenario, $entry->ruleset->getScenario());
+        $this->assertSame($scenario, $entry->ruleset->getScenario());
 
         $entry->enabled = true;
         $this->invokeMethod($this->resolver, 'saveElement', [$entry]);
 
         // Ensure scenario changed for enabled elements with the default scenario
-        self::assertNotSame($scenario, $entry->ruleset->getScenario());
+        $this->assertNotSame($scenario, $entry->ruleset->getScenario());
     }
 
     public function testNestedNormalizers(): void
@@ -318,6 +318,6 @@ class GeneralMutationResolverTest extends TestCase
         $expected = $normalizer($expected);
 
         // And validate all the normalizers have executed
-        self::assertEquals($expected, $values['parentField']);
+        $this->assertEquals($expected, $values['parentField']);
     }
 }

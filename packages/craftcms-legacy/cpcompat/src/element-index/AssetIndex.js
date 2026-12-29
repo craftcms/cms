@@ -702,6 +702,7 @@ Craft.AssetIndex = Craft.BaseElementIndex.extend(
             });
           $link.replaceWith($newLink);
           this.addListener($newLink, 'activate', (ev) => {
+            this.addHistoryEntry();
             this.sourcePath = sourcePath;
             this.clearSearch(false);
             this.updateElements().then(() => {

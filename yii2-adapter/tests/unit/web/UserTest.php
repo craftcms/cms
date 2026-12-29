@@ -39,13 +39,13 @@ class UserTest extends TestCase
     {
         // No identity. Remaining should be null.
         $this->user->setIdentity(null);
-        self::assertSame(0, $this->user->getRemainingSessionTime());
+        $this->assertSame(0, $this->user->getRemainingSessionTime());
 
         // With a user and authTimeout null it should return 7200 (laravel default session timeout)
         Auth::login($this->userElement);
         $this->user->setIdentity(new IdentityWrapper($this->userElement));
         $this->user->authTimeout = null;
-        self::assertSame(7200, $this->user->getRemainingSessionTime());
+        $this->assertSame(7200, $this->user->getRemainingSessionTime());
     }
 
     protected function _before(): void
