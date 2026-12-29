@@ -162,6 +162,21 @@ export function useSettingsSave<T extends object>(
     preventDefault: 'always',
   });
 
+  /**
+   * Whether a save is waiting on a step before it submits, such as
+   * {@link UseSettingsSaveOptions.prepare} or a password confirmation.
+   */
+  let pending = false;
+
+  /** Blocks other saves until `promise` settles. */
+  function hold<R>(promise: Promise<R>): Promise<R> {
+    pending = true;
+
+    return promise.finally(() => {
+      pending = false;
+    });
+  }
+
   function save({
     redirect = true,
     action: actionOverride,
@@ -175,6 +190,12 @@ export function useSettingsSave<T extends object>(
       ? 'errors'
       : true,
   }: FormSaveOptions = {}) {
+    // Ignore saves while one is under way, so repeated save shortcuts and
+    // clicks don't send duplicate requests.
+    if (form.processing || pending) {
+      return;
+    }
+
     options.onBeforeSave?.();
 
     const submitOptions = redirect
@@ -275,17 +296,17 @@ export function useSettingsSave<T extends object>(
         const status = error.response?.status;
 
         if (passwordConfirmation && status === 423 && !retried) {
-          void elevatedSession
-            .require({
+          void hold(
+            elevatedSession.require({
               force: true,
               minimumRemainingSeconds:
                 passwordConfirmation.minimumRemainingSeconds,
             })
-            .then((confirmed) => {
-              if (confirmed) {
-                void submitInSlideout(true);
-              }
-            });
+          ).then((confirmed) => {
+            if (confirmed) {
+              void submitInSlideout(true);
+            }
+          });
 
           return;
         }
@@ -340,17 +361,17 @@ export function useSettingsSave<T extends object>(
               return;
             }
 
-            void elevatedSession
-              .require({
+            void hold(
+              elevatedSession.require({
                 force: true,
                 minimumRemainingSeconds:
                   passwordConfirmation.minimumRemainingSeconds,
               })
-              .then((confirmed) => {
-                if (confirmed) {
-                  submit(true);
-                }
-              });
+            ).then((confirmed) => {
+              if (confirmed) {
+                submit(true);
+              }
+            });
 
             return false;
           },
@@ -361,7 +382,7 @@ export function useSettingsSave<T extends object>(
 
     if (options.prepare) {
       const prepare = options.prepare;
-      void prepare().then((ready) => {
+      void hold(prepare()).then((ready) => {
         if (ready) {
           confirmAndSubmit();
         }
@@ -374,16 +395,16 @@ export function useSettingsSave<T extends object>(
 
     function confirmAndSubmit(): void {
       if (passwordConfirmation?.required(form.data())) {
-        void elevatedSession
-          .require({
+        void hold(
+          elevatedSession.require({
             minimumRemainingSeconds:
               passwordConfirmation.minimumRemainingSeconds,
           })
-          .then((confirmed) => {
-            if (confirmed) {
-              submit();
-            }
-          });
+        ).then((confirmed) => {
+          if (confirmed) {
+            submit();
+          }
+        });
 
         return;
       }

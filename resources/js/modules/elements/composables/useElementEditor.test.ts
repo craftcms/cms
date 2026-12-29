@@ -3233,6 +3233,8 @@ describe('useElementEditor', () => {
     expect(save.calls()).toBe(1);
     expect(save.last().data).toMatchObject({addAnother: 1});
 
+    // Saves are ignored until the first one finishes.
+    save.last().options.onFinish?.({});
     await nextTick();
     document.dispatchEvent(
       new KeyboardEvent('keydown', {key: 's', ctrlKey: true})
