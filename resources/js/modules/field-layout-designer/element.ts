@@ -101,9 +101,11 @@ export class Element extends Base {
       // which runs this again.
       widthSlider.itemLabel = this.getLabel() ?? '';
       widthSlider.valueLabel = (num) => t('{num}% width', {num});
-      widthSlider.setAttribute('min', '25');
-      widthSlider.setAttribute('max', '100');
-      widthSlider.setAttribute('step', '25');
+      // The widths in PHP's `FieldWidth` enum.
+      widthSlider.scales = [
+        {label: t('Quarters'), values: [25, 50, 75, 100]},
+        {label: t('Thirds'), values: [33, 66, 100]},
+      ];
       widthSlider.setAttribute('value', `${this.config.width || 100}`);
       widthSlider.setAttribute('flush', 'inline-end');
 

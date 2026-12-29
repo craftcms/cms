@@ -390,3 +390,182 @@ it('posts its value under its name, and puts it back on reset', async () => {
   await button.updateComplete;
   expect(new FormData(form).has('width')).toBe(false);
 });
+
+const quartersAndThirds = [
+  {label: 'Quarters', values: [25, 50, 75, 100]},
+  {label: 'Thirds', values: [33, 66, 100]},
+];
+
+async function renderScales(
+  value: number,
+  attributes = ''
+): Promise<CraftSlidePickerButton> {
+  const button = await render(
+    `<craft-slide-picker-button slider-label="Width" value-unit="% width" value="${value}" ${attributes}></craft-slide-picker-button><p>Elsewhere</p>`
+  );
+  button.scales = quartersAndThirds;
+  await button.updateComplete;
+  return button;
+}
+
+function sliders(button: CraftSlidePickerButton): HTMLElement[] {
+  return [
+    ...button.shadowRoot!.querySelectorAll<HTMLElement>(
+      'craft-slide-picker-slider'
+    ),
+  ];
+}
+
+function filledSegments(element: Element): number {
+  return element.shadowRoot!.querySelectorAll('.is-active').length;
+}
+
+async function openScales(button: CraftSlidePickerButton): Promise<void> {
+  await userEvent.click(invoker(button));
+  await expect.poll(() => sliders(button)[0]!.checkVisibility()).toBe(true);
+}
+
+it.each([
+  {value: 75, segments: 4, active: 3, filled: [3, 0]},
+  {value: 66, segments: 3, active: 2, filled: [0, 2]},
+  {value: 100, segments: 4, active: 4, filled: [4, 3]},
+  {value: 40, segments: 4, active: 1, filled: [0, 0]},
+])(
+  'shows $value on the scales that have it',
+  async ({value, segments, active, filled}) => {
+    const button = await renderScales(value);
+    await openScales(button);
+
+    expect(track(button).querySelectorAll('.segment')).toHaveLength(segments);
+    expect(track(button).querySelectorAll('.is-active')).toHaveLength(active);
+    expect(sliders(button).map(filledSegments)).toEqual(filled);
+  }
+);
+
+it('sets a value from any scale, with one input and change event each', async () => {
+  const button = await renderScales(50);
+  const events: string[] = [];
+  button.addEventListener('input', () => events.push(`input ${button.value}`));
+  button.addEventListener('change', () =>
+    events.push(`change ${button.value}`)
+  );
+  await openScales(button);
+  const [quarters, thirds] = sliders(button) as [HTMLElement, HTMLElement];
+
+  await userEvent.click(
+    thirds.shadowRoot!.querySelectorAll('.slide-picker__segment')[0]!
+  );
+  await button.updateComplete;
+  expect(sliders(button).map(filledSegments)).toEqual([0, 1]);
+
+  await userEvent.click(
+    quarters.shadowRoot!.querySelectorAll('.slide-picker__segment')[1]!
+  );
+  await button.updateComplete;
+  expect(sliders(button).map(filledSegments)).toEqual([2, 0]);
+
+  expect(events).toEqual(['input 33', 'change 33', 'input 50', 'change 50']);
+  await expect
+    .element(page.getByRole('button'))
+    .toHaveAccessibleName('50% width');
+});
+
+it('names each scale’s slider, and reports a valid value and the current width on an empty one', async () => {
+  const button = await renderScales(50);
+  await openScales(button);
+  const state = (element: HTMLElement) =>
+    ['valuemin', 'valuenow', 'valuemax', 'valuetext'].map((name) =>
+      element.getAttribute(`aria-${name}`)
+    );
+  const [quarters, thirds] = sliders(button) as [HTMLElement, HTMLElement];
+
+  await expect
+    .element(page.elementLocator(quarters))
+    .toHaveAccessibleName('Width Quarters');
+  await expect
+    .element(page.elementLocator(thirds))
+    .toHaveAccessibleName('Width Thirds');
+  expect(state(quarters)).toEqual(['1', '2', '4', '50% width']);
+  expect(state(thirds)).toEqual(['0', '0', '3', '50% width']);
+});
+
+it('moves from an empty scale to its first value with the arrow keys and Home, and no lower', async () => {
+  for (const [keys, value] of [
+    ['{ArrowDown}', 50],
+    ['{ArrowLeft}', 50],
+    ['{ArrowUp}', 33],
+    ['{ArrowRight}{ArrowRight}', 66],
+    ['{ArrowRight}{ArrowDown}', 33],
+    ['{Home}', 33],
+    ['{End}', 100],
+  ] as const) {
+    const button = await renderScales(50);
+    await openScales(button);
+    sliders(button)[1]!.focus();
+    await userEvent.keyboard(keys);
+
+    expect(button.value, keys).toBe(value);
+  }
+});
+
+it('shows a focus ring on an empty scale', async () => {
+  const button = await renderScales(50);
+  invoker(button).focus();
+  await userEvent.keyboard('{Enter}');
+  await expect.poll(() => sliders(button)[0]!.checkVisibility()).toBe(true);
+  await userEvent.tab();
+  await userEvent.tab();
+  const thirds = sliders(button)[1]!;
+  const ring = getComputedStyle(
+    thirds.shadowRoot!.querySelector('.slide-picker__track')!
+  );
+
+  expect(button.shadowRoot!.activeElement).toBe(thirds);
+  expect(ring.outlineStyle).toBe('solid');
+  expect(parseFloat(ring.outlineWidth)).toBeGreaterThanOrEqual(2);
+});
+
+it('keeps every scale from changing while read-only', async () => {
+  const button = await renderScales(50, 'readonly');
+  await openScales(button);
+
+  for (const element of sliders(button)) {
+    await userEvent.click(
+      element.shadowRoot!.querySelectorAll('.slide-picker__segment')[0]!
+    );
+    expect(element.getAttribute('aria-readonly')).toBe('true');
+  }
+  expect(button.value).toBe(50);
+});
+
+it('makes the scales equally wide, with segments of at least 24×24 CSS px', async () => {
+  const button = await renderScales(33);
+  await openScales(button);
+  const tracks = sliders(button).map((element) =>
+    element
+      .shadowRoot!.querySelector('.slide-picker__track')!
+      .getBoundingClientRect()
+  );
+
+  expect(tracks[1]!.width).toBeCloseTo(tracks[0]!.width, 0);
+  expect(tracks[1]!.left).toBeCloseTo(tracks[0]!.left, 0);
+  for (const element of sliders(button)) {
+    for (const segment of element.shadowRoot!.querySelectorAll(
+      '.slide-picker__segment'
+    )) {
+      const {width, height} = segment.getBoundingClientRect();
+      expect(width).toBeGreaterThanOrEqual(24);
+      expect(height).toBeGreaterThanOrEqual(24);
+    }
+  }
+});
+
+it('keeps the button the same size on every scale', async () => {
+  const button = await renderScales(50);
+  const {width} = track(button).getBoundingClientRect();
+
+  button.value = 33;
+  await button.updateComplete;
+
+  expect(track(button).getBoundingClientRect().width).toBeCloseTo(width, 0);
+});

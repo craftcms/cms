@@ -15,6 +15,7 @@ Follows the WAI-ARIA APG [Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/d
 - [x] The button is named by its tooltip's text alone, the value as `value-unit` or `valueLabel` formats it. The tooltip is the button's only visible label, so the name matches it, and the name says the value the segments draw. The segments add nothing to the name. `item-label` describes the button, so buttons on several items are told apart. Per WCAG 1.1.1 (Non-text Content), 2.5.3 (Label in Name) and 4.1.2 (Name, Role, Value). Verified by `names the button by the value its tooltip shows, and describes it by the item it sizes: $name` and `names the button with valueLabel` in `slide-picker-button.browser.test.ts`.
 - [x] The tooltip names the button and doesn't also describe it, so the value isn't read twice. Per WCAG 4.1.2 (Name, Role, Value). Verified by `names the button by exactly its tooltip’s text, without the tooltip also describing it` in `slide-picker-button.browser.test.ts`.
 - [x] The popover's slider is named by the visible `slider-label`, shown below it. Per WCAG 1.3.1 (Info and Relationships) and 4.1.2 (Name, Role, Value). Verified by `names the popover’s slider by the label below it` in `slide-picker-button.browser.test.ts`.
+- [x] With `scales`, each slider is named by `slider-label` and its own visible label. Per WCAG 1.3.1 (Info and Relationships) and 4.1.2 (Name, Role, Value). A slider whose scale doesn't have the value reports a value within its range, one step below its first segment, and announces the button's current value. Verified by `names each scale’s slider, and reports a valid value and the current width on an empty one` in `slide-picker-button.browser.test.ts`.
 - [x] `disabled`, or a disabled `<fieldset>` around the button, disables the button, and clearing it enables the button again. Per WCAG 4.1.2 (Name, Role, Value). Verified by `disables the button when disabled, or inside a disabled fieldset, and enables it again` in `slide-picker-button.browser.test.ts`.
 - [x] `readonly` still opens the popover, with a read-only slider, so the value can be reached and read. Per WCAG 4.1.2 (Name, Role, Value). Verified by `keeps the popover’s slider from changing while read-only` in `slide-picker-button.browser.test.ts`.
 
@@ -23,9 +24,11 @@ Follows the WAI-ARIA APG [Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/d
 - [x] Enter opens the popover, Tab moves to its slider, a key on the slider commits the value and updates the button's name, and Escape closes the popover with focus back on the button. Per WCAG 2.1.1 (Keyboard) and 2.4.3 (Focus Order). Verified by `opens with Enter, sets the value from the slider and returns focus on Escape` in `slide-picker-button.browser.test.ts`.
 - [x] A keyboard-focused button shows a ring at 3:1 against the surface in the light and dark themes. Per WCAG 2.4.7 (Focus Visible) and 1.4.11 (Non-text Contrast). Verified by `shows a focus ring at 3:1 on a keyboard-focused button in the %s theme` in `slide-picker-button.browser.test.ts`.
 
+- [x] An empty slider takes the arrow keys, Home and End, and shows a focus ring around all its segments, as it has no current one. Per WCAG 2.1.1 (Keyboard) and 2.4.7 (Focus Visible). Verified by `moves from an empty scale to its first value with the arrow keys and Home, and no lower` and `shows a focus ring on an empty scale` in `slide-picker-button.browser.test.ts`.
+
 ### Pointer
 
-- [x] The button is at least 24×24 CSS px, and so is each segment of the popover's slider. Per WCAG 2.5.8 (Target Size (Minimum)). Verified by `is at least 24×24 CSS px, and so is each segment in the popover` in `slide-picker-button.browser.test.ts`.
+- [x] The button is at least 24×24 CSS px, and so is each segment of the popover's slider. Per WCAG 2.5.8 (Target Size (Minimum)). Verified by `is at least 24×24 CSS px, and so is each segment in the popover` and `makes the scales equally wide, with segments of at least 24×24 CSS px` in `slide-picker-button.browser.test.ts`.
 
 ### Visual
 

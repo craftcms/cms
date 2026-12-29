@@ -6,11 +6,21 @@ import {FormAssociated, type FormValue} from '@src/mixins/FormAssociated';
 import {emitChange, emitInput} from '@src/utilities/form-events';
 import type CraftButton from '../button/button.js';
 import type CraftSlidePicker from '../slide-picker/slide-picker.js';
+import type CraftSlidePickerSlider from '../slide-picker/slide-picker-slider.js';
 import styles from './slide-picker-button.styles.js';
 import '../button/button.js';
 import '../popover/popover.js';
 import '../slide-picker/slide-picker.js';
+import '../slide-picker/slide-picker-slider.js';
 import '../tooltip/tooltip.js';
+
+/** One way of dividing up the values a `craft-slide-picker-button` offers. */
+export interface SlidePickerScale {
+  /** Shown beside the scale's slider, and part of its name: "Thirds". */
+  label: string;
+  /** The values its segments pick, lowest first. They needn't be evenly spaced. */
+  values: number[];
+}
 
 /**
  * @summary A small button that shows a value as a static copy of a slide
@@ -81,6 +91,14 @@ export default class CraftSlidePickerButton extends FormAssociated(LitElement) {
    * property rather than an attribute, so bind it with `.valueLabel`.
    */
   @property({attribute: false}) valueLabel?: (value: number) => string;
+  /**
+   * Offers the values on several sliders, one below the other and equally
+   * wide, for when they don't make one even scale: quarters and thirds. They
+   * replace the single slide picker, along with `min`, `max` and `step`. The
+   * button shows the first scale that has the value. The other sliders are
+   * left empty, other than those that have it too.
+   */
+  @property({attribute: false}) scales?: SlidePickerScale[];
   /** Opens the popover with a slide picker that can't be changed. */
   @property({type: Boolean, reflect: true}) readonly = false;
   /** Passed to the button; see `craft-button`'s `flush`. */
@@ -104,7 +122,11 @@ export default class CraftSlidePickerButton extends FormAssociated(LitElement) {
   }
 
   #onLabelClick = (): void => {
-    this.renderRoot.querySelector('craft-slide-picker')?.focus();
+    this.renderRoot
+      .querySelector<HTMLElement>(
+        'craft-slide-picker, craft-slide-picker-slider.is-current'
+      )
+      ?.focus();
   };
 
   #onPickerInput = (event: Event): void => {
@@ -118,6 +140,82 @@ export default class CraftSlidePickerButton extends FormAssociated(LitElement) {
     emitChange(this);
   };
 
+  /** The scale the button shows: the first that has the value, or the first. */
+  get #currentScale(): SlidePickerScale | undefined {
+    return (
+      this.scales?.find(({values}) => values.includes(this.value)) ??
+      this.scales?.[0]
+    );
+  }
+
+  #onScaleInput(event: Event, {values}: SlidePickerScale): void {
+    const position = Number((event.target as CraftSlidePickerSlider).value);
+    this.value = values[position - 1]!;
+    emitInput(this);
+    emitChange(this);
+  }
+
+  /**
+   * Each slider's values are positions on its scale, 1 for its first segment,
+   * as a slider's own have to be evenly spaced.
+   */
+  #renderScales(scales: SlidePickerScale[]) {
+    return html`
+      <div class="scales">
+        ${scales.map((scale, index) => {
+          const position = scale.values.indexOf(this.value) + 1;
+
+          return html`
+            <span id="scale-${index}" class="scale-label">${scale.label}</span>
+            <craft-slide-picker-slider
+              class=${classMap({'is-current': scale === this.#currentScale})}
+              style="--_count: ${scale.values.length}"
+              aria-labelledby="slider-label scale-${index}"
+              .min=${1}
+              .max=${scale.values.length}
+              .step=${1}
+              .value=${position ? String(position) : ''}
+              .valueText=${(at: number) =>
+                this.#valueText(scale.values[at - 1]!)}
+              .unsetText=${position ? undefined : this.#valueText(this.value)}
+              ?readonly=${this.readonly}
+              @input=${(event: Event) => this.#onScaleInput(event, scale)}
+            ></craft-slide-picker-slider>
+          `;
+        })}
+      </div>
+    `;
+  }
+
+  #renderSlidePicker() {
+    return html`
+      <craft-slide-picker
+        labelled-by="slider-label"
+        value-unit=${this.valueUnit}
+        .valueLabel=${this.valueLabel}
+        .min=${this.min}
+        .max=${this.max}
+        .step=${this.step}
+        .value=${this.value}
+        ?readonly=${this.readonly}
+        @input=${this.#onPickerInput}
+        @change=${this.#onPickerChange}
+      ></craft-slide-picker>
+    `;
+  }
+
+  get #steps(): number[] {
+    if (this.#currentScale) {
+      return this.#currentScale.values;
+    }
+
+    const steps: number[] = [];
+    for (let value = this.min; value <= this.max; value += this.step) {
+      steps.push(value);
+    }
+    return steps;
+  }
+
   override updated(changed: PropertyValues<this>) {
     super.updated(changed);
 
@@ -129,10 +227,7 @@ export default class CraftSlidePickerButton extends FormAssociated(LitElement) {
   }
 
   override render() {
-    const steps: number[] = [];
-    for (let value = this.min; value <= this.max; value += this.step) {
-      steps.push(value);
-    }
+    const steps = this.#steps;
     const valueText = this.#valueText(this.value);
     const filled = steps.filter((value) => value <= this.value).length;
 
@@ -148,8 +243,8 @@ export default class CraftSlidePickerButton extends FormAssociated(LitElement) {
           aria-describedby=${this.itemLabel ? 'item-label' : nothing}
         >
           <span
-            class="segments"
-            style="--_filled: ${filled}"
+            class=${classMap({segments: true, 'is-scale': Boolean(this.scales?.length)})}
+            style="--_filled: ${filled}; --_count: ${steps.length}"
             aria-hidden="true"
           >
             ${steps.map(
@@ -165,18 +260,11 @@ export default class CraftSlidePickerButton extends FormAssociated(LitElement) {
           </span>
         </craft-button>
         <div class="content" slot="content-body">
-          <craft-slide-picker
-            labelled-by="slider-label"
-            value-unit=${this.valueUnit}
-            .valueLabel=${this.valueLabel}
-            .min=${this.min}
-            .max=${this.max}
-            .step=${this.step}
-            .value=${this.value}
-            ?readonly=${this.readonly}
-            @input=${this.#onPickerInput}
-            @change=${this.#onPickerChange}
-          ></craft-slide-picker>
+          ${
+            this.scales?.length
+              ? this.#renderScales(this.scales)
+              : this.#renderSlidePicker()
+          }
           <span id="slider-label" class="label" @click=${this.#onLabelClick}
             >${this.sliderLabel}</span
           >

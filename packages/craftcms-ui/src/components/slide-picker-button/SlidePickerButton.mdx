@@ -17,6 +17,21 @@ It's the preferred way to pick a number from a short scale, because it meets WCA
 
 <Canvas of={SlidePickerButtonStories.ReadOnly} sourceState="shown" />
 
+## Values on More Than One Scale
+
+A slide picker's values are evenly spaced. When yours aren't, because they come from two ways of dividing up the same thing, set `scales` to give each its own slider in the popover. It replaces `min`, `max` and `step`:
+
+<Canvas of={SlidePickerButtonStories.Scales} sourceState="shown" />
+
+```js
+button.scales = [
+  {label: 'Quarters', values: [25, 50, 75, 100]},
+  {label: 'Thirds', values: [33, 66, 100]},
+];
+```
+
+The button shows the first scale that has the value. A slider whose scale doesn't have it is empty, until one of its segments is picked.
+
 ## Posting a Value
 
 Give it a `name` and it posts with the form, as a slide picker does: `new FormData(form)` reads it, and `form.reset()` puts back the value it started with. A disabled button posts nothing.
@@ -38,6 +53,7 @@ The button is a plain `craft-button` until it's hovered. Set `flush` to pull its
 The button shows no text, so its tooltip is its visible label. The tooltip shows the value, and the button's name is exactly that, so voice control users can say what they see.
 
 - **Set `slider-label`.** It's shown only in the popover, below the slider, and names that slider. It doesn't change the button or its tooltip, which always show the value.
+- **Give each of the `scales` a label.** It's shown beside its slider, and names it along with `slider-label`: "Width Thirds".
 - **Set `item-label` to the name of the item the button sizes**, such as the item's name on every row of a list. It describes the button, so a screen reader says "3 columns, button, News", and buttons on several items are told apart. Keep it in step with the item's name.
 - **Set `value-unit` or `valueLabel`** whenever the number alone doesn't say what it counts, since the value is the button's name and all its tooltip shows: "50% width", not "50", and "3 columns", not "3".
 

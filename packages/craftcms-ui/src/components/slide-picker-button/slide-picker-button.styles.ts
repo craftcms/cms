@@ -24,6 +24,11 @@ export default css`
     pointer-events: none;
   }
 
+  /* The same width whatever scale it shows, as wide as four segments. */
+  .segments.is-scale {
+    --_pitch: calc(36rem / 16 / var(--_count));
+  }
+
   .segments::before {
     border-color: var(--c-color-neutral-border-loud);
     background-color: var(
@@ -76,6 +81,26 @@ export default css`
 
   craft-slide-picker {
     --c-slide-picker-segment-width: calc(40rem / 16);
+    --c-slide-picker-segment-height: calc(32rem / 16);
+  }
+
+  .scales {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: var(--c-spacing-sm) var(--c-spacing-md);
+  }
+
+  .scale-label {
+    font-size: var(--text-sm);
+  }
+
+  /* Each as wide as four segments of a slide picker above, which are their
+     own width plus a 1px line. */
+  .scales craft-slide-picker-slider {
+    --c-slide-picker-segment-width: calc(
+      (40rem / 16 + 1px) * 4 / var(--_count) - 1px
+    );
     --c-slide-picker-segment-height: calc(32rem / 16);
   }
 

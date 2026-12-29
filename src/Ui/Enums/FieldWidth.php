@@ -16,8 +16,8 @@ use CraftCms\Cms\Ui\Nodes\Field;
  * grid collapses to a single column on narrow containers, so a width is a
  * maximum rather than a guarantee.
  *
- * The field layout designer's “Number of columns” slider writes the same value
- * onto a layout element, but only offers the quarter steps.
+ * The field layout designer's width button writes the same value onto a layout
+ * element, and offers these widths as quarters and thirds.
  */
 enum FieldWidth: int
 {

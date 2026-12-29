@@ -144,6 +144,22 @@ export const ValueLabel: Story = {
   },
 };
 
+/**
+ * A field's width in the field layout designer, in quarters or thirds. The
+ * values aren't evenly spaced, so each scale gets its own slider. The button
+ * shows the scale that has the value.
+ */
+export const Scales: Story = {
+  args: {
+    ...Default.args,
+    scales: [
+      {label: 'Quarters', values: [25, 50, 75, 100]},
+      {label: 'Thirds', values: [33, 66, 100]},
+    ],
+    value: 33,
+  },
+};
+
 /** A field's width in a read-only field layout. */
 export const ReadOnly: Story = {
   args: {
