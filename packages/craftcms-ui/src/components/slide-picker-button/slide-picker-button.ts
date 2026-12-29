@@ -250,8 +250,10 @@ export default class CraftSlidePickerButton extends FormAssociated(LitElement) {
     const choices = this.choices?.length ? this.choices : undefined;
     const choice = this.#currentChoice;
     const steps: number[] = [];
-    for (let value = this.min; value <= this.max; value += this.step) {
-      steps.push(value);
+    if (!choice) {
+      for (let value = this.min; value <= this.max; value += this.step) {
+        steps.push(value);
+      }
     }
 
     return html`
