@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\mail;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\config\GeneralConfig as LegacyGeneralConfig;
 use craft\mail\Message;
@@ -34,24 +35,16 @@ use yii\base\InvalidConfigException;
  */
 class MailerTest extends TestCase
 {
-    /**
-     * @var TestMailer
-     */
     public TestMailer $mailer;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**
      * Tests mail from key composition
      *
-     * @dataProvider fromKeyCompositionDataProvider
-     * @param string $key
-     * @param array $variables
      * @throws InvalidConfigException
      */
+    #[DataProvider('fromKeyCompositionDataProvider')]
     public function testFromKeyComposition(string $key, array $variables = []): void
     {
         $res = $this->mailer->composeFromKey($key, $variables);
@@ -221,9 +214,6 @@ class MailerTest extends TestCase
         ], $lastMessage->to);
     }
 
-    /**
-     * @return array
-     */
     public static function fromKeyCompositionDataProvider(): array
     {
         return [
@@ -249,8 +239,6 @@ class MailerTest extends TestCase
     }
 
     /**
-     * @param bool $isCpRequest
-     * @param string $desiredLang
      * @throws InvalidConfigException
      * @throws SiteNotFoundException
      * @throws ReflectionException

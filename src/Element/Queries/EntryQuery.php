@@ -253,13 +253,13 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
     }
 
     /** @param EntryQuery<Entry> $entryQuery */
-    public static function applyEditable(BuilderContract $query, ?bool $value, EntryQuery $entryQuery): void
+    public static function applyEditable(BuilderContract $query, ?bool $value, self $entryQuery): void
     {
         self::applyAuthParam($query, $value, $entryQuery, 'viewEntries', 'viewPeerEntries', 'viewPeerEntryDrafts', draftsRequirePermission: true);
     }
 
     /** @param EntryQuery<Entry> $entryQuery */
-    public static function applySavable(BuilderContract $query, ?bool $value, EntryQuery $entryQuery): void
+    public static function applySavable(BuilderContract $query, ?bool $value, self $entryQuery): void
     {
         self::applyAuthParam($query, $value, $entryQuery, 'saveEntries', 'savePeerEntries', 'savePeerEntryDrafts', draftsRequirePermission: false);
     }
@@ -276,7 +276,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
     private static function applyAuthParam(
         BuilderContract $query,
         ?bool $value,
-        EntryQuery $entryQuery,
+        self $entryQuery,
         string $permissionPrefix,
         string $peerPermissionPrefix,
         string $peerDraftPermissionPrefix,
@@ -361,7 +361,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                 });
             }
 
-            if (! empty($fullyAuthorizedSectionIds)) {
+            if ($fullyAuthorizedSectionIds !== []) {
                 if (count($fullyAuthorizedSectionIds) === count($sections)) {
                     // They have access to everything
                     if (! $value) {
@@ -377,7 +377,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             }
 
             // They don't have access to anything
-            if (empty($partialAccessSections) && empty($fullyAuthorizedSectionIds) && $value) {
+            if ($partialAccessSections === [] && $fullyAuthorizedSectionIds === [] && $value) {
                 $outerQuery->whereRaw('0 = 1');
 
                 return;

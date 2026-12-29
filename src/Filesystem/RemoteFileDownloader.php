@@ -82,8 +82,8 @@ readonly class RemoteFileDownloader
         try {
             // validate the URL and pin its hostname/port to the validated IPs *before* opening any connection
             $curlResolve = $this->urls->curlResolve($url);
-        } catch (UrlValidationException) {
-            throw new RuntimeException('The file URL must resolve to a public HTTP or HTTPS address.');
+        } catch (UrlValidationException $e) {
+            throw new RuntimeException('The file URL must resolve to a public HTTP or HTTPS address.', previous: $e);
         }
 
         try {
@@ -115,8 +115,8 @@ readonly class RemoteFileDownloader
                     ],
                 ])
                 ->get($url);
-        } catch (ConnectionException|RequestException) {
-            throw new RuntimeException('The file could not be downloaded. Request a fresh file reference and try again.');
+        } catch (ConnectionException|RequestException $e) {
+            throw new RuntimeException('The file could not be downloaded. Request a fresh file reference and try again.', previous: $e);
         }
     }
 }

@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Controllers\Utilities;
 
 use CraftCms\Cms\Asset\AssetIndexer;
 use CraftCms\Cms\Asset\AssetTransformers;
+use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Http\RespondsWithFlash;
@@ -46,12 +47,12 @@ readonly class AssetIndexesController
         $analyzeImages = (bool) ($validated['analyzeImages'] ?? false);
 
         // Filter out any disallowed volumes
-        $allowedVolumeIds = array_map(fn ($volume) => $volume->id, AssetIndexes::volumes());
+        $allowedVolumeIds = array_map(fn (Volume $volume): ?int => $volume->id, AssetIndexes::volumes());
         $volumeIds = in_array('*', $validated['volumes'], true)
             ? $allowedVolumeIds
             : array_intersect(array_map(fn ($volumeId): int => (int) $volumeId, $validated['volumes']), $allowedVolumeIds);
 
-        if (empty($volumeIds)) {
+        if ($volumeIds === []) {
             return $this->asFailure(t('No volumes specified.'));
         }
 

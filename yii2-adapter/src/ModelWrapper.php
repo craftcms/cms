@@ -22,13 +22,13 @@ class ModelWrapper extends Model
 
     public function __get($name)
     {
-        return $this->object->$name;
+        return $this->object->{$name};
     }
 
     public function __set($name, $value): void
     {
         try {
-            $this->object->$name = $value;
+            $this->object->{$name} = $value;
         } catch (Throwable $e) {
             match (true) {
                 str_contains($e->getMessage(), 'Cannot modify private(set)') => true,
@@ -41,7 +41,7 @@ class ModelWrapper extends Model
 
     public function __isset($name): bool
     {
-        return isset($this->object->$name);
+        return isset($this->object->{$name});
     }
 
     public function __call($name, $params)

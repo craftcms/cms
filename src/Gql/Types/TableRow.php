@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Gql\Types;
 
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
+use CraftCms\Cms\Field\Data\LinkData;
+use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\Table as TableField;
 use CraftCms\Cms\Field\TableCells\BaseRelationCell;
 use CraftCms\Cms\Field\TableCellTypes;
@@ -28,6 +30,11 @@ class TableRow extends ObjectType
     {
         $fieldName = $resolveInfo->fieldName;
         $value = $source[$fieldName];
+
+        // Link cells only return links to elements the schema allows
+        if ($value instanceof LinkData) {
+            return Link::canQueryLinkedElementWithGql($value) ? $value : null;
+        }
 
         if (! $value instanceof ElementQueryInterface) {
             return $value;

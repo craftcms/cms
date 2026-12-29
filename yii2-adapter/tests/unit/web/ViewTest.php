@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\test\Craft as CraftTest;
 use craft\test\mockclasses\arrayable\ExampleArrayable;
@@ -40,19 +41,10 @@ use yii\base\Exception;
  */
 class ViewTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var View
-     */
     protected View $view;
 
-    /**
-     * @return array
-     */
     public function _fixtures(): array
     {
         return [
@@ -62,11 +54,7 @@ class ViewTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider normalizeObjectTemplateDataProvider
-     * @param string $expected
-     * @param string $template
-     */
+    #[DataProvider('normalizeObjectTemplateDataProvider')]
     public function testNormalizeObjectTemplate(string $expected, string $template): void
     {
         self::assertSame($expected, $this->view->normalizeObjectTemplate($template));
@@ -84,12 +72,9 @@ class ViewTest extends TestCase
     }
 
     /**
-     * @dataProvider resolveTemplateDataProvider
-     * @param string|false $expected
-     * @param string $name
-     * @param string|null $templateMode
      * @throws Exception
      */
+    #[DataProvider('resolveTemplateDataProvider')]
     public function testResolveTemplate(string|false $expected, string $name, ?string $templateMode = null): void
     {
         Sites::setCurrentSite(Sites::getSiteByHandle('default'));
@@ -106,14 +91,11 @@ class ViewTest extends TestCase
     }
 
     /**
-     * @dataProvider privateResolveTemplateDataProvider
-     * @param string|null $expected
-     * @param string $basePath
-     * @param string $name
      * @param string[]|null $defaultTemplateExtensions
      * @param string[]|null $indexTemplateFilenames
      * @throws ReflectionException
      */
+    #[DataProvider('privateResolveTemplateDataProvider')]
     public function testPrivateResolveTemplate(
         ?string $expected,
         string $basePath,
@@ -158,14 +140,10 @@ class ViewTest extends TestCase
     }
 
     /**
-     * @dataProvider renderObjectTemplateDataProvider
-     * @param string $expected
-     * @param string $template
-     * @param mixed $object
-     * @param array $variables
      * @throws Exception
      * @throws Throwable
      */
+    #[DataProvider('renderObjectTemplateDataProvider')]
     public function testRenderObjectTemplate(string $expected, string $template, mixed $object, array $variables = []): void
     {
         self::assertSame($expected, $this->view->renderObjectTemplate($template, $object, $variables));
@@ -218,7 +196,7 @@ class ViewTest extends TestCase
 
     public function testTemplateModeException(): void
     {
-        $this->tester->expectThrowable(ValueError::class, function() {
+        $this->tester->expectThrowable(ValueError::class, function (): void {
             $this->view->setTemplateMode('i dont exist');
         });
     }
@@ -232,53 +210,33 @@ class ViewTest extends TestCase
 
     public function testHookInvocation(): void
     {
-        $this->view->hook('demoHook', fn() => '22');
-        $this->view->hook('demoHook', fn($val) => $val[0]);
+        $this->view->hook('demoHook', fn (): string => '22');
+        $this->view->hook('demoHook', fn ($val) => $val[0]);
 
         $var = ['333'];
         self::assertSame('22333', $this->view->invokeHook('demoHook', $var));
         self::assertSame('', $this->view->invokeHook('hook-that-dont-exists', $var));
     }
 
-    /**
-     * @dataProvider namespaceInputsDataProvider
-     * @param string $expected
-     * @param string $html
-     * @param string|null $namespace
-     * @param bool $otherAttributes
-     */
+    #[DataProvider('namespaceInputsDataProvider')]
     public function testNamespaceInputs(string $expected, string $html, ?string $namespace = null, bool $otherAttributes = true): void
     {
         self::assertSame($expected, $this->view->namespaceInputs($html, $namespace, $otherAttributes));
     }
 
-    /**
-     * @dataProvider namespaceInputNameDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string|null $namespace
-     */
+    #[DataProvider('namespaceInputNameDataProvider')]
     public function testNamespaceInputName(string $expected, string $string, ?string $namespace = null): void
     {
         self::assertSame($expected, $this->view->namespaceInputName($string, $namespace));
     }
 
-    /**
-     * @dataProvider namespaceInputIdDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string|null $namespace
-     */
+    #[DataProvider('namespaceInputIdDataProvider')]
     public function testNamespaceInputId(string $expected, string $string, ?string $namespace = null): void
     {
         self::assertSame($expected, $this->view->namespaceInputId($string, $namespace));
     }
 
-    /**
-     * @dataProvider getTemplateRootsDataProvider
-     * @param array $expected
-     * @param array $roots
-     */
+    #[DataProvider('getTemplateRootsDataProvider')]
     public function testGetTemplateRoots(array $expected, array $roots): void
     {
         $originalRegistry = app(TemplateRoots::class);
@@ -296,9 +254,6 @@ class ViewTest extends TestCase
         }
     }
 
-    /**
-     * @return void
-     */
     public function testJsBuffer(): void
     {
         $view = Craft::$app->getView();
@@ -336,9 +291,6 @@ class ViewTest extends TestCase
         ], $view->clearJsBuffer(false, false));
     }
 
-    /**
-     * @return void
-     */
     public function testScriptBuffer(): void
     {
         $view = Craft::$app->getView();
@@ -354,9 +306,6 @@ class ViewTest extends TestCase
         ], $view->clearScriptBuffer());
     }
 
-    /**
-     * @return void
-     */
     public function testCssBuffer(): void
     {
         $view = Craft::$app->getView();
@@ -370,9 +319,6 @@ class ViewTest extends TestCase
         ], $view->clearCssBuffer());
     }
 
-    /**
-     * @return void
-     */
     public function testEventTags(): void
     {
         // https://github.com/craftcms/cms/issues/7779
@@ -400,10 +346,10 @@ TWIG;
         $beginTriggered = false;
         $endTriggered = false;
 
-        $beginHandler = function() use (&$beginTriggered) {
+        $beginHandler = function () use (&$beginTriggered): void {
             $beginTriggered = true;
         };
-        $endHandler = function() use (&$endTriggered) {
+        $endHandler = function () use (&$endTriggered): void {
             $endTriggered = true;
         };
 
@@ -423,11 +369,11 @@ TWIG;
 
     public function testRenderPageTemplateBeforeAndAfterEvents(): void
     {
-        $beforeHandler = function($event) {
+        $beforeHandler = function ($event): void {
             $event->template = 'withvar.twig';
             $event->variables = ['name' => 'Template Event'];
         };
-        $afterHandler = function($event) {
+        $afterHandler = function ($event): void {
             $event->output .= ' [after]';
         };
 
@@ -444,9 +390,6 @@ TWIG;
         self::assertSame('Hello iam Template Event [after]', $output);
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeObjectTemplateDataProvider(): array
     {
         return [
@@ -472,9 +415,6 @@ TWIG;
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function resolveTemplateDataProvider(): array
     {
         return [
@@ -488,9 +428,6 @@ TWIG;
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function privateResolveTemplateDataProvider(): array
     {
         return [
@@ -511,9 +448,6 @@ TWIG;
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function renderObjectTemplateDataProvider(): array
     {
         $model = new ExampleModel();
@@ -547,9 +481,6 @@ TWIG;
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function namespaceInputsDataProvider(): array
     {
         return [
@@ -575,9 +506,6 @@ TWIG;
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function namespaceInputNameDataProvider(): array
     {
         return [
@@ -593,9 +521,6 @@ TWIG;
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function namespaceInputIdDataProvider(): array
     {
         return [
@@ -606,9 +531,6 @@ TWIG;
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getTemplateRootsDataProvider(): array
     {
         return [
@@ -631,10 +553,6 @@ TWIG;
     }
 
     /**
-     * @param string $basePath
-     * @param string $name
-     * @param bool $publicOnly
-     * @return string|null
      * @throws ReflectionException
      */
     private function _resolveTemplate(string $basePath, string $name, bool $publicOnly = false): ?string

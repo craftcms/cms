@@ -33,7 +33,7 @@ readonly class LegacyCommandCompatibility
 
             $artisanName = str_replace('/', ':', $command['name']);
 
-            Application::starting(function(Application $artisan) use ($app, $command, $artisanName) {
+            Application::starting(function(Application $artisan) use ($app, $command, $artisanName): void {
                 if ($artisanName === 'help') {
                     return;
                 }

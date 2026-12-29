@@ -1,7 +1,7 @@
 name: Docs
 
-# Builds docs/ inside craftcms/docs for pull requests that change it, so a broken page fails its own pull request
-# instead of the release's docs sync. Also fails merges that bring another major's docs into a branch.
+# Checks the size of images that pull requests add to docs/, and fails merges that bring another major's docs into a
+# branch. Pages aren't built here; preview them with scripts/docs/preview.sh.
 
 on:
   pull_request:
@@ -38,8 +38,8 @@ jobs:
           fi
           scripts/docs/check-merges.sh "$RANGE"
 
-  build:
-    name: Build docs
+  images:
+    name: Docs images
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     steps:
@@ -49,22 +49,9 @@ jobs:
           fetch-depth: 0
           filter: blob:none
 
-      - name: Check for docs changes
-        id: changes
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          # Before the docset is imported, docs/ holds nothing craftcms/docs can build. Checking the base too means a pull
-          # request that deletes the sidebar still gets built, and fails.
-          if { [ -f docs/sidebar.js ] || git cat-file -e "$BASE:docs/sidebar.js" 2>/dev/null; } &&
-            ! git diff --quiet "$BASE" HEAD -- docs; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-
       # Only images this pull request adds or changes, so images that craftcms/docs already publishes don't fail every
       # docs pull request
       - name: Check image sizes
-        if: steps.changes.outputs.changed
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
@@ -76,14 +63,3 @@ jobs:
             echo "$large"
             exit 1
           fi
-
-      - name: Setup Node
-        if: steps.changes.outputs.changed
-        uses: actions/setup-node@v6
-        with:
-          # craftcms/docs runs VuePress 1
-          node-version: '16'
-
-      - name: Build
-        if: steps.changes.outputs.changed
-        run: scripts/docs/preview.sh build

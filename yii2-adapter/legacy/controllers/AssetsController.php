@@ -54,7 +54,7 @@ class AssetsController extends Controller
 
     public static function registerEvents(): void
     {
-        Event::listen(ImageEditorSaving::class, function(ImageEditorSaving $event) {
+        Event::listen(ImageEditorSaving::class, function (ImageEditorSaving $event) {
             if (YiiEvent::hasHandlers(self::class, self::EVENT_BEFORE_SAVE_IMAGE)) {
                 $yiiEvent = new SaveAssetImageEvent([
                     'asset' => $event->asset,
@@ -82,14 +82,14 @@ class AssetsController extends Controller
     /**
      * Saves an asset.
      *
-     * @return Response|null
-     *
      * @throws BadRequestHttpException
      *
      * @deprecated in 4.0.0. Save elements directly.
      */
     public function actionSaveAsset(): ?Response
     {
+        $this->requirePostRequest();
+
         $assetId = $this->request->getBodyParam('sourceId') ?? $this->request->getRequiredParam('assetId');
         $siteId = $this->request->getBodyParam('siteId');
         $assetVariable = $this->request->getValidatedBodyParam('assetVariable') ?? 'asset';

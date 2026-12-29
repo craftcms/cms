@@ -9,7 +9,7 @@ use CraftCms\Yii2Adapter\Tests\DatabaseTestCase;
 
 uses(DatabaseTestCase::class);
 
-it('resaves elements when pushed through the legacy queue', function() {
+it('resaves elements when pushed through the legacy queue', function(): void {
     $entryId = EntryModel::factory()->create()->id;
 
     Craft::$app->getQueue()->push(new ResaveElements([

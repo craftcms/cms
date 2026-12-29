@@ -85,6 +85,7 @@ use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Structures;
 use CraftCms\Cms\Support\Html;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
@@ -286,6 +287,13 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     private ?int $_typeId = null;
 
     private ?int $_oldTypeId = null;
+
+    /**
+     * @var bool Whether the entry type was changed from the request, so fields shared with the old type keep their values
+     *
+     * @see handleChangedTypeId()
+     */
+    private bool $_carryOverFieldValues = false;
 
     /**
      * @var string[] Date attributes whose posted values couldn’t be parsed, and so were left unchanged
@@ -1124,6 +1132,11 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     #[Override]
     public function setAttributesFromRequest(array $values): void
     {
+        // Existing entries can only change sections via `entries/move-to-section`, which checks the move permissions
+        if (isset($this->id)) {
+            unset($values['sectionId']);
+        }
+
         $authorIds = Arr::pull($values, 'authorIds');
         $authorId = Arr::pull($values, 'authorId');
 
@@ -1396,10 +1409,10 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         ];
 
         $sourceKey = "section:$section->uid";
-        $sourceExists = ElementSources::sourceExists(Entry::class, $sourceKey);
+        $sourceExists = ElementSources::sourceExists(self::class, $sourceKey);
         // A page with one source has nothing to choose between, and the page
         // and the source are the same place, so a crumb for each would repeat.
-        $onlySource = $sourceExists && ElementSources::getSources(Entry::class, page: $page, siteId: $this->siteId)
+        $onlySource = $sourceExists && ElementSources::getSources(self::class, page: $page, siteId: $this->siteId)
             ->reject(fn (array $source): bool => $source['type'] === ElementSourcesService::TYPE_HEADING)
             ->count() === 1;
 
@@ -1422,7 +1435,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             }
 
             // Filter out any sections that don’t have an enabled source / don’t belong in this page
-            $sources = ElementSources::getSources(Entry::class, page: $page)->all();
+            $sources = ElementSources::getSources(self::class, page: $page)->all();
             $sourceKeys = array_flip(array_filter(array_map(fn (array $source) => $source['key'] ?? null, $sources)));
             $sectionOptions = $sections
                 ->filter(fn (Section $s): bool => isset($sourceKeys["section:$s->uid"]))
@@ -2373,6 +2386,10 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     {
         if ($attribute === 'authors') {
             $section = $this->getSection();
+            if ($section === null) {
+                return null;
+            }
+
             $status = $this->getAttributeStatus('authorIds');
 
             return Ui::make([
@@ -2393,9 +2410,9 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             'postDate', 'expiryDate' => DateTime::make($attribute)
                 ->showTime()
                 ->minuteIncrement(1)
-                ->value(self::dateTimeControlValue($this->$attribute === null
+                ->value(self::dateTimeControlValue($this->{$attribute} === null
                     ? null
-                    : Date::instance($this->$attribute)->setTimezone(Cms::timezone()))),
+                    : Date::instance($this->{$attribute})->setTimezone(Cms::timezone()))),
             'slug' => Slug::make('slug')->value($this->slug),
             default => null,
         };
@@ -2409,10 +2426,26 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     #[Override]
     protected function htmlAttributes(string $context): array
     {
+        return $this->entryHtmlAttributes();
+    }
+
+    /**
+     * @internal
+     *
+     * @return array<string, mixed>
+     */
+    public function indexHtmlAttributes(string $context, bool $movable): array
+    {
+        return $this->resolveHtmlAttributes($context, $this->entryHtmlAttributes($movable));
+    }
+
+    /** @return array<string, array<string, scalar>> */
+    private function entryHtmlAttributes(?bool $movable = null): array
+    {
         return [
             'data' => [
                 'entry-type-id' => $this->getType()->id,
-                'movable' => $this->canMove(),
+                'movable' => $movable ?? $this->canMove(),
             ],
         ];
     }
@@ -3077,7 +3110,12 @@ JS;
 
             // Capture the entry attributes that changed. Every column of a new record is dirty, so none of them count.
             $dirtyAttributes = $isNew ? [] : array_keys(Arr::only($model->getDirty(), ['typeId', 'postDate', 'expiryDate']));
+            $savedTypeId = $model->getOriginal('typeId');
             $model->save();
+
+            if ($this->_carryOverFieldValues && in_array('typeId', $dirtyAttributes)) {
+                $this->moveCarriedOverContentInOtherSites((int) $savedTypeId);
+            }
 
             // save authors
             if (isset($this->sectionId) && isset($this->_authorIds)) {
@@ -3342,22 +3380,13 @@ JS;
 
         $newFields = $this->getType()->getFieldLayout()->getCustomFields();
         $oldFields = Arr::keyBy($oldLayout->getCustomFields(), fn (FieldInterface $field): ?string => $field->handle);
-        $fieldsService = app(Fields::class);
         $carriedOverFields = [];
+        $this->_carryOverFieldValues = true;
 
         foreach ($newFields as $newField) {
             if (isset($oldFields[$newField->handle])) {
                 $oldField = $oldFields[$newField->handle];
-                if (
-                    ! $fieldsService->areFieldTypesCompatible($newField::class, $oldField::class) ||
-                    (
-                        (
-                            $newField instanceof ElementContainerFieldInterface ||
-                            $oldField instanceof ElementContainerFieldInterface
-                        ) &&
-                        $newField->id !== $oldField->id
-                    )
-                ) {
+                if (! $this->canCarryOverFieldValue($oldField, $newField)) {
                     $this->setFieldValue($newField->handle, null);
                 } elseif ($newField->layoutElement->uid !== $oldField->layoutElement->uid) {
                     $carriedOverFields[] = $newField->handle;
@@ -3367,8 +3396,77 @@ JS;
 
         // Content is keyed by layout element UID, so carried-over values need to be saved under their new UIDs
         // (https://github.com/craftcms/cms/issues/19737)
-        if (! empty($carriedOverFields)) {
+        if ($carriedOverFields !== []) {
             $this->setDirtyFields($carriedOverFields);
+        }
+    }
+
+    private function canCarryOverFieldValue(FieldInterface $oldField, FieldInterface $newField): bool
+    {
+        if (! app(Fields::class)->areFieldTypesCompatible($newField::class, $oldField::class)) {
+            return false;
+        }
+
+        return $newField->id === $oldField->id || (
+            ! $newField instanceof ElementContainerFieldInterface &&
+            ! $oldField instanceof ElementContainerFieldInterface
+        );
+    }
+
+    /**
+     * Moves the carried-over field values in the entry’s other sites under their new layout element UIDs, so they’re
+     * still there when the entry is propagated to those sites. (https://github.com/craftcms/cms/issues/21985)
+     *
+     * The values are moved from the entry type that was saved, which isn’t the type the entry was loaded with if it
+     * was saved with another type since then.
+     */
+    private function moveCarriedOverContentInOtherSites(int $savedTypeId): void
+    {
+        if (! $oldLayout = EntryTypes::getEntryTypeById($savedTypeId)?->getFieldLayout()) {
+            return;
+        }
+
+        $oldFields = Arr::keyBy($oldLayout->getCustomFields(), fn (FieldInterface $field): ?string => $field->handle);
+        $uids = [];
+
+        foreach ($this->getType()->getFieldLayout()->getCustomFields() as $newField) {
+            $oldField = $oldFields[$newField->handle] ?? null;
+            if (
+                $oldField &&
+                $oldField->layoutElement->uid !== $newField->layoutElement->uid &&
+                $this->canCarryOverFieldValue($oldField, $newField)
+            ) {
+                $uids[$oldField->layoutElement->uid] = $newField->layoutElement->uid;
+            }
+        }
+
+        if ($uids === []) {
+            return;
+        }
+
+        $rows = DB::table(Table::ELEMENTS_SITES)
+            ->select(['id', 'content'])
+            ->where('elementId', $this->id)
+            ->where('siteId', '!=', $this->siteId)
+            ->whereNotNull('content')
+            ->get();
+
+        foreach ($rows as $row) {
+            $content = is_string($row->content) ? Json::decode($row->content) : $row->content;
+            $updated = false;
+
+            foreach ($uids as $oldUid => $newUid) {
+                if (isset($content[$oldUid]) && ! isset($content[$newUid])) {
+                    $content[$newUid] = $content[$oldUid];
+                    $updated = true;
+                }
+            }
+
+            if ($updated) {
+                DB::table(Table::ELEMENTS_SITES)
+                    ->where('id', $row->id)
+                    ->update(['content' => $content]);
+            }
         }
     }
 

@@ -17,7 +17,6 @@ use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Translation\I18N;
 use CraftCms\Cms\Validation\Rules\EnvValueRule;
 use Illuminate\Console\Command;
-use Illuminate\Database\Console\Migrations\MigrateCommand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -200,12 +199,14 @@ class InstallCommand extends Command
 
         info('Installing Craft CMS...');
 
-        PromptTask::run('Running initial migrations', function (Logger $logger): void {
-            $this->callSilent(MigrateCommand::class, [
-                '--force' => true,
-            ]);
-            $logger->success('Initial migrations completed.');
-        }, keepSummary: true, output: $this->output);
+        $skeletonMigrations = $migrator->getSkeletonMigrationFiles();
+
+        if ($skeletonMigrations !== []) {
+            PromptTask::run('Running initial migrations', function (Logger $logger) use ($migrator, $skeletonMigrations): void {
+                $migrator->track('content')->run($skeletonMigrations);
+                $logger->success('Initial migrations completed.');
+            }, keepSummary: true, output: $this->output);
+        }
 
         $migrator->track('craft')->runMigration(new Install(
             username: $username,
@@ -221,6 +222,11 @@ class InstallCommand extends Command
             $this->markPendingMigrationsAsApplied($migrator);
             $this->ensureProjectConfigFileExists();
             $logger->success('Done.');
+        }, keepSummary: true, output: $this->output);
+
+        PromptTask::run('Running app migrations', function (Logger $logger) use ($migrator): void {
+            $migrator->track('content')->run();
+            $logger->success('App migrations completed.');
         }, keepSummary: true, output: $this->output);
 
         outro('Craft CMS installed successfully!');

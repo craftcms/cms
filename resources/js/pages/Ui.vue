@@ -98,6 +98,7 @@
   );
   const emit = defineEmits<{
     (event: 'change', change: UiChange, values: UiPayload['values']): void;
+    (event: 'saved'): void;
   }>();
   const page = usePage();
   const shownUi = shownPayload(() => props.ui);
@@ -243,6 +244,7 @@
             advanceSidebarBaseline();
           }
           elevatedBaseline.value = structuredClone(currentValues());
+          emit('saved');
         },
         passwordConfirmation: {
           required: () => {

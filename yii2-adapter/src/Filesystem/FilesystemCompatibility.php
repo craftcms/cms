@@ -21,7 +21,7 @@ readonly class FilesystemCompatibility
     {
         $legacyFilesystemAdapter = self::legacyFilesystemAdapter(...);
 
-        $app->make(FilesystemManager::class)->extend(LegacyFsFlysystemAdapter::DISK_DRIVER, function($app, array $config) use ($legacyFilesystemAdapter) {
+        $app->make(FilesystemManager::class)->extend(LegacyFsFlysystemAdapter::DISK_DRIVER, function($app, array $config) use ($legacyFilesystemAdapter): LaravelFilesystemAdapter {
             $handle = $config['fsHandle'] ?? null;
             if (!is_string($handle) || $handle === '') {
                 throw new InvalidArgumentException('Missing `fsHandle` configuration for craft-fs-bridge disk.');

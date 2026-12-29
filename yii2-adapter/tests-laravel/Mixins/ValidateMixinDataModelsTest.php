@@ -9,7 +9,7 @@ use CraftCms\Yii2Adapter\Tests\TestCase;
 
 uses(TestCase::class);
 
-test('volume folder keeps hasErrors compatibility helpers via validate mixin', function() {
+test('volume folder keeps hasErrors compatibility helpers via validate mixin', function(): void {
     $folder = new VolumeFolder([
         'parentId' => 'not-an-int',
     ]);
@@ -19,7 +19,7 @@ test('volume folder keeps hasErrors compatibility helpers via validate mixin', f
         ->and($folder->hasErrors())->toBeTrue();
 });
 
-test('fs listing keeps hasErrors compatibility helpers via validate mixin', function() {
+test('fs listing keeps hasErrors compatibility helpers via validate mixin', function(): void {
     $listing = new FsListing([
         'dirname' => 'foo',
         'basename' => 'bar',
@@ -34,7 +34,7 @@ test('fs listing keeps hasErrors compatibility helpers via validate mixin', func
         ->and($listing->hasErrors())->toBeTrue();
 });
 
-test('folder criteria keeps hasErrors compatibility helpers via validate mixin', function() {
+test('folder criteria keeps hasErrors compatibility helpers via validate mixin', function(): void {
     $criteria = new FolderCriteria([
         'id' => 'abc',
         'parentId' => 'def',
@@ -48,7 +48,7 @@ test('folder criteria keeps hasErrors compatibility helpers via validate mixin',
         ->and($criteria->hasErrors())->toBeTrue();
 });
 
-test('addErrors compatibility helper merges yii2-format error array via validate mixin', function() {
+test('addErrors compatibility helper merges yii2-format error array via validate mixin', function(): void {
     $listing = new FsListing([
         'dirname' => 'foo',
         'basename' => 'bar',

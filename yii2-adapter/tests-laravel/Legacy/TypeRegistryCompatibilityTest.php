@@ -49,11 +49,11 @@ use CraftCms\Cms\Utility\UtilityTypes;
 use CraftCms\Yii2Adapter\Asset\ImageTransformers;
 use Illuminate\Support\Collection;
 
-beforeEach(function() {
+beforeEach(function(): void {
     Volumes::shouldReceive('getAllVolumes')->andReturn(Collection::make())->byDefault();
 });
 
-afterEach(function() {
+afterEach(function(): void {
     foreach ([
         [LegacyAssets::class, LegacyAssets::EVENT_REGISTER_FILE_KINDS],
         [LegacyAuth::class, LegacyAuth::EVENT_REGISTER_METHODS],
@@ -70,7 +70,7 @@ afterEach(function() {
     }
 });
 
-it('applies legacy asset file kind listeners to the current definitions', function() {
+it('applies legacy asset file kind listeners to the current definitions', function(): void {
     $fileKinds = app(AssetFileKinds::class);
     $fileKinds->register('modern', [
         'label' => 'Modern',
@@ -78,7 +78,7 @@ it('applies legacy asset file kind listeners to the current definitions', functi
     ]);
     $calls = 0;
 
-    YiiEvent::on(LegacyAssets::class, LegacyAssets::EVENT_REGISTER_FILE_KINDS, function(RegisterAssetFileKindsEvent $event) use (&$calls) {
+    YiiEvent::on(LegacyAssets::class, LegacyAssets::EVENT_REGISTER_FILE_KINDS, function(RegisterAssetFileKindsEvent $event) use (&$calls): void {
         $calls++;
         expect($event->fileKinds)->toHaveKey('modern');
         $event->fileKinds = [
@@ -95,9 +95,9 @@ it('applies legacy asset file kind listeners to the current definitions', functi
         ->and($calls)->toBe(2);
 });
 
-it('exposes Craft 5 element aliases through the legacy service and event', function() {
+it('exposes Craft 5 element aliases through the legacy service and event', function(): void {
     $eventTypes = [];
-    YiiEvent::on(LegacyElements::class, LegacyElements::EVENT_REGISTER_ELEMENT_TYPES, function(RegisterComponentTypesEvent $event) use (&$eventTypes) {
+    YiiEvent::on(LegacyElements::class, LegacyElements::EVENT_REGISTER_ELEMENT_TYPES, function(RegisterComponentTypesEvent $event) use (&$eventTypes): void {
         $eventTypes = $event->types;
     });
 
@@ -113,9 +113,9 @@ it('exposes Craft 5 element aliases through the legacy service and event', funct
         ->toContain(Address::class, Entry::class);
 });
 
-it('applies legacy utility listeners to the currently available types', function() {
+it('applies legacy utility listeners to the currently available types', function(): void {
     $seenTypes = [];
-    YiiEvent::on(LegacyUtilities::class, LegacyUtilities::EVENT_REGISTER_UTILITIES, function(RegisterComponentTypesEvent $event) use (&$seenTypes) {
+    YiiEvent::on(LegacyUtilities::class, LegacyUtilities::EVENT_REGISTER_UTILITIES, function(RegisterComponentTypesEvent $event) use (&$seenTypes): void {
         $seenTypes[] = $event->types;
         $event->types[] = AdapterDisabledUtility::class;
         $key = array_search(SystemReport::class, $event->types, true);
@@ -161,13 +161,13 @@ class AdapterDisabledUtility extends Utility
     }
 }
 
-it('applies the legacy link type event through the registry and live link catalog while preserving the URL type', function() {
+it('applies the legacy link type event through the registry and live link catalog while preserving the URL type', function(): void {
     app(LinkTypes::class)->register(AdapterRegistryLink::class);
 
     $eventCalls = 0;
     $modernTypeWasVisible = false;
 
-    YiiEvent::on(LegacyLink::class, LegacyLink::EVENT_REGISTER_LINK_TYPES, function(RegisterComponentTypesEvent $event) use (&$eventCalls, &$modernTypeWasVisible) {
+    YiiEvent::on(LegacyLink::class, LegacyLink::EVENT_REGISTER_LINK_TYPES, function(RegisterComponentTypesEvent $event) use (&$eventCalls, &$modernTypeWasVisible): void {
         $eventCalls++;
         $modernTypeWasVisible = in_array(AdapterRegistryLink::class, $event->types, true);
         $event->types = [AdapterRegistryLink::class];
@@ -194,11 +194,11 @@ it('applies the legacy link type event through the registry and live link catalo
         ->not()->toHaveKeys(['asset', 'email', 'entry', 'phone', 'sms']);
 });
 
-it('rejects legacy link types that claim the protected URL identity', function() {
+it('rejects legacy link types that claim the protected URL identity', function(): void {
     $registry = app(LinkTypes::class);
     $types = $registry->types()->all();
 
-    YiiEvent::on(LegacyLink::class, LegacyLink::EVENT_REGISTER_LINK_TYPES, function(RegisterComponentTypesEvent $event) {
+    YiiEvent::on(LegacyLink::class, LegacyLink::EVENT_REGISTER_LINK_TYPES, function(RegisterComponentTypesEvent $event): void {
         $event->types[] = AdapterUrlRegistryLink::class;
     });
 
@@ -208,13 +208,13 @@ it('rejects legacy link types that claim the protected URL identity', function()
         ->and(LegacyLink::types()['url'])->toBe(Url::class);
 });
 
-it('keeps filesystem type registration on the legacy service', function() {
+it('keeps filesystem type registration on the legacy service', function(): void {
     $calls = 0;
 
     YiiEvent::on(
         LegacyFilesystems::class,
         LegacyFilesystems::EVENT_REGISTER_FILESYSTEM_TYPES,
-        function(RegisterComponentTypesEvent $event) use (&$calls) {
+        function(RegisterComponentTypesEvent $event) use (&$calls): void {
             $calls++;
             expect($event->types)->toBe([\craft\fs\Local::class]);
             $event->types[] = 'crafttests\\fs\\LegacyFilesystem';
@@ -236,7 +236,7 @@ it('applies legacy type registration events to a fresh modern registry snapshot'
     string $getter,
     string $retainedType,
     string $removedType,
-) {
+): void {
     $registry = app($registryClass);
     $registry->register($modernType, $retainedType);
 
@@ -248,7 +248,7 @@ it('applies legacy type registration events to a fresh modern registry snapshot'
         &$modernTypeWasVisible,
         $modernType,
         $retainedType,
-    ) {
+    ): void {
         $calls++;
         $modernTypeWasVisible[] = in_array($modernType, $event->types, true);
         $event->types = [$modernType, $retainedType];
@@ -397,7 +397,7 @@ class AdapterUrlRegistryLink extends Url
 {
 }
 
-it('reconciles legacy field types without logging the fields service deprecation', function() {
+it('reconciles legacy field types without logging the fields service deprecation', function(): void {
     LegacyFields::finalizeRegistrationEvents();
 
     expect(collect(Deprecator::getRequestLogs())->pluck('key'))

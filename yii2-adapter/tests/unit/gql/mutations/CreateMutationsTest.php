@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\gql\mutations;
 
+use Codeception\Attribute\DataProvider;
 use craft\elements\GlobalSet;
 use craft\gql\mutations\Asset as AssetMutations;
 use craft\gql\mutations\Category as CategoryMutations;
@@ -100,9 +101,9 @@ class CreateMutationsTest extends TestCase
     /**
      * For a list of scopes, test whether the right Asset mutations are created.
      *
-     * @dataProvider assetMutationDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('assetMutationDataProvider')]
     public function testCreateAssetMutations(array $scopes, array $mutationNames): void
     {
         $this->_mockScope($scopes);
@@ -124,7 +125,7 @@ class CreateMutationsTest extends TestCase
     public function testCreateAssetSaveMutation(): void
     {
         $volume = $this->make(Volume::class, [
-            'getCustomFields' => fn() => [new Number(['handle' => 'someNumberField'])],
+            'getCustomFields' => fn (): array => [new Number(['handle' => 'someNumberField'])],
         ]);
 
         $mutation = AssetMutations::createSaveMutation($volume);
@@ -138,9 +139,9 @@ class CreateMutationsTest extends TestCase
     /**
      * For a list of scopes, test whether the right Category mutations are created.
      *
-     * @dataProvider categoryMutationDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('categoryMutationDataProvider')]
     public function testCreateCategoryMutations(array $scopes, array $mutationNames): void
     {
         $this->_mockScope($scopes);
@@ -162,7 +163,7 @@ class CreateMutationsTest extends TestCase
     public function testCreateCategorySaveMutation(): void
     {
         $categoryGroup = $this->make(CategoryGroup::class, [
-            '__call' => fn($name) => match ($name) {
+            '__call' => fn ($name): array => match ($name) {
                 'getCustomFields' => [
                     new PlainText(['handle' => 'someTextField']),
                 ],
@@ -181,9 +182,9 @@ class CreateMutationsTest extends TestCase
     /**
      * For a list of scopes, test whether the right Tag mutations are created.
      *
-     * @dataProvider tagMutationDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('tagMutationDataProvider')]
     public function testCreateTagMutations(array $scopes, array $mutationNames): void
     {
         $this->_mockScope($scopes);
@@ -205,7 +206,7 @@ class CreateMutationsTest extends TestCase
     public function testCreateTagSaveMutation(): void
     {
         $tagGroup = $this->make(TagGroup::class, [
-            '__call' => fn($name) => match ($name) {
+            '__call' => fn ($name): array => match ($name) {
                 'getCustomFields' => [
                     new PlainText(['handle' => 'someTextField']),
                 ],
@@ -223,9 +224,9 @@ class CreateMutationsTest extends TestCase
     /**
      * For a list of scopes, test whether the right global set mutations are created.
      *
-     * @dataProvider globalSetMutationDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('globalSetMutationDataProvider')]
     public function testCreateGlobalSetMutations(array $scopes, array $mutationNames): void
     {
         $this->_mockScope($scopes);
@@ -247,7 +248,7 @@ class CreateMutationsTest extends TestCase
     public function testCreateGlobalSetSaveMutation(): void
     {
         $globalSet = $this->make(GlobalSet::class, [
-            '__call' => fn($name) => match ($name) {
+            '__call' => fn ($name): array => match ($name) {
                 'getCustomFields' => [
                     new PlainText(['handle' => 'someTextField']),
                 ],
@@ -266,9 +267,9 @@ class CreateMutationsTest extends TestCase
     /**
      * For a list of scopes, test whether getting the right entry and draft mutations are created.
      *
-     * @dataProvider entryMutationDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('entryMutationDataProvider')]
     public function testCreateEntryMutations(array $scopes, array $mutationNames): void
     {
         $this->_mockScope($scopes);
@@ -460,7 +461,7 @@ class CreateMutationsTest extends TestCase
     /**
      * @throws Exception
      */
-    private function _mockScope(array $scopes)
+    private function _mockScope(array $scopes): void
     {
         $schema = $this->make(GqlSchema::class, [
             'scope' => $scopes,

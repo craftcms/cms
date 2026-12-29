@@ -113,8 +113,6 @@ class TwigRenderer implements TwigRendererInterface
     }
 
     /**
-     * Renders an object template.
-     *
      * The passed-in `$object` will be available to the template as an `object` variable.
      *
      * The template will be parsed for “property tags” (e.g. `{foo}`), which will get replaced with
@@ -273,20 +271,15 @@ class TwigRenderer implements TwigRendererInterface
      */
     private function sandbox(callable $callback, ?TemplateMode $templateMode): string
     {
-        $extension = $this->twig->get($templateMode)->getExtension(SandboxExtension::class);
-
-        if ($extension->isSandboxed()) {
-            return $callback();
-        }
-
-        // enableSandbox() and disableSandbox() are deprecated as of Twig 3.29
-        $checker = $extension->getChecker();
-        $checker->setSandboxed(true);
+        // enableSandbox() and disableSandbox() are deprecated as of Twig 3.29. Sandboxed sections are counted, so leaving
+        // one doesn't disable the sandbox for other sandboxed renders that are still running.
+        $checker = $this->twig->get($templateMode)->getExtension(SandboxExtension::class)->getChecker();
+        $checker->enterSandbox();
 
         try {
             return $callback();
         } finally {
-            $checker->setSandboxed(false);
+            $checker->leaveSandbox();
         }
     }
 

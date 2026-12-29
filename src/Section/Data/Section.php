@@ -283,7 +283,7 @@ class Section extends Component implements Chippable, CpEditable, Iconic, String
 
     private function customSourcePage(): ?string
     {
-        $entry = new Entry(['sectionId' => $this->id]);
+        $entry = null;
 
         foreach (ElementSources::getSources(Entry::class) as $source) {
             if ($source['type'] !== ElementSourcesService::TYPE_CUSTOM || ! isset($source['page'], $source['condition'])) {
@@ -301,7 +301,12 @@ class Section extends Component implements Chippable, CpEditable, Iconic, String
                 fn ($rule): bool => $rule instanceof SectionConditionRule || $rule instanceof SectionTypeConditionRule,
             );
 
-            if ($sectionRules !== [] && array_all($sectionRules, fn ($rule) => $rule->matchElement($entry))) {
+            if ($sectionRules === []) {
+                continue;
+            }
+
+            $entry ??= new Entry(['sectionId' => $this->id]);
+            if (array_all($sectionRules, fn ($rule) => $rule->matchElement($entry))) {
                 return $source['page'];
             }
         }

@@ -17,6 +17,7 @@ use CraftCms\Cms\Asset\Events\VolumeDeleting;
 use CraftCms\Cms\Asset\Events\VolumeDeletionApplied;
 use CraftCms\Cms\Asset\Events\VolumeSaved;
 use CraftCms\Cms\Asset\Events\VolumeSaving;
+use CraftCms\Cms\Asset\Folders;
 use CraftCms\Cms\Asset\Volumes as VolumesService;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
 use Illuminate\Support\Facades\Event as EventFacade;
@@ -94,8 +95,6 @@ class Volumes extends Component
 
     /**
      * Returns all volume IDs that are viewable by the current user.
-     *
-     * @return array
      */
     public function getViewableVolumeIds(): array
     {
@@ -114,8 +113,6 @@ class Volumes extends Component
 
     /**
      * Returns the total number of volumes.
-     *
-     * @return int
      */
     public function getTotalVolumes(): int
     {
@@ -124,8 +121,6 @@ class Volumes extends Component
 
     /**
      * Returns the total number of volumes that are viewable by the current user.
-     *
-     * @return int
      */
     public function getTotalViewableVolumes(): int
     {
@@ -144,10 +139,6 @@ class Volumes extends Component
 
     /**
      * Returns a volume by its ID.
-     *
-     * @param int $volumeId
-     *
-     * @return Volume|null
      */
     public function getVolumeById(int $volumeId): ?Volume
     {
@@ -155,7 +146,6 @@ class Volumes extends Component
     }
 
     /**
-     * @return Volume
      * @since 4.0.0
      */
     public function getTemporaryVolume(): Volume
@@ -163,11 +153,6 @@ class Volumes extends Component
         return $this->service()->getTemporaryVolume();
     }
 
-    /**
-     * Get the user photo volume.
-     *
-     * @return Volume|null
-     */
     public function getUserPhotoVolume(): ?Volume
     {
         return $this->service()->getUserPhotoVolume();
@@ -175,10 +160,6 @@ class Volumes extends Component
 
     /**
      * Returns a volume by its UID.
-     *
-     * @param string $volumeUid
-     *
-     * @return Volume|null
      */
     public function getVolumeByUid(string $volumeUid): ?Volume
     {
@@ -187,10 +168,6 @@ class Volumes extends Component
 
     /**
      * Returns a volume by its handle.
-     *
-     * @param string $handle
-     *
-     * @return Volume|null
      */
     public function getVolumeByHandle(string $handle): ?Volume
     {
@@ -200,9 +177,6 @@ class Volumes extends Component
     /**
      * Returns the config for the given volume.
      *
-     * @param Volume $volume
-     *
-     * @return array
      * @since 3.5.0
      * @deprecated in 4.0.0. Use [[Volume::getConfig()]] instead.
      */
@@ -226,8 +200,6 @@ class Volumes extends Component
 
     /**
      * Handle volume change
-     *
-     * @param ConfigEvent $event
      */
     public function handleChangedVolume(ConfigEvent $event): void
     {
@@ -236,10 +208,6 @@ class Volumes extends Component
 
     /**
      * Reorders asset volumes.
-     *
-     * @param array $volumeIds
-     *
-     * @return bool
      */
     public function reorderVolumes(array $volumeIds): bool
     {
@@ -249,14 +217,11 @@ class Volumes extends Component
     /**
      * Ensures a top level folder exists that matches the model.
      *
-     * @param Volume $volume
-     *
-     * @return VolumeFolder
      * @deprecated in 4.5.0. [[Assets::getRootFolderByVolumeId()]] should be used instead.
      */
     public function ensureTopFolder(Volume $volume): VolumeFolder
     {
-        $folder = app(\CraftCms\Cms\Asset\Folders::class)->getRootFolderByVolumeId($volume->id);
+        $folder = app(Folders::class)->getRootFolderByVolumeId($volume->id);
         if (!$folder) {
             throw new InvalidArgumentException(sprintf('Invalid volume passed to %s().', __METHOD__));
         }
@@ -265,10 +230,6 @@ class Volumes extends Component
 
     /**
      * Deletes an asset volume by its ID.
-     *
-     * @param int $volumeId
-     *
-     * @return bool
      */
     public function deleteVolumeById(int $volumeId): bool
     {
@@ -279,8 +240,6 @@ class Volumes extends Component
      * Deletes an asset volume.
      *
      * @param Volume $volume The volume to delete
-     *
-     * @return bool
      */
     public function deleteVolume(Volume $volume): bool
     {
@@ -289,8 +248,6 @@ class Volumes extends Component
 
     /**
      * Handle volume getting deleted
-     *
-     * @param ConfigEvent $event
      */
     public function handleDeletedVolume(ConfigEvent $event): void
     {
@@ -306,7 +263,7 @@ class Volumes extends Component
 
     public static function registerEvents(): void
     {
-        EventFacade::listen(VolumeSaving::class, function(VolumeSaving $event) {
+        EventFacade::listen(VolumeSaving::class, function (VolumeSaving $event): void {
             if (!Craft::$app->getVolumes()->hasEventHandlers(self::EVENT_BEFORE_SAVE_VOLUME)) {
                 return;
             }
@@ -317,7 +274,7 @@ class Volumes extends Component
             ]));
         });
 
-        EventFacade::listen(VolumeSaved::class, function(VolumeSaved $event) {
+        EventFacade::listen(VolumeSaved::class, function (VolumeSaved $event): void {
             if (!Craft::$app->getVolumes()->hasEventHandlers(self::EVENT_AFTER_SAVE_VOLUME)) {
                 return;
             }
@@ -328,7 +285,7 @@ class Volumes extends Component
             ]));
         });
 
-        EventFacade::listen(VolumeDeleting::class, function(VolumeDeleting $event) {
+        EventFacade::listen(VolumeDeleting::class, function (VolumeDeleting $event): void {
             if (!Craft::$app->getVolumes()->hasEventHandlers(self::EVENT_BEFORE_DELETE_VOLUME)) {
                 return;
             }
@@ -338,7 +295,7 @@ class Volumes extends Component
             ]));
         });
 
-        EventFacade::listen(VolumeDeletionApplied::class, function(VolumeDeletionApplied $event) {
+        EventFacade::listen(VolumeDeletionApplied::class, function (VolumeDeletionApplied $event): void {
             if (!Craft::$app->getVolumes()->hasEventHandlers(self::EVENT_BEFORE_APPLY_VOLUME_DELETE)) {
                 return;
             }
@@ -348,7 +305,7 @@ class Volumes extends Component
             ]));
         });
 
-        EventFacade::listen(VolumeDeleted::class, function(VolumeDeleted $event) {
+        EventFacade::listen(VolumeDeleted::class, function (VolumeDeleted $event): void {
             if (!Craft::$app->getVolumes()->hasEventHandlers(self::EVENT_AFTER_DELETE_VOLUME)) {
                 return;
             }

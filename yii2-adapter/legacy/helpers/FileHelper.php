@@ -9,6 +9,7 @@
 namespace craft\helpers;
 
 use Craft;
+use craft\config\GeneralConfig;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\File;
 use FilesystemIterator;
@@ -32,8 +33,6 @@ use ZipArchive;
 use function Illuminate\Support\defer;
 
 /**
- * Class FileHelper
- *
  * Backwards-compatible wrapper around {@see File}.
  * All logic lives in `CraftCms\Cms\Support\File`; this class
  * delegates to it and re-throws Yii2 exception types for BC.
@@ -74,7 +73,6 @@ class FileHelper extends \yii\helpers\FileHelper
      * @param string $to The target path.
      * @param string|null $from The source location. Defaults to the current working directory.
      * @param string $ds the directory separator to be used in the normalized result. Defaults to `DIRECTORY_SEPARATOR`.
-     * @return string
      * @since 4.3.5
      */
     public static function absolutePath(
@@ -90,7 +88,6 @@ class FileHelper extends \yii\helpers\FileHelper
      *
      * @param string $path the path to check
      * @param string $parentPath the parent path that `$path` should be within
-     * @return bool
      */
     public static function isWithin(string $path, string $parentPath): bool
     {
@@ -103,7 +100,7 @@ class FileHelper extends \yii\helpers\FileHelper
     public static function copyDirectory($src, $dst, $options = []): void
     {
         if (!isset($options['fileMode'])) {
-            $options['fileMode'] = \craft\config\GeneralConfig::current()->defaultFileMode;
+            $options['fileMode'] = GeneralConfig::current()->defaultFileMode;
         }
 
         if (!isset($options['dirMode'])) {
@@ -194,8 +191,6 @@ class FileHelper extends \yii\helpers\FileHelper
     }
 
     /**
-     * Sanitizes a filename.
-     *
      * @param string $filename the filename to sanitize
      * @param array $options options for sanitization. Valid options are:
      * - `asciiOnly`: bool, whether only ASCII characters should be allowed. Defaults to false.
@@ -272,8 +267,6 @@ class FileHelper extends \yii\helpers\FileHelper
     /**
      * Returns whether a MIME type can be trusted, or whether we should double-check based on the file extension.
      *
-     * @param string $mimeType
-     * @return bool
      * @since 3.1.7
      */
     public static function canTrustMimeType(string $mimeType): bool
@@ -301,7 +294,6 @@ class FileHelper extends \yii\helpers\FileHelper
      * and this is null, it will use the file specified by [[mimeMagicFile]].
      * @param bool $checkExtension whether to use the file extension to determine the MIME type in case
      * `finfo_open()` cannot determine it.
-     * @return bool
      */
     public static function isSvg(string $file, ?string $magicFile = null, bool $checkExtension = true): bool
     {
@@ -318,7 +310,6 @@ class FileHelper extends \yii\helpers\FileHelper
      * and this is null, it will use the file specified by [[mimeMagicFile]].
      * @param bool $checkExtension whether to use the file extension to determine the MIME type in case
      * `finfo_open()` cannot determine it.
-     * @return bool
      * @since 3.0.9
      */
     public static function isGif(string $file, ?string $magicFile = null, bool $checkExtension = true): bool
@@ -411,7 +402,6 @@ class FileHelper extends \yii\helpers\FileHelper
     /**
      * Creates a `.gitignore` file in the given directory if one doesn't exist yet.
      *
-     * @param string $path
      * @param array $options options for file write. Valid options are:
      * - `createDirs`: bool, whether to create parent directories if they do
      *   not exist. Defaults to `true`.
@@ -513,7 +503,6 @@ class FileHelper extends \yii\helpers\FileHelper
      *
      * @param string $dir the source directory to check for changes in
      * @param string $ref the reference directory
-     * @return bool
      * @throws InvalidArgumentException if $dir or $ref isn't a directory
      * @throws ErrorException if we can't get a handle on $src
      */
@@ -552,7 +541,6 @@ class FileHelper extends \yii\helpers\FileHelper
     /**
      * Returns whether file locks can be used when writing to files.
      *
-     * @return bool
      * @deprecated 6.0.0 File locking has been removed.
      */
     public static function useFileLocks(): bool
@@ -626,7 +614,6 @@ class FileHelper extends \yii\helpers\FileHelper
      * @param string $mimeType
      * @param bool $preferShort
      * @param string|null $magicFile
-     * @return string
      * @throws InvalidArgumentException if no known extensions exist for the given MIME type.
      * @since 3.5.15
      */
@@ -638,12 +625,11 @@ class FileHelper extends \yii\helpers\FileHelper
     /**
      * Deletes a file after the request, command, or queued job ends.
      *
-     * @param string $filename
      * @since 4.0.0
      */
     public static function deleteFileAfterRequest(string $filename): void
     {
-        defer(fn() => File::delete($filename), always: true);
+        defer(fn () => File::delete($filename), always: true);
     }
 
     /**

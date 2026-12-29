@@ -75,7 +75,6 @@ class Formatter extends \yii\i18n\Formatter
     /**
      * @param int|string|DateTimeInterface $value
      * @param string|null $format
-     * @return string
      * @throws InvalidArgumentException
      * @throws InvalidConfigException
      */
@@ -87,7 +86,6 @@ class Formatter extends \yii\i18n\Formatter
     /**
      * @param int|string|DateTimeInterface $value
      * @param string|null $format
-     * @return string
      * @throws InvalidArgumentException
      * @throws InvalidConfigException
      */
@@ -99,7 +97,6 @@ class Formatter extends \yii\i18n\Formatter
     /**
      * @param int|string|DateTimeInterface $value
      * @param string|null $format
-     * @return string
      * @throws InvalidArgumentException
      * @throws InvalidConfigException
      */
@@ -174,7 +171,6 @@ class Formatter extends \yii\i18n\Formatter
      * Returns whether the given number will be misrepresented when formatted.
      *
      * @param mixed $value the value to be formatted.
-     * @return bool
      * @see isNormalizedValueMispresented()
      * @since 3.7.24
      */

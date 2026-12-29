@@ -41,7 +41,7 @@ readonly class LegacyTransportCompatibility
 
         $settings = is_array($email['transportSettings'] ?? null) ? $email['transportSettings'] : null;
 
-        $app->make(MailManager::class)->extend(self::MAILER, fn() => $this->createTransport($type, $settings));
+        $app->make(MailManager::class)->extend(self::MAILER, fn(): TransportInterface => $this->createTransport($type, $settings));
 
         $config = $app->make(ConfigRepository::class);
         $config->set('mail.mailers.' . self::MAILER, ['transport' => self::MAILER]);

@@ -278,13 +278,13 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
 
         if (is_array($value)) {
             if (($value['color'] ?? null) !== '__custom__') {
-                $value = $value['color'];
+                $value = $value['color'] ?? null;
             } else {
                 $value = $value['custom'] ?? null;
             }
         }
 
-        if ($value === '__blank__') {
+        if (is_array($value) || $value === '__blank__') {
             return null;
         }
 
@@ -360,7 +360,7 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (! $value) {
-            if (empty($this->palette)) {
+            if ($this->palette === []) {
                 $value = new ColorData(sprintf('#%06X', random_int(0, 0xFFFFFF)));
             } else {
                 $example = $this->palette[array_rand($this->palette)];

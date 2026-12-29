@@ -112,7 +112,6 @@ class RouteRegistrar
         }
 
         $endpointIsFree = $this->conflicts->find($path, Settings::ROUTE_MARKER, 'GraphQL', Router::$verbs) === null;
-
         $oauth = $settings->oauthEnabled();
 
         // Access tokens are unusable without the OAuth routes, so while they're accepted, an existing route at one of
@@ -131,7 +130,7 @@ class RouteRegistrar
     private function hasCustomRoute(string $path): bool
     {
         return array_any(
-            $this->router->getRoutes()->getRoutes(),
+            $this->conflicts->routesMatching([$path], EndpointConflicts::triggers()),
             fn (Route $route): bool => $route->uri() === $path && $route->getControllerClass() === ApiController::class,
         );
     }

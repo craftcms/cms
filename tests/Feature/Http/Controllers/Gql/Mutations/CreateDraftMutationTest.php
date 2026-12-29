@@ -5,12 +5,15 @@ declare(strict_types=1);
 require_once __DIR__.'/GraphqlMutationTestHelpers.php';
 
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
+use CraftCms\Cms\Gql\Data\GqlSchema;
+use CraftCms\Cms\Gql\Data\GqlToken;
+use CraftCms\Cms\Gql\GqlHelper;
+use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Gql;
 use CraftCms\Cms\User\Elements\User;
-
-use function Pest\Laravel\actingAs;
+use CraftCms\Cms\User\Models\User as UserModel;
 
 beforeEach(function () {
-    actingAs(User::findOne());
     gqlDisablePublicToken();
 
     $this->fixture = createGraphqlMutationSectionFixture(
@@ -20,7 +23,9 @@ beforeEach(function () {
         entryTypeHandle: 'article',
     );
 
-    gqlActivateFullAccessSchema();
+    $schema = new GqlSchema(['name' => 'Front end', 'scope' => GqlHelper::createFullAccessSchema()->scope]);
+    Gql::saveSchema($schema);
+    Gql::saveToken(new GqlToken(['name' => 'Front end', 'schemaId' => $schema->id, 'accessToken' => 'front-end', 'enabled' => true]));
 });
 
 it('creates a draft with the create draft mutation', function () {
@@ -30,12 +35,17 @@ it('creates a draft with the create draft mutation', function () {
         title: 'Canonical Entry',
         slug: 'canonical-entry',
     );
+    $author = UserModel::factory()->createElement();
+    $entry->setAuthor($author);
+    expect(Elements::saveElement($entry))->toBeTrue();
+    $creatorId = User::find()->admin()->one()->id;
+    $this->assertGuest();
 
     $response = graphQL(<<<GRAPHQL
 mutation {
-  createDraft(id: {$entry->id}, name: "API Draft", notes: "Mutation notes")
+  createDraft(id: {$entry->id}, creatorId: $creatorId, name: "API Draft", notes: "Mutation notes")
 }
-GRAPHQL)
+GRAPHQL, ['Authorization' => 'Bearer front-end'])
         ->assertOk()
         ->assertHeader('content-type', 'application/graphql-response+json');
 
@@ -48,6 +58,8 @@ GRAPHQL)
         ->one();
 
     expect($draft)->not->toBeNull()
+        ->and($draft->draftCreatorId)->toBe($creatorId)
+        ->and($draft->getAuthorIds())->toBe([$author->id])
         ->and($draft->draftName)->toBe('API Draft')
         ->and($draft->draftNotes)->toBe('Mutation notes');
 });

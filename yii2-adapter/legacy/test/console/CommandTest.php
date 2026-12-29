@@ -55,8 +55,6 @@ class CommandTest
     protected int $eventChainItemsHandled = 0;
 
     /**
-     * CommandTest constructor.
-     *
      * @throws InvalidConfigException
      */
     public function __construct(ConsoleTest $consoleTest, string $command, array $parameters = [], bool $ignoreStdOut = false)
@@ -82,13 +80,13 @@ class CommandTest
         $this->test::assertCount($this->eventChainItemsHandled, $this->eventChain);
     }
 
-    public function exitCode(int $value): CommandTest
+    public function exitCode(int $value): self
     {
         $this->desiredExitCode = $value;
         return $this;
     }
 
-    public function stdout(iterable|string $desiredOutput): CommandTest
+    public function stdout(iterable|string $desiredOutput): self
     {
         return $this->addEventChainItem([
             'type' => self::STD_OUT,
@@ -96,7 +94,7 @@ class CommandTest
         ]);
     }
 
-    public function outputCommand(iterable|string $desiredOutput, bool $withScriptName = true): CommandTest
+    public function outputCommand(iterable|string $desiredOutput, bool $withScriptName = true): self
     {
         return $this->addEventChainItem([
             'type' => self::OUTPUT_COMMAND,
@@ -105,7 +103,7 @@ class CommandTest
         ]);
     }
 
-    public function stderr(iterable|string $desiredOutput): CommandTest
+    public function stderr(iterable|string $desiredOutput): self
     {
         return $this->addEventChainItem([
             'type' => self::STD_ERR,
@@ -113,7 +111,7 @@ class CommandTest
         ]);
     }
 
-    public function prompt(string $prompt, mixed $returnValue, array $options = []): CommandTest
+    public function prompt(string $prompt, mixed $returnValue, array $options = []): self
     {
         return $this->addEventChainItem([
             'type' => self::PROMPT,
@@ -123,7 +121,7 @@ class CommandTest
         ]);
     }
 
-    public function confirm(string $message, mixed $returnValue, bool $default = false): CommandTest
+    public function confirm(string $message, mixed $returnValue, bool $default = false): self
     {
         return $this->addEventChainItem([
             'type' => self::CONFIRM,
@@ -133,7 +131,7 @@ class CommandTest
         ]);
     }
 
-    public function select(string $prompt, mixed $returnValue, array $options = []): CommandTest
+    public function select(string $prompt, mixed $returnValue, array $options = []): self
     {
         return $this->addEventChainItem([
             'type' => self::SELECT,
@@ -177,7 +175,7 @@ class CommandTest
 
     protected function outputCommandHandler(): callable
     {
-        return function($out, $withScriptName = true): void {
+        return function ($out, $withScriptName = true): void {
             $nextItem = $this->runHandlerCheck($out, self::OUTPUT_COMMAND);
             $this->test::assertSame($nextItem->withScriptName, $withScriptName);
             if (is_string($nextItem->desiredOutput)) {
@@ -190,7 +188,7 @@ class CommandTest
 
     protected function stdoutHandler(): callable
     {
-        return function($out): void {
+        return function ($out): void {
             if (!$this->ignoreStdout) {
                 $nextItem = $this->runHandlerCheck($out, self::STD_OUT);
                 if (is_string($nextItem->desiredOutput)) {
@@ -204,7 +202,7 @@ class CommandTest
 
     protected function stderrHandler(): callable
     {
-        return function($out): void {
+        return function ($out): void {
             $nextItem = $this->runHandlerCheck($out, self::STD_ERR);
             if (is_string($nextItem->desiredOutput)) {
                 $this->test::assertSame($nextItem->desiredOutput, $out);
@@ -216,7 +214,7 @@ class CommandTest
 
     protected function promptHandler(): callable
     {
-        return function($text, $options = []) {
+        return function ($text, $options = []) {
             $nextItem = $this->runHandlerCheck('A prompt with value: ' . $text, self::PROMPT);
             $this->test::assertSame($nextItem->prompt, $text);
             $this->test::assertSame($nextItem->options, $options);
@@ -226,7 +224,7 @@ class CommandTest
 
     protected function confirmHandler(): callable
     {
-        return function($message, $default = false) {
+        return function ($message, $default = false) {
             $nextItem = $this->runHandlerCheck('A confirm with value: ' . $message, self::CONFIRM);
             $this->test::assertSame($nextItem->message, $message);
             $this->test::assertSame($nextItem->default, $default);
@@ -236,7 +234,7 @@ class CommandTest
 
     protected function selectHandler(): callable
     {
-        return function($prompt, $options = []) {
+        return function ($prompt, $options = []) {
             $nextItem = $this->runHandlerCheck('A select with value: ' . $prompt, self::SELECT);
             $this->test::assertSame($nextItem->prompt, $prompt);
             $this->test::assertSame($nextItem->options, $options);
@@ -272,7 +270,7 @@ class CommandTest
         return $eventChainItem;
     }
 
-    protected function addEventChainItem(array $config): CommandTest
+    protected function addEventChainItem(array $config): self
     {
         $this->eventChain[] = new CommandTestItem($config);
         return $this;

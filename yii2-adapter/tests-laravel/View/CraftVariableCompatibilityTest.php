@@ -8,7 +8,7 @@ use CraftCms\Cms\View\TemplateManager;
 use yii\base\Behavior;
 use yii\base\Event;
 
-afterEach(function() {
+afterEach(function(): void {
     Event::off(LegacyCraftVariable::class, LegacyCraftVariable::EVENT_INIT);
 
     $macros = new ReflectionProperty(LaravelCraftVariable::class, 'macros');
@@ -28,8 +28,8 @@ afterEach(function() {
     $macros->setValue(null, $values);
 });
 
-it('registers custom Twig variables from the legacy init event', function() {
-    Event::on(LegacyCraftVariable::class, LegacyCraftVariable::EVENT_INIT, function(Event $event) {
+it('registers custom Twig variables from the legacy init event', function(): void {
+    Event::on(LegacyCraftVariable::class, LegacyCraftVariable::EVENT_INIT, function(Event $event): void {
         $event->sender->set('testVariable', new class() {
             public string $value = 'registered';
         });
@@ -38,8 +38,8 @@ it('registers custom Twig variables from the legacy init event', function() {
     expect(app(TemplateManager::class)->renderString('{{ craft.testVariable.value }}'))->toBe('registered');
 });
 
-it('exposes behaviors attached from the legacy init event', function() {
-    Event::on(LegacyCraftVariable::class, LegacyCraftVariable::EVENT_INIT, function(Event $event) {
+it('exposes behaviors attached from the legacy init event', function(): void {
+    Event::on(LegacyCraftVariable::class, LegacyCraftVariable::EVENT_INIT, function(Event $event): void {
         $event->sender->attachBehavior('test', new class() extends Behavior {
             public string $testBehaviorValue = 'property';
 
@@ -73,10 +73,10 @@ it('exposes behaviors attached from the legacy init event', function() {
     ))->toBe('property|query:|query:a,b|getter|first');
 });
 
-it('lets behaviors reach the core craft variable through their owner', function() {
+it('lets behaviors reach the core craft variable through their owner', function(): void {
     $inits = 0;
 
-    Event::on(LegacyCraftVariable::class, LegacyCraftVariable::EVENT_INIT, function(Event $event) use (&$inits) {
+    Event::on(LegacyCraftVariable::class, LegacyCraftVariable::EVENT_INIT, function(Event $event) use (&$inits): void {
         $inits++;
         $event->sender->attachBehavior('test', new class() extends Behavior {
             public function testBehaviorMethod(): string
@@ -101,7 +101,7 @@ it('lets behaviors reach the core craft variable through their owner', function(
         ->and($inits)->toBe(1);
 });
 
-it('calls behavior methods on the legacy variable', function() {
+it('calls behavior methods on the legacy variable', function(): void {
     $variable = new LegacyCraftVariable();
     $variable->attachBehavior('test', new class() extends Behavior {
         public function testBehaviorMethod(string $suffix): string

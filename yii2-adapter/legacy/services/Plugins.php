@@ -117,8 +117,6 @@ class Plugins extends Component
 
     /**
      * Returns whether plugins have been loaded yet for this request.
-     *
-     * @return bool
      */
     public function arePluginsLoaded(): bool
     {
@@ -287,8 +285,6 @@ class Plugins extends Component
      * Returns whether a given plugin is installed (even if it's disabled).
      *
      * @param string $handle The plugin handle
-     *
-     * @return bool
      */
     public function isPluginInstalled(string $handle): bool
     {
@@ -299,8 +295,6 @@ class Plugins extends Component
      * Returns whether a given plugin is installed and enabled.
      *
      * @param string $handle The plugin handle
-     *
-     * @return bool
      */
     public function isPluginEnabled(string $handle): bool
     {
@@ -311,8 +305,6 @@ class Plugins extends Component
      * Returns whether a given plugin is installed but disabled.
      *
      * @param string $handle The plugin handle
-     *
-     * @return bool
      */
     public function isPluginDisabled(string $handle): bool
     {
@@ -333,8 +325,6 @@ class Plugins extends Component
 
     /**
      * Updates a plugin’s stored version & schema version to match what’s Composer-installed.
-     *
-     * @param PluginInterface $plugin
      *
      * @since 3.7.13
      */
@@ -361,7 +351,6 @@ class Plugins extends Component
      * @param string $handle The plugin’s handle
      * @param array|null $info The plugin’s stored info, if any
      *
-     * @return PluginInterface|null
      * @throws InvalidPluginException if $handle is invalid
      */
     public function createPlugin(string $handle, ?array $info = null): ?PluginInterface
@@ -371,8 +360,6 @@ class Plugins extends Component
 
     /**
      * Returns info about all of the plugins we can find, whether they’re installed or not.
-     *
-     * @return array
      */
     public function getAllPluginInfo(): array
     {
@@ -384,7 +371,6 @@ class Plugins extends Component
      *
      * @param string $handle The plugin’s handle
      *
-     * @return array
      * @throws InvalidPluginException if the plugin isn't Composer-installed
      */
     public function getPluginInfo(string $handle): array
@@ -394,10 +380,6 @@ class Plugins extends Component
 
     /**
      * Returns whether a plugin has licensing issues.
-     *
-     * @param string $handle
-     *
-     * @return bool
      */
     public function hasIssues(string $handle): bool
     {
@@ -416,8 +398,6 @@ class Plugins extends Component
      *   the license is allowed to run
      * - `required` – if no license key is present but one is required
      * - `invalid` – if a license key is present but it’s invalid
-     *
-     * @param string $handle
      *
      * @return string[]
      */
@@ -469,11 +449,6 @@ class Plugins extends Component
     }
 
     /**
-     * Normalizes a plugin license key.
-     *
-     * @param string|null $licenseKey
-     *
-     * @return string|null
      * @throws InvalidLicenseKeyException
      */
     public function normalizePluginLicenseKey(?string $licenseKey = null): ?string
@@ -485,8 +460,6 @@ class Plugins extends Component
      * Returns the license key status of a given plugin.
      *
      * @param string $handle The plugin’s handle
-     *
-     * @return LicenseKeyStatus
      */
     public function getPluginLicenseKeyStatus(string $handle): LicenseKeyStatus
     {
@@ -499,86 +472,86 @@ class Plugins extends Component
 
         Event::listen(
             PluginsLoading::class,
-            fn() => $pluginService->trigger(self::EVENT_BEFORE_LOAD_PLUGINS),
+            fn () => $pluginService->trigger(self::EVENT_BEFORE_LOAD_PLUGINS),
         );
 
-        app()->booted(function() use ($pluginService) {
+        app()->booted(function () use ($pluginService): void {
             $pluginService->trigger(self::EVENT_AFTER_LOAD_PLUGINS);
         });
 
         Event::listen(
             PluginEnabling::class,
-            fn(PluginEnabling $event) => $pluginService->trigger(self::EVENT_BEFORE_ENABLE_PLUGIN, new PluginEvent([
+            fn (PluginEnabling $event) => $pluginService->trigger(self::EVENT_BEFORE_ENABLE_PLUGIN, new PluginEvent([
                 'plugin' => $event->plugin,
             ])),
         );
 
         Event::listen(
             PluginEnabled::class,
-            fn(PluginEnabled $event) => $pluginService->trigger(self::EVENT_AFTER_ENABLE_PLUGIN, new PluginEvent([
+            fn (PluginEnabled $event) => $pluginService->trigger(self::EVENT_AFTER_ENABLE_PLUGIN, new PluginEvent([
                 'plugin' => $event->plugin,
             ])),
         );
 
         Event::listen(
             PluginDisabling::class,
-            fn(PluginDisabling $event) => $pluginService->trigger(self::EVENT_BEFORE_DISABLE_PLUGIN, new PluginEvent([
+            fn (PluginDisabling $event) => $pluginService->trigger(self::EVENT_BEFORE_DISABLE_PLUGIN, new PluginEvent([
                 'plugin' => $event->plugin,
             ])),
         );
 
         Event::listen(
             PluginDisabled::class,
-            fn(PluginDisabled $event) => $pluginService->trigger(self::EVENT_AFTER_DISABLE_PLUGIN, new PluginEvent([
+            fn (PluginDisabled $event) => $pluginService->trigger(self::EVENT_AFTER_DISABLE_PLUGIN, new PluginEvent([
                 'plugin' => $event->plugin,
             ])),
         );
 
         Event::listen(
             PluginInstalling::class,
-            fn(PluginInstalling $event) => $pluginService->trigger(self::EVENT_BEFORE_INSTALL_PLUGIN, new PluginEvent([
+            fn (PluginInstalling $event) => $pluginService->trigger(self::EVENT_BEFORE_INSTALL_PLUGIN, new PluginEvent([
                 'plugin' => $event->plugin,
             ])),
         );
 
         Event::listen(
             PluginInstalled::class,
-            fn(PluginInstalled $event) => $pluginService->trigger(self::EVENT_AFTER_INSTALL_PLUGIN, new PluginEvent([
+            fn (PluginInstalled $event) => $pluginService->trigger(self::EVENT_AFTER_INSTALL_PLUGIN, new PluginEvent([
                 'plugin' => $event->plugin,
             ])),
         );
 
         Event::listen(
             PluginUninstalling::class,
-            fn(PluginUninstalling $event) => $pluginService->trigger(self::EVENT_BEFORE_UNINSTALL_PLUGIN, new PluginEvent([
+            fn (PluginUninstalling $event) => $pluginService->trigger(self::EVENT_BEFORE_UNINSTALL_PLUGIN, new PluginEvent([
                 'plugin' => $event->plugin,
             ])),
         );
 
         Event::listen(
             PluginUninstalled::class,
-            fn(PluginUninstalled $event) => $pluginService->trigger(self::EVENT_AFTER_UNINSTALL_PLUGIN, new PluginEvent([
+            fn (PluginUninstalled $event) => $pluginService->trigger(self::EVENT_AFTER_UNINSTALL_PLUGIN, new PluginEvent([
                 'plugin' => $event->plugin,
             ])),
         );
 
         Event::listen(
             SavingPluginSettings::class,
-            fn(SavingPluginSettings $event) => $pluginService->trigger(self::EVENT_BEFORE_SAVE_PLUGIN_SETTINGS, new PluginEvent([
+            fn (SavingPluginSettings $event) => $pluginService->trigger(self::EVENT_BEFORE_SAVE_PLUGIN_SETTINGS, new PluginEvent([
                 'plugin' => $event->plugin,
             ])),
         );
 
         Event::listen(
             PluginSettingsSaved::class,
-            fn(PluginSettingsSaved $event) => $pluginService->trigger(self::EVENT_AFTER_SAVE_PLUGIN_SETTINGS, new PluginEvent([
+            fn (PluginSettingsSaved $event) => $pluginService->trigger(self::EVENT_AFTER_SAVE_PLUGIN_SETTINGS, new PluginEvent([
                 'plugin' => $event->plugin,
             ])),
         );
 
         Event::listen(
             PluginRegistered::class,
-            function(PluginRegistered $event) {
+            function (PluginRegistered $event): void {
                 if (!$event->plugin instanceof Module) {
                     return;
                 }
@@ -590,7 +563,7 @@ class Plugins extends Component
         // Plugin::create() merges the plugin’s config() into the config it’s created with, so it has to win here too
         Event::listen(
             RefreshingPlugin::class,
-            function(RefreshingPlugin $event) {
+            function (RefreshingPlugin $event): void {
                 if ($event->plugin instanceof Plugin) {
                     $event->config = Arr::merge($event->config, $event->plugin::config());
                 }

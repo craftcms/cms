@@ -115,8 +115,8 @@ abstract class ActiveRecord extends \yii\db\ActiveRecord
 
             // Unset any empty primary key values
             foreach (static::primaryKey() as $key) {
-                if ($this->hasAttribute($key) && empty($this->$key)) {
-                    unset($this->$key);
+                if ($this->hasAttribute($key) && empty($this->{$key})) {
+                    unset($this->{$key});
                 }
             }
         } elseif (

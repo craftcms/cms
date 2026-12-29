@@ -17,6 +17,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx as XlsxReader;
@@ -180,6 +181,44 @@ it('exports the trashed nested entries an embedded index lists', function () {
 
     expect(array_column($rows, 'title'))->toBe(['Trashed']);
 });
+
+it('leaves users’ remember tokens out of raw exports', function () {
+    $admin = UserModel::findOrFail(User::findOne()->id);
+    $admin->setRememberToken($token = Str::random(60));
+    $admin->save();
+
+    actingAs(UserModel::factory()->active()->withPermissions(['accessCp'])->create());
+
+    $response = ($this->export)([
+        'elementType' => User::class,
+        'type' => Raw::class,
+        'format' => 'json',
+    ])->assertOk();
+
+    expect(array_column($response->json(), 'id'))->toContain($admin->id)
+        ->and($response->getContent())->not->toContain($token);
+});
+
+it('keeps the status of a users source when the status menu shows all', function (string $source, array $listedAttributes, array $unlistedAttributes) {
+    $listed = UserModel::factory()->create($listedAttributes);
+    $unlisted = UserModel::factory()->create($unlistedAttributes);
+
+    // The params the Users index page posts with the status menu set to All
+    $response = ($this->export)([
+        'elementType' => User::class,
+        'source' => $source,
+        'type' => Raw::class,
+        'format' => 'json',
+        'baseCriteria' => ['status' => null],
+        'criteria' => ['search' => '', 'status' => null],
+    ])->assertOk();
+
+    expect(array_column($response->json(), 'id'))->toContain($listed->id)
+        ->not->toContain($unlisted->id);
+})->with([
+    'inactive' => ['inactive', ['active' => false], ['active' => true]],
+    'credentialed' => ['credentialed', ['active' => false, 'pending' => true], ['active' => false]],
+]);
 
 it('returns download responses for each supported formattable format', function (string $format, string $contentType, string $exporterClass) {
     EntryModel::factory()->createElement(['title' => 'Export me']);

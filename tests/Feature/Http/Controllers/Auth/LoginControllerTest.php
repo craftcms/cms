@@ -7,12 +7,14 @@ use CraftCms\Cms\Auth\Events\LoginUserRetrieved;
 use CraftCms\Cms\Auth\Events\LoginUserRetrieving;
 use CraftCms\Cms\Auth\Events\UserAuthenticating;
 use CraftCms\Cms\Auth\LoginRateLimiter;
+use CraftCms\Cms\Auth\Models\Authenticator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Http\Controllers\Auth\LoginController;
 use CraftCms\Cms\Http\Controllers\Auth\SessionInfoController;
+use CraftCms\Cms\Http\Controllers\Users\PasswordController;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Json;
@@ -23,6 +25,7 @@ use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Hashing\HashManager;
 use Illuminate\Http\Request;
+use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
@@ -106,6 +109,20 @@ test('showLogin redirects to the 2fa form with the return URL when verify parame
     'site' => false,
     'control panel' => true,
 ]);
+
+test('control panel sign-in keeps two-step verification in the control panel with a custom site login path', function () {
+    Cms::config()->routing->loginPath = 'member/login';
+    Route::setRoutes(new RouteCollection);
+    require dirname(__DIR__, 5).'/routes/routes.php';
+
+    $user = User::findOne();
+    Authenticator::create(['userId' => $user->id, 'auth2faSecret' => 'secret']);
+
+    post(cp_url(CpAuthPath::Login->value), [
+        'loginName' => $user->email,
+        'password' => 'craftcms2018!!',
+    ])->assertRedirect(cp_url(CpAuthPath::TwoFactorChallenge->value));
+});
 
 test('attemptLogin validates required fields', function () {
     postJson(action([LoginController::class, 'attemptLogin']), [])
@@ -373,7 +390,7 @@ test('logout logs the user out and redirects', function (string $method) {
 
     expect(Auth::check())->toBeTrue();
 
-    $this->$method(action([LoginController::class, 'logout']))
+    $this->{$method}(action([LoginController::class, 'logout']))
         ->assertRedirect();
 
     expect(Auth::check())->toBeFalse();
@@ -429,6 +446,33 @@ test('attemptLogin sets the remember cookie only when rememberMe is requested', 
     'remembered' => true,
     'not remembered' => false,
 ]);
+
+test('signing in with the remember cookie doesn’t start an elevated session', function () {
+    $user = User::findOne();
+    $confirmationKey = Cms::config()->security->getPasswordConfirmationKey();
+
+    $recaller = postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => 'craftcms2018!!',
+        'rememberMe' => true,
+    ])->assertOk()->getCookie(craftAuth()->getRecallerName())->getValue();
+
+    expect(session()->has($confirmationKey))->toBeTrue();
+
+    // The session cookie is gone, so the next request starts a fresh session and only has the remember cookie
+    session()->flush();
+    Auth::forgetGuards();
+
+    $this->withCredentials()
+        ->withCookie(craftAuth()->getRecallerName(), $recaller)
+        ->postJson(action([PasswordController::class, 'store']), [
+            'newPassword' => 'new-password-123',
+        ])
+        ->assertStatus(423);
+
+    expect(craftAuth()->id())->toBe($user->id)
+        ->and(session()->has($confirmationKey))->toBeFalse();
+});
 
 test('attemptLogin returns user model on success', function () {
     $user = User::findOne();

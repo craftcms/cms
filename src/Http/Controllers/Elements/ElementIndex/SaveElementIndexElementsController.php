@@ -74,7 +74,9 @@ class SaveElementIndexElementsController
                 $owner = $nestedElementScope->owner();
                 $preparedByOriginalId = $nestedElementScope->selectedElements($originalIds)
                     ->mapWithKeys(fn ($element): array => [
-                        $element->id => NestedElementManager::prepareElementForOwner($element, $owner),
+                        $element->id => $element->getIsDraft() && $element->getIsDerivative()
+                            ? $element
+                            : NestedElementManager::prepareElementForOwner($element, $owner),
                     ]);
                 $elements = collect($originalIds)->map(fn (int $id): NestedElementInterface => $preparedByOriginalId[$id]);
             } elseif ($embeddedScope !== null) {
@@ -101,8 +103,9 @@ class SaveElementIndexElementsController
                 ]);
             }
 
+            // (A draft that shares a nested element can't authorize adding it to, or changing it in, a live owner.)
             foreach ($elements as $element) {
-                Gate::authorize('save', $element);
+                Gate::authorize('saveWithOwners', $element);
             }
 
             // An ownerless embedded index loads its elements in the index's order, by the IDs they were posted under
@@ -113,7 +116,7 @@ class SaveElementIndexElementsController
             };
             $errors = $this->validateElements($elements, $namespace, $data, $guardedIds);
 
-            if (! empty($errors)) {
+            if ($errors !== []) {
                 if ($embedded) {
                     DB::rollBack();
                 }
@@ -222,9 +225,8 @@ class SaveElementIndexElementsController
 
             $element->setFieldValuesFromRequest("$namespace.$postedElementKey.fields");
 
-            if ($originalIds !== null) {
-                Gate::authorize('save', $element);
-            }
+            // Check again in case the request changed something authorization depends on, such as the owner
+            Gate::authorize('saveWithOwners', $element);
 
             if ($element->getIsUnpublishedDraft()) {
                 $element->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);

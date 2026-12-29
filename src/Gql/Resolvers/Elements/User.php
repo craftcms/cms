@@ -36,7 +36,7 @@ class User extends ElementResolver
         } else {
             // If not, get the prepared element query
             /** @var UserQuery $query */
-            $query = $source->$fieldName;
+            $query = $source->{$fieldName};
         }
 
         // If it's preloaded, it's preloaded.
@@ -44,7 +44,8 @@ class User extends ElementResolver
             return $query;
         }
 
-        if (! GqlHelper::canQueryAllUsers()) {
+        $canQuerySoloUser = Edition::get() === Edition::Solo && GqlHelper::canSchema('usergroups.solo');
+        if (! $canQuerySoloUser && ! GqlHelper::canQueryAllUsers()) {
             if ($groups = Arr::pull($arguments, 'group')) {
                 $query->group($groups);
             }
@@ -67,7 +68,7 @@ class User extends ElementResolver
 
         foreach ($arguments as $key => $value) {
             try {
-                $query->$key($value);
+                $query->{$key}($value);
             } catch (BadMethodCallException $e) {
                 if ($value !== null) {
                     throw $e;

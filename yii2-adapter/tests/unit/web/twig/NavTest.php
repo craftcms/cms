@@ -128,7 +128,7 @@ class NavTest extends TestCase
  */
 class NavTestItem
 {
-    public ?NavTestItem $parent = null;
+    public ?self $parent = null;
 
     public function __construct(
         public string $title,
@@ -138,7 +138,7 @@ class NavTestItem
     ) {
     }
 
-    public function setParent(?NavTestItem $parent): void
+    public function setParent(?self $parent): void
     {
         $this->parent = $parent;
     }

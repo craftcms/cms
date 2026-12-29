@@ -45,7 +45,6 @@ class Security extends \yii\base\Security
     ];
 
     /**
-     * @return int
      * @deprecated 6.0.0 use {@see Password} validation rules instead.
      */
     public function getMinimumPasswordLength(): int
@@ -158,8 +157,6 @@ class Security extends \yii\base\Security
     /**
      * Returns whether the given key appears to be sensitive.
      *
-     * @param string $key
-     * @return bool
      * @since 3.7.24
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Support\Security::isSensitive()} instead.
      */
@@ -171,8 +168,6 @@ class Security extends \yii\base\Security
     /**
      * Checks the given key to see if it looks like it contains sensitive info, and if so, redacts the given value.
      *
-     * @param string $key
-     * @param mixed $value
      * @return mixed The possibly-redacted value
      */
     public function redactIfSensitive(string $key, #[SensitiveParameter] mixed $value): mixed
@@ -183,8 +178,6 @@ class Security extends \yii\base\Security
     /**
      * Returns whether the given file path is located within or above any system directories.
      *
-     * @param string $path
-     * @return bool
      * @since 5.4.2
      */
     public function isSystemDir(string $path): bool
@@ -195,8 +188,6 @@ class Security extends \yii\base\Security
     /**
      * Returns whether the given file path is located in what's considered a sensitive/restricted directory.
      *
-     * @param string $path
-     * @return bool
      * @since 5.10.9
      */
     public function isRestrictedDir(string $path): bool

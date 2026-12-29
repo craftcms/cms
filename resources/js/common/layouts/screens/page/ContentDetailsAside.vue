@@ -1,8 +1,10 @@
 <script setup lang="ts">
   /**
-   * The details column beside the content: the screen's panels, or what the
-   * page put in `content-details` when there are none. With panels as well,
-   * that content becomes a panel of its own.
+   * The details column beside the content: the screen's panels, with what the
+   * page put in `content-details` as a panel of its own. Even alone, it's a
+   * panel, so a page too narrow to seat the column beside the content folds
+   * it to the rail rather than laying it over the content with no way to
+   * close it.
    *
    * Its root is the element the shell measures to size the pane, and it
    * exposes the resizable column inside it, so the shell reads both through a
@@ -24,8 +26,8 @@
   defineProps<{
     panels: ScreenPanels;
     resizer: UseResizableReturn;
-    /** Whether the page's details content goes in a panel of its own. */
-    detailsContentIsPanel: boolean;
+    /** Whether the page filled `content-details`. */
+    hasDetailsContent: boolean;
     /** Pairs `#details` with `.details` for the legacy element editor. */
     legacyIds?: boolean;
   }>();
@@ -37,23 +39,30 @@
 
   const column = useTemplateRef<{$el: HTMLElement}>('column');
   const aside = useTemplateRef<HTMLElement>('aside');
-  /** The pane's width while the column slides, which it keeps throughout. */
+  /** The column's width while it slides, which it keeps throughout. */
   const slideWidth = ref<number | null>(null);
-  let current: Animation | null = null;
+  let current: DetailsColumnSlide | null = null;
 
   defineExpose({
     /** The resizable column, which the shell's resizer measures. */
     column: (): HTMLElement | undefined => column.value?.$el,
   });
 
-  /** Slides the column in or out, as though it were behind the content. */
+  /**
+   * Slides the column in or out, as though it were behind the content. The
+   * content takes its new width once, up front, and the column's edge moves
+   * across the pane, which holds still, rather than the content being laid
+   * out again on every frame.
+   */
   function slide(direction: 'in' | 'out'): DetailsColumnSlide | null {
     current?.cancel();
 
-    const layout = aside.value?.parentElement;
-    const pane = aside.value?.firstElementChild;
+    const element = aside.value;
+    const layout = element?.parentElement;
+    const pane = element?.firstElementChild;
 
     if (
+      !element ||
       !layout ||
       !pane ||
       matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -67,44 +76,77 @@
 
     if (tracks.length !== 3 || !details) return null;
 
-    const open = tracks.join(' ');
-    const shut = `${nav}px ${main! + details}px 0px`;
-    slideWidth.value = pane.getBoundingClientRect().width;
-    const animation = layout.animate(
-      {gridTemplateColumns: direction === 'in' ? [shut, open] : [open, shut]},
-      {
-        duration: 150,
-        easing: direction === 'in' ? 'ease-out' : 'ease-in',
-        // Shut, it stays shut until the column folds.
-        fill: direction === 'in' ? 'none' : 'forwards',
-      }
-    );
-    current = animation;
-
-    const cancel = () => {
-      animation.cancel();
-
-      if (current === animation) {
-        current = null;
-        slideWidth.value = null;
-      }
+    // The track's width, not the column's: a dragged width can leave the
+    // column capped narrower than its track, and held at the track's start.
+    const width = details;
+    slideWidth.value = width;
+    const sign = getComputedStyle(element).direction === 'rtl' ? -1 : 1;
+    /** From `away` pixels sliding in, or to them sliding out. */
+    const moves = (away: number) => ({
+      transform:
+        direction === 'in'
+          ? [`translateX(${away}px)`, 'none']
+          : ['none', `translateX(${away}px)`],
+    });
+    const timing: KeyframeAnimationOptions = {
+      duration: 150,
+      easing: direction === 'in' ? 'ease-out' : 'ease-in',
+      // Shut, it stays shut until the column folds.
+      fill: direction === 'in' ? 'none' : 'forwards',
     };
-
-    if (direction === 'in') {
-      void animation.finished.then(cancel, () => {});
-    }
-
-    return {
-      finished: animation.finished.then(
-        () => {},
-        () => {}
+    const clip = {overflowX: ['clip', 'clip']};
+    const animations = [
+      // The column's edge, and the pane the other way, so the pane holds still.
+      // In pixels, as the pane is narrower by the column's border, and the
+      // column may be narrower than its track.
+      element.animate(moves(width * sign), timing),
+      pane.animate(moves(-width * sign), timing),
+      // Clipped, so the column past the far edge can't scroll the panel.
+      // Sliding out, the content takes the column's share at once, under it.
+      layout.animate(
+        direction === 'in'
+          ? clip
+          : {
+              ...clip,
+              gridTemplateColumns: Array(2).fill(
+                `${nav}px ${main! + details}px 0px`
+              ),
+            },
+        timing
       ),
-      cancel,
+    ];
+    const finished = Promise.all(animations.map((a) => a.finished)).then(
+      () => {},
+      () => {}
+    );
+
+    const handle: DetailsColumnSlide = {
+      finished,
+      cancel() {
+        animations.forEach((animation) => animation.cancel());
+
+        if (current === handle) {
+          current = null;
+          slideWidth.value = null;
+        }
+      },
       reverse() {
-        animation.reverse();
-        void animation.finished.then(cancel, () => {});
+        // Back open, the content gives the column its share again at once.
+        (animations[2]!.effect as KeyframeEffect).setKeyframes(clip);
+        animations.forEach((animation) => animation.reverse());
+        void Promise.all(animations.map((a) => a.finished)).then(
+          handle.cancel,
+          () => {}
+        );
       },
     };
+    current = handle;
+
+    if (direction === 'in') {
+      void finished.then(handle.cancel);
+    }
+
+    return handle;
   }
 
   /** Once the column has opened, so it's laid out to slide in. */
@@ -136,12 +178,9 @@
           :reveal="reveal"
           :conceal="conceal"
         />
-        <LayoutSlotOutlet v-else name="content-details">
-          <slot name="details"></slot>
-        </LayoutSlotOutlet>
       </ContentDetails>
       <ScreenPanel
-        v-if="detailsContentIsPanel"
+        v-if="hasDetailsContent"
         :id="DETAILS_PANEL_ID"
         :label="t('Details')"
         icon="circle-info"
@@ -184,12 +223,11 @@
     box-shadow: var(--cp-details-edge-shadow, none);
   }
 
-  /* The pane keeps its width, held against the far edge, while it slides. */
+  /* The column keeps its place while it slides, measured from the track's far
+     edge so it holds even once the track is gone, and clips the pane its edge
+     moves across. */
   .cp-content__details--sliding {
     overflow: clip;
-  }
-
-  .cp-content__details--sliding > .cp-content__details-pane {
     inline-size: var(--cp-details-slide-width);
     margin-inline-start: calc(100% - var(--cp-details-slide-width));
   }

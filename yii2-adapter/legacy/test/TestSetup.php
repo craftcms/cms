@@ -84,8 +84,6 @@ use yii\db\Exception;
 use yii\mutex\Mutex;
 
 /**
- * Class TestSetup.
- *
  * TestSetup performs various setup tasks required for craft\test\Craft.
  * It is not intended for use within public tests.
  * Use the various features of `craft\test\Craft` instead.
@@ -451,7 +449,7 @@ class TestSetup
 
         $site = new Site($siteConfig);
 
-        LaravelEvent::listen(TablesCreated::class, function() {
+        LaravelEvent::listen(TablesCreated::class, function (): void {
             Artisan::call('craft:add-categories-support', [
                 '--force' => true,
             ]);

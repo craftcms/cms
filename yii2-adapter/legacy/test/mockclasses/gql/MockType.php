@@ -7,17 +7,14 @@ use GraphQL\Type\Definition\ScalarType;
 
 class MockType extends ScalarType
 {
-    /**
-     * @var string
-     */
     public string $name = 'mockType';
 
     /**
      * Returns a singleton instance to ensure one type per schema.
      */
-    public static function getType(): MockType
+    public static function getType(): self
     {
-        return GqlEntityRegistry::getOrCreate(self::getName(), fn() => new self());
+        return GqlEntityRegistry::getOrCreate(self::getName(), fn (): self => new self());
     }
 
     public static function getName(): string

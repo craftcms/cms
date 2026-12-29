@@ -61,6 +61,23 @@ describe('matchElement', function () {
         'contains: matches when title contains value' => ['**', 'lo Wo', 'Hello World', true],
         'contains: does not match when title does not contain value' => ['**', 'Foo', 'Hello World', false],
         'contains: is case-insensitive' => ['**', 'lo wo', 'Hello World', true],
+        'not contains: matches when title does not contain value' => ['!**', 'Foo', 'Hello World', true],
+        'not contains: does not match when title contains value' => ['!**', 'lo Wo', 'Hello World', false],
+        'not contains: is case-insensitive' => ['!**', 'lo wo', 'Hello World', false],
+        'not contains: does not match when title is null' => ['!**', 'Foo', null, false],
+        'not contains: does not match when title contains value with a comma' => ['!**', 'Hello, W', 'Hello, World', false],
+        'not bw: matches when title ends with value' => ['!bw', 'World', 'Hello World', true],
+        'not bw: matches when title contains value' => ['!bw', 'lo Wo', 'Hello World', true],
+        'not bw: does not match when title begins with value' => ['!bw', 'Hello', 'Hello World', false],
+        'not bw: is case-insensitive' => ['!bw', 'hello', 'Hello World', false],
+        'not bw: does not match when title is null' => ['!bw', 'Foo', null, false],
+        'not bw: does not match when title begins with value with a comma' => ['!bw', 'Hello, W', 'Hello, World', false],
+        'not ew: matches when title begins with value' => ['!ew', 'Hello', 'Hello World', true],
+        'not ew: matches when title contains value' => ['!ew', 'lo Wo', 'Hello World', true],
+        'not ew: does not match when title ends with value' => ['!ew', 'World', 'Hello World', false],
+        'not ew: is case-insensitive' => ['!ew', 'world', 'Hello World', false],
+        'not ew: does not match when title is null' => ['!ew', 'Foo', null, false],
+        'not ew: does not match when title ends with value with a comma' => ['!ew', 'o, World', 'Hello, World', false],
         'empty: matches when title is empty string' => ['empty', '', '', true],
         'empty: matches when title is null' => ['empty', '', null, true],
         'empty: does not match when title has a value' => ['empty', '', 'Hello', false],
@@ -146,6 +163,56 @@ describe('modifyQuery', function () {
             $condition->modifyQuery($query);
 
             expect($query->count())->toBe(0);
+        });
+    });
+
+    describe('OPERATOR_NOT_CONTAINS (!**)', function () {
+        it('returns entries whose title does not contain value', function () {
+            createEntryWithTitle('Hello, World');
+            createEntryWithTitle('hello, there');
+            createEntryWithTitle('Hello there');
+            createEntryWithTitle('Goodbye');
+
+            $condition = createTitleConditionWithRule('!**', 'HELLO, ');
+            $query = Entry::find();
+            $condition->modifyQuery($query);
+
+            expect($query->count())->toBe(2);
+            expect(array_map(fn (Entry $entry) => $entry->title, $query->all()))->not->toContain('Hello, World', 'hello, there');
+        });
+    });
+
+    describe('OPERATOR_NOT_BEGINS_WITH (!bw)', function () {
+        it('returns entries whose title does not begin with value', function () {
+            createEntryWithTitle('Hello, World');
+            createEntryWithTitle('hello, there');
+            createEntryWithTitle('Say hello, there');
+            createEntryWithTitle('Goodbye');
+            createEntryWithTitle(null);
+
+            $condition = createTitleConditionWithRule('!bw', 'HELLO, ');
+            $query = Entry::find();
+            $condition->modifyQuery($query);
+
+            expect(array_map(fn (Entry $entry) => $entry->title, $query->all()))
+                ->toEqualCanonicalizing(['Say hello, there', 'Goodbye']);
+        });
+    });
+
+    describe('OPERATOR_NOT_ENDS_WITH (!ew)', function () {
+        it('returns entries whose title does not end with value', function () {
+            createEntryWithTitle('Hello, World');
+            createEntryWithTitle('Goodbye, world');
+            createEntryWithTitle('Goodbye, world!');
+            createEntryWithTitle('World');
+            createEntryWithTitle(null);
+
+            $condition = createTitleConditionWithRule('!ew', ', WORLD');
+            $query = Entry::find();
+            $condition->modifyQuery($query);
+
+            expect(array_map(fn (Entry $entry) => $entry->title, $query->all()))
+                ->toEqualCanonicalizing(['Goodbye, world!', 'World']);
         });
     });
 

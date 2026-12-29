@@ -13,8 +13,6 @@ use yii\base\Exception;
 /** @phpstan-ignore-next-line */
 if (false) {
     /**
-     * Class ElementNotFoundException
-     *
      * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
      * @since 3.0.0
      * @deprecated in 6.0.0 use {@see \CraftCms\Cms\Element\Queries\Exceptions\ElementNotFoundException} instead.

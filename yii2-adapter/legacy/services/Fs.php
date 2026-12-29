@@ -13,6 +13,7 @@ use Craft;
 use craft\base\FsInterface;
 use craft\events\FsEvent;
 use craft\events\RegisterComponentTypesEvent;
+use craft\fs\Local;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
 use CraftCms\Yii2Adapter\Filesystem\LegacyFilesystemRenamed;
 use CraftCms\Yii2Adapter\Filesystem\LegacyFilesystems;
@@ -71,7 +72,7 @@ class Fs extends Component
      */
     public function getAllFilesystemTypes(): array
     {
-        $types = [\craft\fs\Local::class];
+        $types = [Local::class];
 
         if ($this->hasEventHandlers(self::EVENT_REGISTER_FILESYSTEM_TYPES)) {
             $event = new RegisterComponentTypesEvent(['types' => $types]);
@@ -148,8 +149,6 @@ class Fs extends Component
     }
 
     /**
-     * Removes a filesystem.
-     *
      * @param  FsInterface  $fs  The filesystem to remove
      *
      * @throws Throwable
@@ -182,7 +181,7 @@ class Fs extends Component
 
     public static function registerEvents(): void
     {
-        EventFacade::listen(LegacyFilesystemRenamed::class, function(LegacyFilesystemRenamed $event) {
+        EventFacade::listen(LegacyFilesystemRenamed::class, function (LegacyFilesystemRenamed $event): void {
             if (!Craft::$app->getFs()->hasEventHandlers(self::EVENT_RENAME_FILESYSTEM)) {
                 return;
             }

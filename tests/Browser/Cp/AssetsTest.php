@@ -70,6 +70,71 @@ it('renames an asset', function () {
         ->and(File::exists("$this->root/field-notes.txt"))->toBeFalse();
 });
 
+describe('browser history', function () {
+    beforeEach(function () {
+        $animals = VolumeFolder::factory()->create(['volumeId' => $this->volume->id, 'parentId' => $this->folder->id, 'name' => 'Animals', 'path' => 'Animals/']);
+        VolumeFolder::factory()->create(['volumeId' => $this->volume->id, 'parentId' => $animals->id, 'name' => 'Cats', 'path' => 'Animals/Cats/']);
+        VolumeFolder::factory()->create(['volumeId' => $this->volume->id, 'parentId' => $this->folder->id, 'name' => 'Plants', 'path' => 'Plants/']);
+    });
+
+    it('moves between folders and the volume root with Back and Forward', function () {
+        $page = visitCp('assets/photos')
+            ->click('#main tbody >> role=link[name="Animals"]')
+            ->assertVisible('#main tbody >> role=link[name="Cats"]')
+            ->click('#main tbody >> role=link[name="Cats"]')
+            ->assertSeeIn('.folder-breadcrumbs [aria-current="page"]', 'Cats')
+            ->assertPathIs(cpPath('assets/photos/Animals/Cats'));
+
+        $page->back()
+            ->assertSeeIn('.folder-breadcrumbs [aria-current="page"]', 'Animals')
+            ->assertVisible('#main tbody >> role=link[name="Cats"]')
+            ->assertPathIs(cpPath('assets/photos/Animals'));
+
+        $page->back()
+            ->assertSeeIn('.folder-breadcrumbs [aria-current="page"]', 'Photos')
+            ->assertVisible('#main tbody >> role=link[name="Plants"]')
+            ->assertPathIs(cpPath('assets/photos'));
+
+        $page->forward()
+            ->assertSeeIn('.folder-breadcrumbs [aria-current="page"]', 'Animals')
+            ->assertPathIs(cpPath('assets/photos/Animals'));
+
+        $page->forward()
+            ->assertSeeIn('.folder-breadcrumbs [aria-current="page"]', 'Cats')
+            ->assertPathIs(cpPath('assets/photos/Animals/Cats'));
+    });
+
+    it('adds a history entry for each breadcrumb', function () {
+        $page = visitCp('assets/photos/Animals/Cats')
+            ->assertSeeIn('.folder-breadcrumbs [aria-current="page"]', 'Cats')
+            ->click('.folder-breadcrumbs craft-breadcrumb-item:has-text("Animals")')
+            ->assertSeeIn('.folder-breadcrumbs [aria-current="page"]', 'Animals')
+            ->assertPathIs(cpPath('assets/photos/Animals'));
+
+        $page->back()
+            ->assertSeeIn('.folder-breadcrumbs [aria-current="page"]', 'Cats')
+            ->assertPathIs(cpPath('assets/photos/Animals/Cats'));
+    });
+
+    it('keeps the thumbs view when going back to the volume root', function () {
+        $thumbs = '#main craft-button[value="thumbs"]';
+
+        $page = visitCp('assets/photos')
+            ->click($thumbs)
+            ->assertAttribute($thumbs, 'aria-pressed', 'true')
+            ->assertQueryStringHas('viewMode', 'thumbs')
+            ->click('#main >> role=link[name="Animals"]')
+            ->assertSeeIn('.folder-breadcrumbs [aria-current="page"]', 'Animals');
+
+        $page->back()
+            ->assertSeeIn('.folder-breadcrumbs [aria-current="page"]', 'Photos')
+            ->assertVisible('#main >> role=link[name="Plants"]')
+            ->assertAttribute($thumbs, 'aria-pressed', 'true')
+            ->assertMissing('#main table')
+            ->assertQueryStringHas('viewMode', 'thumbs');
+    });
+});
+
 describe('with the workbench content', function () {
     beforeEach(fn () => seedWorkbenchContent());
 

@@ -47,6 +47,35 @@ it('aligns group headings when a nested plugin has a slotted icon', async () => 
   expect(labelX(plugins)).toBeCloseTo(labelX(system), 1);
 });
 
+it('truncates a label with a long unbroken word to the nav width', async () => {
+  const fileName = 'Summer_Exhibition_Poster_Final_Version_2026.jpg';
+  document.body.innerHTML = `
+    <craft-nav-list style="display: block; inline-size: 216px">
+      <craft-nav-item href="/admin/settings" icon="gear">${fileName}</craft-nav-item>
+      <craft-nav-item href="/admin/assets">${fileName}</craft-nav-item>
+    </craft-nav-list>
+  `;
+
+  const list = document.querySelector('craft-nav-list')!;
+  const items = [...document.querySelectorAll<CraftNavItem>('craft-nav-item')];
+  await Promise.all(items.map((item) => item.updateComplete));
+
+  const listBox = list.getBoundingClientRect();
+  for (const item of items) {
+    const row = item.shadowRoot!.querySelector<HTMLElement>('.nav-item')!;
+    const label = item.shadowRoot!.querySelector<HTMLElement>(
+      '.nav-item__action-item'
+    )!;
+    expect(row.getBoundingClientRect().right).toBeLessThanOrEqual(
+      listBox.right + 0.5
+    );
+    expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+    // The label is clipped, not pushed past the row.
+    expect(label.scrollWidth).toBeGreaterThan(label.clientWidth);
+    expect(getComputedStyle(label).textOverflow).toBe('ellipsis');
+  }
+});
+
 /** A collapsed item with a subnav, so it renders both an icon and a chevron. */
 async function railFixture(): Promise<CraftNavItem> {
   const list = document.createElement('craft-nav-list');

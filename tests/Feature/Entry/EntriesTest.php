@@ -25,13 +25,17 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Revisions;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Facades\Structures;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+
+use function Pest\Laravel\actingAs;
 
 /**
  * Records which `entries_authors` write statements (delete/insert) run during $callback.
@@ -131,6 +135,35 @@ it('can move an entry to a different section', function () {
 
     Event::assertDispatchedOnce(EntryMovingToSection::class);
     Event::assertDispatchedOnce(EntryMovedToSection::class);
+});
+
+it('only changes an entry’s section by moving it', function () {
+    actingAs(UserElement::findOne());
+    $drafts = app(Drafts::class);
+    $entryType = EntryType::factory()->create();
+    $section1 = Section::factory()->withEntryTypes($entryType)->create(['type' => SectionType::Channel]);
+    $section2 = Section::factory()->withEntryTypes($entryType)->create(['type' => SectionType::Channel]);
+
+    // New entries still get their section from the request
+    $newEntry = new EntryElement;
+    $newEntry->setAttributesFromRequest(['sectionId' => $section2->id]);
+    expect($newEntry->sectionId)->toBe($section2->id);
+
+    // Existing entries and their drafts ignore a requested section
+    $entry = Entry::factory()->forSection($section1)->forEntryType($entryType)->create();
+    $element = $this->entries->getEntryById($entry->id);
+    $element->setAttributesFromRequest(['sectionId' => $section2->id]);
+    expect($element->sectionId)->toBe($section1->id);
+
+    $draft = $drafts->createDraft($element);
+    $draft->setAttributesFromRequest(['sectionId' => $section2->id]);
+    expect($draft->sectionId)->toBe($section1->id);
+
+    // A draft that's in another section anyway can't be applied
+    $draft->sectionId = $section2->id;
+    expect(Elements::saveElement($draft, false))->toBeTrue()
+        ->and(fn () => $drafts->applyDraft($draft))->toThrow(InvalidArgumentException::class)
+        ->and($this->entries->getEntryById($entry->id)->sectionId)->toBe($section1->id);
 });
 
 it('cannot move if the entry is not saved', function () {
@@ -265,7 +298,7 @@ it('preserves lazily loaded authors across reads and saves', function (string $g
     $authorless = Entry::factory()->forSection($section)->forEntryType($entryType)->createElement();
     [$entry, $authorless] = EntryElement::find()->id([$entry->id, $authorless->id])->fixedOrder()->status(null)->all();
 
-    expect($entry->$getter())->toBe($entry->$getter());
+    expect($entry->{$getter}())->toBe($entry->{$getter}());
 
     $queryCount = 0;
     DB::listen(function (QueryExecuted $query) use (&$queryCount) {
@@ -822,6 +855,29 @@ it('updates child URIs in each site when moving an entry out of a structure', fu
         ->and(elementUri($grandchild->id, $siteB))->toBe('pages/child/grandchild')
         ->and(elementUri($siteBChild->id, $siteB))->toBe('pages/site-b-child');
 });
+
+it('updates URIs in both sites when moving a structure entry', function (string $status) {
+    $siteA = Sites::getPrimarySite()->id;
+    $siteB = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [
+        $siteA => '{parent.uri}/{slug}',
+        $siteB => '{parent.uri}/{slug}',
+    ]);
+    $parent = saveEntryWithSlug($section, $entryType, 'parent', [$siteA, $siteB]);
+    $child = saveEntryWithSlug($section, $entryType, 'child', [$siteA, $siteB]);
+    $child->enabled = $status !== 'disabled';
+    $child->postDate = $status === 'pending' ? now()->addDay() : now()->subDays(2);
+    $child->expiryDate = $status === 'expired' ? now()->subDay() : null;
+    expect(Elements::saveElement($child))->toBeTrue();
+    expect($child->getStatus())->toBe($status);
+
+    Structures::append($section->structureId, $child, $parent);
+
+    expect(elementUri($child->id, $siteA))->toBe('parent/child')
+        ->and(elementUri($child->id, $siteB))->toBe('parent/child');
+})->with(['disabled', 'pending', 'expired', 'live']);
 
 it('builds each site’s URI from that site’s parent when propagating a new structure entry', function () {
     $siteA = Sites::getPrimarySite()->id;

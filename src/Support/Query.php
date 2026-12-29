@@ -150,6 +150,7 @@ readonly class Query
         $connection = $query->getConnection();
         $isMysql = $connection->isMysql();
         $isPgsql = $connection->isPgsql();
+        $isSqlite = $connection instanceof SQLiteConnection;
 
         // Only PostgreSQL supports case-sensitive strings on non-JSON column values
         if ($isMysql && $columnType !== self::TYPE_JSON) {
@@ -167,7 +168,7 @@ readonly class Query
             $paramOperator = QueryParam::AND;
         }
 
-        $query->where(function (Builder $query) use ($caseColumn, $isMysql, $isPgsql, $parsedColumnType, $columnType, $defaultOperator, $column, $caseInsensitive, $paramOperator, $negate, $parsed): void {
+        $query->where(function (Builder $query) use ($caseColumn, $isMysql, $isPgsql, $isSqlite, $parsedColumnType, $columnType, $defaultOperator, $column, $caseInsensitive, $paramOperator, $negate, $parsed): void {
             $boolean = match ($paramOperator) {
                 QueryParam::AND => 'and',
                 default => 'or',
@@ -209,7 +210,7 @@ readonly class Query
                     ) {
                         $method = $operator === '!=' ? 'whereNot' : 'where';
 
-                        $query->$method(function (Builder $query) use ($column): void {
+                        $query->{$method}(function (Builder $query) use ($column): void {
                             self::whereNull($query, $column)->orWhere($column, '');
                         }, boolean: $boolean);
 
@@ -226,15 +227,14 @@ readonly class Query
                     $value = trim($value);
 
                     // This could be a LIKE condition
-                    if ($operator === '=' || $operator === '!=') {
-                        $value = preg_replace('/^\*|(?<!\\\)\*$/', '%', $value, -1, $count);
-                        $like = (bool) $count;
-                    } else {
-                        $like = false;
+                    $like = ($operator === '=' || $operator === '!=') && preg_match('/^\*|(?<!\\\)\*$/', $value);
+                    if ($like) {
+                        // Treat % as a literal character, like _
+                        $value = preg_replace('/^\*|(?<!\\\)\*$/', '%', preg_replace('/(?<!\\\\)%/', '\\\\%', $value));
                     }
 
                     // Unescape any asterisks and :empty:/:notempty:
-                    if (in_array(strtolower($value), ['\\:empty:', '\\:notempty:', '\\not :empty:'])) {
+                    if (in_array(strtolower($value), ['\\:empty:', '\\:notempty:', '\\not :empty:'], true)) {
                         $value = ltrim($value, '\\');
                     } else {
                         $value = str_replace('\*', '*', $value);
@@ -253,7 +253,15 @@ readonly class Query
                         }
 
                         if ($caseInsensitive && $isMysql) {
-                            $query->where($caseColumn, $operator, self::escapeForLike($value), boolean: $boolean);
+                            // Compare a lowercase pattern to the lowercased column
+                            $query->where($caseColumn, $operator, self::escapeForLike(mb_strtolower($value)), boolean: $boolean);
+
+                            continue;
+                        }
+
+                        if ($isSqlite) {
+                            // SQLite's LIKE has no default escape character
+                            $query->whereRaw(sprintf("%s %s ? escape '\\'", $query->getGrammar()->wrap($column), $operator), [self::escapeForLike($value)], $boolean);
 
                             continue;
                         }
@@ -285,11 +293,11 @@ readonly class Query
                 $query->where($caseColumn, $operator, $value, boolean: $boolean);
             }
 
-            if (! empty($inVals)) {
+            if ($inVals !== []) {
                 $query->whereIn($caseColumn, $inVals, boolean: $boolean);
             }
 
-            if (! empty($notInVals)) {
+            if ($notInVals !== []) {
                 $query->where(function (Builder $query) use ($notInVals, $caseColumn, $parsedColumnType, $column): void {
                     $query->whereNotIn($caseColumn, $notInVals);
 
@@ -619,7 +627,7 @@ readonly class Query
 
         foreach ($value as $item) {
             if (
-                empty($normalized) &&
+                $normalized === [] &&
                 is_string($item) &&
                 in_array(strtolower($item), [QueryParam::OR, QueryParam::AND, QueryParam::NOT], true)
             ) {
@@ -739,7 +747,7 @@ readonly class Query
      */
     public static function escapeParam(string $value): string
     {
-        if (in_array(strtolower($value), [':empty:', 'not :empty:', ':notempty:'])) {
+        if (in_array(strtolower($value), [':empty:', 'not :empty:', ':notempty:'], true)) {
             return "\\$value";
         }
 

@@ -302,7 +302,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
             if ($owner->getIsRevision()) {
                 return false;
             }
-            $authorized = array_any($element->getOwners(['revisions' => false]), fn ($otherOwner): bool => $otherOwner->id !== $owner->id && $user->can('save', $otherOwner));
+            $authorized = array_any($element->getOwners(['revisions' => false]), fn (ElementInterface $otherOwner): bool => $otherOwner->id !== $owner->id && $user->can('save', $otherOwner));
 
             if (! $authorized) {
                 return false;
@@ -434,7 +434,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
     }
 
     /**
-     * @param  array<array-key, array<string, mixed>>  $value
+     * @param  array<array-key, mixed>  $value
      * @return list<Address>
      */
     public function createAddressesFromSerializedData(array $value, ElementInterface $element, bool $fromRequest): array
@@ -528,6 +528,9 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 ? ElementHelper::NESTED_ELEMENT_UID_PREFIX.$addressId
                 : $addressId;
             $addressData = $newAddressData[$addressId] ?? [];
+            if (! is_array($addressData)) {
+                $addressData = [];
+            }
 
             // If this is a preexisting address but we don't have a record of it,
             // check to see if it was recently duplicated for a draft.
@@ -586,9 +589,13 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 $addressData += $addressData['latLong'];
             }
 
+            if (empty($addressData['countryCode'])) {
+                unset($addressData['countryCode']);
+            }
+
             foreach ($nativeFields as $field) {
                 if (array_key_exists($field, $addressData)) {
-                    $address->$field = $addressData[$field];
+                    $address->{$field} = $addressData[$field];
                 }
             }
 
@@ -599,7 +606,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 $address->setFieldParamNamespace("$baseAddressFieldNamespace.$postedAddressId.fields");
             }
 
-            if (isset($addressData['fields'])) {
+            if (is_array($addressData['fields'] ?? null)) {
                 if ($fromRequest) {
                     // Respect field layout conditions
                     ElementHelper::setNestedFieldValuesFromRequest($address, $addressData['fields']);
@@ -631,7 +638,9 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
 
     private function createAddressQuery(?ElementInterface $owner = null): AddressQuery
     {
-        $query = Address::find();
+        $query = Address::find()
+            ->fieldId($this->id)
+            ->siteId($owner->siteId ?? null);
 
         // Existing element?
         if ($owner && $owner->id) {
@@ -659,10 +668,6 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
         } else {
             $query->id = false;
         }
-
-        $query
-            ->fieldId($this->id)
-            ->siteId($owner->siteId ?? null);
 
         return $query;
     }
@@ -734,7 +739,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
 
         $parentItems = parent::fieldLayoutActionMenuItems($context);
 
-        if (! empty($items) && ! empty($parentItems)) {
+        if ($items !== [] && $parentItems !== []) {
             return [
                 ...$items,
                 ['type' => 'hr'],
@@ -853,7 +858,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 }
             }
 
-            if (! empty($invalidAddressIds)) {
+            if ($invalidAddressIds !== []) {
                 // Just in case the addresses weren't already cached
                 $value->setResultOverride($addresses);
                 $element->addInvalidNestedElementIds($invalidAddressIds);

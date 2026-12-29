@@ -207,9 +207,6 @@ class Users extends Component
     /**
      * Returns a user by an email address, creating one if none already exists.
      *
-     * @param string $email
-     *
-     * @return User
      * @throws Exception if the user couldn’t be saved for some unexpected reason
      * @since 4.0.0
      */
@@ -424,9 +421,6 @@ class Users extends Component
     /**
      * Sets a new verification code on a user, and returns their activation URL.
      *
-     * @param User $user
-     *
-     * @return string
      * @throws InvalidElementException if the user doesn't validate
      */
     public function getActivationUrl(User $user): string
@@ -501,8 +495,6 @@ class Users extends Component
     /**
      * Updates the location of a user’s photo.
      *
-     * @param User $user
-     *
      * @since 3.5.14
      */
     public function relocateUserPhoto(User $user): void
@@ -555,8 +547,6 @@ class Users extends Component
     }
 
     /**
-     * Deactivates a user.
-     *
      * @param User $user The user.
      *
      * @throws Throwable if reasons
@@ -571,8 +561,6 @@ class Users extends Component
     /**
      * If 'unverifiedEmail' is set on the User, then this method will transfer it to the official email property
      * and clear the unverified one.
-     *
-     * @param User $user
      *
      * @throws InvalidElementException
      */
@@ -594,8 +582,6 @@ class Users extends Component
     }
 
     /**
-     * Suspends a user.
-     *
      * @param User $user The user.
      *
      * @throws InvalidElementException
@@ -606,8 +592,6 @@ class Users extends Component
     }
 
     /**
-     * Unsuspends a user.
-     *
      * @param User $user The user.
      *
      * @throws InvalidElementException
@@ -696,8 +680,6 @@ class Users extends Component
     /**
      * Returns the default user groups that the given user should belong to.
      *
-     * @param User $user
-     *
      * @return UserGroup[]
      * @since 4.5.4
      */
@@ -722,8 +704,6 @@ class Users extends Component
 
     /**
      * Handle user field layout changes.
-     *
-     * @param ConfigEvent $event
      */
     public function handleChangedUserFieldLayout(ConfigEvent $event): void
     {
@@ -733,10 +713,7 @@ class Users extends Component
     /**
      * Save the user field layout
      *
-     * @param FieldLayout $layout
      * @param bool $runValidation Whether the layout should be validated
-     *
-     * @return bool
      */
     public function saveLayout(FieldLayout $layout, bool $runValidation = true): bool
     {
@@ -746,10 +723,6 @@ class Users extends Component
     /**
      * Returns whether a user is allowed to impersonate another user.
      *
-     * @param User $impersonator
-     * @param User $impersonatee
-     *
-     * @return bool
      * @since 3.2.0
      */
     public function canImpersonate(User $impersonator, User $impersonatee): bool
@@ -760,10 +733,6 @@ class Users extends Component
     /**
      * Returns whether the user can suspend the given user
      *
-     * @param User $suspender
-     * @param User $suspendee
-     *
-     * @return bool
      * @since 3.7.32
      */
     public function canSuspend(User $suspender, User $suspendee): bool
@@ -781,9 +750,6 @@ class Users extends Component
     /**
      * Returns the maximum number of users the system can have, for the given Craft edition.
      *
-     * @param Edition $edition
-     *
-     * @return int|null
      * @since 5.5.0
      */
     final public function getMaxUsers(Edition $edition): ?int
@@ -794,7 +760,6 @@ class Users extends Component
     /**
      * Returns whether new users can be added to the system.
      *
-     * @return bool
      * @since 5.0.0
      */
     final public function canCreateUsers(): bool
@@ -804,7 +769,7 @@ class Users extends Component
 
     public static function registerEvents(): void
     {
-        Event::listen(UserPhotoSaving::class, function(UserPhotoSaving $event) {
+        Event::listen(UserPhotoSaving::class, function (UserPhotoSaving $event): void {
             if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_BEFORE_SAVE_USER_PHOTO)) {
                 $yiiEvent = new UserPhotoEvent([
                     'user' => $event->user,
@@ -817,7 +782,7 @@ class Users extends Component
             }
         });
 
-        Event::listen(UserPhotoSaved::class, function(UserPhotoSaved $event) {
+        Event::listen(UserPhotoSaved::class, function (UserPhotoSaved $event): void {
             if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_AFTER_SAVE_USER_PHOTO)) {
                 $yiiEvent = new UserPhotoEvent([
                     'user' => $event->user,
@@ -828,7 +793,7 @@ class Users extends Component
             }
         });
 
-        Event::listen(UserPhotoDeleting::class, function(UserPhotoDeleting $event) {
+        Event::listen(UserPhotoDeleting::class, function (UserPhotoDeleting $event): void {
             if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_BEFORE_DELETE_USER_PHOTO)) {
                 $yiiEvent = new UserPhotoEvent([
                     'user' => $event->user,
@@ -839,7 +804,7 @@ class Users extends Component
             }
         });
 
-        Event::listen(UserPhotoDeleted::class, function(UserPhotoDeleted $event) {
+        Event::listen(UserPhotoDeleted::class, function (UserPhotoDeleted $event): void {
             if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_AFTER_DELETE_USER_PHOTO)) {
                 $yiiEvent = new UserPhotoEvent([
                     'user' => $event->user,
@@ -857,7 +822,7 @@ class Users extends Component
              UserSuspending::class => self::EVENT_BEFORE_SUSPEND_USER,
              UserUnsuspending::class => self::EVENT_BEFORE_UNSUSPEND_USER,
          ] as $new => $old) {
-            Event::listen($new, function(\CraftCms\Cms\User\Events\UserEvent $event) use ($old) {
+            Event::listen($new, function (\CraftCms\Cms\User\Events\UserEvent $event) use ($old): void {
                 if (Craft::$app->getUsers()->hasEventHandlers($old)) {
                     $yiiEvent = new UserEvent([
                         'user' => $event->user,
@@ -884,7 +849,7 @@ class Users extends Component
             UserEmailVerifying::class => self::EVENT_BEFORE_VERIFY_EMAIL,
             EmailVerified::class => self::EVENT_AFTER_VERIFY_EMAIL,
         ] as $new => $old) {
-            Event::listen($new, function(\CraftCms\Cms\User\Events\UserEvent $event) use ($old) {
+            Event::listen($new, function (\CraftCms\Cms\User\Events\UserEvent $event) use ($old): void {
                 if (Craft::$app->getUsers()->hasEventHandlers($old)) {
                     $yiiEvent = new UserEvent([
                         'user' => $event->user,
@@ -895,7 +860,7 @@ class Users extends Component
             });
         }
 
-        Event::listen(UserGroupsAssigning::class, function(UserGroupsAssigning $event) {
+        Event::listen(UserGroupsAssigning::class, function (UserGroupsAssigning $event): void {
             // Fire a 'beforeAssignUserToGroups' event
             if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_BEFORE_ASSIGN_USER_TO_GROUPS)) {
                 $yiiEvent = new UserGroupsAssignEvent([
@@ -913,7 +878,7 @@ class Users extends Component
             }
         });
 
-        Event::listen(UserAssignedToGroups::class, function(UserAssignedToGroups $event) {
+        Event::listen(UserAssignedToGroups::class, function (UserAssignedToGroups $event): void {
             // Fire a 'beforeAssignUserToGroups' event
             if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_AFTER_ASSIGN_USER_TO_GROUPS)) {
                 $yiiEvent = new UserGroupsAssignEvent([
@@ -927,7 +892,7 @@ class Users extends Component
             }
         });
 
-        Event::listen(DefaultUserGroupsResolving::class, function(DefaultUserGroupsResolving $event) {
+        Event::listen(DefaultUserGroupsResolving::class, function (DefaultUserGroupsResolving $event): void {
             if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_DEFINE_DEFAULT_USER_GROUPS)) {
                 $yiiEvent = new DefineUserGroupsEvent([
                     'user' => $event->user,
@@ -940,7 +905,7 @@ class Users extends Component
             }
         });
 
-        Event::listen(UserDefaultGroupsAssigning::class, function(UserDefaultGroupsAssigning $event) {
+        Event::listen(UserDefaultGroupsAssigning::class, function (UserDefaultGroupsAssigning $event): void {
             if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_BEFORE_ASSIGN_USER_TO_DEFAULT_GROUP)) {
                 $yiiEvent = new UserAssignGroupEvent([
                     'user' => $event->user,
@@ -953,7 +918,7 @@ class Users extends Component
             }
         });
 
-        Event::listen(UserAssignedToDefaultGroups::class, function(UserAssignedToDefaultGroups $event) {
+        Event::listen(UserAssignedToDefaultGroups::class, function (UserAssignedToDefaultGroups $event): void {
             if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_AFTER_ASSIGN_USER_TO_DEFAULT_GROUP)) {
                 $yiiEvent = new UserAssignGroupEvent([
                     'user' => $event->user,

@@ -9,6 +9,7 @@
 namespace craft\web;
 
 use craft\base\ApplicationTrait;
+use craft\config\GeneralConfig;
 use craft\errors\ExitException;
 use craft\helpers\App;
 use craft\queue\QueueLogBehavior;
@@ -333,7 +334,7 @@ class Application extends \yii\web\Application
             $request->getRequestUri(),
         );
 
-        Inertia::resolveUrlUsing(static function(IlluminateRequest $request): string {
+        Inertia::resolveUrlUsing(static function (IlluminateRequest $request): string {
             $original = $request->attributes->get(CaptureOriginalActionRequestUri::BRIDGED_ORIGINAL_REQUEST_URI);
 
             if (is_string($original) && $original !== '') {
@@ -459,7 +460,7 @@ class Application extends \yii\web\Application
      */
     private function _processResourceRequest(): void
     {
-        $generalConfig = \craft\config\GeneralConfig::current();
+        $generalConfig = GeneralConfig::current();
         $request = $this->getRequest();
 
         // Does this look like a resource request?
@@ -494,8 +495,6 @@ class Application extends \yii\web\Application
     /**
      * Processes install requests.
      *
-     * @param Request $request
-     * @return null|BaseResponse
      * @throws NotFoundHttpException
      * @throws ServiceUnavailableHttpException
      * @throws YiiExitException
@@ -549,8 +548,6 @@ class Application extends \yii\web\Application
     /**
      * Processes action requests.
      *
-     * @param Request $request
-     * @return BaseResponse|null
      * @throws Throwable if reasons
      */
     private function _processActionRequest(Request $request): ?BaseResponse

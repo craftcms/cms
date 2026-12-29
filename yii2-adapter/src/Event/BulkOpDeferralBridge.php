@@ -13,7 +13,7 @@ readonly class BulkOpDeferralBridge
 {
     public function boot(): void
     {
-        YiiEvent::on(Elements::class, Elements::EVENT_AFTER_BULK_OP, function(BulkOpEvent $event) {
+        YiiEvent::on(Elements::class, Elements::EVENT_AFTER_BULK_OP, function(BulkOpEvent $event): void {
             app(BulkOpDeferrals::class)->replay($event->key);
         }, append: false);
     }

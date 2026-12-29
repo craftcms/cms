@@ -46,7 +46,6 @@ class BasicHttpAuthLogin extends HttpBasicAuth
 
         $user = User::find()->username($username)->first();
 
-        /** @var ?IdentityWrapper $identity */
         $identity = $user ? new IdentityWrapper($user)->findIdentity($user->id) : null;
 
         if ($identity && Hash::check($password, $identity->password)) {

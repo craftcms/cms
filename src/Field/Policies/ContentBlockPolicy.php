@@ -8,10 +8,12 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Policies\ElementPolicy;
 use CraftCms\Cms\Field\Elements\ContentBlock;
 use CraftCms\Cms\User\Contracts\CraftUser;
+use Illuminate\Container\Attributes\Scoped;
 
 /**
  * @since 6.0.0
  */
+#[Scoped]
 class ContentBlockPolicy extends ElementPolicy
 {
     public function view(CraftUser $user, ContentBlock $contentBlock): bool

@@ -272,3 +272,68 @@ it('keeps an outdated draft’s own nested entry order for another site when app
 
     expect(array_column(otherSiteBlocks($page, $secondSite), 'title'))->toBe(['Z', 'Y', 'X']);
 });
+
+// The draft is reordered from each site in turn, so one case fails without the fix whichever site is merged first
+it('keeps an outdated draft’s reorder of nested entries saved to all sites', function (bool $fromOtherSite) {
+    actingAs(User::factory()->admin()->create());
+
+    $secondSite = Site::factory()->create();
+    Sites::refreshSites();
+
+    $blockEntryType = EntryTypeModel::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
+    $matrixField = Field::factory()->create([
+        'handle' => 'blocks',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$blockEntryType->id], 'propagationMethod' => 'all'],
+    ]);
+    Fields::refreshFields();
+
+    $pageEntryType = EntryTypeModel::factory()->withField($matrixField)->create(['hasTitleField' => true]);
+    EntryTypes::refreshEntryTypes();
+
+    $section = Section::factory()
+        ->withEntryTypes($pageEntryType)
+        ->withSites($secondSite)
+        ->create([
+            'type' => SectionType::Channel,
+            'enableVersioning' => true,
+            'propagationMethod' => PropagationMethod::All,
+        ]);
+
+    $page = EntryModel::factory()
+        ->forSection($section)
+        ->forEntryType($pageEntryType)
+        ->createElement(['title' => 'Page']);
+    $page->setFieldValue('blocks', [
+        'new1' => ['type' => 'block', 'title' => 'A'],
+        'new2' => ['type' => 'block', 'title' => 'B'],
+    ]);
+    expect(Elements::saveElement($page))->toBeTrue();
+    $reorderSite = $fromOtherSite ? $secondSite : Site::findOrFail(Sites::getPrimarySite()->id);
+    [$a, $b] = otherSiteBlocks($page, $reorderSite);
+
+    travel(1)->minutes();
+
+    // Reorder the blocks from one site, so the field is only modified for that site
+    /** @var EntryElement $draft */
+    $draft = app(Drafts::class)->createDraft(
+        EntryElement::find()->id($page->id)->siteId($reorderSite->id)->status(null)->one(),
+        auth()->id(),
+    );
+    $draft->setFieldValue('blocks', reorderedBlocks([$b, $a]));
+    expect(Elements::saveElement($draft))->toBeTrue();
+
+    // Something else updates the canonical page, so the draft is outdated
+    travel(1)->minutes();
+    $page->title = 'Page 2';
+    expect(Elements::saveElement($page))->toBeTrue();
+
+    $page = applyPrimarySiteDraft($draft);
+
+    expect($page->title)->toBe('Page 2')
+        ->and(nestedEntryTitles($page, 'blocks'))->toBe(['B', 'A'])
+        ->and(array_column(otherSiteBlocks($page, $secondSite), 'title'))->toBe(['B', 'A']);
+})->with([
+    'primary site' => [false],
+    'other site' => [true],
+]);

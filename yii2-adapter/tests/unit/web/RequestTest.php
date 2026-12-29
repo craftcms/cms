@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\config\GeneralConfig as LegacyGeneralConfig;
 use craft\services\Sites;
@@ -30,14 +31,8 @@ use yii\web\BadRequestHttpException;
  */
 class RequestTest extends TestCase
 {
-    /**
-     * @var Request
-     */
     protected Request $request;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     public function _fixtures(): array
@@ -61,7 +56,7 @@ class RequestTest extends TestCase
             'SCRIPT_NAME' => '/index.php',
             'SERVER_NAME' => 'craft.test',
         ]);
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request();
@@ -81,7 +76,7 @@ class RequestTest extends TestCase
             'language' => 'en-US',
             'baseUrl' => 'http://craft.test/foo',
         ]));
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -99,7 +94,7 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = 'foo';
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -116,7 +111,7 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = 'foo';
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -134,7 +129,7 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = null;
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -151,7 +146,7 @@ class RequestTest extends TestCase
             'SCRIPT_NAME' => '/foo/index.php',
             'SERVER_NAME' => 'craft.test',
         ]);
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request();
@@ -172,7 +167,7 @@ class RequestTest extends TestCase
             'language' => 'en-US',
             'baseUrl' => 'http://craft.test/foo/bar',
         ]));
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -190,7 +185,7 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = 'bar';
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -207,7 +202,7 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = 'bar';
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -225,7 +220,7 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = null;
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -238,12 +233,7 @@ class RequestTest extends TestCase
         $_SERVER = $oldServer;
     }
 
-    /**
-     * @dataProvider isMobileBrowserDataProvider
-     * @param bool $expected
-     * @param string $userAgent
-     * @param bool $detectTablets
-     */
+    #[DataProvider('isMobileBrowserDataProvider')]
     public function testIsMobileBrowser(bool $expected, string $userAgent, bool $detectTablets = false): void
     {
         $this->request->getHeaders()->set('User-Agent', $userAgent);
@@ -258,7 +248,7 @@ class RequestTest extends TestCase
         $this->request->setBodyParams(['test' => 'RAAA']);
         self::assertSame('RAAA', $this->request->getRequiredParam('test'));
 
-        $this->tester->expectThrowable(BadRequestHttpException::class, function() {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function (): void {
             $this->request->getRequiredParam('not-a-param');
         });
     }
@@ -286,7 +276,7 @@ class RequestTest extends TestCase
     public function testGetRequiredQueryParam(): void
     {
         $this->request->setBodyParams(['bodyTest' => 'RAAA']);
-        $this->tester->expectThrowable(BadRequestHttpException::class, function() {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function (): void {
             $this->request->getRequiredQueryParam('bodyTest');
         });
 
@@ -300,7 +290,7 @@ class RequestTest extends TestCase
     public function testGetRequiredBodyParam(): void
     {
         $this->request->setQueryParams(['queryTest' => 'RAAA']);
-        $this->tester->expectThrowable(BadRequestHttpException::class, function() {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function (): void {
             $this->request->getRequiredBodyParam('queryTest');
         });
 
@@ -308,11 +298,7 @@ class RequestTest extends TestCase
         self::assertSame('RAAA', $this->request->getRequiredBodyParam('bodyTest'));
     }
 
-    /**
-     * @dataProvider getClientOsDataProvider
-     * @param string $expected
-     * @param string $userAgent
-     */
+    #[DataProvider('getClientOsDataProvider')]
     public function testGetClientOs(string $expected, string $userAgent): void
     {
         $this->request->getHeaders()->set('User-Agent', $userAgent);
@@ -320,13 +306,9 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @dataProvider getParamDataProvider
-     * @param mixed $expected
-     * @param mixed $defaultValue
-     * @param array $params
-     * @param string|null $name
      * @throws ReflectionException
      */
+    #[DataProvider('getParamDataProvider')]
     public function testGetParam(mixed $expected, mixed $defaultValue, array $params, ?string $name): void
     {
         self::assertSame($expected, $this->_getParam($name, $defaultValue, $params));
@@ -365,9 +347,7 @@ class RequestTest extends TestCase
         self::assertNull($this->request->getPreviewParam());
     }
 
-    /**
-     * @dataProvider acceptsDataProvider
-     */
+    #[DataProvider('acceptsDataProvider')]
     public function testAccepts(bool $expected, string $contentType, array $accepts): void
     {
         $request = $this->make(Request::class, [
@@ -378,7 +358,7 @@ class RequestTest extends TestCase
 
     public function testGetPageNumUsesPageQueryParamForSiteRequests(): void
     {
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             query: ['page' => 3],
             server: [
                 'REQUEST_URI' => '/news',
@@ -401,7 +381,7 @@ class RequestTest extends TestCase
     {
         Cms::config()->routing->pageTrigger('p');
 
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             query: ['p' => 4],
             server: [
                 'REQUEST_URI' => '/news',
@@ -419,7 +399,7 @@ class RequestTest extends TestCase
 
     public function testGetPageNumDoesNotParsePathStylePagination(): void
     {
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: [
                 'REQUEST_URI' => '/news/p2',
                 'SCRIPT_NAME' => '/index.php',
@@ -437,8 +417,6 @@ class RequestTest extends TestCase
 
     /**
      * https://deviceatlas.com/blog/list-of-user-agent-strings
-     *
-     * @return array
      */
     public static function isMobileBrowserDataProvider(): array
     {
@@ -479,9 +457,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getClientOsDataProvider(): array
     {
         return [
@@ -492,9 +467,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getParamDataProvider(): array
     {
         return [
@@ -506,9 +478,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function checkRequestSpecialPathDataProvider(): array
     {
         return [
@@ -518,9 +487,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function acceptsDataProvider(): array
     {
         return [
@@ -543,10 +509,6 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @param string|null $name
-     * @param mixed $defaultValue
-     * @param array $params
-     * @return mixed
      * @throws ReflectionException
      */
     private function _getParam(?string $name, mixed $defaultValue, array $params): mixed

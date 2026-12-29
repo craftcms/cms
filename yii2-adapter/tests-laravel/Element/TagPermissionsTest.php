@@ -11,11 +11,11 @@ use CraftCms\Yii2Adapter\Tests\TestCase;
 
 uses(TestCase::class);
 
-afterEach(function() {
+afterEach(function(): void {
     app(Gql::class)->setActiveSchema(null);
 });
 
-it('only lets tags be saved outside of authenticated GraphQL requests', function() {
+it('only lets tags be saved outside of authenticated GraphQL requests', function(): void {
     $tag = new Tag();
     $user = Mockery::mock(User::class)->makePartial();
     $policy = new TagPolicy();

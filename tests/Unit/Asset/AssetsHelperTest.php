@@ -12,6 +12,7 @@ use CraftCms\UrlValidator\UrlValidator;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Symfony\Component\Process\Process;
 
 beforeEach(function () {
     Cms::setIsInstalled(false);
@@ -357,6 +358,35 @@ describe('getMaxUploadSize', function () {
 
         expect($result)->toBeGreaterThan(0);
     });
+
+    test('ignores PHP settings that are 0 or negative', function (int $expected, int $maxUploadFileSize) {
+        // upload_max_filesize and post_max_size can't be changed at runtime, so run the helper in a new PHP process
+        $code = <<<'PHP'
+            require $argv[1].'/autoload.php';
+            $config = CraftCms\Cms\Config\GeneralConfig::create();
+            $config->assets->maxUploadFileSize = (int) $argv[2];
+            Illuminate\Container\Container::getInstance()->instance(CraftCms\Cms\Config\GeneralConfig::class, $config);
+            echo CraftCms\Cms\Asset\AssetsHelper::getMaxUploadSize();
+            PHP;
+
+        $process = new Process([
+            PHP_BINARY,
+            '-d', 'upload_max_filesize=0',
+            '-d', 'post_max_size=0',
+            '-d', 'memory_limit=-1',
+            '-r', $code,
+            '--',
+            dirname(__DIR__, 3).'/vendor',
+            (string) $maxUploadFileSize,
+        ]);
+        $process->run();
+
+        expect($process->getErrorOutput())->toBe('')
+            ->and($process->getOutput())->toBe((string) $expected);
+    })->with([
+        'maxUploadFileSize applies' => [1048576, 1048576],
+        'no limits' => [PHP_INT_MAX, 0],
+    ]);
 });
 
 describe('getFileKinds', function () {

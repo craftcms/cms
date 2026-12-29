@@ -6,6 +6,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Console\Commands\RouteCacheCommand;
 use CraftCms\Cms\Http\Middleware\PreventRequestsDuringMaintenance;
 use CraftCms\Cms\Route\RouteServiceProvider;
+use CraftCms\Cms\Support\Env;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Console\RouteCacheCommand as LaravelRouteCacheCommand;
@@ -102,6 +103,31 @@ it('stores URI templates in the route cache and replaces them when rebuilt', fun
     PreventRequestsDuringMaintenance::registerRouteExceptions($templates);
 
     expect(app(PreventRequestsDuringMaintenance::class)->getExcludedPaths())->toBe([]);
+});
+
+it('leaves the routes registered at runtime out of the route cache that optimize builds', function () {
+    File::put($this->tempDir.'/app.php', '<?php return require '.var_export(base_path('bootstrap/app.php'), true).';');
+
+    try {
+        $this->artisan('optimize', ['--except' => 'config,events,views', '--no-interaction' => true])->assertSuccessful();
+    } finally {
+        // Testbench disables putenv() for the fresh app until it terminates, which it never does
+        Env::enablePutenv();
+    }
+
+    new RouteServiceProvider(app())->register();
+    new class(app()) extends LaravelRouteServiceProvider
+    {
+        public function load(): void
+        {
+            $this->loadCachedRoutes();
+        }
+    }->load();
+
+    $names = collect(app(Router::class)->getRoutes()->getRoutes())->map(fn (Route $route) => $route->getName());
+
+    expect($names)->toContain('craft.cp.settings.mcp.index')
+        ->and($names->filter(fn (?string $name) => str_starts_with((string) $name, 'craft.mcp.')))->toBeEmpty();
 });
 
 class CraftMaintenanceRouteCacheCommand extends RouteCacheCommand

@@ -118,7 +118,7 @@ it('reads entry type field layouts through their owner identifiers and requires 
     $layout = FieldLayout::factory()->forField($field)->create();
     $entryType = EntryType::factory()->withFieldLayout($layout)->create(['handle' => 'article']);
     EntryTypes::refreshEntryTypes();
-    $uri = 'craft://field-layouts/entry-types/'.$entryType->$identifier;
+    $uri = 'craft://field-layouts/entry-types/'.$entryType->{$identifier};
 
     McpRequest::send($this, 'resources/templates/list')
         ->assertOk()

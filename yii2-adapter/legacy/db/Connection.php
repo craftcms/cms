@@ -29,6 +29,7 @@ use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Yii2Adapter\DatabaseConnection;
 use CraftCms\Yii2Adapter\LaravelTransaction;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event as EventFacade;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -79,7 +80,7 @@ class Connection extends DatabaseConnection
 
     public static function registerEvents(): void
     {
-        EventFacade::listen(function(BackupCreating $event) {
+        EventFacade::listen(function (BackupCreating $event): void {
             $db = Craft::$app->getDb();
             if ($event->connection->getName() !== $db->getLaravelConnection()->getName()) {
                 return;
@@ -96,7 +97,7 @@ class Connection extends DatabaseConnection
             $event->ignoreTables = self::_normalizeLegacyTableNames($yiiEvent->ignoreTables ?? []);
         });
 
-        EventFacade::listen(function(BackupCreated $event) {
+        EventFacade::listen(function (BackupCreated $event): void {
             $db = Craft::$app->getDb();
             if ($event->connection->getName() !== $db->getLaravelConnection()->getName()) {
                 return;
@@ -110,7 +111,7 @@ class Connection extends DatabaseConnection
             ]));
         });
 
-        EventFacade::listen(function(BackupRestoring $event) {
+        EventFacade::listen(function (BackupRestoring $event): void {
             $db = Craft::$app->getDb();
             if ($event->connection->getName() !== $db->getLaravelConnection()->getName()) {
                 return;
@@ -124,7 +125,7 @@ class Connection extends DatabaseConnection
             ]));
         });
 
-        EventFacade::listen(function(BackupRestored $event) {
+        EventFacade::listen(function (BackupRestored $event): void {
             $db = Craft::$app->getDb();
             if ($event->connection->getName() !== $db->getLaravelConnection()->getName()) {
                 return;
@@ -160,18 +161,15 @@ class Connection extends DatabaseConnection
 
     /**
      * Returns whether this is a MySQL (or MySQL-like) connection.
-     *
-     * @return bool
      */
     public function getIsMysql(): bool
     {
-        return $this->getDriverName() === Connection::DRIVER_MYSQL;
+        return $this->getDriverName() === self::DRIVER_MYSQL;
     }
 
     /**
      * Returns whether this is a MariaDB connection.
      *
-     * @return bool
      * @since 5.0.0
      */
     public function getIsMaria(): bool
@@ -184,18 +182,15 @@ class Connection extends DatabaseConnection
 
     /**
      * Returns whether this is a PostgreSQL connection.
-     *
-     * @return bool
      */
     public function getIsPgsql(): bool
     {
-        return $this->getDriverName() === Connection::DRIVER_PGSQL;
+        return $this->getDriverName() === self::DRIVER_PGSQL;
     }
 
     /**
      * Returns the human-facing driver label (MySQL, MariaDB, or PostgreSQL).
      *
-     * @return string
      * @since 4.4.1
      */
     public function getDriverLabel(): string
@@ -209,8 +204,6 @@ class Connection extends DatabaseConnection
 
     /**
      * Returns whether the database supports 4+ byte characters.
-     *
-     * @return bool
      */
     public function getSupportsMb4(): bool
     {
@@ -232,8 +225,6 @@ class Connection extends DatabaseConnection
 
     /**
      * Sets whether the database supports 4+ byte characters.
-     *
-     * @param bool $supportsMb4
      */
     public function setSupportsMb4(bool $supportsMb4): void
     {
@@ -291,7 +282,6 @@ class Connection extends DatabaseConnection
     /**
      * Returns the path for a new backup file.
      *
-     * @return string
      * @since 3.0.38
      */
     public function getBackupFilePath(): string
@@ -373,7 +363,7 @@ class Connection extends DatabaseConnection
     private static function _normalizeLegacyTableNames(array $tables): array
     {
         return array_map(
-            static fn(string $table) => Table::withoutYiiPlaceholder($table),
+            static fn (string $table): string => Table::withoutYiiPlaceholder($table),
             $tables,
         );
     }
@@ -400,10 +390,6 @@ class Connection extends DatabaseConnection
         }
     }
 
-    /**
-     * @param string $name
-     * @return string
-     */
     public function quoteDatabaseName(string $name): string
     {
         return $this->getSchema()->quoteTableName($name);
@@ -411,10 +397,6 @@ class Connection extends DatabaseConnection
 
     /**
      * Returns whether a table exists.
-     *
-     * @param string $table
-     * @param bool|null $refresh
-     * @return bool
      */
     public function tableExists(string $table, ?bool $refresh = null): bool
     {
@@ -431,10 +413,6 @@ class Connection extends DatabaseConnection
     /**
      * Checks if a column exists in a table.
      *
-     * @param string $table
-     * @param string $column
-     * @param bool|null $refresh
-     * @return bool
      * @throws NotSupportedException if there is no support for the current driver type
      */
     public function columnExists(string $table, string $column, ?bool $refresh = null): bool
@@ -449,8 +427,6 @@ class Connection extends DatabaseConnection
 
     /**
      * Generates a primary key name.
-     *
-     * @return string
      */
     public function getPrimaryKeyName(): string
     {
@@ -459,8 +435,6 @@ class Connection extends DatabaseConnection
 
     /**
      * Generates a foreign key name.
-     *
-     * @return string
      */
     public function getForeignKeyName(): string
     {
@@ -469,8 +443,6 @@ class Connection extends DatabaseConnection
 
     /**
      * Generates an index name.
-     *
-     * @return string
      */
     public function getIndexName(): string
     {
@@ -482,7 +454,6 @@ class Connection extends DatabaseConnection
      *
      * If no transaction is currently active, the callback will be invoked immediately.
      *
-     * @param callable $callback
      * @since 4.5.12
      */
     public function onAfterTransaction(callable $callback): void
@@ -510,21 +481,15 @@ class Connection extends DatabaseConnection
 
     /**
      * Generates a FK, index, or PK name.
-     *
-     * @param string $prefix
-     * @return string
      */
     private function _objectName(string $prefix): string
     {
         return $this->tablePrefix . $prefix . '_' . Str::random(36);
     }
 
-    /**
-     * @return Transaction|null
-     */
     public function getTransaction(): ?Transaction
     {
-        if (\Illuminate\Support\Facades\DB::transactionLevel() > 0) {
+        if (DB::transactionLevel() > 0) {
             return new LaravelTransaction(['db' => $this]);
         }
 
@@ -533,7 +498,7 @@ class Connection extends DatabaseConnection
 
     public function transaction(callable $callback, $isolationLevel = null)
     {
-        return \Illuminate\Support\Facades\DB::transaction($callback);
+        return DB::transaction($callback);
     }
 
     public function beginTransaction($isolationLevel = null)

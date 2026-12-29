@@ -162,17 +162,17 @@ trait QueriesFields
             $value = Query::escapeCommas($value);
         }
 
-        $query->whereParam('elements_sites.title', $value, caseInsensitive: true);
+        $query->whereParam('elements_sites.title', $value, caseInsensitive: true, columnType: Query::TYPE_STRING);
     }
 
     public static function applySlug(Builder $query, mixed $value): void
     {
-        $query->whereParam('elements_sites.slug', $value);
+        $query->whereParam('elements_sites.slug', $value, columnType: Query::TYPE_STRING);
     }
 
     public static function applyUri(Builder $query, mixed $value): void
     {
-        $query->whereParam('elements_sites.uri', $value, caseInsensitive: true);
+        $query->whereParam('elements_sites.uri', $value, caseInsensitive: true, columnType: Query::TYPE_STRING);
     }
 
     public static function applyInBulkOp(Builder $query, ?string $value): void

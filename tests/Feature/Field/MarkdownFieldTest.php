@@ -12,15 +12,21 @@ use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Element\Conditions\TitleConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Field\Conditions\TextFieldConditionRule;
 use CraftCms\Cms\Field\Data\MarkdownData;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\Markdown as MarkdownField;
+use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Markdown\Flavors\GfmFlavor;
 use CraftCms\Cms\Markdown\Markdown as MarkdownService;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\HtmlSanitizers;
 use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\User\Elements\User;
@@ -670,3 +676,32 @@ it('uses a raw markdown string as its graphql mutation input', function () {
         'type' => Type::string(),
     ]);
 });
+
+it('matches text condition rules against raw markdown', function (string $markdown, string $operator, string $value, bool $expected) {
+    $field = Field::factory()->create(['handle' => 'body', 'type' => MarkdownField::class]);
+    $entryModel = EntryModel::factory()
+        ->withFieldLayout(FieldLayout::factory()->withContentTab([new CustomField(config: ['fieldUid' => $field->uid])]))
+        ->create();
+    app(Fields::class)->refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    $entry = Entry::find()->id($entryModel->id)->status(null)->one();
+    $entry->setFieldValue('body', $markdown);
+    Elements::saveElement($entry);
+    $entry = Entry::find()->id($entryModel->id)->status(null)->one();
+
+    $rule = Entry::createCondition()->createConditionRule(TextFieldConditionRule::class);
+    $rule->setFieldUid($field->uid);
+    $rule->operator = $operator;
+    $rule->value = $value;
+
+    expect($rule->matchElement($entry))->toBe($expected);
+})->with([
+    'contains markdown syntax' => ['Hello **World**', '**', '**World**', true],
+    'contains plain text' => ['Hello **World**', '**', 'hello', true],
+    'does not contain html' => ['Hello **World**', '**', '<strong>', false],
+    'begins with' => ['Hello **World**', 'bw', 'Hello', true],
+    'equals raw markdown' => ['Hello **World**', '=', 'Hello **World**', true],
+    '0 has a value' => ['0', 'notempty', '', true],
+    '0 is not empty' => ['0', 'empty', '', false],
+]);

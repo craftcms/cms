@@ -22,6 +22,8 @@ use Exception;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
+use function CraftCms\Cms\currentUser;
+
 /**
  * @internal
  *
@@ -62,7 +64,7 @@ readonly class ElementCanonicalChanges
 
                 DB::transaction(function () use ($element, $supportedSites): void {
                     $otherSiteIds = array_keys(Arr::except($supportedSites, $element->siteId));
-                    if (! empty($otherSiteIds)) {
+                    if ($otherSiteIds !== []) {
                         $siteElements = $element->getLocalizedQuery()
                             ->siteId($otherSiteIds)
                             ->status(null)
@@ -114,16 +116,41 @@ readonly class ElementCanonicalChanges
             throw new InvalidArgumentException('Element was already canonical');
         }
 
+        $canonical = $element->getCanonical();
+
+        // Only `entries/move-to-section` can change an entry’s section, and it moves the entry’s drafts and revisions too
+        if ($canonical instanceof Entry && $element instanceof Entry && $element->sectionId !== $canonical->sectionId) {
+            throw new InvalidArgumentException('Entry drafts and revisions can’t change the entry’s section.');
+        }
+
         if (method_exists($element, 'isEntryTypeCompatible') && ! $element->isEntryTypeCompatible()) {
             throw new InvalidArgumentException('Entry Type is no longer allowed in this section.');
         }
-
-        $canonical = $element->getCanonical();
 
         $changedAttributes = DB::table(Table::CHANGEDATTRIBUTES)
             ->select(['siteId', 'attribute', 'propagated', 'userId'])
             ->where('elementId', $element->id)
             ->get();
+
+        if (
+            $element instanceof Entry && $element->sectionId && $element->getIsRevision() &&
+            $canonical instanceof Entry && $element->getAuthorIds() !== $canonical->getAuthorIds()
+        ) {
+            if ($element->getAuthorIds() === [] && $element->getSection()->minAuthors > 0) {
+                $newAttributes['authorIds'] ??= $canonical->getAuthorIds();
+            } else {
+                $siteIds = array_column(ElementHelper::supportedSitesForElement($canonical), 'siteId');
+                $authorChanges = $changedAttributes->where('attribute', 'authorIds')->pluck('siteId');
+                foreach (array_diff($siteIds, $authorChanges->all()) as $siteId) {
+                    $changedAttributes->push((object) [
+                        'siteId' => $siteId,
+                        'attribute' => 'authorIds',
+                        'propagated' => $siteId !== $element->siteId,
+                        'userId' => $newAttributes['revisionCreatorId'] ?? currentUser()?->getCraftUserId(),
+                    ]);
+                }
+            }
+        }
 
         $changedFields = DB::table(Table::CHANGEDFIELDS)
             ->select(['siteId', 'fieldId', 'layoutElementUid', 'propagated', 'userId'])

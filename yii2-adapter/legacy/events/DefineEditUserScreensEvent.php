@@ -12,8 +12,6 @@ use craft\base\Event;
 use CraftCms\Cms\User\Elements\User;
 
 /**
- * Class DefineEditUserScreensEvent
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.0.0
  * @deprecated 6.0.0 use {@see \CraftCms\Cms\User\Events\EditUserScreensResolving} instead.

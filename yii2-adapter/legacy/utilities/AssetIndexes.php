@@ -11,6 +11,7 @@ namespace craft\utilities;
 use craft\base\Utility;
 use craft\events\ListVolumesEvent;
 use CraftCms\Cms\Asset\Data\Volume;
+use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Utility\Events\AssetIndexVolumesResolving;
 use Illuminate\Support\Facades\Event as EventFacade;
 use yii\base\Event;
@@ -30,25 +31,16 @@ class AssetIndexes extends Utility
      */
     public const EVENT_LIST_VOLUMES = 'listVolumes';
 
-    /**
-     * {@inheritdoc}
-     */
     public static function displayName(): string
     {
         return \CraftCms\Cms\Utility\Utilities\AssetIndexes::displayName();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public static function id(): string
     {
         return \CraftCms\Cms\Utility\Utilities\AssetIndexes::id();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public static function icon(): ?string
     {
         return \CraftCms\Cms\Utility\Utilities\AssetIndexes::icon();
@@ -64,14 +56,11 @@ class AssetIndexes extends Utility
         return \CraftCms\Cms\Utility\Utilities\AssetIndexes::volumes();
     }
 
-    public static function ui(): ?\CraftCms\Cms\Ui\Ui
+    public static function ui(): ?Ui
     {
         return \CraftCms\Cms\Utility\Utilities\AssetIndexes::ui();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public static function contentHtml(): string
     {
         return \CraftCms\Cms\Utility\Utilities\AssetIndexes::contentHtml();
@@ -79,7 +68,7 @@ class AssetIndexes extends Utility
 
     public static function registerEvents(): void
     {
-        EventFacade::listen(AssetIndexVolumesResolving::class, function(AssetIndexVolumesResolving $event) {
+        EventFacade::listen(AssetIndexVolumesResolving::class, function (AssetIndexVolumesResolving $event) {
             $yiiEvent = new ListVolumesEvent(['volumes' => $event->volumes]);
 
             Event::trigger(self::class, self::EVENT_LIST_VOLUMES, $yiiEvent);

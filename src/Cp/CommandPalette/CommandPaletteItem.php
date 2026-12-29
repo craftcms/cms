@@ -377,6 +377,6 @@ class CommandPaletteItem extends Component
             $this->keywords,
         ])));
 
-        return array_all($words, fn ($word) => Str::contains($haystack, $word));
+        return array_all($words, fn (string $word) => Str::contains($haystack, $word));
     }
 }

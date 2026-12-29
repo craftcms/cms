@@ -356,6 +356,19 @@ readonly class DeleteElementsController
                 continue;
             }
 
+            // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
+            // (elements loaded under another owner only lose that ownership; see destroy())
+            if (
+                $element instanceof NestedElementInterface &&
+                $element->getPrimaryOwnerId() &&
+                $this->elementOwnedByPrimaryOwner($element) &&
+                $element->getIsCanonical() &&
+                ! $element->getIsDraft() &&
+                ! Gate::check('saveCanonical', $element)
+            ) {
+                continue;
+            }
+
             $elements[] = $element;
             $elementIds[$element->id] = true;
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Field\Conditions\RelationalFieldConditionRule;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\Models\Field;
@@ -52,6 +53,26 @@ beforeEach(function () {
     // Relations saved before Craft 5.3 are only in the relations table
     DB::table(Table::ELEMENTS_SITES)->where('elementId', $this->sourceIds[3])->update(['content' => null]);
 });
+
+test('relation field conditions check only the selected instance', function (string $operator, array $expected) {
+    $field = entryQuery()->id($this->sourceIds[0])->one()->getFieldLayout()->getFieldByHandle('secondEntries');
+    $condition = EntryElement::createCondition();
+    $condition->setConditionRules([[
+        'class' => RelationalFieldConditionRule::class,
+        'fieldUid' => $field->uid,
+        'layoutElementUid' => $field->layoutElement->uid,
+        'operator' => $operator,
+        'elementIds' => [$this->targetA],
+    ]]);
+    $query = entryQuery()->id(array_slice($this->sourceIds, 0, 3))->orderBy('elements.id');
+    $condition->modifyQuery($query);
+
+    expect($query->ids())->toBe(array_map(fn (int $i): int => $this->sourceIds[$i], $expected));
+})->with([
+    'relatedTo' => ['relatedTo', [2]],
+    'empty' => ['empty', [1]],
+    'notempty' => ['notempty', [0, 2]],
+]);
 
 test('relation field queries match targets only in the queried instance', function (string $handle, Closure $value, array $expected) {
     $ids = entryQuery()

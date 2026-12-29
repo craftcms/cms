@@ -162,7 +162,7 @@ readonly class InstallController
             $errors['database'][] = $e->getMessage();
         }
 
-        if (empty($errors)) {
+        if ($errors === []) {
             return new JsonResponse;
         }
 
@@ -274,6 +274,12 @@ readonly class InstallController
 
         // Run the install migration
         try {
+            $skeletonMigrations = $migrator->getSkeletonMigrationFiles();
+
+            if ($skeletonMigrations !== []) {
+                $migrator->track('content')->run($skeletonMigrations);
+            }
+
             $migrator->track('craft')->runMigration($migration, 'up');
             $migrator->getRepository()->log('install/Install', 1);
         } catch (Throwable $e) {
@@ -290,6 +296,14 @@ readonly class InstallController
         // Now save the new DB config values
         if ($dbData !== null) {
             $this->writeDbEnv($dbData, $path);
+        }
+
+        try {
+            $migrator->track('content')->run();
+        } catch (Throwable $e) {
+            return new JsonResponse([
+                'message' => "Craft was installed, but the app’s migrations failed: {$e->getMessage()}",
+            ], 400);
         }
 
         $redirect = Cms::config()->routing->postCpLoginRedirect;

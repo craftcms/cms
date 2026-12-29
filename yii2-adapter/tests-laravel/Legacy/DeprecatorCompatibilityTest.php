@@ -8,7 +8,7 @@ use CraftCms\Cms\View\TemplateManager;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Support\Facades\File;
 
-it('records the caller of a plugin API that logs through the legacy deprecator', function() {
+it('records the caller of a plugin API that logs through the legacy deprecator', function(): void {
     new DeprecatorCompatibilityTestPlugin()->legacyMethod();
     $line = __LINE__ - 1;
 
@@ -18,7 +18,7 @@ it('records the caller of a plugin API that logs through the legacy deprecator',
         ->and($log->line)->toBe($line);
 });
 
-it('records the line of a top-level call to the legacy deprecator', function() {
+it('records the line of a top-level call to the legacy deprecator', function(): void {
     $file = sys_get_temp_dir() . '/craft-legacy-deprecator-test-' . uniqid() . '.php';
     File::put($file, "<?php\n\nCraft::\$app->getDeprecator()->log('top-level', 'Top-level code is deprecated.');\n");
 
@@ -34,7 +34,7 @@ it('records the line of a top-level call to the legacy deprecator', function() {
     }
 });
 
-it('records the template line of a plugin API that logs through the legacy deprecator', function() {
+it('records the template line of a plugin API that logs through the legacy deprecator', function(): void {
     $tempDir = sys_get_temp_dir() . '/craft-legacy-deprecator-test-' . uniqid();
     File::ensureDirectoryExists($tempDir);
     File::put("$tempDir/caller.twig", "Line one\n\n{% do plugin.legacyMethod() %}\n");

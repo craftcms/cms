@@ -66,6 +66,7 @@ it('saves alongside custom widgets with long file names', function () {
     try {
         File::ensureDirectoryExists(resource_path('widgets'));
         File::put(resource_path('widgets/'.str_repeat('quarterly-report', 4).'.md'), "---\nshowByDefault: true\n---\n# Report");
+        File::put(resource_path('widgets/'.str_repeat('é', 60).'.md'), "---\nshowByDefault: true\n---\n# Résumé");
 
         putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(fn (array $widgets) => [
             ...$widgets,

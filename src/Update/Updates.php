@@ -41,6 +41,8 @@ class Updates
     /** @see isCraftUpdatePending() */
     private ?bool $isCraftUpdatePending = null;
 
+    private ?string $craftMigrationsHash = null;
+
     public function __construct(
         private readonly Api $api,
         private readonly Migrator $migrator,
@@ -135,11 +137,7 @@ class Updates
             return true;
         }
 
-        if ($includeContent && ! empty($this->migrator->track('content')->getPendingMigrations())) {
-            return true;
-        }
-
-        return false;
+        return $includeContent && ! empty($this->migrator->track('content')->getPendingMigrations());
     }
 
     /**
@@ -306,7 +304,7 @@ class Updates
     {
         $info = Info::fetch();
 
-        return $info->version != Cms::VERSION || $info->migrationsHash !== $this->craftMigrator()->getMigrationsHash();
+        return $info->version != Cms::VERSION || $info->migrationsHash !== $this->craftMigrationsHash();
     }
 
     /**
@@ -330,10 +328,8 @@ class Updates
             return true;
         }
 
-        $migrator = $this->craftMigrator();
-
-        return $info->migrationsHash === $migrator->getMigrationsHash()
-            || strcmp($info->newestMigration, (string) $migrator->getNewestMigration()) <= 0;
+        return $info->migrationsHash === $this->craftMigrationsHash()
+            || strcmp($info->newestMigration, (string) $this->craftMigrator()->getNewestMigration()) <= 0;
     }
 
     /**
@@ -345,12 +341,11 @@ class Updates
     {
         if (! isset($this->isCraftUpdatePending)) {
             $storedHash = Info::fetch()->migrationsHash;
-            $migrator = $this->craftMigrator();
 
             // Craft 5 and earlier Craft 6 versions didn’t store a hash, and have migrations to run
             $this->isCraftUpdatePending = $storedHash === null || (
-                $storedHash !== $migrator->getMigrationsHash() &&
-                $migrator->getPendingMigrations() !== []
+                $storedHash !== $this->craftMigrationsHash() &&
+                $this->craftMigrator()->getPendingMigrations() !== []
             );
         }
 
@@ -364,6 +359,7 @@ class Updates
     {
         $this->updates = null;
         $this->isCraftUpdatePending = null;
+        $this->craftMigrationsHash = null;
     }
 
     /**
@@ -389,12 +385,22 @@ class Updates
         }
 
         $this->isCraftUpdatePending = null;
+        $this->craftMigrationsHash = null;
 
         // Clear the license info cache, and report the new version to the Craft API
         Cache::forget(License::CACHE_KEY_LICENSE_INFO);
         app(LicenseInfoRefresh::class)->queue();
 
         return true;
+    }
+
+    private function craftMigrationsHash(): string
+    {
+        if (app()->runningInConsole()) {
+            return $this->craftMigrator()->getMigrationsHash();
+        }
+
+        return $this->craftMigrationsHash ??= $this->craftMigrator()->getMigrationsHash();
     }
 
     private function craftMigrator(): Migrator

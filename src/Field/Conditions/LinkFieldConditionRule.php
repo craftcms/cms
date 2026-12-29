@@ -93,7 +93,7 @@ class LinkFieldConditionRule extends TextFieldConditionRule
         /** @phpstan-ignore-next-line */
         $valueSql = array_map(fn (Link $field): string|Expression|null => $field->getValueSql('type'), $this->fieldInstances());
 
-        $query->where(new Coalesce($valueSql), $this->linkType);
+        $query->whereNullSafeEquals(count($valueSql) === 1 ? $valueSql[0] : new Coalesce($valueSql), $this->linkType);
     }
 
     /** @param LinkData|null $value */
@@ -108,7 +108,8 @@ class LinkFieldConditionRule extends TextFieldConditionRule
             return $value?->getType() === $this->linkType;
         }
 
-        return parent::matchFieldValue($value);
+        // Queries compare the stored link value
+        return parent::matchFieldValue($value?->serialize()['value'] ?? null);
     }
 
     #[\Override]

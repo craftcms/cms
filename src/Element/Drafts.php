@@ -233,8 +233,6 @@ readonly class Drafts
     }
 
     /**
-     * Saves an element as a draft.
-     *
      * @throws Throwable
      */
     public function saveElementAsDraft(ElementInterface $element, ?int $creatorId = null, ?string $name = null, ?string $notes = null, bool $markAsSaved = true): bool
@@ -622,7 +620,7 @@ readonly class Drafts
     {
         $drafts = $this->provisionalDrafts($elements, $user);
 
-        if (empty($drafts)) {
+        if ($drafts === []) {
             return $elements;
         }
 
@@ -664,7 +662,7 @@ readonly class Drafts
     {
         $drafts = $this->provisionalDrafts($elements, $user);
 
-        if (empty($drafts)) {
+        if ($drafts === []) {
             return;
         }
 
@@ -679,7 +677,7 @@ readonly class Drafts
 
             foreach ($draft->getModifiedAttributes() as $name) {
                 if ($element->canSetProperty($name)) {
-                    $element->$name = $draft->$name;
+                    $element->{$name} = $draft->{$name};
                 }
             }
 
@@ -711,7 +709,7 @@ readonly class Drafts
             fn (ElementInterface $element): bool => ! $element->getIsDraft() && ! $element->getIsRevision(),
         );
 
-        if (empty($canonicalElements)) {
+        if ($canonicalElements === []) {
             return [];
         }
 

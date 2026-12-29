@@ -573,6 +573,19 @@ it('logs an error the provider ends a reply with, which the chat only shows as a
         && $context['type'] === 'rate_limit_exceeded');
 });
 
+it('lifts PHP’s time limit for a turn, which streams every step in one request', function () {
+    AssistantAgent::fake(['Hello there.']);
+    set_time_limit(300);
+
+    try {
+        chat((string) Str::uuid(), 'Hi')->assertOk()->streamedContent();
+
+        expect(ini_get('max_execution_time'))->toBe('0');
+    } finally {
+        set_time_limit(0);
+    }
+});
+
 it('turns a message away while the assistant can’t run, without starting a conversation', function () {
     app()->instance(Settings::class, new Settings([
         'defaults' => ['text' => ['provider' => 'anthropic']],

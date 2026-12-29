@@ -48,9 +48,6 @@ class UpdateElementSlugsAndUris extends BaseJob
      */
     public bool $updateDescendants = true;
 
-    /**
-     * {@inheritdoc}
-     */
     public function execute($queue): void
     {
         new \CraftCms\Cms\Element\Jobs\UpdateElementSlugsAndUris(
@@ -62,9 +59,6 @@ class UpdateElementSlugsAndUris extends BaseJob
         )->handle();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     protected function defaultDescription(): ?string
     {
         return I18N::prep('Updating element slugs and URIs');

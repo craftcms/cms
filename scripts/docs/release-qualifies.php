@@ -19,7 +19,7 @@ const VERSION_PATTERN = '/^(\d+)\.\d+\.\d+(?:\.\d+)?(?:-(alpha|beta|RC)\.?\d+)?$
  */
 function parseVersion(string $version): ?array
 {
-    if (! preg_match(VERSION_PATTERN, $version, $match)) {
+    if (preg_match(VERSION_PATTERN, $version, $match) !== 1) {
         return null;
     }
 

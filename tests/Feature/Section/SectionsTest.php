@@ -30,6 +30,7 @@ use CraftCms\Cms\Site\Events\SiteDeleted;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\ElementSources as ElementSourcesFacade;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Sections as SectionsFacade;
 use CraftCms\Cms\Support\Facades\SiteGroups;
@@ -232,6 +233,55 @@ it('can get a section\'s site settings', function () {
     expect(Arr::last($sectionSiteSettings)->hasUrls)->toBe($siteSettings->hasUrls);
 });
 
+it('preserves pending project config when saving a Single fails', function () {
+    $section = new SectionData([
+        'name' => 'Team',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => [EntryType::factory()->create()->id],
+        'siteSettings' => [new SectionSiteSettingsData([
+            'siteId' => Sites::getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => 'about us',
+        ])],
+    ]);
+    ProjectConfig::set('custom.pending', 'keep');
+    $config = ProjectConfig::get();
+    $changes = ProjectConfig::getAppliedChanges();
+
+    expect(fn () => $this->sections->saveSection($section))->toThrow('Couldn’t save single entry');
+    expect(ProjectConfig::get())->toBe($config)
+        ->and(ProjectConfig::getAppliedChanges())->toBe($changes)
+        ->and($section->id)->toBeNull()
+        ->and($this->sections->getSectionByHandle('team'))->toBeNull();
+});
+
+it('reloads the original entry types when a Single edit rolls back', function () {
+    $siteId = Sites::getPrimarySite()->id;
+    $type = EntryType::factory()->create();
+    $replacement = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Single, $type, [$siteId => 'team']);
+    ProjectConfig::rebuild();
+    $section->handle = 'team';
+    $section->setEntryTypes([$replacement->id]);
+    $section->getSiteSettings()[$siteId]->uriFormat = 'about us';
+
+    expect(fn () => $this->sections->saveSection($section))->toThrow('Couldn’t save single entry');
+    expect($this->sections->getSectionById($section->id)->getEntryTypes()[0]->id)->toBe($type->id);
+});
+
+it('keeps the saved section config when an after-commit callback fails', function () {
+    $section = createSectionWithUriFormats(SectionType::Channel, EntryType::factory()->create(), [Sites::getPrimarySite()->id => '{slug}']);
+    ProjectConfig::rebuild();
+    $section->handle = 'team';
+    $section->name = 'Renamed';
+    Event::listen(SectionSaved::class, fn () => DB::afterCommit(fn () => throw new RuntimeException('Callback failed')));
+
+    expect(fn () => $this->sections->saveSection($section))->toThrow(RuntimeException::class, 'Callback failed');
+    expect(ProjectConfig::get("sections.$section->uid.name"))->toBe('Renamed')
+        ->and(Section::find($section->id)->name)->toBe('Renamed');
+});
+
 it('can save a section', function () {
     Event::fake([
         SectionSaving::class,
@@ -313,6 +363,40 @@ it('queues section jobs even when restoring a section’s entries fails', functi
         ->toThrow(LogicException::class, 'Restore failed');
 
     Queue::assertPushed(ResaveElements::class);
+});
+
+it('creates a Single’s entry when project config adds the section', function () {
+    $section = Section::factory()->withEntryTypes(EntryType::factory()->create())->create([
+        'type' => SectionType::Single,
+    ]);
+    $this->sections->refreshSections();
+    ProjectConfig::rebuild();
+
+    $config = ProjectConfig::get("sections.$section->uid");
+    $config['handle'] = 'newSingle';
+    $uid = Str::uuid()->toString();
+
+    ProjectConfig::set("sections.$uid", $config);
+
+    expect(EntryElement::find()->section('newSingle')->status(null)->one())->not->toBeNull();
+});
+
+it('includes a section saved after entry sources were read', function () {
+    ElementSourcesFacade::getSources(EntryElement::class);
+
+    $this->sections->saveSection(new SectionData([
+        'name' => 'Later section',
+        'handle' => 'laterSection',
+        'type' => SectionType::Channel,
+        'entryTypes' => [EntryType::factory()->create()->id],
+        'siteSettings' => [
+            new SectionSiteSettingsData([
+                'siteId' => Sites::getCurrentSite()->id,
+            ]),
+        ],
+    ]));
+
+    expect(ElementSourcesFacade::getSources(EntryElement::class)->pluck('label'))->toContain('Later section');
 });
 
 it('propagates restored entries to a site added through project config', function () {

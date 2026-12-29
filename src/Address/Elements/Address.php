@@ -578,11 +578,11 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         ]);
         $nullFields = array_filter(
             array_diff(self::addressAttributes(), $usedFields),
-            fn (string $attribute): bool => ! in_array($attribute, ['givenName', 'familyName', 'additionalName']),
+            fn (string $attribute): bool => ! in_array($attribute, ['givenName', 'familyName', 'additionalName'], true),
         );
 
         foreach ($nullFields as $field) {
-            $this->$field = null;
+            $this->{$field} = null;
         }
 
         parent::prepareForValidation();

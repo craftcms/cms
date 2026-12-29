@@ -169,7 +169,7 @@ abstract class ResaveCommand extends Command
         $this->resolvedWithFields = $resolvedWithFields;
 
         if ($this->option('to-default')) {
-            if (empty($this->resolvedWithFields) && $this->option('set') === null) {
+            if ($this->resolvedWithFields === [] && $this->option('set') === null) {
                 $this->components->error('--with-fields or --set is required when using --to-default.');
 
                 return false;
@@ -312,11 +312,11 @@ abstract class ResaveCommand extends Command
     {
         $withFields = $this->resolvedWithFields;
 
-        if (empty($withFields)) {
+        if ($withFields === []) {
             return true;
         }
 
-        return array_any($withFields, fn ($field): bool => (bool) $fieldLayout->getFieldByUid($field->uid));
+        return array_any($withFields, fn (FieldInterface $field): bool => (bool) $fieldLayout->getFieldByUid($field->uid));
     }
 
     /**
@@ -368,7 +368,7 @@ abstract class ResaveCommand extends Command
                         $ifInvalid,
                     );
                 } catch (Throwable $e) {
-                    throw new InvalidElementException($element, $e->getMessage());
+                    throw new InvalidElementException($element, $e->getMessage(), previous: $e);
                 }
             }
         };

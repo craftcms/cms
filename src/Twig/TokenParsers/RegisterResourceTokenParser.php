@@ -47,7 +47,7 @@ class RegisterResourceTokenParser extends AbstractTokenParser
      */
     public function __construct(public string $tag, public string $method, array $config = [])
     {
-        if (! empty($config)) {
+        if ($config !== []) {
             Typecast::configure($this, $config);
         }
     }

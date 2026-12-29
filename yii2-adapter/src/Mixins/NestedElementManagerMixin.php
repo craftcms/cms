@@ -19,6 +19,7 @@ use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Yii2Adapter\Cp\Html\ElementIndexHtml;
+use Yiisoft\Html\Tag\Li;
 
 use function CraftCms\Cms\t;
 
@@ -49,9 +50,9 @@ class NestedElementManagerMixin
 
                     $elements = $manager->cardElements($owner);
 
-                    if (!empty($elements)) {
+                    if ($elements !== []) {
                         $html .= Html::ul()->items(...array_map(
-                            fn(ElementInterface $element) => Html::li(app(ElementHtml::class)->elementCardHtml(
+                            fn(ElementInterface $element): Li => Html::li(app(ElementHtml::class)->elementCardHtml(
                                 $element,
                                 $manager->cardConfig($config, $element),
                             ))->encode(false),
@@ -65,7 +66,7 @@ class NestedElementManagerMixin
 
                     $html .= Html::tag('craft-empty', t('Nothing yet.'), [
                         'class' => array_keys(array_filter([
-                            'hidden' => !empty($elements),
+                            'hidden' => $elements !== [],
                         ])),
                     ]);
 
@@ -148,7 +149,7 @@ class NestedElementManagerMixin
             $indexSettings = [
                 'namespace' => InputNamespace::get(),
                 'allowedViewModes' => $config['allowedViewModes']
-                    ? array_map(fn($mode) => Str::toString($mode), $config['allowedViewModes'])
+                    ? array_map(fn($mode): string => Str::toString($mode), $config['allowedViewModes'])
                     : null,
                 'showHeaderColumn' => $config['showHeaderColumn'],
                 'criteria' => array_merge($criteria, $manager->criteria),
@@ -231,7 +232,7 @@ class NestedElementManagerMixin
                 $manager->authorizeNestedElementManagement($owner, $attribute);
             }
 
-            return InputNamespace::namespaceInputs(function() use ($mode, $attribute, $owner, $config, $renderHtml, $htmlManagerSettings, $manager) {
+            return InputNamespace::namespaceInputs(function() use ($mode, $attribute, $owner, $config, $renderHtml, $htmlManagerSettings, $manager): string {
                 $id = sprintf('element-index-%s', mt_rand());
 
                 $settings = $htmlManagerSettings($manager->viewSettings($owner, $config, $mode, $attribute));

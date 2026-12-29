@@ -14,6 +14,14 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 use Symfony\Component\DomCrawler\Crawler;
 
+it('shows the field label verbatim in the field layout designer tooltip', function () {
+    $field = new TextField(['attribute' => 'title', 'label' => 'Details & notes']);
+    $heading = new Crawler($field->selectorHtml())->filter('h4');
+
+    expect($heading->text())->toBe('Details & notes')
+        ->and($heading->attr('title'))->toBe('Details & notes');
+});
+
 it('renders native field direction and only marks translation on multisite installs', function (bool $multisite) {
     Sites::shouldReceive('isMultiSite')->andReturn($multisite);
 

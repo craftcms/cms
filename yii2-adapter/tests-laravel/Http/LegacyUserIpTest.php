@@ -6,7 +6,7 @@ use craft\web\Request;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request as IlluminateRequest;
 
-afterEach(function() {
+afterEach(function(): void {
     IlluminateRequest::setTrustedProxies([], -1);
     TrustProxies::flushState();
 });
@@ -22,13 +22,13 @@ function legacyUserIp(array $headers, int $filterOptions = 0): ?string
     }
 
     $httpRequest = IlluminateRequest::create('http://localhost/', server: $server);
-    app(TrustProxies::class)->handle($httpRequest, fn() => null);
+    app(TrustProxies::class)->handle($httpRequest, fn(): null => null);
     app()->instance('request', $httpRequest);
 
     return new Request()->getUserIP($filterOptions);
 }
 
-it('ignores client IP headers from untrusted connections', function(string $header) {
+it('ignores client IP headers from untrusted connections', function(string $header): void {
     expect(legacyUserIp([$header => '203.0.113.5']))->toBe('10.0.0.1');
 })->with([
     'Client-IP',
@@ -39,7 +39,7 @@ it('ignores client IP headers from untrusted connections', function(string $head
     'Forwarded',
 ]);
 
-it('ignores the legacy trustedHosts default', function() {
+it('ignores the legacy trustedHosts default', function(): void {
     app()->instance('request', IlluminateRequest::create('http://localhost/', server: [
         'REMOTE_ADDR' => '10.0.0.1',
         'HTTP_CLIENT_IP' => '203.0.113.5',
@@ -49,7 +49,7 @@ it('ignores the legacy trustedHosts default', function() {
     expect(new Request(['trustedHosts' => ['any']])->getUserIP())->toBe('10.0.0.1');
 });
 
-it('reads X-Forwarded-For from trusted proxies', function() {
+it('reads X-Forwarded-For from trusted proxies', function(): void {
     TrustProxies::at('10.0.0.1');
 
     expect(legacyUserIp(['X-Forwarded-For' => '203.0.113.5']))->toBe('203.0.113.5')
@@ -59,14 +59,14 @@ it('reads X-Forwarded-For from trusted proxies', function() {
         ->and(legacyUserIp(['Client-IP' => '203.0.113.5']))->toBe('10.0.0.1');
 });
 
-it('honors the legacy trustedHosts setting through Laravel’s trusted proxies', function() {
+it('honors the legacy trustedHosts setting through Laravel’s trusted proxies', function(): void {
     craft\config\GeneralConfig::create()->trustedHosts(['10.0.0.1']);
 
     expect(legacyUserIp(['X-Forwarded-For' => '203.0.113.5']))->toBe('203.0.113.5')
         ->and(legacyUserIp(['Client-IP' => '203.0.113.5']))->toBe('10.0.0.1');
 });
 
-it('applies filter options', function() {
+it('applies filter options', function(): void {
     TrustProxies::at('10.0.0.1');
 
     expect(legacyUserIp(['X-Forwarded-For' => '203.0.113.5'], FILTER_FLAG_IPV4))->toBe('203.0.113.5')

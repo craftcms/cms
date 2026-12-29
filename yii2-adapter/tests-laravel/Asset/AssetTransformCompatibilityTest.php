@@ -55,10 +55,10 @@ uses(DatabaseTestCase::class);
 
 beforeEach(function(): void {
     $this->driver = $driver = new CompatibilityAssetTransformDriver();
-    app(AssetTransformers::class)->extend('compatibility-test', fn() => $driver);
+    app(AssetTransformers::class)->extend('compatibility-test', fn(): CompatibilityAssetTransformDriver => $driver);
     // The default transformer stands in for `craft` without the volume choosing a transformer, which would take
     // precedence over legacy transformers.
-    app(AssetTransformers::class)->extend('compatibility-default', fn() => $driver);
+    app(AssetTransformers::class)->extend('compatibility-default', fn(): CompatibilityAssetTransformDriver => $driver);
     Cms::config()->assets
         ->addTransformer('compatibility-test', ['driver' => 'compatibility-test'])
         ->addTransformer('compatibility-default', ['driver' => 'compatibility-default'])
@@ -228,7 +228,7 @@ it('accepts the legacy immediate URL argument', function(): void {
 
 it('reports legacy URL failures and returns null', function(): void {
     Exceptions::fake();
-    app(AssetTransformers::class)->forgetTransformers()->extend('compatibility-default', fn() => new FailingCompatibilityAssetTransformDriver());
+    app(AssetTransformers::class)->forgetTransformers()->extend('compatibility-default', fn(): FailingCompatibilityAssetTransformDriver => new FailingCompatibilityAssetTransformDriver());
     $asset = ($this->asset)();
 
     expect($asset->getUrl(['width' => 320]))->toBeNull();
@@ -237,7 +237,7 @@ it('reports legacy URL failures and returns null', function(): void {
 
 it('returns the source URL for assets the transformer can’t transform', function(): void {
     Exceptions::fake();
-    app(AssetTransformers::class)->forgetTransformers()->extend('compatibility-default', fn() => new UnsupportedCompatibilityAssetTransformDriver());
+    app(AssetTransformers::class)->forgetTransformers()->extend('compatibility-default', fn(): UnsupportedCompatibilityAssetTransformDriver => new UnsupportedCompatibilityAssetTransformDriver());
     config()->set('filesystems.disks.uploads', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/asset-transform-compatibility'),
@@ -726,7 +726,7 @@ it('provides deprecated Volume transform filesystem methods through the adapter'
 });
 
 it('creates legacy editor thumbnails from remote originals and cleans temporary copies', function(): void {
-    Storage::extend('legacy-thumbnail-remote', function($app, array $config) {
+    Storage::extend('legacy-thumbnail-remote', function($app, array $config): FilesystemAdapter {
         $adapter = new LocalFilesystemAdapter($config['root']);
 
         return new FilesystemAdapter(new Flysystem($adapter), $adapter, $config);

@@ -83,7 +83,7 @@ class Console extends \yii\helpers\Console
 
             if (self::$indent !== 0) {
                 $string = Collection::make(Str::lines($string))
-                    ->map(fn(string $line) => static::indentStr() . $line)
+                    ->map(fn (string $line): string => static::indentStr() . $line)
                     ->join("\n");
             }
         }
@@ -117,7 +117,7 @@ class Console extends \yii\helpers\Console
         if (static::streamSupportsAnsiColors(STDOUT)) {
             $args = func_get_args();
             array_shift($args);
-            if (!empty($args)) {
+            if ($args !== []) {
                 $string = self::ansiFormat($string, $args);
             }
         }
@@ -155,7 +155,7 @@ class Console extends \yii\helpers\Console
     {
         if ($withScriptName) {
             $command = app(TerminalCommands::class)->craft(
-                preg_replace_callback('/^\S+/', fn(array $match) => str_replace('/', ':', $match[0]), $command),
+                preg_replace_callback('/^\S+/', fn (array $match): string => str_replace('/', ':', $match[0]), $command),
             );
         }
 
@@ -167,8 +167,6 @@ class Console extends \yii\helpers\Console
     }
 
     /**
-     * Outputs a warning.
-     *
      * @since 3.0.38
      */
     public static function outputWarning(string $text, bool $center = true): void
@@ -257,7 +255,7 @@ class Console extends \yii\helpers\Console
 
         self::_tableRow($headers, $maxCellSizes, $options);
 
-        self::_tableRow(array_map(fn(int $size) => str_repeat('-', $size), $maxCellSizes), $maxCellSizes, $options);
+        self::_tableRow(array_map(fn (int $size): string => str_repeat('-', $size), $maxCellSizes), $maxCellSizes, $options);
 
         foreach ($data as $row) {
             self::_tableRow($row, $maxCellSizes, $options);

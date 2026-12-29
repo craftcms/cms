@@ -32,11 +32,7 @@ class GroupConditionRule extends BaseMultiSelectConditionRule implements Element
         }
 
         // Exclude from user group sources
-        if (isset($condition->sourceKey) && str_starts_with($condition->sourceKey, 'group:')) {
-            return false;
-        }
-
-        return true;
+        return ! isset($condition->sourceKey) || ! str_starts_with($condition->sourceKey, 'group:');
     }
 
     public function getLabel(): string

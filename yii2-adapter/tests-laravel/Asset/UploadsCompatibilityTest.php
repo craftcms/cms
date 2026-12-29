@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Storage;
 
 uses(DatabaseTestCase::class);
 
-beforeEach(function() {
+beforeEach(function(): void {
     config()->set('filesystems.disks.upload-parts', ['driver' => 'local', 'root' => storage_path('framework/testing/upload-parts')]);
     config()->set('filesystems.disks.upload-destination', ['driver' => 'local', 'root' => storage_path('framework/testing/upload-destination')]);
     Storage::fake('upload-parts');
@@ -37,13 +37,13 @@ beforeEach(function() {
     ]);
 });
 
-afterEach(function() {
+afterEach(function(): void {
     YiiEvent::off(LegacyUploads::class, LegacyUploads::EVENT_AUTHORIZE_UPLOAD);
 });
 
-it('lets authorize upload handlers allow guests', function() {
+it('lets authorize upload handlers allow guests', function(): void {
     $events = [];
-    YiiEvent::on(LegacyUploads::class, LegacyUploads::EVENT_AUTHORIZE_UPLOAD, function(AuthorizeUploadEvent $event) use (&$events) {
+    YiiEvent::on(LegacyUploads::class, LegacyUploads::EVENT_AUTHORIZE_UPLOAD, function(AuthorizeUploadEvent $event) use (&$events): void {
         $events[] = clone $event;
         $event->isValid = $event->params['folderId'] === $this->folder->id && $event->params['context'] === ['form' => 'apply'];
     });
@@ -60,10 +60,10 @@ it('lets authorize upload handlers allow guests', function() {
         ->and($events[1]->isValid)->toBeFalse();
 });
 
-it('passes the application guest authorizer’s decision to authorize upload handlers', function() {
+it('passes the application guest authorizer’s decision to authorize upload handlers', function(): void {
     app(AssetUploads::class)->allowGuestUploadsUsing(fn(Request $request, array $file): bool => $file['size'] <= 3);
     $isValid = [];
-    YiiEvent::on(LegacyUploads::class, LegacyUploads::EVENT_AUTHORIZE_UPLOAD, function(AuthorizeUploadEvent $event) use (&$isValid) {
+    YiiEvent::on(LegacyUploads::class, LegacyUploads::EVENT_AUTHORIZE_UPLOAD, function(AuthorizeUploadEvent $event) use (&$isValid): void {
         $isValid[] = $event->isValid;
     });
 
@@ -73,17 +73,17 @@ it('passes the application guest authorizer’s decision to authorize upload han
     expect($isValid)->toBe([true, false]);
 });
 
-it('keeps guests out without an authorize upload handler or guest authorizer', function() {
+it('keeps guests out without an authorize upload handler or guest authorizer', function(): void {
     ($this->start)()->assertUnauthorized();
 
     expect(UploadSession::count())->toBe(0);
 });
 
-it('lets authorize upload handlers deny users', function() {
+it('lets authorize upload handlers deny users', function(): void {
     $user = User::findOne();
     $this->actingAs($user);
     $events = [];
-    YiiEvent::on(LegacyUploads::class, LegacyUploads::EVENT_AUTHORIZE_UPLOAD, function(AuthorizeUploadEvent $event) use (&$events) {
+    YiiEvent::on(LegacyUploads::class, LegacyUploads::EVENT_AUTHORIZE_UPLOAD, function(AuthorizeUploadEvent $event) use (&$events): void {
         $events[] = clone $event;
         $event->isValid = $event->filename !== 'denied.txt';
     });
@@ -96,7 +96,7 @@ it('lets authorize upload handlers deny users', function() {
         ->and($events[0]->isValid)->toBeTrue();
 });
 
-it('deletes expired uploads through the legacy uploads service', function() {
+it('deletes expired uploads through the legacy uploads service', function(): void {
     $this->actingAs(User::findOne());
     ($this->start)()->assertCreated();
     ($this->start)()->assertCreated();
@@ -106,7 +106,7 @@ it('deletes expired uploads through the legacy uploads service', function() {
         ->and(UploadSession::count())->toBe(1);
 });
 
-it('loads the uploads entry point with its defaults', function(bool $originOnly) {
+it('loads the uploads entry point with its defaults', function(bool $originOnly): void {
     $property = new ReflectionProperty(PreventRequestForgery::class, 'originOnly');
     $original = $property->getValue();
     $property->setValue(null, $originOnly);

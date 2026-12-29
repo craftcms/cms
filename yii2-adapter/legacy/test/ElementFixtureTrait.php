@@ -31,8 +31,6 @@ trait ElementFixtureTrait
     public bool $createRevisions = false;
 
     /**
-     * Saves an element.
-     *
      * @param  ElementInterface  $element  The element to be saved
      * @return bool Whether the save was successful
      */
@@ -49,7 +47,7 @@ trait ElementFixtureTrait
         // Nested entries can have versioning enabled independently of their owners. The listener stays
         // registered (Laravel has no per-closure `off()`), but `$active` makes it inert once this save
         // finishes.
-        Event::listen(ElementSaving::class, static function(ElementSaving $event) use (&$active, &$versionedContainers): void {
+        Event::listen(ElementSaving::class, static function (ElementSaving $event) use (&$active, &$versionedContainers): void {
             if (!$active || !$event->element instanceof Entry) {
                 return;
             }

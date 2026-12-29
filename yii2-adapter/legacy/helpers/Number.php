@@ -8,13 +8,12 @@
 
 namespace craft\helpers;
 
+use CraftCms\Cms\Support\Typecast;
 use InvalidArgumentException;
 use RuntimeException;
 use function CraftCms\Cms\t;
 
 /**
- * Class Number
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  * @deprecated 6.0.0
@@ -155,7 +154,7 @@ class Number
      */
     public static function isIntOrFloat(mixed $value): bool
     {
-        return \CraftCms\Cms\Support\Typecast::isIntOrFloat($value);
+        return Typecast::isIntOrFloat($value);
     }
 
     /**
@@ -168,9 +167,9 @@ class Number
     public static function isInt(float|int|string $value): bool
     {
         try {
-            return \CraftCms\Cms\Support\Typecast::isInt($value);
+            return Typecast::isInt($value);
         } catch (RuntimeException $e) {
-            throw new InvalidArgumentException($e->getMessage());
+            throw new InvalidArgumentException($e->getMessage(), previous: $e);
         }
     }
 
@@ -184,9 +183,9 @@ class Number
     public static function toIntOrFloat(float|int|string $value): float|int
     {
         try {
-            return \CraftCms\Cms\Support\Typecast::toIntOrFloat($value);
+            return Typecast::toIntOrFloat($value);
         } catch (RuntimeException $e) {
-            throw new InvalidArgumentException($e->getMessage());
+            throw new InvalidArgumentException($e->getMessage(), previous: $e);
         }
     }
 }

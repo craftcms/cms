@@ -43,7 +43,12 @@
 
 /* HUDs are appended to the end of `<body>` when shown, so matching the
    panels' 100 puts one opened from inside a slideout above it. */
+/* A hairline ring, as HUDs had in Craft 5, keeps an edge where a HUD overlays
+   a background of its own color. Its color is light in the dark theme, like
+   other hairline borders. The outline shows in forced colors, which drop the
+   shadow. */
 .hud {
+  --hud-ring-color: var(--c-color-neutral-border-quiet);
   position: absolute;
   display: none;
   inset-block-start: 0;
@@ -51,8 +56,11 @@
   box-sizing: border-box;
   border: var(--modal-border, none);
   border-radius: var(--modal-border-radius, var(--c-radius-lg));
+  outline: 1px solid transparent;
   background-color: var(--modal-bg, var(--c-surface-overlay));
-  box-shadow: var(--modal-shadow, var(--c-shadow-overlay)) !important;
+  box-shadow:
+    0 0 0 1px var(--hud-ring-color),
+    var(--modal-shadow, var(--c-shadow-overlay)) !important;
 }
 
 .hud.tooltip-hud {
@@ -129,86 +137,85 @@
   overflow: hidden;
 }
 
-/* A dark ring vanishes against the dark theme's surfaces, so HUDs get a light
-   one there, like other hairline borders. */
-[data-theme='dark'] .hud {
-  --hud-ring-color: var(--c-color-neutral-border-quiet);
-  box-shadow:
-    0 0 0 1px var(--hud-ring-color),
-    var(--modal-shadow, var(--c-shadow-overlay)) !important;
-}
-
 /* Drawn in the HUD's own colors (rather than as images), so the tips follow
-   the theme. The tip is filled with the ring's color, and its ::before, in
-   the HUD's color, sits a pixel in from it toward the HUD, leaving the ring
-   along the tip's outer edges. */
+   the theme. ::before is a triangle in the ring's color, and ::after, in the
+   HUD's color, sits a pixel in from it toward the HUD, leaving the ring along
+   the tip's outer edges. The tip itself doesn't clip, so ::after reaches a
+   pixel over the HUD's edge and covers the ring there. Only the clipped
+   triangles take pointer events, so a click in the tip box's empty corners
+   still reaches the shade and closes the HUD. */
 .hud .tip {
   position: absolute;
   z-index: 101;
+  pointer-events: none;
+}
+
+.hud .tip::before,
+.hud .tip::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: var(--hud-tip-clip);
+  pointer-events: auto;
+}
+
+.hud .tip::before {
   background-color: var(
     --hud-ring-color,
     var(--modal-bg, var(--c-surface-overlay))
   );
 }
 
-.hud .tip::before {
-  content: '';
-  position: absolute;
-  inset: 0;
+.hud .tip::after {
   background-color: var(--modal-bg, var(--c-surface-overlay));
-  clip-path: inherit;
 }
 
-.hud .tip-left::before {
+.hud .tip-left::after {
   translate: 1px 0;
 }
 
-.hud .tip-top::before {
+.hud .tip-top::after {
   translate: 0 1px;
 }
 
-.hud .tip-right::before {
+.hud .tip-right::after {
   translate: -1px 0;
 }
 
-.hud .tip-bottom::before {
+.hud .tip-bottom::after {
   translate: 0 -1px;
 }
 
 .hud .tip-left {
+  --hud-tip-clip: polygon(100% 0, 0 50%, 100% 100%);
   inset-inline-start: -15px;
   width: 15px;
   height: 30px;
-  clip-path: polygon(100% 0, 0 50%, 100% 100%);
 }
 
 .hud .tip-top {
+  --hud-tip-clip: polygon(0 100%, 50% 0, 100% 100%);
   inset-block-start: -15px;
   width: 30px;
   height: 15px;
-  clip-path: polygon(0 100%, 50% 0, 100% 100%);
 }
 
 .hud .tip-right {
+  --hud-tip-clip: polygon(0 0, 100% 50%, 0 100%);
   inset-inline-end: -15px;
   width: 15px;
   height: 30px;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
 .hud .tip-bottom {
+  --hud-tip-clip: polygon(0 0, 100% 0, 50% 100%);
   inset-block-end: -15px;
   width: 30px;
   height: 15px;
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
 /* Points out of the footer, so it takes the footer's color. */
-.hud.has-footer .tip-bottom {
-  background-color: var(--hud-ring-color, var(--color-gray-100));
-}
-
-.hud.has-footer .tip-bottom::before {
+.hud.has-footer .tip-bottom::after {
   background-color: var(--color-gray-100);
 }
 

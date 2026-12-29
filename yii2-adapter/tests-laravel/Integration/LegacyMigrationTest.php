@@ -12,13 +12,13 @@ use Illuminate\Support\Facades\Schema;
 
 uses(DatabaseTestCase::class);
 
-afterEach(function() {
+afterEach(function(): void {
     foreach (['legacymigration_articles', 'legacymigration_articles_old', 'legacymigration_articles_old1'] as $table) {
         Schema::dropIfExists($table);
     }
 });
 
-it('runs legacy migrations that add foreign keys and drop tables', function() {
+it('runs legacy migrations that add foreign keys and drop tables', function(): void {
     $migrator = app(Migrator::class);
 
     $migrator->runMigration((new MigrationWrapper(LegacyForeignKeyMigration::class))->silent(), 'up');
@@ -39,7 +39,7 @@ it('runs legacy migrations that add foreign keys and drop tables', function() {
     expect(Schema::hasTable('legacymigration_articles'))->toBeFalse();
 });
 
-it('archives tables with an _old suffix', function() {
+it('archives tables with an _old suffix', function(): void {
     $migration = new class() extends Migration {
     };
 
@@ -59,7 +59,7 @@ it('archives tables with an _old suffix', function() {
         ->and(Schema::hasTable('legacymigration_articles'))->toBeFalse();
 });
 
-it('rethrows exceptions from legacy migrations', function() {
+it('rethrows exceptions from legacy migrations', function(): void {
     app(Migrator::class)->runMigration((new MigrationWrapper(LegacyFailingMigration::class))->silent(), 'up');
 })->throws(RuntimeException::class, 'Legacy migration failed');
 

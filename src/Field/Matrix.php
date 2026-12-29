@@ -1062,13 +1062,16 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
 
     public function getRouteForElement(NestedElementInterface $element): mixed
     {
+        // Make sure that the entry is actually live
+        if (! $element->previewing && $element->getStatus() !== Entry::STATUS_LIVE) {
+            return null;
+        }
+
         $site = $element->getSite();
         $settings = $this->siteSettingsForSite($site->uid);
 
         if ($destination = $settings->route) {
-            return $element->previewing || $element->getStatus() === Entry::STATUS_LIVE
-                ? new ElementRoute($destination)
-                : null;
+            return new ElementRoute($destination);
         }
 
         return [
@@ -1234,7 +1237,9 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
     /** @return EntryQuery<Entry> */
     private function createEntryQuery(?ElementInterface $owner): EntryQuery
     {
-        $query = Entry::find();
+        $query = Entry::find()
+            ->fieldId($this->id)
+            ->siteId($owner->siteId ?? null);
 
         // Existing element?
         if ($owner && $owner->id) {
@@ -1259,10 +1264,6 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         } else {
             $query->id = false;
         }
-
-        $query
-            ->fieldId($this->id)
-            ->siteId($owner->siteId ?? null);
 
         return $query;
     }
@@ -1352,7 +1353,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
 
         $parentItems = parent::fieldLayoutActionMenuItems($context);
 
-        if (! empty($items) && ! empty($parentItems)) {
+        if ($items !== [] && $parentItems !== []) {
             return [
                 ...$items,
                 ['type' => 'hr'],
@@ -1733,7 +1734,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 }
             }
 
-            if (! empty($invalidEntryIds)) {
+            if ($invalidEntryIds !== []) {
                 // Just in case the entries weren't already cached
                 $value->setResultOverride($value->getResultOverride() ?? $entries);
                 $element->addInvalidNestedElementIds($invalidEntryIds);
@@ -1847,7 +1848,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         $outgoingEntryTypeIds = array_map(fn (EntryType $entryType): ?int => $entryType->id, $outgoingField->getEntryTypes());
         $persistentEntryTypeIds = array_map(fn (EntryType $entryType): ?int => $entryType->id, $this->_entryTypes);
         $missingEntryTypeIds = array_diff($outgoingEntryTypeIds, $persistentEntryTypeIds);
-        if (! empty($missingEntryTypeIds)) {
+        if ($missingEntryTypeIds !== []) {
             $reason = "$this->name doesn’t have all of the entry types that $outgoingField->name does.";
 
             return false;
@@ -1956,7 +1957,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                     }
                 }
 
-                if (! empty($resaveSiteIds)) {
+                if ($resaveSiteIds !== []) {
                     dispatch(new ResaveElements(
                         elementType: Entry::class,
                         criteria: [
@@ -2244,7 +2245,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 }
             }
 
-            if (isset($entryData['fields'])) {
+            if (is_array($entryData['fields'] ?? null)) {
                 if ($fromRequest) {
                     // Respect field layout conditions
                     ElementHelper::setNestedFieldValuesFromRequest($entry, $entryData['fields']);

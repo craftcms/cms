@@ -224,6 +224,32 @@ it('routes nested Matrix entries using their per-site destination', function () 
     $this->get('/'.$entry->uri)->assertOk()->assertJsonPath('id', $entry->id)->assertJsonPath('slug', 'nested-entry');
 });
 
+it('only renders the templates of live nested Matrix entries', function (array $dates, bool $live) {
+    $site = Site::firstOrFail();
+    $type = EntryTypeModel::factory()->withFieldLayout()->create(['hasTitleField' => true]);
+    $result = EntryModel::factory()->withField('templatedEntries', Matrix::class, [
+        'entryTypes' => [$type->id],
+        'siteSettings' => [$site->uid => [
+            'uriFormat' => 'blocks/{slug}',
+            'template' => 'entries/show',
+        ]],
+    ], value: ['new1' => ['type' => $type->handle, 'slug' => 'templated-block', 'title' => 'Templated block']])->createElementWithFields();
+    $entry = Entry::find()->ownerId($result->element->id)->one();
+    DB::table(Table::ENTRIES)->where('id', $entry->id)->update($dates);
+
+    $response = $this->get('/'.$entry->uri);
+
+    if ($live) {
+        $response->assertOk()->assertSeeText("entry-template:{$entry->id}:templated-block", escape: false);
+    } else {
+        $response->assertNotFound();
+    }
+})->with([
+    'live' => [['postDate' => now()->subDay()], true],
+    'pending' => [['postDate' => now()->addDay()], false],
+    'expired' => [['expiryDate' => now()->subDay()], false],
+]);
+
 it('injects the preview element into its registered route', function () {
     $entry = createRoutableEntry('registered-preview', '', 'entry.preview');
     actingAs(UserModel::firstOrFail());

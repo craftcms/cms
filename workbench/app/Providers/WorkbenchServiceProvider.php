@@ -104,7 +104,7 @@ class WorkbenchServiceProvider extends ServiceProvider
             config(['ai.providers.workbench' => ['driver' => 'workbench']]);
             $this->callAfterResolving(AiManager::class, fn (AiManager $manager) => $manager->extend(
                 'workbench',
-                fn (Application $app, array $config) => new WorkbenchAiProvider($config, $app->make(Dispatcher::class)),
+                fn (Application $app, array $config): WorkbenchAiProvider => new WorkbenchAiProvider($config, $app->make(Dispatcher::class)),
             ));
         }
 
@@ -152,11 +152,11 @@ class WorkbenchServiceProvider extends ServiceProvider
                         ->href('workbench/special-pages')
                         ->icon('clock-rotate-left')
                         ->subnav(collect(SpecialPagesController::GROUPS)
-                            ->map(fn (array $pages, string $group) => new NavItem()
+                            ->map(fn (array $pages, string $group): NavItem => new NavItem()
                                 ->label($group)
                                 ->group(true)
                                 ->subnav(collect($pages)
-                                    ->map(fn (string $label, string $page) => new NavItem()
+                                    ->map(fn (string $label, string $page): NavItem => new NavItem()
                                         ->label($label)
                                         ->href("workbench/special-pages/{$page}"))
                                     ->values()
@@ -168,7 +168,7 @@ class WorkbenchServiceProvider extends ServiceProvider
                         ->href('workbench/error-pages')
                         ->icon('triangle-exclamation')
                         ->subnav(collect(ErrorPagesController::PAGES)
-                            ->map(fn (string $label, int|string $page) => new NavItem()
+                            ->map(fn (string $label, int|string $page): NavItem => new NavItem()
                                 ->label($label)
                                 ->href("workbench/error-pages/{$page}"))
                             ->values()
@@ -178,7 +178,7 @@ class WorkbenchServiceProvider extends ServiceProvider
                         ->href('workbench/ported-pages')
                         ->icon('arrow-right-arrow-left')
                         ->subnav(collect(PortedPagesController::PAGES)
-                            ->map(fn (string $label, string $page) => new NavItem()
+                            ->map(fn (string $label, string $page): NavItem => new NavItem()
                                 ->label($label)
                                 ->href("workbench/ported-pages/{$page}"))
                             ->values()
@@ -188,7 +188,7 @@ class WorkbenchServiceProvider extends ServiceProvider
                         ->href('workbench/import-run')
                         ->icon('arrow-down-to-bracket')
                         ->subnav(collect(ImportRunPagesController::PAGES)
-                            ->map(fn (string $label, string $page) => new NavItem()
+                            ->map(fn (string $label, string $page): NavItem => new NavItem()
                                 ->label($label)
                                 ->href("workbench/import-run/{$page}"))
                             ->values()

@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\helpers\DateRange;
 use craft\helpers\DateTimeHelper;
@@ -40,8 +41,8 @@ class DateRangeHelperTest extends TestCase
      * @phpstan-param DateRange::TYPE_* $rangeType
      * @phpstan-param callable():DateTime $expectedStartDate
      * @phpstan-param callable():DateTime $expectedEndDate
-     * @dataProvider dateRangeByTypeDataProvider
      */
+    #[DataProvider('dateRangeByTypeDataProvider')]
     public function testDateRangeByType(string $rangeType, callable $expectedStartDate, callable $expectedEndDate): void
     {
         [$startDate, $endDate] = DateRange::dateRangeByType($rangeType);
@@ -59,45 +60,43 @@ class DateRangeHelperTest extends TestCase
         return [
             'today' => [
                 DateRange::TYPE_TODAY,
-                fn() => DateTimeHelper::today(),
-                fn() => DateTimeHelper::tomorrow(),
+                fn (): DateTime => DateTimeHelper::today(),
+                fn (): DateTime => DateTimeHelper::tomorrow(),
             ],
             'thisMonth' => [
                 DateRange::TYPE_THIS_MONTH,
-                fn() => DateTimeHelper::thisMonth(),
-                fn() => DateTimeHelper::nextMonth(),
+                fn (): DateTime => DateTimeHelper::thisMonth(),
+                fn (): DateTime => DateTimeHelper::nextMonth(),
             ],
             'thisYear' => [
                 DateRange::TYPE_THIS_YEAR,
-                fn() => DateTimeHelper::thisYear(),
-                fn() => DateTimeHelper::nextYear(),
+                fn (): DateTime => DateTimeHelper::thisYear(),
+                fn (): DateTime => DateTimeHelper::nextYear(),
             ],
             'past7Days' => [
                 DateRange::TYPE_PAST_7_DAYS,
-                fn() => DateTimeHelper::today()->modify('-7 days'),
-                fn() => DateTimeHelper::now(),
+                fn (): \DateTime => DateTimeHelper::today()->modify('-7 days'),
+                fn (): DateTime => DateTimeHelper::now(),
             ],
             'past30Days' => [
                 DateRange::TYPE_PAST_30_DAYS,
-                fn() => DateTimeHelper::today()->modify('-30 days'),
-                fn() => DateTimeHelper::now(),
+                fn (): \DateTime => DateTimeHelper::today()->modify('-30 days'),
+                fn (): DateTime => DateTimeHelper::now(),
             ],
             'past90Days' => [
                 DateRange::TYPE_PAST_90_DAYS,
-                fn() => DateTimeHelper::today()->modify('-90 days'),
-                fn() => DateTimeHelper::now(),
+                fn (): \DateTime => DateTimeHelper::today()->modify('-90 days'),
+                fn (): DateTime => DateTimeHelper::now(),
             ],
             'pastYear' => [
                 DateRange::TYPE_PAST_YEAR,
-                fn() => DateTimeHelper::today()->modify('-1 year'),
-                fn() => DateTimeHelper::now(),
+                fn (): \DateTime => DateTimeHelper::today()->modify('-1 year'),
+                fn (): DateTime => DateTimeHelper::now(),
             ],
         ];
     }
 
-    /**
-     * @dataProvider getDateIntervalByTimePeriodDataProvider
-     */
+    #[DataProvider('getDateIntervalByTimePeriodDataProvider')]
     public function testGetDateIntervalByTimePeriod(DateInterval $expected, float|int $length, string $periodType): void
     {
         $now = DateTimeHelper::now();

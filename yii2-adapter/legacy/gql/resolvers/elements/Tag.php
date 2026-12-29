@@ -17,8 +17,6 @@ use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use yii\base\UnknownMethodException;
 
 /**
- * Class Tag
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  * @deprecated in 6.0.0
@@ -32,7 +30,7 @@ class Tag extends ElementResolver
             $query = TagElement::find();
         // If not, get the prepared element query
         } else {
-            $query = $source->$fieldName;
+            $query = $source->{$fieldName};
         }
 
         // If it's preloaded, it's preloaded.
@@ -42,7 +40,7 @@ class Tag extends ElementResolver
 
         foreach ($arguments as $key => $value) {
             try {
-                $query->$key($value);
+                $query->{$key}($value);
             } catch (UnknownMethodException $e) {
                 if ($value !== null) {
                     throw $e;
@@ -57,7 +55,7 @@ class Tag extends ElementResolver
         }
 
         $tagsService = Craft::$app->getTags();
-        $tagGroupIds = array_filter(array_map(function(string $uid) use ($tagsService) {
+        $tagGroupIds = array_filter(array_map(function (string $uid) use ($tagsService) {
             $tagGroup = $tagsService->getTagGroupByUid($uid);
             return $tagGroup->id ?? null;
         }, $pairs['taggroups']));
