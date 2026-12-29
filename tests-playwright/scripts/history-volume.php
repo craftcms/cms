@@ -1,18 +1,29 @@
 <?php
 
 /**
- * Creates the “History” volume with nested folders for the element index history tests:
+ * Creates the “History” volume with nested folders and files for the asset index tests:
  *
+ * - red-root.txt
+ * - blue-root.txt
  * - Animals
  *   - Cats
+ *     - red-cat.txt
+ *     - blue-cat.txt
  * - Plants
+ *   - red-plant.txt
  *
  * Run it with `craft exec "require '<path>'"`.
  */
 
+use craft\elements\Asset;
 use craft\fs\Local;
+use craft\helpers\FileHelper;
 use craft\models\Volume;
 use craft\models\VolumeFolder;
+
+// Files from earlier runs outlive the database restore
+$path = Craft::getAlias('@storage/history-volume');
+FileHelper::removeDirectory($path);
 
 $fsService = Craft::$app->getFs();
 $fs = $fsService->createFilesystem([
@@ -21,7 +32,7 @@ $fs = $fsService->createFilesystem([
     'handle' => 'history',
     'hasUrls' => false,
     'settings' => [
-        'path' => Craft::getAlias('@storage/history-volume'),
+        'path' => $path,
     ],
 ]);
 
@@ -53,6 +64,28 @@ $createFolder = function (string $name, VolumeFolder $parent) use ($assetsServic
     return $folder;
 };
 
+$createFile = function (string $filename, VolumeFolder $folder): void {
+    $tempPath = tempnam(sys_get_temp_dir(), 'asset');
+    file_put_contents($tempPath, $filename);
+
+    $asset = new Asset();
+    $asset->tempFilePath = $tempPath;
+    $asset->setFilename($filename);
+    $asset->newFolderId = $folder->id;
+    $asset->setVolumeId($folder->volumeId);
+    $asset->setScenario(Asset::SCENARIO_CREATE);
+
+    if (!Craft::$app->getElements()->saveElement($asset)) {
+        throw new Exception("Couldn’t save $filename: " . implode(' ', $asset->getFirstErrors()));
+    }
+};
+
 $animals = $createFolder('Animals', $rootFolder);
-$createFolder('Cats', $animals);
-$createFolder('Plants', $rootFolder);
+$cats = $createFolder('Cats', $animals);
+$plants = $createFolder('Plants', $rootFolder);
+
+$createFile('red-root.txt', $rootFolder);
+$createFile('blue-root.txt', $rootFolder);
+$createFile('red-cat.txt', $cats);
+$createFile('blue-cat.txt', $cats);
+$createFile('red-plant.txt', $plants);
