@@ -25,7 +25,7 @@
 - Fixed a bug where the control panel never ran waiting queue jobs. ([#22049](https://github.com/craftcms/cms/issues/22049), [#22068](https://github.com/craftcms/cms/pull/22068))
 - Fixed a bug where control panel links to plugin actions that redirect ran the action twice. ([#22177](https://github.com/craftcms/cms/issues/22177), [#22178](https://github.com/craftcms/cms/pull/22178))
 - Fixed a bug where the link in account locked emails opened the control panel’s sign-in form rather than its reset password form. ([#22068](https://github.com/craftcms/cms/pull/22068))
-- Fixed a bug where the `users/logout` action returned a 404 error.
+- Fixed a bug where the `users/logout` action returned a 404 error. ([#22317](https://github.com/craftcms/cms/pull/22317))
 - Fixed a bug where signing in to the control panel without JavaScript could redirect users to the site’s two-step verification page. ([#22140](https://github.com/craftcms/cms/pull/22140))
 - Fixed a bug where front-end action URLs could omit the current site’s base path. ([#22145](https://github.com/craftcms/cms/pull/22145))
 - Fixed an error that could occur on the All entries screen when a Link field’s column was visible and some entries didn’t have the field. ([#22080](https://github.com/craftcms/cms/pull/22080))
