@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Field;
 
+use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Enums\AttributeStatus;
 use CraftCms\Cms\Field\Contracts\SortableFieldInterface;
+use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\Ui\Enums\ChoicePresentation;
 use Override;
 
@@ -42,6 +45,27 @@ class RadioButtons extends BaseOptionsField implements SortableFieldInterface
     public function useFieldset(): bool
     {
         return true;
+    }
+
+    #[Override]
+    public function getStatus(ElementInterface $element): ?array
+    {
+        // If the default option is going to be selected in place of an empty or invalid value (via uiControl()),
+        // preemptively mark the field as modified
+        if ($this->selectsDefaultInstead($element->getFieldValue($this->handle))) {
+            return [
+                AttributeStatus::Modified,
+                t('This field has been modified.'),
+            ];
+        }
+
+        return parent::getStatus($element);
+    }
+
+    #[Override]
+    public function uiControl(FieldContext $context): Control
+    {
+        return $this->controlWithDefaultInstead($context, parent::uiControl(...));
     }
 
     #[Override]

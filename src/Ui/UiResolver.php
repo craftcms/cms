@@ -257,6 +257,8 @@ class UiResolver
             uis: $uis,
             reactive: $control->isReactive(),
             reloadsScreen: $control instanceof Controls\Control && $control->getReloadsScreen(),
+            hasInitialValue: $control instanceof Controls\Control && $control->hasInitialValue(),
+            initialValue: $control instanceof Controls\Control ? $control->getInitialValue() : null,
             emptyValue: $control->emptyValue(),
             nestsUis: $control->nestsUis(),
             omitNullValue: $control->omitNullValue(),

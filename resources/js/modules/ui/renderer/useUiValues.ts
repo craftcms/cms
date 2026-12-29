@@ -29,7 +29,7 @@ import {cloneRaw, isWithin, withMissingValues} from './uiTree';
  */
 export function useUiValues(initial: UiPayload) {
   const values = reactive(cloneRaw(initial.values));
-  let baseline = cloneRaw(initial.values);
+  let baseline = withInitialValues(initial.values, initial.nodes);
   const knownControls = new Map<string, UiControlPayload>();
   const touchedPaths = reactive(new Set<string>());
   /**
@@ -87,6 +87,12 @@ export function useUiValues(initial: UiPayload) {
 
       if (valueAt(baseline, group) === undefined) {
         setPathValue(baseline, group, cloneRaw(valueAt(source, group)));
+
+        const initialValue = initialValueOf(control);
+
+        if (initialValue !== undefined) {
+          setPathValue(baseline, control.path, initialValue);
+        }
       }
 
       if (valueAt(values, group) === undefined) {
@@ -115,7 +121,7 @@ export function useUiValues(initial: UiPayload) {
     }
 
     Object.assign(values, cloneRaw(source.values));
-    baseline = cloneRaw(source.values);
+    baseline = withInitialValues(source.values, source.nodes);
     rememberControls(source.nodes);
   }
 
@@ -565,6 +571,35 @@ export function useUiValues(initial: UiPayload) {
     controlAt,
     restructured,
   };
+}
+
+/**
+ * `source`, with the values the server holds for the controls that show
+ * others in their place, so those read as unsaved changes. See
+ * `Control::initialValue()`.
+ */
+function withInitialValues(source: UiValues, nodes: UiNodePayload[]): UiValues {
+  const result = cloneRaw(source);
+
+  visitControls(nodes, (control) => {
+    const initialValue = initialValueOf(control);
+
+    if (initialValue !== undefined) {
+      setPathValue(result, control.path, initialValue);
+    }
+  });
+
+  return result;
+}
+
+/**
+ * The value the server holds for a control that shows another in its place,
+ * if it does. See `Control::initialValue()`.
+ */
+export function initialValueOf(control: UiControlPayload): UiValue | undefined {
+  return 'initialValue' in control
+    ? cloneRaw(control.initialValue as UiValue)
+    : undefined;
 }
 
 /**

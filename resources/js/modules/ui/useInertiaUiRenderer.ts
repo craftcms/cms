@@ -3,6 +3,7 @@ import {computed, shallowRef, toValue, watch, type MaybeRefOrGetter} from 'vue';
 import type {UiChangeKind, UiPayload, UiValue} from './types';
 import type {UiValueSnapshot} from './valueAccess';
 import {pathsMatch, visitControls} from './runtime';
+import {initialValueOf, useUiValues} from './renderer/useUiValues';
 import {cloneRaw} from './renderer/uiTree';
 
 export interface UiRendererInstance {
@@ -29,6 +30,9 @@ interface Options<T extends object, Key extends Extract<keyof T, string>> {
   mapErrorPath?: (path: string) => string[] | null;
 }
 
+/** The root keys each form's bridges have written. */
+const claimedKeys = new WeakMap<object, Set<string>>();
+
 /**
  * Bridges a UiRenderer island into an Inertia form. The Inertia field always
  * contains the editable mutation; `values` contains the full current values.
@@ -44,10 +48,37 @@ export function useInertiaUiRenderer<
   const renderer = shallowRef<UiRendererInstance | null>(null);
   const values = shallowRef(clone(toValue(payload)?.values ?? {}));
   const formData: T = form;
-  const rootKeys = new Set(Object.keys(form.data()));
+  // Another bridge on the same form may already have written its own keys,
+  // such as the values a payload starts out with.
+  const claimed = claimedKeys.get(form) ?? new Set<string>();
+  claimedKeys.set(form, claimed);
+  const rootKeys = new Set(
+    Object.keys(form.data()).filter((key) => !claimed.has(key))
+  );
 
-  replaceMutation({});
-  form.defaults();
+  /**
+   * The mutation the payload starts out with: the values its controls show in
+   * place of the ones the server holds, which the next save submits whether or
+   * not they're edited. See `Control::initialValue()`.
+   */
+  function initialMutation(): UiPayload['values'] {
+    const current = toValue(payload);
+    let seeded = false;
+
+    if (current) {
+      visitControls(current.nodes, (control) => {
+        seeded ||= initialValueOf(control) !== undefined;
+      });
+    }
+
+    return seeded ? useUiValues(current!).mutation(current!.nodes) : {};
+  }
+
+  /** The mutation last applied to the form, serialized. */
+  let appliedMutation = '{}';
+
+  // Held as the form's defaults, so it's submitted without reading as an edit.
+  seedMutation();
 
   watch(
     () => toValue(payload),
@@ -78,9 +109,6 @@ export function useInertiaUiRenderer<
         : [];
     })
   );
-
-  /** The mutation last applied to the form, serialized. */
-  let appliedMutation = '{}';
 
   /**
    * Applies the renderer's mutation to the Inertia form, and reports whether it
@@ -121,6 +149,7 @@ export function useInertiaUiRenderer<
       if (!rootKeys.has(key)) {
         form.defaults({...form.data(), [key]: undefined});
         rootKeys.add(key);
+        claimed.add(key);
       }
 
       Object.assign(formData, {[key]: clone(value)});
@@ -165,11 +194,16 @@ export function useInertiaUiRenderer<
    */
   function resetValues(): void {
     renderer.value?.resetValues();
-    // The renderer's reset emits an empty mutation of its own, but the bridge
-    // has to hold up on its own when nothing is mounted to emit one.
-    replaceMutation({});
-    appliedMutation = '{}';
+    // The renderer's reset emits a mutation of its own, but the bridge has to
+    // hold up on its own when nothing is mounted to emit one.
+    seedMutation();
     values.value = clone(toValue(payload)?.values ?? {});
+  }
+
+  function seedMutation(): void {
+    const mutation = initialMutation();
+    replaceMutation(mutation);
+    appliedMutation = JSON.stringify(mutation);
     form.defaults();
   }
 

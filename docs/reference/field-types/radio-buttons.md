@@ -32,6 +32,10 @@ In addition to the standard field options, radio buttons fields have the followi
   - **Default?** — One option can be marked as the default.
 - **Allow custom options** — Whether authors can define an “other” option, on-the-fly.
 
+::: tip
+When an existing element has no value for the field (such as when the field is added to a field layout that’s already in use), or its value no longer matches an option and isn’t a custom option, Craft selects the default option the next time the element is edited. The default is saved once the author saves the element.
+:::
+
 ## Development
 
 ### Working with Radio Buttons Field Data

@@ -381,6 +381,51 @@ describe('useInertiaUiRenderer', () => {
     expect(form.isDirty).toBe(false);
   });
 
+  it('submits a value shown in place of the one the server holds, without reading as an edit', async () => {
+    const control = (path: string[], initial?: {initialValue: UiValue}) => ({
+      control: {path, deltaGroup: path, mode: 'editable', ...initial},
+    });
+    const seededPayload: UiPayload = {
+      ...rootPayload,
+      nodes: [
+        control(['title']),
+        control(['fields', 'ink'], {initialValue: 'gone'}),
+      ] as unknown as UiPayload['nodes'],
+      values: {title: 'Original', fields: {ink: 'base64:dGVhbA=='}},
+    };
+    let form!: InertiaForm<{fields?: Record<string, string>; slug?: string}>;
+    let integration!: TestIntegration;
+    let sidebar!: TestIntegration;
+
+    mount(() => {
+      form = useForm<{fields?: Record<string, string>; slug?: string}>({});
+      integration = useInertiaUiRenderer(form, seededPayload);
+      // A second bridge on the same form leaves the first one's values alone
+      sidebar = useInertiaUiRenderer(form, {...rootPayload, values: {}});
+    });
+
+    expect(form.data()).toEqual({fields: {ink: 'base64:dGVhbA=='}});
+    expect(form.isDirty).toBe(false);
+
+    sidebar.onMutation({slug: 'changed'});
+    expect(form.data()).toEqual({
+      fields: {ink: 'base64:dGVhbA=='},
+      slug: 'changed',
+    });
+    sidebar.onMutation({});
+
+    // The renderer reporting the same mutation once it mounts isn't an edit
+    expect(integration.onMutation({fields: {ink: 'base64:dGVhbA=='}})).toBe(
+      false
+    );
+    expect(
+      integration.onMutation({
+        title: 'Changed',
+        fields: {ink: 'base64:dGVhbA=='},
+      })
+    ).toBe(true);
+  });
+
   it('maps all Laravel errors for a root form', async () => {
     let form!: InertiaForm<{title: string; enabled: boolean}>;
     let integration!: TestIntegration;
