@@ -13,12 +13,20 @@ use craft\base\EagerLoadingFieldInterface;
 use craft\base\ElementInterface;
 use craft\base\GqlInlineFragmentFieldInterface;
 use craft\elements\db\ElementQuery;
+use craft\elements\db\ElementQueryInterface;
 use craft\elements\ElementCollection;
+use craft\errors\GqlException;
 use craft\gql\ArgumentManager;
 use craft\gql\ElementQueryConditionBuilder;
 use craft\helpers\ArrayHelper;
+use craft\helpers\Db;
 use craft\helpers\Gql as GqlHelper;
 use GraphQL\Type\Definition\ResolveInfo;
+use ReflectionMethod;
+use ReflectionNamedType;
+use yii\base\Behavior;
+use yii\base\UnknownMethodException;
+use yii\db\Query as YiiQuery;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -145,5 +153,111 @@ abstract class ElementResolver extends Resolver
     public static function prepareRootQuery(array $arguments): mixed
     {
         return static::prepareQuery(null, $arguments);
+    }
+
+    /**
+     * Applies arguments to an element query, by calling the param method or setting the custom field each one names.
+     *
+     * Arguments can only name params, so they can’t call query builder, execution or behavior methods such as
+     * `andWhere()`, `count()` or `attachBehaviors()`, and `orderBy` can’t contain raw SQL, wherever the arguments
+     * came from. Arguments without a value that don’t name a param are ignored.
+     *
+     * @param array<array-key,mixed> $arguments
+     * @throws GqlException if an argument with a value doesn’t name a param, or `orderBy` isn’t safe
+     * @since 5.12.9
+     */
+    protected static function applyArguments(ElementQueryInterface $query, array $arguments): void
+    {
+        foreach ($arguments as $key => $value) {
+            $param = self::paramName($query, (string)$key);
+
+            if ($param === null) {
+                if ($value !== null) {
+                    throw new GqlException("Illegal argument `$key`.");
+                }
+                continue;
+            }
+
+            if (
+                $param === 'orderBy' &&
+                $value !== null &&
+                $value !== '' &&
+                (
+                    !is_string($value) ||
+                    (!in_array(strtolower(trim($value)), ['rand()', 'random()'], true) && !Db::isSafeOrderBy($value))
+                )
+            ) {
+                throw new GqlException('Illegal value for `orderBy` argument.');
+            }
+
+            try {
+                $query->$param($value);
+            } catch (UnknownMethodException $e) {
+                if ($value !== null) {
+                    throw $e;
+                }
+            }
+        }
+    }
+
+    /**
+     * Returns the name of the param an argument sets on an element query, or `null` if it doesn’t name one.
+     *
+     * Names that aren’t methods of the query are passed to its behaviors, such as the custom field behavior.
+     * Methods are params if they return the query, which leaves out execution and helper methods such as `ids()`
+     * and `render()`, and if Yii’s query class doesn’t declare them, apart from `limit()`, `offset()` and `orderBy()`.
+     * An argument passes its param one value, so methods that require more than one aren’t params either.
+     * Method names are case-insensitive, so the declared name is returned.
+     */
+    private static function paramName(ElementQueryInterface $query, string $name): ?string
+    {
+        if ($name === '' || str_starts_with($name, '__')) {
+            return null;
+        }
+
+        if (!method_exists($query, $name)) {
+            // Behaviors’ own methods, such as `attach()`, aren’t params
+            return method_exists(Behavior::class, $name) ? null : $name;
+        }
+
+        $method = new ReflectionMethod($query, $name);
+        if (!$method->isPublic() || $method->isStatic()) {
+            return null;
+        }
+
+        // Methods that can’t be called with a single value, such as `EntryQuery::nestedTraitSet()`
+        if ($method->getNumberOfRequiredParameters() > 1) {
+            return null;
+        }
+
+        $name = $method->getName();
+
+        if (method_exists(YiiQuery::class, $name)) {
+            return in_array($name, ['limit', 'offset', 'orderBy'], true) ? $name : null;
+        }
+
+        // Eager-loading params take criteria for other queries
+        if (in_array($name, ['with', 'andWith', 'prepForEagerLoading'], true)) {
+            return null;
+        }
+
+        $returnType = $method->getReturnType();
+        if ($returnType === null) {
+            return $name;
+        }
+
+        if (!$returnType instanceof ReflectionNamedType) {
+            return null;
+        }
+
+        $typeName = $returnType->getName();
+        if (
+            in_array($typeName, ['static', 'self'], true) ||
+            (is_a($typeName, ElementQueryInterface::class, true) && $query instanceof $typeName)
+        ) {
+            return $name;
+        }
+
+        return null;
     }
 }

@@ -28,6 +28,7 @@ use craft\events\RegisterGqlQueriesEvent;
 use craft\events\RegisterGqlSchemaComponentsEvent;
 use craft\events\RegisterGqlTypesEvent;
 use craft\gql\ArgumentManager;
+use craft\gql\ArgumentsOnDefinedFields;
 use craft\gql\base\Directive;
 use craft\gql\base\GeneratorInterface;
 use craft\gql\base\SingularTypeInterface;
@@ -482,6 +483,9 @@ class Gql extends Component
                 $validationRules[KnownTypeNames::class],
                 $validationRules[FieldsOnCorrectType::class]
             );
+
+            // Without `FieldsOnCorrectType`, GraphQL can’t validate the arguments of every field
+            $validationRules[ArgumentsOnDefinedFields::class] = new ArgumentsOnDefinedFields();
         }
 
         $generalConfig = Craft::$app->getConfig()->getGeneral();
