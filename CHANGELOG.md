@@ -16,6 +16,8 @@
 - Added `CraftCms\Cms\Gql\Data\GqlSchema::$session`. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
 - Added the `Request::isFromStatefulDomain()` macro. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
 - Added `craft\web\Request::getIsFromStatefulDomain()`. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
+- Added `CraftCms\Cms\Http\Middleware\AuthenticateStatefulRequest`, which lets plugin routes authenticate requests from domains listed in the `security.statefulDomains` config setting with the session. ([#22326](https://github.com/craftcms/cms/pull/22326), [#22327](https://github.com/craftcms/cms/pull/22327))
+- Added `craft\web\Controller::authenticateStatefulRequest()`. ([#22326](https://github.com/craftcms/cms/pull/22326), [#22327](https://github.com/craftcms/cms/pull/22327))
 - Added `Craft.BaseElementIndex::addHistoryEntry()`. ([#12826](https://github.com/craftcms/cms/discussions/12826))
 - Added `craft\console\controllers\EntrifyController::EVENT_ENTRIFY_CATEGORIES`, `EVENT_ENTRIFY_GLOBAL_SET`, and `EVENT_ENTRIFY_TAGS`. ([#13391](https://github.com/craftcms/cms/pull/13391))
 - Added `craft\events\EntrifyCategoriesEvent`, `EntrifyGlobalSetEvent`, and `EntrifyTagsEvent`. ([#13391](https://github.com/craftcms/cms/pull/13391))
