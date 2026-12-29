@@ -196,12 +196,18 @@ readonly class ApiController extends GqlController
             $schemaUid = (string) $requestHeaders->get('X-Craft-Gql-Schema');
 
             if ($schemaUid === '*') {
-                return GqlHelper::createFullAccessSchema();
+                $schema = GqlHelper::createFullAccessSchema();
+            } else {
+                $schema = $this->gql->getSchemaByUid($schemaUid);
+
+                abort_if(is_null($schema), 400, 'Invalid X-Craft-Gql-Schema header');
             }
 
-            $schema = $this->gql->getSchemaByUid($schemaUid);
-
-            abort_if(is_null($schema), 400, 'Invalid X-Craft-Gql-Schema header');
+            // Requests from stateful domains run with the session, so don’t change the cached schema
+            if ($request->attributes->get(AuthenticateStatefulRequest::SESSION_ATTRIBUTE) === true) {
+                $schema = clone $schema;
+                $schema->session = true;
+            }
 
             return $schema;
         }

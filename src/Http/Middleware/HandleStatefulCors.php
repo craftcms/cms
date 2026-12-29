@@ -50,7 +50,7 @@ class HandleStatefulCors
     private function preflightResponse(Request $request): Response
     {
         return new Response(status: 204, headers: [
-            'Access-Control-Allow-Methods' => 'GET, POST, OPTIONS',
+            'Access-Control-Allow-Methods' => 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
             'Access-Control-Allow-Headers' => $request->headers->get('Access-Control-Request-Headers')
                 ?? 'Accept, Content-Type, X-CSRF-Token, X-XSRF-Token',
             'Access-Control-Max-Age' => '600',

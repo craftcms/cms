@@ -13,8 +13,9 @@ use Illuminate\Http\Request;
  * setting run with the session, like Laravel Sanctum’s `EnsureFrontendRequestsAreStateful` middleware.
  *
  * Those requests must be `POST` requests with a valid CSRF token, as any other session request from another origin
- * must. Requests with a GraphQL token or an access token use it instead, and guests that send no CSRF token are
- * treated like any other public request.
+ * must. Requests with a GraphQL token or an access token use it instead, unless they select a schema with an
+ * `X-Craft-Gql-Schema` header, which only admins’ sessions can. Guests that send no CSRF token are treated like any
+ * other public request.
  *
  * @since 6.0.0
  */
@@ -41,11 +42,14 @@ readonly class AuthenticateStatefulRequest
 
     private function isSessionRequest(Request $request): bool
     {
+        if (! $request->isMethod('POST') || ! $request->isFromStatefulDomain()) {
+            return false;
+        }
+
+        // Admins’ X-Craft-Gql-Schema requests use the session, whatever tokens they also send
         if (
-            ! $request->isMethod('POST') ||
-            $request->headers->has('X-Craft-Gql-Token') ||
-            $request->bearerToken() !== null ||
-            ! $request->isFromStatefulDomain()
+            ! $request->headers->has('X-Craft-Gql-Schema') &&
+            ($request->headers->has('X-Craft-Gql-Token') || $request->bearerToken() !== null)
         ) {
             return false;
         }

@@ -9,6 +9,7 @@ use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Support\Facades\Gql as GqlFacade;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Testing\TestResponse;
 
@@ -123,6 +124,23 @@ it('doesn’t give unlisted origins the session', function () {
     expect(activeSchemaHasSession())->toBeFalse();
 });
 
+it('requires a valid CSRF token for admins’ schema overrides, whatever tokens they send', function (array $tokens) {
+    actingAs(User::findOne());
+
+    statefulGraphql(['Origin' => STATEFUL_ORIGIN, 'X-Craft-Gql-Schema' => '*', ...$tokens], '{ ping }')
+        ->assertStatus(419);
+
+    statefulGraphql(['Origin' => STATEFUL_ORIGIN, 'X-Craft-Gql-Schema' => '*', 'X-CSRF-TOKEN' => 'csrf', ...$tokens], '{ ping }')
+        ->assertOk()
+        ->assertJsonPath('data.ping', 'pong');
+
+    expect(activeSchemaHasSession())->toBeTrue();
+})->with([
+    'no token' => [[]],
+    'GraphQL token' => [['X-Craft-Gql-Token' => 'bogus']],
+    'bearer token' => [['Authorization' => 'Bearer bogus']],
+]);
+
 it('lets GraphQL tokens take precedence over the session', function () {
     $schema = new GqlSchema(['name' => 'Ping only', 'scope' => [statefulSiteScope()]]);
     GqlFacade::saveSchema($schema);
@@ -152,7 +170,8 @@ it('answers preflight requests from stateful domains', function () {
         ->assertNoContent()
         ->assertHeader('Access-Control-Allow-Origin', STATEFUL_ORIGIN)
         ->assertHeader('Access-Control-Allow-Credentials', 'true')
-        ->assertHeader('Access-Control-Allow-Headers', 'content-type,x-csrf-token');
+        ->assertHeader('Access-Control-Allow-Headers', 'content-type,x-csrf-token')
+        ->assertHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
 
     call('OPTIONS', '/actions/users/login', server: [
         'HTTP_ORIGIN' => 'https://evil.example.com',
