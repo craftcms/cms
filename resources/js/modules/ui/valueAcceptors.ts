@@ -206,13 +206,13 @@ const number: UiValueAcceptor = (control, snapshot) => {
     return false;
   }
 
-  // Raw numbers held with a unit, in native number inputs
+  // Raw numbers held with a unit, which NumberControl keeps raw, even in the
+  // controls that format numbers for a locale
   if (isRecord(value) && value.locale === undefined && 'unit' in value) {
     return (
-      typeof locale !== 'string' &&
-      (isBlank(value.value) ||
-        (isNumeric(value.value) &&
-          text(control, {...snapshot, value: value.value})))
+      isBlank(value.value) ||
+      (isNumeric(value.value) &&
+        text(control, {...snapshot, value: value.value}))
     );
   }
 

@@ -440,6 +440,22 @@ describe('fieldValueFormats', () => {
     ).toBe('1.999,50\u00a0€');
   });
 
+  it('puts a number on the clipboard with the unit its control shows', () => {
+    const units = [
+      {label: 'mi', value: 'mile'},
+      {label: 'km', value: 'kilometer'},
+    ];
+    const text = (value: string | Record<string, string>) =>
+      fieldValueFormats(control('craft:number', {units}), {value}).text;
+
+    expect(text({value: '5', unit: 'kilometer'})).toBe('5 km');
+    // A number without a unit shows the control's first one
+    expect(text('5')).toBe('5 mi');
+    expect(
+      fieldValueFormats(control('craft:number', {}), {value: '5'}).text
+    ).toBe('5');
+  });
+
   it('puts a date on the clipboard as the user’s locale writes it, unconverted', () => {
     const date = (props: object, value: UiValues) =>
       fieldValueFormats(control('craft:date-time', props), {value}).text;

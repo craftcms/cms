@@ -277,14 +277,19 @@ function moneyText(value: unknown, props: object): string {
   );
 }
 
-/** A number followed by its unit's label, where the control shows units. */
+/**
+ * A number followed by its unit's label, where the control shows units. A
+ * number without a unit shows the first one, as `NumberControl` does.
+ */
 function numberText(value: unknown, props: object): string {
   const text = valueText(value, null);
   const {unit} = (value && typeof value === 'object' ? value : {}) as {
     unit?: unknown;
   };
   const units = (props as {units?: {label: string; value: string}[]}).units;
-  const label = units?.find((option) => option.value === unit)?.label;
+  const label = (
+    units?.find((option) => option.value === unit) ?? units?.[0]
+  )?.label;
 
   return text && label ? `${text} ${label}` : text;
 }

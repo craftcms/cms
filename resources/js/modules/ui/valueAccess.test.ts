@@ -128,6 +128,13 @@ describe('acceptsValue', () => {
         unit: 'mile',
       })
     ).toBe(true);
+    // Raw numbers held with a unit stay raw in locale-formatted controls too.
+    expect(
+      takes(control('craft:number', {units, locale: 'de-DE'}), {
+        value: '1234.5',
+        unit: 'mile',
+      })
+    ).toBe(true);
     // A native number input can't hold a formatted number.
     expect(
       takes(control('craft:number', {}), {value: '1,999', locale: 'en-US'})
