@@ -295,7 +295,7 @@
     updateCell(index, key, preview.value, 'typing');
   }
 
-  /** Keeps a cell's control built from now on, so a focused control isn't swapped back for a preview, such as when its error clears. */
+  /** Keeps a cell's built control from now on, so a focused control isn't swapped back for a preview, such as when its error clears. */
   function keepCell(row: TableRow, key: string): void {
     if (!staticCells.value || activatedCells.value[row.id]?.has(key)) return;
     activatedCells.value = {
@@ -803,7 +803,7 @@
               @keydown="navigate(index, key, $event)"
               @paste="paste(index, key, $event)"
               @click="focusCell"
-              @focusin="keepCell(row, key)"
+              @focusin="previewsCell(row, index, key) || keepCell(row, key)"
             >
               <DropIndicator :edge="closestEdge(row.id)" contained />
               <input

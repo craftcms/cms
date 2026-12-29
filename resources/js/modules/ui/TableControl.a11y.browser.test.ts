@@ -660,3 +660,38 @@ it('keeps a big table’s focused cell control when its error clears', async () 
   expect(control.isConnected).toBe(true);
   expect(document.activeElement).toBe(control);
 });
+
+it('keeps focus on a big stacked table’s help buttons', async () => {
+  const keys = Array.from({length: 70}, (_, index) => `row${index}`);
+  const node = withPreviewedCells(table('sites', keys));
+  node.control!.props.columns = {
+    ...columns,
+    title: {...columns.title, infoHtml: '<p>What it’s called.</p>'},
+  };
+  const root = await mount({
+    scope: [],
+    refreshable: false,
+    globalErrors: [],
+    errors: [],
+    values: {sites: Object.fromEntries(keys.map((key) => [key, row]))},
+    nodes: [node],
+  });
+  root.style.width = '20rem';
+
+  const button = await vi.waitFor(() => {
+    const button = page
+      .getByRole('button', {name: 'More info about Title, row 3', exact: true})
+      .element() as HTMLElement;
+    expect(
+      button.closest('td')?.querySelector('.cp-table-cell-preview')
+    ).not.toBeNull();
+    expect(button.checkVisibility()).toBe(true);
+    return button;
+  });
+  button.focus();
+  expect(button.matches(':focus')).toBe(true);
+  await nextTick();
+  await nextTick();
+  expect(button.isConnected).toBe(true);
+  expect(button.matches(':focus')).toBe(true);
+});
