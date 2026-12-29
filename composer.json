@@ -89,7 +89,7 @@
     "craftcms/ecs": "dev-main",
     "fakerphp/faker": "^1.19.0",
     "league/factory-muffin": "^3.3.0",
-    "mspirkov/yii2-phpstan": "^1.0",
+    "mspirkov/yii2-phpstan": "^1.1",
     "phpstan/phpstan": "^2.4",
     "rector/rector": "^2.0",
     "vlucas/phpdotenv": "^5.4.1",

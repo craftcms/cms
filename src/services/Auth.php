@@ -452,7 +452,7 @@ class Auth extends Component
     /**
      * Returns info about the given user’s saved passkeys.
      *
-     * @return array{credentialName:string, dateLasteUsed:DateTime, uid:string}[]
+     * @return array{credentialName:string, dateLastUsed:DateTime|null, uid:string}[]
      */
     public function getPasskeys(User $user): array
     {
@@ -460,7 +460,6 @@ class Auth extends Component
             return [];
         }
 
-        /** @var array[] $passkeys */
         $passkeys = WebAuthnRecord::find()
             ->select(['credentialName', 'dateLastUsed', 'uid'])
             ->where(['userId' => $user->id])
