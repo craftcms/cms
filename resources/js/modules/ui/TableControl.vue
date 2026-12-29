@@ -203,8 +203,8 @@
   }
 
   /**
-   * Tables with more cells than this draw their text cells as plain textareas
-   * until each is focused, as building every cell's control makes big tables
+   * Tables with more cells than this draw their text and number cells as plain
+   * textareas and number inputs until each is focused, as building every cell's control makes big tables
    * slow to load and edit.
    */
   const STATIC_CELL_THRESHOLD = 250;
@@ -233,6 +233,10 @@
     return rowCells.value[index]!.get(key)!;
   }
 
+  function numberCell(index: number, key: string): boolean {
+    return cellNode(index, key).control!.component === 'craft:number';
+  }
+
   /** A preview's name, which says “Value” for a column without a heading where the stacked layout shows it, as `TableCell` does. */
   function previewLabel(row: TableRow, index: number, key: string): string {
     return cellLabel(
@@ -242,7 +246,7 @@
     );
   }
 
-  /** Whether a cell shows a plain textarea in place of its control. */
+  /** Whether a cell shows a plain textarea or number input in place of its control. */
   function previewsCell(row: TableRow, index: number, key: string): boolean {
     if (!staticCells.value || activatedCells.value[row.id]?.has(key)) {
       return false;
@@ -254,9 +258,15 @@
     return (
       control !== undefined &&
       control.mode === 'editable' &&
-      // One-row textareas without a character count, which previews can match exactly
-      control.component === 'craft:textarea' &&
-      Number(control.props.rows ?? 2) <= 1 &&
+      // One-row textareas and plain number inputs, which previews can match exactly
+      ((control.component === 'craft:textarea' &&
+        Number(control.props.rows ?? 2) <= 1) ||
+        (control.component === 'craft:number' &&
+          !control.props.locale &&
+          !control.props.prefix &&
+          !control.props.suffix &&
+          control.props.size == null &&
+          !control.props.dir)) &&
       !control.props.showCharsLeft &&
       !control.props.enlarged &&
       control.props.maxLength == null &&
@@ -275,7 +285,7 @@
 
   /** Passes text typed into a preview before its control is built to the table, without line breaks in single-line cells, as the control does. */
   function previewInput(index: number, key: string, event: Event): void {
-    const preview = event.target as HTMLTextAreaElement;
+    const preview = event.target as HTMLInputElement | HTMLTextAreaElement;
     if (
       cellNode(index, key).control!.props.singleLine &&
       /[\r\n]/.test(preview.value)
@@ -828,9 +838,19 @@
                   </craft-info-icon>
                 </div>
                 <div class="cp-table-cell-preview-wrapper">
-                  <textarea
+                  <component
+                    :is="numberCell(index, key) ? 'input' : 'textarea'"
                     class="cp-table-cell-preview"
-                    rows="1"
+                    :type="
+                      numberCell(index, key)
+                        ? cellNode(index, key).control!.props.inputType
+                        : undefined
+                    "
+                    :rows="numberCell(index, key) ? undefined : 1"
+                    :min="cellNode(index, key).control!.props.min"
+                    :max="cellNode(index, key).control!.props.max"
+                    :step="cellNode(index, key).control!.props.step"
+                    :inputmode="cellNode(index, key).control!.props.inputMode"
                     :name="inputName(cellNode(index, key).control!.path)"
                     :aria-label="previewLabel(row, index, key)"
                     :aria-required="
@@ -993,15 +1013,26 @@
   }
 
   .cp-table-cell-preview {
-    field-sizing: content;
-    max-block-size: calc(30lh + 2 * var(--_input-padding-block));
-    overflow-y: auto;
     font-variant-numeric: tabular-nums;
-    resize: none;
 
     @media (pointer: none), (pointer: coarse) {
       font-size: 1rem;
     }
+  }
+
+  textarea.cp-table-cell-preview {
+    field-sizing: content;
+    max-block-size: calc(30lh + 2 * var(--_input-padding-block));
+    overflow-y: auto;
+    resize: none;
+  }
+
+  /* Number inputs fill their cells as `craft-input` does */
+  input.cp-table-cell-preview {
+    flex-grow: 1;
+    min-block-size: var(--c-input-height, var(--c-size-control-md));
+    appearance: none;
+    background-color: transparent;
   }
 
   .cp-table-cell-heading:has(+ .cp-table-cell-preview-wrapper) {

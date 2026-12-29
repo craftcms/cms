@@ -514,50 +514,64 @@ it('labels inputs from their own table when tables share column keys', async () 
 });
 
 /** Draws the Title column as Table fields draw single-line text columns. */
-function withTextareaTitles(node: UiNodePayload): UiNodePayload {
+/** Controls that big tables preview, swapped in for the title and destination cells. */
+const previewedControls: Record<
+  string,
+  Pick<NonNullable<UiNodePayload['control']>, 'type' | 'component' | 'props'>
+> = {
+  title: {
+    type: 'CraftCms\\Cms\\Ui\\Controls\\Textarea',
+    component: 'craft:textarea',
+    props: {rows: 1, singleLine: true},
+  },
+  destination: {
+    type: 'CraftCms\\Cms\\Ui\\Controls\\Number',
+    component: 'craft:number',
+    props: {inputType: 'number'},
+  },
+};
+
+function withPreviewedCells(node: UiNodePayload): UiNodePayload {
   const control = node.control;
   return {
     ...node,
     control: control && {
       ...control,
-      ...(control.path.at(-1) === 'title'
+      ...previewedControls[String(control.path.at(-1))],
+      ...(control.component === 'craft:table'
         ? {
-            type: 'CraftCms\\Cms\\Ui\\Controls\\Textarea',
-            component: 'craft:textarea',
-            props: {rows: 1, singleLine: true},
-          }
-        : {}),
-      props:
-        control.component === 'craft:table'
-          ? {
+            props: {
               ...control.props,
               rowTemplate: {
                 ...(control.props.rowTemplate as {nodes: UiNodePayload[]}),
                 nodes: (
                   control.props.rowTemplate as {nodes: UiNodePayload[]}
-                ).nodes.map(withTextareaTitles),
+                ).nodes.map(withPreviewedCells),
               },
-            }
-          : control.path.at(-1) === 'title'
-            ? {rows: 1, singleLine: true}
-            : control.props,
+            },
+          }
+        : {}),
       uis: control.uis?.map((ui) => ({
         ...ui,
-        nodes: ui.nodes.map(withTextareaTitles),
+        nodes: ui.nodes.map(withPreviewedCells),
       })),
     },
   };
 }
 
-it('draws big tables’ text cells as named textareas that become their controls when focused', async () => {
+it('draws big tables’ text and number cells as named inputs that become their controls when focused', async () => {
   const keys = Array.from({length: 70}, (_, index) => `row${index}`);
   const root = await mount({
     scope: [],
     refreshable: false,
     globalErrors: [],
     errors: [],
-    values: {sites: Object.fromEntries(keys.map((key) => [key, row]))},
-    nodes: [withTextareaTitles(table('sites', keys))],
+    values: {
+      sites: Object.fromEntries(
+        keys.map((key) => [key, {...row, destination: 7}])
+      ),
+    },
+    nodes: [withPreviewedCells(table('sites', keys))],
   });
 
   const preview = page
@@ -580,10 +594,34 @@ it('draws big tables’ text cells as named textareas that become their controls
   expect(
     page.getByRole('textbox', {name: 'Title, row 3', exact: true}).element()
   ).toBe(control);
-  expect(root.querySelectorAll('.cp-table-cell-preview')).toHaveLength(69);
+  expect(root.querySelectorAll('.cp-table-cell-preview')).toHaveLength(139);
 
   expect(control.value).toBe('Craft !');
 
   await userEvent.keyboard(' CMS');
   expect(control.value).toBe('Craft ! CMS');
+
+  const numberPreview = page
+    .getByRole('spinbutton', {name: 'Route To, row 4', exact: true})
+    .element() as HTMLInputElement;
+  expect(numberPreview.closest('td > craft-field')).toBeNull();
+  expect(numberPreview.value).toBe('7');
+  expect(numberPreview.name).toBe('sites[row3][destination]');
+
+  numberPreview.focus();
+  numberPreview.value = '12';
+  numberPreview.dispatchEvent(new Event('input', {bubbles: true}));
+  await vi.waitFor(() => {
+    expect(document.activeElement?.closest('td > craft-field')).not.toBeNull();
+  });
+  const numberControl = document.activeElement as HTMLInputElement;
+  expect(
+    page
+      .getByRole('spinbutton', {name: 'Route To, row 4', exact: true})
+      .element()
+  ).toBe(numberControl);
+  expect(numberControl.value).toBe('12');
+
+  await userEvent.keyboard('5');
+  expect(numberControl.value).toBe('125');
 });
