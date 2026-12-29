@@ -91,11 +91,13 @@ it('cleans uploads and keeps their orientation only when not rotating and preser
         // The image is always re-saved, so any embedded code is cleaned
         expect(file_get_contents($path))->not->toContain('<?php');
 
-        // GD can’t write EXIF data. Otherwise only an upright orientation (or none) may remain, unless it’s kept.
-        if (! $rotate && $preserveExifData && $driver !== ImageDriver::Gd) {
-            expect($orientation)->toBe(4);
+        // GD can’t write EXIF data, and rotated images may keep an upright orientation
+        if (! $preserveExifData || $driver === ImageDriver::Gd) {
+            expect($orientation)->toBeNull();
+        } elseif ($rotate) {
+            expect($orientation)->toBeIn([0, 1]);
         } else {
-            expect($orientation)->toBeIn([null, 0, 1]);
+            expect($orientation)->toBe(4);
         }
     } finally {
         [$config->driver, $config->rotateOnUploadByExifData, $config->preserveExifData] = $original;
