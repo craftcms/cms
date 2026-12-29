@@ -53,6 +53,7 @@ Craft.CP = Garnish.Base.extend(
 
     isMobile: null,
     fixedHeader: false,
+    submittingForm: false,
 
     tabManager: null,
 
@@ -124,6 +125,32 @@ Craft.CP = Garnish.Base.extend(
         this.addListener(Garnish.$win, 'scroll', 'updateFixedHeader');
         this.updateFixedHeader();
       }
+
+      // Once a form submission starts loading a new page, ignore any further
+      // submissions, so double-clicks and repeated save shortcuts don't send
+      // duplicate requests. Submit events from every form reach the window
+      // last, whether they were triggered natively or via jQuery. Forms whose
+      // response doesn't replace the page, such as file downloads, can opt out
+      // with a `data-allow-resubmit` attribute.
+      this.addListener(Garnish.$win, 'submit', (ev) => {
+        if (this.submittingForm) {
+          ev.preventDefault();
+        } else if (
+          !ev.isDefaultPrevented() &&
+          !Garnish.hasAttr(ev.target, 'data-allow-resubmit') &&
+          $(ev.target).attr('method')?.toLowerCase() === 'post' &&
+          ['', '_self'].includes($(ev.target).attr('target') ?? '')
+        ) {
+          this.submittingForm = true;
+        }
+      });
+
+      // Pages restored from the back/forward cache can submit again
+      this.addListener(Garnish.$win, 'pageshow', (ev) => {
+        if (ev.originalEvent.persisted) {
+          this.submittingForm = false;
+        }
+      });
 
       Garnish.$doc.ready(() => {
         // Update responsive tables on window resize

@@ -38,6 +38,60 @@ test.describe('Sections - Page', () => {
       await expect(fields[i]).toBeEditable();
     }
   });
+
+  // Check that repeated submits don't send duplicate requests
+  // details: https://github.com/craftcms/cms/issues/1972
+  test('Ignore repeated submits', async ({page}) => {
+    await page.goto('./settings/sections/new');
+    await page.fill('#content input#name', sectionName);
+
+    // Hold the POST response, so each submit happens while the first one is loading
+    let posts = 0;
+    await page.route('**/settings/sections/new', async (route) => {
+      if (route.request().method() === 'POST') {
+        posts++;
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
+      // The request is aborted if another submit replaced it
+      await route.continue().catch(() => {});
+    });
+
+    const responsePromise = page.waitForResponse(
+      (response) => response.request().method() === 'POST'
+    );
+    await page.keyboard.press('ControlOrMeta+s');
+    await page.keyboard.press('ControlOrMeta+s');
+    await page.click('#main-form button[type=submit]', {noWaitAfter: true});
+    await responsePromise;
+    await page.waitForLoadState();
+
+    expect(posts).toBe(1);
+  });
+
+  // Forms can opt out of the repeated submit lock, such as ones that download a file
+  test('Allow repeated submits with data-allow-resubmit', async ({page}) => {
+    await page.goto('./settings/sections/new');
+    await page.fill('#content input#name', sectionName);
+    await page.locator('#main-form').evaluate((form) => {
+      form.setAttribute('data-allow-resubmit', '');
+    });
+
+    // Hold each POST, then drop it, so the section isn't saved
+    let posts = 0;
+    await page.route('**/settings/sections/new', async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.continue();
+        return;
+      }
+      posts++;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await route.abort().catch(() => {});
+    });
+
+    await page.keyboard.press('ControlOrMeta+s');
+    await page.keyboard.press('ControlOrMeta+s');
+    await expect.poll(() => posts).toBe(2);
+  });
 });
 
 test.describe('Sections - New', () => {
