@@ -496,4 +496,32 @@ describe('repeated saves', () => {
     expect(prepare).toHaveBeenCalledOnce();
     expect(httpRequest).toHaveBeenCalledOnce();
   });
+
+  it('ignores saves while a password confirmation is pending', async () => {
+    let confirm!: (value: boolean) => void;
+    elevated.require.mockImplementation(
+      () => new Promise<boolean>((resolve) => (confirm = resolve))
+    );
+    const {save} = run(() =>
+      useTestSettingsSave(makeForm(), {
+        passwordConfirmation: {required: () => true},
+      })
+    );
+
+    // Cancelling the confirmation lets the next save ask again.
+    save();
+    save();
+    confirm(false);
+    await vi.waitFor(() => {
+      save();
+      expect(elevated.require).toHaveBeenCalledTimes(2);
+    });
+
+    save();
+    confirm(true);
+    await vi.waitFor(() => expect(httpRequest).toHaveBeenCalled());
+
+    expect(elevated.require).toHaveBeenCalledTimes(2);
+    expect(httpRequest).toHaveBeenCalledOnce();
+  });
 });

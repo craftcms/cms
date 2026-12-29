@@ -141,11 +141,21 @@ Craft.CP = Garnish.Base.extend(
           ev.preventDefault();
         } else if (
           !ev.isDefaultPrevented() &&
-          !Garnish.hasAttr(ev.target, 'data-allow-resubmit') &&
-          $(ev.target).attr('method')?.toLowerCase() === 'post' &&
-          ['', '_self'].includes($(ev.target).attr('target') ?? '')
+          !Garnish.hasAttr(ev.target, 'data-allow-resubmit')
         ) {
-          this.submittingForm = true;
+          // The submit button's formmethod and formtarget override the form's
+          const submitter = ev.originalEvent?.submitter;
+          const method = (
+            submitter?.getAttribute('formmethod') ||
+            ev.target.getAttribute('method') ||
+            ''
+          ).toLowerCase();
+          const target = submitter?.hasAttribute('formtarget')
+            ? submitter.getAttribute('formtarget')
+            : (ev.target.getAttribute('target') ?? '');
+          if (method === 'post' && ['', '_self'].includes(target)) {
+            this.submittingForm = true;
+          }
         }
       });
 
@@ -411,7 +421,11 @@ Craft.CP = Garnish.Base.extend(
               $form.data('initial-delta-values'),
               $form.data('modified-delta-names')
             );
-            Craft.createForm(data).appendTo(Garnish.$bod).submit();
+            const $deltaForm = Craft.createForm(data);
+            if (Garnish.hasAttr($form, 'data-allow-resubmit')) {
+              $deltaForm.attr('data-allow-resubmit', '');
+            }
+            $deltaForm.appendTo(Garnish.$bod).submit();
           }
         });
       }
