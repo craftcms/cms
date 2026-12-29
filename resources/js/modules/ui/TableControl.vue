@@ -1,8 +1,10 @@
 <script setup lang="ts">
   import '@craftcms/ui/components/button/button';
+  import '@craftcms/ui/components/icon/icon';
   import '@craftcms/ui/components/info-icon/info-icon';
   import '@craftcms/ui/components/reorder-button/reorder-button';
   import {t} from '@craftcms/ui/utilities/translate';
+  import {useElementSize} from '@vueuse/core';
   import {computed, nextTick, onMounted, ref} from 'vue';
   import {inputName, pathsMatch} from './runtime';
   import {useOptionalUiRenderer} from './renderer/context';
@@ -196,6 +198,7 @@
       slots['row-actions'] && {},
       staticCells.value,
       activatedCells.value[row.id],
+      stacked.value,
     ];
   }
 
@@ -212,6 +215,28 @@
   );
   /** The columns of each row, by row ID, whose controls have been built. */
   const activatedCells = ref<Record<string, ReadonlySet<string>>>({});
+  const scroller = ref<HTMLElement>();
+  const {width: scrollerWidth} = useElementSize(scroller);
+  /** Whether the table stacks its cells, as its `cp-editable-table` container query does below 25rem. */
+  const stacked = computed(
+    () =>
+      scrollerWidth.value > 0 &&
+      scrollerWidth.value <
+        25 * parseFloat(getComputedStyle(document.documentElement).fontSize)
+  );
+
+  function cellNode(index: number, key: string): UiNodePayload {
+    return rowCells.value[index]!.get(key)!;
+  }
+
+  /** A preview's name, which says “Value” for a column without a heading where the stacked layout shows it, as `TableCell` does. */
+  function previewLabel(row: TableRow, index: number, key: string): string {
+    return cellLabel(
+      heading(key) || (stacked.value ? t('Value') : ''),
+      rowName(row),
+      index
+    );
+  }
 
   /** Whether a cell shows a plain textarea in place of its control. */
   function previewsCell(row: TableRow, index: number, key: string): boolean {
@@ -420,9 +445,15 @@
       : row;
     if (!cell) return;
 
-    const field = [...cell.querySelectorAll('craft-field')].find(
-      (field) => !field.closest('[hidden]')
-    );
+    const field = [
+      ...cell.querySelectorAll<HTMLElement>(
+        'craft-field, .cp-table-cell-preview'
+      ),
+    ].find((field) => !field.closest('[hidden]'));
+    if (field?.matches('.cp-table-cell-preview')) {
+      field.focus();
+      return;
+    }
     if (field && 'updateComplete' in field) await field.updateComplete;
     const control = field?.querySelector<HTMLElement>('[slot="input"]');
     if (control && 'updateComplete' in control) await control.updateComplete;
@@ -665,7 +696,7 @@
       :name="inputName(control.path)"
       value=""
     />
-    <div class="table-control__scroller overflow-x-auto">
+    <div ref="scroller" class="table-control__scroller overflow-x-auto">
       <table
         class="editable cp-table cp-table--editable cp-table--ruled w-full"
         :style="{'--cp-table-stacked-rows': visibleColumns.length}"
@@ -753,6 +784,12 @@
                   <span aria-hidden="true">{{
                     heading(key) || t('Value')
                   }}</span>
+                  <craft-icon
+                    v-if="cellNode(index, key).props.required"
+                    name="asterisk"
+                    data-color="danger"
+                    aria-hidden="true"
+                  />
                   <craft-info-icon
                     v-if="column.infoHtml"
                     class="cp-table-cell-info"
@@ -769,31 +806,32 @@
                     <span v-html="column.infoHtml" />
                   </craft-info-icon>
                 </div>
-                <textarea
-                  class="cp-table-cell-preview"
-                  rows="1"
-                  :aria-label="cellLabel(heading(key), rowName(row), index)"
-                  :aria-required="
-                    rowCells[index]!.get(key)!.props.required
-                      ? 'true'
-                      : undefined
-                  "
-                  :placeholder="
-                    rowCells[index]!.get(key)!.control!.props.placeholder as
-                      | string
-                      | undefined
-                  "
-                  :value="String(row.value[key] ?? '')"
-                  @focus="activateCell(row, key)"
-                  @input="
-                    updateCell(
-                      index,
-                      key,
-                      ($event.target as HTMLTextAreaElement).value,
-                      'typing'
-                    )
-                  "
-                />
+                <div class="cp-table-cell-preview-wrapper">
+                  <textarea
+                    class="cp-table-cell-preview"
+                    rows="1"
+                    :name="inputName(cellNode(index, key).control!.path)"
+                    :aria-label="previewLabel(row, index, key)"
+                    :aria-required="
+                      cellNode(index, key).props.required ? 'true' : undefined
+                    "
+                    :placeholder="
+                      cellNode(index, key).control!.props.placeholder as
+                        | string
+                        | undefined
+                    "
+                    :value="String(row.value[key] ?? '')"
+                    @focus="activateCell(row, key)"
+                    @input="
+                      updateCell(
+                        index,
+                        key,
+                        ($event.target as HTMLTextAreaElement).value,
+                        'typing'
+                      )
+                    "
+                  />
+                </div>
               </template>
               <TableCell
                 v-else-if="rowCells[index]!.has(key)"
@@ -935,9 +973,14 @@
     opacity: 0.4;
   }
 
+  /* Flex items size their text at their own width, as the controls' textareas do, so the table sizes their columns alike */
+  .cp-table-cell-preview-wrapper {
+    display: flex;
+  }
+
   .cp-table-cell-preview {
-    color: var(--c-input-text, var(--c-text-default));
     field-sizing: content;
+    font-variant-numeric: tabular-nums;
     resize: none;
 
     @media (pointer: none), (pointer: coarse) {
@@ -945,13 +988,17 @@
     }
   }
 
-  .cp-table-cell-heading:has(+ .cp-table-cell-preview) {
+  .cp-table-cell-heading:has(+ .cp-table-cell-preview-wrapper) {
     margin-block-end: var(--_cell-label-gap, 0);
     padding-block-start: var(--_cell-label-padding-block-start);
     padding-inline: var(--_cell-label-padding-inline);
   }
 
-  td:has(> .cp-table-cell-preview) {
+  td:has(> .cp-table-cell-preview-wrapper) {
+    --_cell-label-padding-block-start: inherit;
+    --_cell-label-padding-inline: inherit;
+    --_cell-label-gap: inherit;
+    padding: 0;
     cursor: text;
   }
 

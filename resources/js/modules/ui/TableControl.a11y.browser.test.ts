@@ -529,6 +529,7 @@ it('draws big tables’ text cells as named textareas that become their controls
     .element() as HTMLTextAreaElement;
   expect(preview.closest('td > craft-field')).toBeNull();
   expect(preview.value).toBe('Craft');
+  expect(preview.name).toBe('sites[row2][title]');
   expect(
     page.getByRole('switch', {name: 'Enabled, row 3', exact: true}).elements()
   ).toHaveLength(1);
