@@ -79,7 +79,7 @@ class GraphqlOAuthCest
         $I->assertSame(['ping' => 'pong', 'users' => []], $data['data']);
 
         $data = $this->graphql($I, $query, $this->token($this->user([])));
-        $I->assertSame('Cannot query field "users" on type "Query".', $data['errors'][0]['message']);
+        $I->assertSame(['ping' => 'pong'], $data['data']);
     }
 
     public function testPersonalAccessTokens(FunctionalTester $I): void

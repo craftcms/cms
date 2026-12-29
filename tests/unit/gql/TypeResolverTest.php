@@ -81,6 +81,25 @@ class TypeResolverTest extends TestCase
         self::assertSame(['filename' => 'shinybrad.png', 'width' => null], $result['data']['assets'][0]);
     }
 
+    #[DataProvider('debugModeProvider')]
+    public function testConcreteTypeFieldsWithoutInlineFragment(bool $debugMode): void
+    {
+        $result = Craft::$app->getGql()->executeQuery(GqlHelper::createFullAccessSchema(), <<<'GQL'
+            { entries(title: "Theories of life") { title plainTextField } }
+            GQL, debugMode: $debugMode);
+
+        self::assertArrayNotHasKey('errors', $result, json_encode($result['errors'] ?? null));
+        self::assertSame([['title' => 'Theories of life', 'plainTextField' => 'foo']], $result['data']['entries']);
+    }
+
+    public static function debugModeProvider(): array
+    {
+        return [
+            'debug mode' => [true],
+            'production' => [false],
+        ];
+    }
+
     public function testImmediateUrlsKeepTheParentOrFieldTransform(): void
     {
         $transformer = $this->make(ImageTransformer::class, [

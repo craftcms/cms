@@ -1246,7 +1246,7 @@ Any field definition has the option of providing a `'complexity'` value in its a
 
 GraphQL queries are validated against the schema, and in some cases you may want to adjust the GraphQL validation rules that are applied.
 
-Craft, for example, removes validation rules when <config5:devMode> is enabled so faulty queries can be investigated in a development environment. (Those same faults may cause problems in production.)
+Craft, for example, removes the `KnownTypeNames` and `FieldsOnCorrectType` rules, so fields that only an interface’s implementing types define can be selected without inline fragments, and queries validate the same way whether or not <config5:devMode> is enabled.
 
 #### Registering Validation Rules
 
