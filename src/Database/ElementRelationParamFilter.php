@@ -70,7 +70,7 @@ class ElementRelationParamFilter
         if (
             isset($relatedToParam[0]) &&
             is_string($relatedToParam[0]) &&
-            in_array($relatedToParam[0], ['and', 'or'])
+            in_array($relatedToParam[0], ['and', 'or'], true)
         ) {
             $glue = array_shift($relatedToParam);
             if ($glue === 'and' && count($relatedToParam) < 2) {
