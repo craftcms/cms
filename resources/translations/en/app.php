@@ -2091,6 +2091,7 @@ return [
     'From {date}' => 'From {date}',
     'From' => 'From',
     'Fuchsia' => 'Fuchsia',
+    'Full' => 'Full',
     'Full Name' => 'Full Name',
     'Full Schema' => 'Full Schema',
     'Full data' => 'Full data',

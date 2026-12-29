@@ -152,7 +152,7 @@ it.each(['light', 'dark'] as const)(
         back
       ),
       'divider vs selected fill': contrast(
-        divider.backgroundColor,
+        divider.borderInlineEndColor,
         first!.backgroundColor,
         back
       ),
@@ -361,7 +361,9 @@ it('tells selected and empty segments apart, divides selected ones, and shows th
   const empty = getComputedStyle(track(picker), '::after');
   const dividers = segments(picker)
     .slice(0, -1)
-    .map((segment) => getComputedStyle(segment, '::after').backgroundColor);
+    .map(
+      (segment) => getComputedStyle(segment, '::after').borderInlineEndColor
+    );
   const ring = getComputedStyle(segments(picker)[1]!);
   const probe = document.createElement('span');
   probe.style.forcedColorAdjust = 'none';
