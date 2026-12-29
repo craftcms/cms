@@ -31,6 +31,7 @@ use CraftCms\Cms\Ui\Controls\Control as BaseControl;
 use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Controls\Table;
 use CraftCms\Cms\Ui\Enums\ChoicePresentation;
+use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
@@ -928,7 +929,13 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
      */
     protected function controlWithDefaultInstead(FieldContext $context, callable $control): Control
     {
-        if (! $this->selectsDefaultInstead($context->value)) {
+        // Previews and read-only views show what's stored, as nothing there gets saved
+        if (
+            $context->ui->preview ||
+            $context->mode !== ControlMode::Editable ||
+            $context->ui->mode !== ControlMode::Editable ||
+            ! $this->selectsDefaultInstead($context->value)
+        ) {
             return $control($context);
         }
 

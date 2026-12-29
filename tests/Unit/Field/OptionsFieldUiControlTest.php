@@ -8,6 +8,8 @@ use CraftCms\Cms\Field\Checkboxes;
 use CraftCms\Cms\Field\Dropdown;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\RadioButtons;
+use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\UiContext;
 
 it('selects the default option in place of an existing element’s empty or invalid value', function (
     string $fieldType,
@@ -53,6 +55,27 @@ it('selects the default option in place of an existing element’s empty or inva
     'dropdown, empty, with default' => [Dropdown::class, null, 'teal', false, 'base64:'.base64_encode('teal'), true],
     'dropdown, empty, without default' => [Dropdown::class, null, null, false, null, false],
     'dropdown, removed option, with default' => [Dropdown::class, 'gone', 'teal', false, 'base64:'.base64_encode('teal'), true],
+]);
+
+it('shows what’s stored in previews and read-only views', function (UiContext $ui, ControlMode $mode) {
+    $field = new RadioButtons([
+        'handle' => 'ink',
+        'options' => [
+            ['label' => 'Scarlet', 'value' => 'red', 'default' => false],
+            ['label' => 'Teal', 'value' => 'teal', 'default' => true],
+        ],
+    ]);
+    $entry = Mockery::mock(Entry::class)->makePartial();
+    $entry->shouldReceive('getIsFresh')->andReturn(false);
+
+    $control = $field->uiControl(new FieldContext('ink', $field->normalizeValue('gone', $entry), $entry, $ui, $mode));
+
+    expect($control->getValue())->toBe('gone')
+        ->and($control->hasInitialValue())->toBeFalse();
+})->with([
+    'compare changes' => fn () => [new UiContext(preview: true), ControlMode::Editable],
+    'read-only field' => fn () => [new UiContext, ControlMode::ReadOnly],
+    'read-only UI' => fn () => [new UiContext(mode: ControlMode::ReadOnly), ControlMode::Editable],
 ]);
 
 it('keeps explicitly configured groups when the field settings don’t offer groups', function () {
