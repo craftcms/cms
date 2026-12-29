@@ -146,10 +146,15 @@ Craft.CP = Garnish.Base.extend(
             ev.target.getAttribute('method') ||
             ''
           ).toLowerCase();
-          const target = submitter?.hasAttribute('formtarget')
-            ? submitter.getAttribute('formtarget')
-            : (ev.target.getAttribute('target') ?? '');
-          if (method === 'post' && ['', '_self'].includes(target)) {
+          const target = (
+            submitter?.hasAttribute('formtarget')
+              ? submitter.getAttribute('formtarget')
+              : (ev.target.getAttribute('target') ?? '')
+          ).toLowerCase();
+          if (
+            method === 'post' &&
+            ['', '_self', '_parent', '_top'].includes(target)
+          ) {
             this.submittingForm = true;
           }
         }
@@ -528,6 +533,10 @@ Craft.CP = Garnish.Base.extend(
         }
 
         if (confirmUnload) {
+          // The user can choose to stay, which doesn't fire any event, so
+          // release the submit lock rather than leave the page locked
+          this.submittingForm = false;
+
           var message = Craft.t(
             'app',
             'Any changes will be lost if you leave this page.'

@@ -101,14 +101,18 @@ test.describe('Sections - Page', () => {
   }) => {
     await page.goto('./settings/sections/new');
 
-    // Hold each test POST, then drop it, so it never replaces the page
+    // Hold each test POST until the end, then drop it, so it never replaces the page
     const posts = {};
+    let release;
+    const held = new Promise((resolve) => (release = resolve));
     await page.context().route('**/repeated-submit-test/*', async (route) => {
       const name = new URL(route.request().url()).pathname.split('/').pop();
       if (route.request().method() === 'POST') {
         posts[name] = (posts[name] ?? 0) + 1;
       }
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      if (name !== 'new-tab') {
+        await held;
+      }
       await route.abort().catch(() => {});
     });
 
@@ -118,10 +122,22 @@ test.describe('Sections - Page', () => {
         `<form method="post" action="/repeated-submit-test/new-tab">
           <button id="new-tab-btn" formtarget="_blank">New tab</button>
         </form>
-        <form method="get" action="/repeated-submit-test/post-override">
+        <form method="get" action="/repeated-submit-test/post-override" target="_TOP">
           <button id="post-override-btn" formmethod="post">Post</button>
         </form>`
       );
+    });
+
+    // Record whether each submit was cancelled, after Craft's listener runs.
+    // The page can't be evaluated while its navigation is held, so it reports.
+    const submitsPrevented = [];
+    await page.exposeFunction('recordSubmit', (prevented) =>
+      submitsPrevented.push(prevented)
+    );
+    await page.evaluate(() => {
+      window.addEventListener('submit', (ev) => {
+        window.recordSubmit(ev.defaultPrevented);
+      });
     });
 
     // A POST that opens in a new tab doesn't lock the page
@@ -129,15 +145,52 @@ test.describe('Sections - Page', () => {
     await page.click('#new-tab-btn');
     await (await popupPromise).close();
 
-    // A GET form submitted as a POST does
+    // A GET form submitted as a POST to the current tab does. Leave a gap, so
+    // the second navigation couldn't cancel the first.
     await page.evaluate(() => {
-      // Leave a gap, so the second navigation doesn't cancel the first
       const btn = document.getElementById('post-override-btn');
       btn.click();
-      setTimeout(() => btn.click(), 100);
+      setTimeout(() => btn.click(), 300);
     });
 
-    await expect.poll(() => posts).toEqual({'new-tab': 1, 'post-override': 1});
+    await expect.poll(() => submitsPrevented).toEqual([false, false, true]);
+    expect(posts).toEqual({'new-tab': 1, 'post-override': 1});
+    release();
+  });
+
+  // Staying on the page at the unsaved changes prompt can't leave it locked
+  test('Release the lock when staying on the page', async ({page}) => {
+    await page.goto('./settings/sections/new');
+    // Changes the primary form, so leaving the page asks first
+    await page.fill('#content input#name', sectionName);
+
+    let posts = 0;
+    await page.route('**/settings/sections/new', async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.continue();
+        return;
+      }
+      posts++;
+      await route.abort();
+    });
+
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        `<form method="post" action="/repeated-submit-test/other">
+          <button id="other-btn">Other</button>
+        </form>`
+      );
+    });
+
+    const dialogPromise = page.waitForEvent('dialog');
+    await page.click('#other-btn', {noWaitAfter: true});
+    const dialog = await dialogPromise;
+    expect(dialog.type()).toBe('beforeunload');
+    await dialog.dismiss();
+
+    await page.keyboard.press('ControlOrMeta+s');
+    await expect.poll(() => posts).toBe(1);
   });
 
   // Delta forms submit a generated form, which needs the opt-out too
