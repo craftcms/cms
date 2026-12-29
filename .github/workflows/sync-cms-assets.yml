@@ -18,6 +18,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   sync:
@@ -61,13 +62,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
-          # Build the PR branch itself, not its merge with the base branch. Check out its current tip rather
-          # than the event's head SHA, so a rerun of an older run can't publish stale assets.
-          ref: ${{ github.head_ref || github.sha }}
+          # Build the PR branch itself, not its merge with the base branch. For PR and manual runs, check out
+          # the branch's current tip rather than the event's commit, so a rerun of an older run can't publish
+          # stale assets.
+          ref: ${{ github.head_ref || (github.event_name == 'workflow_dispatch' && github.ref) || github.sha }}
 
-      - name: Fetch merge commit
-        # The split action takes its commit message from `git show $GITHUB_SHA`, which is the PR's merge commit
-        if: github.event_name == 'pull_request'
+      - name: Fetch event commit
+        # The split action takes its commit message from `git show $GITHUB_SHA`, which may not be the checkout
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
         run: git fetch --no-tags --depth 1 origin "$GITHUB_SHA"
 
       - name: Setup PHP
@@ -113,8 +115,17 @@ jobs:
           test -f cms-assets/resources/legacy/theme/dist/cp.css || { echo "::error::Missing cms-assets/resources/legacy/theme/dist/cp.css"; exit 1; }
           test -f cms-assets/resources/icons/index.php || { echo "::error::Missing cms-assets/resources/icons/index.php"; exit 1; }
 
+      - name: Check PR state
+        # A rerun of an older run must not recreate the branch of a PR that has since closed
+        id: pr
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: echo "state=$(gh pr view "$PR_URL" --json state --jq .state)" >> "$GITHUB_OUTPUT"
+
       - name: Monorepo Split
-        if: "!startsWith(github.ref, 'refs/tags/')"
+        if: "!startsWith(github.ref, 'refs/tags/') && steps.pr.outputs.state != 'CLOSED' && steps.pr.outputs.state != 'MERGED'"
         uses: danharrin/monorepo-split-github-action@v2.3.0
         env:
           GITHUB_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
@@ -128,7 +139,7 @@ jobs:
 
       - name: Verify split
         # The split action doesn't fail when creating or pushing the branch fails
-        if: "!startsWith(github.ref, 'refs/tags/')"
+        if: "!startsWith(github.ref, 'refs/tags/') && steps.pr.outputs.state != 'CLOSED' && steps.pr.outputs.state != 'MERGED'"
         run: |
           published="$RUNNER_TEMP/cms-assets-published"
           git clone --quiet --depth 1 --branch "$BRANCH" https://github.com/craftcms/cms-assets.git "$published"
@@ -166,8 +177,15 @@ jobs:
       - name: Delete branch
         env:
           GITHUB_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.head_ref }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
         run: |
+          # A rerun of an older close event must not delete the branch of a PR that has since reopened
+          if [ "$(gh pr view "$PR_URL" --json state --jq .state)" = "OPEN" ]; then
+            echo "The PR is open again, so cms-assets keeps its $BRANCH branch"
+            exit 0
+          fi
           repo="https://x-access-token:${GITHUB_TOKEN}@github.com/craftcms/cms-assets.git"
           # git push needs a local repository, even to delete a remote branch
           git init --quiet
