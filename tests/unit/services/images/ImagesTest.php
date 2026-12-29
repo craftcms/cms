@@ -202,7 +202,7 @@ class ImagesTest extends TestCase
      * @param 'gd'|'imagick' $driver
      */
     #[DataProvider('imageDriverDataProvider')]
-    public function testResizedPngsGetMaxCompression(string $driver): void
+    public function testPngsGetMaxCompression(string $driver): void
     {
         if ($driver === 'imagick' && !$this->images->getCanUseImagick()) {
             $this->markTestSkipped('Need Imagick to test this function.');
@@ -214,8 +214,9 @@ class ImagesTest extends TestCase
         $this->images->init();
 
         try {
-            $path = $this->sandboxPath . 'resized.png';
-            $this->images->loadImage($this->path . 'google.png')->scaleToFit(100, 100)->saveAs($path);
+            // Imagick resizes already get the highest compression level from smartResize(), so don't resize
+            $path = $this->sandboxPath . 'saved.png';
+            $this->images->loadImage($this->path . 'google.png')->saveAs($path);
         } finally {
             $generalConfig->imageDriver = $originalDriver;
             $this->images->init();
