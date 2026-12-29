@@ -307,8 +307,11 @@
         node.props.collapsible
           ? {
               click: onDisclosureClick,
-              'craft-show': () => (open = true),
-              'craft-hide': () => (open = false),
+              // Popovers and tooltips within it fire these too, and they bubble.
+              'craft-show': (event: Event) =>
+                event.target === event.currentTarget && (open = true),
+              'craft-hide': (event: Event) =>
+                event.target === event.currentTarget && (open = false),
             }
           : {}
       "

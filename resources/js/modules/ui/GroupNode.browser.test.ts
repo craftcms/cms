@@ -150,6 +150,19 @@ it('starts open when it has an error', async () => {
   expect(disclosure.open).toBe(true);
 });
 
+it('stays open when a popover in it closes', async () => {
+  const {disclosure} = await mount(section({expanded: true}));
+  const field = disclosure.querySelector('craft-field')!;
+
+  field.dispatchEvent(
+    new CustomEvent('craft-hide', {bubbles: true, composed: true})
+  );
+  await nextTick();
+  await disclosure.updateComplete;
+
+  expect(disclosure.open).toBe(true);
+});
+
 it('remembers what the user opened, but not what an error did', async () => {
   const first = await mount();
   await first.setErrors([{path: ['weight'], messages: ['Too heavy.']}]);
