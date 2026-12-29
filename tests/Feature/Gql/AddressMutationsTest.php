@@ -6,9 +6,13 @@ use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Field\Models\Field as FieldModel;
+use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
@@ -112,6 +116,18 @@ it('saves new addresses to the authenticated user’s address book', function ()
 
     $result = executeAsUser($this->user, '{ currentUser { addresses { id title } } }');
     expect($result['data']['currentUser']['addresses'])->toBe([['id' => $saved['id'], 'title' => 'Home']]);
+});
+
+it('saves numeric coordinates when an address custom field has a coordinate handle', function (): void {
+    $field = FieldModel::factory()->create(['handle' => 'latitude', 'type' => PlainText::class]);
+    FieldLayoutModel::factory()->forField($field)->create(['type' => Address::class]);
+    Fields::refreshFields();
+
+    $result = executeAsUser($this->user, 'mutation { save_Address(title: "Home", countryCode: "US", addressLine1: "1 Main St", locality: "Springfield", administrativeArea: "IL", postalCode: "62701", latitude: 45.5, longitude: -122.5) { id latitude longitude } }');
+
+    expect($result)->not->toHaveKey('errors')
+        ->and($result['data']['save_Address'])->toMatchArray(['latitude' => 45.5, 'longitude' => -122.5])
+        ->and(Address::find()->id($result['data']['save_Address']['id'])->one()->latitude)->toBe(45.5);
 });
 
 it('updates only the given attributes of existing addresses', function (): void {
