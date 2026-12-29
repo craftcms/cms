@@ -45,7 +45,9 @@ These apply to the feature branch, because its code and migrations run on Canary
 
 ## Updating the experiment
 
-The feature branch stays the source of truth. Make changes there, then bring them over:
+The feature branch stays the source of truth. Make changes there, then bring them over.
+
+This includes bug fixes found on Canary, such as when Canary sync merges a release branch change that breaks the feature. Unless the bug only exists in the experiment's wiring, fix it on the feature branch first, merge that into `experiment/<handle>`, then merge the experiment branch into `6.x-canary-src`. A fix made only on Canary stays broken in the feature PR, and conflicts when the feature merges.
 
 ```sh
 git switch experiment/<handle>
