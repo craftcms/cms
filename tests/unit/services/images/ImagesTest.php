@@ -148,7 +148,7 @@ class ImagesTest extends TestCase
         $config->preserveExifData = $preserveExifData;
 
         $path = $this->sandboxPath . 'image-rotated-180.jpg';
-        $oldContents = file_get_contents($path);
+        file_put_contents($path, '<?php echo 1; ?>', FILE_APPEND);
 
         try {
             $this->images->cleanImage($path);
@@ -158,7 +158,7 @@ class ImagesTest extends TestCase
         }
 
         // The image is always re-saved, so any embedded code is cleaned
-        self::assertNotSame($oldContents, file_get_contents($path));
+        self::assertStringNotContainsString('<?php', file_get_contents($path));
         self::assertSame($expected, $this->images->getExifData($path)['ifd0.Orientation'] ?? null);
     }
 
