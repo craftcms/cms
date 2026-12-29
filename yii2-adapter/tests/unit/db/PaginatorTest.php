@@ -28,11 +28,11 @@ class PaginatorTest extends TestCase
             'currentPage' => 2,
         ]);
 
-        self::assertSame(5, $paginator->getTotalResults());
-        self::assertSame(3, $paginator->getTotalPages());
-        self::assertCount(2, $paginator->getPageResults());
-        self::assertSame(2, $paginator->getPaginator()->currentPage());
-        self::assertSame(2, $paginator->getPaginator()->perPage());
+        $this->assertSame(5, $paginator->getTotalResults());
+        $this->assertSame(3, $paginator->getTotalPages());
+        $this->assertCount(2, $paginator->getPageResults());
+        $this->assertSame(2, $paginator->getPaginator()->currentPage());
+        $this->assertSame(2, $paginator->getPaginator()->perPage());
     }
 
     public function testItKeepsTotalSemanticsForLimitedQueries(): void
@@ -50,9 +50,9 @@ class PaginatorTest extends TestCase
             ],
         );
 
-        self::assertSame(3, $paginator->getTotalResults());
-        self::assertSame(2, $paginator->getTotalPages());
-        self::assertCount(2, $paginator->getPageResults());
+        $this->assertSame(3, $paginator->getTotalResults());
+        $this->assertSame(2, $paginator->getTotalPages());
+        $this->assertCount(2, $paginator->getPageResults());
     }
 
     private function insertSites(int $count): void

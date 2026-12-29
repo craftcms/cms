@@ -116,7 +116,7 @@ class CreateMutationsTest extends TestCase
         sort($mutationNames);
         sort($actualMutationNames);
 
-        self::assertEquals($mutationNames, $actualMutationNames);
+        $this->assertEquals($mutationNames, $actualMutationNames);
     }
 
     /**
@@ -130,10 +130,10 @@ class CreateMutationsTest extends TestCase
 
         $mutation = AssetMutations::createSaveMutation($volume);
 
-        self::assertInstanceOf(AssetGqlType::class, $mutation['type']);
-        self::assertArrayHasKey('someNumberField', $mutation['args']);
-        self::assertArrayHasKey('id', $mutation['args']);
-        self::assertArrayHasKey('_file', $mutation['args']);
+        $this->assertInstanceOf(AssetGqlType::class, $mutation['type']);
+        $this->assertArrayHasKey('someNumberField', $mutation['args']);
+        $this->assertArrayHasKey('id', $mutation['args']);
+        $this->assertArrayHasKey('_file', $mutation['args']);
     }
 
     /**
@@ -154,7 +154,7 @@ class CreateMutationsTest extends TestCase
         sort($mutationNames);
         sort($actualMutationNames);
 
-        self::assertEquals($mutationNames, $actualMutationNames);
+        $this->assertEquals($mutationNames, $actualMutationNames);
     }
 
     /**
@@ -173,10 +173,10 @@ class CreateMutationsTest extends TestCase
 
         $mutation = CategoryMutations::createSaveMutation($categoryGroup);
 
-        self::assertInstanceOf(CategoryGqlType::class, $mutation['type']);
-        self::assertArrayHasKey('someTextField', $mutation['args']);
-        self::assertArrayHasKey('prependToRoot', $mutation['args']);
-        self::assertArrayHasKey('title', $mutation['args']);
+        $this->assertInstanceOf(CategoryGqlType::class, $mutation['type']);
+        $this->assertArrayHasKey('someTextField', $mutation['args']);
+        $this->assertArrayHasKey('prependToRoot', $mutation['args']);
+        $this->assertArrayHasKey('title', $mutation['args']);
     }
 
     /**
@@ -197,7 +197,7 @@ class CreateMutationsTest extends TestCase
         sort($mutationNames);
         sort($actualMutationNames);
 
-        self::assertEquals($mutationNames, $actualMutationNames);
+        $this->assertEquals($mutationNames, $actualMutationNames);
     }
 
     /**
@@ -216,9 +216,9 @@ class CreateMutationsTest extends TestCase
 
         $mutation = TagMutations::createSaveMutation($tagGroup);
 
-        self::assertInstanceOf(TagGqlType::class, $mutation['type']);
-        self::assertArrayHasKey('someTextField', $mutation['args']);
-        self::assertArrayHasKey('uid', $mutation['args']);
+        $this->assertInstanceOf(TagGqlType::class, $mutation['type']);
+        $this->assertArrayHasKey('someTextField', $mutation['args']);
+        $this->assertArrayHasKey('uid', $mutation['args']);
     }
 
     /**
@@ -239,7 +239,7 @@ class CreateMutationsTest extends TestCase
         sort($mutationNames);
         sort($actualMutationNames);
 
-        self::assertEquals($mutationNames, $actualMutationNames);
+        $this->assertEquals($mutationNames, $actualMutationNames);
     }
 
     /**
@@ -258,9 +258,9 @@ class CreateMutationsTest extends TestCase
 
         $mutation = GlobalSetMutations::createSaveMutation($globalSet);
 
-        self::assertInstanceOf(GlobalSetGqlType::class, $mutation['type']);
-        self::assertArrayHasKey('someTextField', $mutation['args']);
-        self::assertArrayNotHasKey('uid', $mutation['args']);
+        $this->assertInstanceOf(GlobalSetGqlType::class, $mutation['type']);
+        $this->assertArrayHasKey('someTextField', $mutation['args']);
+        $this->assertArrayNotHasKey('uid', $mutation['args']);
     }
 
 
@@ -282,7 +282,7 @@ class CreateMutationsTest extends TestCase
         sort($mutationNames);
         sort($actualMutationNames);
 
-        self::assertEquals($mutationNames, $actualMutationNames);
+        $this->assertEquals($mutationNames, $actualMutationNames);
     }
 
     /**
@@ -330,26 +330,26 @@ class CreateMutationsTest extends TestCase
         ]);
 
         [$saveMutation, $draftMutation] = EntryMutations::createSaveMutations($sectionA, $typeA, true);
-        self::assertInstanceOf(EntryGqlType::class, $saveMutation['type']);
-        self::assertInstanceOf(EntryGqlType::class, $draftMutation['type']);
-        self::assertArrayHasKey('someTextField', $saveMutation['args']);
-        self::assertArrayNotHasKey('id', $saveMutation['args']);
-        self::assertArrayNotHasKey('authorId', $draftMutation['args']);
+        $this->assertInstanceOf(EntryGqlType::class, $saveMutation['type']);
+        $this->assertInstanceOf(EntryGqlType::class, $draftMutation['type']);
+        $this->assertArrayHasKey('someTextField', $saveMutation['args']);
+        $this->assertArrayNotHasKey('id', $saveMutation['args']);
+        $this->assertArrayNotHasKey('authorId', $draftMutation['args']);
 
         [$saveMutation, $draftMutation] = EntryMutations::createSaveMutations($sectionB, $typeB, true);
-        self::assertInstanceOf(EntryGqlType::class, $saveMutation['type']);
-        self::assertInstanceOf(EntryGqlType::class, $draftMutation['type']);
-        self::assertArrayHasKey('someTextField', $draftMutation['args']);
-        self::assertArrayHasKey('uid', $saveMutation['args']);
-        self::assertArrayHasKey('authorId', $draftMutation['args']);
+        $this->assertInstanceOf(EntryGqlType::class, $saveMutation['type']);
+        $this->assertInstanceOf(EntryGqlType::class, $draftMutation['type']);
+        $this->assertArrayHasKey('someTextField', $draftMutation['args']);
+        $this->assertArrayHasKey('uid', $saveMutation['args']);
+        $this->assertArrayHasKey('authorId', $draftMutation['args']);
 
         [$saveMutation, $draftMutation] = EntryMutations::createSaveMutations($sectionC, $typeC, true);
-        self::assertInstanceOf(EntryGqlType::class, $saveMutation['type']);
-        self::assertInstanceOf(EntryGqlType::class, $draftMutation['type']);
-        self::assertStringContainsString('draft', $draftMutation['description']);
-        self::assertArrayHasKey('appendTo', $saveMutation['args']);
-        self::assertArrayHasKey('appendToRoot', $saveMutation['args']);
-        self::assertArrayNotHasKey('appendToRoot', $draftMutation['args']);
+        $this->assertInstanceOf(EntryGqlType::class, $saveMutation['type']);
+        $this->assertInstanceOf(EntryGqlType::class, $draftMutation['type']);
+        $this->assertStringContainsString('draft', $draftMutation['description']);
+        $this->assertArrayHasKey('appendTo', $saveMutation['args']);
+        $this->assertArrayHasKey('appendToRoot', $saveMutation['args']);
+        $this->assertArrayNotHasKey('appendToRoot', $draftMutation['args']);
     }
 
     public static function assetMutationDataProvider(): array

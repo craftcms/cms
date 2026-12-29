@@ -396,6 +396,20 @@ test('logout logs the user out and redirects', function (string $method) {
     expect(Auth::check())->toBeFalse();
 })->with(['get', 'post']);
 
+test('the users/logout action logs the user out', function () {
+    actingAs(User::findOne());
+
+    postJson('/actions/users/logout')->assertOk();
+
+    expect(Auth::check())->toBeFalse();
+
+    actingAs(User::findOne());
+
+    get('/actions/users/logout')->assertRedirect('https://localhost');
+
+    expect(Auth::check())->toBeFalse();
+});
+
 test('logout redirects to the post-logout redirect, not back to the previous page', function () {
     Cms::config()->routing->postLogoutRedirect = '';
 

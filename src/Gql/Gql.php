@@ -254,7 +254,7 @@ class Gql
     }
 
     /**
-     * @param  bool  $debug  Whether debugging validation rules should be allowed.
+     * @param  bool  $debug  Whether the query is being executed in debug mode
      * @param  bool  $isIntrospectionQuery  Whether this is an introspection query
      */
     /** @return list<ValidationRule> */
@@ -262,13 +262,12 @@ class Gql
     {
         $validationRules = DocumentValidator::defaultRules();
 
-        if (! $debug) {
-            // Remove the rules which would generate a full schema just for a nice message, to avoid performance hit.
-            unset(
-                $validationRules[KnownTypeNames::class],
-                $validationRules[FieldsOnCorrectType::class],
-            );
-        }
+        // Remove the rules which would generate a full schema, and would reject fields selected on an interface
+        // that only its implementing types define
+        unset(
+            $validationRules[KnownTypeNames::class],
+            $validationRules[FieldsOnCorrectType::class],
+        );
 
         $generalConfig = Cms::config();
 
@@ -302,7 +301,7 @@ class Gql
      * @param  string  $query  The query string to execute.
      * @param  array<string, mixed>|null  $variables  The variables to use.
      * @param  string|null  $operationName  The operation name.
-     * @param  bool  $debugMode  Whether debug mode validations rules should be used for GraphQL.
+     * @param  bool  $debugMode  Whether to include debug messages and traces in errors.
      * @return array<string, mixed>
      */
     public function executeQuery(
@@ -1250,6 +1249,11 @@ class Gql
         $generalConfig = Cms::config();
 
         if (! $generalConfig->gql->enableCaching) {
+            return null;
+        }
+
+        // Results for session requests can depend on the session
+        if ($schema->session) {
             return null;
         }
 

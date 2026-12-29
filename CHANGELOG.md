@@ -6,12 +6,22 @@
 - Improved the performance of requests when routes are cached. ([#22054](https://github.com/craftcms/cms/issues/22054), [#22184](https://github.com/craftcms/cms/pull/22184))
 - Improved the performance of the dashboard and element indexes. ([#22302](https://github.com/craftcms/cms/pull/22302))
 - Improved the performance of Plain Text, Markdown, and Table fields with long text values. ([#22055](https://github.com/craftcms/cms/issues/22055), [#22170](https://github.com/craftcms/cms/pull/22170))
-- Field layout elements’ widths can now be set to thirds in the field layout designer.
-- Added the `choices` property to the `craft-slide-picker-button` component.
+- Field layout elements’ widths can now be set to thirds in the field layout designer. ([#22334](https://github.com/craftcms/cms/pull/22334))
+- Added the `choices` property to the `craft-slide-picker-button` component. ([#22334](https://github.com/craftcms/cms/pull/22334))
 - Text condition rules now have “does not begin with” and “does not end with” operators. ([#16276](https://github.com/craftcms/cms/pull/16276), [#22264](https://github.com/craftcms/cms/pull/22264))
 - Condition rules’ operator menus are now only as wide as the selected operator. ([#22264](https://github.com/craftcms/cms/pull/22264))
+- Uploaded images now keep their EXIF orientation when the `images.preserveExifData` config setting is enabled and `images.rotateOnUploadByExifData` is disabled. ([#6947](https://github.com/craftcms/cms/issues/6947))
 - Improved the performance of element queries that use `relatedTo()`. ([#22236](https://github.com/craftcms/cms/pull/22236))
+- Element indexes that use `Craft.BaseElementIndex` now add a browser history entry when switching sources or opening asset folders, so the browser’s Back and Forward buttons return to the previous source or folder. ([#12826](https://github.com/craftcms/cms/discussions/12826))
+- Asset indexes’ “Search in subfolders” checkbox is now shown when filters are applied, so filters can include files in subfolders. ([#12875](https://github.com/craftcms/cms/issues/12875), [#22329](https://github.com/craftcms/cms/pull/22329))
+- PNG image transforms now get the highest compression level when the `images.optimizeFilesize` config setting is enabled. ([#22315](https://github.com/craftcms/cms/pull/22315))
+- GraphQL queries are no longer validated more strictly when `devMode` is enabled, so fields defined by an interface’s implementing types can be selected without inline fragments in both modes. ([#7165](https://github.com/craftcms/cms/issues/7165))
+- Added the `security.statefulDomains` config setting, which lets first-party front ends authenticate GraphQL API requests with Craft’s session. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
 - Updated web-auth/webauthn-lib to 5.4. ([#22044](https://github.com/craftcms/cms/pull/22044))
+- Added `CraftCms\Cms\Gql\Data\GqlSchema::$session`. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
+- Added the `Request::isFromStatefulDomain()` macro. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
+- Added `craft\web\Request::getIsFromStatefulDomain()`. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
+- Added `Craft.BaseElementIndex::addHistoryEntry()`. ([#12826](https://github.com/craftcms/cms/discussions/12826))
 - Added `craft\console\controllers\EntrifyController::EVENT_ENTRIFY_CATEGORIES`, `EVENT_ENTRIFY_GLOBAL_SET`, and `EVENT_ENTRIFY_TAGS`. ([#13391](https://github.com/craftcms/cms/pull/13391))
 - Added `craft\events\EntrifyCategoriesEvent`, `EntrifyGlobalSetEvent`, and `EntrifyTagsEvent`. ([#13391](https://github.com/craftcms/cms/pull/13391))
 - Deprecated `CraftCms\Cms\Http\Responses\CpScreenResponse::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22062](https://github.com/craftcms/cms/pull/22062))
@@ -27,6 +37,7 @@
 - Fixed a bug where the control panel never ran waiting queue jobs. ([#22049](https://github.com/craftcms/cms/issues/22049), [#22068](https://github.com/craftcms/cms/pull/22068))
 - Fixed a bug where control panel links to plugin actions that redirect ran the action twice. ([#22177](https://github.com/craftcms/cms/issues/22177), [#22178](https://github.com/craftcms/cms/pull/22178))
 - Fixed a bug where the link in account locked emails opened the control panel’s sign-in form rather than its reset password form. ([#22068](https://github.com/craftcms/cms/pull/22068))
+- Fixed a bug where the `users/logout` action returned a 404 error. ([#22317](https://github.com/craftcms/cms/pull/22317))
 - Fixed a bug where signing in to the control panel without JavaScript could redirect users to the site’s two-step verification page. ([#22140](https://github.com/craftcms/cms/pull/22140))
 - Fixed a bug where front-end action URLs could omit the current site’s base path. ([#22145](https://github.com/craftcms/cms/pull/22145))
 - Fixed an error that could occur on the All entries screen when a Link field’s column was visible and some entries didn’t have the field. ([#22080](https://github.com/craftcms/cms/pull/22080))
@@ -153,7 +164,10 @@
 - Fixed a bug where element actions in legacy element indexes could stay disabled if they were selected before the element count loaded. ([#22293](https://github.com/craftcms/cms/pull/22293))
 - Fixed a bug where asset folders and files couldn’t be renamed when only the case of their name changed. ([#2641](https://github.com/craftcms/cms/issues/2641), [#22283](https://github.com/craftcms/cms/pull/22283))
 - Fixed a bug where content was resized several times while the details panel slid open or shut, and a horizontal scrollbar could flash. ([#22232](https://github.com/craftcms/cms/issues/22232))
-- Fixed a bug where the lines in slide pickers could be uneven when the browser was zoomed or the display was scaled.
+- Fixed a bug where the lines in slide pickers could be uneven when the browser was zoomed or the display was scaled. ([#22334](https://github.com/craftcms/cms/pull/22334))
+- Fixed a bug where deleting an archived entry didn’t delete its nested entries in other sites, in Matrix fields that kept them per site. ([#22314](https://github.com/craftcms/cms/pull/22314))
+- Fixed a bug where control panel forms could be submitted again while the previous submission was still loading. Legacy forms that download a file can opt out with a `data-allow-resubmit` attribute. ([#1972](https://github.com/craftcms/cms/issues/1972))
+- Fixed a bug where UUID keys in project config YAML files weren’t sorted alphabetically. ([#12710](https://github.com/craftcms/cms/issues/12710))
 
 ## 6.0.0-beta.6 - 2026-12-22
 

@@ -133,6 +133,7 @@ class GeneralConfig extends BaseConfig
         'siteToken' => 'routing.siteToken',
         'slugWordSeparator' => 'slugs.wordSeparator',
         'softDeleteDuration' => 'garbageCollection.softDeleteDuration',
+        'statefulDomains' => 'security.statefulDomains',
         'storeUserIps' => 'security.storeUserIps',
         'systemTemplateCss' => 'cp.systemTemplateCss',
         'tempAssetUploadDisk' => 'assets.tempUploadDisk',
@@ -884,6 +885,7 @@ class GeneralConfig extends BaseConfig
      * - `preventUserEnumeration` – When `true`, Craft will always return a successful response in the “forgot password” flow, making it difficult to enumerate users. (Default is `true`.)
      * - `previewTokenDuration` – The amount of time content preview tokens can be used before expiring. (Default is `null`.)
      * - `rememberUsernameDuration` – The amount of time Craft will remember a username and pre-populate it on the control panel’s Login page. (Default is `31536000`.)
+     * - `statefulDomains` – The domains of first-party front ends, such as single-page apps, that can authenticate with Craft’s session cookie. (Default is `[]`.)
      * - `storeUserIps` – Whether user IP addresses should be stored/logged by the system. (Default is `false`.)
      *
      * ```php

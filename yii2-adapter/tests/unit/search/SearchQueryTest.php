@@ -59,7 +59,7 @@ class SearchQueryTest extends TestCase
     public function ensureIdenticalSearchTermObjects(SearchQueryTerm $one, SearchQueryTerm $two): void
     {
         $properties = ['subLeft', 'subRight', 'exclude', 'exact', 'attribute', 'term', 'phrase'];
-        self::assertSame(Arr::pluck((array) $one, $properties), Arr::pluck((array) $two, $properties));
+        $this->assertSame(Arr::pluck((array) $one, $properties), Arr::pluck((array) $two, $properties));
     }
 
     public function testSearchQueryGrouping(): void
@@ -71,7 +71,7 @@ class SearchQueryTest extends TestCase
 
         $this->ensureIdenticalSearchTermObjects(new SearchQueryTerm($options), $search->getTokens()[0]);
 
-        self::assertInstanceOf(SearchQueryTermGroup::class, $search->getTokens()[1]);
+        $this->assertInstanceOf(SearchQueryTermGroup::class, $search->getTokens()[1]);
 
         $options['term'] = 'live';
         $this->ensureIdenticalSearchTermObjects(new SearchQueryTerm($options), $search->getTokens()[1]->terms[0]);
@@ -83,7 +83,7 @@ class SearchQueryTest extends TestCase
     public function testOnlyOr(): void
     {
         $search = new SearchQuery('OR');
-        self::assertSame([], $search->getTokens());
+        $this->assertSame([], $search->getTokens());
     }
 
     /*
@@ -116,8 +116,8 @@ class SearchQueryTest extends TestCase
     {
         $search = new SearchQuery('search');
 
-        self::assertSame('search', $search->getQuery());
-        self::assertInstanceOf(SearchQueryTerm::class, $search->getTokens()[0]);
+        $this->assertSame('search', $search->getQuery());
+        $this->assertInstanceOf(SearchQueryTerm::class, $search->getTokens()[0]);
 
         $searchDefaults = new SearchQueryTerm([
             'exclude' => false,
@@ -143,7 +143,7 @@ class SearchQueryTest extends TestCase
 
         // If we have to count the array. Count the array.
         if ($sizeOfArray !== null) {
-            self::assertCount($sizeOfArray, $search->getTokens());
+            $this->assertCount($sizeOfArray, $search->getTokens());
         }
 
         // Loop through the given tokens.

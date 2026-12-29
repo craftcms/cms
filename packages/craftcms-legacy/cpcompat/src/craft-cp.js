@@ -48,6 +48,7 @@ Craft.CP = Garnish.Base.extend(
 
     isMobile: null,
     fixedHeader: false,
+    submittingForm: false,
 
     tabManager: null,
 
@@ -128,6 +129,47 @@ Craft.CP = Garnish.Base.extend(
         this.addListener(Garnish.$win, 'scroll', 'updateFixedHeader');
         this.updateFixedHeader();
       }
+
+      // Once a form submission starts loading a new page, ignore any further
+      // submissions, so double-clicks and repeated save shortcuts don't send
+      // duplicate requests. Submit events from every form reach the window
+      // last, whether they were triggered natively or via jQuery. Forms whose
+      // response doesn't replace the page, such as file downloads, can opt out
+      // with a `data-allow-resubmit` attribute.
+      this.addListener(Garnish.$win, 'submit', (ev) => {
+        if (this.submittingForm) {
+          ev.preventDefault();
+        } else if (
+          !ev.isDefaultPrevented() &&
+          !Garnish.hasAttr(ev.target, 'data-allow-resubmit')
+        ) {
+          // The submit button's formmethod and formtarget override the form's
+          const submitter = ev.originalEvent?.submitter;
+          const method = (
+            submitter?.getAttribute('formmethod') ||
+            ev.target.getAttribute('method') ||
+            ''
+          ).toLowerCase();
+          const target = (
+            submitter?.hasAttribute('formtarget')
+              ? submitter.getAttribute('formtarget')
+              : (ev.target.getAttribute('target') ?? '')
+          ).toLowerCase();
+          if (
+            method === 'post' &&
+            ['', '_self', '_parent', '_top'].includes(target)
+          ) {
+            this.submittingForm = true;
+          }
+        }
+      });
+
+      // Pages restored from the back/forward cache can submit again
+      this.addListener(Garnish.$win, 'pageshow', (ev) => {
+        if (ev.originalEvent.persisted) {
+          this.submittingForm = false;
+        }
+      });
 
       Garnish.$doc.ready(() => {
         // Update responsive tables on window resize
@@ -384,7 +426,11 @@ Craft.CP = Garnish.Base.extend(
               $form.data('initial-delta-values'),
               $form.data('modified-delta-names')
             );
-            Craft.createForm(data).appendTo(Garnish.$bod).submit();
+            const $deltaForm = Craft.createForm(data);
+            if (Garnish.hasAttr($form, 'data-allow-resubmit')) {
+              $deltaForm.attr('data-allow-resubmit', '');
+            }
+            $deltaForm.appendTo(Garnish.$bod).submit();
           }
         });
       }
@@ -406,6 +452,10 @@ Craft.CP = Garnish.Base.extend(
         }
 
         if (confirmUnload) {
+          // The user can choose to stay, which doesn't fire any event, so
+          // release the submit lock rather than leave the page locked
+          this.submittingForm = false;
+
           var message = Craft.t(
             'app',
             'Any changes will be lost if you leave this page.'
@@ -1563,7 +1613,7 @@ Craft.CP = Garnish.Base.extend(
 
       // update the current URL
       const url = Craft.getUrl(document.location.href, {site: site.handle});
-      history.replaceState({}, '', url);
+      history.replaceState(history.state, '', url);
 
       // update the site--x body class
       for (const className of document.body.classList) {

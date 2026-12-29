@@ -63,14 +63,14 @@ class TestToEmailAddressCompatibilityTest extends TestCase
 
         event(new MessageSending($message));
 
-        self::assertSame([
+        $this->assertSame([
             'safe@example.com' => 'Safe Recipient',
             'other@example.com' => 'Other Recipient',
         ], collect($message->getTo())->mapWithKeys(
             fn (Address $address): array => [$address->getAddress() => $address->getName()],
         )->all());
-        self::assertSame([], $message->getCc());
-        self::assertSame([], $message->getBcc());
+        $this->assertSame([], $message->getCc());
+        $this->assertSame([], $message->getBcc());
     }
 
     public function testLeavesOutgoingMailRecipientsUntouchedWhenTestRecipientsAreNotConfigured(): void
@@ -84,17 +84,17 @@ class TestToEmailAddressCompatibilityTest extends TestCase
 
         event(new MessageSending($message));
 
-        self::assertSame([
+        $this->assertSame([
             'real@example.com' => 'Real Recipient',
         ], collect($message->getTo())->mapWithKeys(
             fn (Address $address): array => [$address->getAddress() => $address->getName()],
         )->all());
-        self::assertSame([
+        $this->assertSame([
             'cc@example.com' => 'Copied Recipient',
         ], collect($message->getCc())->mapWithKeys(
             fn (Address $address): array => [$address->getAddress() => $address->getName()],
         )->all());
-        self::assertSame([
+        $this->assertSame([
             'bcc@example.com' => 'Blind Recipient',
         ], collect($message->getBcc())->mapWithKeys(
             fn (Address $address): array => [$address->getAddress() => $address->getName()],

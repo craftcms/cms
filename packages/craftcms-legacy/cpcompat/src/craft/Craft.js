@@ -292,7 +292,7 @@ $.extend(Craft, {
       url += document.location.hash;
     }
 
-    history.replaceState({}, '', url);
+    history.replaceState(history.state, '', url);
 
     // If there's a site crumb menu, update each of its URLs
     const siteLinks = document.querySelectorAll('#site-crumb-menu a[href]');

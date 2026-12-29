@@ -860,7 +860,6 @@ class Asset extends Element
                 : null;
             if (
                 $query instanceof AssetQuery &&
-                isset($query->search) &&
                 $query->includeSubfolders
             ) {
                 $actions[] = new ClientAction(
@@ -1324,6 +1323,11 @@ class Asset extends Element
         }
 
         if ($queryFolder->getVolume()->isTemporary()) {
+            return false;
+        }
+
+        // Filters don't apply to folders, so only list the files they match in subfolders, unless only folders are listed
+        if ($assetQuery->includeSubfolders && ! $assetQuery->search && ! self::isFolderIndex()) {
             return false;
         }
 

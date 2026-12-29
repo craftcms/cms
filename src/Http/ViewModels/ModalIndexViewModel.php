@@ -197,20 +197,16 @@ class ModalIndexViewModel extends ContentIndexViewModel
     }
 
     /**
-     * Whether a search reaches into the subfolders of the folder on screen, as
-     * on the assets index.
+     * Whether a search or filters reach into the subfolders of the folder on screen, as on the assets index.
      */
     public function includeSubfolders(): bool
     {
-        return $this->search() !== null
-            && $this->search() !== ''
-            && $this->request->boolean('includeSubfolders')
-            && $this->canSearchSubfolders();
+        return $this->request->boolean('includeSubfolders') && $this->canSearchSubfolders();
     }
 
     /**
-     * Whether the folder on screen has subfolders for a search to reach. Not when the opener hides folders, such as
-     * an Assets field restricted to a single folder.
+     * Whether a search or filters narrow a folder with subfolders, so they can reach into them. Not when the opener
+     * hides folders, such as an Assets field restricted to a single folder.
      */
     public function canSearchSubfolders(): bool
     {
@@ -218,7 +214,8 @@ class ModalIndexViewModel extends ContentIndexViewModel
             return false;
         }
 
-        return ($this->folder() ?? $this->sourceRootFolder())?->getHasChildren() ?? false;
+        return $this->searchingOrFiltering()
+            && (($this->folder() ?? $this->sourceRootFolder())?->getHasChildren() ?? false);
     }
 
     /**
