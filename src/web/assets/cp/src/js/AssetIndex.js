@@ -25,6 +25,7 @@ Craft.AssetIndex = Craft.BaseElementIndex.extend(
     _uploadFileProgress: {},
     _currentUploaderSettings: {},
     _includeSubfolders: null,
+    _includeSubfoldersSourceKey: null,
 
     init: function (elementType, $container, settings) {
       settings = Object.assign({}, Craft.AssetIndex.defaults, settings);
@@ -389,6 +390,13 @@ Craft.AssetIndex = Craft.BaseElementIndex.extend(
       if (show) {
         if (!this.showingIncludeSubfoldersCheckbox) {
           this._showIncludeSubfoldersCheckbox();
+        } else if (this._includeSubfoldersSourceKey !== this.sourceKey) {
+          // Another source is selected, so restore its setting
+          this.$includeSubfoldersCheckbox.prop(
+            'checked',
+            this.getSelectedSourceState('includeSubfolders', false)
+          );
+          this._includeSubfoldersSourceKey = this.sourceKey;
         }
       } else if (this.showingIncludeSubfoldersCheckbox) {
         this._hideIncludeSubfoldersCheckbox();
@@ -435,6 +443,7 @@ Craft.AssetIndex = Craft.BaseElementIndex.extend(
         checked = this.getSelectedSourceState('includeSubfolders', false);
       }
       this.$includeSubfoldersCheckbox.prop('checked', checked);
+      this._includeSubfoldersSourceKey = this.sourceKey;
 
       this.$includeSubfoldersContainer.velocity(
         {
