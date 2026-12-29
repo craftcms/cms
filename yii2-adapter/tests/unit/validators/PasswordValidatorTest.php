@@ -44,9 +44,9 @@ class PasswordValidatorTest extends TestCase
         $this->passwordValidator->validateAttribute($this->model, 'exampleParam');
 
         if ($mustValidate) {
-            self::assertArrayNotHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayNotHasKey('exampleParam', $this->model->getErrors());
         } else {
-            self::assertArrayHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayHasKey('exampleParam', $this->model->getErrors());
         }
     }
 
@@ -58,9 +58,9 @@ class PasswordValidatorTest extends TestCase
         $passVal->validateAttribute($this->model, 'exampleParam');
 
         if ($mustValidate) {
-            self::assertArrayNotHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayNotHasKey('exampleParam', $this->model->getErrors());
         } else {
-            self::assertArrayHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayHasKey('exampleParam', $this->model->getErrors());
         }
     }
 
@@ -73,9 +73,9 @@ class PasswordValidatorTest extends TestCase
         $this->passwordValidator->validateAttribute($this->model, 'exampleParam');
 
         if ($mustValidate) {
-            self::assertArrayNotHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayNotHasKey('exampleParam', $this->model->getErrors());
         } else {
-            self::assertArrayHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayHasKey('exampleParam', $this->model->getErrors());
         }
     }
 

@@ -31,23 +31,23 @@ class NavTest extends TestCase
     {
         [$a, $b, $c, $d] = $this->items();
 
-        self::assertSame(
+        $this->assertSame(
             '<li>A<ul><li>B<ul><li>C</li></ul></li></ul></li><li>D</li>',
             $this->render(self::LIST_TEMPLATE, [$a, $b, $c, $d]),
         );
 
         // the parent items should have been set
-        self::assertSame($b, $c->parent);
-        self::assertSame($a, $b->parent);
-        self::assertNull($a->parent);
-        self::assertNull($d->parent);
+        $this->assertSame($b, $c->parent);
+        $this->assertSame($a, $b->parent);
+        $this->assertNull($a->parent);
+        $this->assertNull($d->parent);
     }
 
     public function testNavClosesDeepLevelsAtEnd(): void
     {
         [$a, $b, $c] = $this->items();
 
-        self::assertSame(
+        $this->assertSame(
             '<li>A<ul><li>B<ul><li>C</li></ul></li></ul></li>',
             $this->render(self::LIST_TEMPLATE, [$a, $b, $c]),
         );
@@ -55,7 +55,7 @@ class NavTest extends TestCase
 
     public function testNavWithoutChildren(): void
     {
-        self::assertSame(
+        $this->assertSame(
             'ABCD',
             $this->render('{% nav item in items %}{{ item.title }}{% endnav %}', $this->items()),
         );
@@ -63,7 +63,7 @@ class NavTest extends TestCase
 
     public function testNavWithKeys(): void
     {
-        self::assertSame(
+        $this->assertSame(
             '0:A 1:B 2:C 3:D ',
             $this->render('{% nav key, item in items %}{{ key }}:{{ item.title }} {% endnav %}', $this->items()),
         );
@@ -71,7 +71,7 @@ class NavTest extends TestCase
 
     public function testNavVariable(): void
     {
-        self::assertSame(
+        $this->assertSame(
             'A:1: B:2:A C:3:B D:1: ',
             $this->render(
                 '{% nav item in items %}{{ item.title }}:{{ nav.level }}:{{ nav.parent ? nav.parent.item.title }} {% endnav %}',
@@ -82,7 +82,7 @@ class NavTest extends TestCase
 
     public function testOuterNavVariableIsRestored(): void
     {
-        self::assertSame(
+        $this->assertSame(
             'ABCD outer',
             $this->render(
                 '{% set nav = "outer" %}{% nav item in items %}{{ item.title }}{% endnav %} {{ nav }}',

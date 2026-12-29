@@ -45,7 +45,7 @@ class EntryElementTest extends TestCase
             $expected = $expected($entry->siteId);
         }
 
-        self::assertSame($expected, $entry->getUrl());
+        $this->assertSame($expected, $entry->getUrl());
     }
 
     public static function getUrlDataProvider(): array

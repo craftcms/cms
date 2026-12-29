@@ -17,9 +17,9 @@ class ElementActionCompatibilityTest extends TestCase
     {
         $action = Craft::$app->getElements()->createAction(LegacyDelete::class);
 
-        self::assertInstanceOf(LegacyDelete::class, $action);
-        self::assertInstanceOf(Delete::class, $action);
-        self::assertInstanceOf(ElementActionInterface::class, $action);
+        $this->assertInstanceOf(LegacyDelete::class, $action);
+        $this->assertInstanceOf(Delete::class, $action);
+        $this->assertInstanceOf(ElementActionInterface::class, $action);
     }
 
     public function testLegacyElementActionSupportsYiiDefineRules(): void
@@ -35,14 +35,14 @@ class ElementActionCompatibilityTest extends TestCase
             }
         };
 
-        self::assertFalse($action->validate());
-        self::assertTrue($action->hasErrors('status'));
-        self::assertSame(['Status cannot be blank.'], $action->getErrors('status'));
+        $this->assertFalse($action->validate());
+        $this->assertTrue($action->hasErrors('status'));
+        $this->assertSame(['Status cannot be blank.'], $action->getErrors('status'));
 
         $action->status = 'enabled';
 
-        self::assertTrue($action->validate());
-        self::assertFalse($action->hasErrors('status'));
+        $this->assertTrue($action->validate());
+        $this->assertFalse($action->hasErrors('status'));
     }
 
     public function testLegacyDownloadActionsExposeSymfonyResponses(): void
@@ -62,8 +62,8 @@ class ElementActionCompatibilityTest extends TestCase
 
         $downloadResponse = $action->getResponse();
 
-        self::assertNotNull($downloadResponse);
-        self::assertSame('downloaded', $downloadResponse->getContent());
-        self::assertStringContainsString('entries.txt', (string)$downloadResponse->headers->get('content-disposition'));
+        $this->assertNotNull($downloadResponse);
+        $this->assertSame('downloaded', $downloadResponse->getContent());
+        $this->assertStringContainsString('entries.txt', (string)$downloadResponse->headers->get('content-disposition'));
     }
 }

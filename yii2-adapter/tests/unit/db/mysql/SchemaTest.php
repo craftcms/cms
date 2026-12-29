@@ -29,7 +29,7 @@ class SchemaTest extends TestCase
             $this->markTestSkipped('The test database isn’t MySQL.');
         }
 
-        self::assertSame($expected, $this->invokeMethod($schema, '_sslDirectivesFromPrintDefaults', [$output]));
+        $this->assertSame($expected, $this->invokeMethod($schema, '_sslDirectivesFromPrintDefaults', [$output]));
     }
 
     public static function sslDirectivesFromPrintDefaultsDataProvider(): array
