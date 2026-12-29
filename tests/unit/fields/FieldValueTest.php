@@ -67,8 +67,8 @@ class FieldValueTest extends TestCase
             ['label' => 'Scarlet', 'value' => 'red'],
             ['label' => 'Teal', 'value' => 'teal'],
         ];
-        if ($default === '') {
-            $options[] = ['label' => 'None', 'value' => ''];
+        if ($default !== null && !in_array($default, ['red', 'teal'], true)) {
+            $options[] = ['label' => $default === '' ? 'None' : 'Odd', 'value' => $default];
         }
         $field = new RadioButtons([
             'handle' => 'ink',
@@ -112,6 +112,7 @@ class FieldValueTest extends TestCase
             'removed option, with default' => ['gone', 'teal', false, 'Teal', true],
             'removed option, with blank default' => ['gone', '', false, 'None', true],
             'empty, with blank default' => [null, '', false, 'None', false],
+            'empty, with JSON-like default' => [null, '[1,2]', false, 'Odd', true],
             'selected option, with default' => ['red', 'teal', false, 'Scarlet', false],
             'empty, with default and custom options' => [null, 'teal', true, 'Teal', true],
             'custom value, with default' => ['Mauve', 'teal', true, 'Other:', false],

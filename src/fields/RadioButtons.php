@@ -66,7 +66,8 @@ class RadioButtons extends BaseOptionsField implements SortableFieldInterface
         if ($this->selectsDefaultInstead($value)) {
             // Compare the default against the stored value, so it gets saved even if it's left selected
             Craft::$app->getView()->setInitialDeltaValue($this->handle, $value->value);
-            $value = $this->normalizeValue($this->defaultValue(), null);
+            // Encoded, so option values such as `[1,2]` aren't read as serialized input
+            $value = $this->normalizeValue($this->encodeValue($this->defaultValue()), null);
         } elseif (!$value->valid && !$this->customOptions) {
             Craft::$app->getView()->setInitialDeltaValue($this->handle, null);
         }
