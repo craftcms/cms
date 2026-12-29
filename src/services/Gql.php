@@ -1559,6 +1559,11 @@ class Gql extends Component
             return null;
         }
 
+        // Results for session requests can depend on the session
+        if ($schema->session) {
+            return null;
+        }
+
         // Do not cache mutations
         if (GqlHelper::isMutation($query, $operationName)) {
             return null;
