@@ -2087,8 +2087,9 @@ class GeneralConfig extends BaseConfig
     public bool $omitScriptNameInUrls = false;
 
     /**
-     * @var bool Whether Craft should optimize images for reduced file sizes without noticeably reducing image quality. (Only supported when
-     * ImageMagick is used.)
+     * @var bool Whether Craft should optimize images for reduced file sizes without noticeably reducing image quality.
+     *
+     * When enabled, PNG images are saved with the highest compression level. Other optimizations are only supported when ImageMagick is used.
      *
      * ::: code
      * ```php Static Config
