@@ -19,20 +19,6 @@ on:
 permissions:
   contents: read
 
-# A tag push and its accompanying branch push (e.g. cutting a release) can trigger two runs for the same
-# commit at the same instant. Queue same-commit runs instead of letting them install frontend dependencies
-# concurrently, since simultaneous installs hit the private FontAwesome kit registry with the same token
-# and can come back with an incomplete package. Other runs queue per destination cms-assets branch, so
-# PR and manual runs for one branch never race.
-concurrency:
-  group: >-
-    sync-cms-assets-${{
-      github.event_name == 'pull_request' && format('{0}:{1}', github.event.pull_request.head.repo.full_name, github.head_ref) ||
-      (github.ref_type == 'tag' || github.ref_name == '6.x') && github.sha ||
-      github.ref_name
-    }}
-  cancel-in-progress: false
-
 jobs:
   sync:
     name: Sync CMS assets
@@ -46,6 +32,19 @@ jobs:
           github.event.pull_request.head.repo.full_name == github.repository
         )
       )
+    # A tag push and its accompanying branch push (e.g. cutting a release) can trigger two runs for the same
+    # commit at the same instant. Queue same-commit runs instead of letting them install frontend dependencies
+    # concurrently, since simultaneous installs hit the private FontAwesome kit registry with the same token
+    # and can come back with an incomplete package. Other runs queue per destination cms-assets branch, so
+    # PR and manual runs for one branch never race. On the job, so runs that skip it, such as PR title
+    # edits, can't take a pending sync's place in the group.
+    concurrency:
+      group: >-
+        sync-cms-assets-${{
+          (github.ref_type == 'tag' || github.ref_name == '6.x') && github.sha ||
+          format('{0}:{1}', github.event.pull_request.head.repo.full_name || github.repository, github.head_ref || github.ref_name)
+        }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     env:
       BRANCH: ${{ github.head_ref || github.ref_name }}
