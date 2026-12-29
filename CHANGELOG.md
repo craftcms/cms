@@ -6,6 +6,7 @@
 - Improved the performance of requests when routes are cached. ([#22054](https://github.com/craftcms/cms/issues/22054), [#22184](https://github.com/craftcms/cms/pull/22184))
 - Improved the performance of the dashboard and element indexes. ([#22302](https://github.com/craftcms/cms/pull/22302))
 - Improved the performance of Plain Text, Markdown, and Table fields with long text values. ([#22055](https://github.com/craftcms/cms/issues/22055), [#22170](https://github.com/craftcms/cms/pull/22170))
+- Improved the performance of edit pages with large Table fields. ([#22333](https://github.com/craftcms/cms/pull/22333))
 - Field layout elements’ widths can now be set to thirds in the field layout designer. ([#22334](https://github.com/craftcms/cms/pull/22334))
 - Added the `choices` property to the `craft-slide-picker-button` component. ([#22334](https://github.com/craftcms/cms/pull/22334))
 - Text condition rules now have “does not begin with” and “does not end with” operators. ([#16276](https://github.com/craftcms/cms/pull/16276), [#22264](https://github.com/craftcms/cms/pull/22264))
@@ -21,6 +22,8 @@
 - Added `CraftCms\Cms\Gql\Data\GqlSchema::$session`. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
 - Added the `Request::isFromStatefulDomain()` macro. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
 - Added `craft\web\Request::getIsFromStatefulDomain()`. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
+- Added `CraftCms\Cms\Http\Middleware\AuthenticateStatefulRequest`, which lets plugin routes authenticate requests from domains listed in the `security.statefulDomains` config setting with the session. ([#22326](https://github.com/craftcms/cms/pull/22326), [#22327](https://github.com/craftcms/cms/pull/22327))
+- Added `craft\web\Controller::authenticateStatefulRequest()`. ([#22326](https://github.com/craftcms/cms/pull/22326), [#22327](https://github.com/craftcms/cms/pull/22327))
 - Added `Craft.BaseElementIndex::addHistoryEntry()`. ([#12826](https://github.com/craftcms/cms/discussions/12826))
 - Added `craft\console\controllers\EntrifyController::EVENT_ENTRIFY_CATEGORIES`, `EVENT_ENTRIFY_GLOBAL_SET`, and `EVENT_ENTRIFY_TAGS`. ([#13391](https://github.com/craftcms/cms/pull/13391))
 - Added `craft\events\EntrifyCategoriesEvent`, `EntrifyGlobalSetEvent`, and `EntrifyTagsEvent`. ([#13391](https://github.com/craftcms/cms/pull/13391))
@@ -168,6 +171,7 @@
 - Fixed a bug where deleting an archived entry didn’t delete its nested entries in other sites, in Matrix fields that kept them per site. ([#22314](https://github.com/craftcms/cms/pull/22314))
 - Fixed a bug where control panel forms could be submitted again while the previous submission was still loading. Legacy forms that download a file can opt out with a `data-allow-resubmit` attribute. ([#1972](https://github.com/craftcms/cms/issues/1972))
 - Fixed a bug where UUID keys in project config YAML files weren’t sorted alphabetically. ([#12710](https://github.com/craftcms/cms/issues/12710))
+- Fixed an error that occurred when creating an entry before or after another entry in a Structure section. ([#22335](https://github.com/craftcms/cms/pull/22335))
 
 ## 6.0.0-beta.6 - 2026-12-22
 

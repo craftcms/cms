@@ -243,7 +243,7 @@ readonly class CreateEntryController
             return;
         }
 
-        if ($nextId = $this->request->input('before')) {
+        if ($nextId = $this->request->integer('before')) {
             $nextEntry = $this->entries->getEntryById($nextId, $site->id, [
                 'structureId' => $section->structureId,
             ]);
@@ -253,7 +253,7 @@ readonly class CreateEntryController
             return;
         }
 
-        if ($prevId = $this->request->input('after')) {
+        if ($prevId = $this->request->integer('after')) {
             $prevEntry = $this->entries->getEntryById($prevId, $site->id, [
                 'structureId' => $section->structureId,
             ]);
