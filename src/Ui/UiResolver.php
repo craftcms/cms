@@ -199,7 +199,8 @@ class UiResolver
         $this->set($this->values, $path, $value);
         $this->controlPathIndex[$pathKey] = true;
 
-        $nestedContext = new UiContext(
+        $nestedDefinitions = $control->nestedUis($value);
+        $nestedContext = $nestedDefinitions === [] ? $context : new UiContext(
             values: array_replace_recursive($context->values, $this->values),
             mode: $context->mode,
             preview: $context->preview,
@@ -244,7 +245,7 @@ class UiResolver
                     $definition['ui']->nodes(),
                 ),
             );
-        }, $control->nestedUis($value));
+        }, $nestedDefinitions);
 
         return new ControlPayload(
             type: $type,
