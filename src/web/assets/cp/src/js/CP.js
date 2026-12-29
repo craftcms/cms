@@ -1964,7 +1964,7 @@ Craft.CP = Garnish.Base.extend(
 
       // update the current URL
       const url = Craft.getUrl(document.location.href, {site: site.handle});
-      history.replaceState({}, '', url);
+      history.replaceState(history.state, '', url);
 
       // update the site--x body class
       for (const className of document.body.classList) {
