@@ -232,10 +232,11 @@
 
   // Rows that can't be chosen, such as already-related elements or ones past
   // a branch limit. The checkbox alone fades too little to tell them apart.
+  // The structure toggle still works, so it keeps its contrast.
   :deep(tr[data-unselectable]) {
     cursor: not-allowed;
 
-    > td:not(.cp-table-cell--select) {
+    > td:not(.cp-table-cell--select, .cp-table-cell--structure) {
       opacity: 0.5;
     }
   }

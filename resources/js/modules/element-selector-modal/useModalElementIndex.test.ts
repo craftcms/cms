@@ -842,6 +842,33 @@ describe('structure sources', () => {
         expect(selected()).toEqual(['Drinks', 'Food', 'Tea']);
       });
 
+      it('goes by structure bounds when a condition hides the row between branches', async () => {
+        // Without Banana, Cavendish follows Apple one level down, but it's in Banana's branch
+        const {toggle, selected} = mountTree(null, {
+          selectAncestors: true,
+          hidden: ['Banana'],
+        });
+
+        await toggle('Cavendish', true);
+        expect(selected()).toEqual(['Cavendish', 'Food', 'Fruit']);
+
+        await toggle('Apple', true);
+        await toggle('Apple', false);
+        expect(selected()).toEqual(['Cavendish', 'Food', 'Fruit']);
+      });
+
+      it('goes by levels without structure bounds', async () => {
+        const {toggle, selected} = mountTree(null, {
+          selectAncestors: true,
+          bounds: false,
+        });
+
+        await toggle('Gala', true);
+        expect(selected()).toEqual(['Apple', 'Food', 'Fruit', 'Gala']);
+        await toggle('Fruit', false);
+        expect(selected()).toEqual(['Food']);
+      });
+
       it('leaves an ancestor that’s already related alone', async () => {
         const {toggle, selected} = mountTree(null, {
           selectAncestors: true,

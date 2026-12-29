@@ -236,19 +236,30 @@ export function useModalElementIndex(options: Options) {
       const deselected = new Set(
         previousIds.map(String).filter((id) => !selected.has(id))
       );
+      // Structure bounds decide ancestry when rows have them, as rows a
+      // condition hides leave gaps that levels alone can't account for.
+      const hasBounds = rows.every((r) => r.lft != null && r.rgt != null);
+      const contains = (outer: Row, inner: Row) =>
+        outer.lft! < inner.lft! && inner.rgt! < outer.rgt!;
+      const descendants = (i: number): Row[] =>
+        hasBounds
+          ? rows.filter((r) => contains(rows[i]!, r))
+          : descendantIndexes(rows, i).map((d) => rows[d]!);
+      const ancestors = (i: number): Row[] =>
+        hasBounds
+          ? rows.filter((r) => contains(r, rows[i]!))
+          : ancestorIndexes(rows, i).map((a) => rows[a]!);
 
       rows.forEach((row, i) => {
         if (deselected.has(String(row.id))) {
-          for (const d of descendantIndexes(rows, i)) {
-            next.delete(String(rows[d]!.id));
+          for (const descendant of descendants(i)) {
+            next.delete(String(descendant.id));
           }
         }
       });
       rows.forEach((row, i) => {
         if (next.has(String(row.id))) {
-          for (const a of ancestorIndexes(rows, i)) {
-            const ancestor = rows[a]!;
-
+          for (const ancestor of ancestors(i)) {
             // An ancestor already related stays as it is.
             if (!disabledIds.value.has(Number(ancestor.id))) {
               next.add(String(ancestor.id));
