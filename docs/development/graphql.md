@@ -310,7 +310,7 @@ async function login(loginName, password) {
 }
 
 async function graphql(query, variables = {}) {
-  const response = await fetch(`${craft}/api`, {
+  const response = await fetch(`${craft}/graphql`, {
     method: 'POST',
     credentials: 'include',
     headers: {
