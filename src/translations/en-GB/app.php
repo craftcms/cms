@@ -2087,6 +2087,7 @@ return [
     'Unit Type' => 'Unit Type',
     'Units' => 'Units',
     'Unit' => 'Unit',
+    '{label} unit' => '{label} unit',
     'Unknown public content source: {handle}' => 'Unknown public content source: {handle}',
     'Unknown type' => 'Unknown type',
     'Unknown' => 'Unknown',

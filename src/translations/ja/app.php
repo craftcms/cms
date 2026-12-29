@@ -2087,6 +2087,7 @@ return [
     'Unit Type' => '単位の種類',
     'Units' => '単位',
     'Unit' => '単位',
+    '{label} unit' => '{label}の単位',
     'Unknown public content source: {handle}' => '不明な公開コンテンツソース：{handle}',
     'Unknown type' => '不明なタイプ',
     'Unknown' => '不明な',

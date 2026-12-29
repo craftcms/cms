@@ -73,7 +73,7 @@
             options: units,
             value: unit,
             inputAttributes: {
-                aria: {label: 'Unit'|t('app')},
+                aria: {label: field.name ? '{label} unit'|t('app', {label: field.getUiLabel()}) : 'Unit'|t('app')},
             },
         }) }}
     {% endif %}

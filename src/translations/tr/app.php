@@ -2087,6 +2087,7 @@ return [
     'Unit Type' => 'Birim Türü',
     'Units' => 'Birimler',
     'Unit' => 'Birim',
+    '{label} unit' => '{label} birimi',
     'Unknown public content source: {handle}' => 'Bilinmeyen genel içerik kaynağı: {handle}',
     'Unknown type' => 'Bilinmeyen tip',
     'Unknown' => 'Bilinmiyor',

@@ -2087,6 +2087,7 @@ return [
     'Unit Type' => 'Eenheidstype',
     'Units' => 'Eenheden',
     'Unit' => 'Eenheid',
+    '{label} unit' => 'Eenheid voor {label}',
     'Unknown public content source: {handle}' => 'Onbekende openbare inhoudsbron: {handle}',
     'Unknown type' => 'Onbekend type',
     'Unknown' => 'Onbekend',

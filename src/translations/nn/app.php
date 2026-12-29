@@ -2086,6 +2086,7 @@ return [
     'Unit Type' => 'Einingstype',
     'Units' => 'Einingar',
     'Unit' => 'Eining',
+    '{label} unit' => 'Eining for {label}',
     'Unknown public content source: {handle}' => 'Ukjend kjelde for offentleg innhald: {handle}',
     'Unknown type' => 'Ukjend type',
     'Unknown' => 'Ukjend',

@@ -2087,6 +2087,7 @@ return [
     'Unit Type' => 'نوع واحد',
     'Units' => 'واحدها',
     'Unit' => 'واحد',
+    '{label} unit' => 'واحد {label}',
     'Unknown public content source: {handle}' => 'منبع محتوای عمومی ناشناخته: {handle}',
     'Unknown type' => 'نوع ناشناخته',
     'Unknown' => 'ناشناخته',

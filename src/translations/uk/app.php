@@ -2087,6 +2087,7 @@ return [
     'Unit Type' => 'Тип одиниць',
     'Units' => 'Одиниці',
     'Unit' => 'Одиниця',
+    '{label} unit' => 'Одиниця для {label}',
     'Unknown public content source: {handle}' => 'Невідоме джерело публічного вмісту: {handle}',
     'Unknown type' => 'Невідомий тип',
     'Unknown' => 'Невідомо',

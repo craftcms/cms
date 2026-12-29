@@ -2087,6 +2087,7 @@ return [
     'Unit Type' => 'Jenis Satuan',
     'Units' => 'Satuan',
     'Unit' => 'Satuan',
+    '{label} unit' => 'Satuan {label}',
     'Unknown public content source: {handle}' => 'Sumber konten publik tidak dikenal: {handle}',
     'Unknown type' => 'Jenis tidak dikenal',
     'Unknown' => 'Tidak Diketahui',

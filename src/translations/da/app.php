@@ -2087,6 +2087,7 @@ return [
     'Unit Type' => 'Enhedstype',
     'Units' => 'Enheder',
     'Unit' => 'Enhed',
+    '{label} unit' => 'Enhed for {label}',
     'Unknown public content source: {handle}' => 'Ukendt kilde til offentligt indhold: {handle}',
     'Unknown type' => 'Ukendt type',
     'Unknown' => 'Ukendt',

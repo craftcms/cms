@@ -2087,6 +2087,7 @@ return [
     'Unit Type' => 'Τύπος μονάδας',
     'Units' => 'Μονάδες',
     'Unit' => 'Μονάδα',
+    '{label} unit' => 'Μονάδα για {label}',
     'Unknown public content source: {handle}' => 'Άγνωστη πηγή δημόσιου περιεχομένου: {handle}',
     'Unknown type' => 'Άγνωστος τύπος',
     'Unknown' => 'Άγνωστο',

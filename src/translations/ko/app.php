@@ -2087,6 +2087,7 @@ return [
     'Unit Type' => '단위 유형',
     'Units' => '단위',
     'Unit' => '단위',
+    '{label} unit' => '{label} 단위',
     'Unknown public content source: {handle}' => '알 수 없는 공개 콘텐츠 소스: {handle}',
     'Unknown type' => '알 수 없는 유형',
     'Unknown' => '알 수 없음',

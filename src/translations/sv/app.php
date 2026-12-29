@@ -2087,6 +2087,7 @@ return [
     'Unit Type' => 'Enhetstyp',
     'Units' => 'Enheter',
     'Unit' => 'Enhet',
+    '{label} unit' => 'Enhet för {label}',
     'Unknown public content source: {handle}' => 'Okänd källa för offentligt innehåll: {handle}',
     'Unknown type' => 'Okänd typ',
     'Unknown' => 'Okänt',

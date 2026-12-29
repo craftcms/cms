@@ -2087,6 +2087,7 @@ return [
     'Unit Type' => 'Egység típusa',
     'Units' => 'Egységek',
     'Unit' => 'Egység',
+    '{label} unit' => '{label} mértékegysége',
     'Unknown public content source: {handle}' => 'Ismeretlen nyilvános tartalomforrás: {handle}',
     'Unknown type' => 'Ismeretlen típus',
     'Unknown' => 'Ismeretlen',

@@ -2087,6 +2087,7 @@ return [
     'Unit Type' => 'Бирдиктин түрү',
     'Units' => 'Бирдиктер',
     'Unit' => 'Бирдик',
+    '{label} unit' => '{label} бирдиги',
     'Unknown public content source: {handle}' => 'Белгисиз ачык мазмун булагы: {handle}',
     'Unknown type' => 'Белгисиз түр',
     'Unknown' => 'Белгисиз',

@@ -2087,6 +2087,7 @@ return [
     'Unit Type' => 'סוג יחידה',
     'Units' => 'יחידות',
     'Unit' => 'יחידה',
+    '{label} unit' => 'יחידה עבור {label}',
     'Unknown public content source: {handle}' => 'מקור תוכן ציבורי לא ידוע: {handle}',
     'Unknown type' => 'סוג לא ידוע',
     'Unknown' => 'לא ידוע',

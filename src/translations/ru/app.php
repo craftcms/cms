@@ -2087,6 +2087,7 @@ return [
     'Unit Type' => 'Тип единиц измерения',
     'Units' => 'Единицы измерения',
     'Unit' => 'Единица изменения',
+    '{label} unit' => 'Единица измерения для {label}',
     'Unknown public content source: {handle}' => 'Неизвестный источник публичного контента: {handle}',
     'Unknown type' => 'Неизвестный тип',
     'Unknown' => 'Неизвестно',

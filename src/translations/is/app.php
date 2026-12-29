@@ -2087,6 +2087,7 @@ return [
     'Unit Type' => 'Tegund einingar',
     'Units' => 'Einingar',
     'Unit' => 'Eining',
+    '{label} unit' => 'Eining fyrir {label}',
     'Unknown public content source: {handle}' => 'Óþekkt uppspretta opinbers efnis: {handle}',
     'Unknown type' => 'Óþekkt gerð',
     'Unknown' => 'Óþekkt',

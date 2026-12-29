@@ -2087,6 +2087,7 @@ return [
     'Unit Type' => 'Einheitentyp',
     'Units' => 'Einheiten',
     'Unit' => 'Einheit',
+    '{label} unit' => 'Einheit für {label}',
     'Unknown public content source: {handle}' => 'Unbekannte öffentliche Inhaltsquelle: {handle}',
     'Unknown type' => 'Unbekannter Typ',
     'Unknown' => 'Unbekannt',

@@ -2087,6 +2087,7 @@ return [
     'Unit Type' => '单位类型',
     'Units' => '单位',
     'Unit' => '单位',
+    '{label} unit' => '{label}单位',
     'Unknown public content source: {handle}' => '未知的公开内容来源：{handle}',
     'Unknown type' => '未知类型',
     'Unknown' => '未知',

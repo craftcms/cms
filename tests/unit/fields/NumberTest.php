@@ -241,13 +241,14 @@ class NumberTest extends TestCase
     #[DataProvider('unitSelectDataProvider')]
     public function testInputListsSeveralUnitsBesideTheNumberWithTheValuesUnitSelected(int|float $value, ?float $step): void
     {
-        $field = new Number(['handle' => 'distance', 'showUnit' => true, 'unitType' => 'distance', 'units' => ['mile', 'kilometer'], 'step' => $step]);
+        $field = new Number(['name' => 'Distance', 'handle' => 'distance', 'showUnit' => true, 'unitType' => 'distance', 'units' => ['mile', 'kilometer'], 'step' => $step]);
         $crawler = $this->withFormattingLocale('en-US', fn (): \Symfony\Component\DomCrawler\Crawler => new Crawler($field->getInputHtml(new NumberData($value, 'kilometer'), null)));
         $options = $crawler->filter('select[name="distance[unit]"] option');
 
         self::assertSame([['mile', 'mi'], ['kilometer', 'km']], $options->each(fn (Crawler $option): array => [$option->attr('value'), $option->text()]));
         self::assertSame('kilometer', $crawler->filter('select option[selected]')->attr('value'));
-        self::assertSame('Unit', $crawler->filter('select')->attr('aria-label'));
+        // Named after its field, so several unit menus in one form are told apart
+        self::assertSame('Distance unit', $crawler->filter('select')->attr('aria-label'));
         self::assertSame((string)$value, $crawler->filter('input[name="distance[value]"]')->attr('value'));
     }
 

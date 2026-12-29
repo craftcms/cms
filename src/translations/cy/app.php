@@ -2087,6 +2087,7 @@ return [
     'Unit Type' => 'Math o Uned',
     'Units' => 'Unedau',
     'Unit' => 'Uned',
+    '{label} unit' => 'Uned {label}',
     'Unknown public content source: {handle}' => 'Ffynhonnell cynnwys cyhoeddus anhysbys: {handle}',
     'Unknown type' => 'Math anhysbys',
     'Unknown' => 'Anhysbys',
