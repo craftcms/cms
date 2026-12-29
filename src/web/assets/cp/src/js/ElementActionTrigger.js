@@ -58,7 +58,11 @@ Craft.ElementActionTrigger = Garnish.Base.extend(
       }
 
       this.updateTrigger();
-      this.elementIndex.on('selectionChange', this.updateTrigger.bind(this));
+      // Validation can depend on the total, which may arrive after the selection
+      this.elementIndex.on(
+        'selectionChange countResults',
+        this.updateTrigger.bind(this)
+      );
     },
 
     updateTrigger: function () {

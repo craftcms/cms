@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,9 +20,6 @@ abstract class AssetPreviewHandler extends Component implements AssetPreviewHand
 {
     public Asset $asset;
 
-    /**
-     * Constructor.
-     */
     public function __construct(Asset $asset)
     {
         parent::__construct([

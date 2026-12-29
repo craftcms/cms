@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,8 +17,6 @@ use craft\models\FieldLayout;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Generator
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.0
  */
@@ -25,7 +24,6 @@ abstract class Generator
 {
     /**
      * Get content fields for a given context.
-     *
      */
     protected static function getContentFields(mixed $context): array
     {

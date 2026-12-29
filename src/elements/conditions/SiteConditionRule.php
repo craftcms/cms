@@ -16,45 +16,46 @@ use craft\models\Site;
  */
 class SiteConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     * @inheritdoc
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Site');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['site', 'siteId'];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function options(): array
     {
-        return array_map(fn(Site $site): array => [
+        return array_map(fn (Site $site): array => [
             'label' => $site->getUiLabel(),
             'value' => $site->uid,
         ], Craft::$app->getSites()->getEditableSites());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        $sites = Craft::$app->getSites();
-        $query->siteId($this->paramValue(fn($uid) => $sites->getSiteByUid($uid, true)->id ?? null));
+        if (!$this->getValues()) {
+            return;
+        }
+
+        $sites = Craft::$app->getSites()->getAllSites($this->operator === self::OPERATOR_IN ? true : null);
+        $siteIds = [];
+        foreach ($sites as $site) {
+            if ($this->matchValue($site->uid)) {
+                $siteIds[] = $site->id;
+            }
+        }
+
+        if ($siteIds === []) {
+            $query->andWhere(['in', 'elements.id', []]);
+            return;
+        }
+
+        $query->siteId($siteIds);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function matchElement(ElementInterface $element): bool
     {
         return $this->matchValue($element->getSite()->uid);

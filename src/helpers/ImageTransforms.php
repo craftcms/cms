@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -46,7 +47,6 @@ class ImageTransforms
 
     /**
      * Create an AssetImageTransform model from a string.
-     *
      */
     public static function createTransformFromString(string $transformString): ImageTransform
     {
@@ -84,6 +84,17 @@ class ImageTransforms
     }
 
     /**
+     * Returns the formats that image transforms can be saved as.
+     *
+     * @return string[]
+     * @since 5.12.6
+     */
+    public static function allowedFormats(): array
+    {
+        return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'bmp', 'heic', 'ico', 'jp2', 'jxl', 'tiff', 'svg'];
+    }
+
+    /**
      * Detect the auto web-safe format for the Asset. Returns null, if the Asset is not an image.
      *
      * @throws AssetOperationException If attempting to detect an image format for a non-image.
@@ -104,11 +115,10 @@ class ImageTransforms
 
     /**
      * Extend a transform by taking an existing transform and overriding its parameters.
-     *
      */
     public static function extendTransform(ImageTransform $transform, array $parameters): ImageTransform
     {
-        if (!empty($parameters)) {
+        if ($parameters !== []) {
             // Don't change the same transform
             $transform = clone $transform;
 
@@ -298,14 +308,12 @@ class ImageTransforms
                 throw new InvalidArgumentException('Invalid transform config.');
             }
 
-            if (!empty($transform['width']) && !is_numeric($transform['width'])) {
-                Craft::warning("Invalid transform width: {$transform['width']}", __METHOD__);
-                $transform['width'] = null;
-            }
-
-            if (!empty($transform['height']) && !is_numeric($transform['height'])) {
-                Craft::warning("Invalid transform height: {$transform['height']}", __METHOD__);
-                $transform['height'] = null;
+            foreach (['width', 'height', 'quality'] as $key) {
+                if (isset($transform[$key]) && !is_numeric($transform[$key])) {
+                    $value = is_scalar($transform[$key]) ? $transform[$key] : gettype($transform[$key]);
+                    Craft::warning("Invalid transform $key: $value", __METHOD__);
+                    $transform[$key] = null;
+                }
             }
 
             if (!empty($transform['fill'])) {
@@ -316,6 +324,15 @@ class ImageTransforms
                     Craft::warning("Invalid transform fill: {$transform['fill']}", __METHOD__);
                     $transform['fill'] = null;
                 }
+            }
+
+            if (
+                isset($transform['format']) &&
+                $transform['format'] !== '' &&
+                (!is_string($transform['format']) || !in_array(strtolower($transform['format']), static::allowedFormats(), true))
+            ) {
+                Craft::warning('Invalid transform format: ' . (is_string($transform['format']) ? $transform['format'] : gettype($transform['format'])), __METHOD__);
+                $transform['format'] = null;
             }
 
             if (array_key_exists('transform', $transform)) {
@@ -421,6 +438,10 @@ class ImageTransforms
         $ext = strtolower($asset->getExtension());
         if (!Image::canManipulateAsImage($ext)) {
             throw new ImageTransformException("Transforming .$ext files is not supported.");
+        }
+
+        if ($transform->format && !in_array(strtolower($transform->format), static::allowedFormats(), true)) {
+            throw new ImageTransformException("The `$transform->format` format is not a valid transform format.");
         }
 
         $format = $transform->format ?: static::detectTransformFormat($asset);

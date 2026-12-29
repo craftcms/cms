@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -26,16 +27,10 @@ use yii\web\ServerErrorHttpException;
  */
 class PreviewController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = [
         'preview' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         // Don't require CSRF validation for POSTed preview requests
@@ -113,7 +108,7 @@ class PreviewController extends Controller
             return $this->redirect($redirect);
         }
 
-        return $this->asJson(compact('token'));
+        return $this->asJson(['token' => $token]);
     }
 
     /**
@@ -158,11 +153,9 @@ class PreviewController extends Controller
                     ->one();
             }
 
-            if (!isset($element)) {
-                $element = $query
-                    ->id($canonicalId)
-                    ->one();
-            }
+            $element ??= $query
+                ->id($canonicalId)
+                ->one();
         }
 
         if ($element) {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,8 +18,6 @@ use craft\helpers\StringHelper;
 use craft\queue\jobs\ReplaceRelations;
 
 /**
- * Class RelationDeletionBlocker
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.10.0
  */
@@ -28,8 +27,6 @@ class RelationDeletionBlocker extends BaseDeletionBlocker implements Replaceable
     protected int $relationCount;
 
     /**
-     * Constructor
-     *
      * @param class-string<ElementInterface> $sourceElementType
      */
     public function __construct(
@@ -61,7 +58,6 @@ class RelationDeletionBlocker extends BaseDeletionBlocker implements Replaceable
     }
 
     /**
-     * @inheritdoc
      * @since 5.13.0
      */
     public function getReplacementJobs(ElementInterface $replacement): array
@@ -112,7 +108,7 @@ class RelationDeletionBlocker extends BaseDeletionBlocker implements Replaceable
                 'label' => Craft::t('app', 'Replace {numRelations, plural, =1{relation} other{relations}}', [
                     'numRelations' => $this->relationCount,
                 ]),
-                'callback' => Html::jsWithVars(fn(
+                'callback' => Html::jsWithVars(fn (
                     $targetElementType,
                     $targetIds,
                     $hardDelete,
@@ -144,7 +140,7 @@ JS, [
                 'label' => Craft::t('app', 'Remove {numRelations, plural, =1{relation} other{relations}}', [
                     'numRelations' => $this->relationCount,
                 ]),
-                'callback' => Html::jsWithVars(fn($message): string => "resolve($message);", [
+                'callback' => Html::jsWithVars(fn ($message): string => "resolve($message);", [
                     StringHelper::upperCaseFirst(Craft::t('app', 'The {numRelations, plural, =1{relation} other {relations}} will be removed once the {numTargets, plural, =1{{targetTypeSingular} is} other{{targetTypePlural} are}} deleted.', [
                         'targetTypeSingular' => $targetElementType::lowerDisplayName(),
                         'targetTypePlural' => $targetElementType::pluralLowerDisplayName(),

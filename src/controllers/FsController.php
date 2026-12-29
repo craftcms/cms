@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -32,9 +33,6 @@ class FsController extends Controller
 {
     private bool $readOnly;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -102,9 +100,7 @@ class FsController extends Controller
             /** @var Fs $fsInstance */
             $fsInstance = Craft::createObject($fsType);
 
-            if ($filesystem === null) {
-                $filesystem = $fsInstance;
-            }
+            $filesystem ??= $fsInstance;
 
             $fsInstances[$fsType] = $fsInstance;
             $fsOptions[] = [
@@ -155,7 +151,6 @@ class FsController extends Controller
     /**
      * Saves a filesystem.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      */
     public function actionSave(): ?YiiResponse

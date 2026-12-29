@@ -10,18 +10,12 @@ use craft\db\Table;
  */
 class m230524_000002_entry_type_colors extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $this->addColumn(Table::ENTRYTYPES, 'color', $this->string()->after('icon'));
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m230524_000002_entry_type_colors cannot be reverted.\n";

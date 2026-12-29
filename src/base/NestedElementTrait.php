@@ -19,8 +19,6 @@ use craft\web\twig\AllowedInSandbox;
 use yii\base\InvalidConfigException;
 
 /**
- * NestedElementTrait
- *
  * @property ElementInterface|null $primaryOwner the primary owner element
  * @property ElementInterface|null $owner the owner element
  * @property int|null $primaryOwnerId the primary owner element’s ID
@@ -32,34 +30,30 @@ use yii\base\InvalidConfigException;
  */
 trait NestedElementTrait
 {
-    /**
-     * @inheritdoc
-     */
+    private const OWNER_STATUSES = [Element::STATUS_ENABLED, Element::STATUS_DISABLED, Element::STATUS_ARCHIVED];
+
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {
-        switch ($handle) {
-            case 'owner':
-            case 'primaryOwner':
+        return match ($handle) {
+            /** @phpstan-ignore-next-line */
+            'owner', 'primaryOwner' => [
                 /** @phpstan-ignore-next-line */
-                return [
-                    /** @phpstan-ignore-next-line */
-                    'map' => array_filter(array_map(function(NestedElementInterface $element) use ($handle) {
-                        $ownerId = match ($handle) {
-                            'owner' => $element->getOwnerId(),
-                            'primaryOwner' => $element->getPrimaryOwnerId(),
-                        };
-                        return $ownerId ? [
-                            'source' => $element->id,
-                            'target' => $ownerId,
-                        ] : null;
-                    }, $sourceElements)),
-                    'criteria' => [
-                        'status' => null,
-                    ],
-                ];
-            default:
-                return parent::eagerLoadingMap($sourceElements, $handle);
-        }
+                'map' => array_filter(array_map(function (NestedElementInterface $element) use ($handle): ?array {
+                    $ownerId = match ($handle) {
+                        'owner' => $element->getOwnerId(),
+                        'primaryOwner' => $element->getPrimaryOwnerId(),
+                    };
+                    return $ownerId ? [
+                        'source' => $element->id,
+                        'target' => $ownerId,
+                    ] : null;
+                }, $sourceElements)),
+                'criteria' => [
+                    'status' => self::OWNER_STATUSES,
+                ],
+            ],
+            default => parent::eagerLoadingMap($sourceElements, $handle),
+        };
     }
 
     /**
@@ -152,9 +146,6 @@ trait NestedElementTrait
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributes(): array
     {
         $names = parent::attributes();
@@ -163,9 +154,6 @@ trait NestedElementTrait
         return $names;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function extraFields(): array
     {
         $names = parent::extraFields();
@@ -174,17 +162,11 @@ trait NestedElementTrait
         return $names;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPrimaryOwnerId(): ?int
     {
         return $this->primaryOwnerId ?? $this->ownerId;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setPrimaryOwnerId(?int $id): void
     {
         $this->primaryOwnerId = $id;
@@ -194,9 +176,6 @@ trait NestedElementTrait
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPrimaryOwner(): ?ElementInterface
     {
         if (!isset($this->_primaryOwner)) {
@@ -206,12 +185,12 @@ trait NestedElementTrait
             }
 
             $sameSiteElements = isset($this->id, $this->elementQueryResult)
-                ? array_filter($this->elementQueryResult, fn(ElementInterface $element): bool => $element->siteId === $this->siteId)
+                ? array_filter($this->elementQueryResult, fn (ElementInterface $element): bool => $element->siteId === $this->siteId)
                 : [];
 
-            if (!empty($sameSiteElements)) {
-                // Eager-load the primary owner for each of the elements in the result,
-                // as we're probably going to end up needing them too
+            if (in_array($this, $sameSiteElements, true)) {
+                // A clone can retain the original query result without being part of it.
+                // Eager loading that result would only populate the original elements.
                 Craft::$app->getElements()->eagerLoadElements($this::class, $sameSiteElements, [
                     [
                         'path' => 'primaryOwner',
@@ -241,26 +220,17 @@ trait NestedElementTrait
         return $this->_primaryOwner ?: null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setPrimaryOwner(?ElementInterface $owner): void
     {
         $this->_primaryOwner = $owner ?? false;
         $this->primaryOwnerId = $owner->id ?? null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getOwnerId(): ?int
     {
         return $this->ownerId ?? $this->primaryOwnerId;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setOwnerId(?int $id): void
     {
         $this->ownerId = $id;
@@ -270,9 +240,6 @@ trait NestedElementTrait
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getOwner(): ?ElementInterface
     {
         if (!isset($this->_owner)) {
@@ -287,10 +254,10 @@ trait NestedElementTrait
             }
 
             $sameSiteElements = isset($this->id, $this->elementQueryResult)
-                ? array_filter($this->elementQueryResult, fn(ElementInterface $element): bool => $element->siteId === $this->siteId)
+                ? array_filter($this->elementQueryResult, fn (ElementInterface $element): bool => $element->siteId === $this->siteId)
                 : [];
 
-            if (!empty($sameSiteElements)) {
+            if (in_array($this, $sameSiteElements, true)) {
                 // Eager-load the owner for each of the elements in the result,
                 // as we're probably going to end up needing them too
                 Craft::$app->getElements()->eagerLoadElements($this::class, $sameSiteElements, [
@@ -322,9 +289,6 @@ trait NestedElementTrait
         return $this->_owner ?: null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getOwners(array $criteria = []): array
     {
         if (!isset($this->_owners)) {
@@ -355,7 +319,7 @@ trait NestedElementTrait
             'site' => '*',
             'preferSites' => [$this->siteId],
             'unique' => true,
-            'status' => null,
+            'status' => self::OWNER_STATUSES,
             'drafts' => null,
             'provisionalDrafts' => null,
             'revisions' => null,
@@ -363,18 +327,12 @@ trait NestedElementTrait
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setOwner(?ElementInterface $owner): void
     {
         $this->_owner = $owner ?? false;
         $this->ownerId = $owner->id ?? null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getField(): ?ElementContainerFieldInterface
     {
         if (!isset($this->fieldId)) {
@@ -400,33 +358,21 @@ trait NestedElementTrait
         return $field;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSortOrder(): ?int
     {
         return $this->sortOrder;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setSortOrder(?int $sortOrder): void
     {
         $this->sortOrder = $sortOrder;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setSaveOwnership(bool $saveOwnership): void
     {
         $this->saveOwnership = $saveOwnership;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function addInvalidNestedElementIds(array $ids): void
     {
         parent::addInvalidNestedElementIds($ids);
@@ -436,21 +382,13 @@ trait NestedElementTrait
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setEagerLoadedElements(string $handle, array $elements, EagerLoadPlan $plan): void
     {
-        switch ($plan->handle) {
-            case 'owner':
-                $this->setOwner(reset($elements) ?: null);
-                break;
-            case 'primaryOwner':
-                $this->setPrimaryOwner(reset($elements) ?: null);
-                break;
-            default:
-                parent::setEagerLoadedElements($handle, $elements, $plan);
-        }
+        match ($plan->handle) {
+            'owner' => $this->setOwner(reset($elements) ?: null),
+            'primaryOwner' => $this->setPrimaryOwner(reset($elements) ?: null),
+            default => parent::setEagerLoadedElements($handle, $elements, $plan),
+        };
     }
 
     /**
@@ -489,20 +427,12 @@ trait NestedElementTrait
             return;
         }
 
-        if (!isset($this->sortOrder) && (!$isNew || $this->duplicateOf)) {
-            // figure out if we should proceed this way
-            // if we're dealing with an element that's being duplicated, and it has a draftId
-            // it means we're creating a draft of something
-            // if we're duplicating element via duplicate action - draftId would be empty
+        if (!isset($this->sortOrder)) {
             $elementId = null;
-
-            if ($this->duplicateOf) {
-                if ($this->draftId) {
-                    $elementId = $this->duplicateOf->id;
-                }
-            } else {
-                // if we're not duplicating, use this element's id
+            if (!$isNew) {
                 $elementId = $this->id;
+            } elseif ($this->draftId) {
+                $elementId = $this->duplicateOf?->id;
             }
 
             if ($elementId) {

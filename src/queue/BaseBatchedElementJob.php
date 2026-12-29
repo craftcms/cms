@@ -23,33 +23,21 @@ abstract class BaseBatchedElementJob extends BaseBatchedJob
 
     private bool $bulkOpEnded = false;
 
-    /**
-     * @inheritdoc
-     */
     protected function before(): void
     {
         $this->bulkOpKey = Craft::$app->getElements()->beginBulkOp();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function beforeBatch(): void
     {
         Craft::$app->getElements()->resumeBulkOp($this->bulkOpKey);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function after(): void
     {
         $this->endBulkOp();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function stopped(): void
     {
         $this->endBulkOp();

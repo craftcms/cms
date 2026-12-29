@@ -20,6 +20,7 @@ use craft\models\FieldLayout;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
 use craft\models\Site;
+use craft\models\UserGroup;
 use craft\test\TestCase;
 use Mcp\Server\Transport\StdioTransport;
 
@@ -64,8 +65,8 @@ class StdioTransportTest extends TestCase
 
         $response = file_get_contents($outputPath);
         unlink($outputPath);
-        self::assertStringContainsString('"id":"create"', $response);
-        self::assertStringNotContainsString('"isError":true', $response);
+        self::assertStringContainsString('"id":"create"', (string) $response);
+        self::assertStringNotContainsString('"isError":true', (string) $response);
 
         // The console request hasn't ended, so only the stdio server could have saved it
         self::assertTrue((new Query())
@@ -90,7 +91,7 @@ class StdioTransportTest extends TestCase
             'update' => ['configuration_update', [...$identifier, 'attributes' => ['name' => 'MCP Tagline 2']]],
         ], [
             // Change the field the way another process, such as `craft project-config/set`, would
-            'read' => function() use ($uid): void {
+            'read' => function () use ($uid): void {
                 $db = Craft::$app->getDb();
                 $db->createCommand()->update(Table::PROJECTCONFIG, ['value' => Json::encode('Changed elsewhere')], ['path' => "fields.$uid.instructions"])->execute();
                 $db->createCommand()->update(Table::FIELDS, ['instructions' => 'Changed elsewhere'], ['uid' => $uid])->execute();
@@ -103,7 +104,7 @@ class StdioTransportTest extends TestCase
         self::assertFalse($responses['update']['result']['isError']);
         self::assertEquals(
             ["fields.$uid.instructions" => 'Changed elsewhere', "fields.$uid.name" => 'MCP Tagline 2'],
-            array_map([Json::class, 'decode'], (new Query())
+            array_map(Json::decode(...), (new Query())
                 ->select(['value', 'path'])
                 ->from(Table::PROJECTCONFIG)
                 ->where(['path' => ["fields.$uid.name", "fields.$uid.instructions"]])
@@ -133,7 +134,7 @@ class StdioTransportTest extends TestCase
             'after' => ['configuration_list', ['type' => 'routes']],
         ], [
             // Make the new site primary the way another process would
-            'before' => function() use ($site): void {
+            'before' => function () use ($site): void {
                 $db = Craft::$app->getDb();
                 $db->createCommand()->update(Table::SITES, ['primary' => false])->execute();
                 $db->createCommand()->update(Table::SITES, ['primary' => true], ['id' => $site->id])->execute();
@@ -141,7 +142,7 @@ class StdioTransportTest extends TestCase
             },
         ]);
 
-        $uris = fn(string $id): array => array_column($responses[$id]['result']['structuredContent']['items'], 'uri');
+        $uris = fn (string $id): array => array_column($responses[$id]['result']['structuredContent']['items'], 'uri');
         self::assertNotContains('mcp-second', $uris('before'));
         self::assertContains('mcp-second', $uris('after'));
     }
@@ -161,7 +162,7 @@ class StdioTransportTest extends TestCase
             ], [
                 // Grant a permission the way another process would. Direct user permissions aren’t in the project config,
                 // so the config version doesn’t change.
-                'before' => function() use ($user): void {
+                'before' => function () use ($user): void {
                     $db = Craft::$app->getDb();
                     $db->createCommand()->insert(Table::USERPERMISSIONS, ['name' => 'mcpstdioprobe'])->execute();
                     $db->createCommand()->insert(Table::USERPERMISSIONS_USERS, [
@@ -176,6 +177,34 @@ class StdioTransportTest extends TestCase
 
         self::assertNotContains('mcpstdioprobe', $responses['before']['result']['structuredContent']['permissions']);
         self::assertContains('mcpstdioprobe', $responses['after']['result']['structuredContent']['permissions']);
+    }
+
+    public function testUserGroupChangesFromOtherProcessesAreSeenBetweenMessages(): void
+    {
+        $originalEdition = Craft::$app->edition;
+        Craft::$app->edition = CmsEdition::Pro;
+
+        try {
+            Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
+            $group = new UserGroup(['name' => 'MCP Editors', 'handle' => 'mcpEditors']);
+            self::assertTrue(Craft::$app->getUserGroups()->saveGroup($group));
+            Craft::$app->getProjectConfig()->flush();
+
+            $responses = $this->serve([
+                'before' => ['configuration_list', ['type' => 'user-groups']],
+                'after' => ['configuration_list', ['type' => 'user-groups']],
+            ], ['before' => function () use ($group): void {
+                Craft::$app->getDb()->createCommand()
+                    ->update(Table::USERGROUPS, ['name' => 'Renamed MCP Editors'], ['id' => $group->id])
+                    ->execute();
+                $this->bumpConfigVersion();
+            }]);
+        } finally {
+            Craft::$app->edition = $originalEdition;
+        }
+
+        self::assertStringNotContainsString('Renamed MCP Editors', Json::encode($responses['before']));
+        self::assertStringContainsString('Renamed MCP Editors', Json::encode($responses['after']));
     }
 
     public function testFieldsAddedByOtherProcessesCanBeReadBetweenMessages(): void
@@ -211,7 +240,7 @@ class StdioTransportTest extends TestCase
                 'get' => ['elements_get', ['type' => 'entries', 'id' => $entry->id, 'fields' => ['mcpSubtitle']]],
             ], [
                 // Leave the field’s handle unknown to this process, as if another process had added it
-                'before' => function(): void {
+                'before' => function (): void {
                     unset(CustomFieldBehavior::$fieldHandles['mcpSubtitle']);
                     $this->bumpConfigVersion();
                 },
@@ -222,7 +251,7 @@ class StdioTransportTest extends TestCase
 
         self::assertArrayNotHasKey('error', $responses['get'], json_encode($responses['get']));
         self::assertFalse($responses['get']['result']['isError'] ?? false, json_encode($responses['get']));
-        self::assertStringContainsString('Hello', json_encode($responses['get']['result']['structuredContent']));
+        self::assertStringContainsString('Hello', (string) json_encode($responses['get']['result']['structuredContent']));
     }
 
     /**

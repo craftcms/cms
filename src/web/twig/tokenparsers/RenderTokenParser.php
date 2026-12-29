@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,24 +13,16 @@ use Twig\Token;
 use Twig\TokenParser\AbstractTokenParser;
 
 /**
- * Class RenderTokenParser
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.12.0
  */
 class RenderTokenParser extends AbstractTokenParser
 {
-    /**
-     * @inheritdoc
-     */
     public function getTag(): string
     {
         return 'render';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parse(Token $token): RenderNode
     {
         $lineno = $token->getLine();

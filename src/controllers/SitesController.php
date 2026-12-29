@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -34,9 +35,6 @@ class SitesController extends Controller
 {
     private bool $readOnly;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -117,7 +115,7 @@ class SitesController extends Controller
 
         $view = Craft::$app->getView();
         $view->startJsBuffer();
-        $html = $view->namespaceInputs(fn() => Cp::autosuggestFieldHtml([
+        $html = $view->namespaceInputs(fn (): string => Cp::autosuggestFieldHtml([
             'label' => Craft::t('app', 'Group Name'),
             'instructions' => Craft::t('app', 'What this group will be called in the control panel.'),
             'id' => 'name',
@@ -128,7 +126,7 @@ class SitesController extends Controller
         ]), 'name' . StringHelper::randomString(10));
         $js = $view->clearJsBuffer();
 
-        return $this->asJson(compact('html', 'js'));
+        return $this->asJson(['html' => $html, 'js' => $js]);
     }
 
     /**
@@ -237,9 +235,7 @@ class SitesController extends Controller
             throw new ServerErrorHttpException('No site groups exist');
         }
 
-        if ($groupId === null) {
-            $groupId = $siteModel->groupId ?? $allGroups[0]->id;
-        }
+        $groupId ??= $siteModel->groupId ?? $allGroups[0]->id;
 
         $siteGroup = $sitesService->getGroupById($groupId, true);
 
@@ -308,7 +304,7 @@ class SitesController extends Controller
         $site->setName($this->request->getBodyParam('name'));
         $site->handle = $this->request->getBodyParam('handle');
         $site->language = $this->request->getBodyParam('language');
-        $site->primary = (bool)$this->request->getBodyParam('primary');
+        $site->primary = $site->primary || $this->request->getBodyParam('primary');
         $site->setEnabled($site->primary ? true : $this->request->getBodyParam('enabled', true));
         $site->hasUrls = (bool)$this->request->getBodyParam('hasUrls');
         $site->setBaseUrl($site->hasUrls ? $this->request->getBodyParam('baseUrl') : null);
@@ -360,6 +356,10 @@ class SitesController extends Controller
 
         if (!$site) {
             throw new BadRequestHttpException("Invalid site ID: $siteId");
+        }
+
+        if ($site->primary) {
+            throw new BadRequestHttpException('You cannot delete the primary site.');
         }
 
         if (!$sitesService->deleteSite($site, $transferContentTo)) {

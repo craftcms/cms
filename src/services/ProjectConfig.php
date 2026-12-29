@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -369,8 +370,7 @@ class ProjectConfig extends Component
     private ?array $_storedConfig = null;
 
     /**
-     * @var array|null The cached index this request checked, with its version, top-level keys, and boot keys’ values.
-     * @phpstan-var array{version:string,roots:string[],boot:array}|null
+     * @var array{version: string, roots: string[], boot: array}|null The cached index this request checked, with its version, top-level keys, and boot keys’ values.
      */
     private ?array $_storedIndex = null;
 
@@ -421,9 +421,6 @@ class ProjectConfig extends Component
      */
     private bool $_locked = false;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         if (isset($config['maxBackups'])) {
@@ -434,9 +431,6 @@ class ProjectConfig extends Component
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         Craft::$app->on(Application::EVENT_AFTER_REQUEST, [$this, 'flush'], append: false);
@@ -483,6 +477,34 @@ class ProjectConfig extends Component
         $this->_timestampUpdated = false;
 
         $this->init();
+    }
+
+    /**
+     * Returns a callback that restores pending config changes after a database rollback.
+     *
+     * @internal
+     */
+    public function createRestorePoint(): \Closure
+    {
+        $config = clone $this->getCurrentWorkingConfig();
+        $changes = $this->_appliedChanges;
+        $saved = $this->_savedChanges;
+        $deferred = $this->_deferredEvents;
+        $timestampUpdated = $this->_timestampUpdated;
+        $updateYaml = $this->_updateYaml;
+        $locked = $this->_locked;
+
+        return function () use ($config, $changes, $saved, $deferred, $timestampUpdated, $updateYaml, $locked): void {
+            $this->_currentWorkingConfig = $config;
+            $this->_appliedChanges = $changes;
+            $this->_savedChanges = $saved;
+            $this->_deferredEvents = $deferred;
+            $this->_timestampUpdated = $timestampUpdated;
+            $this->_updateYaml = $updateYaml;
+            if (!$locked) {
+                $this->_releaseLock();
+            }
+        };
     }
 
     /**
@@ -547,6 +569,9 @@ class ProjectConfig extends Component
         return $items;
     }
 
+    /**
+     * @param array<string, mixed> $items
+     */
     private function findInternal(array $config, callable $callback, ?string $path, array &$items): void
     {
         foreach ($config as $key => $item) {
@@ -813,7 +838,7 @@ class ProjectConfig extends Component
         }
 
         $this->_waitingToUpdateParsedConfigTimes = true;
-        Craft::$app->onAfterRequest(function(): void {
+        Craft::$app->onAfterRequest(function (): void {
             $this->updateParsedConfigTimes();
         });
     }
@@ -851,11 +876,11 @@ class ProjectConfig extends Component
         // process (e.g. the stdio MCP server) don't overwrite newer values stored by other requests
         $changeSets = array_slice($this->_appliedChanges, $this->_savedChanges);
 
-        if (!empty($changeSets)) {
+        if ($changeSets !== []) {
             $deltaChanges = [];
             $db = Craft::$app->getDb();
 
-            $db->transaction(function() use ($db, $changeSets, &$deltaChanges): void {
+            $db->transaction(function () use ($db, $changeSets, &$deltaChanges): void {
                 foreach ($changeSets as $changeSet) {
                     // Allow modification of the array being looped over.
                     $currentSet = $changeSet;
@@ -911,7 +936,7 @@ class ProjectConfig extends Component
                         }
 
                         // Store in the DB
-                        if (!empty($batch)) {
+                        if ($batch !== []) {
                             $this->removeInternalConfigValuesByPaths($pathsToInsert);
                             $this->removeInternalConfigValuesByPaths(array_keys($additionalCleanupPaths));
                             $this->persistInternalConfigValues($batch);
@@ -920,7 +945,7 @@ class ProjectConfig extends Component
 
                     $changeSet = array_filter($changeSet);
 
-                    if (!empty($changeSet)) {
+                    if ($changeSet !== []) {
                         $deltaChanges[] = $changeSet;
                     }
                 }
@@ -931,7 +956,7 @@ class ProjectConfig extends Component
 
             $this->_savedChanges += count($changeSets);
 
-            if (!empty($deltaChanges)) {
+            if ($deltaChanges !== []) {
                 $this->storeYamlHistory([
                     'dateApplied' => date('Y-m-d H:i:s'),
                     'changes' => $deltaChanges,
@@ -1045,7 +1070,7 @@ class ProjectConfig extends Component
             }
         }
 
-        return empty($issues);
+        return $issues === [];
     }
 
     // Config Change Event Registration
@@ -1338,7 +1363,7 @@ class ProjectConfig extends Component
     /**
      * Applies changes from a configuration array.
      *
-     * @param array $changes array nested array with keys `removedItems`, `changedItems` and `newItems`
+     * @param array<string, mixed> $changes array nested array with keys `removedItems`, `changedItems` and `newItems`
      * @param ReadOnlyProjectConfigData $existingConfig The config data repository that holds the current data
      * @param ReadOnlyProjectConfigData $incomingConfig The config data repository that holds the incoming data
      * @throws OperationAbortedException
@@ -1347,7 +1372,7 @@ class ProjectConfig extends Component
     {
         Craft::info('Looking for pending changes', __METHOD__);
 
-        $processChanges = function($path, $triggerUpdate = false) use ($existingConfig, $incomingConfig): void {
+        $processChanges = function ($path, $triggerUpdate = false) use ($existingConfig, $incomingConfig): void {
             $oldValue = $existingConfig->get($path);
             $newValue = $incomingConfig->get($path);
             $this->getCurrentWorkingConfig()->commitChanges($oldValue, $newValue, $path, $triggerUpdate, null, true);
@@ -1378,7 +1403,7 @@ class ProjectConfig extends Component
         }
 
         $defers = -count($this->_deferredEvents);
-        while (!empty($this->_deferredEvents)) {
+        while ($this->_deferredEvents !== []) {
             if ($defers > $this->maxDefers) {
                 $paths = [];
 
@@ -1450,9 +1475,7 @@ class ProjectConfig extends Component
                 $insertionPoint = &$generatedConfig;
 
                 foreach ($configPath as $pathSegment) {
-                    if (!isset($insertionPoint[$pathSegment])) {
-                        $insertionPoint[$pathSegment] = [];
-                    }
+                    $insertionPoint[$pathSegment] ??= [];
 
                     $insertionPoint = &$insertionPoint[$pathSegment];
                 }
@@ -1490,9 +1513,7 @@ class ProjectConfig extends Component
 
         $currentConfig = $this->getCurrentWorkingConfig()->export();
 
-        if ($configData === null) {
-            $configData = $this->getExternalConfig()->export();
-        }
+        $configData ??= $this->getExternalConfig()->export();
 
         unset($configData['imports'], $currentConfig['imports']);
 
@@ -1524,7 +1545,7 @@ class ProjectConfig extends Component
         }
 
         if ($existsOnly) {
-            return !empty($flatCurrent);
+            return $flatCurrent !== [];
         }
 
         $removedItems = array_keys($flatCurrent);
@@ -1541,7 +1562,7 @@ class ProjectConfig extends Component
         // - foo1.bar
         // - foo2.bar.baz
         // - foo2.bar
-        $sorter = function($a, $b) {
+        $sorter = function ($a, $b): int {
             if (str_starts_with($a, "$b.")) {
                 // a is a subpath of b
                 return -1;
@@ -1570,10 +1591,14 @@ class ProjectConfig extends Component
         $changedItems = array_unique($changedItems);
 
         uasort($newItems, $sorter);
-        uasort($removedItems, $sorter);
         uasort($changedItems, $sorter);
 
-        return compact('newItems', 'removedItems', 'changedItems');
+        // Remove the deepest paths first, regardless of their group, so config nested
+        // deeper than a component it depends on (e.g. a plugin’s block types that
+        // belong to a field) is removed while that component still exists
+        uasort($removedItems, fn (string $a, string $b): int => ProjectConfigHelper::pathDepth($b) <=> ProjectConfigHelper::pathDepth($a));
+
+        return ['newItems' => $newItems, 'removedItems' => $removedItems, 'changedItems' => $changedItems];
     }
 
     /**
@@ -1581,7 +1606,7 @@ class ProjectConfig extends Component
      */
     private function _getConfigFileList(): array
     {
-        if (!empty($this->_configFileList)) {
+        if ($this->_configFileList !== []) {
             return $this->_configFileList;
         }
 
@@ -1595,9 +1620,7 @@ class ProjectConfig extends Component
      */
     private function _findConfigFiles(?string $path = null): array
     {
-        if ($path === null) {
-            $path = Craft::$app->getPath()->getProjectConfigPath(false);
-        }
+        $path ??= Craft::$app->getPath()->getProjectConfigPath(false);
         if (!is_dir($path)) {
             return [];
         }
@@ -1632,7 +1655,7 @@ class ProjectConfig extends Component
 
         // Go through all of them and move them forward.
         for ($i = $this->maxDeltas; $i > 0; $i--) {
-            $thisFile = $basePath . ($i == 1 ? '' : '.' . ($i - 1));
+            $thisFile = $basePath . ($i === 1 ? '' : '.' . ($i - 1));
             if (file_exists($thisFile)) {
                 if ($i === $this->maxDeltas) {
                     @unlink($thisFile);
@@ -1647,6 +1670,8 @@ class ProjectConfig extends Component
 
     /**
      * Create a Query object ready to retrieve internal project config values.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createProjectConfigQuery(): Query
     {
@@ -1715,7 +1740,7 @@ class ProjectConfig extends Component
                 ksort($configData);
                 $filePath = FileHelper::normalizePath($basePath . DIRECTORY_SEPARATOR . $relativeFile);
                 $yamlContent = Yaml::dump($configData, 20, 2);
-                if (!empty($uids)) {
+                if ($uids !== []) {
                     $yamlContent = preg_replace($uids, $replacements, $yamlContent);
                 }
 
@@ -1739,8 +1764,9 @@ class ProjectConfig extends Component
             $dirs = FileHelper::findDirectories($basePath, ['except' => ['.*/']]);
             rsort($dirs);
             foreach ($dirs as $dir) {
-                // Only remove folders with nothing left in them, including hidden files/folders
-                if (count(scandir($dir)) === 2) {
+                // Only remove folders with nothing left in them, including hidden files/folders.
+                // Some file systems don't list . and .., so check the entries themselves.
+                if (array_diff(scandir($dir), ['.', '..']) === []) {
                     FileHelper::removeDirectory($dir);
                 }
             }
@@ -1850,9 +1876,7 @@ class ProjectConfig extends Component
      */
     protected function getExternalConfig(): ReadOnlyProjectConfigData
     {
-        if ($this->_externalConfig === null) {
-            $this->_externalConfig = $this->_loadExternalConfig();
-        }
+        $this->_externalConfig ??= $this->_loadExternalConfig();
 
         return $this->_externalConfig;
     }
@@ -1862,9 +1886,7 @@ class ProjectConfig extends Component
      */
     protected function getInternalConfig(): ReadOnlyProjectConfigData
     {
-        if ($this->_internalConfig === null) {
-            $this->_internalConfig = $this->_loadInternalConfig();
-        }
+        $this->_internalConfig ??= $this->_loadInternalConfig();
 
         return $this->_internalConfig;
     }
@@ -1874,12 +1896,10 @@ class ProjectConfig extends Component
      */
     protected function getCurrentWorkingConfig(): ProjectConfigData
     {
-        if ($this->_currentWorkingConfig === null) {
-            $this->_currentWorkingConfig = Craft::createObject(ProjectConfigData::class, [
-                'data' => $this->getInternalConfig()->export(),
-                'projectConfig' => $this,
-            ]);
-        }
+        $this->_currentWorkingConfig ??= Craft::createObject(ProjectConfigData::class, [
+            'data' => $this->getInternalConfig()->export(),
+            'projectConfig' => $this,
+        ]);
 
         return $this->_currentWorkingConfig;
     }
@@ -1925,13 +1945,13 @@ class ProjectConfig extends Component
             ]);
         }
 
-        $loadRoot = fn(string $root): mixed => $this->_loadStoredRoot($root);
-        $loadAll = fn(): array => $this->_loadStoredConfig();
+        $loadRoot = fn (string $root): mixed => $this->_loadStoredRoot($root);
+        $loadAll = fn (): array => $this->_loadStoredConfig();
 
         return new class($loadRoot, $loadAll, $this) extends ReadOnlyProjectConfigData {
             private bool $loaded = false;
 
-            public function __construct(private Closure $loadRoot, private Closure $loadAll, ProjectConfig $projectConfig)
+            public function __construct(private readonly Closure $loadRoot, private readonly Closure $loadAll, ProjectConfig $projectConfig)
             {
                 parent::__construct([], $projectConfig);
             }
@@ -2035,7 +2055,7 @@ class ProjectConfig extends Component
         }
 
         $roots = array_values(array_diff($index['roots'], array_keys($index['boot'])));
-        $entries = $roots ? $cache->multiGet(array_map(fn(string $root) => $this->_storedRootCacheKey($root), $roots)) : [];
+        $entries = $roots !== [] ? $cache->multiGet(array_map($this->_storedRootCacheKey(...), $roots)) : [];
         $data = [];
 
         foreach ($index['roots'] as $root) {
@@ -2090,7 +2110,8 @@ class ProjectConfig extends Component
             $current = Json::decode(StringHelper::decdec($value));
         }
         unset($current);
-        $data = $this->_storedConfig = ProjectConfigHelper::cleanupConfig($data);
+        $data = ProjectConfigHelper::cleanupConfig($data);
+        $this->_storedConfig = $data;
 
         // Every request that misses needs the data, but only one needs to write it. Requests that miss while it's
         // being written skip the write, and ones that get the lock afterward find the index already written.
@@ -2119,7 +2140,7 @@ class ProjectConfig extends Component
                 // The index goes last, so stores that write one entry at a time never point readers at missing entries
                 $entries[self::STORED_CACHE_KEY] = [
                     'version' => $version,
-                    'roots' => array_map('strval', array_keys($data)),
+                    'roots' => array_map(strval(...), array_keys($data)),
                     'boot' => $boot,
                 ];
                 $cache->multiSet($entries, $this->cacheDuration);
@@ -2151,6 +2172,7 @@ class ProjectConfig extends Component
     /**
      * Returns the system config array.
      *
+     * @param array<string, mixed> $data
      */
     private function _systemConfig(array $data): array
     {
@@ -2196,7 +2218,6 @@ class ProjectConfig extends Component
 
     /**
      * Returns element source data.
-     *
      */
     private function _getElementSourceData(array $sourceConfigs): array
     {
@@ -2269,6 +2290,7 @@ class ProjectConfig extends Component
     /**
      * Return user data config array.
      *
+     * @param array<string, mixed> $data
      */
     private function _getUserData(array $data): array
     {
@@ -2350,7 +2372,6 @@ class ProjectConfig extends Component
 
     /**
      * Return plugin data config array
-     *
      */
     private function _getPluginData(array $currentPluginData): array
     {

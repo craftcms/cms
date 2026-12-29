@@ -15,33 +15,21 @@ use craft\elements\db\ElementQueryInterface;
  */
 class HasDescendantsRule extends BaseLightswitchConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     * @inheritdoc
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Has Descendants');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['hasDescendants'];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         $query->hasDescendants($this->value);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function matchElement(ElementInterface $element): bool
     {
         return $this->matchValue($element->getCanonical()->getHasDescendants());

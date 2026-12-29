@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -9,6 +10,7 @@ namespace craft\elements;
 
 use Craft;
 use craft\base\Element;
+use craft\base\ElementInterface;
 use craft\base\NestedElementInterface;
 use craft\base\NestedElementTrait;
 use craft\db\Table;
@@ -31,72 +33,47 @@ class ContentBlock extends Element implements NestedElementInterface
 {
     use NestedElementTrait;
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Content Block');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function lowerDisplayName(): string
     {
         return Craft::t('app', 'content block');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function pluralDisplayName(): string
     {
         return Craft::t('app', 'Content Blocks');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function pluralLowerDisplayName(): string
     {
         return Craft::t('app', 'content blocks');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function refHandle(): ?string
     {
         return 'block';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function hasDrafts(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function trackChanges(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function isLocalized(): bool
     {
         return true;
     }
 
     /**
-     * @inheritdoc
      * @return ContentBlockQuery The newly created [[ContentBlockQuery]] instance.
      */
     public static function find(): ContentBlockQuery
@@ -104,14 +81,11 @@ class ContentBlock extends Element implements NestedElementInterface
         return new ContentBlockQuery(static::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineFieldLayouts(?string $source): array
     {
         /** @var ContentBlockField[] $fields */
         $fields = Craft::$app->getFields()->getFieldsByType(ContentBlockField::class);
-        return array_map(fn(ContentBlockField $field) => $field->getFieldLayout(), $fields);
+        return array_map(fn (ContentBlockField $field): FieldLayout => $field->getFieldLayout(), $fields);
     }
 
     /**
@@ -122,17 +96,11 @@ class ContentBlock extends Element implements NestedElementInterface
         return sprintf('%s_ContentBlock', $field->layoutElement?->getOriginalHandle() ?? $field->handle);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function baseGqlType(): Type
     {
         return ContentBlockInterface::getType();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return [
@@ -141,17 +109,11 @@ class ContentBlock extends Element implements NestedElementInterface
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSupportedSites(): array
     {
         return $this->getField()->getSupportedSitesForElement($this);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function cacheTags(): array
     {
         return [
@@ -160,33 +122,21 @@ class ContentBlock extends Element implements NestedElementInterface
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getUiLabel(): string
     {
         return '';
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function uiLabel(): ?string
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayout(): ?FieldLayout
     {
         return $this->getField()->getFieldLayout();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getGqlTypeName(): string
     {
         return self::gqlTypeName($this->getField());
@@ -196,7 +146,62 @@ class ContentBlock extends Element implements NestedElementInterface
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
+     * A content block created for an owner that already existed in its other sites gives those sites only the
+     * values it shares with them, as the owner’s own fields would, rather than everything it was saved with.
+     */
+    public function beforeSave(bool $isNew): bool
+    {
+        if (
+            $this->propagating &&
+            $this->isNewForSite &&
+            $this->propagatingFrom instanceof self &&
+            $this->propagatingFrom->firstSave &&
+            $this->ownerExistedInSite($this->propagatingFrom->getOwner(), $this->siteId)
+        ) {
+            foreach ($this->getFieldLayout()->getCustomFields() as $field) {
+                if (
+                    $field->getTranslationKey($this) !== $field->getTranslationKey($this->propagatingFrom) &&
+                    (!$this->propagateRequired || !$field->layoutElement?->required)
+                ) {
+                    $this->setFieldValue($field->handle, null);
+                }
+            }
+        }
+
+        return parent::beforeSave($isNew);
+    }
+
+    /**
+     * Lets the nested element fields of a content block created for an owner that already existed in its other sites
+     * follow their own propagation methods there, rather than copy their elements to every site the block is new in.
+     */
+    public function afterPropagate(bool $isNew): void
+    {
+        $owner = $this->getOwner();
+
+        if ($isNew && $owner && !$owner->propagateAll && !$owner->getIsFresh()) {
+            $this->propagateAll = false;
+            $this->newSiteIds = array_values(array_filter(
+                $this->newSiteIds,
+                fn (int $siteId): bool => !$this->ownerExistedInSite($owner, $siteId),
+            ));
+        }
+
+        parent::afterPropagate($isNew);
+    }
+
+    /**
+     * Returns whether the owner had a copy in the site before it was saved with this content block.
+     */
+    private function ownerExistedInSite(?ElementInterface $owner, int $siteId): bool
+    {
+        return $owner &&
+            !$owner->propagateAll &&
+            !$owner->getIsFresh() &&
+            !in_array($siteId, $owner->newSiteIds);
+    }
+
+    /**
      * @throws InvalidConfigException
      */
     public function afterSave(bool $isNew): void

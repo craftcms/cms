@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,17 +15,12 @@ use Twig\Compiler;
 use Twig\Node\Node;
 
 /**
- * Class NamespaceNode
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
 #[YieldReady]
 class NamespaceNode extends Node
 {
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $body = new CaptureNode($this->getNode('body'), $this->getTemplateLine());

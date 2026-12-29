@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,14 +23,11 @@ use GraphQL\Type\Definition\ResolveInfo;
  */
 class ParseRefs extends Directive
 {
-    /**
-     * @inheritdoc
-     */
     public static function create(): GqlDirective
     {
         $typeName = static::name();
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn(): self => new self([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): self => new self([
             'name' => $typeName,
             'locations' => [
                 DirectiveLocation::FIELD,
@@ -39,17 +37,11 @@ class ParseRefs extends Directive
         ]));
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function name(): string
     {
         return 'parseRefs';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {
         return Craft::$app->getElements()->parseRefs((string)$value);

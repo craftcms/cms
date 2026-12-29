@@ -12,10 +12,10 @@ use craft\queue\Queue;
 use craft\queue\QueueInterface;
 use craft\utilities\ClearCaches;
 use craft\utilities\QueueManager;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * The everyday tasks of the Caches and Queue Manager utilities.
@@ -35,7 +35,7 @@ class Utilities
     {
         $this->authorize(ClearCaches::class);
 
-        return ['caches' => array_map(static fn(array $option): array => [
+        return ['caches' => array_map(static fn (array $option): array => [
             'key' => $option['key'],
             'label' => $option['label'],
             'info' => isset($option['info']) ? (string)$option['info'] : null,

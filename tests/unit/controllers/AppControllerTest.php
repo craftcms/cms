@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,6 +13,8 @@ use Craft;
 use craft\base\FieldInterface;
 use craft\controllers\AppController;
 use craft\elements\User;
+use craft\fields\Number;
+use craft\fields\PlainText;
 use craft\helpers\Session;
 use craft\models\EntryType;
 use craft\models\Update;
@@ -21,6 +24,7 @@ use craft\services\Composer;
 use craft\services\Updates;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryTypeFixture;
+use yii\caching\CacheInterface;
 use yii\web\BadRequestHttpException;
 
 /**
@@ -79,7 +83,10 @@ class AppControllerTest extends TestCase
 
     public static function composerAvailabilityDataProvider(): array
     {
-        return [[true], [false]];
+        return [
+            [true],
+            [false],
+        ];
     }
 
     #[DataProvider('processApiResponseHeadersDataProvider')]
@@ -123,8 +130,8 @@ class AppControllerTest extends TestCase
             'icon' => $iconPath,
         ])['components'][EntryType::class][1000][0];
 
-        self::assertStringContainsString('Overridden Name', $html);
-        self::assertStringNotContainsString('<svg', $html);
+        self::assertStringContainsString('Overridden Name', (string) $html);
+        self::assertStringNotContainsString('<svg', (string) $html);
     }
 
     #[DataProvider('renderComponentsInvalidTypeDataProvider')]
@@ -142,7 +149,22 @@ class AppControllerTest extends TestCase
         ];
     }
 
-    private function renderComponents(string $type, mixed $id, array $overrides = []): array
+    public function testRenderComponentsRefreshesFieldAfterTypeChange(): void
+    {
+        $field = new PlainText(['name' => 'Summary', 'handle' => 'summary']);
+        Craft::$app->getFields()->saveField($field);
+
+        $data = $this->renderComponents(Number::class, $field->id);
+        self::assertStringContainsString('data-type="' . PlainText::class . '"', (string) $data['components'][Number::class][$field->id][0]);
+    }
+
+    public function testRenderComponentsRequiresMenuIdForMenuItems(): void
+    {
+        $this->expectException(BadRequestHttpException::class);
+        $this->renderComponents(EntryType::class, 1000, withMenuItems: true);
+    }
+
+    private function renderComponents(string $type, mixed $id, array $overrides = [], bool $withMenuItems = false): array
     {
         Craft::$app->getUser()->setIdentity(new User(['id' => 1, 'admin' => false]));
         $_SERVER['REQUEST_METHOD'] = 'POST';
@@ -150,6 +172,7 @@ class AppControllerTest extends TestCase
         $request->setIsCpRequest(true);
         $request->getHeaders()->set('Accept', 'application/json');
         $request->setBodyParams([
+            'withMenuItems' => $withMenuItems,
             'components' => [
                 ['type' => $type, 'id' => $id, 'instances' => [['showThumb' => true, 'overrides' => $overrides]]],
             ],
@@ -159,6 +182,9 @@ class AppControllerTest extends TestCase
         return $controller->actionRenderComponents()->data;
     }
 
+    /**
+     * @param array<string, string> $headers
+     */
     private function processApiResponseHeaders(array $headers): void
     {
         $_SERVER['REQUEST_METHOD'] = 'POST';
@@ -178,6 +204,7 @@ class AppControllerTest extends TestCase
     private function clearCache(): void
     {
         $cache = Craft::$app->getCache();
+        $this->assertInstanceOf(CacheInterface::class, $cache);
         $cache->delete($this->allowTrialsCacheKey());
         $cache->delete('licensedDomain');
     }

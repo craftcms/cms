@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -54,14 +55,8 @@ use yii\web\JqueryAsset;
  */
 class CpAsset extends AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     * @inheritdoc
-     */
     public $depends = [
         TailwindResetAsset::class,
         AnimationBlockerAsset::class,
@@ -83,23 +78,14 @@ class CpAsset extends AssetBundle
         ThemeAsset::class,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $css = [
         'css/cp.css',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $js = [
         'cp.js',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function registerAssetFiles($view): void
     {
         parent::registerAssetFiles($view);
@@ -246,6 +232,7 @@ JS;
             'Folder renamed.',
             'Folder renamed.',
             'Format',
+            'Found errors in other tabs.',
             'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.',
             'From {date}',
             'From',
@@ -395,6 +382,7 @@ JS;
             'Sites',
             'Skip to card view designer',
             'Skip to top of preview',
+            'Some files couldn’t be moved, so their original folders were kept.',
             'Sort ascending',
             'Sort attribute',
             'Sort by',
@@ -416,6 +404,7 @@ JS;
             'This can be left blank if you just want an unlabeled separator.',
             'This field has been modified.',
             'This month',
+            'This tab contains errors',
             'This tab is conditional',
             'This week',
             'This year',
@@ -632,7 +621,7 @@ JS;
             'edition' => Craft::$app->edition->value,
             'elementTypeNames' => $elementTypeNames,
             'elevatedSessionDuration' => $generalConfig->elevatedSessionDuration,
-            'fieldsWithoutContent' => array_map(fn(FieldInterface $field) => $field->handle, Craft::$app->getFields()->getFieldsWithoutContent(false)),
+            'fieldsWithoutContent' => array_map(fn (FieldInterface $field): ?string => $field->handle, Craft::$app->getFields()->getFieldsWithoutContent(false)),
             'handleCasing' => $generalConfig->handleCasing,
             'httpProxy' => $this->_httpProxy($generalConfig),
             'isImagick' => Craft::$app->getImages()->getIsImagick(),
@@ -642,7 +631,7 @@ JS;
             'maxUploadSessionSize' => ConfigHelper::sizeInBytes($generalConfig->maxUploadFileSize),
             'uploadSessionFsTypes' => array_values(array_filter(
                 Craft::$app->getFs()->getAllFilesystemTypes(),
-                fn(string $class) => is_subclass_of($class, TemporaryUploadUrlInterface::class),
+                fn (string $class): bool => is_subclass_of($class, TemporaryUploadUrlInterface::class),
             )),
             'notificationDuration' => (int)(
                 $currentUser->getPreference('notificationDuration')
@@ -746,7 +735,7 @@ JS;
         }
 
         // Treat false as [] as well now that useIframeResizer exists
-        if (empty($generalConfig->previewIframeResizerOptions)) {
+        if ($generalConfig->previewIframeResizerOptions === []) {
             return null;
         }
 
@@ -762,10 +751,10 @@ JS;
             if ($section->type !== Section::TYPE_SINGLE && $currentUser->can("createEntries:$section->uid")) {
                 // Only include the sites where some entry types are available
                 $entryTypesBySite = array_filter(array_map(
-                    fn(int $siteId) => $this->_entryTypes($section, $siteId, $currentUser),
+                    fn (int $siteId): array => $this->_entryTypes($section, $siteId, $currentUser),
                     array_combine($section->getSiteIds(), $section->getSiteIds()),
                 ));
-                if (empty($entryTypesBySite)) {
+                if ($entryTypesBySite === []) {
                     continue;
                 }
 

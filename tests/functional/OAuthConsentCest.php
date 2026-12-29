@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -51,6 +52,21 @@ class OAuthConsentCest
         $I->seeElement("form[action*=\"/$cpTrigger/oauth/mcp/approve\"]");
     }
 
+    public function testConfidentialClientsNeedPkce(FunctionalTester $I): void
+    {
+        // League only requires a challenge from public clients
+        $params = $this->authorizeParams();
+        Craft::$app->getDb()->createCommand()->update(Table::OAUTH_CLIENTS, ['secret' => password_hash('secret', PASSWORD_DEFAULT)], ['id' => $params['client_id']])->execute();
+        $cpTrigger = Craft::$app->getConfig()->getGeneral()->cpTrigger;
+        // League treats a blank challenge as missing
+        foreach ([null, '  '] as $challenge) {
+            $params['code_challenge'] = $challenge;
+            $I->amOnPage("/$cpTrigger/oauth/mcp/authorize?" . http_build_query($params));
+            $I->seeResponseCodeIs(400);
+            $I->dontSee('Authorize “Test MCP client”');
+        }
+    }
+
     public function testFrontEndConsentPagePostsToFrontEnd(FunctionalTester $I): void
     {
         $actionTrigger = Craft::$app->getConfig()->getGeneral()->actionTrigger;
@@ -65,7 +81,7 @@ class OAuthConsentCest
     public function testControlPanelDomainLoginContinuesOnFrontEnd(FunctionalTester $I): void
     {
         $general = Craft::$app->getConfig()->getGeneral();
-        $original = ['baseCpUrl' => $general->baseCpUrl, 'cpTrigger' => $general->cpTrigger, 'omitScriptNameInUrls' => $general->omitScriptNameInUrls, 'loginPath' => $general->loginPath];
+        $original = ['baseCpUrl' => $general->baseCpUrl, 'cpTrigger' => $general->cpTrigger, 'omitScriptNameInUrls' => $general->omitScriptNameInUrls, 'loginPath' => $general->loginPath, 'headlessMode' => $general->headlessMode];
         $loginUrl = UrlHelper::siteUrl($general->getLoginPath() ?: "$general->actionTrigger/users/login");
         $params = $this->authorizeParams();
         $I->stopFollowingRedirects();
@@ -77,6 +93,20 @@ class OAuthConsentCest
             $I->amOnPage("/$general->cpTrigger/oauth/mcp/authorize?" . http_build_query($params));
             $I->seeResponseCodeIsRedirection();
             $I->assertSame($loginUrl, Craft::$app->getResponse()->getHeaders()->get('Location'));
+
+            // Headless sites may not serve the front-end login, so guests log in to the control panel instead
+            $general->headlessMode = true;
+            // Control panel requests start with the control panel login, but tests share the user component
+            Craft::$app->getUser()->loginUrl = UrlHelper::cpUrl('login');
+            $I->amOnPage("/$general->cpTrigger/oauth/mcp/authorize?" . http_build_query($params));
+            $I->seeResponseCodeIsRedirection();
+            $I->assertSame(UrlHelper::cpUrl('login'), Craft::$app->getResponse()->getHeaders()->get('Location'));
+
+            // …but front-end authorizations still use the front-end login
+            $I->amOnPage("/$general->actionTrigger/oauth/authorize?" . http_build_query(['oauthResource' => 'mcp'] + $params));
+            $I->seeResponseCodeIsRedirection();
+            $I->assertSame($loginUrl, Craft::$app->getResponse()->getHeaders()->get('Location'));
+            $general->headlessMode = false;
 
             // When it has its own domain, guests continue the authorization on the front end first
             $general->baseCpUrl = 'https://cp.example.com';
@@ -173,7 +203,7 @@ class OAuthConsentCest
         // Translate the system name into a language other than the registration request’s
         $systemName = Craft::$app->getSystemName();
         $source = Craft::$app->getI18n()->getMessageSource('site');
-        $handler = function(MissingTranslationEvent $event) use ($systemName): void {
+        $handler = function (MissingTranslationEvent $event) use ($systemName): void {
             if ($event->language === 'fr' && $event->message === $systemName) {
                 $event->translatedMessage = 'Boutique';
             }
@@ -238,6 +268,9 @@ class OAuthConsentCest
         ]);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function register(FunctionalTester $I, string $name): array
     {
         $cpTrigger = Craft::$app->getConfig()->getGeneral()->cpTrigger;

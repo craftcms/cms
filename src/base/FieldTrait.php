@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -63,8 +64,7 @@ trait FieldTrait
     public ?string $describedBy = null;
 
     /**
-     * @var string The field’s translation method
-     * @phpstan-var Field::TRANSLATION_METHOD_*
+     * @var Field::TRANSLATION_METHOD_* The field’s translation method
      */
     public string $translationMethod = Field::TRANSLATION_METHOD_NONE;
 

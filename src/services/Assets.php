@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -119,7 +120,6 @@ class Assets extends Component
      *
      * If no site ID is passed, the asset will be returned in the current site if it exists there,
      * or in another site it exists in otherwise (e.g. for volumes with custom propagation).
-     *
      */
     public function getAssetById(int $assetId, ?int $siteId = null): ?Asset
     {
@@ -138,7 +138,6 @@ class Assets extends Component
 
     /**
      * Gets the total number of assets that match a given criteria.
-     *
      */
     public function getTotalAssets(mixed $criteria = null): int
     {
@@ -156,6 +155,8 @@ class Assets extends Component
 
     /**
      * Replace an asset's file.
+     *
+     * If the asset can’t be saved, it gets errors explaining why, and [[EVENT_AFTER_REPLACE_ASSET]] isn’t triggered.
      *
      * @param string|null $mimeType The default MIME type to use, if it can’t be determined based on the server path
      */
@@ -186,7 +187,16 @@ class Assets extends Component
         $asset->uploaderId = Craft::$app->getUser()->getId();
         $asset->avoidFilenameConflicts = true;
         $asset->setScenario(Asset::SCENARIO_REPLACE);
-        Craft::$app->getElements()->saveElement($asset);
+
+        if (!Craft::$app->getElements()->saveElement($asset)) {
+            // Make sure callers can tell, even when the save was cancelled without an error
+            if (!$asset->hasErrors()) {
+                $asset->addError('filename', Craft::t('app', 'Couldn’t save {type}.', [
+                    'type' => Asset::lowerDisplayName(),
+                ]));
+            }
+            return;
+        }
 
         // Fire an 'afterReplaceFile' event
         if ($this->hasEventHandlers(self::EVENT_AFTER_REPLACE_ASSET)) {
@@ -285,7 +295,13 @@ class Assets extends Component
             throw new AssetOperationException(Craft::t('app', 'It’s not possible to rename the top folder of a Volume.'));
         }
 
+        if ($newName === $folder->name) {
+            return $newName;
+        }
+
+        // Exclude the folder itself, so it can change only the case of its name on case-insensitive databases
         $conflictingFolder = $this->findFolder([
+            'id' => ['not', $folder->id],
             'parentId' => $folder->parentId,
             'name' => $newName,
         ]);
@@ -346,10 +362,12 @@ class Assets extends Component
      *
      * @param bool $deleteDir Should the volume directory be deleted along the record, if applicable. Defaults to true.
      * @throws InvalidConfigException if the volume cannot be fetched from folder.
+     * @throws AssetOperationException if any of the folders’ assets couldn’t be deleted, in which case the folders are kept.
      */
     public function deleteFoldersByIds(int|array $folderIds, bool $deleteDir = true): void
     {
         $allFolderIds = [];
+        $folders = [];
 
         foreach ((array)$folderIds as $folderId) {
             $folder = $this->getFolderById((int)$folderId);
@@ -357,30 +375,44 @@ class Assets extends Component
                 continue;
             }
 
+            $folders[] = $folder;
             $allFolderIds[] = $folder->id;
             $descendants = $this->getAllDescendantFolders($folder, withParent: false);
-            array_push($allFolderIds, ...array_map(fn(VolumeFolder $folder) => $folder->id, $descendants));
-
-            // Delete the directory on the filesystem
-            if ($folder->path && $deleteDir) {
-                $volume = $folder->getVolume();
-                try {
-                    $volume->deleteDirectory($folder->path);
-                } catch (VolumeException $exception) {
-                    Craft::$app->getErrorHandler()->logException($exception);
-                    // Carry on.
-                }
-            }
+            array_push($allFolderIds, ...array_map(fn (VolumeFolder $folder): ?int => $folder->id, $descendants));
         }
 
-        // Delete the elements
+        // Delete the elements before the directories, so an interrupted request
+        // can't leave elements whose files are already gone
         $assetQuery = Asset::find()->folderId($allFolderIds)->site('*')->unique();
         $elementService = Craft::$app->getElements();
+
+        $vetoed = false;
 
         foreach (Db::each($assetQuery) as $asset) {
             /** @var Asset $asset */
             $asset->keepFileOnDelete = !$deleteDir;
-            $elementService->deleteElement($asset, true);
+            if (!$elementService->deleteElement($asset, true)) {
+                $vetoed = true;
+            }
+        }
+
+        // Keep the folders and their files if any assets weren't deleted
+        if ($vetoed) {
+            throw new AssetOperationException(Craft::t('app', 'Some assets in the folder couldn’t be deleted.'));
+        }
+
+        // Delete the directories on the filesystem
+        if ($deleteDir) {
+            foreach ($folders as $folder) {
+                if ($folder->path) {
+                    try {
+                        $folder->getVolume()->deleteDirectory($folder->path);
+                    } catch (VolumeException $exception) {
+                        Craft::$app->getErrorHandler()->logException($exception);
+                        // Carry on.
+                    }
+                }
+            }
         }
 
         // Delete the folder records
@@ -441,7 +473,6 @@ class Assets extends Component
 
     /**
      * Returns a folder by its ID.
-     *
      */
     public function getFolderById(int $folderId): ?VolumeFolder
     {
@@ -458,7 +489,6 @@ class Assets extends Component
 
     /**
      * Returns a folder by its UUID.
-     *
      */
     public function getFolderByUid(string $folderUid): ?VolumeFolder
     {
@@ -532,9 +562,18 @@ class Assets extends Component
                 ['not', ['parentId' => null]],
             ]);
 
-        if ($parentFolder->path !== null) {
-            $query->andWhere(['like', 'path', Db::escapeForLike($parentFolder->path) . '%', false]);
-        }
+        $table = Table::VOLUMEFOLDERS;
+        $query->andWhere(<<<SQL
+            [[id]] IN (
+                WITH RECURSIVE folders AS (
+                    SELECT id FROM $table WHERE id = :folderId
+                    UNION
+                    SELECT child.id FROM $table child
+                    JOIN folders ON child.[[parentId]] = folders.id
+                )
+                SELECT id FROM folders
+            )
+            SQL, [':folderId' => $parentFolder->id]);
 
         if ($orderBy) {
             $query->orderBy($orderBy);
@@ -562,7 +601,6 @@ class Assets extends Component
 
     /**
      * Finds the first folder that matches a given criteria.
-     *
      */
     public function findFolder(mixed $criteria = []): ?VolumeFolder
     {
@@ -573,7 +611,7 @@ class Assets extends Component
         $criteria->limit = 1;
         $folder = $this->findFolders($criteria);
 
-        if (!empty($folder)) {
+        if ($folder !== []) {
             return array_pop($folder);
         }
 
@@ -617,7 +655,6 @@ class Assets extends Component
 
     /**
      * Gets the total number of folders that match a given criteria.
-     *
      */
     public function getTotalFolders(mixed $criteria): int
     {
@@ -678,9 +715,7 @@ class Assets extends Component
      */
     public function getThumbUrl(Asset $asset, int $width, ?int $height = null, $iconFallback = true): ?string
     {
-        if ($height === null) {
-            $height = $width;
-        }
+        $height ??= $width;
 
         // Fire a 'defineThumbUrl' event
         if ($this->hasEventHandlers(self::EVENT_DEFINE_THUMB_URL)) {
@@ -798,7 +833,7 @@ class Assets extends Component
         // Check for potentially conflicting files in index.
         $extension = pathinfo($originalFilename, PATHINFO_EXTENSION);
 
-        $buildFilename = function(string $name, string $suffix = '') use ($extension): string {
+        $buildFilename = function (string $name, string $suffix = '') use ($extension): string {
             $maxLength = 255 - strlen($suffix);
             if ($extension !== '') {
                 $maxLength -= strlen($extension) + 1;
@@ -829,7 +864,7 @@ class Assets extends Component
         }
 
         // Check whether a filename we'd want to use does not exist
-        $canUse = static fn($filenameToTest): bool => !isset($potentialConflicts[mb_strtolower($filenameToTest)]) && !$volume->fileExists($folder->path . $filenameToTest);
+        $canUse = static fn ($filenameToTest): bool => !isset($potentialConflicts[mb_strtolower($filenameToTest)]) && !$volume->fileExists($folder->path . $filenameToTest);
 
         if ($canUse($originalFilename)) {
             return $originalFilename;
@@ -991,10 +1026,8 @@ class Assets extends Component
      */
     public function getUserTemporaryUploadFolder(?User $user = null): VolumeFolder
     {
-        if ($user === null) {
-            // Default to the logged-in user, if there is one
-            $user = Craft::$app->getUser()->getIdentity();
-        }
+        // Default to the logged-in user, if there is one
+        $user ??= Craft::$app->getUser()->getIdentity();
 
         $cacheKey = $user->id ?? '__GUEST__';
 
@@ -1044,8 +1077,8 @@ class Assets extends Component
             } elseif (!$fs->directoryExists($folderName)) {
                 $fs->createDirectory($folderName);
             }
-        } catch (Exception) {
-            throw new VolumeException('Unable to create directory for temporary uploads.');
+        } catch (Exception $e) {
+            throw new VolumeException('Unable to create directory for temporary uploads.', previous: $e);
         }
 
         $folder->name = Craft::t('app', 'Temporary Uploads');
@@ -1082,6 +1115,7 @@ class Assets extends Component
     /**
      * Returns a DbCommand object prepped for retrieving assets.
      *
+     * @return Query<array-key, array<string, mixed>>
      * @since 4.4.0
      */
     public function createFolderQuery(): Query
@@ -1104,17 +1138,16 @@ class Assets extends Component
         $referenceStore = [];
 
         foreach ($folders as $folder) {
-            // We'll be adding all of the children in this loop, anyway, so we set
-            // the children list to an empty array so that folders that have no children don't
-            // trigger any queries, when asked for children
             $folder->setChildren([]);
+            $referenceStore[$folder->id] = $folder;
+        }
+
+        foreach ($folders as $folder) {
             if ($folder->parentId && isset($referenceStore[$folder->parentId])) {
                 $referenceStore[$folder->parentId]->addChild($folder);
             } else {
                 $tree[] = $folder;
             }
-
-            $referenceStore[$folder->id] = $folder;
         }
 
         return $tree;
@@ -1122,6 +1155,8 @@ class Assets extends Component
 
     /**
      * Applies WHERE conditions to a DbCommand query for folders.
+     *
+     * @param Query<array-key, mixed> $query
      */
     private function _applyFolderConditions(Query $query, FolderCriteria $criteria): void
     {
@@ -1137,7 +1172,7 @@ class Assets extends Component
             $query->andWhere(Db::parseNumericParam('parentId', $criteria->parentId));
         }
 
-        if ($criteria->name) {
+        if ($criteria->name !== null) {
             $query->andWhere(Db::parseParam('name', $criteria->name));
         }
 

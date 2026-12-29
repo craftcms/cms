@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -88,7 +89,6 @@ class FieldLayoutForm extends Model
 
     /**
      * Returns a tab’s prefixed HTML ID.
-     *
      */
     private function _tabId(string $tabId): string
     {
@@ -116,7 +116,7 @@ class FieldLayoutForm extends Model
                         $elementUids[] = $layoutElement->uid;
                     }
                 }
-                if ($elementUids) {
+                if ($elementUids !== []) {
                     $response[$tab->getUid()] = $elementUids;
                 }
             }
@@ -146,7 +146,7 @@ class FieldLayoutForm extends Model
                         $elementUids[] = $layoutElement->uid;
                     }
                 }
-                if ($elementUids) {
+                if ($elementUids !== []) {
                     $response[$tab->getUid()] = $elementUids;
                 }
             }

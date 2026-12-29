@@ -17,12 +17,12 @@ class Yii extends BaseYii
     /**
      * @var string[] Record of all registered aliases and the paths they map to.
      */
-    private static $_aliasPaths = [];
+    private static array $_aliasPaths = [];
 
     /**
      * @var bool Whether [[$aliasPaths]] has changed since it was last sorted.
      */
-    private static $_aliasesChanged = false;
+    private static bool $_aliasesChanged = false;
 
     /**
      * @inheritdoc

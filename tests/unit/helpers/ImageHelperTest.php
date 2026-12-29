@@ -31,9 +31,6 @@ class ImageHelperTest extends TestCase
 {
     protected UnitTester $tester;
 
-    /**
-     *
-     */
     public function testConstants(): void
     {
         self::assertSame(3, Image::EXIF_IFD0_ROTATE_180);
@@ -130,9 +127,6 @@ class ImageHelperTest extends TestCase
         self::assertSame($expected, Image::canManipulateAsImage($extension));
     }
 
-    /**
-     *
-     */
     public function testWebSafeFormats(): void
     {
         self::assertSame(['jpg', 'jpeg', 'gif', 'png', 'svg', 'webp', 'avif'], Image::webSafeFormats());
@@ -175,6 +169,32 @@ class ImageHelperTest extends TestCase
         self::assertSame($expected, Image::imageSizeByStream($stream));
     }
 
+    public function testImageSizeByStreamReadsTiffFromNonSeekableStream(): void
+    {
+        // The IFD is at the end of the file, so the pipe is read forward to it
+        $process = proc_open(
+            [PHP_BINARY, '-r', 'readfile($argv[1]);', dirname(__DIR__, 2) . '/_data/assets/files/random.tif'],
+            [1 => ['pipe', 'w']],
+            $pipes,
+        );
+
+        try {
+            self::assertFalse(stream_get_meta_data($pipes[1])['seekable']);
+            self::assertSame([1728, 2376], Image::imageSizeByStream($pipes[1]));
+        } finally {
+            fclose($pipes[1]);
+            proc_close($process);
+        }
+    }
+
+    public function testImageSizeByStreamReadsTiffAfterOtherData(): void
+    {
+        $stream = self::_memoryStream('prefix' . file_get_contents(dirname(__DIR__, 2) . '/_data/assets/files/random.tif'));
+        fseek($stream, 6);
+
+        self::assertSame([1728, 2376], Image::imageSizeByStream($stream));
+    }
+
     public function testImageSizeByStreamUsesPrimaryIsoBmffProperty(): void
     {
         self::assertSame([640, 480], Image::imageSizeByStream(self::_isoBmffTestStream(
@@ -194,11 +214,11 @@ class ImageHelperTest extends TestCase
     {
         $iptc = "Photoshop 3.0\x008BIM\x04\x04\0\0" . pack('N', 12) . "\x1C\x02\x78" . pack('n', 7) . 'Caption';
         $iptc = "\xFF\xED" . pack('n', strlen($iptc) + 2) . $iptc;
-        $xmp = static fn(string $description) => "\xFF\xE1" . pack('n', 31 + strlen($description)) . "http://ns.adobe.com/xap/1.0/\0" . $description;
+        $xmp = static fn (string $description): string => "\xFF\xE1" . pack('n', 31 + strlen($description)) . "http://ns.adobe.com/xap/1.0/\0" . $description;
         $withoutAlt = $xmp('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>Someone</dc:creator></rdf:Description></rdf:RDF></x:xmpmeta>');
         $withAlt = $xmp('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:description>Description</dc:description></rdf:Description></rdf:RDF></x:xmpmeta>');
         $filler = "\xFF\xE2" . pack('n', 65000) . str_repeat("\0", 64998);
-        $stream = static function(string $contents) {
+        $stream = static function (string $contents) {
             $stream = fopen('php://memory', 'r+');
             fwrite($stream, $contents);
             rewind($stream);
@@ -218,12 +238,9 @@ class ImageHelperTest extends TestCase
         self::assertNull(Image::altTextByStream(fopen(dirname(__FILE__, 3) . '/_data/assets/files/google.png', 'rb')));
     }
 
-    /**
-     *
-     */
     public function testNoResourceImageByStreamExceptions(): void
     {
-        $this->tester->expectThrowable(TypeError::class, function(): void {
+        $this->tester->expectThrowable(TypeError::class, function (): void {
             /** @phpstan-ignore-next-line */
             Image::imageSizeByStream(1);
         });
@@ -238,7 +255,7 @@ class ImageHelperTest extends TestCase
     {
         Craft::setLogger(
             Stub::make(Logger::class, [
-                'log' => function($message) use ($errorLogMessage): void {
+                'log' => function ($message) use ($errorLogMessage): void {
                     self::assertContains($message, [$errorLogMessage, 'Roll back transaction']);
                 },
             ])
@@ -269,8 +286,30 @@ class ImageHelperTest extends TestCase
             [[333, 217], fopen($dirnameFile3 . '/_data/assets/files/example-jxl-container.jxl', 'rb')],
             [[640, 480], fopen($dirnameFile3 . '/_data/assets/files/example-jxl-ratio.jxl', 'rb')],
             [[128, 72], fopen($dirnameFile3 . '/_data/assets/files/example-jxl-div8.jxl', 'rb')],
+            [[1728, 2376], fopen($dirnameFile3 . '/_data/assets/files/random.tif', 'rb')],
+            [[37, 19], fopen($dirnameFile3 . '/_data/assets/files/example-tiff-big-endian.tif', 'rb')],
+            // LONG ImageWidth and ImageLength values
+            [[70000, 3], self::_memoryStream("MM\x00\x2A" . pack('Nn', 8, 2) . pack('nnNN', 256, 4, 1, 70000) . pack('nnNN', 257, 4, 1, 3))],
+            // An ImageWidth with two values, whose value field holds an offset
+            [false, self::_memoryStream("MM\x00\x2A" . pack('Nn', 8, 2) . pack('nnNN', 256, 4, 2, 70000) . pack('nnNN', 257, 4, 1, 3))],
+            // A width too big to store
+            [false, self::_memoryStream("MM\x00\x2A" . pack('Nn', 8, 2) . pack('nnNN', 256, 4, 1, 0x80000000) . pack('nnNN', 257, 4, 1, 3))],
+            // BigTIFF, with a directory that would otherwise be readable
+            [false, self::_memoryStream("II\x2B\x00" . pack('Vv', 8, 2) . pack('vvVV', 256, 4, 1, 640) . pack('vvVV', 257, 4, 1, 480))],
             [false, fopen($dirnameFile3 . '/_data/assets/files/craft-logo.svg', 'rb')],
         ];
+    }
+
+    /**
+     * @return resource
+     */
+    private static function _memoryStream(string $data)
+    {
+        $stream = fopen('php://memory', 'r+');
+        fwrite($stream, $data);
+        rewind($stream);
+
+        return $stream;
     }
 
     /**
@@ -299,8 +338,8 @@ class ImageHelperTest extends TestCase
         }
 
         $iprp = self::_isoBmffBox('ipco', $ipco);
-        if (!empty($primaryPropertyIndices)) {
-            $iprp .= self::_isoBmffFullBox('ipma', pack('NnC', 1, 1, count($primaryPropertyIndices)) . implode('', array_map('chr', $primaryPropertyIndices)));
+        if ($primaryPropertyIndices !== []) {
+            $iprp .= self::_isoBmffFullBox('ipma', pack('NnC', 1, 1, count($primaryPropertyIndices)) . implode('', array_map(chr(...), $primaryPropertyIndices)));
         }
 
         return self::_isoBmffBox('ftyp', 'avif' . pack('N', 0) . 'avif') .
@@ -341,6 +380,12 @@ class ImageHelperTest extends TestCase
             // This svg is same as craft-logo but we removed viewbox="" and height=""/width="" so it returns 100 100 instead of 140 41
             [[100, 100], file_get_contents(dirname(__FILE__, 3) . '/_data/assets/files/no-dimension-svg.svg')],
             [[100, 100], file_get_contents(dirname(__FILE__, 3) . '/_data/assets/files/google.png')],
+
+            // Only one dimension and no viewBox: the image is square
+            [[800, 800], '<svg xmlns="http://www.w3.org/2000/svg" height="800"></svg>'],
+            [[400, 400], '<svg xmlns="http://www.w3.org/2000/svg" width="400"></svg>'],
+            [[1, 1], '<svg xmlns="http://www.w3.org/2000/svg" width="0.5"></svg>'],
+            [[100, 50], '<svg xmlns="http://www.w3.org/2000/svg" height="800" viewBox="0 0 100 50"></svg>'],
         ];
     }
 

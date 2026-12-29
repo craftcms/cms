@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,27 +15,19 @@ use craft\gql\GqlEntityRegistry;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class UserGroup
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.12.0
  */
 class UserGroup extends ObjectType implements SingularTypeInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function getName(): string
     {
         return 'UserGroup';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getType(): Type
     {
-        return GqlEntityRegistry::getOrCreate(self::getName(), fn(): self => new self([
+        return GqlEntityRegistry::getOrCreate(self::getName(), fn (): self => new self([
             'name' => self::getName(),
             'fields' => self::class . '::getFieldDefinitions',
             'description' => 'This is the type for user groups.',

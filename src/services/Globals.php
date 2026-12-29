@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -83,7 +84,7 @@ class Globals extends Component
      */
     public function getAllSetIds(): array
     {
-        return array_map(fn(GlobalSet $globalSet) => $globalSet->id, $this->getAllSets());
+        return array_map(fn (GlobalSet $globalSet): ?int => $globalSet->id, $this->getAllSets());
     }
 
     /**
@@ -100,7 +101,7 @@ class Globals extends Component
      */
     public function getEditableSetIds(): array
     {
-        return array_map(fn(GlobalSet $globalSet) => $globalSet->id, $this->getEditableSets());
+        return array_map(fn (GlobalSet $globalSet): ?int => $globalSet->id, $this->getEditableSets());
     }
 
     /**
@@ -145,7 +146,7 @@ class Globals extends Component
         if (!isset($this->_editableGlobalSets[$currentSiteId])) {
             $session = Craft::$app->getUser();
             $this->_editableGlobalSets[$currentSiteId] = ArrayHelper::where($this->_allSets($currentSiteId),
-                fn(GlobalSet $globalSet): bool => $session->checkPermission("editGlobalSet:$globalSet->uid"), true, true, false);
+                fn (GlobalSet $globalSet): bool => $session->checkPermission("editGlobalSet:$globalSet->uid"), true, true, false);
         }
 
         return $this->_editableGlobalSets[$currentSiteId];
@@ -196,16 +197,13 @@ class Globals extends Component
      * ```twig
      * {% set globalSet = craft.app.globals.getSetById(1) %}
      * ```
-     *
      */
     public function getSetById(int $globalSetId, ?int $siteId = null): ?GlobalSet
     {
         /** @noinspection PhpUnhandledExceptionInspection */
         $currentSiteId = Craft::$app->getSites()->getCurrentSite()->id;
 
-        if ($siteId === null) {
-            $siteId = $currentSiteId;
-        }
+        $siteId ??= $currentSiteId;
 
         if ($siteId == $currentSiteId) {
             return $this->_allSets($siteId)->firstWhere('id', $globalSetId);
@@ -229,16 +227,13 @@ class Globals extends Component
      * ```twig
      * {% set globalSet = craft.app.globals.getSetByHandle('footerInfo') %}
      * ```
-     *
      */
     public function getSetByHandle(string $globalSetHandle, ?int $siteId = null, bool $withTrashed = false): ?GlobalSet
     {
         /** @noinspection PhpUnhandledExceptionInspection */
         $currentSiteId = Craft::$app->getSites()->getCurrentSite()->id;
 
-        if ($siteId === null) {
-            $siteId = $currentSiteId;
-        }
+        $siteId ??= $currentSiteId;
 
         if ($siteId == $currentSiteId) {
             /** @var GlobalSet|null $globalSet */
@@ -510,7 +505,8 @@ class Globals extends Component
      */
     public function reset(): void
     {
-        $this->_allGlobalSets = $this->_editableGlobalSets = null;
+        $this->_allGlobalSets = null;
+        $this->_editableGlobalSets = null;
     }
 
     /**
@@ -520,9 +516,7 @@ class Globals extends Component
      */
     private function _allSets(int $siteId): MemoizableArray
     {
-        if (!isset($this->_allGlobalSets[$siteId])) {
-            $this->_allGlobalSets[$siteId] = new MemoizableArray(GlobalSet::find()->siteId($siteId)->all());
-        }
+        $this->_allGlobalSets[$siteId] ??= new MemoizableArray(GlobalSet::find()->siteId($siteId)->all());
 
         return $this->_allGlobalSets[$siteId];
     }

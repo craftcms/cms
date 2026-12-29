@@ -31,6 +31,7 @@ parameters:
         - stubs/GraphQL/Type/Definition/FieldDefinition.stub
         - stubs/GraphQL/Type/Definition/ResolveInfo.stub
         - stubs/samdark/log/PsrTarget.stub
+        - stubs/yii/BaseYii.stub
         - stubs/yii/base/Component.stub
         - stubs/yii/base/Event.stub
         - stubs/yii/base/Module.stub
@@ -99,12 +100,11 @@ parameters:
                 files:
                     - src/config/app.php
                     - src/config/app.web.php
-        baseObjectConfigValidation:
-            skippedClasses:
-                -
-                    class: craft\models\FsListing
-                -
-                    class: craft\web\UrlRule
-                    attributes:
-                        - template
-                        - variables
+        skippedConfigClasses:
+            -
+                class: craft\models\FsListing
+            -
+                class: craft\web\UrlRule
+                attributes:
+                    - template
+                    - variables

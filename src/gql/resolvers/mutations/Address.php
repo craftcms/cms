@@ -32,12 +32,8 @@ class Address extends ElementMutationResolver
     /**
      * Saves an address.
      *
-     * @param mixed $source
-     * @param array $arguments
-     * @param mixed $context
-     * @param ResolveInfo $resolveInfo
-     * @return AddressElement
      * @throws Throwable
+     * @param array<string, mixed> $arguments
      */
     public function saveAddress(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): AddressElement
     {
@@ -91,7 +87,8 @@ class Address extends ElementMutationResolver
         if (array_key_exists('firstName', $arguments) || array_key_exists('lastName', $arguments)) {
             $address->fullName = null;
         } elseif (array_key_exists('fullName', $arguments)) {
-            $address->firstName = $address->lastName = null;
+            $address->firstName = null;
+            $address->lastName = null;
         }
 
         $address = $this->populateElementWithData($address, $arguments, $resolveInfo);
@@ -103,12 +100,8 @@ class Address extends ElementMutationResolver
     /**
      * Deletes an address.
      *
-     * @param mixed $source
-     * @param array $arguments
-     * @param mixed $context
-     * @param ResolveInfo $resolveInfo
-     * @return bool
      * @throws Throwable
+     * @param array<string, mixed> $arguments
      */
     public function deleteAddress(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): bool
     {
@@ -129,8 +122,6 @@ class Address extends ElementMutationResolver
     /**
      * Returns the authenticated user, if the schema can perform the action.
      *
-     * @param string $action
-     * @return User
      * @throws Error
      */
     private function requireUser(string $action): User
@@ -146,9 +137,6 @@ class Address extends ElementMutationResolver
     /**
      * Returns whether an address is in a user’s address book, as opposed to belonging to something else, like an
      * order or an Addresses field.
-     *
-     * @param AddressElement $address
-     * @return bool
      */
     private function isInAddressBook(AddressElement $address): bool
     {

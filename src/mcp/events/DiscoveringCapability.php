@@ -3,7 +3,7 @@
 namespace craft\mcp\events;
 
 use craft\elements\User;
-use Mcp\Capability\Registry\ElementReference;
+use Mcp\Server\Capability\Registry\ElementReference;
 use yii\base\Event;
 
 /**

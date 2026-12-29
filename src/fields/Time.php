@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -34,33 +35,21 @@ use yii\db\Schema;
  */
 class Time extends Field implements InlineEditableFieldInterface, SortableFieldInterface, MergeableFieldInterface, CrossSiteCopyableFieldInterface, InputSchemaFieldInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Time');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'clock';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|null', DateTime::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): string
     {
         return Schema::TYPE_STRING;
@@ -81,9 +70,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
      */
     public int $minuteIncrement = 30;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -99,9 +85,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -110,9 +93,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -121,17 +101,11 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -151,17 +125,11 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getInputId(): string
     {
         return sprintf('%s-time', parent::getInputId());
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         return Craft::$app->getView()->renderTemplate('_includes/forms/time.twig', [
@@ -175,9 +143,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -185,17 +150,11 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
         return '';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         if (!$value) {
@@ -205,9 +164,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
         return Craft::$app->getFormatter()->asTime($value, Locale::LENGTH_SHORT);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -216,9 +172,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
         return $this->getPreviewHtml($value, $element ?? new Entry());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if (!$value) {
@@ -240,42 +193,29 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
         return DateTimeHelper::toDateTime(['time' => $value], true) ?: null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         /** @var DateTime|null $value */
         return $value?->format('H:i:s');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValueForDb(mixed $value, ?ElementInterface $element): mixed
     {
         // Bypass Db::prepareDateForDb()
         return $this->serializeValue($value, $element);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return EmptyFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlType(): Type|array
     {
         return DateTimeType::getType();
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array
@@ -289,7 +229,7 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
             'inputSchema' => $this->getInputSchema(),
             // That schema accepts any string, so a time this field can’t parse is rejected rather than clearing it.
             // GraphQL parses values into `DateTime` objects before this is called.
-            'normalizeValue' => function(mixed $value): mixed {
+            'normalizeValue' => function (mixed $value): mixed {
                 if (is_string($value) && $value !== '' && $this->normalizeValue($value, null) === null) {
                     throw new UserError(sprintf('%s: The value couldn’t be parsed.', $this->handle));
                 }
@@ -300,7 +240,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

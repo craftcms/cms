@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,9 +23,6 @@ class ExampleElement extends Element
 
     public mixed $someField = null;
 
-    /**
-     * @inheritdoc
-     */
     public function getUriFormat(): ?string
     {
         return $this->uriFormat;

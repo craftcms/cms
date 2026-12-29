@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,9 +13,12 @@ use Craft;
 use craft\base\Renderable;
 use craft\elements\Entry;
 use craft\elements\User;
+use craft\fields\Link;
 use craft\test\TestCase;
+use craft\web\twig\AllowedInSandbox;
 use craft\web\twig\SecurityPolicy;
 use craft\web\View;
+use Fiber;
 use Illuminate\Support\Collection;
 use Stringable;
 use Twig\Markup;
@@ -59,6 +63,14 @@ class SecurityPolicyTest extends TestCase
 
         self::expectException(SecurityError::class);
         $view->renderSandboxedString('{{ attribute(_context, "foo") }}');
+    }
+
+    public function testMissingLinkTypeInSandbox(): void
+    {
+        $link = (new Link())->normalizeValue(['type' => 'retired', 'value' => 'opaque'], null);
+        self::assertSame('retired', $this->renderSandboxedString('{{ link.type }}', ['link' => $link]));
+        self::expectException(SecurityNotAllowedMethodError::class);
+        $this->renderSandboxedString('{{ link.serialize() }}', ['link' => $link]);
     }
 
     public function testRenderTagIsAllowedWithinSandbox(): void
@@ -136,10 +148,53 @@ class SecurityPolicyTest extends TestCase
         $this->renderSandboxedString('{{ stringable is empty ? "y" : "n" }}', ['stringable' => $this->stringable('')]);
     }
 
+    public function testSandboxStaysEnabledWhileAnotherSandboxedRenderFinishes(): void
+    {
+        $vars = [
+            'pause' => new class() {
+                #[AllowedInSandbox]
+                public function pause(): string
+                {
+                    Fiber::suspend();
+                    return '';
+                }
+            },
+            'target' => new class() {
+                public function blocked(): string
+                {
+                    return 'blocked';
+                }
+            },
+        ];
+        $view = Craft::$app->getView();
+        $first = new Fiber(fn () => $view->renderSandboxedString('{{ pause.pause() }}', $vars, View::TEMPLATE_MODE_SITE));
+        $second = new Fiber(fn () => $view->renderSandboxedString('{{ pause.pause() }}{{ target.blocked() }}', $vars, View::TEMPLATE_MODE_SITE));
+
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $enableTwigSandbox = $generalConfig->enableTwigSandbox;
+        $generalConfig->enableTwigSandbox = true;
+        $level = ob_get_level();
+
+        try {
+            $first->start();
+            $second->start();
+            $first->resume();
+
+            self::expectException(SecurityNotAllowedMethodError::class);
+            $second->resume();
+        } finally {
+            $generalConfig->enableTwigSandbox = $enableTwigSandbox;
+            // Renders interleaved in one process can't nest their output buffers, so the failed render leaves one open
+            while (ob_get_level() > $level) {
+                ob_end_clean();
+            }
+        }
+    }
+
     private function stringable(string $value): Stringable
     {
         return new class($value) implements Stringable {
-            public function __construct(private string $value)
+            public function __construct(private readonly string $value)
             {
             }
 
@@ -167,7 +222,7 @@ class SecurityPolicyTest extends TestCase
     {
         return new class($name) implements Renderable {
             public function __construct(
-                private string $name,
+                private readonly string $name,
             ) {
             }
 

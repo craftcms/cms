@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,11 +26,8 @@ class UriValidatorTest extends TestCase
 
     protected ExampleModel $model;
 
-    /**
-     * @param string|null $pattern
-     */
     #[DataProvider('validateValueDataProvider')]
-    public function testValidateValue(bool $mustValidate, mixed $input, string $pattern = null): void
+    public function testValidateValue(bool $mustValidate, mixed $input, ?string $pattern = null): void
     {
         if ($pattern) {
             $this->uriValidator->pattern = $pattern;
@@ -56,9 +54,6 @@ class UriValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->model = new ExampleModel();

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -36,25 +37,16 @@ class TOTP extends BaseAuthMethod
      */
     public string $secretParam;
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Authenticator App');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function description(): string
     {
         return Craft::t('app', 'Use an authenticator app to verify your identity.');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -65,17 +57,11 @@ class TOTP extends BaseAuthMethod
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isActive(): bool
     {
         return self::secretFromDb($this->user->id) !== null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSetupHtml(string $containerId): string
     {
         $secret = $this->secret();
@@ -83,7 +69,7 @@ class TOTP extends BaseAuthMethod
         $view = Craft::$app->getView();
 
         $view->registerAssetBundle(TotpAsset::class);
-        $view->registerJsWithVars(fn($totpFormId, $containerId): string => <<<JS
+        $view->registerJsWithVars(fn ($totpFormId, $containerId): string => <<<JS
 Craft.createAuthFormHandler(Craft.TotpForm.METHOD, $('#' + $totpFormId), () => {
   Craft.Slideout.instances[$containerId].showSuccess();
   Craft.authMethodSetup.refresh();
@@ -101,9 +87,6 @@ JS, [
         ], View::TEMPLATE_MODE_CP);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getAuthFormHtml(): string
     {
         $view = Craft::$app->getView();
@@ -111,9 +94,6 @@ JS, [
         return $view->renderTemplate('_components/auth/methods/TOTP/form.twig');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function verify(mixed ...$args): bool
     {
         [$code] = $args;
@@ -150,9 +130,6 @@ JS, [
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function remove(): void
     {
         AuthenticatorRecord::deleteAll([
@@ -183,7 +160,6 @@ JS, [
 
     /**
      * Returns user's 2fa secret from the database.
-     *
      */
     private static function secretFromDb(int $userId): ?string
     {
@@ -225,7 +201,6 @@ JS, [
 
     /**
      * Returns the totp's old timestamp.
-     *
      */
     private function lastUsedTimestamp(int $userId): ?int
     {
@@ -245,7 +220,6 @@ JS, [
 
     /**
      * Saves totp's old timestamp.
-     *
      */
     private function storeLastUsedTimestamp(int $userId, int $timestamp): void
     {
@@ -256,7 +230,7 @@ JS, [
 
         if (!$record) {
             // you shouldn't be able to get here without having a record, so let's throw an exception
-            throw new Exception('Couldn\'t find authenticator record.');
+            throw new Exception("Couldn't find authenticator record.");
         }
 
         $record->oldTimestamp = $timestamp;
@@ -265,7 +239,6 @@ JS, [
 
     /**
      * Generates and returns a QR code based on given 2fa secret.
-     *
      */
     private function generateQrCode(string $secret): string
     {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -34,9 +35,6 @@ use yii\web\Response;
 
 class UtilitiesController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         return array_merge(parent::behaviors(), [
@@ -223,7 +221,7 @@ class UtilitiesController extends Controller
         try {
             $backupPath = Craft::$app->getDb()->backup();
         } catch (Throwable $e) {
-            throw new Exception('Could not create backup: ' . $e->getMessage());
+            throw new Exception('Could not create backup: ' . $e->getMessage(), previous: $e);
         }
 
         if (!is_file($backupPath)) {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -40,9 +41,6 @@ class EntryTypesController extends Controller
 {
     private bool $readOnly;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         // All actions require an admin account (but not allowAdminChanges)
@@ -86,9 +84,7 @@ class EntryTypesController extends Controller
 
             $title = trim($entryType->name) ?: Craft::t('app', 'Edit Entry Type');
         } else {
-            if ($entryType === null) {
-                $entryType = new EntryType();
-            }
+            $entryType ??= new EntryType();
 
             $title = Craft::t('app', 'Create a new entry type');
         }
@@ -102,7 +98,7 @@ class EntryTypesController extends Controller
         } else {
             // Remove the title field
             foreach ($fieldLayout->getTabs() as $tab) {
-                $elements = array_filter($tab->getElements(), fn(FieldLayoutElement $element): bool => !$element instanceof EntryTitleField);
+                $elements = array_filter($tab->getElements(), fn (FieldLayoutElement $element): bool => !$element instanceof EntryTitleField);
                 $tab->setElements($elements);
             }
         }
@@ -155,14 +151,14 @@ class EntryTypesController extends Controller
             $response
                 ->metaSidebarHtml(Cp::metadataHtml([
                     Craft::t('app', 'ID') => $entryType->id,
-                    Craft::t('app', 'Used by') => function() use ($entryType) {
+                    Craft::t('app', 'Used by') => function () use ($entryType) {
                         $usages = $entryType->findUsages();
                         if (empty($usages)) {
                             return Html::tag('i', Craft::t('app', 'No usages'));
                         }
 
                         $labels = [];
-                        $items = array_map(function(Section|ElementContainerFieldInterface $usage) use (&$labels): string {
+                        $items = array_map(function (Section|ElementContainerFieldInterface $usage) use (&$labels): string {
                             $icon = $usage instanceof FieldInterface && !$usage instanceof Iconic
                                 ? $usage::icon()
                                 : $usage->getIcon();
@@ -213,7 +209,8 @@ class EntryTypesController extends Controller
             if ($saveAsNew) {
                 $originalEntryType = $entryType;
                 $entryType = clone $entryType;
-                $entryType->id = $entryType->uid = null;
+                $entryType->id = null;
+                $entryType->uid = null;
             }
         } else {
             $entryType = new EntryType();
@@ -352,7 +349,7 @@ class EntryTypesController extends Controller
         $view = Craft::$app->getView();
 
         $html = $view->namespaceInputs(
-            fn() => $view->renderTemplate('_includes/forms/entry-type-select/selection-settings.twig', [
+            fn () => $view->renderTemplate('_includes/forms/entry-type-select/selection-settings.twig', [
                 'entryType' => $entryType,
             ]),
             $namespace,
@@ -380,7 +377,7 @@ class EntryTypesController extends Controller
         $settingsNamespace = $this->request->getRequiredBodyParam('settingsNamespace');
         $settings = array_filter(ArrayHelper::getValue($postedSettings, $settingsNamespace, []));
 
-        if (!empty($settings)) {
+        if ($settings !== []) {
             $settings = Component::cleanseConfig($settings);
             Craft::configure($entryType, $settings);
             $entryType->validateHandleUniqueness = false;

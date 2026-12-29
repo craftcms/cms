@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,16 +22,11 @@ use yii\web\IdentityInterface;
  */
 class BasicHttpAuthLogin extends HttpBasicAuth
 {
-    use SiteFilterTrait, BasicHttpAuthTrait;
+    use SiteFilterTrait;
+    use BasicHttpAuthTrait;
 
-    /**
-     * @inheritdoc
-     */
     public $realm;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         parent::__construct($config + [

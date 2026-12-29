@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -391,7 +392,7 @@ class StringHelper extends \yii\helpers\StringHelper
      */
     public static function containsAll(string $haystack, array $needles, bool $caseSensitive = true): bool
     {
-        if (empty($needles)) {
+        if ($needles === []) {
             return false;
         }
 
@@ -426,7 +427,6 @@ class StringHelper extends \yii\helpers\StringHelper
 
     /**
      * Attempts to convert a string to UTF-8 and clean any non-valid UTF-8 characters.
-     *
      */
     public static function convertToUtf8(string $str): string
     {
@@ -512,7 +512,7 @@ class StringHelper extends \yii\helpers\StringHelper
         }
 
         if (str_starts_with($str, 'crypt:')) {
-            $str = Craft::$app->getSecurity()->decryptByKey(substr($str, 6));
+            return Craft::$app->getSecurity()->decryptByKey(substr($str, 6));
         }
 
         return $str;
@@ -559,7 +559,7 @@ class StringHelper extends \yii\helpers\StringHelper
         // UTF-32's hex encoding is the same as HTML's hex encoding.
         // So, by converting from UTF-8 to UTF-32, we magically
         // get the correct hex encoding.
-        return static::replaceMb4($str, static function($char) {
+        return static::replaceMb4($str, static function ($char): string {
             $unpacked = unpack('H*', mb_convert_encoding($char, 'UTF-32', self::UTF8));
             return isset($unpacked[1]) ? '&#x' . ltrim($unpacked[1], '0') . ';' : '';
         });
@@ -664,9 +664,7 @@ class StringHelper extends \yii\helpers\StringHelper
 
         $trimChars = "\t\r\n -_()!~?=+/*\\,.:;\"'[]{}`&";
 
-        if ($length === null) {
-            $length = round(mb_strlen($str) / 2);
-        }
+        $length ??= round(mb_strlen($str) / 2);
 
         if ($search === '') {
             if ($length > 0) {
@@ -1039,11 +1037,7 @@ class StringHelper extends \yii\helpers\StringHelper
             return false;
         }
 
-        if ($onlyArrayOrObjectResultsAreValid && !is_object($decoded) && !is_array($decoded)) {
-            return false;
-        }
-
-        return true;
+        return !($onlyArrayOrObjectResultsAreValid && !is_object($decoded) && !is_array($decoded));
     }
 
     /**
@@ -1596,7 +1590,7 @@ class StringHelper extends \yii\helpers\StringHelper
      */
     public static function replaceMb4(string $str, callable|string $replace): string
     {
-        $r = preg_replace_callback('/./u', function(array $match) use ($replace): string {
+        $r = preg_replace_callback('/./u', function (array $match) use ($replace): string {
             if (strlen($match[0]) >= 4) {
                 return is_callable($replace) ? $replace($match[0]) : $replace;
             }
@@ -2003,7 +1997,7 @@ class StringHelper extends \yii\helpers\StringHelper
         }
 
         $smallWordsRx = implode('|', $smallWords);
-        $apostropheRx = '(?x: [\'’] [[:lower:]]* )?';
+        $apostropheRx = "(?x: ['’] [[:lower:]]* )?";
 
         $str = trim($str);
 
@@ -2024,7 +2018,7 @@ class StringHelper extends \yii\helpers\StringHelper
                         ( [[:alpha:]] [[:alpha:]\'’()\[\]{}]* ' . $apostropheRx . ' )      # 5. or some other word
                       ) (_*) \\b                                                            # 6. With trailing underscore
                     ~ux',
-            function(array $matches): string {
+            function (array $matches): string {
                 // preserve leading underscore
                 $str = $matches[1];
                 if ($matches[2]) {
@@ -2055,7 +2049,7 @@ class StringHelper extends \yii\helpers\StringHelper
                       |  [ ][\'"“‘(\[][ ]* )        # or of inserted subphrase...
                       ( ' . $smallWordsRx . ' ) \\b # ...followed by small word
                      ~uxi',
-            fn(array $matches): string => $matches[1] . static::upperCaseFirst($matches[2]),
+            fn (array $matches): string => $matches[1] . static::upperCaseFirst($matches[2]),
             $str,
         );
 
@@ -2065,7 +2059,7 @@ class StringHelper extends \yii\helpers\StringHelper
                       (?= [[:punct:]]* \Z          # ...at the end of the title...
                       |   [\'"’”)\]] [ ] )         # ...or of an inserted subphrase?
                      ~uxi',
-            fn(array $matches) => static::upperCaseFirst($matches[1]),
+            fn (array $matches): string => static::upperCaseFirst($matches[1]),
             $str,
         );
 
@@ -2077,7 +2071,7 @@ class StringHelper extends \yii\helpers\StringHelper
                         ( ' . $smallWordsRx . ' )
                         (?= -[[:alpha:]]+)        # lookahead for "-someword"
                        ~uxi',
-            fn(array $matches) => static::upperCaseFirst($matches[1]),
+            fn (array $matches): string => static::upperCaseFirst($matches[1]),
             $str,
         );
 
@@ -2089,7 +2083,7 @@ class StringHelper extends \yii\helpers\StringHelper
                       ( ' . $smallWordsRx . ' ) # ...followed by small word
                       (?!	- )                 # Negative lookahead for another -
                      ~uxi',
-            fn(array $matches): string => $matches[1] . static::upperCaseFirst($matches[2]),
+            fn (array $matches): string => $matches[1] . static::upperCaseFirst($matches[2]),
             $str,
         );
     }
@@ -2141,7 +2135,7 @@ class StringHelper extends \yii\helpers\StringHelper
         }
 
         $smallWordsRx = implode('|', $smallWords);
-        $apostropheRx = '(?x: [\'’] [[:lower:]]* )?';
+        $apostropheRx = "(?x: ['’] [[:lower:]]* )?";
 
         $str = trim($str);
 
@@ -2162,7 +2156,7 @@ class StringHelper extends \yii\helpers\StringHelper
                         ( [[:alpha:]] [[:alpha:]\'’()\[\]{}]* ' . $apostropheRx . ' )      # 5. or some other word
                       ) (_*) \\b                                                            # 6. With trailing underscore
                     ~ux',
-            function(array $matches): string {
+            function (array $matches): string {
                 // preserve leading underscore
                 $str = $matches[1];
                 if ($matches[2]) {
@@ -2193,7 +2187,7 @@ class StringHelper extends \yii\helpers\StringHelper
                       |  [ ][\'"“‘(\[][ ]* )        # or of inserted subphrase...
                       ( ' . $smallWordsRx . ' ) \\b # ...followed by small word
                      ~uxi',
-            fn(array $matches): string => $matches[1] . static::upperCaseFirst($matches[2]),
+            fn (array $matches): string => $matches[1] . static::upperCaseFirst($matches[2]),
             $str,
         );
 
@@ -2203,7 +2197,7 @@ class StringHelper extends \yii\helpers\StringHelper
                       (?= [[:punct:]]* \Z          # ...at the end of the title...
                       |   [\'"’”)\]] [ ] )         # ...or of an inserted subphrase?
                      ~uxi',
-            fn(array $matches) => static::upperCaseFirst($matches[1]),
+            fn (array $matches): string => static::upperCaseFirst($matches[1]),
             $str
         );
 
@@ -2215,7 +2209,7 @@ class StringHelper extends \yii\helpers\StringHelper
                         ( ' . $smallWordsRx . ' )
                         (?= -[[:alpha:]]+)        # lookahead for "-someword"
                        ~uxi',
-            fn(array $matches) => static::upperCaseFirst($matches[1]),
+            fn (array $matches): string => static::upperCaseFirst($matches[1]),
             $str,
         );
 
@@ -2227,7 +2221,7 @@ class StringHelper extends \yii\helpers\StringHelper
                       ( ' . $smallWordsRx . ' ) # ...followed by small word
                       (?!	- )                 # Negative lookahead for another -
                      ~uxi',
-            fn(array $matches): string => $matches[1] . static::upperCaseFirst($matches[2]),
+            fn (array $matches): string => $matches[1] . static::upperCaseFirst($matches[2]),
             $str,
         );
     }
@@ -2289,7 +2283,7 @@ class StringHelper extends \yii\helpers\StringHelper
     public static function toKebabCase(string $str, string $glue = '-', bool $lower = true, bool $removePunctuation = true): string
     {
         $words = self::toWords($str, $lower, $removePunctuation);
-        $words = ArrayHelper::filterEmptyStringsFromArray(array_map(fn($str) => trim($str, $glue), $words));
+        $words = ArrayHelper::filterEmptyStringsFromArray(array_map(fn ($str): string => trim($str, $glue), $words));
 
         return implode($glue, $words);
     }
@@ -2314,10 +2308,7 @@ class StringHelper extends \yii\helpers\StringHelper
     public static function toPascalCase(string $str): string
     {
         $words = self::toWords($str, true, true);
-        return implode('', array_map([
-            static::class,
-            'upperCaseFirst',
-        ], $words));
+        return implode('', array_map(static::upperCaseFirst(...), $words));
     }
 
     /**
@@ -2671,13 +2662,13 @@ class StringHelper extends \yii\helpers\StringHelper
         // Add delimiters around all 4-byte chars
         $dl = '__MB4_DL__';
         $dr = '__MB4_DR__';
-        $str = static::replaceMb4($str, fn($char) => sprintf('%s%s%s', $dl, $char, $dr));
+        $str = static::replaceMb4($str, fn ($char): string => sprintf('%s%s%s', $dl, $char, $dr));
 
         // Strip out consecutive delimiters
         $str = str_replace(sprintf('%s%s', $dr, $dl), '', $str);
 
         // Replace all 4-byte sequences individually
-        return preg_replace_callback("/$dl(.+?)$dr/", fn($m) => LitEmoji::unicodeToShortcode($m[1]), $str);
+        return preg_replace_callback("/$dl(.+?)$dr/", fn ($m): string => LitEmoji::unicodeToShortcode($m[1]), $str);
     }
 
     /**
@@ -2687,6 +2678,9 @@ class StringHelper extends \yii\helpers\StringHelper
      */
     public static function shortcodesToEmoji(string $str): string
     {
+        if (!self::containsShortcode($str)) {
+            return $str;
+        }
         return LitEmoji::shortcodeToUnicode($str);
     }
 
@@ -2696,7 +2690,7 @@ class StringHelper extends \yii\helpers\StringHelper
     public static function escapeShortcodes(string $str): string
     {
         $map = self::shortcodeEscapeMap();
-        if ($map === false) {
+        if ($map === false || !self::containsShortcode($str)) {
             return $str;
         }
         return str_replace(array_keys($map), $map, $str);
@@ -2710,10 +2704,42 @@ class StringHelper extends \yii\helpers\StringHelper
     public static function unescapeShortcodes(string $str): string
     {
         $map = self::shortcodeEscapeMap();
-        if ($map === false) {
+        if ($map === false || !self::containsShortcode($str, true)) {
             return $str;
         }
         return str_replace($map, array_keys($map), $str);
+    }
+
+    /**
+     * Returns whether a string contains a known shortcode, such as `:fire:`, or an escaped one, such as `\:fire\:`.
+     *
+     * Replacing shortcodes runs `str_replace()` with every known shortcode over the whole string, which takes
+     * milliseconds for long text. Finding the candidates with one regex and looking them up is far cheaper, so the
+     * replacement only runs when it has something to replace.
+     */
+    private static function containsShortcode(string $str, bool $escaped = false): bool
+    {
+        // The lookahead leaves the closing colon unmatched, so `:10:fire:` yields both `10` and `fire`. The possessive
+        // quantifier keeps a long run after a colon, such as a `data:` URI, from exhausting the backtracking limit.
+        $pattern = $escaped ? '/\\\\:([^\s:\\\\]++)(?=\\\\:)/' : '/:([^\s:\\\\]++)(?=:)/';
+        $count = preg_match_all($pattern, $str, $matches);
+        if ($count === 0) {
+            return false;
+        }
+
+        $map = self::shortcodeEscapeMap();
+        if ($count === false || $map === false) {
+            // Without a match list or the shortcode list, we can't rule out a shortcode
+            return true;
+        }
+
+        foreach ($matches[1] as $name) {
+            if (isset($map[":$name:"])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static function shortcodeEscapeMap(): array|false
@@ -2723,8 +2749,8 @@ class StringHelper extends \yii\helpers\StringHelper
             if (file_exists($path)) {
                 $shortcodes = array_keys(require $path);
                 self::$_shortcodeEscapeMap = array_combine(
-                    array_map(fn(string $shortcode): string => ":$shortcode:", $shortcodes),
-                    array_map(fn(string $shortcode): string => "\\:$shortcode\\:", $shortcodes),
+                    array_map(fn (string $shortcode): string => ":$shortcode:", $shortcodes),
+                    array_map(fn (string $shortcode): string => "\\:$shortcode\\:", $shortcodes),
                 );
             } else {
                 Craft::warning('Unable to escape shortcodes: shortcodes-array.php doesn’t exist at the expected location.');
@@ -2742,7 +2768,7 @@ class StringHelper extends \yii\helpers\StringHelper
      */
     public static function indent(string $str, string $indent = '    '): string
     {
-        return implode("\n", array_map(fn(string $line): string => $indent . $line, static::lines($str)));
+        return implode("\n", array_map(fn (string $line): string => $indent . $line, static::lines($str)));
     }
 
     /**
@@ -2784,7 +2810,7 @@ class StringHelper extends \yii\helpers\StringHelper
 
         array_walk(
             $invisibleCharCodes,
-            fn(&$charCode) => $charCode = preg_replace('/[0-9a-f]{4}/', '\\x{$0}', $charCode)
+            fn (&$charCode): ?string => $charCode = preg_replace('/[0-9a-f]{4}/', '\\x{$0}', $charCode)
         );
 
         return sprintf('/[%s]/iu', implode('', $invisibleCharCodes));
@@ -2822,11 +2848,11 @@ class StringHelper extends \yii\helpers\StringHelper
      */
     public static function areConfusable(string $a, string $b): bool
     {
-        $clean = function(string $str): string {
+        $clean = function (string $str): string {
             $str = preg_replace(static::invisibleCharsRegex(), '', $str) ?? $str;
             return static::collapseWhitespace($str);
         };
-        $fold = function(string $str): string {
+        $fold = function (string $str): string {
             $str = Normalizer::normalize($str, Normalizer::FORM_KC) ?: $str;
             return mb_convert_case($str, MB_CASE_FOLD, 'UTF-8');
         };

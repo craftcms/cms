@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -26,9 +27,6 @@ class MoneyTest extends TestCase
 {
     public Money $field;
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->field = new Money();
@@ -51,7 +49,7 @@ class MoneyTest extends TestCase
         $normalized = $this->field->normalizeValue($money, $element);
 
         self::assertInstanceOf(\Money\Money::class, $normalized);
-        self::assertEquals($value, $normalized->getAmount());
+        self::assertSame($value, $normalized->getAmount());
     }
 
     #[DataProvider('getTableAttributeHtmlDataProvider')]
@@ -64,7 +62,7 @@ class MoneyTest extends TestCase
 
         $html = $this->field->getPreviewHtml($value, new Entry());
 
-        self::assertEquals($expected, $html);
+        self::assertSame($expected, $html);
 
         if ($locale) {
             Craft::$app->getFormattingLocale()->id = $oldLocaleId;
@@ -149,6 +147,7 @@ class MoneyTest extends TestCase
         return [
             [new \Money\Money('100', new Currency('USD')), '$1.00', null],
             ['$1.00', '$1.00', null],
+            ['<b>12</b>', '&lt;b&gt;12&lt;/b&gt;', null],
             [new \Money\Money('100', new Currency('USD')), "US$\xc2\xa01,00", 'nl'],
         ];
     }

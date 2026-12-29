@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -55,9 +56,6 @@ class NestedEntryDraftNewSiteTest extends TestCase
     private Section $section;
     private int $canonicalLookups = 0;
 
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [
@@ -67,9 +65,6 @@ class NestedEntryDraftNewSiteTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -121,7 +116,7 @@ class NestedEntryDraftNewSiteTest extends TestCase
         $this->section->type = Section::TYPE_CHANNEL;
         $this->section->propagationMethod = PropagationMethod::Custom;
         $this->section->setEntryTypes([$this->ownerEntryType]);
-        $this->section->setSiteSettings(array_map(fn(int $siteId): Section_SiteSettings => new Section_SiteSettings([
+        $this->section->setSiteSettings(array_map(fn (int $siteId): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $siteId,
             'enabledByDefault' => true,
             'hasUrls' => false,
@@ -131,9 +126,6 @@ class NestedEntryDraftNewSiteTest extends TestCase
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         Event::off(EntryQuery::class, ElementQuery::EVENT_BEFORE_PREPARE, [$this, 'countCanonicalLookup']);
@@ -293,7 +285,7 @@ class NestedEntryDraftNewSiteTest extends TestCase
         $fieldLayout = new FieldLayout(['type' => Entry::class]);
         $tab = new FieldLayoutTab(['name' => 'Content']);
         $tab->setLayout($fieldLayout);
-        $tab->setElements(array_map(fn(FieldInterface $field): CustomField => new CustomField($field), $fields));
+        $tab->setElements(array_map(fn (FieldInterface $field): CustomField => new CustomField($field), $fields));
         $fieldLayout->setTabs([$tab]);
         return $fieldLayout;
     }

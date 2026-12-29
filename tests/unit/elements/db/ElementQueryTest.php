@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,6 +19,7 @@ use crafttests\fixtures\AssetFixture;
 use crafttests\fixtures\SitesFixture;
 use UnitTester;
 use yii\base\NotSupportedException;
+use yii\db\Expression;
 
 /**
  * Unit tests for ElementQuery
@@ -27,9 +29,6 @@ use yii\base\NotSupportedException;
  */
 class ElementQueryTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     public function _fixtures(): array
@@ -65,6 +64,33 @@ class ElementQueryTest extends TestCase
         self::assertSame($expected, $this->invokeMethod($query, 'normalizeOrderBy', [$columns]));
     }
 
+    /**
+     * Field handles that collide with one of the query’s own properties (e.g. `where`) shouldn’t be
+     * treated as criteria attributes, or internal query state gets exposed as though it were field criteria.
+     */
+    public function testCriteriaAttributesSkipQueryPropertyCollisions(): void
+    {
+        $query = Entry::find();
+        $query->attachBehavior('customFields', new CollidingCustomFieldBehavior());
+
+        $attributes = $query->criteriaAttributes();
+
+        self::assertNotContains('where', $attributes);
+        self::assertContains('myFieldHandle', $attributes);
+    }
+
+    /**
+     * @see testCriteriaAttributesSkipQueryPropertyCollisions()
+     */
+    public function testGetCriteriaDoesntLeakQueryState(): void
+    {
+        $query = Entry::find();
+        $query->attachBehavior('customFields', new CollidingCustomFieldBehavior());
+        $query->andWhere(['elements.id' => [1, 2, 3]]);
+
+        self::assertArrayNotHasKey('where', $query->getCriteria());
+    }
+
     public function testUniquePreferSites(): void
     {
         $db = Craft::$app->getDb();
@@ -93,7 +119,7 @@ class ElementQueryTest extends TestCase
             ->orderBy(['id' => SORT_ASC])
             ->scalar();
 
-        $query = fn() => Asset::find()
+        $query = fn (): \craft\elements\db\AssetQuery => Asset::find()
             ->id($assetIds)
             ->site('*')
             ->unique()
@@ -101,7 +127,7 @@ class ElementQueryTest extends TestCase
             ->orderBy(['elements.id' => SORT_ASC])
             ->title('not Excluded');
 
-        $sitesById = fn(array $assets) => array_map(fn(Asset $asset) => [$asset->id, $asset->siteId], $assets);
+        $sitesById = fn (array $assets): array => array_map(fn (Asset $asset): array => [$asset->id, $asset->siteId], $assets);
 
         self::assertSame([[$assetA, 1001], [$assetB, $fallbackSiteId]], $sitesById($query()->all()));
         self::assertSame(2, (int)$query()->count());
@@ -110,6 +136,28 @@ class ElementQueryTest extends TestCase
         self::assertSame([[$assetB, $fallbackSiteId]], $sitesById($query()->offset(1)->limit(1)->all()));
         // without the title filter, asset B's site 1000 row is preferred again
         self::assertSame([[$assetA, 1001], [$assetB, 1000]], $sitesById($query()->title(null)->all()));
+    }
+
+    public function testScoreOrderUsesIntegerPositions(): void
+    {
+        $query = Entry::find()->orderBy('score');
+        $query->query = new Query();
+        $query->subQuery = new Query();
+        $this->setInaccessibleProperty($query, '_searchResults', array_fill_keys(
+            array_map(fn (int $i): string => sprintf('%s-1', $i + 100), range(0, 11)),
+            1,
+        ));
+
+        $this->invokeMethod($query, '_applyOrderByParams', [Craft::$app->getDb()]);
+
+        $expression = $query->query->orderBy['score'];
+        self::assertInstanceOf(Expression::class, $expression);
+        self::assertStringContainsString(' THEN 0 WHEN ', $expression->expression);
+        self::assertStringContainsString(' THEN 11 ELSE 12 END', $expression->expression);
+        self::assertCount(24, $expression->params);
+        foreach ($expression->params as $name => $value) {
+            self::assertMatchesRegularExpression('/^:(elementId|siteId)_/', $name);
+        }
     }
 
     public static function relatedToDataProvider(): array

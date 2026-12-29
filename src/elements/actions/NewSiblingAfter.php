@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -28,34 +29,23 @@ class NewSiblingAfter extends ElementAction
      */
     public ?string $newSiblingUrl = null;
 
-    /**
-     * @inheritdoc
-     */
     public function setElementType(string $elementType): void
     {
         parent::setElementType($elementType);
 
-        if (!isset($this->label)) {
-            $this->label = Craft::t('app', 'Create a new {type} after', [
-                'type' => $elementType::lowerDisplayName(),
-            ]);
-        }
+        $this->label ??= Craft::t('app', 'Create a new {type} after', [
+            'type' => $elementType::lowerDisplayName(),
+        ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return $this->label;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
-        Craft::$app->getView()->registerJsWithVars(fn($type, $newSiblingUrl): string => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn ($type, $newSiblingUrl): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,

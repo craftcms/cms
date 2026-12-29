@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,7 +19,6 @@ use yii\base\Exception;
 use yii\base\InvalidConfigException;
 use function base64_decode;
 use function mb_strlen;
-use function mb_strpos;
 use function serialize;
 use const ENT_QUOTES;
 
@@ -31,9 +31,6 @@ use const ENT_QUOTES;
  */
 class StringHelperTest extends TestCase
 {
-    /**
-     *
-     */
     public function testAsciiCharMap(): void
     {
         $expected = [
@@ -80,9 +77,6 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    /**
-     *
-     */
     public function testAppendRandomString(): void
     {
         $testArray = [
@@ -99,9 +93,6 @@ class StringHelperTest extends TestCase
         }
     }
 
-    /**
-     *
-     */
     public function testAppendUniqueIdentifier(): void
     {
         $uniqueIds = [];
@@ -208,9 +199,6 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    /**
-     *
-     */
     public function testCount(): void
     {
         $actual = StringHelper::count('Fòô');
@@ -281,9 +269,6 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    /**
-     *
-     */
     public function testExtractText(): void
     {
         $testArray = [
@@ -467,9 +452,6 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    /**
-     *
-     */
     public function testIsHtml(): void
     {
         $testArray = [
@@ -487,7 +469,7 @@ class StringHelperTest extends TestCase
 
         foreach ($testArray as $testString => $testResult) {
             $result = StringHelper::isHtml($testString);
-            static::assertSame($result, $testResult);
+            self::assertSame($result, $testResult);
         }
     }
 
@@ -550,12 +532,9 @@ class StringHelperTest extends TestCase
     #[DataProvider('firstLineDataProvider')]
     public function testFirstLine(string $expected, string $string): void
     {
-        self::assertEquals($expected, StringHelper::firstLine($string));
+        self::assertSame($expected, StringHelper::firstLine($string));
     }
 
-    /**
-     *
-     */
     public function testLineWrapAfterWord(): void
     {
         $testArray = [
@@ -572,7 +551,7 @@ class StringHelperTest extends TestCase
 
         foreach ($testArray as $testString => $testResult) {
             $actual = StringHelper::lineWrapAfterWord($testString, 10);
-            static::assertSame($testResult, $actual);
+            self::assertSame($testResult, $actual);
         }
     }
 
@@ -637,7 +616,7 @@ class StringHelperTest extends TestCase
 
         // Loop through the string and see if any of the characters aren't on the list of allowed chars.
         for ($i = 0; $i < $strLen; $i++) {
-            if (mb_strpos($string, $str[$i]) === false) {
+            if (!str_contains($string, $str[$i])) {
                 $this->fail('Invalid chars');
             }
         }
@@ -804,9 +783,6 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    /**
-     *
-     */
     public function testStartsWith(): void
     {
         self::assertTrue(StringHelper::startsWith('thisisastring a', 't'));
@@ -830,9 +806,6 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    /**
-     *
-     */
     public function testStripCssMediaQueries(): void
     {
         $testArray = [
@@ -849,9 +822,6 @@ class StringHelperTest extends TestCase
         }
     }
 
-    /**
-     *
-     */
     public function testStripEmptyHtmlTags(): void
     {
         $testArray = [
@@ -894,9 +864,6 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    /**
-     *
-     */
     public function testSubstringCount(): void
     {
         self::assertSame(2, StringHelper::countSubstrings('hello', 'l'));
@@ -1078,17 +1045,11 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    /**
-     *
-     */
     public function testUtf8Definition(): void
     {
         self::assertSame('UTF-8', StringHelper::UTF8);
     }
 
-    /**
-     *
-     */
     public function testUUID(): void
     {
         $uuid = StringHelper::UUID();
@@ -1810,7 +1771,7 @@ class StringHelperTest extends TestCase
     {
         // One needle
         $singleNeedle = array_map(
-            static function($array) {
+            static function (array $array): array {
                 $array[2] = [$array[2]];
                 return $array;
             },
@@ -1850,7 +1811,7 @@ class StringHelperTest extends TestCase
     {
         // One needle
         $singleNeedle = array_map(
-            static function($array) {
+            static function (array $array): array {
                 $array[2] = [$array[2]];
 
                 return $array;
@@ -2034,7 +1995,7 @@ class StringHelperTest extends TestCase
             ['řàbôòf&lt;foo&lt;lall&gt;&gt;&gt;', 'řàbôòf<foo<lall>>>'],
             ['řàb &lt;ô&gt;òf', 'řàb <ô>òf'],
             ['&lt;∂∆ onerro=&quot;alert(xss)&quot;&gt; ˚åß', '<∂∆ onerro="alert(xss)"> ˚åß'],
-            ['&#039;œ … &#039;’)', '\'œ … \'’)'],
+            ['&#039;œ … &#039;’)', "'œ … '’)"],
         ];
     }
 
@@ -2520,7 +2481,7 @@ class StringHelperTest extends TestCase
                 '<br><br/>',
             ],
             ['<∂∆ onerror="alert(xss)">˚åß', '<∂∆ onerror="alert(xss)">' . "\n" . '˚åß'],
-            ['\'œ … \'’)', '\'œ … \'’)'],
+            ["'œ … '’)", "'œ … '’)"],
         ];
     }
 
@@ -2530,9 +2491,9 @@ class StringHelperTest extends TestCase
             ['', ''],
             ['raboof ', 'raboof <3', '<3>'],
             ['řàbôòf>', 'řàbôòf<foo<lall>>>', '<lall><lall/>'],
-            ['řàb òf\', ô<br/>foo lall', 'řàb <ô>òf\', ô<br/>foo <a href="#">lall</a>', '<br><br/>'],
+            ["řàb òf', ô<br/>foo lall", 'řàb <ô>òf\', ô<br/>foo <a href="#">lall</a>', '<br><br/>'],
             [' ˚åß', '<∂∆ onerror="alert(xss)"> ˚åß'],
-            ['\'œ … \'’)', '\'œ … \'’)'],
+            ["'œ … '’)", "'œ … '’)"],
         ];
     }
 
@@ -2578,7 +2539,7 @@ class StringHelperTest extends TestCase
             ['', ''],
             [
                 'Hello, i try to  your site',
-                'Hello, i try to <script>alert(\'Hack\');</script> your site',
+                "Hello, i try to <script>alert('Hack');</script> your site",
             ],
             [
                 '<IMG >',
@@ -3358,9 +3319,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public static function beforeFirstDataProvider(): array
     {
         return [
@@ -3444,6 +3402,8 @@ class StringHelperTest extends TestCase
         return [
             ['Baby you light my 🔥! 😃', 'Baby you light my :fire:! :smiley:'],
             ['Test — em – en - dashes 🤞', 'Test — em – en - dashes :hand_with_index_and_middle_fingers_crossed:'],
+            'colon-shared-with-non-shortcode' => ['10:30🔥', '10:30:fire:'],
+            'no-shortcodes' => ['<a href="https://example.com">10:30:45</a> \\:fire\\:', '<a href="https://example.com">10:30:45</a> \\:fire\\:'],
         ];
     }
 
@@ -3451,6 +3411,8 @@ class StringHelperTest extends TestCase
     {
         return [
             ['\\:100\\: \\:1234\\: 🔥', ':100: :1234: 🔥'],
+            'colon-shared-with-non-shortcode' => ['10:30\\:fire\\:', '10:30:fire:'],
+            'no-shortcodes' => ['<a href="https://example.com">10:30:45</a> \\:fire\\:', '<a href="https://example.com">10:30:45</a> \\:fire\\:'],
         ];
     }
 
@@ -3458,6 +3420,8 @@ class StringHelperTest extends TestCase
     {
         return [
             [':100: :1234: 🔥', '\\:100\\: \\:1234\\: 🔥'],
+            'colon-shared-with-non-shortcode' => ['10\\:30:fire:', '10\\:30\\:fire\\:'],
+            'no-shortcodes' => ['<a href="https://example.com">10\\:30\\:45</a> :fire:', '<a href="https://example.com">10\\:30\\:45</a> :fire:'],
         ];
     }
 

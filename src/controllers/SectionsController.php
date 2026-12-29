@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -32,9 +33,6 @@ class SectionsController extends Controller
 {
     private bool $readOnly;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -59,6 +57,7 @@ class SectionsController extends Controller
      * Sections index.
      *
      * @return Response The rendering result
+     * @param array<string, mixed> $variables
      */
     public function actionIndex(array $variables = []): Response
     {

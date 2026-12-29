@@ -9,9 +9,9 @@ use craft\config\GeneralConfig;
 use craft\mcp\attributes\RequiresAdmin;
 use craft\mcp\attributes\RequiresAdminChanges;
 use craft\services\ProjectConfig;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * The system status (“System Status” in General settings), which determines whether the front end is online.
@@ -21,8 +21,8 @@ use Mcp\Schema\ToolAnnotations;
 class SystemStatus
 {
     public function __construct(
-        private GeneralConfig $generalConfig,
-        private ProjectConfig $projectConfig,
+        private readonly GeneralConfig $generalConfig,
+        private readonly ProjectConfig $projectConfig,
     ) {
     }
 

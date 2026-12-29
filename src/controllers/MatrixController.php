@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,16 +25,11 @@ use yii\web\Response;
 use yii\web\ServerErrorHttpException;
 
 /**
- * Class MatrixController
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.0.0
  */
 class MatrixController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -140,7 +136,7 @@ class MatrixController extends Controller
                     'draftId' => null,
                     'sortOrder' => null,
                 ]);
-            } catch (InvalidElementException $e) {
+            } catch (InvalidElementException) {
                 return $this->asFailure(Craft::t('app', 'Couldn’t duplicate {type}.', [
                     'type' => Entry::lowerDisplayName(),
                 ]));
@@ -172,7 +168,7 @@ class MatrixController extends Controller
         $view = $this->getView();
         /** @var Entry[] $entries */
         $entries = $value->all();
-        $html = $view->namespaceInputs(fn() => $view->renderTemplate('_components/fieldtypes/Matrix/block.twig', [
+        $html = $view->namespaceInputs(fn () => $view->renderTemplate('_components/fieldtypes/Matrix/block.twig', [
             'name' => $field->handle,
             'entryTypes' => $field->getEntryTypesForField($entries, $owner),
             'entry' => $entry,
@@ -227,7 +223,7 @@ class MatrixController extends Controller
                     throw new ForbiddenHttpException('User not authorized to view this element.');
                 }
 
-                $html .= $view->namespaceInputs(fn() => $view->renderTemplate('_components/fieldtypes/Matrix/block.twig', [
+                $html .= $view->namespaceInputs(fn () => $view->renderTemplate('_components/fieldtypes/Matrix/block.twig', [
                     'name' => $field->handle,
                     'entryTypes' => $entryTypes,
                     'entry' => $entry,

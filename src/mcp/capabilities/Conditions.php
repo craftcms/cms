@@ -13,10 +13,10 @@ use craft\mcp\ElementQueryFactory;
 use craft\mcp\McpActor;
 use craft\mcp\schema\ConditionSchema;
 use craft\services\Fields;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 5.13.0
@@ -24,10 +24,10 @@ use Mcp\Schema\ToolAnnotations;
 class Conditions
 {
     public function __construct(
-        private McpActor $actor,
-        private ConditionSchema $conditions,
-        private ElementQueryFactory $elementTypes,
-        private Fields $fields,
+        private readonly McpActor $actor,
+        private readonly ConditionSchema $conditions,
+        private readonly ElementQueryFactory $elementTypes,
+        private readonly Fields $fields,
     ) {
     }
 
@@ -43,9 +43,9 @@ class Conditions
         string $context,
         #[Schema(description: 'element-sources, and field-layout without fieldLayout: element type reference handle, such as entry or asset, its plural, or its PHP class.')]
         ?string $elementType = null,
-        #[Schema(format: 'uuid', description: 'field-layout: the UID of the layout, as fieldLayout.uid in configuration_get. Its fields become available to element rules.')]
+        #[Schema(description: 'field-layout: the UID of the layout, as fieldLayout.uid in configuration_get. Its fields become available to element rules.', format: 'uuid')]
         ?string $fieldLayout = null,
-        #[Schema(enum: ['element', 'user'], description: 'field-layout: element for elementCondition, which tests the element being edited, or user for userCondition, which tests the current user, admins included. Conditions only hide tabs and fields in the edit form; they don’t restrict permissions.')]
+        #[Schema(description: 'field-layout: element for elementCondition, which tests the element being edited, or user for userCondition, which tests the current user, admins included. Conditions only hide tabs and fields in the edit form; they don’t restrict permissions.', enum: ['element', 'user'])]
         string $condition = 'element',
         #[Schema(description: 'relation-selection: UID or handle of an existing relation field.')]
         ?string $field = null,

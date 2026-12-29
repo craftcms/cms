@@ -10,9 +10,9 @@ use craft\mcp\attributes\RequiresAdminChanges;
 use craft\models\ImageTransform;
 use craft\services\ImageTransforms as ImageTransformService;
 use Illuminate\Support\Arr;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Request\CallToolRequest;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 
 /**
@@ -20,7 +20,7 @@ use Mcp\Server\RequestContext;
  */
 class ImageTransforms
 {
-    public function __construct(private ImageTransformService $imageTransforms)
+    public function __construct(private readonly ImageTransformService $imageTransforms)
     {
     }
 

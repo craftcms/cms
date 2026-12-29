@@ -15,14 +15,14 @@ use craft\mcp\configuration\ConfigurationTypeRegistry;
 use craft\mcp\enums\ConfigurationOperation;
 use craft\mcp\McpActor;
 use craft\mcp\schema\ConfigurationSchema;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Capability\Discovery\SchemaValidator;
-use Mcp\Capability\Registry\ElementReference;
-use Mcp\Capability\Registry\ReferenceHandler;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Request\CallToolRequest;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Capability\Discovery\SchemaValidator;
+use Mcp\Server\Capability\Registry\ElementReference;
+use Mcp\Server\Capability\Registry\ReferenceHandler;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 
 /**
@@ -59,13 +59,13 @@ class Configuration
     private const RevisionNote = 'Pass the revision you last read or wrote as expectedRevision. If the record has changed since, nothing is changed; read it again and redo your change. Without expectedRevision, newer changes can be overwritten.';
 
     public function __construct(
-        private McpActor $actor,
-        private GeneralConfig $config,
-        private ConfigurationSchema $schemas,
-        private SchemaValidator $validator,
-        private CapabilityContainer $container,
-        private ConfigurationTypeRegistry $types,
-        private ChangeWarnings $warnings,
+        private readonly McpActor $actor,
+        private readonly GeneralConfig $config,
+        private readonly ConfigurationSchema $schemas,
+        private readonly SchemaValidator $validator,
+        private readonly CapabilityContainer $container,
+        private readonly ConfigurationTypeRegistry $types,
+        private readonly ChangeWarnings $warnings,
     ) {
     }
 
@@ -82,16 +82,16 @@ class Configuration
         ?ConfigurationOperation $operation = null,
     ): array {
         $this->authorize();
-        $operations = array_values(array_filter(ConfigurationOperation::cases(), fn(ConfigurationOperation $operation): bool => !$operation->writes() || $this->config->allowAdminChanges));
+        $operations = array_values(array_filter(ConfigurationOperation::cases(), fn (ConfigurationOperation $operation): bool => !$operation->writes() || $this->config->allowAdminChanges));
 
         if ($type === null) {
             if ($operation !== null) {
                 throw new ToolCallException('Provide type when selecting an operation.');
             }
 
-            return ['types' => array_map(static fn(ConfigurationTypeInterface $type): array => [
+            return ['types' => array_map(static fn (ConfigurationTypeInterface $type): array => [
                 'type' => $type->handle(),
-                'operations' => array_map(static fn(ConfigurationOperation $operation): string => $operation->value, $operations),
+                'operations' => array_map(static fn (ConfigurationOperation $operation): string => $operation->value, $operations),
             ], $this->types->types())];
         }
 
@@ -103,7 +103,7 @@ class Configuration
             return $this->operationSchema($type, $operation);
         }
 
-        return ['type' => $type->handle(), 'operations' => array_map(fn(ConfigurationOperation $operation): array => $this->operationSchema($type, $operation), $operations)];
+        return ['type' => $type->handle(), 'operations' => array_map(fn (ConfigurationOperation $operation): array => $this->operationSchema($type, $operation), $operations)];
     }
 
     /** @return array<string, mixed> */
@@ -287,29 +287,27 @@ class Configuration
         $errors = $this->validator->validateAgainstJsonSchema($values, $this->schemas->for($type, $operation));
 
         if ($errors !== []) {
-            $messages = array_map(static fn(array $error): string => "{$error['pointer']}: {$error['message']}", array_slice($errors, 0, 3));
+            $messages = array_map(static fn (array $error): string => "{$error['pointer']}: {$error['message']}", array_slice($errors, 0, 3));
 
             throw new ToolCallException("Invalid $handle {$operation->value} input: " . implode('; ', $messages) . '. Call configuration_schema for accepted values.');
         }
 
         if ($expectedRevision === null) {
             return $this->change($context, $type, $operation, $identifier, $attributes, $options, $scope, $acknowledgement);
-        } else {
-            // Hold the type's lock from this check until the change is saved, so nothing can change the record in between.
-            $type->acquireLock();
+        }
+        // Hold the type's lock from this check until the change is saved, so nothing can change the record in between.
+        $type->acquireLock();
+        try {
+            $current = $this->call($context, $type, ConfigurationOperation::Get, $this->schemas->arguments($type, ConfigurationOperation::Get, $identifier, [], [], $scope))[$type->itemKey()];
 
-            try {
-                $current = $this->call($context, $type, ConfigurationOperation::Get, $this->schemas->arguments($type, ConfigurationOperation::Get, $identifier, [], [], $scope))[$type->itemKey()];
-
-                if ($this->revision($type, $current) !== $expectedRevision) {
-                    throw new ToolCallException("The $handle record has changed since revision $expectedRevision was read, so nothing was changed. Read it again with configuration_get, redo your change on the current values, and pass the new revision.");
-                }
-
-                // Compute the response's revision before another writer can change the record.
-                return $this->change($context, $type, $operation, $identifier, $attributes, $options, $scope, $acknowledgement, $current);
-            } finally {
-                $type->releaseLock();
+            if ($this->revision($type, $current) !== $expectedRevision) {
+                throw new ToolCallException("The $handle record has changed since revision $expectedRevision was read, so nothing was changed. Read it again with configuration_get, redo your change on the current values, and pass the new revision.");
             }
+
+            // Compute the response's revision before another writer can change the record.
+            return $this->change($context, $type, $operation, $identifier, $attributes, $options, $scope, $acknowledgement, $current);
+        } finally {
+            $type->releaseLock();
         }
     }
 
@@ -365,7 +363,7 @@ class Configuration
 
         return match ($operation) {
             ConfigurationOperation::List => ['type' => $handle, 'count' => $result['count'], 'items' => array_map(
-                fn(array $item): array => [...$item, 'revision' => $this->revision($type, $item)],
+                fn (array $item): array => [...$item, 'revision' => $this->revision($type, $item)],
                 $result[$type->itemsKey()],
             )],
             ConfigurationOperation::Delete => ['type' => $handle, ...$result],

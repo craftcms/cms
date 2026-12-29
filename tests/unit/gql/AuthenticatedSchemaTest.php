@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,6 +13,7 @@ use craft\behaviors\DraftBehavior;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\CmsEdition;
+use craft\helpers\Gql;
 use craft\helpers\StringHelper;
 use craft\models\GqlSchema;
 use craft\test\TestCase;
@@ -137,6 +139,38 @@ class AuthenticatedSchemaTest extends TestCase
         self::assertSame(['Mine', 'Pending 1', 'Pending 2', 'With URL 1', 'With URL 2'], $titles);
     }
 
+    public function testParseRefsOnlyResolvesElementsTheUserCanView(): void
+    {
+        $elements = Craft::$app->getElements();
+        $hiddenEntry = Entry::find()->title('With versioning')->status(null)->one();
+        $peerEntry = Entry::find()->title('With URL 1')->status(null)->one();
+        // A user whose name falls back to their username, which is their email address
+        $otherEmail = 'gql-' . StringHelper::randomString(6) . '@example.com';
+        $otherUser = new User([
+            'username' => $otherEmail,
+            'email' => $otherEmail,
+            'active' => true,
+        ]);
+        $elements->saveElement($otherUser, false);
+
+        // An entry the user can view, by an author they can't
+        $peerAuthoredEntry = new Entry(['sectionId' => 1003, 'typeId' => 1003, 'title' => 'Peer authored']);
+        $peerAuthoredEntry->setAuthorIds([$otherUser->id]);
+        $elements->saveElement($peerAuthoredEntry, false);
+
+        $refs = "{entry:$hiddenEntry->id:title||hidden} {entry:$peerEntry->id:title} {user:$otherUser->id:email||hidden} {user:{$this->user->id}:email} {entry:$peerAuthoredEntry->id:author||hidden} {entry:{$this->ownEntry->id}:author}";
+
+        // Outside of an authenticated GraphQL request, every reference resolves
+        self::assertSame("With versioning With URL 1 $otherEmail {$this->user->email} $otherEmail {$this->user->username}", $elements->parseRefs($refs));
+
+        $entry = new Entry(['sectionId' => 1000, 'typeId' => 1000, 'title' => $refs]);
+        $entry->setAuthorIds([$this->user->id]);
+        $elements->saveElement($entry, false);
+
+        $result = $this->execute(Craft::$app->getGql()->getSchemaForUser($this->user), "{ entries(id: $entry->id) { title @parseRefs } }");
+        self::assertSame("hidden With URL 1 hidden {$this->user->email} hidden {$this->user->username}", $result['data']['entries'][0]['title']);
+    }
+
     public function testReadOnlySchemasCannotMutate(): void
     {
         $result = $this->execute(Craft::$app->getGql()->getSchemaForUser($this->user, false), "mutation { deleteEntry(id: {$this->ownEntry->id}) }");
@@ -158,6 +192,19 @@ class AuthenticatedSchemaTest extends TestCase
         $result = $this->execute($schema, "mutation { deleteEntry(id: {$this->ownEntry->id}) }");
         self::assertTrue($result['data']['deleteEntry']);
         self::assertNull(Entry::find()->id($this->ownEntry->id)->one());
+    }
+
+    public function testExplicitDraftCreatorDoesNotReplaceTheEntryAuthor(): void
+    {
+        $admin = User::find()->admin()->one();
+        Craft::$app->getUser()->setIdentity(null);
+
+        $result = $this->execute(Gql::createFullAccessSchema(), "mutation { createDraft(id: {$this->ownEntry->id}, creatorId: $admin->id) }");
+        self::assertSame([], $result['errors'] ?? []);
+
+        $draft = Entry::find()->draftId($result['data']['createDraft'])->draftCreator($admin)->status(null)->one();
+        self::assertInstanceOf(Entry::class, $draft);
+        self::assertSame([$this->user->id], $draft->getAuthorIds());
     }
 
     public function testDraftsAreLimitedToUserPermissions(): void
@@ -183,6 +230,22 @@ class AuthenticatedSchemaTest extends TestCase
         $result = $this->execute($schema, '{ entries(section: "withUri1", title: "With URL 1") { drafts { draftName } } }');
         self::assertSame([], $result['data']['entries'][0]['drafts']);
 
+        $drafts->createDraft($this->ownEntry, $admin->id, 'Another draft');
+        $revisionId = Craft::$app->getRevisions()->createRevision($this->ownEntry, force: true);
+        $result = $this->execute($schema, <<<GQL
+mutation {
+  saved: save_test1_test1_Entry(id: {$this->ownEntry->id}, plainTextField: "Updated") {
+    drafts { draftName }
+    revisions { id }
+    otherSite: revisions(siteId: 123456) { id }
+  }
+}
+GQL);
+        self::assertSame([], $result['errors'] ?? []);
+        self::assertSame([['draftName' => 'My draft']], $result['data']['saved']['drafts']);
+        self::assertContains(['id' => (string)$revisionId], $result['data']['saved']['revisions']);
+        self::assertSame([], $result['data']['saved']['otherSite']);
+
         // Drafts are created for the authenticated user, regardless of creatorId
         $result = $this->execute($schema, "mutation { createDraft(id: {$this->ownEntry->id}, name: \"New\", creatorId: $admin->id) }");
         $draft = Entry::find()->draftId($result['data']['createDraft'])->status(null)->one();
@@ -190,6 +253,13 @@ class AuthenticatedSchemaTest extends TestCase
         /** @var DraftBehavior $behavior */
         $behavior = $draft->getBehavior('draft');
         self::assertSame($this->user->id, $behavior->creatorId);
+
+        // Drafts can't be created for entries the user can't view, even in sections they can save entries in
+        $otherEntry = Entry::find()->sectionId(1000)->title('Theories of life')->one();
+        self::assertFalse(Craft::$app->getElements()->canCreateDrafts($otherEntry, $this->user));
+        $result = $this->execute($schema, "mutation { createDraft(id: $otherEntry->id, name: \"Other\") }");
+        self::assertSame('Unable to perform the action.', $result['errors'][0]['message']);
+        self::assertNull(Entry::find()->draftOf($otherEntry)->draftCreator($this->user)->status(null)->one());
     }
 
     public function testCachedResultsAreLimitedToTheUsersPermissions(): void
@@ -201,7 +271,7 @@ class AuthenticatedSchemaTest extends TestCase
 
         try {
             $gql = Craft::$app->getGql();
-            $titles = fn(array $result) => array_column($result['data']['entries'], 'title');
+            $titles = fn (array $result): array => array_column($result['data']['entries'], 'title');
 
             self::assertSame(['Mine'], $titles($gql->executeQuery($gql->getSchemaForUser($this->user), $query)));
 

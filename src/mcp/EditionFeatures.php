@@ -31,8 +31,8 @@ readonly class EditionFeatures
     public function unavailable(): array
     {
         $edition = Craft::$app->edition;
-        $features = array_filter(self::Features, static fn(array $feature): bool => $edition->value < $feature['edition']->value);
-        $features = array_values(array_map(static fn(array $feature): array => [
+        $features = array_filter(self::Features, static fn (array $feature): bool => $edition->value < $feature['edition']->value);
+        $features = array_values(array_map(static fn (array $feature): array => [
             'feature' => $feature['feature'],
             'requiredEdition' => self::name($feature['edition']),
             'tools' => $feature['tools'],

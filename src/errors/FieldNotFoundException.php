@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,8 +12,6 @@ use Throwable;
 use yii\base\Exception;
 
 /**
- * Class FieldNotFoundException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.4
  */
@@ -24,9 +23,6 @@ class FieldNotFoundException extends Exception
      */
     public int|string $fieldId;
 
-    /**
-     * Constructor
-     */
     public function __construct(int|string $fieldId, string $message = '', int $code = 0, ?Throwable $previous = null)
     {
         $this->fieldId = $fieldId;

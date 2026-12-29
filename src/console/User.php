@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -52,7 +53,6 @@ class User extends Component
 
     /**
      * Returns the current identity object.
-     *
      */
     public function getIdentity(bool $autoRenew = true): UserElement|null
     {

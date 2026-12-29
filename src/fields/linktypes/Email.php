@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -50,7 +51,8 @@ class Email extends BaseTextLinkType
 
     protected function pattern(): string
     {
-        $emailPattern = trim((new EmailValidator())->pattern, '/^$');
+        // Strip the delimiters, anchors, and any modifiers (such as `D`)
+        $emailPattern = preg_replace('/^\/\^|\$\/[a-zA-Z]*$/', '', (new EmailValidator())->pattern);
         return "^mailto:$emailPattern(\?.*)?$";
     }
 }

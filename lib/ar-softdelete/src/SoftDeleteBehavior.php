@@ -66,20 +66,20 @@ class SoftDeleteBehavior extends Behavior
      * @event ModelEvent an event that is triggered before deleting a record.
      * You may set {@see ModelEvent::$isValid} to be false to stop the deletion.
      */
-    const EVENT_BEFORE_SOFT_DELETE = 'beforeSoftDelete';
+    public const EVENT_BEFORE_SOFT_DELETE = 'beforeSoftDelete';
     /**
      * @event Event an event that is triggered after a record is deleted.
      */
-    const EVENT_AFTER_SOFT_DELETE = 'afterSoftDelete';
+    public const EVENT_AFTER_SOFT_DELETE = 'afterSoftDelete';
     /**
      * @event ModelEvent an event that is triggered before record is restored from "deleted" state.
      * You may set {@see ModelEvent::$isValid} to be false to stop the restoration.
      */
-    const EVENT_BEFORE_RESTORE = 'beforeRestore';
+    public const EVENT_BEFORE_RESTORE = 'beforeRestore';
     /**
      * @event Event an event that is triggered after a record is restored from "deleted" state.
      */
-    const EVENT_AFTER_RESTORE = 'afterRestore';
+    public const EVENT_AFTER_RESTORE = 'afterRestore';
 
     /**
      * @var array values of the owner attributes, which should be applied on soft delete, in format: [attributeName => attributeValue].
@@ -102,7 +102,7 @@ class SoftDeleteBehavior extends Behavior
      * ```
      */
     public $softDeleteAttributeValues = [
-        'isDeleted' => true
+        'isDeleted' => true,
     ];
     /**
      * @var array|null values of the owner attributes, which should be applied on restoration from "deleted" state,
@@ -208,7 +208,7 @@ class SoftDeleteBehavior extends Behavior
             return $this->owner->delete();
         }
 
-        $softDeleteCallback = function () {
+        $softDeleteCallback = function() {
             if ($this->invokeDeleteEvents && !$this->owner->beforeDelete()) {
                 return false;
             }
@@ -322,7 +322,7 @@ class SoftDeleteBehavior extends Behavior
      */
     public function restore()
     {
-        $restoreCallback = function () {
+        $restoreCallback = function() {
             $result = false;
             if ($this->beforeRestore()) {
                 $result = $this->restoreInternal();
@@ -449,7 +449,7 @@ class SoftDeleteBehavior extends Behavior
      * @return bool whether the specified operation is transactional in the current owner scenario.
      * @since 1.0.2
      */
-    private function isTransactional($operation)
+    private function isTransactional(int $operation)
     {
         if (!$this->owner->hasMethod('isTransactional')) {
             return false;
@@ -473,7 +473,7 @@ class SoftDeleteBehavior extends Behavior
 
     /**
      * Updates owner attributes taking {@see BaseActiveRecord::optimisticLock()} into account.
-     * @param array $attributes the owner attributes (names or name-value pairs) to be updated
+     * @param array<string, mixed> $attributes the owner attributes (names or name-value pairs) to be updated
      * @return int the number of rows affected.
      * @throws StaleObjectException if optimistic locking is enabled and the data being updated is outdated.
      * @since 1.0.2
@@ -532,7 +532,7 @@ class SoftDeleteBehavior extends Behavior
             } elseif (!is_scalar($value) && is_callable($value)) {
                 $restoreValue = null;
             } else {
-                throw new InvalidConfigException('Unable to automatically determine restore attribute values, "' . $this::class . '::$restoreAttributeValues" should be explicitly set.');
+                throw new InvalidConfigException('Unable to automatically determine restore attribute values, "' . static::class . '::$restoreAttributeValues" should be explicitly set.');
             }
             $restoreAttributeValues[$name] = $restoreValue;
         }

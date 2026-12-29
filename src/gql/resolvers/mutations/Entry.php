@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -26,8 +27,6 @@ use Throwable;
 use yii\base\InvalidConfigException;
 
 /**
- * Class Entry
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
@@ -35,13 +34,13 @@ class Entry extends ElementMutationResolver
 {
     use StructureMutationTrait;
 
-    /** @inheritdoc */
     protected array $immutableAttributes = ['id', 'uid', 'draftId'];
 
     /**
      * Save an entry or draft using the passed arguments.
      *
      * @throws Throwable if reasons.
+     * @param array<string, mixed> $arguments
      */
     public function saveEntry(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): EntryElement
     {
@@ -92,6 +91,16 @@ class Entry extends ElementMutationResolver
 
         $entry = $this->populateElementWithData($entry, $arguments, $resolveInfo);
 
+        if ($entry->fieldId) {
+            $ownerId = $entry->getOwnerId();
+            if (!$ownerId) {
+                throw new Error('Nested entries require an owner.');
+            }
+            if (!Craft::$app->getElements()->getElementTypeById($ownerId)) {
+                throw new Error('No such owner exists');
+            }
+        }
+
         if (array_key_exists('asUnpublishedDraft', $arguments) && $arguments['asUnpublishedDraft']) {
             $entry->setScenario(Element::SCENARIO_ESSENTIALS);
             $this->requireUserAuthorization($entry, 'save');
@@ -124,6 +133,7 @@ class Entry extends ElementMutationResolver
      * Delete an entry identified by the passed arguments.
      *
      * @throws Throwable if reasons.
+     * @param array<string, mixed> $arguments
      */
     public function deleteEntry(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): bool
     {
@@ -155,13 +165,14 @@ class Entry extends ElementMutationResolver
      * Create a new draft for the entry ID identified by the arguments
      *
      * @throws Throwable if reasons.
+     * @param array<string, mixed> $arguments
      */
     public function createDraft(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         $entryId = $arguments['id'];
-        $siteIds = array_map(fn(Site $site) => $site->id, Gql::getAllowedSites());
+        $siteIds = array_map(fn (Site $site): ?int => $site->id, Gql::getAllowedSites());
 
-        if (empty($siteIds)) {
+        if ($siteIds === []) {
             throw new Error('Unable to perform the action.');
         }
 
@@ -200,6 +211,7 @@ class Entry extends ElementMutationResolver
      * Publish a draft identified by the arguments.
      *
      * @throws Throwable if reasons.
+     * @param array<string, mixed> $arguments
      */
     public function publishDraft(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): int
     {
@@ -241,6 +253,7 @@ class Entry extends ElementMutationResolver
      * Get the entry based on the arguments.
      *
      * @throws Exception if reasons
+     * @param array<string, mixed> $arguments
      */
     protected function getEntryElement(array $arguments): EntryElement
     {
@@ -279,7 +292,7 @@ class Entry extends ElementMutationResolver
             if (isset($arguments['siteId'])) {
                 $siteId = $arguments['siteId'];
             } else {
-                $siteId = array_map(fn(Site $site) => $site->id, Gql::getAllowedSites());
+                $siteId = array_map(fn (Site $site): ?int => $site->id, Gql::getAllowedSites());
                 $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
                 if (in_array($primarySiteId, $siteId)) {
                     $siteId = $primarySiteId;
@@ -327,6 +340,7 @@ class Entry extends ElementMutationResolver
     /**
      * Identify the entry element.
      *
+     * @param array<string, mixed> $arguments
      */
     protected function identifyEntry(EntryQuery $entryQuery, array $arguments): EntryQuery
     {
@@ -348,7 +362,7 @@ class Entry extends ElementMutationResolver
                 $entryQuery->provisionalDrafts($arguments['provisional']);
             }
         } elseif ($section?->type === Section::TYPE_SINGLE) {
-            $entryQuery->typeId($entryType->id);
+            $entryQuery->sectionId($section->id)->typeId($entryType->id);
         } elseif (!empty($arguments['uid'])) {
             $entryQuery->uid($arguments['uid']);
         } elseif (!empty($arguments['id'])) {

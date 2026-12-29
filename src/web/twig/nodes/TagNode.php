@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,17 +14,12 @@ use Twig\Compiler;
 use Twig\Node\Node;
 
 /**
- * Class TagNode
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.0
  */
 #[YieldReady]
 class TagNode extends Node
 {
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $content = new CaptureNode($this->getNode('content'), $this->getTemplateLine());

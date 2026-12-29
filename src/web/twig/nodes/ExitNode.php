@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -28,17 +29,12 @@ use yii\web\UnprocessableEntityHttpException;
 use yii\web\UnsupportedMediaTypeHttpException;
 
 /**
- * Class ExitNode
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
 #[YieldReady]
 class ExitNode extends Node
 {
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler->addDebugInfo($this);

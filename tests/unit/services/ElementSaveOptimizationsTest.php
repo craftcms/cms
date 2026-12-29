@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,11 +26,14 @@ use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
+use craft\queue\Queue;
+use craft\queue\QueueInterface;
 use craft\services\Elements;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
 use RuntimeException;
 use yii\base\Event;
+use yii\queue\sync\Queue as SyncQueue;
 
 /**
  * Covers the element save performance optimizations, ensuring they don’t change the outcome of element saves:
@@ -49,9 +53,6 @@ class ElementSaveOptimizationsTest extends TestCase
     private EntryType $ownerEntryType;
     private Section $section;
 
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [
@@ -61,9 +62,6 @@ class ElementSaveOptimizationsTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -113,7 +111,7 @@ class ElementSaveOptimizationsTest extends TestCase
         $this->section->enableVersioning = false;
         $this->section->propagationMethod = PropagationMethod::All;
         $this->section->setEntryTypes([$this->ownerEntryType]);
-        $this->section->setSiteSettings(array_map(fn($site): Section_SiteSettings => new Section_SiteSettings([
+        $this->section->setSiteSettings(array_map(fn ($site): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $site->id,
             'enabledByDefault' => true,
             'hasUrls' => false,
@@ -123,9 +121,6 @@ class ElementSaveOptimizationsTest extends TestCase
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         Craft::$app->getEntries()->deleteSection($this->section);
@@ -262,10 +257,10 @@ class ElementSaveOptimizationsTest extends TestCase
         $nested = $this->_nestedEntries($owner)[0];
         $nested->setFieldValue('optimizationText', 'First (edited)');
 
-        $statements = $this->_recordStatements(fn() => $this->elements->saveElement($nested));
+        $statements = $this->_recordStatements(fn (): bool => $this->elements->saveElement($nested));
         $ownershipStatements = array_values(array_filter(
             $statements,
-            fn(string $sql): bool => str_contains($sql, Craft::$app->getDb()->getSchema()->getRawTableName(Table::ELEMENTS_OWNERS)) &&
+            fn (string $sql): bool => str_contains($sql, Craft::$app->getDb()->getSchema()->getRawTableName(Table::ELEMENTS_OWNERS)) &&
                 preg_match('/^\s*(INSERT|DELETE|UPDATE)\b/i', $sql),
         ));
 
@@ -284,11 +279,11 @@ class ElementSaveOptimizationsTest extends TestCase
 
         $types = [];
         $statements = [];
-        $handler = function(ModelEvent $event) use ($owner, &$types, &$statements): void {
+        $handler = function (ModelEvent $event) use ($owner, &$types, &$statements): void {
             if ($event->sender !== $owner) {
                 return;
             }
-            $statements = $this->_recordStatements(function() use ($owner, &$types): void {
+            $statements = $this->_recordStatements(function () use ($owner, &$types): void {
                 for ($i = 0; $i < 3; $i++) {
                     $types[] = $this->elements->getElementTypeById($owner->id);
                 }
@@ -320,7 +315,7 @@ class ElementSaveOptimizationsTest extends TestCase
             $this->_setElementType($owner->id, Entry::class);
         }
 
-        $statements = $this->_recordStatements(function() use ($owner): void {
+        $statements = $this->_recordStatements(function () use ($owner): void {
             $this->elements->getElementTypeById($owner->id);
             $this->elements->getElementTypeById($owner->id);
         });
@@ -333,7 +328,7 @@ class ElementSaveOptimizationsTest extends TestCase
         $otherOwner = $this->_createOwner([]);
 
         // Memoize the other owner’s type during a save
-        $handler = function(ModelEvent $event) use ($owner, $otherOwner): void {
+        $handler = function (ModelEvent $event) use ($owner, $otherOwner): void {
             if ($event->sender->id === $owner->id) {
                 $this->elements->getElementTypeById($otherOwner->id);
             }
@@ -359,7 +354,7 @@ class ElementSaveOptimizationsTest extends TestCase
         $owner = $this->_createOwner([]);
         $otherOwner = $this->_createOwner([]);
 
-        $handler = function(ModelEvent $event) use ($otherOwner): void {
+        $handler = function (ModelEvent $event) use ($otherOwner): void {
             $this->elements->getElementTypeById($otherOwner->id);
             throw new RuntimeException('Save failed');
         };
@@ -392,7 +387,7 @@ class ElementSaveOptimizationsTest extends TestCase
         $owner = $this->_reloadOwner($owner);
         $before = null;
         $after = 'not checked';
-        $handler = function(ModelEvent $event) use ($owner, $doomed, &$before, &$after): void {
+        $handler = function (ModelEvent $event) use ($owner, $doomed, &$before, &$after): void {
             if ($event->sender !== $owner) {
                 return;
             }
@@ -418,7 +413,7 @@ class ElementSaveOptimizationsTest extends TestCase
         $owner = $this->_reloadOwner($owner);
         $owner->setFieldValue('optimizationMatrix', $this->_editedMatrixValue($this->_nestedEntries($owner)));
 
-        $statements = $this->_recordStatements(fn() => self::assertTrue($this->elements->saveElement($owner)));
+        $statements = $this->_recordStatements(fn () => self::assertTrue($this->elements->saveElement($owner)));
 
         // 3 nested entries × 4 sites used to look up the owner’s type separately
         $typeQueries = $this->_elementTypeQueries($statements);
@@ -452,6 +447,59 @@ class ElementSaveOptimizationsTest extends TestCase
         }
     }
 
+    public function testDeletingANestedFieldRemovesItsKeywordsFromOwnerSearchResults(): void
+    {
+        $owner = $this->_createOwner(['Fig'], 'Jam');
+        $nested = $this->_nestedEntries($owner)[0];
+        $archived = $this->_createOwner(['Fig'], 'Pie');
+        $archived->archived = true;
+        self::assertTrue($this->elements->saveElement($archived));
+        $this->textField->searchable = false;
+        self::assertTrue(Craft::$app->getFields()->saveField($this->textField));
+        $this->textField->searchable = true;
+        self::assertTrue(Craft::$app->getFields()->saveField($this->textField));
+        self::assertTrue(Entry::find()->id($owner->id)->search('fig')->exists());
+        self::assertTrue(Entry::find()->id($archived->id)->archived()->search('fig')->exists());
+
+        self::assertTrue(Craft::$app->getFields()->deleteField($this->textField));
+        $queue = Craft::$app->getQueue();
+        self::assertInstanceOf(QueueInterface::class, $queue);
+        $queue->run();
+
+        self::assertFalse(Entry::find()->id($owner->id)->search('fig')->exists());
+        self::assertFalse(Entry::find()->id($archived->id)->archived()->search('fig')->exists());
+        self::assertSame((string)$nested->id, trim($this->_searchIndexRows($owner->id, $owner->siteId)["field:{$this->matrixField->id}"]));
+    }
+
+    public function testOwnerIndexUpdatesWaitForTheTransactionBeforeReachingAProxyQueue(): void
+    {
+        $owner = $this->_createOwner(['Fig']);
+        $queue = Craft::$app->getQueue();
+        self::assertInstanceOf(Queue::class, $queue);
+        $proxy = new SyncQueue();
+        $queue->proxyQueue = $proxy;
+        $transaction = Craft::$app->getDb()->beginTransaction();
+        try {
+            self::assertTrue(Craft::$app->getFields()->deleteField($this->textField));
+            $proxy->run();
+            self::assertTrue(Entry::find()->id($owner->id)->search('fig')->exists());
+        } finally {
+            $transaction->rollBack();
+            $queue->proxyQueue = null;
+        }
+    }
+
+    public function testDeletingAFieldRemovesItsKeywordsFromSearchResults(): void
+    {
+        $owner = $this->_createOwner(['Fig'], 'Jam');
+        self::assertTrue(Entry::find()->id($owner->id)->search('fig')->exists());
+
+        self::assertTrue(Craft::$app->getFields()->deleteField($this->matrixField));
+
+        self::assertFalse(Entry::find()->id($owner->id)->search('fig')->exists());
+        self::assertTrue(Entry::find()->id($owner->id)->search('jam')->exists());
+    }
+
     public function testIndexingOnlySomeFieldsLeavesOtherFieldKeywordsAlone(): void
     {
         $owner = $this->_createOwner(['Alpha block'], 'Gamma owner');
@@ -467,8 +515,11 @@ class ElementSaveOptimizationsTest extends TestCase
         Craft::$app->getSearch()->indexElementAttributes($owner, ['optimizationText']);
 
         $rows = $this->_searchIndexRows($owner->id, $siteId);
+        $this->assertArrayHasKey($textKey, $rows, 'Existing keys are: ' . implode(', ', array_keys($rows)));
         self::assertSame(' new text ', $rows[$textKey]);
+        $this->assertArrayHasKey('title', $rows, 'Existing keys are: ' . implode(', ', array_keys($rows)));
         self::assertSame(' delta owner ', $rows['title']);
+        $this->assertArrayHasKey($matrixKey, $rows, 'Existing keys are: ' . implode(', ', array_keys($rows)));
         self::assertSame($originalMatrixKeywords, $rows[$matrixKey]);
     }
 
@@ -547,7 +598,7 @@ class ElementSaveOptimizationsTest extends TestCase
      */
     private function _texts(array $entries): array
     {
-        return array_map(fn(Entry $entry) => $entry->getFieldValue('optimizationText'), $entries);
+        return array_map(fn (Entry $entry): mixed => $entry->getFieldValue('optimizationText'), $entries);
     }
 
     /**
@@ -562,7 +613,7 @@ class ElementSaveOptimizationsTest extends TestCase
             ->orderBy(['sortOrder' => SORT_ASC])
             ->all();
 
-        return array_map(fn(array $row): array => [(int)$row['elementId'], (int)$row['sortOrder']], $rows);
+        return array_map(fn (array $row): array => [(int)$row['elementId'], (int)$row['sortOrder']], $rows);
     }
 
     /**
@@ -619,7 +670,7 @@ class ElementSaveOptimizationsTest extends TestCase
         $table = Craft::$app->getDb()->getSchema()->getRawTableName(Table::ELEMENTS);
         return array_values(array_filter(
             $statements,
-            fn(string $sql): bool => (bool)preg_match(sprintf('/^\s*SELECT\s+[`"]type[`"]\s+FROM\s+[`"]%s[`"]/i', preg_quote($table, '/')), $sql),
+            fn (string $sql): bool => (bool)preg_match(sprintf('/^\s*SELECT\s+[`"]type[`"]\s+FROM\s+[`"]%s[`"]/i', preg_quote($table, '/')), $sql),
         ));
     }
 
@@ -634,7 +685,7 @@ class ElementSaveOptimizationsTest extends TestCase
         $tab->setLayout($fieldLayout);
         $tab->setElements([
             ...$leadingElements,
-            ...array_map(fn($field): CustomField => new CustomField($field), $fields),
+            ...array_map(fn (\craft\base\FieldInterface $field): CustomField => new CustomField($field), $fields),
         ]);
         $fieldLayout->setTabs([$tab]);
         return $fieldLayout;

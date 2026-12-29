@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,6 +14,7 @@ use Craft;
 use craft\helpers\UrlHelper;
 use craft\test\TestCase;
 use craft\test\TestSetup;
+use crafttests\fixtures\SitesFixture;
 use UnitTester;
 use yii\base\Exception;
 
@@ -184,9 +186,6 @@ class UrlHelperTest extends TestCase
         self::assertSame($expected, UrlHelper::hostInfo($url));
     }
 
-    /**
-     *
-     */
     public function testSchemeForTokenizedBasedOnConfig(): void
     {
         // Run down the logic to see what we will need to require.
@@ -207,9 +206,6 @@ class UrlHelperTest extends TestCase
         self::assertSame($expected, UrlHelper::siteUrl($path, $params, $scheme, $siteId));
     }
 
-    /**
-     *
-     */
     public function testTokenizedSiteUrl(): void
     {
         $this->tester->mockCraftMethods('request', [
@@ -224,6 +220,21 @@ class UrlHelperTest extends TestCase
         self::assertSame($expected, UrlHelper::siteUrl('endpoint'));
     }
 
+    public function testPreviewParams(): void
+    {
+        $this->tester->mockCraftMethods('request', [
+            'getToken' => 't0k3n',
+            'getIsPreview' => true,
+            'getQueryParam' => fn (string $name): ?string => $name === 'x-craft-live-preview' ? 'p4r4m' : null,
+        ]);
+        $this->tester->mockCraftMethods('tokens', [
+            'getRemainingTokenUsages' => 1,
+        ]);
+
+        self::assertSame(TestSetup::SITE_URL . 'endpoint?token=t0k3n&x-craft-live-preview=p4r4m', UrlHelper::siteUrl('endpoint'));
+        self::assertSame(Craft::getAlias('@web/index.php?p=actions/endpoint'), UrlHelper::actionUrl('endpoint'));
+    }
+
     public function testActionUrl(): void
     {
         $expected = Craft::getAlias('@web/index.php?p=actions/endpoint');
@@ -233,12 +244,34 @@ class UrlHelperTest extends TestCase
         self::assertSame($expected, UrlHelper::actionUrl('endpoint', null, null, false));
     }
 
-    /**
-     *
-     */
+    public function testConsoleUrlsWithScriptName(): void
+    {
+        $this->tester->haveFixtures([
+            'sites' => [
+                'class' => SitesFixture::class,
+            ],
+        ]);
+
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $omitScriptNameInUrls = $generalConfig->omitScriptNameInUrls;
+        $baseCpUrl = $generalConfig->baseCpUrl;
+        $generalConfig->omitScriptNameInUrls = false;
+        $generalConfig->baseCpUrl = 'https://cms.craftcms.test/';
+
+        try {
+            // testSite2’s base URL is https://craftcms.com/nl
+            self::assertSame('https://craftcms.com/index.php?p=nl/endpoint', UrlHelper::siteUrl('endpoint', siteId: 1001));
+            // cpUrl() may add a site param
+            self::assertStringStartsWith("https://cms.craftcms.test/index.php?p=$this->cpTrigger/endpoint", UrlHelper::cpUrl('endpoint'));
+        } finally {
+            $generalConfig->omitScriptNameInUrls = $omitScriptNameInUrls;
+            $generalConfig->baseCpUrl = $baseCpUrl;
+        }
+    }
+
     public function testSiteUrlExceptions(): void
     {
-        $this->tester->expectThrowable(Exception::class, function(): void {
+        $this->tester->expectThrowable(Exception::class, function (): void {
             UrlHelper::siteUrl('', null, null, 12892);
         });
     }
@@ -595,7 +628,6 @@ class UrlHelperTest extends TestCase
      */
     public static function urlWithTokenDataProvider(): array
     {
-        $https = true;
         $baseUrl = self::ABSOLUTE_URL_HTTPS;
 
         return [
@@ -807,9 +839,6 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
@@ -818,7 +847,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * Swaps URL tokens.
-     *
      */
     private function _prepExpectedUrl(string $url, string $scheme): string
     {

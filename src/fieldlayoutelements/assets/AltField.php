@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,19 +26,10 @@ use yii\base\InvalidArgumentException;
  */
 class AltField extends TextareaField
 {
-    /**
-     * @inheritdoc
-     */
     public string $attribute = 'alt';
 
-    /**
-     * @inheritdoc
-     */
     public bool $requirable = true;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         unset(
@@ -52,9 +44,6 @@ class AltField extends TextareaField
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -67,17 +56,11 @@ class AltField extends TextareaField
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewable(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewHtml(ElementInterface $element): string
     {
         return Html::tag('div', parent::previewHtml($element), [
@@ -87,9 +70,6 @@ class AltField extends TextareaField
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputTemplateVariables(?ElementInterface $element, bool $static): array
     {
         return ArrayHelper::merge(parent::inputTemplateVariables($element, $static), [
@@ -97,17 +77,11 @@ class AltField extends TextareaField
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::t('app', 'Alternative Text');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function translatable(?ElementInterface $element = null, bool $static = false): bool
     {
         if (!$element instanceof Asset) {
@@ -117,9 +91,6 @@ class AltField extends TextareaField
         return $element->getVolume()->altTranslationMethod !== Field::TRANSLATION_METHOD_NONE;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function translationDescription(?ElementInterface $element = null, bool $static = false): ?string
     {
         if (!$element instanceof Asset) {
@@ -129,9 +100,6 @@ class AltField extends TextareaField
         return ElementHelper::translationDescription($element->getVolume()->altTranslationMethod);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isCrossSiteCopyable(ElementInterface $element): bool
     {
         return true;

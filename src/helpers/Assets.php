@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -31,8 +32,6 @@ use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
 
 /**
- * Class Assets
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -94,7 +93,7 @@ class Assets
     {
         $volume = $asset->getVolume();
         $pathParts = explode('/', $asset->folderPath . ($uri ?? $asset->getFilename()));
-        $path = implode('/', array_map('rawurlencode', $pathParts));
+        $path = implode('/', array_map(rawurlencode(...), $pathParts));
         $rootUrl = $volume->getRootUrl() ?? '';
         $url = $rootUrl . $path;
 
@@ -146,7 +145,7 @@ class Assets
             if ($transformFs !== $fs) {
                 $fss[] = $transformFs;
             }
-            $matchingFs = ArrayHelper::contains($fss, function(FsInterface $fs) use ($url): bool {
+            $matchingFs = ArrayHelper::contains($fss, function (FsInterface $fs) use ($url): bool {
                 if (!$fs->hasUrls) {
                     return false;
                 }
@@ -244,7 +243,7 @@ class Assets
         $title = StringHelper::upperCaseFirst(implode(' ', StringHelper::toWords($filename, false, true)));
 
         if (mb_strlen($title) > 255) {
-            $title = rtrim(mb_substr($title, 0, 255), ' ');
+            return rtrim(mb_substr($title, 0, 255), ' ');
         }
 
         return $title;
@@ -255,38 +254,39 @@ class Assets
      *
      * @param VolumeFolder $sourceParentFolder Folder whose nested folder structure should be mirrored.
      * @param VolumeFolder $destinationFolder The destination folder
-     * @param array $targetTreeMap map of relative path => existing folder ID
+     * @param array<string, mixed> $targetTreeMap map of relative path => existing folder ID
      * @return array map of original folder ID => new folder ID
      */
     public static function mirrorFolderStructure(VolumeFolder $sourceParentFolder, VolumeFolder $destinationFolder, array $targetTreeMap = []): array
     {
         $assets = Craft::$app->getAssets();
-        $sourceTree = $assets->getAllDescendantFolders($sourceParentFolder);
-        $previousParent = $sourceParentFolder->getParent();
-        $sourcePrefixLength = strlen($previousParent->path);
-        $folderIdChanges = [];
-
-        foreach ($sourceTree as $sourceFolder) {
-            $relativePath = substr($sourceFolder->path, $sourcePrefixLength);
-
-            // If we have a target tree map, try to see if we should just point to an existing folder.
-            if (!empty($targetTreeMap) && isset($targetTreeMap[$relativePath])) {
-                $folderIdChanges[$sourceFolder->id] = $targetTreeMap[$relativePath];
-            } else {
-                $folder = new VolumeFolder();
-                $folder->name = $sourceFolder->name;
-                $folder->volumeId = $destinationFolder->volumeId;
-                $folder->path = ltrim(rtrim($destinationFolder->path, '/') . '/' . $relativePath, '/');
-
-                // Any and all parent folders should be already mirrored
-                $folder->parentId = ($folderIdChanges[$sourceFolder->parentId] ?? $destinationFolder->id);
-                $assets->createFolder($folder);
-
-                $folderIdChanges[$sourceFolder->id] = $folder->id;
+        $folders = $assets->getAllDescendantFolders($sourceParentFolder, asTree: true);
+        $targets = [];
+        foreach ($targetTreeMap as $id) {
+            $target = $assets->getFolderById($id);
+            if ($target) {
+                $targets[$target->parentId][$target->name] = $target;
             }
         }
 
-        return $folderIdChanges;
+        $mirrored = [];
+        for ($i = 0; isset($folders[$i]); $i++) {
+            $sourceFolder = $folders[$i];
+            array_push($folders, ...$sourceFolder->getChildren());
+            $parent = $mirrored[$sourceFolder->parentId] ?? $destinationFolder;
+            $folder = $targets[$parent->id][$sourceFolder->name] ?? null;
+            if (!$folder) {
+                $folder = new VolumeFolder();
+                $folder->name = $sourceFolder->name;
+                $folder->volumeId = $destinationFolder->volumeId;
+                $folder->path = $parent->path . $sourceFolder->name . '/';
+                $folder->parentId = $parent->id;
+                $assets->createFolder($folder);
+            }
+            $mirrored[$sourceFolder->id] = $folder;
+        }
+
+        return array_map(fn (VolumeFolder $folder): int => $folder->id, $mirrored);
     }
 
     /**
@@ -338,7 +338,7 @@ class Assets
     public static function sortFolderTree(array &$tree): void
     {
         /** @phpstan-ignore parameterByRef.type */
-        ArrayHelper::multisort($tree, fn($folder) => $folder->getVolume()->sortOrder);
+        ArrayHelper::multisort($tree, fn ($folder) => $folder->getVolume()->sortOrder);
     }
 
     /**
@@ -381,7 +381,6 @@ class Assets
 
     /**
      * Returns the label of a given file kind.
-     *
      */
     public static function getFileKindLabel(string $kind): string
     {
@@ -763,26 +762,19 @@ class Assets
 
     /**
      * Returns the maximum allowed upload size in bytes per all config settings combined.
+     *
+     * Settings that are 0 or negative mean “no limit”, so they’re ignored. If none of them set a limit, `PHP_INT_MAX` is returned.
      */
     public static function getMaxUploadSize(): float|int
     {
-        $maxUpload = ConfigHelper::sizeInBytes(ini_get('upload_max_filesize'));
-        $maxPost = ConfigHelper::sizeInBytes(ini_get('post_max_size'));
-        $memoryLimit = ConfigHelper::sizeInBytes(ini_get('memory_limit'));
+        $limits = array_filter([
+            ConfigHelper::sizeInBytes(ini_get('upload_max_filesize')),
+            ConfigHelper::sizeInBytes(ini_get('post_max_size')),
+            ConfigHelper::sizeInBytes(ini_get('memory_limit')),
+            Craft::$app->getConfig()->getGeneral()->maxUploadFileSize,
+        ], fn ($limit): bool => $limit > 0);
 
-        $uploadInBytes = min($maxUpload, $maxPost);
-
-        if ($memoryLimit > 0) {
-            $uploadInBytes = min($uploadInBytes, $memoryLimit);
-        }
-
-        $configLimit = Craft::$app->getConfig()->getGeneral()->maxUploadFileSize;
-
-        if ($configLimit) {
-            $uploadInBytes = min($uploadInBytes, $configLimit);
-        }
-
-        return $uploadInBytes;
+        return $limits !== [] ? min($limits) : PHP_INT_MAX;
     }
 
     /**
@@ -822,7 +814,7 @@ class Assets
     public static function parseSrcsetSize(mixed $size): array
     {
         if (is_numeric($size)) {
-            $size = $size . 'w';
+            $size .= 'w';
         }
         if (!is_string($size)) {
             throw new InvalidArgumentException('Invalid srcset size');
@@ -936,7 +928,6 @@ class Assets
 
     /**
      * Returns whether the given filesystem is used to store temporary asset uploads.
-     *
      */
     public static function isTempUploadFs(FsInterface $fs): bool
     {
@@ -991,15 +982,15 @@ class Assets
                 trim($renderedSubpath, '/') != $renderedSubpath ||
                 str_contains($renderedSubpath, '//') ||
                 Collection::make(explode('/', $renderedSubpath))
-                    ->contains(fn(string $segment) => ElementHelper::isTempSlug($segment))
+                    ->contains(fn (string $segment): bool => ElementHelper::isTempSlug($segment))
             ) {
                 throw new InvalidSubpathException($subpath);
             }
 
             // Sanitize the subpath
-            $segments = array_filter(explode('/', $renderedSubpath), fn(string $segment): bool => $segment !== ':ignore:');
+            $segments = array_filter(explode('/', $renderedSubpath), fn (string $segment): bool => $segment !== ':ignore:');
             $generalConfig = Craft::$app->getConfig()->getGeneral();
-            $segments = array_map(fn(string $segment): string => FileHelper::sanitizeFilename($segment, [
+            $segments = array_map(fn (string $segment): string => FileHelper::sanitizeFilename($segment, [
                 'asciiOnly' => $generalConfig->convertFilenamesToAscii,
             ]), $segments);
             $subpath = implode('/', $segments);

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,6 +21,7 @@ use craft\widgets\MissingWidget;
 use craft\widgets\MyDrafts;
 use yii\base\Event;
 use yii\web\ForbiddenHttpException;
+use yii\web\Response;
 
 /**
  * Unit tests for DashboardController
@@ -131,12 +133,43 @@ class DashboardControllerTest extends TestCase
         self::assertTrue($dashboard->isWidgetTypeAvailable(RestrictedWidget::class));
     }
 
+    public function testSendSupportRequestAsNonAdmin(): void
+    {
+        $this->setUser(false);
+        $this->prepareRequest([
+            'fromEmail' => 'user@example.com',
+            'message' => 'Hello',
+        ]);
+        $this->expectException(ForbiddenHttpException::class);
+        $this->controller()->actionSendSupportRequest();
+    }
+
+    public function testSendSupportRequestAsAdminWithoutAdminChanges(): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $originalAllowAdminChanges = $generalConfig->allowAdminChanges;
+        $generalConfig->allowAdminChanges = false;
+
+        try {
+            $this->setUser(true);
+            // A missing email fails validation before anything is sent
+            $this->prepareRequest(['message' => 'Hello']);
+            $response = $this->controller()->actionSendSupportRequest();
+            /** @var TemplateResponseBehavior $behavior */
+            $behavior = $response->getBehavior(TemplateResponseBehavior::NAME);
+            self::assertFalse($behavior->variables['success']);
+            self::assertArrayHasKey('fromEmail', $behavior->variables['errors']);
+        } finally {
+            $generalConfig->allowAdminChanges = $originalAllowAdminChanges;
+        }
+    }
+
     private function setUser(bool $admin): void
     {
         Craft::$app->getUser()->setIdentity(new User(['id' => 1, 'admin' => $admin]));
     }
 
-    private function createWidget(string $type)
+    private function createWidget(string $type): Response
     {
         $this->prepareRequest(['type' => $type]);
         return $this->controller()->actionCreateWidget();
@@ -151,7 +184,7 @@ class DashboardControllerTest extends TestCase
         return array_column($behavior->variables['widgets'], 'type');
     }
 
-    private function saveWidgetSettings(int $widgetId)
+    private function saveWidgetSettings(int $widgetId): Response
     {
         $this->prepareRequest(['widgetId' => $widgetId]);
         return $this->controller()->actionSaveWidgetSettings();

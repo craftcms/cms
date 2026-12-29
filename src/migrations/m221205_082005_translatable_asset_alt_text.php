@@ -11,9 +11,6 @@ use craft\db\Table;
  */
 class m221205_082005_translatable_asset_alt_text extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $this->addColumn(Table::VOLUMES, 'altTranslationMethod', $this->string()->notNull()->defaultValue(Field::TRANSLATION_METHOD_SITE)->after('titleTranslationKeyFormat'));
@@ -34,9 +31,6 @@ class m221205_082005_translatable_asset_alt_text extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m221205_082005_translatable_asset_alt_text cannot be reverted.\n";

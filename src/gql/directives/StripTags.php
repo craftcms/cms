@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,14 +24,11 @@ use GraphQL\Type\Definition\Type;
  */
 class StripTags extends Directive
 {
-    /**
-     * @inheritdoc
-     */
     public static function create(): GqlDirective
     {
         $typeName = static::name();
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn(): self => new self([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): self => new self([
             'name' => $typeName,
             'locations' => [
                 DirectiveLocation::FIELD,
@@ -47,17 +45,11 @@ class StripTags extends Directive
         ]));
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function name(): string
     {
         return 'stripTags';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {
         return strip_tags((string)$value, $arguments['allowed'] ?? null);

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,9 +22,6 @@ use Twig\NodeVisitor\NodeVisitorInterface;
  */
 class GetAttrAdjuster implements NodeVisitorInterface
 {
-    /**
-     * @inheritdoc
-     */
     public function enterNode(Node $node, Environment $env): Node
     {
         // Make sure this is a GetAttrExpression (and not a subclass)
@@ -74,17 +72,11 @@ class GetAttrAdjuster implements NodeVisitorInterface
         return $getAttrNode;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function leaveNode(Node $node, Environment $env): ?Node
     {
         return $node;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPriority(): int
     {
         return 0;

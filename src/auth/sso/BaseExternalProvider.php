@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -116,9 +117,6 @@ abstract class BaseExternalProvider extends BaseProvider
         return UrlHelper::actionUrl('sso/response', ['provider' => $this->handle], null, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSiteLoginHtml(?string $label = null, ?string $url = null): string
     {
         return Html::a($label ?: Craft::t('app', 'Sign in with {name}', [
@@ -126,9 +124,6 @@ abstract class BaseExternalProvider extends BaseProvider
         ]), $url ?: $this->getRequestUrl());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getCpLoginHtml(?string $label = null, ?string $url = null): string
     {
         return Html::a($label ?: Craft::t('app', 'Sign in with {name}', [
@@ -147,7 +142,7 @@ abstract class BaseExternalProvider extends BaseProvider
         if ($idpIdentifier) {
             $user = Craft::$app->getSso()->findUser(
                 $this,
-                (string) $idpIdentifier
+                $idpIdentifier
             );
 
             if ($user) {
@@ -312,10 +307,9 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * @param string|null $defaultClass
      * @throws \yii\base\InvalidConfigException
      */
-    protected function normalizeCallback(mixed $callback, string $defaultClass = null): ?callable
+    protected function normalizeCallback(mixed $callback, ?string $defaultClass = null): ?callable
     {
         if (is_callable($callback)) {
             return $callback;

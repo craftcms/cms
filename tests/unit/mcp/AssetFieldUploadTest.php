@@ -19,7 +19,7 @@ use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
 use craft\test\TestCase;
 use crafttests\fixtures\AssetFixture;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\Transport\StdioTransport;
 use yii\web\ConflictHttpException;
 
@@ -143,7 +143,7 @@ class AssetFieldUploadTest extends TestCase
             $site->setBaseUrl('/');
             $result = $this->callTool('assets_upload_url', []);
             self::assertTrue($result['isError'] ?? false, json_encode($result));
-            self::assertStringContainsString('absolute base URL', $result['content'][0]['text']);
+            self::assertStringContainsString('absolute base URL', (string) $result['content'][0]['text']);
 
             $site->setBaseUrl('https://example.test/craft/');
             $upload = $this->callTool('assets_upload_url', []);
@@ -175,7 +175,7 @@ class AssetFieldUploadTest extends TestCase
         Craft::$app->getUploads()->transfer($upload['upload_id'], $stream);
         fclose($stream);
 
-        $contents = $uploads->consumeFile(['upload_id' => $upload['upload_id']], 'uploaded.png', static fn(string $path): string => file_get_contents($path));
+        $contents = $uploads->consumeFile(['upload_id' => $upload['upload_id']], 'uploaded.png', static fn (string $path): string => file_get_contents($path));
         self::assertSame(file_get_contents($this->file), $contents);
     }
 
@@ -209,7 +209,7 @@ class AssetFieldUploadTest extends TestCase
                 fclose($stream);
             }
 
-            $contents = (new AssetUploads())->consumeFile(['upload_id' => $upload['upload_id']], 'uploaded.png', static fn(string $path): string => file_get_contents($path));
+            $contents = (new AssetUploads())->consumeFile(['upload_id' => $upload['upload_id']], 'uploaded.png', static fn (string $path): string => file_get_contents($path));
             self::assertSame(file_get_contents($this->file), $contents);
             self::assertSame([], FileHelper::findFiles("$sharedPath/_upload-sessions"), 'Claimed uploads must be deleted.');
         } finally {
@@ -233,7 +233,7 @@ class AssetFieldUploadTest extends TestCase
         $this->expectExceptionMessage('within the Craft project, outside of system directories');
 
         try {
-            (new AssetUploads())->consumeFile(['path' => $path], 'photo.png', static function(): void {
+            (new AssetUploads())->consumeFile(['path' => $path], 'photo.png', static function (): void {
                 self::fail('Restricted paths must not be read.');
             });
         } finally {
@@ -265,7 +265,7 @@ class AssetFieldUploadTest extends TestCase
                 'clientInfo' => ['name' => 'asset-field-upload-test', 'version' => '1.0'],
             ]],
             ['jsonrpc' => '2.0', 'method' => 'notifications/initialized'],
-            ['jsonrpc' => '2.0', 'id' => 'call', 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => $arguments]],
+            ['jsonrpc' => '2.0', 'id' => 'call', 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => (object)$arguments]],
         ] as $message) {
             fwrite($input, json_encode($message) . "\n");
         }

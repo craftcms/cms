@@ -46,6 +46,9 @@
         ? 'Ask your AI assistant about this site'|t('app')
         : 'Manage this site from your AI assistant'|t('app') }}
     </h1>
+    {% if not isPublic and not craft.app.oauth.hasKeys() %}
+      {% include '_includes/oauth-keys-missing' with {heading: 'MCP clients can’t sign in until Craft has OAuth signing keys.'|t('app')} %}
+    {% endif %}
     <p>
       {{ isPublic
         ? 'This URL is an MCP server for AI assistants, not a web page. Add it to your assistant to search and read this site’s public content in plain language.'|t('app')

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -44,6 +45,7 @@ use craft\fieldlayoutelements\users\EmailField;
 use craft\fieldlayoutelements\users\FullNameField as UserFullNameField;
 use craft\fieldlayoutelements\users\PhotoField;
 use craft\fieldlayoutelements\users\UsernameField;
+use craft\fields\Link;
 use craft\helpers\App;
 use craft\helpers\Db;
 use craft\helpers\FileHelper;
@@ -138,8 +140,6 @@ use yii\queue\Queue;
 use yii\web\ServerErrorHttpException;
 
 /**
- * ApplicationTrait
- *
  * @property bool $isInstalled Whether Craft is installed
  * @property-read Addresses $addresses The addresses service
  * @property-read Announcements $announcements The announcements service
@@ -311,9 +311,6 @@ trait ApplicationTrait
         return $this->env ? sprintf('%s--%s', $this->id, $this->env) : $this->id;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setVendorPath($path): void
     {
         parent::setVendorPath($path);
@@ -337,9 +334,6 @@ trait ApplicationTrait
         Craft::setAlias('@bower/yii2-pjax', $assetsPath . '/yii2pjax/dist');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getRuntimePath(): string
     {
         if (!isset($this->_runtimePath)) {
@@ -352,9 +346,6 @@ trait ApplicationTrait
         return $this->_runtimePath;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setRuntimePath($path): void
     {
         $this->_runtimePath = Craft::getAlias($path);
@@ -380,9 +371,7 @@ trait ApplicationTrait
 
         $this->_gettingLanguage = true;
 
-        if ($useUserLanguage === null) {
-            $useUserLanguage = $this->getRequest()->getIsCpRequest();
-        }
+        $useUserLanguage ??= $this->getRequest()->getIsCpRequest();
 
         $this->language = $this->getTargetLanguage($useUserLanguage);
         setlocale(
@@ -520,7 +509,7 @@ trait ApplicationTrait
         if ($this->_isInitialized) {
             $callback();
         } else {
-            $this->on(WebApplication::EVENT_INIT, function() use ($callback): void {
+            $this->on(WebApplication::EVENT_INIT, function () use ($callback): void {
                 $callback();
             });
         }
@@ -546,10 +535,7 @@ trait ApplicationTrait
         }
     }
 
-    /**
-     * @inheritdoc
-     */
-    public function trigger($name, Event $event = null)
+    public function trigger($name, ?Event $event = null)
     {
         // call the onAfterRequest() callbacks directly
         if ($name === self::EVENT_AFTER_REQUEST && !empty($this->afterRequestCallbacks)) {
@@ -856,7 +842,7 @@ trait ApplicationTrait
         if (!$this->_waitingToSaveInfo) {
             $this->_waitingToSaveInfo = true;
 
-            $this->onAfterRequest(function(): void {
+            $this->onAfterRequest(function (): void {
                 $this->saveInfoAfterRequestHandler();
             });
         }
@@ -884,9 +870,7 @@ trait ApplicationTrait
      */
     public function saveInfo(Info $info, ?array $attributeNames = null): bool
     {
-        if ($attributeNames === null) {
-            $attributeNames = ['version', 'schemaVersion', 'maintenance', 'configVersion', 'fieldVersion'];
-        }
+        $attributeNames ??= ['version', 'schemaVersion', 'maintenance', 'configVersion', 'fieldVersion'];
 
         if (!$info->validate($attributeNames)) {
             return false;
@@ -1590,7 +1574,7 @@ trait ApplicationTrait
         ColumnSchemaBuilder::$typeCategoryMap[Schema::TYPE_ENUM] = ColumnSchemaBuilder::CATEGORY_STRING;
 
         // Register Collection::set() as an alias of put() - with support for bulk-setting values
-        Collection::macro('set', function(mixed $values) {
+        Collection::macro('set', function (mixed $values): Collection {
             assert($this instanceof Collection);
             if (is_array($values)) {
                 foreach ($values as $key => $value) {
@@ -1603,13 +1587,13 @@ trait ApplicationTrait
         });
 
         // Register Collection::one() as an alias of first(), for consistency with yii\db\Query.
-        Collection::macro('one', function() {
+        Collection::macro('one', function () {
             assert($this instanceof Collection);
             return $this->first(...func_get_args());
         });
 
         // Register Collection::render() for rendering collections of Renderable objects
-        Collection::macro('render', function(array $variables = []): \Twig\Markup {
+        Collection::macro('render', function (array $variables = []): \Twig\Markup {
             assert($this instanceof Collection);
             return TemplateHelper::render($this, $variables);
         });
@@ -1631,7 +1615,7 @@ trait ApplicationTrait
         $this->updateTargetLanguage($isCpRequest);
 
         // Register the variable dumper
-        VarDumper::setHandler(function($var): void {
+        VarDumper::setHandler(function ($var): void {
             $cloner = new VarCloner();
             $cloner->addCasters(ReflectionCaster::UNSET_CLOSURE_FILE_INFO);
             $this->getDumper()->dump($cloner->cloneVar($var));
@@ -1664,6 +1648,9 @@ trait ApplicationTrait
 
         // Register field layout listeners
         $this->_registerFieldLayoutListener();
+
+        // Keep eager-loaded Link field elements on the fields’ values
+        Event::on(Element::class, Element::EVENT_SET_EAGER_LOADED_ELEMENTS, [Link::class, 'handleSetEagerLoadedElements']);
 
         // Register all the listeners for config items
         $this->_registerConfigListeners();
@@ -1711,7 +1698,6 @@ trait ApplicationTrait
 
     /**
      * Enables or disables Maintenance Mode
-     *
      */
     private function _setMaintenanceMode(bool $value): bool
     {
@@ -1763,7 +1749,7 @@ trait ApplicationTrait
      */
     private function _registerFieldLayoutListener(): void
     {
-        Event::on(FieldLayout::class, FieldLayout::EVENT_DEFINE_NATIVE_FIELDS, function(DefineFieldLayoutFieldsEvent $event): void {
+        Event::on(FieldLayout::class, FieldLayout::EVENT_DEFINE_NATIVE_FIELDS, function (DefineFieldLayoutFieldsEvent $event): void {
             /** @var FieldLayout $fieldLayout */
             $fieldLayout = $event->sender;
 
@@ -1874,7 +1860,7 @@ trait ApplicationTrait
             ->onUpdate(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN, $this->_proxy('gql', 'handleChangedPublicToken'));
 
         // Prune deleted sites from site settings
-        Event::on(Sites::class, Sites::EVENT_AFTER_DELETE_SITE, function(DeleteSiteEvent $event): void {
+        Event::on(Sites::class, Sites::EVENT_AFTER_DELETE_SITE, function (DeleteSiteEvent $event): void {
             if (!Craft::$app->getProjectConfig()->getIsApplyingExternalChanges()) {
                 $this->getRoutes()->handleDeletedSite($event);
                 $this->getCategories()->pruneDeletedSite($event);
@@ -1894,7 +1880,7 @@ trait ApplicationTrait
      */
     private function _proxy(string $id, string $method): callable
     {
-        return function() use ($id, $method) {
+        return function () use ($id, $method) {
             return $this->get($id)->$method(...func_get_args());
         };
     }

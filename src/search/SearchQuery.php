@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,12 +23,12 @@ class SearchQuery
      */
     private const ALLOWED_DEFAULT_TERM_OPTIONS = ['subLeft', 'subRight', 'exclude', 'exact'];
 
-    private string $_query;
+    private readonly string $_query;
 
     /**
-     * @phpstan-var array{subLeft:bool,subRight:bool,exclude:bool,exact:bool}
+     * @var array{subLeft:bool,subRight:bool,exclude:bool,exact:bool}
      */
-    private array $_defaultTermOptions;
+    private readonly array $_defaultTermOptions;
 
     /**
      * @var array<SearchQueryTerm|SearchQueryTermGroup>
@@ -35,9 +36,7 @@ class SearchQuery
     private array $_tokens = [];
 
     /**
-     * Constructor
-     *
-     * @phpstan-param array{subLeft?:bool,subRight?:bool,exclude?:bool,exact?:bool} $defaultTermOptions
+     * @param array{subLeft?:bool,subRight?:bool,exclude?:bool,exact?:bool} $defaultTermOptions
      */
     public function __construct(string $query, array $defaultTermOptions = [])
     {
@@ -166,9 +165,7 @@ class SearchQuery
 
             // Now apply the default options
             foreach ($this->_defaultTermOptions as $name => $value) {
-                if (!isset($term->$name)) {
-                    $term->$name = $value;
-                }
+                $term->$name ??= $value;
             }
 
             $term->term = $token;

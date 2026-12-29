@@ -18,9 +18,9 @@ use craft\models\Section;
 use craft\models\Site;
 use craft\models\UserGroup;
 use craft\models\Volume;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
 use Mcp\Server\RequestContext;
 
 /**
@@ -35,11 +35,11 @@ class Craft
     ];
 
     public function __construct(
-        private Access $access,
-        private ElementCriteria $criteria,
-        private ElementQuery $query,
-        private PublicElementTypes $elementTypes,
-        private AdminInstructions $instructions,
+        private readonly Access $access,
+        private readonly ElementCriteria $criteria,
+        private readonly ElementQuery $query,
+        private readonly PublicElementTypes $elementTypes,
+        private readonly AdminInstructions $instructions,
     ) {
     }
 
@@ -78,21 +78,21 @@ class Craft
             ->keys()
             ->map($this->elementTypes->make(...))
             ->filter($this->query->allows(...))
-            ->map(static fn(ElementType $type): string => $type->name)
+            ->map(static fn (ElementType $type): string => $type->name)
             ->values()
             ->all();
 
         return [
             'queryTypes' => $queryTypes,
             'criteria' => collect($queryTypes)
-                ->mapWithKeys(fn(string $name): array => [$name => $this->criteria->for($this->elementTypes->make($name))])
+                ->mapWithKeys(fn (string $name): array => [$name => $this->criteria->for($this->elementTypes->make($name))])
                 ->all(),
             'sites' => collect($this->access->models('sites'))->map($this->serializeSite(...))->all(),
             'sections' => collect($this->access->models('sections'))->map($this->serializeSection(...))->all(),
             'volumes' => collect($this->access->models('volumes'))->map($this->serializeVolume(...))->all(),
             'userGroups' => collect($this->access->models('userGroups'))->map($this->serializeUserGroup(...))->all(),
             'elementTypes' => collect($this->access->elementTypes())
-                ->map(fn(string $name): array => $this->elementTypes->make($name)->context())
+                ->map(fn (string $name): array => $this->elementTypes->make($name)->context())
                 ->all(),
         ];
     }

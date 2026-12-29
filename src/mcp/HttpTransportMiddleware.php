@@ -30,8 +30,8 @@ class HttpTransportMiddleware
         [$origins, $hosts] = $this->trustedEndpoints();
 
         $mirroredHeaders = collect(explode(',', $request->getHeaderLine('Access-Control-Request-Headers')))
-            ->map(static fn(string $header): string => trim($header))
-            ->filter(static fn(string $header): bool => str_starts_with(strtolower($header), strtolower(McpHeader::PARAM_PREFIX)))
+            ->map(static fn (string $header): string => trim($header))
+            ->filter(static fn (string $header): bool => str_starts_with(strtolower($header), strtolower(McpHeader::PARAM_PREFIX)))
             ->all();
 
         return [

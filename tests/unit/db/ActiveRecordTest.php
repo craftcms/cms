@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -79,9 +80,6 @@ class ActiveRecordTest extends TestCase
         $session->delete();
     }
 
-    /**
-     *
-     */
     public function testUuid(): void
     {
         $session = $this->ensureSession();
@@ -91,9 +89,6 @@ class ActiveRecordTest extends TestCase
         $session->delete();
     }
 
-    /**
-     *
-     */
     public function testUUIDThatIsntValid(): void
     {
         $session = new Session();
@@ -108,9 +103,6 @@ class ActiveRecordTest extends TestCase
         $session->delete();
     }
 
-    /**
-     *
-     */
     public function testNoUUid(): void
     {
         $session = new Session();

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,22 +17,13 @@ use craft\web\assets\vue\VueAsset;
  */
 class SitesAsset extends AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     * @inheritdoc
-     */
     public $depends = [
         CpAsset::class,
         VueAsset::class,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $js = [
         'sites.js',
     ];

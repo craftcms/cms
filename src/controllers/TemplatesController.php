@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -38,9 +39,6 @@ use yii\web\ServerErrorHttpException;
  */
 class TemplatesController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = [
         'offline' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
         'manual-update-notification' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
@@ -48,14 +46,8 @@ class TemplatesController extends Controller
         'render-error' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $enableCsrfValidation = false;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         $actionSegments = $this->request->getActionSegments();

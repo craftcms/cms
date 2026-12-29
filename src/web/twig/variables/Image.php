@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,19 +20,10 @@ use craft\helpers\Image as ImageHelper;
  */
 class Image
 {
-    protected ?string $path = null;
-
-    protected ?string $url = null;
-
     protected ?array $size = null;
 
-    /**
-     * Constructor
-     */
-    public function __construct(string $path, string $url = '')
+    public function __construct(protected ?string $path, protected ?string $url = '')
     {
-        $this->path = $path;
-        $this->url = $url;
     }
 
     /**

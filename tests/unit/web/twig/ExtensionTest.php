@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,6 +22,7 @@ use craft\elements\User;
 use craft\enums\CmsEdition;
 use craft\fields\MissingField;
 use craft\fields\PlainText;
+use craft\helpers\StringHelper;
 use craft\helpers\Template as TemplateHelper;
 use craft\models\FieldLayout;
 use craft\test\TestCase;
@@ -162,9 +164,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testInstanceOfTest(): void
     {
         $this->testRenderResult(
@@ -185,9 +184,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testMissingTest(): void
     {
         $this->testRenderResult(
@@ -255,9 +251,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testEmptyTest(): void
     {
         $this->testRenderResult('empty', '{{ foo is empty ? "empty" : "not empty" }}', [
@@ -288,9 +281,6 @@ class ExtensionTest extends TestCase
         ]);
     }
 
-    /**
-     *
-     */
     public function testTranslateFilter(): void
     {
         $this->testRenderResult(
@@ -329,9 +319,6 @@ class ExtensionTest extends TestCase
         $this->view->renderString('{{ "Source message"|t("invalidCategory") }}');
     }
 
-    /**
-     *
-     */
     public function testTruncateFilter(): void
     {
         $this->testRenderResult(
@@ -344,9 +331,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testUcfirstFilter(): void
     {
         $this->testRenderResult(
@@ -366,9 +350,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testLcfirstFilter(): void
     {
         $this->testRenderResult(
@@ -446,9 +427,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testKebabFilter(): void
     {
         $this->testRenderResult(
@@ -457,20 +435,34 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testCamelFilter(): void
     {
         $this->testRenderResult(
             'fooBar',
             '{{ "foo bar"|camel }}'
         );
+        $this->testRenderResult(
+            'fooBar',
+            '{{ "foo_bar"|camel }}'
+        );
+        $this->testRenderResult(
+            'helloWorld',
+            '{{ "Hello, world!"|camel }}'
+        );
+        $this->testRenderResult(
+            'httpsExampleComHelloWorldDash',
+            '{{ "https://example.com/hello-world-dash"|camel }}'
+        );
+        $this->testRenderResult(
+            'ßetaTest',
+            '{{ "ßeta test"|camel }}'
+        );
+        $this->testRenderResult(
+            '',
+            '{{ "!?"|camel }}'
+        );
     }
 
-    /**
-     *
-     */
     public function testPascalFilter(): void
     {
         $this->testRenderResult(
@@ -479,20 +471,26 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testSnakeFilter(): void
     {
         $this->testRenderResult(
             'foo_bar',
             '{{ "foo bar"|snake }}'
         );
+        $this->testRenderResult(
+            'foo_bar',
+            '{{ "fooBar"|snake }}'
+        );
+        $this->testRenderResult(
+            'hello_world',
+            '{{ "Hello, world!"|snake }}'
+        );
+        $this->testRenderResult(
+            'https_example_com_hello_world_dash',
+            '{{ "https://example.com/hello-world-dash"|snake }}'
+        );
     }
 
-    /**
-     *
-     */
     public function testJsonEncodeFilter(): void
     {
         $this->testRenderResult(
@@ -536,9 +534,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testAttrFilter(): void
     {
         $this->testRenderResult(
@@ -553,9 +548,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testBase64DecodeFilter(): void
     {
         $encoded = base64_encode('foo');
@@ -565,9 +557,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testBase64EncodeFilter(): void
     {
         $this->testRenderResult(
@@ -576,9 +565,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testParseAttrFilter(): void
     {
         $this->testRenderResult(
@@ -593,9 +579,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testParseRefsFilter(): void
     {
         $this->testRenderResult(
@@ -604,9 +587,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testAppendFilter(): void
     {
         $this->testRenderResult(
@@ -619,9 +599,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testPrependFilter(): void
     {
         $this->testRenderResult(
@@ -634,9 +611,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testPurifyFilter(): void
     {
         $this->testRenderResult(
@@ -645,9 +619,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testPushFilter(): void
     {
         $this->testRenderResult(
@@ -656,9 +627,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testUnshiftFilter(): void
     {
         $this->testRenderResult(
@@ -667,9 +635,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testRemoveClassFilter(): void
     {
         $this->testRenderResult('<div>', '{{ \'<div class="foo">\'|removeClass("foo") }}');
@@ -678,9 +643,6 @@ class ExtensionTest extends TestCase
         $this->testRenderResult('foo', '{{ \'foo\'|removeClass("foo") }}');
     }
 
-    /**
-     *
-     */
     public function testReplaceFilter(): void
     {
         $this->testRenderResult(
@@ -720,9 +682,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testDateFilter(): void
     {
         // DateInterval
@@ -740,25 +699,22 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             '2021-01-20',
             '{{ d|date("icu:YYYY-MM-dd") }}',
-            compact('d')
+            ['d' => $d]
         );
 
         // PHP format
         $this->testRenderResult(
             '2021-01-20',
             '{{ d|date("Y-m-d") }}',
-            compact('d')
+            ['d' => $d]
         );
         $this->testRenderResult(
             '2021-01-20',
             '{{ d|date("php:Y-m-d") }}',
-            compact('d')
+            ['d' => $d]
         );
     }
 
-    /**
-     *
-     */
     public function testTimeFilter(): void
     {
         $d = new DateTime('2021-01-20 10:00:00');
@@ -767,25 +723,22 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             '10:00:00',
             '{{ d|time("icu:HH:mm:ss") }}',
-            compact('d')
+            ['d' => $d]
         );
 
         // PHP format
         $this->testRenderResult(
             '10:00:00',
             '{{ d|time("h:i:s") }}',
-            compact('d')
+            ['d' => $d]
         );
         $this->testRenderResult(
             '10:00:00',
             '{{ d|time("php:h:i:s") }}',
-            compact('d')
+            ['d' => $d]
         );
     }
 
-    /**
-     *
-     */
     public function testDatetimeFilter(): void
     {
         $d = new DateTime('2021-01-20 10:00:00');
@@ -794,73 +747,58 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             '2021-01-20 10:00:00',
             '{{ d|datetime("icu:YYYY-MM-dd HH:mm:ss") }}',
-            compact('d')
+            ['d' => $d]
         );
 
         // PHP format
         $this->testRenderResult(
             '2021-01-20 10:00:00',
             '{{ d|datetime("Y-m-d h:i:s") }}',
-            compact('d')
+            ['d' => $d]
         );
         $this->testRenderResult(
             '2021-01-20 10:00:00',
             '{{ d|datetime("php:Y-m-d h:i:s") }}',
-            compact('d')
+            ['d' => $d]
         );
     }
 
-    /**
-     *
-     */
     public function testAtomFilter(): void
     {
         $d = new DateTime();
         $this->testRenderResult(
             $d->format(DateTime::ATOM),
             '{{ d|atom }}',
-            compact('d')
+            ['d' => $d]
         );
     }
 
-    /**
-     *
-     */
     public function testRssFilter(): void
     {
         $d = new DateTime();
         $this->testRenderResult(
             $d->format(DateTime::RSS),
             '{{ d|rss }}',
-            compact('d')
+            ['d' => $d]
         );
     }
 
-    /**
-     *
-     */
     public function testHttpdateFilter(): void
     {
         $d = new DateTime();
         $this->testRenderResult(
             $d->format(DateTime::RFC7231),
             '{{ d|httpdate }}',
-            compact('d')
+            ['d' => $d]
         );
     }
 
-    /**
-     *
-     */
     public function testEncencFilter(): void
     {
         $enc = $this->view->renderString('{{ "foo"|encenc }}');
         self::assertStringStartsWith('base64:', $enc);
     }
 
-    /**
-     *
-     */
     public function testFilterFilter(): void
     {
         $this->testRenderResult(
@@ -874,9 +812,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testGroupFilter(): void
     {
         $this->testRenderResult(
@@ -1098,7 +1033,7 @@ class ExtensionTest extends TestCase
         $argSets = [[], ['pub'], ['prot'], ['priv'], ['secret'], ['inner'], ['inner.x'], [['inner', 'x']], [[['inner', 'x']]], [null, ['inner']], [[$obj, 'getSecret']], [$obj]];
 
         // Returns a description of any secret or new object within the result
-        $findLeak = function(mixed $value, int $depth = 0) use (&$findLeak, $obj): ?string {
+        $findLeak = function (mixed $value, int $depth = 0) use (&$findLeak, $obj): ?string {
             if (is_string($value)) {
                 return str_contains($value, 'SECRET_') ? $value : null;
             }
@@ -1119,9 +1054,9 @@ class ExtensionTest extends TestCase
             }
             return null;
         };
-        $fingerprint = function(mixed $value) use (&$fingerprint): string {
+        $fingerprint = function (mixed $value) use (&$fingerprint): string {
             if (is_array($value)) {
-                return '[' . implode(',', array_map(fn($k): string => "$k:" . $fingerprint($value[$k]), array_keys($value))) . ']';
+                return '[' . implode(',', array_map(fn ($k): string => "$k:" . $fingerprint($value[$k]), array_keys($value))) . ']';
             }
             return is_object($value) ? 'object#' . spl_object_id($value) : var_export($value, true);
         };
@@ -1132,8 +1067,8 @@ class ExtensionTest extends TestCase
 
         try {
             $callables = [
-                ...array_map(fn($name): array => ['filter', $name, $twig->getFilter($name)], array_unique($config['allowedFilters'])),
-                ...array_map(fn($name): array => ['function', $name, $twig->getFunction($name)], array_unique($config['allowedFunctions'])),
+                ...array_map(fn ($name): array => ['filter', $name, $twig->getFilter($name)], array_unique($config['allowedFilters'])),
+                ...array_map(fn ($name): array => ['function', $name, $twig->getFunction($name)], array_unique($config['allowedFunctions'])),
             ];
 
             foreach ($callables as [$type, $name, $callable]) {
@@ -1147,7 +1082,7 @@ class ExtensionTest extends TestCase
                     $fn = [$twig->getRuntime($fn[0]), $fn[1]];
                 }
 
-                $call = function(mixed ...$args) use ($callable, $fn, $twig): mixed {
+                $call = function (mixed ...$args) use ($callable, $fn, $twig): mixed {
                     $prefix = array_filter([
                         $callable->needsCharset() ? ['UTF-8'] : null,
                         $callable->needsEnvironment() ? [$twig] : null,
@@ -1170,7 +1105,7 @@ class ExtensionTest extends TestCase
 
                     // The result must not depend on whether a value matches a secret
                     foreach ($secrets as $key => $secret) {
-                        [$a, $b, $c] = array_map(fn($value) => $fingerprint($call($input, $key, $value)), [$secret, 'SECRET_X', 'SECRET_Y']);
+                        [$a, $b, $c] = array_map(fn ($value): string => $fingerprint($call($input, $key, $value)), [$secret, 'SECRET_X', 'SECRET_Y']);
                         if ($b === $c && $a !== $b) {
                             $failures["$type $name"] ??= "input $i: reveals whether \"$key\" matches";
                         }
@@ -1228,9 +1163,6 @@ class ExtensionTest extends TestCase
         ]), ['rows' => [new ArrayObject([7]), new ArrayObject([8])]]));
     }
 
-    /**
-     *
-     */
     public function testHashFilter(): void
     {
         $this->testRenderResult(
@@ -1270,19 +1202,16 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             '1',
             '{{ array|indexOf("Smith") }}',
-            compact('array')
+            ['array' => $array]
         );
 
         $this->testRenderResult(
             '-1',
             '{{ array|indexOf("Doe") }}',
-            compact('array')
+            ['array' => $array]
         );
     }
 
-    /**
-     *
-     */
     public function testLiteralFilter(): void
     {
         $this->testRenderResult(
@@ -1291,9 +1220,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testMarkdownFilter(): void
     {
         $this->testRenderResult(
@@ -1334,9 +1260,6 @@ class ExtensionTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public function testMergeFilter(): void
     {
         $this->testRenderResult(
@@ -1355,9 +1278,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testMultisortFilter(): void
     {
         $this->testRenderResult(
@@ -1366,9 +1286,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testCurrencyFilter(): void
     {
         $this->testRenderResult(
@@ -1393,9 +1310,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testFilesizeFilter(): void
     {
         $this->testRenderResult(
@@ -1415,9 +1329,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testNumberFilter(): void
     {
         $this->testRenderResult(
@@ -1447,9 +1358,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testPercentageFilter(): void
     {
         $this->testRenderResult(
@@ -1474,17 +1382,11 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testWidontFilter(): void
     {
         $this->testRenderResult('foo bar&nbsp;baz', '{{ "foo bar baz"|widont }}');
     }
 
-    /**
-     *
-     */
     public function testDefaultFilter(): void
     {
         $this->testRenderResult('default', '{{ foo|default("default") }}');
@@ -1525,9 +1427,6 @@ class ExtensionTest extends TestCase
         ]);
     }
 
-    /**
-     *
-     */
     public function testCloneFunction(): void
     {
         $this->testRenderResult(
@@ -1543,7 +1442,7 @@ class ExtensionTest extends TestCase
     public function testCreateFunction(bool $allowed, string $class): void
     {
         if (!class_exists($class) && !interface_exists($class)) {
-            self::markTestSkipped(sprintf('%s isn\'t available in this environment.', $class));
+            self::markTestSkipped(sprintf("%s isn't available in this environment.", $class));
         }
 
         if (!$allowed) {
@@ -1551,7 +1450,7 @@ class ExtensionTest extends TestCase
             $this->expectExceptionMessage(sprintf('create() cannot be used to create instances of %s.', $class));
         }
 
-        $result = trim($this->view->renderTemplate('create.twig', compact('class'), View::TEMPLATE_MODE_SITE));
+        $result = trim($this->view->renderTemplate('create.twig', ['class' => $class], View::TEMPLATE_MODE_SITE));
 
         if ($allowed) {
             self::assertSame('created', $result);
@@ -1563,7 +1462,7 @@ class ExtensionTest extends TestCase
         return [
             // Ordinary classes remain creatable.
             'Craft model' => [true, FieldLayout::class],
-            'craft\helpers class' => [true, 'craft\\helpers\\StringHelper'],
+            'craft\helpers class' => [true, StringHelper::class],
             // The read gadget from the report: not on the denylist by class or by the
             // Spl*/*Iterator name patterns, so it was reachable despite GHSA-957r-qf9p-67xw.
             'DOMDocument (reported bypass)' => [false, 'DOMDocument'],
@@ -1611,10 +1510,10 @@ class ExtensionTest extends TestCase
 
         return [
             'renderString()' => [
-                fn(View $view) => $view->renderString($create),
+                fn (View $view): string => $view->renderString($create),
             ],
             'renderSandboxedString() with the sandbox disabled' => [
-                function(View $view) use ($create): void {
+                function (View $view) use ($create): void {
                     $generalConfig = Craft::$app->getConfig()->getGeneral();
                     $generalConfig->enableTwigSandbox = false;
                     try {
@@ -1625,19 +1524,19 @@ class ExtensionTest extends TestCase
                 },
             ],
             'renderObjectTemplate()' => [
-                fn(View $view) => $view->renderObjectTemplate($create, new stdClass()),
+                fn (View $view): string => $view->renderObjectTemplate($create, new stdClass()),
             ],
             'renderObjectTemplate() with XMLWriter' => [
-                fn(View $view) => $view->renderObjectTemplate('{% set w = create("XMLWriter") %}', new stdClass()),
+                fn (View $view): string => $view->renderObjectTemplate('{% set w = create("XMLWriter") %}', new stdClass()),
             ],
             'renderObjectTemplate() with a config array' => [
-                fn(View $view) => $view->renderObjectTemplate('{{ create({class: "stdClass"}) ? "created" }}', new stdClass()),
+                fn (View $view): string => $view->renderObjectTemplate('{{ create({class: "stdClass"}) ? "created" }}', new stdClass()),
             ],
             'file template included from a string template' => [
-                fn(View $view) => $view->renderString('{% include "create.twig" %}', ['class' => stdClass::class], View::TEMPLATE_MODE_SITE),
+                fn (View $view): string => $view->renderString('{% include "create.twig" %}', ['class' => stdClass::class], View::TEMPLATE_MODE_SITE),
             ],
             'object template nested in a string template' => [
-                fn(View $view) => $view->renderString('{{ view.renderObjectTemplate(t, o) }}', [
+                fn (View $view): string => $view->renderString('{{ view.renderObjectTemplate(t, o) }}', [
                     'view' => $view,
                     't' => $create,
                     'o' => new stdClass(),
@@ -1657,13 +1556,10 @@ class ExtensionTest extends TestCase
         self::assertSame('created', trim($this->view->renderTemplate('create.twig', ['class' => stdClass::class], View::TEMPLATE_MODE_SITE)));
     }
 
-    /**
-     *
-     */
     public function testDataUrlFunction(): void
     {
         $path = '@root/.github/workflows/ci.yml';
-        $dataUrl = $this->view->renderString('{{ dataUrl(path) }}', compact('path'));
+        $dataUrl = $this->view->renderString('{{ dataUrl(path) }}', ['path' => $path]);
         self::assertStringStartsWith('data:application/x-yaml;base64,', $dataUrl);
     }
 
@@ -1696,13 +1592,10 @@ class ExtensionTest extends TestCase
         $valueSql = $field->getValueSql();
         $this->testRenderResult(
             $valueSql,
-            '{{ fieldValueSql(entryType(\'test1\'), \'plainTextField\') }}'
+            "{{ fieldValueSql(entryType('test1'), 'plainTextField') }}"
         );
     }
 
-    /**
-     *
-     */
     public function testGqlFunction(): void
     {
         $this->testRenderResult(
@@ -1711,9 +1604,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testPluginFunction(): void
     {
         $this->testRenderResult(
@@ -1736,7 +1626,7 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             'yes',
             '{{ array != shuffle(array) or array != shuffle(array) ? "yes" : "no" }}',
-            compact('array')
+            ['array' => $array]
         );
 
         $this->testRenderResult(
@@ -1748,34 +1638,28 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testSvgFunction(): void
     {
         $path = dirname(__DIR__, 3) . '/_data/assets/files/craft-logo.svg';
         $contents = file_get_contents($path);
 
-        $svg = $this->view->renderString('{{ svg(path) }}', compact('path'));
+        $svg = $this->view->renderString('{{ svg(path) }}', ['path' => $path]);
         self::assertStringStartsWith('<svg', $svg);
         self::assertStringContainsString('id="Symbols"', $svg);
 
-        $svg = $this->view->renderString('{{ svg(contents) }}', compact('contents'));
+        $svg = $this->view->renderString('{{ svg(contents) }}', ['contents' => $contents]);
         self::assertStringStartsWith('<svg', $svg);
         self::assertRegExp('/id="\w+\-Symbols"/', $svg);
 
-        $svg = $this->view->renderString('{{ svg(contents, namespace=false) }}', compact('contents'));
+        $svg = $this->view->renderString('{{ svg(contents, namespace=false) }}', ['contents' => $contents]);
         self::assertStringStartsWith('<svg', $svg);
         self::assertStringContainsString('id="Symbols"', $svg);
 
         // deprecated
-        $svg = $this->view->renderString('{{ svg(contents, class="foobar") }}', compact('contents'));
+        $svg = $this->view->renderString('{{ svg(contents, class="foobar") }}', ['contents' => $contents]);
         self::assertStringContainsString('class="foobar"', $svg);
     }
 
-    /**
-     *
-     */
     public function testTagFunction(): void
     {
         $this->testRenderResult(
@@ -1799,14 +1683,11 @@ class ExtensionTest extends TestCase
         );
 
         $this->testRenderResult(
-            '<p><script>alert(\'Hello\');</script></p>',
+            "<p><script>alert('Hello');</script></p>",
             '{{ tag("p", {html: "<script>alert(\'Hello\');</script>"}) }}'
         );
     }
 
-    /**
-     *
-     */
     public function testHeadingFunctions(): void
     {
         for ($i = 1; $i <= 6; $i++) {
@@ -1840,7 +1721,7 @@ class ExtensionTest extends TestCase
         );
 
         $this->testRenderResult(
-            '<h1><script>alert(\'Hello\');</script></h1>',
+            "<h1><script>alert('Hello');</script></h1>",
             '{{ h1({html: "<script>alert(\'Hello\');</script>"}) }}'
         );
 
@@ -2143,7 +2024,7 @@ EOL;
         return new class($name, $template) implements Renderable {
             public function __construct(
                 public string $name,
-                private string $template,
+                private readonly string $template,
             ) {
             }
 
@@ -2166,7 +2047,7 @@ EOL;
         string $renderString,
         array $variables = [],
         string $templateMode = View::TEMPLATE_MODE_SITE,
-    ) {
+    ): void {
         $result = $this->view->renderString($renderString, $variables, $templateMode);
         self::assertSame(
             $expectedString,
@@ -2174,9 +2055,6 @@ EOL;
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();

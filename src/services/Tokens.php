@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -118,7 +119,6 @@ class Tokens extends Component
 
     /**
      * Searches for a token, and possibly returns a route for the request.
-     *
      */
     public function getTokenRoute(string $token): array|false
     {
@@ -196,7 +196,6 @@ class Tokens extends Component
 
     /**
      * Increments a token's usage count.
-     *
      */
     public function incrementTokenUsageCountById(int $tokenId): bool
     {
@@ -209,7 +208,6 @@ class Tokens extends Component
 
     /**
      * Deletes a token by its ID.
-     *
      */
     public function deleteTokenById(int $tokenId): bool
     {

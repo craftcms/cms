@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,16 +8,21 @@
 
 namespace crafttests\unit\elements;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\ElementInterface;
+use craft\base\FieldInterface;
 use craft\behaviors\RevisionBehavior;
 use craft\db\Table;
 use craft\elements\Address;
+use craft\elements\db\AddressQuery;
 use craft\elements\Entry;
 use craft\elements\NestedElementManager;
 use craft\elements\User;
 use craft\enums\PropagationMethod;
 use craft\errors\InvalidElementException;
+use craft\gql\resolvers\mutations\Entry as EntryMutationResolver;
+use craft\helpers\Gql;
 use craft\queue\jobs\PruneRevisions;
 use craft\services\Drafts;
 use craft\services\Elements;
@@ -26,6 +32,7 @@ use crafttests\fixtures\NemFieldLayoutFixture;
 use crafttests\fixtures\NemSectionFixture;
 use crafttests\fixtures\SitesFixture;
 use crafttests\fixtures\UserFixture;
+use GraphQL\Type\Definition\ResolveInfo;
 use UnitTester;
 
 /**
@@ -44,9 +51,6 @@ class NestedElementManagerTest extends TestCase
     protected Drafts $drafts;
     protected Revisions $revisions;
 
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [
@@ -57,9 +61,6 @@ class NestedElementManagerTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -72,7 +73,7 @@ class NestedElementManagerTest extends TestCase
      * Builds (and optionally saves) an owner entry for the NEM test section/entry type.
      *
      * @param array $matrixValue Raw serialized `nemMatrix` value (`craft\fields\Matrix`'s legacy flat format).
-     * @param array $attributes Additional attributes to set on the entry.
+     * @param array<string, int> $attributes Additional attributes to set on the entry.
      */
     private function _makeOwner(array $matrixValue = [], array $attributes = []): Entry
     {
@@ -110,7 +111,7 @@ class NestedElementManagerTest extends TestCase
     {
         $manager = new NestedElementManager(
             Address::class,
-            fn() => Address::find(),
+            fn (): AddressQuery => Address::find(),
             [
                 'attribute' => 'addresses',
                 'propagationMethod' => PropagationMethod::Custom,
@@ -141,6 +142,7 @@ class NestedElementManagerTest extends TestCase
         ]);
 
         $field = $owner->getFieldLayout()->getFieldByHandle('nemMatrix');
+        $this->assertInstanceOf(FieldInterface::class, $field);
         $keywords = $field->getSearchKeywords($owner->getFieldValue('nemMatrix'), $owner);
 
         self::assertStringContainsString('FindThisUniqueString', $keywords);
@@ -203,7 +205,7 @@ class NestedElementManagerTest extends TestCase
 
         $nested = $this->_nestedEntries($owner);
         self::assertCount(2, $nested);
-        $added = array_values(array_filter($nested, fn(Entry $e): bool => $e->getFieldValue('nemText') === 'Added during resave'));
+        $added = array_values(array_filter($nested, fn (Entry $e): bool => $e->getFieldValue('nemText') === 'Added during resave'));
         self::assertCount(1, $added);
 
         // And the new element's ownership row must actually exist in the DB (not just be
@@ -232,9 +234,63 @@ class NestedElementManagerTest extends TestCase
         $nested = $this->_nestedEntries($duplicate);
 
         self::assertCount(3, $nested);
-        self::assertSame(['First', 'Second', 'Third'], array_map(fn(Entry $e) => $e->getFieldValue('nemText'), $nested));
+        self::assertSame(['First', 'Second', 'Third'], array_map(fn (Entry $e): mixed => $e->getFieldValue('nemText'), $nested));
 
         $this->elements->deleteElement($duplicate, true);
+    }
+
+    public function testMutationReturnsNestedDraftsVisibleThroughOwner(): void
+    {
+        $user = User::find()->username('user1')->one();
+        $owner = $this->_makeOwner([
+            'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'First']],
+        ], ['authorId' => $user->id]);
+        Craft::$app->getUserPermissions()->saveUserPermissions($user->id, [
+            'accessCp',
+            'editSite:' . Craft::$app->getSites()->getPrimarySite()->uid,
+            'viewEntries:' . $owner->getSection()->uid,
+            'saveEntries:' . $owner->getSection()->uid,
+        ]);
+        $entry = $this->_nestedEntries($owner)[0];
+        $draft = $this->drafts->createDraft($entry, $user->id, 'Mine');
+        self::assertTrue($this->elements->canView($draft, $user));
+        $gql = Craft::$app->getGql();
+        $gql->flushCaches();
+        $identity = Craft::$app->getUser()->getIdentity();
+        Craft::$app->getUser()->setIdentity($user);
+        try {
+            $result = $gql->executeQuery($gql->getSchemaForUser($user), <<<GQL
+mutation {
+  saved: save_nemMatrixField_nemBlock_Entry(id: $entry->id, ownerId: $owner->id) {
+    drafts { draftName }
+  }
+}
+GQL);
+        } finally {
+            Craft::$app->getUser()->setIdentity($identity);
+        }
+        self::assertSame([], $result['errors'] ?? []);
+        self::assertSame([['draftName' => 'Mine']], $result['data']['saved']['drafts']);
+    }
+
+    public function testPublishingNestedEntryDraftPreservesOrder(): void
+    {
+        $owner = $this->_makeOwner([
+            'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'First']],
+            'new2' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Second']],
+        ]);
+        [$first, $second] = $this->_nestedEntries($owner);
+        Craft::$app->getDb()->createCommand()->update(Table::ELEMENTS, [
+            'dateUpdated' => '2020-01-01 00:00:00',
+        ], ['id' => $first->id], [], false)->execute();
+
+        $this->tester->mockCraftMethods('gql', ['getActiveSchema' => Gql::createFullAccessSchema()]);
+        $resolver = new EntryMutationResolver();
+        $info = $this->make(ResolveInfo::class);
+        $draftId = $resolver->createDraft(null, ['id' => $first->id], null, $info);
+        self::assertSame($first->id, $resolver->publishDraft(null, ['id' => $draftId], null, $info));
+
+        self::assertSame([$first->id, $second->id], array_column($this->_nestedEntries($owner), 'id'));
     }
 
     // Fixed #17630 / 82839a0: duplicateNestedElements() would choke on nested elements that don't
@@ -360,7 +416,7 @@ class NestedElementManagerTest extends TestCase
 
         $newDraft = Entry::find()->id($newDraft->id)->drafts()->one();
         $newNested = $this->_nestedEntries($newDraft);
-        self::assertSame(['Shared', 'Edited', 'Added'], array_map(fn(Entry $e) => $e->getFieldValue('nemText'), $newNested));
+        self::assertSame(['Shared', 'Edited', 'Added'], array_map(fn (Entry $e): mixed => $e->getFieldValue('nemText'), $newNested));
         // Unmodified nested entries stay shared with the canonical owner
         self::assertSame($canonicalShared->id, $newNested[0]->id);
         // Modified ones are the new draft's own, still derived from the canonical nested entry
@@ -374,7 +430,7 @@ class NestedElementManagerTest extends TestCase
 
         $owner = Entry::find()->id($owner->id)->one();
         $finalNested = $this->_nestedEntries($owner);
-        self::assertSame(['Shared', 'Edited', 'Added'], array_map(fn(Entry $e) => $e->getFieldValue('nemText'), $finalNested));
+        self::assertSame(['Shared', 'Edited', 'Added'], array_map(fn (Entry $e): mixed => $e->getFieldValue('nemText'), $finalNested));
         self::assertSame($canonicalShared->id, $finalNested[0]->id);
         self::assertSame($canonicalEdited->id, $finalNested[1]->id);
     }
@@ -672,5 +728,47 @@ class NestedElementManagerTest extends TestCase
         } finally {
             $layoutElement->required = false;
         }
+    }
+
+    // Fixed #22192: restoreNestedElements() queried every site with the owner in the restored site,
+    // and the Matrix query factory scopes the query to its owner's site, so a non-propagating
+    // field only got back the restored site's nested elements.
+    #[DataProvider('restoringOwnerRestoresEachSitesNestedElementsDataProvider')]
+    public function testRestoringOwnerRestoresEachSitesNestedElements(bool $archived): void
+    {
+        $owner = $this->_makeOwner([
+            'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Site 1 block']],
+        ], ['siteId' => 1]);
+
+        $ownerInSite2 = Entry::find()->id($owner->id)->siteId(1000)->status(null)->one();
+        $ownerInSite2->setFieldValue('nemMatrix', [
+            'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Site 2 block']],
+        ]);
+        if (!$this->elements->saveElement($ownerInSite2)) {
+            throw new InvalidElementException($ownerInSite2);
+        }
+
+        Craft::$app->getDb()->createCommand()
+            ->update(Table::ELEMENTS, ['archived' => $archived], ['id' => $owner->id])
+            ->execute();
+
+        $this->elements->deleteElement(Entry::find()->id($owner->id)->siteId(1)->status(null)->archived($archived)->one());
+        $trashedOwner = Entry::find()->id($owner->id)->siteId(1000)->status(null)->archived($archived)->trashed()->one();
+        self::assertTrue($this->elements->restoreElement($trashedOwner));
+
+        foreach ([1 => 'Site 1 block', 1000 => 'Site 2 block'] as $siteId => $text) {
+            $siteOwner = Entry::find()->id($owner->id)->siteId($siteId)->status(null)->archived($archived)->one();
+            $nested = $this->_nestedEntries($siteOwner);
+            self::assertCount(1, $nested, "Site $siteId didn't get its nested elements back");
+            self::assertSame($text, $nested[0]->getFieldValue('nemText'));
+        }
+    }
+
+    public static function restoringOwnerRestoresEachSitesNestedElementsDataProvider(): array
+    {
+        return [
+            'live owner' => [false],
+            'archived owner' => [true],
+        ];
     }
 }

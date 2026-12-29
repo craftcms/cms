@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -29,6 +30,7 @@ use DateTime;
 use DateTimeZone;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
+use Stringable;
 use yii\db\Schema;
 
 /**
@@ -39,33 +41,21 @@ use yii\db\Schema;
  */
 class Date extends Field implements InlineEditableFieldInterface, SortableFieldInterface, MergeableFieldInterface, CrossSiteCopyableFieldInterface, InputSchemaFieldInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Date');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'calendar';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|null', DateTime::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): array|string
     {
         return [
@@ -74,9 +64,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function queryCondition(array $instances, mixed $value, array &$params): ?array
     {
         $valueSql = static::valueSql($instances);
@@ -117,9 +104,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
      */
     public int $minuteIncrement = 30;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // dateTime => showDate + showTime
@@ -153,9 +137,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -170,9 +151,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -181,9 +159,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -193,17 +168,11 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -251,17 +220,11 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getInputId(): string
     {
         return sprintf('%s-date', parent::getInputId());
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         /** @var DateTime|null $value */
@@ -319,9 +282,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -333,17 +293,11 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
         return '';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         /** @var DateTime|null $value */
@@ -372,9 +326,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
         return $formatter->asTime($value, Locale::LENGTH_SHORT);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -383,17 +334,11 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
         return $this->getPreviewHtml($value, $element ?? new Entry());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function useFieldset(): bool
     {
         return $this->showTime;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value instanceof DateTime) {
@@ -403,7 +348,9 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
         // Is this coming from the DB?
         if (is_array($value) && array_key_exists('tz', $value)) {
             $timeZone = $value['tz'];
-            $value = $value['date'];
+            $value = $value['date'] ?? null;
+        } else {
+            $timeZone = is_array($value) ? ($value['timezone'] ?? null) : null;
         }
 
         if (
@@ -419,18 +366,21 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
             return null;
         }
 
-        /** @phpstan-ignore-next-line */
-        if ($this->showTimeZone && (isset($timeZone) || (is_array($value) && !empty($value['timezone'])))) {
-            /** @phpstan-ignore-next-line */
-            $date->setTimezone(new DateTimeZone($timeZone ?? $value['timezone']));
+        if ($this->showTimeZone && $timeZone) {
+            if (!is_string($timeZone) && !$timeZone instanceof Stringable) {
+                return null;
+            }
+
+            try {
+                $date->setTimezone(new DateTimeZone($timeZone));
+            } catch (\Exception) {
+                return null;
+            }
         }
 
         return $date;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValueForDb(mixed $value, ElementInterface $element): mixed
     {
         if (!$value) {
@@ -450,23 +400,17 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
         return $serialized;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return DateFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlType(): Type|array
     {
         return [
             'name' => $this->handle,
             'type' => DateTimeType::getType(),
-            'resolve' => function($source, array $arguments, $context, ResolveInfo $resolveInfo) {
+            'resolve' => function ($source, array $arguments, $context, ResolveInfo $resolveInfo) {
                 $fieldName = Gql::getFieldNameWithAlias($resolveInfo, $source, $context);
                 $value = $source->getFieldValue($fieldName);
 
@@ -481,7 +425,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array
@@ -497,7 +440,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

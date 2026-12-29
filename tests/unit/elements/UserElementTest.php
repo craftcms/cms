@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -43,9 +44,6 @@ class UserElementTest extends TestCase
 
     protected User $inactiveUser;
 
-    /**
-     *
-     */
     public function testValidateUnverifiedEmail(): void
     {
         $validator = new InlineValidator();
@@ -127,8 +125,8 @@ class UserElementTest extends TestCase
         Session::reset();
 
         $this->tester->mockCraftMethods('session', [
-            'getHasSessionId' => fn(): bool => true,
-            'get' => function($tokenParam): string {
+            'getHasSessionId' => fn (): bool => true,
+            'get' => function ($tokenParam): string {
                 self::assertSame(Craft::$app->getUser()->tokenParam, $tokenParam);
 
                 return 'TOKEN';
@@ -147,16 +145,13 @@ class UserElementTest extends TestCase
         Session::reset();
     }
 
-    /**
-     *
-     */
     public function testGetAuthKeyException(): void
     {
         $this->tester->mockCraftMethods('session', [
             'get' => null,
         ]);
 
-        $this->tester->expectThrowable(Exception::class, function(): void {
+        $this->tester->expectThrowable(Exception::class, function (): void {
             $this->activeUser->getAuthKey();
         });
     }
@@ -245,6 +240,7 @@ class UserElementTest extends TestCase
         // Check valid.
         $dateTime = new DateTime('now', new DateTimeZone('UTC'));
         $dateTime->add(new DateInterval('P2D'));
+        $this->assertInstanceOf(DateTime::class, $cooldown);
         $this->tester->assertEqualDates(
             $this,
             $cooldown->format('Y-m-d H:i:s'),
@@ -271,9 +267,6 @@ class UserElementTest extends TestCase
         self::assertNull($this->activeUser->getRemainingCooldownTime());
     }
 
-    /**
-     *
-     */
     public function testChangePasswordNukesSessions(): void
     {
         Craft::$app->getDb()->createCommand()
@@ -297,47 +290,58 @@ class UserElementTest extends TestCase
         self::assertFalse($exists);
     }
 
-    /**
-     *
-     */
+    public function testSavingQueriedUserKeepsPasswordResetRequirement(): void
+    {
+        Craft::$app->getDb()->createCommand()
+            ->update(Table::USERS, ['passwordResetRequired' => true], ['id' => $this->activeUser->id])
+            ->execute();
+
+        $user = User::find()->id($this->activeUser->id)->one();
+        $user->firstName = 'Updated';
+        $this->tester->saveElement($user);
+
+        $row = (new Query())
+            ->select(['firstName', 'passwordResetRequired'])
+            ->from(Table::USERS)
+            ->where(['id' => $this->activeUser->id])
+            ->one();
+
+        self::assertSame('Updated', $row['firstName']);
+        self::assertTrue((bool)$row['passwordResetRequired']);
+    }
+
     public function testNotAllowedToSwitchStatusValues(): void
     {
         // Change locked
         $this->activeUser->locked = true;
-        $this->tester->expectThrowable(Exception::class, function(): void {
+        $this->tester->expectThrowable(Exception::class, function (): void {
             $this->activeUser->afterSave(false);
         });
         $this->activeUser->locked = false;
 
         // Change suspended
         $this->activeUser->suspended = true;
-        $this->tester->expectThrowable(Exception::class, function(): void {
+        $this->tester->expectThrowable(Exception::class, function (): void {
             $this->activeUser->afterSave(false);
         });
         $this->activeUser->suspended = false;
 
         // Change pending
         $this->activeUser->pending = true;
-        $this->tester->expectThrowable(Exception::class, function(): void {
+        $this->tester->expectThrowable(Exception::class, function (): void {
             $this->activeUser->afterSave(false);
         });
         $this->activeUser->pending = false;
     }
 
-    /**
-     *
-     */
     public function testAuthenticate(): void
     {
         self::assertTrue($this->activeUser->authenticate('password'));
         self::assertFalse($this->inactiveUser->authenticate('password'));
-        self::assertEquals($this->inactiveUser->authError, User::AUTH_INVALID_CREDENTIALS);
+        self::assertSame(User::AUTH_INVALID_CREDENTIALS, $this->inactiveUser->authError);
         $this->inactiveUser->authError = null;
     }
 
-    /**
-     *
-     */
     public function testIsCredentialed(): void
     {
         self::assertTrue($this->activeUser->getIsCredentialed());
@@ -405,9 +409,91 @@ class UserElementTest extends TestCase
         self::assertSame($user3->getAddresses(), $user3->addresses);
     }
 
-    /**
-     * @inheritdoc
-     */
+    public function testPendingUserWithPasswordHasNoCopyActivationUrlAction(): void
+    {
+        Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
+        try {
+            $this->inactiveUser->pending = true;
+            $this->inactiveUser->newPassword = 'random_password';
+            $this->tester->saveElement($this->inactiveUser);
+            $user = User::find()->id($this->inactiveUser->id)->status(User::STATUS_PENDING)->one();
+            $labels = array_column($user->getActionMenuItems(), 'label');
+
+            self::assertContains('Activate account', $labels);
+            self::assertNotContains('Copy activation URL…', $labels);
+        } finally {
+            Craft::$app->getUser()->setIdentity(null);
+        }
+    }
+
+    public function testCopyUrlActionsPromptWithTheUrlTheyCopy(): void
+    {
+        Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
+        $pendingUser = new User([
+            'username' => 'pendingUser',
+            'email' => 'pending@user.com',
+            'pending' => true,
+        ]);
+        $this->tester->saveElement($pendingUser);
+
+        try {
+            foreach ([
+                [$pendingUser, 'Copy activation URL…', 'Copy the activation URL'],
+                [$this->activeUser, 'Copy password reset URL…', 'Copy the password reset URL'],
+            ] as [$user, $label, $prompt]) {
+                $view = Craft::$app->getView();
+                $view->startJsBuffer();
+                $labels = array_column($user->getActionMenuItems(), 'label');
+                $js = $view->clearJsBuffer(false);
+
+                self::assertContains($label, $labels);
+                self::assertStringContainsString(sprintf('label: "%s"', $prompt), (string) $js);
+            }
+        } finally {
+            Craft::$app->getUser()->setIdentity(null);
+            $this->tester->deleteElement($pendingUser);
+        }
+    }
+
+    public function testOnlyAdminsCanChangeOtherUsersUsernamesFromRequest(): void
+    {
+        $userSession = Craft::$app->getUser();
+        $editor = $this->inactiveUser;
+
+        try {
+            // Non-admins can't change other users’ usernames, but other attributes still apply
+            $userSession->setIdentity($editor);
+            $this->activeUser->setAttributesFromRequest([
+                'username' => 'renamedByEditor',
+                'firstName' => 'renamed',
+            ]);
+            self::assertSame('activeUser', $this->activeUser->username);
+            self::assertSame('renamed', $this->activeUser->firstName);
+
+            // Users can change their own username
+            $editor->setAttributesFromRequest(['username' => 'renamedSelf']);
+            self::assertSame('renamedSelf', $editor->username);
+
+            // Usernames can be set on new users
+            $newUser = new User();
+            $newUser->setAttributesFromRequest(['username' => 'newUser']);
+            self::assertSame('newUser', $newUser->username);
+
+            // Admins can change other users’ usernames
+            $editor->admin = true;
+            $this->activeUser->setAttributesFromRequest(['username' => 'renamedByAdmin']);
+            self::assertSame('renamedByAdmin', $this->activeUser->username);
+
+            // Without a logged-in user, existing usernames can't be changed
+            $userSession->setIdentity(null);
+            $this->activeUser->setAttributesFromRequest(['username' => 'renamedAnonymously']);
+            self::assertSame('renamedByAdmin', $this->activeUser->username);
+        } finally {
+            $userSession->setIdentity(null);
+            $editor->admin = false;
+        }
+    }
+
     protected function _before(): void
     {
         parent::_before();
@@ -439,9 +525,6 @@ class UserElementTest extends TestCase
         $this->tester->saveElement($this->inactiveUser);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         parent::_after();

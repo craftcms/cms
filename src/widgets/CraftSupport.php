@@ -19,42 +19,27 @@ use craft\helpers\App;
  */
 class CraftSupport extends Widget
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Craft Support');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function isSelectable(): bool
     {
         // Only admins get the Craft Support widget.
         return (parent::isSelectable() && Craft::$app->getUser()->getIsAdmin());
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function allowMultipleInstances(): bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return 'life-ring';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBodyHtml(): ?string
     {
         // Only admins get the Craft Support widget.

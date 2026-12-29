@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,8 +21,6 @@ use craft\base\ElementInterface;
 class MoveDown extends ElementAction
 {
     /**
-     * Constructor
-     *
      * @param ElementInterface $owner The owner element
      * @param string $attribute The attribute name that nested elements are accessible by, from the owner element.
      */
@@ -33,21 +32,15 @@ class MoveDown extends ElementAction
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Move backward'); //down
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(
-            fn($type, $params): string => <<<JS
+            fn ($type, $params): string => <<<JS
 (() => {
   new Craft.ElementActionTrigger({
     type: $type,

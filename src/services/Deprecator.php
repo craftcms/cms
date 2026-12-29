@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -65,7 +66,6 @@ class Deprecator extends Component
     private ?array $_allLogs = null;
 
     /**
-     * @inheritdoc
      * @since 3.4.12
      */
     public function init(): void
@@ -205,7 +205,6 @@ class Deprecator extends Component
 
     /**
      * Returns a log by its ID.
-     *
      */
     public function getLogById(int $logId): ?DeprecationError
     {
@@ -218,7 +217,6 @@ class Deprecator extends Component
 
     /**
      * Deletes a log by its ID.
-     *
      */
     public function deleteLogById(int $id): bool
     {
@@ -238,6 +236,8 @@ class Deprecator extends Component
 
     /**
      * Returns a Query object prepped for retrieving deprecation logs.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createDeprecationErrorQuery(): Query
     {
@@ -258,7 +258,7 @@ class Deprecator extends Component
     /**
      * Returns the file and line number that should be associated with the error.
      *
-     * @param array $traces debug_backtrace() results leading up to [[log()]]
+     * @param array<int, mixed> $traces debug_backtrace() results leading up to [[log()]]
      * @return array [file, line]
      */
     private function _findOrigin(array $traces): array
@@ -329,7 +329,7 @@ class Deprecator extends Component
     /**
      * Returns whether the given trace is a call to [[\craft\heplers\Template::attribute()]]
      *
-     * @param array $traces debug_backtrace() results leading up to [[log()]]
+     * @param array<int, mixed> $traces debug_backtrace() results leading up to [[log()]]
      * @param int $index The trace index to check
      */
     private function _isTemplateAttributeCall(array $traces, int $index): bool
@@ -378,7 +378,6 @@ class Deprecator extends Component
 
     /**
      * Returns the Twig template that should be associated with the deprecation error, if any.
-     *
      */
     private function _findTemplateLine(TwigTemplate $template, ?int $actualCodeLine = null): ?int
     {
@@ -400,7 +399,6 @@ class Deprecator extends Component
      * Converts an array of method arguments to a string.
      *
      * Adapted from [[\yii\web\ErrorHandler::argumentsToString()]], but this one's less destructive
-     *
      */
     private function _argsToString(array $args): string
     {

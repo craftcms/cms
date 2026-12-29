@@ -21,7 +21,7 @@ use craft\fields\BaseRelationField;
 use craft\fields\conditions\FieldConditionRuleInterface;
 use craft\helpers\ProjectConfig as ProjectConfigHelper;
 use craft\models\FieldLayout;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 use ReflectionMethod;
 use Throwable;
 
@@ -219,8 +219,8 @@ class ConditionSchema
         }
 
         if ($rule instanceof BaseMultiSelectConditionRule && in_array($rule->operator, ['in', 'ni'], true)) {
-            $values = array_map('strval', array_column($this->options($this->call($rule, 'options') ?? []), 'value'));
-            $invalid = array_diff(array_map('strval', $rule->getValues()), $values);
+            $values = array_map(strval(...), array_column($this->options($this->call($rule, 'options') ?? []), 'value'));
+            $invalid = array_diff(array_map(strval(...), $rule->getValues()), $values);
 
             if ($invalid !== []) {
                 throw new ToolCallException("$label has values that aren’t among its options: " . implode(', ', $invalid) . '. Use option values, not labels.');
@@ -258,7 +258,7 @@ class ConditionSchema
         $operators = $this->call($rule, 'operators') ?? [];
 
         if ($operators !== []) {
-            $description['operators'] = array_map(fn(string $operator) => [
+            $description['operators'] = array_map(fn (string $operator): array => [
                 'value' => $operator,
                 'label' => $this->call($rule, 'operatorLabel', $operator) ?? $operator,
             ], $operators);
@@ -288,7 +288,7 @@ class ConditionSchema
             $description['notes'] = 'Set elementIds to element IDs of elementType.';
         }
 
-        return array_filter($description, fn($value) => $value !== null);
+        return array_filter($description, fn ($value): bool => $value !== null);
     }
 
     /** @return array<string, mixed>|null The settings a rule saves, without its UID */

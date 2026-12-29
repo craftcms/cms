@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,8 +13,6 @@ use craft\gql\GqlEntityRegistry;
 use GraphQL\Type\Definition\InputObjectType;
 
 /**
- * Class Entry
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.0
  */
@@ -23,9 +22,9 @@ class Entry extends InputObjectType
     {
         $typeName = 'EntryCriteriaInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): InputObjectType => new InputObjectType([
             'name' => $typeName,
-            'fields' => fn(): array => [
+            'fields' => fn (): array => [
                 ...EntryArguments::getArguments(),
                 ...EntryArguments::getContentArguments(),
             ],

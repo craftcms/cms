@@ -211,7 +211,8 @@ Craft.AssetMover = Garnish.Base.extend(
           .then((totalMoved) => {
             this._processTransferList(transferList).then((response) => {
               response.forEach((asset) => {
-                if (asset.error?.length) {
+                // Anything other than a clean success means the file may still be in the old folder
+                if (!asset.success || asset.conflict !== undefined) {
                   let oldFolderId = asset.request.params.oldFolderId;
 
                   // store the old folder ID of the asset that failed to move
@@ -229,6 +230,15 @@ Craft.AssetMover = Garnish.Base.extend(
                   }
                 }
               });
+
+              if (folderIdsWithFailedAssets.length) {
+                Craft.cp.displayError(
+                  Craft.t(
+                    'app',
+                    'Some files couldn’t be moved, so their original folders were kept.'
+                  )
+                );
+              }
 
               // adjust number of moved folders
               totalMoved = totalMoved - folderIdsWithFailedAssets.length;
@@ -358,8 +368,11 @@ Craft.AssetMover = Garnish.Base.extend(
 
         const responses = [];
         let activeRequests = requests.length;
+        let nextIndex = 0;
 
-        for (const request of requests) {
+        // Send a limited number of requests at a time, so large moves don't overwhelm the server
+        const sendNext = () => {
+          const request = requests[nextIndex++];
           Craft.sendActionRequest('POST', request.action, {
             data: request.params,
           })
@@ -373,22 +386,23 @@ Craft.AssetMover = Garnish.Base.extend(
                   {request}
                 )
               );
-              if (request.onSuccess) {
+              // Conflicts are prompted for and retried, so they aren't successes yet
+              if (request.onSuccess && response.data?.conflict === undefined) {
                 request.onSuccess(response.data);
               }
             })
             .catch((failure) => {
-              if (failure.response && failure.response.data) {
-                responses.push(
-                  Object.assign(
-                    {
-                      success: false,
-                    },
-                    failure.response.data,
-                    {request}
-                  )
-                );
-              }
+              // Record every failure, including ones without a JSON response (e.g. gateway timeouts)
+              const data = failure?.response?.data;
+              responses.push(
+                Object.assign(
+                  {
+                    success: false,
+                  },
+                  $.isPlainObject(data) ? data : {},
+                  {request}
+                )
+              );
             })
             .finally(() => {
               // Was that the last one?
@@ -401,8 +415,19 @@ Craft.AssetMover = Garnish.Base.extend(
               } else {
                 Craft.elementIndex.progressBar.incrementProcessedItemCount(1);
                 Craft.elementIndex.progressBar.updateProgressBar();
+                if (nextIndex < requests.length) {
+                  sendNext();
+                }
               }
             });
+        };
+
+        const concurrency = Math.min(
+          Craft.AssetMover.maxConcurrentRequests,
+          requests.length
+        );
+        for (let i = 0; i < concurrency; i++) {
+          sendNext();
         }
       });
     },
@@ -414,5 +439,8 @@ Craft.AssetMover = Garnish.Base.extend(
     // the total weight/size of all the selected assets (standalone and in selected folders)
     // that can be moved before we ask for confirmation
     sizeLimit: 50000000, // 50MB
+
+    // the number of move/delete requests that can be in flight at once
+    maxConcurrentRequests: 5,
   }
 );

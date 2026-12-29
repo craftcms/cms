@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,7 +23,6 @@ interface Renderable
      * Renders the object.
      *
      * @param array $variables Variables that should be made available to the rendered template
-     * @return Markup
      */
     #[AllowedInSandbox]
     public function render(array $variables = []): Markup;

@@ -14,9 +14,6 @@ use craft\elements\conditions\LevelConditionRule;
  */
 class CategoryCondition extends ElementCondition
 {
-    /**
-     * @inheritdoc
-     */
     protected function selectableConditionRules(): array
     {
         return array_merge(parent::selectableConditionRules(), [

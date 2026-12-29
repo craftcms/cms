@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -40,9 +41,6 @@ class ImagesTest extends TestCase
         self::assertSame($expected, $this->images->checkMemoryForImage($this->path . $filePath));
     }
 
-    /**
-     *
-     */
     public function testLoadImageSvg(): void
     {
         $path = $this->path . 'svg-pcts.svg';
@@ -54,6 +52,25 @@ class ImagesTest extends TestCase
             str_replace('width="100%" height="100%"', 'width="4167px" height="4167px"', file_get_contents($path)),
             $image->getSvgString(),
         );
+    }
+
+    #[DataProvider('scaleSvgWithOneDimensionDataProvider')]
+    public function testScaleSvgWithOneDimension(string $svg, string $expectedViewBox): void
+    {
+        $path = $this->sandboxPath . 'one-dimension.svg';
+        file_put_contents($path, $svg);
+
+        /** @var Svg $image */
+        $image = $this->images->loadImage($path);
+        // Control panel thumbnails use the crop mode
+        $image->scaleAndCrop(350, 350);
+
+        $doc = new \DOMDocument();
+        self::assertTrue(@$doc->loadXML($image->getSvgString()), $image->getSvgString());
+        $root = $doc->documentElement;
+        self::assertSame('350px', $root->getAttribute('width'));
+        self::assertSame('350px', $root->getAttribute('height'));
+        self::assertSame($expectedViewBox, $root->getAttribute('viewBox'));
     }
 
     /**
@@ -96,9 +113,6 @@ class ImagesTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testRotateImageByExifData(): void
     {
         $this->_skipIfNoImagick();
@@ -163,7 +177,7 @@ class ImagesTest extends TestCase
         for ($y = 0; $y < $height; $y++) {
             $pixels .= "\0" . pack('n', $y * 65);
         }
-        $chunk = fn(string $type, string $data): string => pack('N', strlen($data)) . $type . $data . pack('N', crc32($type . $data));
+        $chunk = fn (string $type, string $data): string => pack('N', strlen($data)) . $type . $data . pack('N', crc32($type . $data));
         file_put_contents($path, "\x89PNG\r\n\x1a\n" .
             $chunk('IHDR', pack('NNCCCCC', 1, $height, 16, 0, 0, 0, 0)) .
             $chunk('IDAT', gzcompress($pixels)) .
@@ -176,7 +190,7 @@ class ImagesTest extends TestCase
         $cleaned = new Imagick($path);
 
         $pngInfo = ImageHelper::pngImageInfo($path);
-        $levels = fn(Imagick $image) => $image->exportImagePixels(0, 0, 1, $height, 'I', Imagick::PIXEL_SHORT);
+        $levels = fn (Imagick $image): array => $image->exportImagePixels(0, 0, 1, $height, 'I', Imagick::PIXEL_SHORT);
 
         self::assertSame(16, $pngInfo['bit-depth']);
         self::assertContains($pngInfo['color'], [0, 4]);
@@ -238,6 +252,17 @@ class ImagesTest extends TestCase
         self::assertFalse($this->images->stripOrientationFromExifData($this->sandboxPath . 'craft-logo.svg'));
     }
 
+    public static function scaleSvgWithOneDimensionDataProvider(): array
+    {
+        return [
+            ['<svg xmlns="http://www.w3.org/2000/svg" height="800"><circle cx="150" cy="400" r="100"/></svg>', '0 0 800 800'],
+            ['<svg xmlns="http://www.w3.org/2000/svg" width="400"><circle cx="200" cy="75" r="50"/></svg>', '0 0 400 400'],
+            ['<svg xmlns="http://www.w3.org/2000/svg" height="800" viewBox="0 0 100 50"><circle cx="50" cy="25" r="20"/></svg>', '0 0 100 50'],
+            ['<svg xmlns="http://www.w3.org/2000/svg" width="50%" height="800"><circle cx="150" cy="400" r="100"/></svg>', '0 0 800 800'],
+            ['<!-- Example: <svg> --><svg xmlns="http://www.w3.org/2000/svg" height="800" viewBox="0 0 100 50"><circle cx="50" cy="25" r="20"/></svg>', '0 0 100 50'],
+        ];
+    }
+
     /**
      * @todo Can we get this to fail?
      */
@@ -249,14 +274,11 @@ class ImagesTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
         $this->path = dirname(__DIR__, 3) . '/_data/assets/files/';
-        $this->sandboxPath = dirname(__DIR__) . '/images/sandbox/';
+        $this->sandboxPath = __DIR__ . '/../images/sandbox/';
 
         $this->images = Craft::$app->getImages();
 
@@ -272,9 +294,6 @@ class ImagesTest extends TestCase
         copy($this->path . 'example-gif.gif', $this->sandboxPath . 'example-gif.gif');
     }
 
-    /**
-     *
-     */
     private function _skipIfNoImagick(): void
     {
         if (!($this->images->getIsImagick())) {
@@ -282,9 +301,6 @@ class ImagesTest extends TestCase
         }
     }
 
-    /**
-     *
-     */
     private function _skipIfNoExif(): void
     {
         if (!extension_loaded('exif')) {

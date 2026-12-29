@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace craft\mcp;
 
 use craft\services\Security;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 use SensitiveParameter;
 
 /**
@@ -18,7 +18,7 @@ use SensitiveParameter;
  */
 class SensitiveValues
 {
-    public function __construct(private Security $security)
+    public function __construct(private readonly Security $security)
     {
     }
 
@@ -39,7 +39,7 @@ class SensitiveValues
     {
         return preg_replace_callback(
             '/^([-+ ]?\s*(?:-\s+)?)([\w-]+)(:[ \t]+)(.+)$/m',
-            fn(array $match): string => $this->security->isSensitive($match[2])
+            fn (array $match): string => $this->security->isSensitive($match[2])
                 ? $match[1] . $match[2] . $match[3] . str_repeat('•', mb_strlen(trim($match[4], " \t'\"")))
                 : $match[0],
             $yaml,

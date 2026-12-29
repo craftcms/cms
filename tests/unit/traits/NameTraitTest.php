@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -47,6 +48,14 @@ class NameTraitTest extends TestCase
             'onlyFullName' => [
                 ['fullName' => 'Dr. Emmett Brown'],
                 ['fullName' => 'Dr. Emmett Brown', 'firstName' => 'Emmett', 'lastName' => 'Brown'],
+            ],
+            'accentedInitial' => [
+                ['fullName' => 'é Pietro'],
+                ['fullName' => 'é Pietro', 'firstName' => 'é', 'lastName' => 'Pietro'],
+            ],
+            'accentedMiddleInitial' => [
+                ['fullName' => 'AB é Pietro'],
+                ['fullName' => 'AB é Pietro', 'firstName' => 'A', 'lastName' => 'Pietro'],
             ],
             'onlyFirstName' => [
                 ['fullName' => 'Emmett'],

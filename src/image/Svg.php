@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -35,33 +36,21 @@ class Svg extends Image
 
     private ?int $_width = null;
 
-    /**
-     * @inheritdoc
-     */
     public function getWidth(): int
     {
         return $this->_width;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHeight(): int
     {
         return $this->_height;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExtension(): string
     {
         return 'svg';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function loadImage(string $path): self
     {
         if (!is_file($path)) {
@@ -78,12 +67,13 @@ class Svg extends Image
 
         [$width, $height] = ImageHelper::parseSvgSize($svg);
 
-        // If the size is defined by viewbox only, add in width and height attributes
-        if (!preg_match(self::SVG_WIDTH_RE, $svg) && !preg_match(self::SVG_HEIGHT_RE, $svg)) {
-            $svg = preg_replace('/(<svg[^>]*\s)width="[\d\.]+%"\s*/i', '${1}', $svg);
-            $svg = preg_replace('/(<svg[^>]*\s)height="[\d\.]+%"\s*/i', '${1}', $svg);
-            $svg = preg_replace('/<svg\s*/i',
-                "<svg width=\"{$width}px\" height=\"{$height}px\" ", $svg);
+        // If the root element doesn't have both width and height attributes, set them to the parsed size,
+        // so resize() can update them
+        if (!preg_match(self::SVG_WIDTH_RE, $svg) || !preg_match(self::SVG_HEIGHT_RE, $svg)) {
+            $svg = preg_replace_callback('/<!--.*?-->(*SKIP)(*FAIL)|<svg\b[^>]*>/is', function (array $match) use ($width, $height): ?string {
+                $tag = preg_replace('/\s(width|height)="[^"]*"/i', '', $match[0]);
+                return preg_replace('/^<svg/i', "<svg width=\"{$width}px\" height=\"{$height}px\"", $tag);
+            }, $svg, 1);
         }
 
         $this->_height = $height;
@@ -94,9 +84,6 @@ class Svg extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function crop(int $x1, int $x2, int $y1, int $y2): self
     {
         $width = $x2 - $x1;
@@ -134,9 +121,6 @@ class Svg extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function scaleToFit(?int $targetWidth, ?int $targetHeight, bool $scaleIfSmaller = true): self
     {
         $this->normalizeDimensions($targetWidth, $targetHeight);
@@ -150,9 +134,6 @@ class Svg extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function scaleAndCrop(?int $targetWidth, ?int $targetHeight, bool $scaleIfSmaller = true, array|string $cropPosition = 'center-center'): self
     {
         // SVGs don’t support focal points yet
@@ -192,24 +173,13 @@ class Svg extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function resize(?int $targetWidth, ?int $targetHeight): self
     {
         $this->normalizeDimensions($targetWidth, $targetHeight);
 
-        if (preg_match(self::SVG_WIDTH_RE, $this->_svgContent) && preg_match(self::SVG_HEIGHT_RE, $this->_svgContent)) {
-            $this->_svgContent = preg_replace(self::SVG_WIDTH_RE, "\${1}{$targetWidth}px\"", $this->_svgContent);
-            $this->_svgContent = preg_replace(self::SVG_HEIGHT_RE, "\${1}{$targetHeight}px\"", $this->_svgContent);
-        } else {
-            // In case the root element has dimension attributes set with percentage,
-            // weed them out so we don't duplicate them.
-            $this->_svgContent = preg_replace(self::SVG_CLEANUP_WIDTH_RE, '${1}', $this->_svgContent);
-            $this->_svgContent = preg_replace(self::SVG_CLEANUP_HEIGHT_RE, '${1}', $this->_svgContent);
-
-            $this->_svgContent = preg_replace(self::SVG_TAG_RE, "<svg width=\"{$targetWidth}px\" height=\"{$targetHeight}px\"", $this->_svgContent);
-        }
+        // loadImage() ensured the root element has width and height attributes
+        $this->_svgContent = preg_replace(self::SVG_WIDTH_RE, "\${1}{$targetWidth}px\"", $this->_svgContent);
+        $this->_svgContent = preg_replace(self::SVG_HEIGHT_RE, "\${1}{$targetHeight}px\"", $this->_svgContent);
 
         // If viewbox does not exist, add it to retain the scale.
         if (!preg_match(static::SVG_VIEWBOX_RE, $this->_svgContent)) {
@@ -223,9 +193,6 @@ class Svg extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function saveAs(string $targetPath, bool $autoQuality = false): bool
     {
         if (pathinfo($targetPath, PATHINFO_EXTENSION) === 'svg') {
@@ -246,9 +213,6 @@ class Svg extends Image
         return $this->_svgContent;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getIsTransparent(): bool
     {
         return true;

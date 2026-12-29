@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,9 +19,6 @@ use enshrined\svgSanitize\data\AttributeInterface;
  */
 class SvgAllowedAttributes implements AttributeInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function getAttributes(): array
     {
         return array_merge(AllowedAttributes::getAttributes(), ['filterUnits']);

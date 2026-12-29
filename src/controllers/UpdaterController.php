@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -36,9 +37,6 @@ class UpdaterController extends BaseUpdaterController
     public const ACTION_RESTORE_DB = 'restore-db';
     public const ACTION_MIGRATE = 'migrate';
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -132,7 +130,7 @@ class UpdaterController extends BaseUpdaterController
         $output = '';
 
         try {
-            Craft::$app->getComposer()->install($this->data['current'], function($type, $buffer) use (&$output): void {
+            Craft::$app->getComposer()->install($this->data['current'], function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -165,7 +163,7 @@ class UpdaterController extends BaseUpdaterController
             }
         }
 
-        if (!empty($errors)) {
+        if ($errors !== []) {
             Craft::warning("The server doesn't meet Craft's new requirements:\n - " . implode("\n - ", $errors), __METHOD__);
             return $this->send([
                 'error' => Craft::t('app', 'The server doesn’t meet Craft’s new requirements:') . ' ' . implode(', ', $errors),
@@ -200,20 +198,14 @@ class UpdaterController extends BaseUpdaterController
             $handles = array_merge($this->data['migrate']);
         }
 
-        return $this->runMigrations($handles) ?? $this->sendFinished();
+        return $this->runMigrations($handles) ?? $this->sendUpdateLicenseInfo();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function pageTitle(): string
     {
         return Craft::t('app', 'Updater');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function initialData(): array
     {
         // Set the things to install, if any
@@ -263,9 +255,6 @@ class UpdaterController extends BaseUpdaterController
         return $data;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function initialState(bool $force = false): array
     {
         // Is there anything to install/update?
@@ -310,9 +299,6 @@ class UpdaterController extends BaseUpdaterController
         return $this->actionState($nextAction);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function postComposerInstallState(): array
     {
         // Was this after a revert?
@@ -333,9 +319,6 @@ class UpdaterController extends BaseUpdaterController
         return $this->data['returnUrl'] ?? Craft::$app->getConfig()->getGeneral()->getPostCpLoginRedirect();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function actionStatus(string $action): string
     {
         return match ($action) {
@@ -348,9 +331,13 @@ class UpdaterController extends BaseUpdaterController
         };
     }
 
-    /**
-     * @inheritdoc
-     */
+    protected function sendUpdateLicenseInfo(): Response
+    {
+        // The update is done, so don't keep the site in maintenance mode while the API request runs
+        Craft::$app->disableMaintenanceMode();
+        return parent::sendUpdateLicenseInfo();
+    }
+
     protected function sendFinished(array $state = []): Response
     {
         // Disable maintenance mode

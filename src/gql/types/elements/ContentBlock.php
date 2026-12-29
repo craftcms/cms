@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,16 +14,11 @@ use craft\gql\interfaces\elements\ContentBlock as ContentBlockInterface;
 use GraphQL\Type\Definition\ResolveInfo;
 
 /**
- * Class ContentBlock
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.8.0
  */
 class ContentBlock extends Element
 {
-    /**
-     * @inheritdoc
-     */
     public function __construct(array $config)
     {
         $config['interfaces'] = [
@@ -32,9 +28,6 @@ class ContentBlock extends Element
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         /** @var EntryElement|DraftBehavior $source */

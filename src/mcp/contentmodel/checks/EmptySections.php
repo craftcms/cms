@@ -26,7 +26,7 @@ class EmptySections extends BaseCheck
         $sectionIds = $this->entryIdsBy('sectionId');
 
         return collect($this->sections->getAllSections())
-            ->reject(static fn(Section $section): bool => isset($sectionIds[$section->id]))
+            ->reject(static fn (Section $section): bool => isset($sectionIds[$section->id]))
             ->map($this->modelFinding(...))
             ->values();
     }

@@ -32,7 +32,6 @@ interface UploadHandlerInterface
      * @param string|null $filename The file’s name, if known
      * @param int|null $size The file’s size in bytes, if known
      * @param User|null $user The uploader, or `null` for a guest
-     * @return array
      * @throws HttpException if the upload isn’t allowed
      */
     public function authorize(array $params, ?string $filename, ?int $size, ?User $user): array;
@@ -50,7 +49,6 @@ interface UploadHandlerInterface
      *
      * @param array $params The normalized parameters
      * @param StagedUpload $upload The uploaded file
-     * @return array
      * @throws HttpException if the file can’t be processed. The upload can be completed again.
      */
     public function complete(array $params, StagedUpload $upload): array;

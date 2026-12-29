@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,20 +22,14 @@ use Throwable;
  */
 class UnsuspendUsers extends ElementAction
 {
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Unsuspend');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
-        Craft::$app->getView()->registerJsWithVars(fn($type): string => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn ($type): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,
@@ -61,9 +56,6 @@ JS, [
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function performAction(ElementQueryInterface $query): bool
     {
         // Get the users that are suspended
@@ -73,7 +65,7 @@ JS, [
         $usersService = Craft::$app->getUsers();
         $currentUser = Craft::$app->getUser()->getIdentity();
 
-        $successCount = count(array_filter($users, function(User $user) use ($usersService, $currentUser): bool {
+        $successCount = count(array_filter($users, function (User $user) use ($usersService, $currentUser): bool {
             if (!$usersService->canSuspend($currentUser, $user)) {
                 return false;
             }

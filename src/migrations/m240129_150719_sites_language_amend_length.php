@@ -11,9 +11,6 @@ use craft\db\Table;
  */
 class m240129_150719_sites_language_amend_length extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         if (Craft::$app->getDb()->tableExists(Table::SITES)) {
@@ -23,9 +20,6 @@ class m240129_150719_sites_language_amend_length extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m240129_150719_sites_language_amend_length cannot be reverted.\n";

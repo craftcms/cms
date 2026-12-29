@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -15,6 +16,7 @@ use craft\fields\Matrix as MatrixField;
 use craft\fields\MultiSelect;
 use craft\fields\RadioButtons;
 use craft\gql\GqlEntityRegistry;
+use craft\gql\types\input\Addresses;
 use craft\gql\types\input\File;
 use craft\gql\types\input\Matrix;
 use craft\test\TestCase;
@@ -52,9 +54,6 @@ class InputTypeTest extends TestCase
         }
     }
 
-    /**
-     *
-     */
     public function testMatrixInput(): void
     {
         $matrixField = new MatrixField([
@@ -67,6 +66,17 @@ class InputTypeTest extends TestCase
         $fieldTypeName = $matrixField->handle . '_MatrixInput';
         self::assertNotFalse(GqlEntityRegistry::getEntity($fieldTypeName));
         self::assertNotEmpty(GqlEntityRegistry::getEntity($fieldTypeName)->getFields());
+    }
+
+    public function testAddressesInputValueNormalization(): void
+    {
+        $normalized = Addresses::normalizeValue([
+            ['countryCode' => 'BE', 'addressLine3' => 'Building C', 'myField' => 'value'],
+        ]);
+
+        self::assertSame('BE', $normalized['new:1']['countryCode']);
+        self::assertSame('Building C', $normalized['new:1']['addressLine3']);
+        self::assertSame(['myField' => 'value'], $normalized['new:1']['fields']);
     }
 
     /**

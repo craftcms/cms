@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,7 +21,6 @@ use yii\base\InvalidConfigException;
 use yii\helpers\FormatConverter;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -67,7 +67,6 @@ class Formatter extends \yii\i18n\Formatter
     public ?array $currencySymbols = null;
 
     /**
-     * @inheritdoc
      * @param int|string|DateTime $value
      * @param string|null $format
      * @throws InvalidArgumentException
@@ -75,9 +74,7 @@ class Formatter extends \yii\i18n\Formatter
      */
     public function asDate($value, $format = null): string
     {
-        if ($format === null) {
-            $format = $this->dateFormat;
-        }
+        $format ??= $this->dateFormat;
 
         if (isset($this->dateTimeFormats[$format]['date'])) {
             $format = $this->dateTimeFormats[$format]['date'];
@@ -139,7 +136,6 @@ class Formatter extends \yii\i18n\Formatter
     }
 
     /**
-     * @inheritdoc
      * @param int|string|DateTime $value
      * @param string|null $format
      * @param bool $withTimeZone Whether the time zone abbreviation should be appended to the formatted time
@@ -148,9 +144,7 @@ class Formatter extends \yii\i18n\Formatter
      */
     public function asTime($value, $format = null, bool $withTimeZone = false): string
     {
-        if ($format === null) {
-            $format = $this->timeFormat;
-        }
+        $format ??= $this->timeFormat;
 
         if (isset($this->dateTimeFormats[$format]['time'])) {
             $format = $this->dateTimeFormats[$format]['time'];
@@ -163,14 +157,13 @@ class Formatter extends \yii\i18n\Formatter
         }
 
         if ($withTimeZone && $result && $result !== $this->nullDisplay) {
-            $result .= ' ' . DateTimeHelper::timeZoneAbbreviation($value->getTimezone());
+            $result .= ' ' . DateTimeHelper::timeZoneAbbreviation(new DateTimeZone($this->timeZone), $value);
         }
 
         return $result;
     }
 
     /**
-     * @inheritdoc
      * @param int|string|DateTime $value
      * @param string|null $format
      * @param bool $withTimeZone Whether the time zone abbreviation should be appended to the formatted time
@@ -181,9 +174,7 @@ class Formatter extends \yii\i18n\Formatter
     {
         $value = DateTimeHelper::toDateTime($value, false, false);
 
-        if ($format === null) {
-            $format = $this->datetimeFormat;
-        }
+        $format ??= $this->datetimeFormat;
 
         if (isset($this->dateTimeFormats[$format]['datetime'])) {
             $format = $this->dateTimeFormats[$format]['datetime'];
@@ -196,7 +187,7 @@ class Formatter extends \yii\i18n\Formatter
         }
 
         if ($withTimeZone && $result && $result !== $this->nullDisplay) {
-            $result .= ' ' . DateTimeHelper::timeZoneAbbreviation($value->getTimezone());
+            $result .= ' ' . DateTimeHelper::timeZoneAbbreviation(new DateTimeZone($this->timeZone), $value);
         }
 
         return $result;
@@ -261,9 +252,6 @@ class Formatter extends \yii\i18n\Formatter
         return $withPreposition ? Craft::t('app', 'on {date}', ['date' => $date]) : $date;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function asPercent($value, $decimals = null, $options = [], $textOptions = []): string
     {
         if (empty($value)) {
@@ -301,7 +289,6 @@ class Formatter extends \yii\i18n\Formatter
     }
 
     /**
-     * @inheritdoc
      * @param string|DateTime|null $value
      */
     public function asText($value): string
@@ -314,7 +301,6 @@ class Formatter extends \yii\i18n\Formatter
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      */
     public function asShortSize($value, $decimals = null, $options = [], $textOptions = []): string

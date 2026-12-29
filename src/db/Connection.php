@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -29,7 +30,6 @@ use yii\base\NotSupportedException;
 use yii\db\Exception as DbException;
 
 /**
- * @inheritdoc
  * @property MysqlQueryBuilder|PgsqlQueryBuilder $queryBuilder The query builder for the current DB connection.
  * @property MysqlSchema|PgsqlSchema $schema The schema information for the database opened by this connection.
  * @property bool $supportsMb4 Whether the database supports 4+ byte characters.
@@ -101,9 +101,7 @@ class Connection extends \yii\db\Connection
      */
     public function getIsMaria(): bool
     {
-        if (!isset($this->_isMaria)) {
-            $this->_isMaria = $this->getIsMysql() && str_contains(strtolower($this->getSchema()->getServerVersion()), 'mariadb');
-        }
+        $this->_isMaria ??= $this->getIsMysql() && str_contains(strtolower($this->getSchema()->getServerVersion()), 'mariadb');
         return $this->_isMaria;
     }
 
@@ -154,7 +152,6 @@ class Connection extends \yii\db\Connection
     }
 
     /**
-     * @inheritdoc
      * @throws DbConnectException if there are any issues
      * @throws Throwable
      */
@@ -194,7 +191,6 @@ class Connection extends \yii\db\Connection
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.11
      */
     public function close(): void
@@ -214,7 +210,7 @@ class Connection extends \yii\db\Connection
         $systemName = FileHelper::sanitizeFilename(Craft::$app->getSystemName(), [
             'asciiOnly' => true,
         ]);
-        $systemName = str_replace(['\'', '"'], '', strtolower($systemName));
+        $systemName = str_replace(["'", '"'], '', strtolower($systemName));
         $version = Craft::$app->getInfo()->version ?? Craft::$app->getVersion();
         $filename = ($systemName ? "$systemName--" : '') . gmdate('Y-m-d-His') . "--v$version";
         $backupPath = Craft::$app->getPath()->getDbBackupPath();
@@ -288,7 +284,8 @@ class Connection extends \yii\db\Connection
 
         if ($backupCommand === false) {
             throw new Exception('Database not backed up because the backup command is false.');
-        } elseif ($backupCommand === null || $backupCommand instanceof \Closure) {
+        }
+        if ($backupCommand === null || $backupCommand instanceof \Closure) {
             $backupCommand = $this->getSchema()->getDefaultBackupCommand($ignoreTables);
         }
 
@@ -318,7 +315,7 @@ class Connection extends \yii\db\Connection
             );
 
             // Sort them by file modified time descending (newest first).
-            usort($files, static fn($a, $b): int => filemtime($b) <=> filemtime($a));
+            usort($files, static fn ($a, $b): int => filemtime($b) <=> filemtime($a));
 
             if (count($files) >= $generalConfig->maxBackups) {
                 $backupsToDelete = array_slice($files, $generalConfig->maxBackups);
@@ -351,8 +348,17 @@ class Connection extends \yii\db\Connection
 
         if ($restoreCommand === false) {
             throw new Exception('Database not restored because the restore command is false.');
-        } elseif ($restoreCommand === null || $restoreCommand instanceof \Closure) {
+        }
+        if ($restoreCommand === null || $restoreCommand instanceof \Closure) {
             $restoreCommand = $this->getSchema()->getDefaultRestoreCommand();
+        }
+
+        // The search index’s trigram index needs pg_trgm. pg_restore’s --schema option leaves out extensions,
+        // and PostgreSQL 13 backups don’t include it, so install it before restoring.
+        if ($this->getIsPgsql()) {
+            /** @var PgsqlSchema $schema */
+            $schema = $this->getSchema();
+            $schema->ensureTrigramExtension();
         }
 
         // Create the shell command
@@ -376,7 +382,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Returns whether a table exists.
-     *
      */
     public function tableExists(string $table, ?bool $refresh = null): bool
     {
@@ -458,10 +463,7 @@ class Connection extends \yii\db\Connection
         };
     }
 
-    /**
-     * @inheritdoc
-     */
-    public function trigger($name, Event $event = null)
+    public function trigger($name, ?Event $event = null)
     {
         if (
             in_array($name, [self::EVENT_COMMIT_TRANSACTION, self::EVENT_ROLLBACK_TRANSACTION]) &&
@@ -477,7 +479,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Generates a FK, index, or PK name.
-     *
      */
     private function _objectName(string $prefix): string
     {

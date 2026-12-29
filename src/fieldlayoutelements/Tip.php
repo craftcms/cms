@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -36,14 +37,10 @@ class Tip extends BaseUiElement
     public bool $dismissible = false;
 
     /**
-     * @var string The tip style (`tip` or `warning`)
-     * @phpstan-var self::STYLE_TIP|self::STYLE_WARNING
+     * @var self::STYLE_TIP|self::STYLE_WARNING The tip style (`tip` or `warning`)
      */
     public string $style = self::STYLE_TIP;
 
-    /**
-     * @inheritdoc
-     */
     protected function selectorLabel(): string
     {
         $tip = trim($this->tip);
@@ -53,25 +50,16 @@ class Tip extends BaseUiElement
         return $this->_isTip() ? Craft::t('app', 'Tip') : Craft::t('app', 'Warning');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function selectorIcon(): ?string
     {
         return $this->_isTip() ? 'lightbulb' : 'triangle-exclamation';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function hasSettings()
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function settingsHtml(): ?string
     {
         return
@@ -92,9 +80,6 @@ class Tip extends BaseUiElement
             ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         $tip = trim($this->tip);

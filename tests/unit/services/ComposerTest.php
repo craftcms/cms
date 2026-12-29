@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\helpers\FileHelper;
 use craft\helpers\Json;
@@ -59,7 +60,7 @@ class ComposerTest extends TestCase
         parent::_after();
     }
 
-    /** @dataProvider availabilityDataProvider */
+    #[DataProvider('availabilityDataProvider')]
     public function testAvailability(?string $output, int $exitCode, bool $available): void
     {
         if ($output !== null) {
@@ -87,7 +88,7 @@ class ComposerTest extends TestCase
         ];
     }
 
-    /** @dataProvider uiAvailabilityDataProvider */
+    #[DataProvider('uiAvailabilityDataProvider')]
     public function testUiCacheDoesNotAffectFreshChecks(bool $available): void
     {
         $this->writeExecutable('echo ' . var_export($available ? 'Composer version 2.2.0' : 'Not Composer', true) . ';');
@@ -109,7 +110,7 @@ class ComposerTest extends TestCase
         ];
     }
 
-    /** @dataProvider unavailableOperationDataProvider */
+    #[DataProvider('unavailableOperationDataProvider')]
     public function testUnavailableOperationsLeaveComposerFilesUnchanged(string $operation, ?array $packages): void
     {
         $json = '{"require":{"example/package":"1.0.0"}}';
@@ -136,7 +137,7 @@ class ComposerTest extends TestCase
         ];
     }
 
-    /** @dataProvider executableDataProvider */
+    #[DataProvider('executableDataProvider')]
     public function testSystemComposerExecutionAndRollback(string $extension): void
     {
         $this->writeExecutable(<<<'PHP'
@@ -153,7 +154,7 @@ PHP, $extension);
 
         $composer = new Composer();
         $output = '';
-        $composer->install(['example/package' => '2.0.0'], function($type, $buffer) use (&$output): void {
+        $composer->install(['example/package' => '2.0.0'], function ($type, $buffer) use (&$output): void {
             $output .= $buffer;
         });
 

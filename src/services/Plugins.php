@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -143,9 +144,6 @@ class Plugins extends Component
      */
     private array $_classPluginHandles = [];
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
@@ -186,7 +184,7 @@ class Plugins extends Component
      */
     public function loadPlugins(): void
     {
-        if ($this->_pluginsLoaded === true || $this->_loadingPlugins === true || Craft::$app->getIsInstalled() === false) {
+        if ($this->_pluginsLoaded || $this->_loadingPlugins || Craft::$app->getIsInstalled() === false) {
             return;
         }
 
@@ -275,6 +273,7 @@ class Plugins extends Component
         if ($anyVersionsChanged) {
             // Clear the license info cache
             Craft::$app->getCache()->delete(App::CACHE_KEY_LICENSE_INFO);
+            Craft::$app->getUpdates()->markLicenseInfoRefreshPending();
         }
 
         // Sort enabled plugins by their names
@@ -406,6 +405,7 @@ class Plugins extends Component
 
         $this->_storedPluginInfo[$handle]['enabled'] = true;
         $this->_registerPlugin($plugin);
+        Craft::$app->getUpdates()->markLicenseInfoRefreshPending();
 
         // Fire an 'afterEnablePlugin' event
         if ($this->hasEventHandlers(self::EVENT_AFTER_ENABLE_PLUGIN)) {
@@ -451,6 +451,7 @@ class Plugins extends Component
 
         $this->_storedPluginInfo[$handle]['enabled'] = false;
         $this->_unregisterPlugin($plugin);
+        Craft::$app->getUpdates()->markLicenseInfoRefreshPending();
 
         // Fire an 'afterDisablePlugin' event
         if ($this->hasEventHandlers(self::EVENT_AFTER_DISABLE_PLUGIN)) {
@@ -494,10 +495,8 @@ class Plugins extends Component
         }
 
         // Set the edition
-        if ($edition === null) {
-            // See if one is already set in the project config
-            $edition = $projectConfig->get($configKey . '.edition');
-        }
+        // See if one is already set in the project config
+        $edition ??= $projectConfig->get($configKey . '.edition');
         $editions = $plugin::editions();
         if ($edition === null || !in_array($edition, $editions, true)) {
             $edition = reset($editions);
@@ -560,8 +559,10 @@ class Plugins extends Component
 
         $projectConfig->set($configKey, $pluginData, "Install plugin “{$handle}”");
 
+        $info['edition'] = $edition;
         $this->_storedPluginInfo[$handle] = $info;
         $this->_registerPlugin($plugin);
+        Craft::$app->getUpdates()->markLicenseInfoRefreshPending();
 
         // Fire an 'afterInstallPlugin' event
         if ($this->hasEventHandlers(self::EVENT_AFTER_INSTALL_PLUGIN)) {
@@ -660,6 +661,7 @@ class Plugins extends Component
         }
 
         unset($this->_storedPluginInfo[$handle]);
+        Craft::$app->getUpdates()->markLicenseInfoRefreshPending();
 
         // Fire an 'afterUninstallPlugin' event
         if ($plugin && $this->hasEventHandlers(self::EVENT_AFTER_UNINSTALL_PLUGIN)) {
@@ -862,6 +864,7 @@ class Plugins extends Component
 
         // Clear the license info cache
         Craft::$app->getCache()->delete(App::CACHE_KEY_LICENSE_INFO);
+        Craft::$app->getUpdates()->markLicenseInfoRefreshPending();
     }
 
     /**
@@ -1046,7 +1049,6 @@ class Plugins extends Component
 
     /**
      * Returns whether a plugin has licensing issues.
-     *
      */
     public function hasIssues(string $handle): bool
     {
@@ -1222,7 +1224,7 @@ class Plugins extends Component
         $licenseKey = mb_strtoupper($licenseKey);
         $licenseKey = preg_replace('/[^A-Z0-9]/', '', $licenseKey);
 
-        if (strlen($licenseKey) != 24) {
+        if (strlen($licenseKey) !== 24) {
             // Invalid key
             throw new InvalidLicenseKeyException($licenseKey);
         }
@@ -1243,6 +1245,8 @@ class Plugins extends Component
 
     /**
      * Returns a Query object prepped for retrieving sections.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createPluginQuery(): Query
     {
@@ -1259,12 +1263,11 @@ class Plugins extends Component
 
     /**
      * Converts old school camelCase handles to kebab-case.
-     *
      */
     private function _normalizeHandle(string $handle): string
     {
         if (strtolower($handle) !== $handle) {
-            $handle = preg_replace('/\-{2,}/', '-', Inflector::camel2id($handle));
+            return preg_replace('/\-{2,}/', '-', Inflector::camel2id($handle));
         }
 
         return $handle;

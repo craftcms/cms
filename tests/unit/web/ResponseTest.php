@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -36,9 +37,6 @@ class ResponseTest extends TestCase
         self::assertSame($expected, $this->response->getContentType());
     }
 
-    /**
-     *
-     */
     public function testSetCacheHeaders(): void
     {
         DateTimeHelper::pause();
@@ -46,20 +44,16 @@ class ResponseTest extends TestCase
         $headers = $this->response->getHeaders();
         $cacheTime = 31536000; // 1 year
         self::assertSame('cache', $headers->get('Pragma'));
-        self::assertSame('cache', $headers->get('Pragma'));
         self::assertSame('public, max-age=31536000', $headers->get('Cache-Control'));
         $expectedExpires = DateTimeHelper::currentTimeStamp() + $cacheTime;
         self::assertSame(gmdate('D, d M Y H:i:s', $expectedExpires) . ' GMT', $headers->get('Expires'));
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testSetLastModifiedHeader(): void
     {
         // Use the current file
-        $path = dirname(__DIR__) . '/web/ResponseTest.php';
+        $path = __DIR__ . '/../web/ResponseTest.php';
         $modifiedTime = filemtime($path);
 
         $this->response->setLastModifiedHeader($path);
@@ -86,9 +80,6 @@ class ResponseTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -36,9 +37,10 @@ class UserTest extends TestCase
 
     public WebUser $user;
 
-    /**
-     *
-     */
+    private mixed $originalRememberUsernameDuration;
+
+    private mixed $originalElevatedSessionDuration;
+
     public function testSendUsernameCookie(): void
     {
         DateTimeHelper::pause();
@@ -56,9 +58,6 @@ class UserTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testSendUsernameCookieDeletes(): void
     {
         // Ensure something is set
@@ -74,9 +73,6 @@ class UserTest extends TestCase
         self::assertSame(1, $cookie->expire);
     }
 
-    /**
-     *
-     */
     public function testGetRemainingSessionTime(): void
     {
         // No identity. Remaining should be null.
@@ -102,7 +98,7 @@ class UserTest extends TestCase
         $this->_sessionGetStub(DateTimeHelper::currentTimeStamp() + 50);
 
         // Give a few seconds depending on how fast tests run.
-        self::assertEquals(Craft::$app->getUser()->getRemainingSessionTime(), 50);
+        self::assertEquals(50, Craft::$app->getUser()->getRemainingSessionTime());
 
         DateTimeHelper::resume();
         Session::reset();
@@ -131,11 +127,8 @@ class UserTest extends TestCase
         // Session must return null
         $this->_sessionGetStub(null);
 
-        $generalConfig = Craft::$app->getConfig()->getGeneral();
-        $oldValue = $generalConfig->elevatedSessionDuration;
-        $generalConfig->elevatedSessionDuration = 0;
+        $this->config->getGeneral()->elevatedSessionDuration = 0;
         self::assertFalse($this->user->getElevatedSessionTimeout());
-        $generalConfig->elevatedSessionDuration = $oldValue;
 
         Session::reset();
     }
@@ -221,15 +214,24 @@ class UserTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
         $this->userElement = $this->_getUser();
         $this->config = Craft::$app->getConfig();
         $this->user = Craft::$app->getUser();
+        $general = $this->config->getGeneral();
+        $this->originalRememberUsernameDuration = $general->rememberUsernameDuration;
+        $this->originalElevatedSessionDuration = $general->elevatedSessionDuration;
+    }
+
+    protected function _after(): void
+    {
+        // Later tests share the general config
+        $general = $this->config->getGeneral();
+        $general->rememberUsernameDuration = $this->originalRememberUsernameDuration;
+        $general->elevatedSessionDuration = $this->originalElevatedSessionDuration;
+        parent::_after();
     }
 
     /**
@@ -240,8 +242,8 @@ class UserTest extends TestCase
         Session::reset();
 
         $this->tester->mockCraftMethods('session', [
-            'getHasSessionId' => fn(): bool => true,
-            'get' => fn($tokenParam) => $returnValue,
+            'getHasSessionId' => fn (): bool => true,
+            'get' => fn ($tokenParam): ?int => $returnValue,
         ]);
     }
 

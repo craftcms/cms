@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -37,9 +38,6 @@ class UpdateController extends Controller
 {
     use BackupTrait;
 
-    /**
-     * @inheritdoc
-     */
     public $defaultAction = 'update';
 
     /**
@@ -85,9 +83,6 @@ class UpdateController extends Controller
      */
     public bool $migrate = true;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -105,9 +100,6 @@ class UpdateController extends Controller
         return $options;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function optionAliases(): array
     {
         $aliases = parent::optionAliases();
@@ -175,7 +167,7 @@ class UpdateController extends Controller
     {
         $handles = array_filter(func_get_args());
 
-        if (empty($handles)) {
+        if ($handles === []) {
             return $this->runAction('info');
         }
 
@@ -191,7 +183,7 @@ class UpdateController extends Controller
 
         // Figure out the new requirements
         $requirements = $this->_getRequirements(...$handles);
-        if (empty($requirements)) {
+        if ($requirements === []) {
             return ExitCode::OK;
         }
 
@@ -249,7 +241,7 @@ class UpdateController extends Controller
         $output = '';
 
         try {
-            Craft::$app->getComposer()->install(null, function($type, $buffer) use (&$output): void {
+            Craft::$app->getComposer()->install(null, function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -293,8 +285,6 @@ class UpdateController extends Controller
 
     /**
      * Returns the new Composer requirements.
-     *
-     * @param string ...$handles
      */
     private function _getRequirements(string ...$handles): array
     {
@@ -428,6 +418,7 @@ class UpdateController extends Controller
 
     /**
      * Updates the requirements.
+     * @param array<string, mixed> $requirements
      */
     private function _updateRequirements(array &$requirements, array &$info, string $handle, string $from, ?string $to, string $oldPackageName, Update $update): void
     {
@@ -442,9 +433,7 @@ class UpdateController extends Controller
             return;
         }
 
-        if ($to === null) {
-            $to = $update->getLatest()->version ?? $from;
-        }
+        $to ??= $update->getLatest()->version ?? $from;
 
         if ($to === $from) {
             $this->stdout("Skipping $handle because it’s already up to date." . PHP_EOL, Console::FG_GREY);
@@ -462,7 +451,6 @@ class UpdateController extends Controller
 
     /**
      * Installs Composer packages.
-     *
      */
     private function _performUpdate(array $requirements): bool
     {
@@ -471,7 +459,7 @@ class UpdateController extends Controller
         $output = '';
 
         try {
-            $composerService->install($requirements, function($type, $buffer) use (&$output): void {
+            $composerService->install($requirements, function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -623,6 +611,11 @@ class UpdateController extends Controller
      */
     private function _checkCraftLicense(): ?int
     {
+        // Craft Cloud projects don't need a license key
+        if (App::env('CRAFT_CLOUD_PROJECT_ID')) {
+            return null;
+        }
+
         if (!App::licenseKey()) {
             if (defined('CRAFT_LICENSE_KEY')) {
                 $this->stderr('The license key defined by the CRAFT_LICENSE_KEY PHP constant is invalid.' . PHP_EOL, Console::FG_RED);
@@ -635,7 +628,7 @@ class UpdateController extends Controller
 
             if (!$user) {
                 $email = $this->prompt('Enter your email address to request a new license key:', [
-                    'validator' => fn(string $input, ?string & $error = null) => (new EmailValidator())->validate($input, $error),
+                    'validator' => fn (string $input, ?string & $error = null) => (new EmailValidator())->validate($input, $error),
                 ]);
                 $session->setIdentity(new User([
                     'email' => $email,

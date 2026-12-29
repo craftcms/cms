@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,8 +13,6 @@ use craft\base\ElementInterface;
 use craft\elements\Tag;
 
 /**
- * Class TagFixture
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Robuust digital | Bob Olde Hampsink <bob@robuust.digital>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
@@ -23,9 +22,6 @@ abstract class TagFixture extends BaseElementFixture
 {
     protected array $groupIds = [];
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -35,9 +31,6 @@ abstract class TagFixture extends BaseElementFixture
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function createElement(): ElementInterface
     {
         return new Tag();

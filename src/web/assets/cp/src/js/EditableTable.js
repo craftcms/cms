@@ -251,6 +251,8 @@ Craft.EditableTable = Garnish.Base.extend(
         return;
       }
 
+      const index = this.$tbody.children('tr').index(row.$tr);
+
       this.sorter?.removeItems(row.$tr);
       row.$tr.remove();
 
@@ -263,8 +265,14 @@ Craft.EditableTable = Garnish.Base.extend(
         this.$table.addClass('hidden');
         this.$addRowBtn.focus();
       } else {
-        // Focus element in previous row
-        this.$tbody.find(':focusable').last().focus();
+        // Focus the row that took the deleted row's place (or the new last row)
+        const $row = this.$tbody
+          .children('tr')
+          .eq(Math.min(index, this.rowCount - 1));
+        const $deleteBtn = $row.find('button.delete:not(:disabled)');
+        ($deleteBtn.length ? $deleteBtn : $row.find(':focusable'))
+          .first()
+          .focus();
       }
 
       // onDeleteRow callback

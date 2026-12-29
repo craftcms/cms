@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -401,7 +402,6 @@ class Path extends Component
      * Returns the path to the `storage/runtime/htmlpurifier/` directory, where HTML Purifier caches its definitions.
      *
      * @param bool $create Whether the directory should be created if it doesn't exist
-     * @return string
      * @since 5.13.0
      */
     public function getHtmlPurifierCachePath(bool $create = true): string

@@ -6,16 +6,21 @@ namespace craft\mcp;
 
 use InvalidArgumentException;
 use LogicException;
-use Mcp\Capability\Attribute\McpPrompt;
-use Mcp\Capability\Attribute\McpResource;
-use Mcp\Capability\Attribute\McpResourceTemplate;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Discovery\DiscoveryState;
-use Mcp\Capability\Discovery\DocBlockParser;
-use Mcp\Capability\Discovery\ElementMetadataResolver;
-use Mcp\Capability\Discovery\SchemaGenerator;
-use Mcp\Capability\Registry;
-use Mcp\Capability\Registry\Loader\ReflectedElementLoader;
+use Mcp\Server\Capability\Attribute\McpPrompt;
+use Mcp\Server\Capability\Attribute\McpResource;
+use Mcp\Server\Capability\Attribute\McpResourceTemplate;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Discovery\DiscoveryState;
+use Mcp\Server\Capability\Discovery\DocBlockParser;
+use Mcp\Server\Capability\Discovery\ElementMetadataResolver;
+use Mcp\Server\Capability\Discovery\SchemaGenerator;
+use Mcp\Server\Capability\Registry;
+use Mcp\Server\Capability\Registry\Loader\ReflectedElementLoader;
+use Mcp\Server\Capability\Registry\PromptReference;
+use Mcp\Server\Capability\Registry\ResourceReference;
+use Mcp\Server\Capability\Registry\ResourceTemplateReference;
+use Mcp\Server\Capability\Registry\ToolReference;
+use ReflectionAttribute;
 use ReflectionClass;
 use ReflectionMethod;
 
@@ -44,9 +49,7 @@ class CapabilityRegistry
 
     public function definitions(): DiscoveryState
     {
-        $classes = $this->types;
-
-        if ($classes === []) {
+        if ($this->types === []) {
             return new DiscoveryState();
         }
 
@@ -59,7 +62,7 @@ class CapabilityRegistry
         ];
         $schemas = new SchemaGenerator(new DocBlockParser());
 
-        foreach ($classes as $class) {
+        foreach ($this->types as $class) {
             $reflection = new ReflectionClass($class);
 
             foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
@@ -68,10 +71,10 @@ class CapabilityRegistry
                 }
 
                 foreach ($attributes as $category => $attributeClass) {
-                    $matched = $method->getAttributes($attributeClass);
+                    $matched = $method->getAttributes($attributeClass, ReflectionAttribute::IS_INSTANCEOF);
 
                     if ($method->getName() === '__invoke') {
-                        $matched = $reflection->getAttributes($attributeClass) ?: $matched;
+                        $matched = $reflection->getAttributes($attributeClass, ReflectionAttribute::IS_INSTANCEOF) ?: $matched;
                     }
 
                     $attribute = ($matched[0] ?? null)?->newInstance();
@@ -105,10 +108,10 @@ class CapabilityRegistry
         $registry = new Registry(loader: new ReflectedElementLoader(...array_map(array_values(...), $elements)));
 
         return new DiscoveryState(
-            tools: array_map(fn($tool) => $registry->getTool($tool->name), $registry->getTools()->references),
-            resources: array_map(fn($resource) => $registry->getResource($resource->uri, false), $registry->getResources()->references),
-            resourceTemplates: array_map(fn($template) => $registry->getResourceTemplate($template->uriTemplate), $registry->getResourceTemplates()->references),
-            prompts: array_map(fn($prompt) => $registry->getPrompt($prompt->name), $registry->getPrompts()->references),
+            tools: array_map(fn ($tool): ToolReference => $registry->getTool($tool->name), $registry->getTools()->references),
+            resources: array_map(fn ($resource): ResourceReference|ResourceTemplateReference => $registry->getResource($resource->uri, false), $registry->getResources()->references),
+            resourceTemplates: array_map(fn ($template): ResourceTemplateReference => $registry->getResourceTemplate($template->uriTemplate), $registry->getResourceTemplates()->references),
+            prompts: array_map(fn ($prompt): PromptReference => $registry->getPrompt($prompt->name), $registry->getPrompts()->references),
         );
     }
 

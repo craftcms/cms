@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -54,9 +55,6 @@ class DbController extends Controller
      */
     public bool $dropAllTables = false;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -192,7 +190,7 @@ class DbController extends Controller
         }
 
         foreach ($tableNames as $tableName) {
-            $this->do("Repairing `$tableName`", function() use ($db, $sql, $tableName): void {
+            $this->do("Repairing `$tableName`", function () use ($db, $sql, $tableName): void {
                 $db->createCommand(sprintf($sql, $tableName))->execute();
             });
         }
@@ -441,17 +439,13 @@ class DbController extends Controller
 
         $dbConfig = Craft::$app->getConfig()->getDb();
 
-        if ($charset === null) {
-            $charset = $this->prompt('Which character set should be used?', [
-                'default' => $dbConfig->getCharset(),
-            ]);
-        }
+        $charset ??= $this->prompt('Which character set should be used?', [
+            'default' => $dbConfig->getCharset(),
+        ]);
 
-        if ($collation === null) {
-            $collation = $this->prompt('Which collation should be used?', [
-                'default' => $dbConfig->collation ?? Db::defaultCollation($db),
-            ]);
-        }
+        $collation ??= $this->prompt('Which collation should be used?', [
+            'default' => $dbConfig->collation ?? Db::defaultCollation($db),
+        ]);
 
         // Disable FK checks
         $queryBuilder = $db->getSchema()->getQueryBuilder();
@@ -512,7 +506,7 @@ MD);
 
             $this->do(
                 $this->markdownToAnsi("Renaming `$oldName` to `$newName`"),
-                function() use ($oldName, $newName, $db): void {
+                function () use ($oldName, $newName, $db): void {
                     Db::renameTable($oldName, $newName, $db);
                 },
             );
@@ -534,10 +528,10 @@ MD);
         $this->stdout("Detecting the current table prefix …\n");
 
         $patterns = array_map(
-            function(string $name) {
+            function (string $name): string {
                 // based on Schema::getRawTableName()
                 $name = preg_replace('/\\{\\{(.*?)}}/', '\1', $name);
-                $name = preg_replace_callback('/[^%]+/', fn($match) => preg_quote($match[0], '/'), $name);
+                $name = preg_replace_callback('/[^%]+/', fn ($match): string => preg_quote($match[0], '/'), $name);
                 return sprintf('/^%s$/', str_replace('%', '(\w+)_', $name));
             },
             [Table::ELEMENTS, Table::ENTRIES, Table::INFO, Table::SECTIONS],
@@ -565,7 +559,7 @@ MD);
             }
         }
 
-        if (empty($possiblePrefixes)) {
+        if ($possiblePrefixes === []) {
             $this->stdout("No current table prefix appears to be in use.\n", Console::FG_RED);
             return false;
         }

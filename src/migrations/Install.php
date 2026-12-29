@@ -13,6 +13,7 @@ namespace craft\migrations;
 use Craft;
 use craft\base\Field;
 use craft\db\Migration;
+use craft\db\pgsql\Schema as PgsqlSchema;
 use craft\db\Table;
 use craft\elements\Asset;
 use craft\elements\Entry;
@@ -68,9 +69,6 @@ class Install extends Migration
      */
     public bool $applyProjectConfigYaml = true;
 
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         if (!$this->_validateProjectConfig($error)) {
@@ -88,18 +86,12 @@ class Install extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function afterUp(): void
     {
         $this->insertDefaultData();
         parent::afterUp();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         return false;
@@ -1041,6 +1033,15 @@ class Install extends Migration
 
             $sql = 'CREATE INDEX ' . $this->db->quoteTableName($this->db->getIndexName()) . ' ON ' . Table::SEARCHINDEX . ' USING btree(keywords)';
             $this->db->createCommand($sql)->execute();
+
+            // Add a trigram index on searchindex.keywords for LIKE-based (wildcard) searches, if pg_trgm is available
+            /** @var PgsqlSchema $schema */
+            $schema = $this->db->getSchema();
+            $trigramSchema = $schema->ensureTrigramExtension();
+            if ($trigramSchema !== null) {
+                $sql = 'CREATE INDEX ' . $this->db->quoteTableName($this->db->getIndexName()) . ' ON ' . Table::SEARCHINDEX . ' USING GIN([[keywords]] ' . $this->db->quoteColumnName("$trigramSchema.gin_trgm_ops") . ')';
+                $this->db->createCommand($sql)->execute();
+            }
         }
     }
 
@@ -1216,7 +1217,7 @@ class Install extends Migration
     /**
      * Validates the existing project config data, if present.
      */
-    private function _validateProjectConfig(string &$error = null): bool
+    private function _validateProjectConfig(?string &$error = null): bool
     {
         if (!$this->applyProjectConfigYaml) {
             return true;

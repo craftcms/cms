@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -41,47 +42,32 @@ class Restore extends ElementAction
      */
     public bool $restorableElementsOnly = false;
 
-    /**
-     * @inheritdoc
-     */
     public function setElementType(string $elementType): void
     {
         parent::setElementType($elementType);
 
-        if (!isset($this->successMessage)) {
-            $this->successMessage = Craft::t('app', '{type} restored.', [
-                'type' => $elementType::pluralDisplayName(),
-            ]);
-        }
+        $this->successMessage ??= Craft::t('app', '{type} restored.', [
+            'type' => $elementType::pluralDisplayName(),
+        ]);
 
-        if (!isset($this->partialSuccessMessage)) {
-            $this->partialSuccessMessage = Craft::t('app', 'Some {type} restored.', [
-                'type' => $elementType::pluralLowerDisplayName(),
-            ]);
-        }
+        $this->partialSuccessMessage ??= Craft::t('app', 'Some {type} restored.', [
+            'type' => $elementType::pluralLowerDisplayName(),
+        ]);
 
-        if (!isset($this->failMessage)) {
-            $this->failMessage = Craft::t('app', '{type} not restored.', [
-                'type' => $elementType::pluralDisplayName(),
-            ]);
-        }
+        $this->failMessage ??= Craft::t('app', '{type} not restored.', [
+            'type' => $elementType::pluralDisplayName(),
+        ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Restore');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
         // Only enable for restorable/savable elements
-        Craft::$app->getView()->registerJsWithVars(fn($type, $attribute): string => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn ($type, $attribute): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,
@@ -103,9 +89,6 @@ JS, [
         return '<div class="btn formsubmit">' . $this->getTriggerLabel() . '</div>';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function performAction(ElementQueryInterface $query): bool
     {
         $anySuccess = false;

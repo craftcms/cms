@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -158,13 +159,11 @@ class GlobalsController extends Controller
             }
         }
 
-        if (empty($editableGlobalSets) || !isset($editableGlobalSets[$globalSetHandle])) {
+        if ($editableGlobalSets === [] || !isset($editableGlobalSets[$globalSetHandle])) {
             throw new ForbiddenHttpException('User not permitted to edit global set');
         }
 
-        if ($globalSet === null) {
-            $globalSet = $editableGlobalSets[$globalSetHandle];
-        }
+        $globalSet ??= $editableGlobalSets[$globalSetHandle];
 
         // Prep the form tabs & content
         $form = $globalSet->getFieldLayout()->createForm($globalSet, false, [

@@ -21,9 +21,6 @@ use yii\base\InvalidConfigException;
  */
 class ElementCondition extends BaseCondition implements ElementConditionInterface
 {
-    /**
-     * @inheritdoc
-     */
     public bool $sortable = false;
 
     /**
@@ -63,8 +60,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     private array $_fieldLayouts;
 
     /**
-     * Constructor.
-     *
      * @param class-string<ElementInterface>|null $elementType
      */
     public function __construct(?string $elementType = null, array $config = [])
@@ -86,9 +81,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayouts(): array
     {
         if (isset($this->_fieldLayouts)) {
@@ -108,12 +100,12 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     }
 
     /**
-     * @inheritdoc
+     * @param \craft\models\FieldLayout[]|mixed[][] $fieldLayouts
      */
     public function setFieldLayouts(array $fieldLayouts): void
     {
         $fieldsService = Craft::$app->getFields();
-        $this->_fieldLayouts = array_map(function(FieldLayout|array $fieldLayout) use ($fieldsService) {
+        $this->_fieldLayouts = array_map(function (FieldLayout|array $fieldLayout) use ($fieldsService) {
             if (is_array($fieldLayout)) {
                 $fieldLayout['type'] = $this->elementType;
                 return $fieldsService->createLayout($fieldLayout);
@@ -122,9 +114,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         }, $fieldLayouts);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function isConditionRuleSelectable(ConditionRuleInterface $rule): bool
     {
         if (!$rule instanceof ElementConditionRuleInterface) {
@@ -154,8 +143,26 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     }
 
     /**
-     * @inheritdoc
+     * @var bool Whether [[selectableConditionRules()]] includes rules for the field layouts' fields, which takes loading them.
      */
+    private bool $_includeFieldRuleTypes = true;
+
+    protected function selectableConditionRuleTypesFor(ConditionRuleInterface $rule): array
+    {
+        if ($rule instanceof FieldConditionRuleInterface || $rule instanceof GeneratedFieldConditionRule) {
+            return parent::selectableConditionRuleTypesFor($rule);
+        }
+
+        // Other rules don't come from the field layouts, so there's no need to load them all to check one.
+        $this->_includeFieldRuleTypes = false;
+
+        try {
+            return $this->resolveSelectableConditionRuleTypes();
+        } finally {
+            $this->_includeFieldRuleTypes = true;
+        }
+    }
+
     protected function selectableConditionRules(): array
     {
         $types = [
@@ -190,40 +197,8 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
                 $types[] = TitleConditionRule::class;
             }
 
-            foreach ($this->getFieldLayouts() as $fieldLayout) {
-                foreach ($fieldLayout->getCustomFieldElements() as $layoutElement) {
-                    // Discard fields with empty labels
-                    $label = $layoutElement->label();
-                    if ($label === null) {
-                        continue;
-                    }
-                    $field = $layoutElement->getField();
-                    $type = $field->getElementConditionRuleType();
-                    if ($type === null) {
-                        continue;
-                    }
-
-                    if (is_string($type)) {
-                        $type = ['class' => $type];
-                    }
-                    if (!is_subclass_of($type['class'], FieldConditionRuleInterface::class)) {
-                        throw new InvalidTypeException($type['class'], FieldConditionRuleInterface::class);
-                    }
-
-                    $type['fieldUid'] = $field->uid;
-                    $type['layoutElementUid'] = $field->layoutElement->uid;
-
-                    $types[] = $type;
-                }
-
-                foreach ($fieldLayout->getGeneratedFields() as $field) {
-                    if (($field['name'] ?? '') !== '' && ($field['handle'] ?? '') !== '') {
-                        $types[] = [
-                            'class' => GeneratedFieldConditionRule::class,
-                            'fieldUid' => $field['uid'],
-                        ];
-                    }
-                }
+            if ($this->_includeFieldRuleTypes) {
+                array_push($types, ...$this->_fieldConditionRuleTypes());
             }
         }
 
@@ -231,8 +206,53 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     }
 
     /**
-     * @inheritdoc
+     * Returns the rule types for the field layouts' custom and generated fields.
+     *
+     * @return array{class:string}[]
      */
+    private function _fieldConditionRuleTypes(): array
+    {
+        $types = [];
+
+        foreach ($this->getFieldLayouts() as $fieldLayout) {
+            foreach ($fieldLayout->getCustomFieldElements() as $layoutElement) {
+                // Discard fields with empty labels
+                $label = $layoutElement->label();
+                if ($label === null) {
+                    continue;
+                }
+                $field = $layoutElement->getField();
+                $type = $field->getElementConditionRuleType();
+                if ($type === null) {
+                    continue;
+                }
+
+                if (is_string($type)) {
+                    $type = ['class' => $type];
+                }
+                if (!is_subclass_of($type['class'], FieldConditionRuleInterface::class)) {
+                    throw new InvalidTypeException($type['class'], FieldConditionRuleInterface::class);
+                }
+
+                $type['fieldUid'] = $field->uid;
+                $type['layoutElementUid'] = $field->layoutElement->uid;
+
+                $types[] = $type;
+            }
+
+            foreach ($fieldLayout->getGeneratedFields() as $field) {
+                if (($field['name'] ?? '') !== '' && ($field['handle'] ?? '') !== '') {
+                    $types[] = [
+                        'class' => GeneratedFieldConditionRule::class,
+                        'fieldUid' => $field['uid'],
+                    ];
+                }
+            }
+        }
+
+        return $types;
+    }
+
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -240,29 +260,20 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBuilderConfig(): array
     {
         $config = parent::getBuilderConfig();
         if (isset($this->_fieldLayouts)) {
-            $config['fieldLayouts'] = array_map(fn(FieldLayout $layout) => $layout->getConfig(), $this->_fieldLayouts);
+            $config['fieldLayouts'] = array_map(fn (FieldLayout $layout): ?array => $layout->getConfig(), $this->_fieldLayouts);
         }
         return $config;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function config(): array
     {
         return $this->toArray(['elementType', 'fieldContext']);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         foreach ($this->getConditionRules() as $rule) {
@@ -275,9 +286,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function matchElement(ElementInterface $element): bool
     {
         foreach ($this->getConditionRules() as $rule) {

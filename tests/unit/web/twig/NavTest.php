@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -115,9 +116,6 @@ class NavTest extends TestCase
         return $this->view->renderString($template, ['items' => $items], View::TEMPLATE_MODE_SITE);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();

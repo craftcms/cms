@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -92,8 +93,7 @@ class Dashboard extends Component
     /**
      * Returns all available widget type classes.
      *
-     * @return string[]
-     * @phpstan-return class-string<WidgetInterface>[]
+     * @return class-string<WidgetInterface>[]
      */
     public function getAllWidgetTypes(): array
     {
@@ -121,8 +121,7 @@ class Dashboard extends Component
      * Creates a widget with a given config.
      *
      * @template T of WidgetInterface
-     * @param class-string<T>|array $config The widget’s class name, or its config, with a `type` value and optionally a `settings` value.
-     * @phpstan-param class-string<T>|array{type:class-string<T>,id?:int,dateCreated?:DateTime,dateUpdated?:DateTime,colspan?:int,settings?:array|string} $config
+     * @param class-string<T>|array{type:class-string<T>,id?:int,dateCreated?:DateTime,dateUpdated?:DateTime,colspan?:int,settings?:array|string} $config The widget’s class name, or its config, with a `type` value and optionally a `settings` value.
      * @return T
      */
     public function createWidget(mixed $config): WidgetInterface
@@ -379,7 +378,6 @@ class Dashboard extends Component
 
     /**
      * Changes the colspan of a widget.
-     *
      */
     public function changeWidgetColspan(int $widgetId, int $colspan): bool
     {
@@ -428,7 +426,6 @@ class Dashboard extends Component
 
     /**
      * Gets a widget's record.
-     *
      */
     private function _getUserWidgetRecordById(?int $widgetId = null): WidgetRecord
     {
@@ -492,6 +489,9 @@ class Dashboard extends Component
         return $widgets;
     }
 
+    /**
+     * @return Query<array-key, array<string, mixed>>
+     */
     private function _createWidgetsQuery(): Query
     {
         return (new Query())

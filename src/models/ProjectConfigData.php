@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -34,7 +35,6 @@ class ProjectConfigData extends ReadOnlyProjectConfigData
 
     /**
      * Return true if a path has been modified over the lifetime of this project config set.
-     *
      */
     public function getHasPathBeenModified(string $path): bool
     {
@@ -64,7 +64,7 @@ class ProjectConfigData extends ReadOnlyProjectConfigData
 
         if ($valueChanged) {
             if (!$this->projectConfig->muteEvents) {
-                $event = new ConfigEvent(compact('path', 'oldValue', 'newValue'));
+                $event = new ConfigEvent(['path' => $path, 'oldValue' => $oldValue, 'newValue' => $newValue]);
                 if ($newValue === null && $oldValue !== null) {
                     // Fire a 'removeItem' event
                     $this->projectConfig->trigger(ProjectConfigService::EVENT_REMOVE_ITEM, $event);
@@ -166,6 +166,7 @@ class ProjectConfigData extends ReadOnlyProjectConfigData
      * Set all the contained project config names to the buffer.
      *
      * @deprecated in 4.4.17
+     * @param array<string, mixed> $data
      */
     protected function setContainedProjectConfigNames(string $lastPathSegment, array $data): void
     {

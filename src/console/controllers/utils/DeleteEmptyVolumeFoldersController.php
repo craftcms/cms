@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -26,9 +27,6 @@ class DeleteEmptyVolumeFoldersController extends Controller
      */
     public ?string $volume = null;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         return [
@@ -83,7 +81,7 @@ class DeleteEmptyVolumeFoldersController extends Controller
             count($emptyFolderIds) === 1 ? 'folder' : 'folders',
         );
 
-        $this->do($message, function() use ($emptyFolderIds): void {
+        $this->do($message, function () use ($emptyFolderIds): void {
             Craft::$app->getAssets()->deleteFoldersByIds($emptyFolderIds);
         });
 

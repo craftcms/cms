@@ -12,9 +12,6 @@ use craft\services\ProjectConfig;
  */
 class m261203_000000_access_mcp_and_graphql_permissions extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $projectConfig = Craft::$app->getProjectConfig();
@@ -47,9 +44,6 @@ class m261203_000000_access_mcp_and_graphql_permissions extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m261203_000000_access_mcp_and_graphql_permissions cannot be reverted.\n";

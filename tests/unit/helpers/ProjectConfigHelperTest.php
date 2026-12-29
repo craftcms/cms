@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -92,7 +93,7 @@ class ProjectConfigHelperTest extends TestCase
             self::expectException(InvalidArgumentException::class);
             ProjectConfigHelper::lastPathSegment($path);
         } else {
-            self::assertEquals($expected, ProjectConfigHelper::lastPathSegment($path));
+            self::assertSame($expected, ProjectConfigHelper::lastPathSegment($path));
         }
     }
 

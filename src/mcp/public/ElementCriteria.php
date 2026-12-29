@@ -14,7 +14,7 @@ use craft\models\Section;
 use craft\models\Volume;
 use Illuminate\Support\Arr;
 use LogicException;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 5.12.0
@@ -221,8 +221,8 @@ readonly class ElementCriteria
 
         if ($type->is(Asset::class)) {
             return collect($this->access->models('volumes'))
-                ->filter(static fn(object $volume): bool => $volume instanceof Volume)
-                ->map(static fn(Volume $volume): FieldLayout => $volume->getFieldLayout())
+                ->filter(static fn (object $volume): bool => $volume instanceof Volume)
+                ->map(static fn (Volume $volume): FieldLayout => $volume->getFieldLayout())
                 ->values()
                 ->all();
         }

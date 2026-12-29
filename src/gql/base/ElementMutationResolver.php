@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -10,6 +11,8 @@ namespace craft\gql\base;
 use Craft;
 use craft\base\Element;
 use craft\base\ElementInterface;
+use craft\base\NestedElementInterface;
+use craft\elements\Tag;
 use craft\errors\GqlException;
 use craft\events\MutationPopulateElementEvent;
 use craft\helpers\Gql;
@@ -24,8 +27,6 @@ use yii\base\InvalidArgumentException;
 use yii\web\ServerErrorHttpException;
 
 /**
- * Class MutationResolver
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
@@ -96,6 +97,7 @@ abstract class ElementMutationResolver extends MutationResolver
      * @param T $element
      * @return T
      * @throws GqlException if data not found.
+     * @param array<string, mixed> $arguments
      */
     protected function populateElementWithData(ElementInterface $element, array $arguments, ?ResolveInfo $resolveInfo = null): ElementInterface
     {
@@ -148,7 +150,7 @@ abstract class ElementMutationResolver extends MutationResolver
             }
         }
 
-        if (!empty($fieldValues)) {
+        if ($fieldValues !== []) {
             Gql::populateFieldValues($element, $fieldValues);
         }
 
@@ -222,11 +224,26 @@ abstract class ElementMutationResolver extends MutationResolver
             return;
         }
 
+        // Tags aren't available to authenticated requests, and anyone can save them,
+        // so they can't authorize changes to their nested elements, at any depth
+        if ($this->hasTagOwner($element)) {
+            throw new Error('Unable to perform the action.');
+        }
+
         $elementsService = Craft::$app->getElements();
+        // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
+        $canChangeCanonical = fn (): bool => (
+            !$element instanceof NestedElementInterface ||
+            !$element->getPrimaryOwnerId() ||
+            !$element->getIsCanonical() ||
+            $element->getIsDraft() ||
+            $elementsService->canSaveCanonical($element, $user)
+        );
         $authorized = match ($action) {
-            'save' => $elementsService->canSave($element, $user),
+            // (a draft that shares a nested element can't authorize adding it to, or changing it in, a live owner)
+            'save' => $elementsService->canSaveWithOwners($element, $user),
             'saveCanonical' => $elementsService->canSaveCanonical($element, $user),
-            'delete' => $elementsService->canDelete($element, $user),
+            'delete' => $elementsService->canDelete($element, $user) && $canChangeCanonical(),
             'createDrafts' => $elementsService->canCreateDrafts($element, $user),
             default => throw new InvalidArgumentException("Invalid action: $action"),
         };
@@ -237,8 +254,38 @@ abstract class ElementMutationResolver extends MutationResolver
     }
 
     /**
+     * Returns whether a nested element's owners, at any depth, include a tag.
+     */
+    private function hasTagOwner(ElementInterface $element): bool
+    {
+        $checked = [];
+        $queue = [$element];
+
+        while ($element = array_shift($queue)) {
+            if (!$element instanceof NestedElementInterface) {
+                continue;
+            }
+
+            foreach ([$element->getOwner(), $element->getPrimaryOwner(), ...$element->getOwners(['revisions' => false])] as $owner) {
+                if (!$owner) {
+                    continue;
+                }
+                if ($owner instanceof Tag) {
+                    return true;
+                }
+                $key = $owner->id ? "id:$owner->id" : 'object:' . spl_object_id($owner);
+                if (!isset($checked[$key])) {
+                    $checked[$key] = true;
+                    $queue[] = $owner;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Normalize argument values in a recursive manner
-     *
      */
     protected function recursivelyNormalizeArgumentValues(ResolveInfo $resolveInfo, array $mutationArguments): array
     {
@@ -247,7 +294,6 @@ abstract class ElementMutationResolver extends MutationResolver
 
     /**
      * Traverse an argument list recursively and normalize the values.
-     *
      */
     private function _traverseAndNormalizeArguments(array $argumentDefinitions, array $mutationArguments): array
     {

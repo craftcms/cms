@@ -10,18 +10,12 @@ use craft\db\Table;
  */
 class m230928_144045_add_subpath_to_volumes extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $this->addColumn(Table::VOLUMES, 'subpath', $this->string()->after('fs'));
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m230928_144045_add_subpath_to_volumes cannot be reverted.\n";

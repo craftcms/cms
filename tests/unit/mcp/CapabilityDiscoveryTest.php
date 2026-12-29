@@ -26,11 +26,12 @@ use craft\services\Elements;
 use craft\services\Mcp as McpService;
 use craft\services\OAuth;
 use craft\services\Users;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Discovery\DiscovererInterface;
-use Mcp\Capability\Discovery\DiscoveryState;
-use Mcp\Capability\Registry\ToolReference;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Discovery\DiscovererInterface;
+use Mcp\Server\Capability\Discovery\DiscoveryState;
+use Mcp\Server\Capability\Registry\ToolReference;
+use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\TestCase;
 use yii\base\Event;
 use yii\console\Application;
@@ -87,7 +88,8 @@ class CapabilityDiscoveryTest extends TestCase
         self::assertSame(['plugin_edit', 'plugin_read'], $this->toolNames($this->discovery->discover(__DIR__, [])));
 
         $this->app->identity->admin = true;
-        self::assertSame(['plugin_edit', 'plugin_read'], $this->toolNames($this->discovery->discover(__DIR__, [])));
+        $toolNames = $this->toolNames($this->discovery->discover(__DIR__, []));
+        self::assertSame(['plugin_edit', 'plugin_read'], $toolNames);
 
         $this->config->allowAdminChanges = true;
         self::assertSame(['plugin_configure', 'plugin_edit', 'plugin_read'], $this->toolNames($this->discovery->discover(__DIR__, [])));
@@ -131,7 +133,7 @@ class CapabilityDiscoveryTest extends TestCase
     {
         $this->app->identity->allowed = ['editContent'];
         $users = [];
-        Event::on(McpService::class, McpService::EVENT_DISCOVERING_CAPABILITY, function(DiscoveringCapability $event) use (&$users): void {
+        Event::on(McpService::class, McpService::EVENT_DISCOVERING_CAPABILITY, function (DiscoveringCapability $event) use (&$users): void {
             $users[] = $event->user;
             if ($event->reference instanceof ToolReference && $event->reference->tool->name === 'plugin_edit' && !$event->user?->can('accessCp')) {
                 $event->allowed = false;
@@ -149,7 +151,7 @@ class CapabilityDiscoveryTest extends TestCase
 
     public function testPluginsCannotHideApprovedPublicCapabilities(): void
     {
-        Event::on(McpService::class, McpService::EVENT_DISCOVERING_CAPABILITY, function(DiscoveringCapability $event): void {
+        Event::on(McpService::class, McpService::EVENT_DISCOVERING_CAPABILITY, function (DiscoveringCapability $event): void {
             $event->allowed = false;
         });
         $settings = new Settings(['publicEnabled' => true, 'publicTools' => ['plugin_public']]);
@@ -164,7 +166,7 @@ class CapabilityDiscoveryTest extends TestCase
             new ElementQueryFactory(new Elements(['bulkOpDb' => new Connection()])),
             new EditionFeatures(new Users()),
         );
-        Event::on(AdminInstructions::class, AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS, function(CollectingServerInstructions $event): void {
+        Event::on(AdminInstructions::class, AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS, function (CollectingServerInstructions $event): void {
             $event->instructions[] = 'Start with account.get.';
         });
 
@@ -187,7 +189,7 @@ class CapabilityDiscoveryTest extends TestCase
         $this->app->getConfig()->getMcp()
             ->instructions('Internal editorial notes.')
             ->serverInstructions(' Content is in Norwegian. ');
-        Event::on(AdminInstructions::class, AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS, function(CollectingServerInstructions $event): void {
+        Event::on(AdminInstructions::class, AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS, function (CollectingServerInstructions $event): void {
             $event->instructions[] = 'Start with account.get.';
         });
 
@@ -202,9 +204,77 @@ class CapabilityDiscoveryTest extends TestCase
         self::assertStringNotContainsString('Internal editorial notes.', $brief);
     }
 
+    public function testPluginToolsCanUseMcpSdk09ClassNames(): void
+    {
+        $state = (new CapabilityRegistry([LegacyPluginTools::class]))->definitions();
+        self::assertSame(['legacy_fail', 'legacy_greet'], $this->toolNames($state));
+
+        $this->expectException(ToolCallException::class);
+        (new LegacyPluginTools())->fail();
+    }
+
+    /**
+     * `catch` blocks, `instanceof` checks, and type declarations don't trigger autoloading, so they must work in a fresh process where
+     * nothing has used the mcp/sdk 0.9 names yet.
+     */
+    public function testMcpSdk09NamesWorkInCatchAndInstanceofOnFirstUse(): void
+    {
+        $code = <<<'PHP'
+            require $argv[1];
+            try {
+                throw new Mcp\Server\Exception\ToolCallException('x');
+            } catch (Mcp\Exception\ToolCallException) {
+                echo 'caught,';
+            }
+            try {
+                throw new Mcp\Client\Exception\ConnectionException('x');
+            } catch (Mcp\Exception\ExceptionInterface) {
+                echo 'caught,';
+            }
+            $tool = new Mcp\Schema\Tool(name: 't', title: null, inputSchema: ['type' => 'object'], description: null, annotations: null);
+            echo (new Mcp\Server\Capability\Registry\ToolReference($tool, fn() => null)) instanceof Mcp\Capability\Registry\ToolReference ? 'instanceof,' : 'missed,';
+            echo new Mcp\Server\Capability\Discovery\DiscoveryState() instanceof Mcp\Capability\Discovery\DiscoveryState ? 'state,' : 'missed,';
+            echo (new ReflectionClass(Mcp\Server\Event\ToolListChangedEvent::class))->newInstanceWithoutConstructor() instanceof Mcp\Event\ToolListChangedEvent ? 'event,' : 'missed,';
+            $takesServer = fn(Mcp\Server $server): string => 'server,';
+            echo $takesServer((new ReflectionClass(Mcp\Server\Server::class))->newInstanceWithoutConstructor());
+            $registry = (new ReflectionClass(Mcp\Server\Capability\Registry::class))->newInstanceWithoutConstructor();
+            $takesRegistry = fn(Mcp\Capability\RegistryInterface $registry): string => 'registry,';
+            echo $registry instanceof Mcp\Capability\Registry ? $takesRegistry($registry) : 'missed,';
+            $logger = (new ReflectionClass(Mcp\Server\Capability\Logger\ClientLogger::class))->newInstanceWithoutConstructor();
+            $takesLogger = fn(Mcp\Capability\Logger\ClientLogger $logger): string => 'logger,';
+            echo $logger instanceof Mcp\Capability\Logger\ClientLogger ? $takesLogger($logger) : 'missed,';
+            echo class_exists('Mcp\Capability\Attribute\MCPTool') ? 'case' : 'missed';
+            PHP;
+
+        $output = shell_exec(sprintf('%s -r %s %s 2>&1', escapeshellarg(PHP_BINARY), escapeshellarg($code), escapeshellarg(dirname(__DIR__, 3) . '/vendor/autoload.php')));
+        self::assertSame('caught,caught,instanceof,state,event,server,registry,logger,case', $output);
+    }
+
+    /**
+     * Composer's phar loads psr/log 1.x before its scripts require a project's autoloader.
+     */
+    public function testAutoloaderLoadsAfterAnOlderPsrLogHasLoaded(): void
+    {
+        $code = <<<'PHP'
+            namespace Psr\Log {
+                interface LoggerInterface
+                {
+                    public function emergency($message, array $context = array());
+                }
+            }
+            namespace {
+                require $argv[1];
+                echo 'loaded';
+            }
+            PHP;
+
+        $output = shell_exec(sprintf('%s -r %s %s 2>&1', escapeshellarg(PHP_BINARY), escapeshellarg($code), escapeshellarg(dirname(__DIR__, 3) . '/vendor/autoload.php')));
+        self::assertSame('loaded', $output);
+    }
+
     private function toolNames(DiscoveryState $state): array
     {
-        $names = array_map(static fn($reference) => $reference->tool->name, array_values($state->getTools()));
+        $names = array_map(static fn ($reference): string => $reference->tool->name, array_values($state->getTools()));
         sort($names);
         return $names;
     }
@@ -228,7 +298,7 @@ class DiscoveryTestApplication extends Application
     public function getUser(): object
     {
         return new class($this->identity) {
-            public function __construct(private User $identity)
+            public function __construct(private readonly User $identity)
             {
             }
             public function getIdentity(): User
@@ -283,5 +353,23 @@ class PluginTools
     public function publicInfo(): string
     {
         return 'public';
+    }
+}
+
+/**
+ * A plugin capability that still imports the mcp/sdk 0.9 class names.
+ */
+class LegacyPluginTools
+{
+    #[\Mcp\Capability\Attribute\McpTool(name: 'legacy_greet')]
+    public function greet(string $name): string
+    {
+        return "Hello, $name!";
+    }
+
+    #[\Mcp\Capability\Attribute\McpTool(name: 'legacy_fail')]
+    public function fail(): string
+    {
+        throw new \Mcp\Exception\ToolCallException('Legacy tool failed.');
     }
 }

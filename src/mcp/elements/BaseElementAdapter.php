@@ -7,6 +7,7 @@ namespace craft\mcp\elements;
 use Craft;
 use craft\base\Element;
 use craft\base\ElementInterface;
+use craft\base\NestedElementInterface;
 use craft\elements\db\ElementQueryInterface;
 use craft\elements\User;
 use craft\mcp\Authorization;
@@ -16,7 +17,7 @@ use craft\mcp\schema\CustomFieldSchema;
 use craft\mcp\serializers\ElementSerializer;
 use craft\models\ElementActivity;
 use Illuminate\Support\Arr;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * Default `elements_*` behavior for an element type.
@@ -123,7 +124,7 @@ abstract class BaseElementAdapter implements ElementAdapter
             'fieldSchemaContext' => $this->fieldSchemaContextSchema(),
             'duplicateModes' => $this->duplicateModes(),
             'notes' => $this->notes(),
-        ], static fn(mixed $value): bool => $value !== null && $value !== []);
+        ], static fn (mixed $value): bool => $value !== null && $value !== []);
     }
 
     public function listQuery(User $actor): ElementQueryInterface
@@ -155,7 +156,8 @@ abstract class BaseElementAdapter implements ElementAdapter
 
     public function canDelete(User $actor, ElementInterface $element): bool
     {
-        return Authorization::allows($actor, 'delete', $element);
+        // Like the control panel, require view access first, which includes access to the element's site
+        return Authorization::allows($actor, 'view', $element) && Authorization::allows($actor, 'delete', $element);
     }
 
     public function serialize(ElementInterface $element, ?array $fields = null, bool $summary = false): array
@@ -204,6 +206,11 @@ abstract class BaseElementAdapter implements ElementAdapter
         $this->authorizeSave($actor, $element);
         $this->populate($element, $attributes, $fields, $actor);
         $this->authorizeSave($actor, $element);
+
+        // Attributes such as an address's ownerId can move a nested element into a live owner
+        if ($element instanceof NestedElementInterface && !Craft::$app->getElements()->canSaveWithOwners($element, $actor)) {
+            throw new ToolCallException(sprintf('You are not authorized to save this %s.', $element::lowerDisplayName()));
+        }
 
         return $this->save($element, $actor);
     }
@@ -334,6 +341,8 @@ abstract class BaseElementAdapter implements ElementAdapter
 
     /**
      * Saves changes to an existing draft without creating another draft, as the control panel does.
+     *
+     * @since 5.13.0
      */
     protected function saveExistingDraft(ElementInterface $draft, User $actor): void
     {
@@ -362,6 +371,7 @@ abstract class BaseElementAdapter implements ElementAdapter
      * Returns the result for a saved draft, with instructions for the MCP client.
      *
      * @return array{element: array<string, mixed>, savedAsDraft: true, instructions: string}
+     * @since 5.13.0
      */
     protected function savedDraftResult(ElementInterface $draft, string $summary): array
     {

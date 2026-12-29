@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,12 +8,14 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\PropagationMethod;
+use craft\helpers\Db;
 use craft\models\EntryType;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
@@ -55,6 +58,35 @@ class EntriesTest extends TestCase
         ];
     }
 
+    public function testFailedSingleSavePreservesPendingProjectConfig(): void
+    {
+        $section = new Section([
+            'name' => 'Team',
+            'handle' => 'team',
+            'type' => Section::TYPE_SINGLE,
+        ]);
+        $section->setEntryTypes([$this->entries->getEntryTypeById(1000)]);
+        $section->setSiteSettings([new Section_SiteSettings([
+            'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => 'about us',
+        ])]);
+        $projectConfig = Craft::$app->getProjectConfig();
+        $projectConfig->set('custom.pending', 'keep');
+        $config = $projectConfig->get();
+        $changes = $projectConfig->getAppliedChanges();
+        try {
+            $this->entries->saveSection($section);
+            self::fail('The Single URI should be invalid.');
+        } catch (\yii\base\Exception $e) {
+            self::assertStringContainsString('Couldn’t save single entry', $e->getMessage());
+        }
+        self::assertSame($config, $projectConfig->get());
+        self::assertSame($changes, $projectConfig->getAppliedChanges());
+        self::assertNull($section->id);
+        self::assertNull($this->entries->getSectionByHandle('team'));
+    }
+
     /**
      * @throws \Throwable
      */
@@ -85,7 +117,7 @@ class EntriesTest extends TestCase
             'authorId' => $this->userA->id,
         ]);
 
-        $commands = $this->_captureAuthorWriteCommands(fn() => $this->tester->saveElement($entry));
+        $commands = $this->_captureAuthorWriteCommands(fn () => $this->tester->saveElement($entry));
         $entryId = $entry->id;
         self::assertNotNull($entryId);
 
@@ -95,7 +127,7 @@ class EntriesTest extends TestCase
         ], $this->_savedAuthors($entryId));
 
         $entry->authorId = $this->userB->id;
-        $commands = $this->_captureAuthorWriteCommands(fn() => $this->tester->saveElement($entry));
+        $commands = $this->_captureAuthorWriteCommands(fn () => $this->tester->saveElement($entry));
 
         self::assertSame(['DELETE', 'INSERT'], $commands);
         self::assertSame([
@@ -114,7 +146,7 @@ class EntriesTest extends TestCase
         ]);
 
         try {
-            $commands = $this->_captureAuthorWriteCommands(fn() => $this->tester->saveElement($authorlessEntry));
+            $commands = $this->_captureAuthorWriteCommands(fn () => $this->tester->saveElement($authorlessEntry));
         } finally {
             $section->minAuthors = $oldMinAuthors;
         }
@@ -130,7 +162,7 @@ class EntriesTest extends TestCase
      */
     public function testRevisionsRecordOnlyChangedEntryAttributes(): void
     {
-        $revisionAttributes = fn(Entry $entry): array => (new Query())
+        $revisionAttributes = fn (Entry $entry): array => (new Query())
             ->select(['c.attribute'])
             ->from(['c' => Table::CHANGEDATTRIBUTES])
             ->innerJoin(['e' => Table::ELEMENTS], '[[e.id]] = [[c.elementId]]')
@@ -160,6 +192,86 @@ class EntriesTest extends TestCase
         self::assertSame(['postDate'], $revisionAttributes($entry));
     }
 
+    public function testRevertingAnEntryRestoresItsAuthorsInOrder(): void
+    {
+        $revisions = Craft::$app->getRevisions();
+        $section = $this->entryA->getSection();
+        $maxAuthors = $section->maxAuthors;
+        $section->maxAuthors = 2;
+        try {
+            $entry = Entry::find()->id($this->entryA->id)->one();
+            $entry->setAuthorIds([$this->userB->id, $this->userA->id]);
+            $this->tester->saveElement($entry);
+            $authors = [[$this->userB->id, 1], [$this->userA->id, 2]];
+            self::assertSame($authors, $this->_savedAuthors($entry->id));
+            $revisionId = $revisions->createRevision(Entry::find()->id($entry->id)->one(), $this->userB->id, force: true);
+            self::assertSame($authors, $this->_savedAuthors($revisionId));
+
+            $entry->setAuthorIds([$this->userB->id]);
+            $this->tester->saveElement($entry);
+            self::assertSame([[$this->userB->id, 1]], $this->_savedAuthors($entry->id));
+
+            sleep(1);
+            $drafts = Craft::$app->getDrafts();
+            $draft = $drafts->createDraft($entry, $this->userB->id);
+            self::assertSame([[$this->userB->id, 1]], $this->_savedAuthors($draft->id));
+
+            $revision = Entry::find()->id($revisionId)->revisions()->status(null)->one();
+            $state = Craft::$app->state;
+            Craft::$app->state = Craft::$app::STATE_AFTER_REQUEST;
+            try {
+                $revisions->revertToRevision($revision, $this->userB->id);
+            } finally {
+                Craft::$app->state = $state;
+            }
+            self::assertSame($authors, $this->_savedAuthors($entry->id));
+
+            $draft = Entry::find()->draftId($draft->draftId)->status(null)->one();
+            self::assertSame([$this->userB->id], $draft->getAuthorIds());
+            $published = $drafts->applyDraft($draft);
+            self::assertSame($authors, $this->_savedAuthors($published->id));
+        } finally {
+            $section->maxAuthors = $maxAuthors;
+        }
+    }
+
+    public function testRevertingARevisionMissingRequiredAuthorsKeepsTheLiveAuthors(): void
+    {
+        $revisions = Craft::$app->getRevisions();
+        $revisionId = $revisions->createRevision($this->entryA, $this->userB->id, force: true);
+        Db::delete(Table::ENTRIES_AUTHORS, ['entryId' => $revisionId]);
+        self::assertSame([], $this->_savedAuthors($revisionId));
+        $revision = Entry::find()->id($revisionId)->revisions()->status(null)->one();
+        $revisions->revertToRevision($revision, $this->userB->id);
+        self::assertSame([[$this->userA->id, 1]], $this->_savedAuthors($this->entryA->id));
+    }
+
+    /**
+     * @see https://github.com/craftcms/cms/issues/21634
+     * @throws \Throwable
+     */
+    public function testMergingCanonicalChangesKeepsTheDraftId(): void
+    {
+        $draft = Craft::$app->getDrafts()->createDraft($this->entryA, $this->userA->id);
+
+        // Reverting to a revision saved by an older Craft version could record `id` as changed on the canonical entry
+        Craft::$app->getDb()->createCommand()
+            ->upsert(Table::CHANGEDATTRIBUTES, [
+                'elementId' => $this->entryA->id,
+                'siteId' => $this->entryA->siteId,
+                'attribute' => 'id',
+                'dateUpdated' => Db::prepareDateForDb(new \DateTime()),
+                'propagated' => false,
+            ])
+            ->execute();
+
+        $draft = Entry::find()->draftId($draft->draftId)->status(null)->one();
+        Craft::$app->getElements()->mergeCanonicalChanges($draft);
+
+        self::assertNotSame($this->entryA->id, $draft->id);
+        self::assertTrue(Entry::find()->id($this->entryA->id)->status(null)->exists());
+    }
+
     /**
      * @throws \Throwable
      */
@@ -167,7 +279,7 @@ class EntriesTest extends TestCase
     {
         /** @var Entry $entry */
         $entry = Entry::find()->id($this->entryA->id)->one();
-        $authorsChanged = fn() => (new Query())
+        $authorsChanged = fn () => (new Query())
             ->from(Table::CHANGEDATTRIBUTES)
             ->where(['elementId' => $entry->id, 'attribute' => 'authorIds'])
             ->exists();
@@ -258,6 +370,105 @@ class EntriesTest extends TestCase
         }
     }
 
+    public function testSplittingStructureEntriesAcrossSitesKeepsParentUris(): void
+    {
+        $entryType = $this->entries->getEntryTypeById(1000);
+        $siteA = Craft::$app->getSites()->getPrimarySite()->id;
+        $siteB = Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
+        $section = $this->_makeSection('splitStructure', Section::TYPE_STRUCTURE, $entryType, [
+            $siteA => '{parent.uri}/{slug}',
+            $siteB => '{parent.uri}/{slug}',
+        ]);
+
+        try {
+            $this->_makeEntry($section, $entryType, 'first', $siteA);
+            $parent = $this->_makeEntry($section, $entryType, 'parent', $siteA);
+            $child = $this->_makeEntry($section, $entryType, 'child', $siteA, $parent->id);
+            $this->_runQueue();
+            self::assertSame('parent/child', $this->_uri($child->id, $siteA));
+
+            $section = $this->entries->getSectionById($section->id);
+            $section->propagationMethod = PropagationMethod::None;
+            self::assertTrue($this->entries->saveSection($section));
+            self::assertSame($section->structureId, $this->entries->getSectionById($section->id)->structureId);
+            $this->_runQueue();
+
+            $copy = Entry::find()->sectionId($section->id)->siteId($siteB)->slug('child')->one();
+            self::assertNotSame($child->id, $copy->id);
+            self::assertSame('parent/child', $this->_uri($child->id, $siteA));
+            self::assertSame('parent/child', $copy->uri);
+        } finally {
+            $this->entries->deleteSection($section);
+        }
+    }
+
+    public function testDisablingPropagationKeepsTheEntryAuthorInEachSite(): void
+    {
+        $entryType = $this->entries->getEntryTypeById(1000);
+        $siteA = Craft::$app->getSites()->getPrimarySite()->id;
+        $siteB = Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
+        $section = $this->_makeSection('articles', Section::TYPE_CHANNEL, $entryType, [$siteA => null, $siteB => null]);
+
+        try {
+            $entry = $this->_makeEntry($section, $entryType, 'article', $siteA);
+            $author = User::find()->admin()->one();
+            $entry->setAuthorIds([$author->id]);
+            $this->tester->saveElement($entry);
+            self::assertSame([$author->id], Entry::find()->id($entry->id)->siteId($siteB)->one()->getAuthorIds());
+
+            $section->propagationMethod = PropagationMethod::None;
+            self::assertTrue($this->entries->saveSection($section));
+            $this->_runQueue();
+
+            $copy = Entry::find()->sectionId($section->id)->siteId($siteB)->status(null)->one();
+            self::assertNotSame($entry->id, $copy->id);
+            self::assertSame([$author->id], $copy->getAuthorIds());
+        } finally {
+            $this->entries->deleteSection($section);
+        }
+    }
+
+    public static function restoreNestingDataProvider(): array
+    {
+        return [
+            'enabled parent' => [true],
+            'disabled parent' => [false],
+        ];
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[DataProvider('restoreNestingDataProvider')]
+    public function testRestoringADeletedStructureSectionKeepsItsNesting(bool $parentEnabled): void
+    {
+        $entryType = $this->entries->getEntryTypeById(1000);
+        $siteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $section = $this->_makeSection('restoreStructure', Section::TYPE_STRUCTURE, $entryType, [$siteId => '{slug}']);
+
+        try {
+            $about = $this->_makeEntry($section, $entryType, 'about', $siteId);
+            $contact = $this->_makeEntry($section, $entryType, 'contact', $siteId);
+            $pricing = $this->_makeEntry($section, $entryType, 'pricing', $siteId, $about->id);
+            if (!$parentEnabled) {
+                Db::update(Table::ELEMENTS, ['enabled' => false], ['id' => $about->id]);
+            }
+            $projectConfig = Craft::$app->getProjectConfig();
+            $config = $projectConfig->get("sections.$section->uid");
+
+            $this->entries->deleteSection($section);
+            $projectConfig->set("sections.$section->uid", $config);
+
+            $restored = Entry::find()->sectionId($section->id)->status(null)->all();
+            self::assertSame(
+                [[$about->id, 1], [$pricing->id, 2], [$contact->id, 1]],
+                array_map(fn (Entry $entry): array => [$entry->id, $entry->level], $restored),
+            );
+        } finally {
+            $this->entries->deleteSectionById($section->id);
+        }
+    }
+
     private function _runQueue(): void
     {
         /** @var Queue $queue */
@@ -291,7 +502,7 @@ class EntriesTest extends TestCase
             'propagationMethod' => $propagationMethod,
         ]);
         $section->setEntryTypes([$entryType]);
-        $section->setSiteSettings(array_map(fn(int $siteId) => new Section_SiteSettings([
+        $section->setSiteSettings(array_map(fn (int $siteId): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $siteId,
             'hasUrls' => $uriFormats[$siteId] !== null,
             'uriFormat' => $uriFormats[$siteId],
@@ -323,7 +534,7 @@ class EntriesTest extends TestCase
             'slug' => $slug,
         ]);
 
-        if ($siteIds) {
+        if ($siteIds !== []) {
             $entry->setEnabledForSite(array_fill_keys($siteIds, true));
         }
 
@@ -381,14 +592,11 @@ class EntriesTest extends TestCase
             ->all();
 
         return array_map(
-            fn(array $row): array => [(int)$row['authorId'], (int)$row['sortOrder']],
+            fn (array $row): array => [(int)$row['authorId'], (int)$row['sortOrder']],
             $rows,
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -415,9 +623,6 @@ class EntriesTest extends TestCase
         $this->tester->saveElement($this->entryB);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         $this->tester->deleteElement($this->entryA);

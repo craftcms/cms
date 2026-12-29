@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,16 +17,11 @@ use craft\gql\types\ColorData;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class ColorDataType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.12.0
  */
 class ColorDataType implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function generateTypes(mixed $context = null): array
     {
         return [static::generateType($context)];
@@ -39,15 +35,12 @@ class ColorDataType implements GeneratorInterface, SingleGeneratorInterface
         return 'ColorData';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function generateType(mixed $context): ObjectType
     {
         $typeName = self::getName();
-        return GqlEntityRegistry::getOrCreate($typeName, fn(): ColorData => new ColorData([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): ColorData => new ColorData([
             'name' => $typeName,
-            'fields' => fn() => Craft::$app->getGql()->prepareFieldDefinitions([
+            'fields' => fn () => Craft::$app->getGql()->prepareFieldDefinitions([
                 'hex' => [
                     'name' => 'hex',
                     'type' => Type::string(),

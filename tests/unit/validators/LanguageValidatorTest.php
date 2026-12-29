@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,8 +17,6 @@ use UnitTester;
 use yii\base\NotSupportedException;
 
 /**
- * Class LanguageValidatorTest
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2
@@ -99,9 +98,6 @@ class LanguageValidatorTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     protected function _before(): void
     {
         parent::_before();

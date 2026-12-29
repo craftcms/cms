@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,9 +25,6 @@ class ContentBlockQuery extends ElementQuery implements NestedElementQueryInterf
 {
     use NestedElementQueryTrait;
 
-    /**
-     * @inheritdoc
-     */
     protected function beforePrepare(): bool
     {
         if (!parent::beforePrepare()) {

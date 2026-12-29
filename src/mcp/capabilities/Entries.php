@@ -13,12 +13,12 @@ use craft\mcp\elements\ElementAdapterRegistry;
 use craft\mcp\McpActor;
 use craft\mcp\serializers\ElementSerializer;
 use craft\services\Elements;
-use Mcp\Capability\Attribute\McpResourceTemplate;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ResourceReadException;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpResourceTemplate;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ResourceReadException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * Entry-specific MCP capabilities. Entries are listed and managed through the `elements_*` tools.
@@ -112,7 +112,7 @@ readonly class Entries
             return $this->moved($entry->id, $owner, $targetField);
         }
 
-        if (!in_array($entry->getTypeId(), array_map(fn($type) => $type->id, $targetField->getEntryTypes()), true)) {
+        if (!in_array($entry->getTypeId(), array_map(fn ($type): ?int => $type->id, $targetField->getEntryTypes()), true)) {
             throw new ToolCallException(sprintf('The %s field doesn’t accept %s entries.', $toField, $entry->getType()->handle));
         }
 
@@ -130,7 +130,7 @@ readonly class Entries
 
         $sortOrder = $this->insert($this->ids($target, $targetField), 0, $position);
 
-        $newId = Craft::$app->getDb()->transaction(function() use ($entry, $owner, $field, $target, $targetField, $sortOrder, $siteId): int {
+        $newId = Craft::$app->getDb()->transaction(function () use ($entry, $owner, $field, $target, $targetField, $sortOrder, $siteId): int {
             $copy = $this->elements->duplicateElement($entry, [
                 'fieldId' => $targetField->id,
                 'primaryOwnerId' => $target->id,
@@ -224,7 +224,7 @@ readonly class Entries
             'id' => $id,
             'ownerId' => $owner->id,
             'field' => $field->handle,
-            'entries' => array_map(fn(Entry $entry) => $this->elementSerializer->summarize($entry), $entries),
+            'entries' => array_map($this->elementSerializer->summarize(...), $entries),
         ];
     }
 }

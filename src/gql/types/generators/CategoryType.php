@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,16 +20,11 @@ use craft\gql\types\elements\Category;
 use craft\helpers\Gql as GqlHelper;
 
 /**
- * Class CategoryType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class CategoryType extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function generateTypes(mixed $context = null): array
     {
         $categoryGroups = Craft::$app->getCategories()->getAllGroups();
@@ -49,16 +45,13 @@ class CategoryType extends Generator implements GeneratorInterface, SingleGenera
         return $gqlTypes;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function generateType(mixed $context): ObjectType
     {
         $typeName = CategoryElement::gqlTypeName($context);
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn(): Category => new Category([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): Category => new Category([
             'name' => $typeName,
-            'fields' => function() use ($context, $typeName) {
+            'fields' => function () use ($context, $typeName) {
                 $contentFieldGqlTypes = self::getContentFields($context);
                 $categoryGroupFields = array_merge(CategoryInterface::getFieldDefinitions(), $contentFieldGqlTypes);
                 return Craft::$app->getGql()->prepareFieldDefinitions($categoryGroupFields, $typeName);

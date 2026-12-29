@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,6 +14,7 @@ use craft\helpers\DateTimeHelper;
 use craft\records\GqlToken as GqlSchemaRecord;
 use craft\validators\UniqueValidator;
 use DateTime;
+use Stringable;
 
 /**
  * GraphQL token class
@@ -21,7 +23,7 @@ use DateTime;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.4.0
  */
-class GqlToken extends Model
+class GqlToken extends Model implements Stringable
 {
     /**
      * The public access token value.
@@ -100,9 +102,6 @@ class GqlToken extends Model
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -121,7 +120,7 @@ class GqlToken extends Model
      */
     public function __toString(): string
     {
-        return $this->name;
+        return (string) $this->name;
     }
 
     /**

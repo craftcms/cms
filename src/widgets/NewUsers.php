@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,9 +23,6 @@ use craft\web\assets\newusers\NewUsersAsset;
  */
 class NewUsers extends Widget
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'New {type}', [
@@ -32,9 +30,6 @@ class NewUsers extends Widget
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function isSelectable(): bool
     {
         // This widget is only available for Craft Pro, and requires the viewUsers permission
@@ -44,9 +39,6 @@ class NewUsers extends Widget
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return 'user-group';
@@ -62,9 +54,6 @@ class NewUsers extends Widget
      */
     public ?string $dateRange = null;
 
-    /**
-     * @inheritdoc
-     */
     public function getTitle(): ?string
     {
         if ($groupId = $this->userGroupId) {
@@ -82,9 +71,6 @@ class NewUsers extends Widget
         return parent::getTitle();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBodyHtml(): ?string
     {
         if (
@@ -104,9 +90,6 @@ class NewUsers extends Widget
         return '';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return Craft::$app->getView()->renderTemplate('_components/widgets/NewUsers/settings.twig',

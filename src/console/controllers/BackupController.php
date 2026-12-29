@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,9 +20,6 @@ use craft\helpers\Console;
  */
 class BackupController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public $defaultAction = 'db';
 
     /**
@@ -36,9 +34,6 @@ class BackupController extends Controller
      */
     public bool $overwrite = false;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -49,7 +44,6 @@ class BackupController extends Controller
 
     /**
      * DEPRECATED. Use `db/backup` instead.
-     *
      */
     public function actionDb(?string $path = null): int
     {

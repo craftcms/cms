@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -31,14 +32,8 @@ class UpController extends Controller
      */
     public bool $noBackup = false;
 
-    /**
-     * @inheritdoc
-     */
     public bool $isolated = true;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         return array_merge(parent::options($actionID), [
@@ -108,18 +103,26 @@ class UpController extends Controller
             $projectConfig->writeYamlFiles(true);
         }
 
+        // Send the new Craft and plugin versions, and any plugin changes, to the Craft API
+        $updatesService = Craft::$app->getUpdates();
+        if ($pendingChanges || $updatesService->getIsLicenseInfoRefreshPending()) {
+            $this->stdout('Updating license info ... ');
+            $updatesService->refreshLicenseInfo();
+            $this->stdout("done\n", Console::FG_GREEN);
+        }
+
         return ExitCode::OK;
     }
 
     private function showLicensingIssues(): bool
     {
         $this->stdout('Fetching license info ... ');
-        Craft::$app->getUpdates()->getUpdates(true);
+        Craft::$app->getUpdates()->refreshLicenseInfo();
         $this->stdout("done\n", Console::FG_GREEN);
 
         $issues = App::licensingIssues([LicenseKeyStatus::Astray->value]);
 
-        if (empty($issues)) {
+        if ($issues === []) {
             return true;
         }
 

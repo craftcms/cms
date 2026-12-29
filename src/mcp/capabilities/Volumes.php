@@ -12,9 +12,9 @@ use craft\mcp\schema\FieldLayoutConfig;
 use craft\models\Volume;
 use craft\services\Volumes as VolumeService;
 use Illuminate\Support\Arr;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Request\CallToolRequest;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 
 /**
@@ -23,8 +23,8 @@ use Mcp\Server\RequestContext;
 class Volumes
 {
     public function __construct(
-        private FieldLayoutConfig $fieldLayouts,
-        private VolumeService $volumes,
+        private readonly FieldLayoutConfig $fieldLayouts,
+        private readonly VolumeService $volumes,
     ) {
     }
 

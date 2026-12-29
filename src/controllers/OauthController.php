@@ -51,7 +51,7 @@ class OauthController extends Controller
                 'class' => RateLimiter::class,
                 'only' => ['register', 'authorize', 'token'],
                 'enableRateLimitHeaders' => false,
-                'user' => fn(): IpRateLimitIdentity => new IpRateLimitIdentity([
+                'user' => fn (): IpRateLimitIdentity => new IpRateLimitIdentity([
                     'limit' => 60,
                     'window' => 60,
                     'keyPrefix' => 'oauth',
@@ -63,7 +63,7 @@ class OauthController extends Controller
                 'class' => RateLimiter::class,
                 'only' => ['register'],
                 'enableRateLimitHeaders' => false,
-                'user' => function() {
+                'user' => function (): ?IpRateLimitIdentity {
                     $config = Craft::$app->getConfig()->getOAuth();
                     if ($config->registrationRateLimit === false) {
                         return null;
@@ -79,9 +79,6 @@ class OauthController extends Controller
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function bindActionParams($action, $params): array
     {
         // Site action URLs identify the resource with `oauthResource`, because clients send their RFC 8707 resource
@@ -143,13 +140,15 @@ class OauthController extends Controller
         if ($this->isReservedClientName($name)) {
             return $this->error('invalid_client_metadata', 'The client name is reserved.');
         }
-        if (isset($data['token_endpoint_auth_method']) && $data['token_endpoint_auth_method'] !== 'none') {
-            return $this->error('invalid_client_metadata', 'Only public clients are supported.');
+        $authMethod = $data['token_endpoint_auth_method'] ?? 'none';
+        $authMethods = Craft::$app->getOAuth()->getTokenEndpointAuthMethods();
+        if (!in_array($authMethod, $authMethods, true)) {
+            return $this->error('invalid_client_metadata', sprintf('The token endpoint authentication method must be %s.', implode(', ', $authMethods)));
         }
         if (isset($data['grant_types']) && (
             !is_array($data['grant_types']) ||
             !array_is_list($data['grant_types']) ||
-            array_filter($data['grant_types'], 'is_string') !== $data['grant_types'] ||
+            array_filter($data['grant_types'], is_string(...)) !== $data['grant_types'] ||
             !in_array('authorization_code', $data['grant_types'], true) ||
             array_diff($data['grant_types'], ['authorization_code', 'refresh_token'])
         )) {
@@ -163,10 +162,13 @@ class OauthController extends Controller
         }
 
         $id = StringHelper::UUID();
+        // Confidential clients get a secret. Like Passport, only its hash is stored. They still need PKCE.
+        $secret = $authMethod === 'none' ? null : Craft::$app->getSecurity()->generateRandomString(40);
         $now = Db::prepareDateForDb(new DateTime());
         Craft::$app->getDb()->createCommand()->insert(Table::OAUTH_CLIENTS, [
             'id' => $id,
             'name' => $name,
+            'secret' => $secret !== null ? password_hash($secret, PASSWORD_DEFAULT) : null,
             'redirect_uris' => json_encode($uris, JSON_THROW_ON_ERROR),
             'grant_types' => json_encode(['authorization_code', 'refresh_token'], JSON_THROW_ON_ERROR),
             'scopes' => json_encode(array_keys($definition->scopes), JSON_THROW_ON_ERROR),
@@ -177,15 +179,20 @@ class OauthController extends Controller
         ])->execute();
 
         $this->response->setStatusCode(201);
-        return $this->asJson([
+        $response = [
             'client_id' => $id,
             'client_name' => $name,
             'grant_types' => ['authorization_code', 'refresh_token'],
             'response_types' => ['code'],
             'redirect_uris' => $uris,
             'scope' => implode(' ', array_keys($definition->scopes)),
-            'token_endpoint_auth_method' => 'none',
-        ]);
+            'token_endpoint_auth_method' => $authMethod,
+        ];
+        if ($secret !== null) {
+            $response['client_secret'] = $secret;
+            $response['client_secret_expires_at'] = 0;
+        }
+        return $this->asJson($response);
     }
 
     public function actionAuthorize(string $resource): Response
@@ -199,6 +206,12 @@ class OauthController extends Controller
             $request = $this->psrRequest();
             if (($request->getQueryParams()['code_challenge_method'] ?? null) !== 'S256') {
                 throw OAuthServerException::invalidRequest('code_challenge_method', 'Only S256 PKCE is supported.');
+            }
+            // League only requires a challenge from public clients, but confidential clients need one too.
+            // League trims it, and treats a blank one as missing.
+            $challenge = $request->getQueryParams()['code_challenge'] ?? null;
+            if (!is_string($challenge) || trim($challenge) === '') {
+                throw OAuthServerException::invalidRequest('code_challenge', 'Only S256 PKCE is supported.');
             }
             $authorization = $oauth->server($resource)->validateAuthorizationRequest($request);
             if (!$authorization->getScopes()) {
@@ -214,8 +227,10 @@ class OauthController extends Controller
             $prompts = preg_split('/\s+/', trim((string)$this->request->getQueryParam('prompt', '')), flags: PREG_SPLIT_NO_EMPTY);
             $session = Craft::$app->getSession();
             $userSession = Craft::$app->getUser();
-            if (!in_array('accessCp', $definition->permissions, true)) {
-                $general = Craft::$app->getConfig()->getGeneral();
+            $general = Craft::$app->getConfig()->getGeneral();
+            // Resources without `accessCp` use the front-end login, except on control panel requests in headless mode,
+            // where the site may not serve a Craft login
+            if (!in_array('accessCp', $definition->permissions, true) && (!$general->headlessMode || !$this->request->getIsCpRequest())) {
                 $loginPath = $general->getLoginPath() ?: $general->actionTrigger . '/users/login';
                 $userSession->loginUrl = UrlHelper::isFullUrl($loginPath) ? $loginPath : $this->siteHostUrl(UrlHelper::siteUrl($loginPath));
 
@@ -262,14 +277,14 @@ class OauthController extends Controller
 
             $authToken = Craft::$app->getSecurity()->generateRandomString(40);
             $pending = $session->get('oauthPending', []);
-            $pending = array_filter($pending, fn(array $item): bool => $item['expires'] > time());
+            $pending = array_filter($pending, fn (array $item): bool => $item['expires'] > time());
             if (count($pending) >= 10) {
                 array_shift($pending);
             }
             $pending[$authToken] = ['request' => serialize($authorization), 'expires' => time() + 600, 'userId' => $user->id, 'resourceId' => $definition->id];
             $session->set('oauthPending', $pending);
 
-            $requested = array_map(fn(ScopeEntityInterface $scope) => $scope->getIdentifier(), $authorization->getScopes());
+            $requested = array_map(fn (ScopeEntityInterface $scope): string => $scope->getIdentifier(), $authorization->getScopes());
             $choices = $definition->levelChoices($requested, $user);
             if ($choices) {
                 $requested = array_diff($requested, $definition->scopeLevels);
@@ -288,12 +303,12 @@ class OauthController extends Controller
                 'redirectHost' => $redirectUri ? $this->redirectHost($redirectUri) : null,
                 'authToken' => $authToken,
                 'consentDescription' => $definition->consentDescription,
-                'accessOptions' => array_map(fn(string $level): array => [
+                'accessOptions' => array_map(fn (string $level): array => [
                     'value' => $level,
                     'label' => $definition->scopeLabels[$level] ?? $level,
                     'description' => $definition->scopes[$level],
                 ], $choices),
-                'scopes' => array_map(fn(string $scope) => $definition->scopes[$scope], array_values($requested)),
+                'scopes' => array_map(fn (string $scope) => $definition->scopes[$scope], array_values($requested)),
                 'approveAction' => $oauth->url('approve', $resource),
                 'denyAction' => $oauth->url('deny', $resource),
             ], View::TEMPLATE_MODE_CP);
@@ -316,6 +331,18 @@ class OauthController extends Controller
     {
         $this->requirePostRequest();
         try {
+            // Check confidential clients’ secrets before taking the lock, so slow hash checks for wrong secrets can’t
+            // hold up other clients’ token requests.
+            [$authUser, $authPassword] = $this->request->getAuthCredentials();
+            $clientId = $this->tokenRequestParam('client_id', $authUser);
+            $secret = $this->tokenRequestParam('client_secret', $authPassword);
+            if ($clientId !== null && $secret !== null) {
+                $client = (new Repositories(Craft::$app->getOAuth()->getResource($resource)))->getClientEntity($clientId);
+                if ($client instanceof Client && $client->isConfidential() && !$client->verifySecret($secret)) {
+                    throw OAuthServerException::invalidClient($this->psrRequest());
+                }
+            }
+
             // Serialize issuance so an authorization code or rotating refresh token cannot be redeemed twice concurrently.
             $mutex = Craft::$app->getMutex();
             $lock = 'oauth-token-' . $resource;
@@ -323,7 +350,7 @@ class OauthController extends Controller
                 return $this->error('temporarily_unavailable', 'Token issuance is busy. Try again.', 503);
             }
             try {
-                $response = Craft::$app->getDb()->transaction(fn() => Craft::$app->getOAuth()->server($resource)->respondToAccessTokenRequest($this->psrRequest(), new PsrResponse()));
+                $response = Craft::$app->getDb()->transaction(fn () => Craft::$app->getOAuth()->server($resource)->respondToAccessTokenRequest($this->psrRequest(), new PsrResponse()));
             } finally {
                 $mutex->release($lock);
             }
@@ -420,7 +447,7 @@ class OauthController extends Controller
     {
         $brandNames = [
             Craft::$app->getSystemName(),
-            ...array_map(fn(Site $site) => $site->getName(), Craft::$app->getSites()->getAllSites(true)),
+            ...array_map(fn (Site $site): string => $site->getName(), Craft::$app->getSites()->getAllSites(true)),
         ];
 
         // The consent screen translates the system name, and could be shown in any app or site language, regardless
@@ -478,6 +505,23 @@ class OauthController extends Controller
             }
         }
         return false;
+    }
+
+    /**
+     * Returns a token request’s body param, falling back to an HTTP basic auth credential, as League’s grants read
+     * them: trimmed, with blank values treated as missing. Returns `null` for non-scalar values, which League rejects.
+     */
+    private function tokenRequestParam(string $name, ?string $default): ?string
+    {
+        $value = $this->request->getBodyParam($name);
+        if ($value !== null && !is_scalar($value)) {
+            return null;
+        }
+        $value = trim((string)$value);
+        if ($value === '') {
+            $value = trim((string)$default);
+        }
+        return $value !== '' ? $value : null;
     }
 
     private function psrRequest(): ServerRequestInterface

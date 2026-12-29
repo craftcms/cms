@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -93,9 +94,6 @@ class ProjectConfigController extends Controller
      */
     private array $_completedPaths = [];
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -250,17 +248,11 @@ class ProjectConfigController extends Controller
 
         foreach (explode("\n", $diff) as $line) {
             $firstChar = $line[0] ?? '';
-            switch ($firstChar) {
-                case '-':
-                    $this->stdout($line . PHP_EOL, Console::FG_RED);
-                    break;
-                case '+':
-                    $this->stdout($line . PHP_EOL, Console::FG_GREEN);
-                    break;
-                default:
-                    $this->stdout($line . PHP_EOL);
-                    break;
-            }
+            match ($firstChar) {
+                '-' => $this->stdout($line . PHP_EOL, Console::FG_RED),
+                '+' => $this->stdout($line . PHP_EOL, Console::FG_GREEN),
+                default => $this->stdout($line . PHP_EOL),
+            };
         }
 
         $this->stdout(PHP_EOL);

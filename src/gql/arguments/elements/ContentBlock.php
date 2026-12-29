@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -15,16 +16,11 @@ use craft\gql\types\QueryArgument;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class ContentBlock
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.8.0
  */
 class ContentBlock extends ElementArguments
 {
-    /**
-     * @inheritdoc
-     */
     public static function getArguments(): array
     {
         return array_merge(parent::getArguments(), [
@@ -51,13 +47,10 @@ class ContentBlock extends ElementArguments
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getContentArguments(): array
     {
         $gqlService = Craft::$app->getGql();
-        return $gqlService->getOrSetContentArguments(ContentBlockElement::class, function() use ($gqlService): array {
+        return $gqlService->getOrSetContentArguments(ContentBlockElement::class, function () use ($gqlService): array {
             /** @var ContentBlockField[] $fields */
             $fields = Craft::$app->getFields()->getFieldsByType(ContentBlockField::class);
 

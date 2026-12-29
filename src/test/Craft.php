@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -94,12 +95,8 @@ class Craft extends Yii2
     protected array $requiredEvents = [];
 
     /**
-     * Craft constructor.
-     *
      * We need to merge the config settings here as this is the earliest point in the instance's existence.
      * Doing it in _initialize() won't work as the config variables have already been added.
-     *
-     * @param null $config
      */
     public function __construct(ModuleContainer $moduleContainer, $config = null)
     {
@@ -109,9 +106,6 @@ class Craft extends Yii2
         parent::__construct($moduleContainer, $config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function _initialize(): void
     {
         parent::_initialize();
@@ -122,9 +116,6 @@ class Craft extends Yii2
         self::$instance = $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function _beforeSuite($settings = []): void
     {
         parent::_beforeSuite($settings);
@@ -136,9 +127,6 @@ class Craft extends Yii2
         TestSetup::removeProjectConfigFolders(CRAFT_CONFIG_PATH . DIRECTORY_SEPARATOR . 'project');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function _afterSuite(): void
     {
         parent::_afterSuite();
@@ -292,6 +280,7 @@ class Craft extends Yii2
      * @throws InvalidConfigException
      * @throws Throwable
      * @throws InvalidPluginException
+     * @param array<string, mixed> $plugin
      */
     public function installPlugin(array $plugin): void
     {
@@ -302,7 +291,7 @@ class Craft extends Yii2
 
     public static function getCodeceptionName(): string
     {
-        return '\craft\test\Craft';
+        return '\\' . self::class;
     }
 
     public static function normalizePathSeparators(mixed $path): string|false
@@ -339,7 +328,7 @@ class Craft extends Yii2
         $eventTriggered = false;
 
         // Listen to this event and log it.
-        Event::on($class, $eventName, function($event) use (&$eventTriggered, $eventInstance, $eventValues): void {
+        Event::on($class, $eventName, function ($event) use (&$eventTriggered, $eventInstance, $eventValues): void {
             $eventTriggered = true;
 
             if ($eventInstance && !$event instanceof $eventInstance) {
@@ -546,6 +535,9 @@ class Craft extends Yii2
         return null;
     }
 
+    /**
+     * @return \craft\test\EventItem[]
+     */
     public function createEventItems(array $config = []): array
     {
         $items = [];

@@ -39,7 +39,7 @@ class ScopeGroup
         $scopes = array_keys($this->scopes);
 
         if ($this->userScopes) {
-            $scopes = array_values(array_intersect($scopes, ($this->userScopes)($user, $scopes)));
+            return array_values(array_intersect($scopes, ($this->userScopes)($user, $scopes)));
         }
 
         return $scopes;

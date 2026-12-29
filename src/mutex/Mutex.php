@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,7 +14,6 @@ use yii\di\Instance;
 use yii\mutex\Mutex as YiiMutex;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.7.30
  */
@@ -24,8 +24,7 @@ class Mutex extends YiiMutex
     }
 
     /**
-     * @var YiiMutex|array|class-string<YiiMutex> The internal mutex driver to use.
-     * @phpstan-var YiiMutex|array{class:class-string<YiiMutex>}|class-string<YiiMutex>
+     * @var YiiMutex|array{class:class-string<YiiMutex>}|class-string<YiiMutex> The internal mutex driver to use.
      *
      * This can be set from `config/app.php` like so:
      *
@@ -41,9 +40,6 @@ class Mutex extends YiiMutex
      */
     public YiiMutex|array|string $mutex;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         $this->_init();
@@ -59,17 +55,11 @@ class Mutex extends YiiMutex
         $this->mutex = Instance::ensure($this->mutex, YiiMutex::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function acquireLock($name, $timeout = 0): bool
     {
         return $this->mutex->acquire($name, $timeout);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function releaseLock($name): bool
     {
         return $this->mutex->release($name);

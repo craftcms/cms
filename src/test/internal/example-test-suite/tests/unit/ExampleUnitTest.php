@@ -11,8 +11,6 @@ class ExampleUnitTest extends TestCase
 {
     protected UnitTester $tester;
 
-    /**
-     */
     public function testCraftEdition(): void
     {
         Craft::$app->setEdition(CmsEdition::Pro);

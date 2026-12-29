@@ -15,10 +15,10 @@ use craft\mcp\McpActor;
 use craft\mcp\serializers\ElementSerializer;
 use craft\services\Drafts as DraftService;
 use Illuminate\Support\Arr;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 
 /**
@@ -119,8 +119,8 @@ readonly class Drafts
 
         $page = $this->elementQueryCriteria->page($query, $criteria);
         $drafts = array_values(array_map(
-            fn(ElementInterface $element): array => $this->elementSerializer->serialize($element, fields: $fields),
-            array_filter($page['elements'], static fn(ElementInterface $element): bool => Authorization::allows($actor, 'view', $element)),
+            fn (ElementInterface $element): array => $this->elementSerializer->serialize($element, fields: $fields),
+            array_filter($page['elements'], static fn (ElementInterface $element): bool => Authorization::allows($actor, 'view', $element)),
         ));
 
         return [
@@ -220,7 +220,11 @@ readonly class Drafts
     ): array {
         $draft = $this->findDraft($type, $id, $uid, $siteId);
 
-        if (!$draft || !Authorization::allows($this->actor->user(), 'delete', $draft)) {
+        if (
+            !$draft ||
+            !Authorization::allows($this->actor->user(), 'view', $draft) ||
+            !Authorization::allows($this->actor->user(), 'delete', $draft)
+        ) {
             throw new ToolCallException('Draft not found.');
         }
 

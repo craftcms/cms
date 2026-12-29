@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,16 +12,11 @@ use craft\gql\base\Arguments;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Transform
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class Transform extends Arguments
 {
-    /**
-     * @inheritdoc
-     */
     public static function getArguments(): array
     {
         return [

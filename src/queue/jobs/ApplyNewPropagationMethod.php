@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,11 +14,13 @@ use craft\base\Element;
 use craft\base\ElementInterface;
 use craft\db\QueryBatcher;
 use craft\db\Table;
+use craft\elements\Entry;
 use craft\errors\UnsupportedSiteException;
 use craft\helpers\Db;
 use craft\helpers\ElementHelper;
 use craft\i18n\Translation;
 use craft\queue\BaseBatchedElementJob;
+use craft\records\StructureElement;
 use craft\services\Structures;
 use Throwable;
 
@@ -45,9 +48,6 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
     /** @internal */
     public array $duplicatedElementIds = [];
 
-    /**
-     * @inheritdoc
-     */
     protected function loadData(): Batchable
     {
         $query = $this->elementType::find()
@@ -66,9 +66,6 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
         return new QueryBatcher($query);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function processItem(mixed $item): void
     {
         // Skip revisions
@@ -87,14 +84,14 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
         // See what sites the element should exist in going forward
         /** @var ElementInterface $item */
         $newSiteIds = array_map(
-            fn(array $siteInfo) => $siteInfo['siteId'],
+            fn (array $siteInfo) => $siteInfo['siteId'],
             ElementHelper::supportedSitesForElement($item),
         );
 
         // What other sites are there?
         $otherSiteIds = array_diff($allSiteIds, $newSiteIds);
 
-        if (empty($otherSiteIds)) {
+        if ($otherSiteIds === []) {
             $this->resaveItem($item);
             return;
         }
@@ -114,6 +111,10 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
             Craft::configure($query, $this->criteria);
         }
 
+        if ($item instanceof Entry && $item->sectionId) {
+            $query->andWith('authors');
+        }
+
         $otherSiteElements = $query->all();
 
         if (empty($otherSiteElements)) {
@@ -125,7 +126,7 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
         Db::update(Table::ELEMENTS_SITES, [
             'uri' => null,
         ], [
-            'id' => array_map(fn(ElementInterface $element) => $element->siteSettingsId, $otherSiteElements),
+            'id' => array_map(fn (ElementInterface $element): ?int => $element->siteSettingsId, $otherSiteElements),
         ], [], false);
 
         // Duplicate those elements so their content can live on
@@ -185,7 +186,7 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
 
             // This may support more than just the site it was saved in
             $newElementSiteIds = array_map(
-                fn(array $siteInfo) => $siteInfo['siteId'],
+                fn (array $siteInfo) => $siteInfo['siteId'],
                 ElementHelper::supportedSitesForElement($newElement),
             );
             foreach ($newElementSiteIds as $newElementSiteId) {
@@ -197,9 +198,6 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
         $this->resaveItem($item);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Applying new propagation method to elements');
@@ -207,11 +205,22 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
 
     /**
      * Resave item that's being processed.
-     *
      */
     private function resaveItem(mixed $item): void
     {
-        // Now resave the original element
+        // Inserting copies can shift the bounds used to find the parent for the URI.
+        if ($item->root && $this->duplicatedElementIds !== []) {
+            $node = StructureElement::findOne([
+                'structureId' => $item->structureId,
+                'elementId' => $item->id,
+            ]);
+
+            if ($node) {
+                $item->lft = $node->lft;
+                $item->rgt = $node->rgt;
+            }
+        }
+
         $item->setScenario(Element::SCENARIO_ESSENTIALS);
         $item->resaving = true;
 

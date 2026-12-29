@@ -12,10 +12,10 @@ use craft\mcp\McpActor;
 use craft\models\VolumeFolder;
 use craft\services\Assets as Folders;
 use Illuminate\Support\Arr;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 5.12.0
@@ -57,6 +57,9 @@ readonly class AssetFolders
         array $criteria = [],
     ): array {
         $actor = $this->actor->user();
+
+        // Only pass on the criteria the schema declares; folder criteria such as `order` can contain raw SQL
+        $criteria = Arr::only($criteria, array_keys(self::CriteriaSchema['properties']));
         $criteria['limit'] = max(1, min(500, (int)($criteria['limit'] ?? 100)));
 
         // Folder criteria ignore a null parentId, so match root folders explicitly
@@ -66,7 +69,7 @@ readonly class AssetFolders
 
         $folders = array_values(array_filter(
             $this->folders->findFolders($criteria),
-            static fn(VolumeFolder $folder): bool => Authorization::allows($actor, 'viewContents', $folder),
+            static fn (VolumeFolder $folder): bool => Authorization::allows($actor, 'viewContents', $folder),
         ));
 
         return [

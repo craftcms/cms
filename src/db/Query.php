@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,8 +21,6 @@ use yii\base\UnknownPropertyException;
 use yii\db\Connection as YiiConnection;
 
 /**
- * Class Query
- *
  * @template TKey of array-key
  * @template TValue
  * @implements ArrayAccess<TKey, TValue>
@@ -45,9 +44,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
      */
     public const EVENT_DEFINE_BEHAVIORS = 'defineBehaviors';
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -75,9 +71,15 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     public function offsetExists(mixed $offset): bool
     {
         if (is_numeric($offset)) {
+            $n = (int)$offset;
             $offset = $this->offset;
             $limit = $this->limit;
-            $this->offset = $offset;
+
+            if ($n < 0 || (is_numeric($limit) && $limit >= 0 && $n >= $limit)) {
+                return false;
+            }
+
+            $this->offset = ($offset ?: 0) + $n;
             $this->limit = 1;
             $exists = $this->exists();
             $this->offset = $offset;
@@ -137,9 +139,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
         $this->__unset($offset);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         // Fire a 'defineBehaviors' event
@@ -154,7 +153,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
 
     /**
      * Returns whether a given table has been joined in this query.
-     *
      */
     public function isJoined(string $table): bool
     {
@@ -167,9 +165,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function where($condition, $params = []): static
     {
         if (!$condition) {
@@ -179,9 +174,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
         return parent::where($condition, $params);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function andWhere($condition, $params = []): static
     {
         if (!$condition) {
@@ -191,9 +183,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
         return parent::andWhere($condition, $params);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function orWhere($condition, $params = []): static
     {
         if (!$condition) {
@@ -203,27 +192,18 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
         return parent::orWhere($condition, $params);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function groupBy($columns): static
     {
         $this->splitColumns($columns);
         return parent::groupBy($columns);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function addGroupBy($columns): static
     {
         $this->splitColumns($columns);
         return parent::addGroupBy($columns);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function normalizeSelect($columns): array
     {
         $this->splitColumns($columns);
@@ -272,7 +252,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     }
 
     /**
-     * @inheritdoc
      * @return array<TKey,TValue>
      */
     public function all($db = null): array
@@ -298,7 +277,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     }
 
     /**
-     * @inheritdoc
      * @return TValue|null
      */
     public function one($db = null): mixed
@@ -318,9 +296,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
         return $result;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function scalar($db = null): bool|int|string|null
     {
         $limit = $this->limit;
@@ -334,9 +309,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
         return $result;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function column($db = null): array
     {
         try {
@@ -346,9 +318,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function exists($db = null): bool
     {
         try {
@@ -390,9 +359,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
         return $this->createCommand($db)->getRawSql();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function queryScalar($selectExpression, $db): bool|string|null
     {
         try {

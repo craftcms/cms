@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,21 +21,12 @@ use craft\web\assets\highlight\HighlightAsset;
  */
 class PrismJsAsset extends AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     * @inheritdoc
-     */
     public $depends = [
         HighlightAsset::class,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $js = [
         'prism.js',
     ];

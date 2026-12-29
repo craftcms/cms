@@ -11,11 +11,11 @@ use craft\mcp\attributes\RequiresAdminChanges;
 use craft\models\Site;
 use craft\services\Sites as SiteService;
 use Illuminate\Support\Arr;
-use Mcp\Capability\Attribute\McpResource;
-use Mcp\Capability\Attribute\McpResourceTemplate;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ResourceReadException;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Capability\Attribute\McpResource;
+use Mcp\Server\Capability\Attribute\McpResourceTemplate;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ResourceReadException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 5.12.0
@@ -34,7 +34,7 @@ class Sites
         'sortOrder' => ['type' => 'integer', 'description' => 'Site sort order.'],
     ];
 
-    public function __construct(private SiteService $sites)
+    public function __construct(private readonly SiteService $sites)
     {
     }
 
@@ -193,7 +193,7 @@ class Sites
     private function find(?int $id = null, ?string $uid = null, ?string $handle = null): ?Site
     {
         return collect($this->sites->getAllSites(true))
-            ->first(fn(Site $site): bool => match (true) {
+            ->first(fn (Site $site): bool => match (true) {
                 $id !== null => $site->id === $id,
                 $uid !== null => $site->uid === $uid,
                 $handle !== null => $site->handle === $handle,

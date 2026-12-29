@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,37 +23,22 @@ use craft\web\View;
  */
 class QueueManagerAsset extends AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     * @inheritdoc
-     */
     public $depends = [
         CpAsset::class,
         HighlightAsset::class,
         VueAsset::class,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $css = [
         'css/queue-manager.css',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $js = [
         'queue-manager.js',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function registerAssetFiles($view): void
     {
         parent::registerAssetFiles($view);

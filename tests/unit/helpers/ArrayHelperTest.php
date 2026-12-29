@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -49,9 +50,6 @@ class ArrayHelperTest extends TestCase
         self::assertSame($expected, $array);
     }
 
-    /**
-     *
-     */
     public function testWhere(): void
     {
         $array = [
@@ -141,7 +139,7 @@ class ArrayHelperTest extends TestCase
                     ['name' => 'john'],
                     ['name' => 'michael'],
                 ],
-                fn($array) => $array['name'],
+                fn ($array) => $array['name'],
                 'john',
                 true
             ));
@@ -154,7 +152,7 @@ class ArrayHelperTest extends TestCase
                     'john' => ['name' => 'john'],
                     'michael' => ['name' => 'michael'],
                 ],
-                fn($array) => $array['name'],
+                fn ($array) => $array['name'],
                 'john',
                 true,
                 false
@@ -316,23 +314,17 @@ class ArrayHelperTest extends TestCase
         self::assertSame($expected, ArrayHelper::onlyContains($array, $key, $value, $strict));
     }
 
-    /**
-     *
-     */
     public function testFilterEmptyStringsFromArray(): void
     {
         self::assertSame([0 => 1, 1 => 2, 4 => null, 5 => 5], ArrayHelper::filterEmptyStringsFromArray([0 => 1, 1 => 2, 3 => '', 4 => null, 5 => 5]));
     }
 
-    /**
-     *
-     */
     public function testFirstKey(): void
     {
         self::assertNull(ArrayHelper::firstKey([]));
-        self::assertEquals(0, ArrayHelper::firstKey([1]));
-        self::assertEquals(5, ArrayHelper::firstKey([5 => 'value']));
-        self::assertEquals('firstKey', ArrayHelper::firstKey(['firstKey' => 'firstValue', 'secondKey' => 'secondValue']));
+        self::assertSame(0, ArrayHelper::firstKey([1]));
+        self::assertSame(5, ArrayHelper::firstKey([5 => 'value']));
+        self::assertSame('firstKey', ArrayHelper::firstKey(['firstKey' => 'firstValue', 'secondKey' => 'secondValue']));
     }
 
     #[DataProvider('firstValueDataProvider')]
@@ -404,7 +396,8 @@ class ArrayHelperTest extends TestCase
 
         return [
             [[], null],
-            [[], null], [[1, 2, 3], [1, 2, 3]],
+            [[], null],
+            [[1, 2, 3], [1, 2, 3]],
             [['prop1' => '11', 'prop2' => '22', 'prop3' => ['subProp' => 'value']], $stdClass],
             [['foo', 'bar, baz'], 'foo, bar\, baz', ''],
         ];

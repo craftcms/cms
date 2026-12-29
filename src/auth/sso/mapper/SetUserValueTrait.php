@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,7 +24,6 @@ trait SetUserValueTrait
 
     /**
      * Set a value on a user; determine if we're setting a field value or property
-     *
      */
     protected function setValue(User $user, mixed $value): void
     {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -27,13 +28,10 @@ use yii\web\Response;
 class RebrandController extends Controller
 {
     /**
-     * @var array Allowed types of site images.
+     * @var string[] Allowed types of site images.
      */
     private array $_allowedTypes = ['logo', 'icon'];
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -38,9 +39,8 @@ class CraftIdToken extends Model
     public function hasExpired(): bool
     {
         $now = new DateTime();
-        $expiryDate = $this->expiryDate;
 
-        return $now->getTimestamp() > $expiryDate->getTimestamp();
+        return $now->getTimestamp() > $this->expiryDate->getTimestamp();
     }
 
     /**
@@ -49,8 +49,7 @@ class CraftIdToken extends Model
     public function getRemainingSeconds(): int
     {
         $now = new DateTime();
-        $expiryDate = $this->expiryDate;
 
-        return $expiryDate->getTimestamp() - $now->getTimestamp();
+        return $this->expiryDate->getTimestamp() - $now->getTimestamp();
     }
 }

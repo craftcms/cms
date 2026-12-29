@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -38,9 +39,9 @@ class ComponentHelperTest extends TestCase
     protected UnitTester $tester;
 
     /**
-     * @phpstan-param class-string $class
-     * @phpstan-param class-string|null $instanceOf
-     * @phpstan-param class-string $exceptionClass
+     * @param class-string $class
+     * @param class-string|null $instanceOf
+     * @param class-string $exceptionClass
      */
     #[DataProvider('validateComponentClassDataProvider')]
     public function testValidateComponentClass(bool $expected, string $class, ?string $instanceOf = null, string $exceptionClass = Throwable::class): void
@@ -69,17 +70,10 @@ class ComponentHelperTest extends TestCase
     {
         $this->tester->expectThrowable(
             $requiredException,
-            function() use ($settings, $desiredParent): void {
+            function () use ($settings, $desiredParent): void {
                 Component::createComponent($settings, $desiredParent);
             }
         );
-    }
-
-    /**
-     * @todo Figure out a way to test plugin functionality. Probably create a mock plugin under /_support/mockclasses
-     */
-    public function testComponentCreation(): void
-    {
     }
 
     #[DataProvider('mergeSettingsDataProvider')]
@@ -94,7 +88,7 @@ class ComponentHelperTest extends TestCase
         if ($icon === null) {
             self::assertStringContainsString($needle, Cp::fallbackIconSvg($label));
         } else {
-            self::assertStringContainsString($needle, Cp::iconSvg($icon, $label));
+            self::assertStringContainsString($needle, (string) Cp::iconSvg($icon, $label));
         }
     }
 
@@ -123,15 +117,15 @@ class ComponentHelperTest extends TestCase
     {
         return [
             'string-to-class-conversion' => [
-                fn() => Component::createComponent(ComponentExample::class),
+                fn (): ComponentInterface => Component::createComponent(ComponentExample::class),
             ],
             'successful-basic' => [
-                fn() => Component::createComponent([
+                fn (): ComponentInterface => Component::createComponent([
                     'type' => ComponentExample::class,
                 ]),
             ],
             'dependency-heavy' => [
-                function() {
+                function () {
                     /** @var DependencyHeavyComponentExample $component */
                     $component = Component::createComponent([
                         'type' => DependencyHeavyComponentExample::class,

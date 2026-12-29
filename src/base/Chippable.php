@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,7 +19,6 @@ interface Chippable extends Identifiable
 {
     /**
      * Returns a component by its ID.
-     *
      */
     public static function get(string|int $id): ?static;
 

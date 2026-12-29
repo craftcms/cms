@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -42,10 +43,6 @@ class MultiOptionsFieldData extends ArrayObject
         $this->_options = $options;
     }
 
-    /**
-     * @param mixed $value
-     * @return bool
-     */
     #[AllowedInSandbox]
     public function contains(mixed $value): bool
     {

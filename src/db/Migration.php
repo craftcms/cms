@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,7 +14,6 @@ use Throwable;
 use yii\db\ColumnSchemaBuilder;
 
 /**
- * @inheritdoc
  * @property Connection $db the DB connection that this command is associated with
  * @method Connection getDb() returns the connection the DB connection that this command is associated with
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -37,7 +37,6 @@ abstract class Migration extends \yii\db\Migration
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      * @param bool $throwExceptions Whether exceptions should be thrown
      * @return bool Whether the operation was successful
      * @throws Throwable
@@ -81,7 +80,6 @@ abstract class Migration extends \yii\db\Migration
     }
 
     /**
-     * @inheritdoc
      * @param bool $throwExceptions Whether exceptions should be thrown
      * @return bool Whether the operation was successful
      * @throws Throwable
@@ -234,7 +232,7 @@ abstract class Migration extends \yii\db\Migration
      * for new rows automatically, if not already set.
      *
      * @param string $table the table that new rows will be inserted into/updated in.
-     * @param array|Query $insertColumns the column data (name => value) to be inserted into the table or instance
+     * @param array|Query<array-key, mixed> $insertColumns the column data (name => value) to be inserted into the table or instance
      * of [[Query]] to perform `INSERT INTO ... SELECT` SQL statement.
      * @param array|bool $updateColumns the column data (name => value) to be updated if they already exist.
      * If `true` is passed, the column data will be updated to match the insert column data.
@@ -428,7 +426,6 @@ abstract class Migration extends \yii\db\Migration
     }
 
     /**
-     * @inheritdoc
      * @param string|null $name the name of the primary key constraint. If null, a name will be automatically generated.
      * @param string $table the table that the primary key constraint will be added to.
      * @param string|array $columns comma separated string or array of columns that the primary key will consist of.
@@ -439,7 +436,6 @@ abstract class Migration extends \yii\db\Migration
     }
 
     /**
-     * @inheritdoc
      * @param string|null $name the name of the foreign key constraint. If null, a name will be automatically generated.
      * @param string $table the table that the foreign key constraint will be added to.
      * @param string|array $columns the name of the column to that the constraint will be added on. If there are multiple columns, separate them with commas or use an array.
@@ -454,7 +450,6 @@ abstract class Migration extends \yii\db\Migration
     }
 
     /**
-     * @inheritdoc
      * @param string|null $name the name of the index. The name will be properly quoted by the method. If null, a name will be automatically generated.
      * @param string $table the table that the new index will be created for. The table name will be properly quoted by the method.
      * @param string|array $columns the column(s) that should be included in the index. If there are multiple columns, please separate them

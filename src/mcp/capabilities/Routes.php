@@ -7,9 +7,9 @@ use craft\mcp\attributes\RequiresAdmin;
 use craft\mcp\attributes\RequiresAdminChanges;
 use craft\services\Routes as RouteService;
 use Illuminate\Support\Arr;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Request\CallToolRequest;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 
 /** @since 5.12.0 */
@@ -22,7 +22,7 @@ class Routes
         ],
     ];
 
-    public function __construct(private RouteService $routes)
+    public function __construct(private readonly RouteService $routes)
     {
     }
 
@@ -118,7 +118,7 @@ class Routes
     {
         $route = Craft::$app->getProjectConfig()->get("routes.$uid");
         $uri = implode('', array_map(
-            static fn(string|array $part): string => is_array($part) ? "{{$part[0]}}" : $part,
+            static fn (string|array $part): string => is_array($part) ? "{{$part[0]}}" : $part,
             $route['uriParts'],
         ));
 
@@ -140,7 +140,7 @@ class Routes
             $records[] = $this->saved($uid);
         }
 
-        usort($records, static fn(array $a, array $b): int => ($a['sortOrder'] ?? 0) <=> ($b['sortOrder'] ?? 0));
+        usort($records, static fn (array $a, array $b): int => ($a['sortOrder'] ?? 0) <=> ($b['sortOrder'] ?? 0));
 
         return $records;
     }

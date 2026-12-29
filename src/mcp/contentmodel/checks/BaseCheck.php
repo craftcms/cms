@@ -41,8 +41,8 @@ abstract class BaseCheck implements Check
             ->unique()
             ->status(null)
             ->select([$column])->column())
-            ->filter(static fn(mixed $id): bool => is_numeric($id))
-            ->mapWithKeys(static fn(mixed $id): array => [(int) $id => true])
+            ->filter(static fn (mixed $id): bool => is_numeric($id))
+            ->mapWithKeys(static fn (mixed $id): array => [(int) $id => true])
             ->all();
     }
 

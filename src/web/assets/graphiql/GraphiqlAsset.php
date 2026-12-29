@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,27 +20,20 @@ use craft\web\View;
  */
 class GraphiqlAsset extends AssetBundle
 {
-    /** @inheritdoc */
     public $depends = [
         CpAsset::class,
     ];
 
-    /** @inheritdoc */
     public $sourcePath = __DIR__ . '/dist';
 
-    /** @inheritdoc */
     public $js = [
         'graphiql.js',
     ];
 
-    /** @inheritdoc */
     public $css = [
         'css/graphiql.css',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function registerAssetFiles($view): void
     {
         parent::registerAssetFiles($view);

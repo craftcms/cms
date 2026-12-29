@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -36,8 +37,7 @@ class FsListing extends Model
     private string $basename;
 
     /**
-     * @var string Type of listing. Can be "file" or "dir".
-     * @phpstan-var 'file'|'dir'
+     * @var 'file'|'dir' Type of listing. Can be "file" or "dir".
      */
     private string $type;
 
@@ -51,9 +51,6 @@ class FsListing extends Model
      */
     private ?int $dateModified = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         foreach ($config as $property => $value) {
@@ -63,7 +60,7 @@ class FsListing extends Model
             $this->{$property} = $value;
         }
 
-        parent::__construct([]);
+        parent::__construct();
     }
 
     public function getType(): string

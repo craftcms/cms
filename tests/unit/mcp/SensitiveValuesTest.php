@@ -4,7 +4,7 @@ namespace crafttests\unit\mcp;
 
 use craft\mcp\SensitiveValues;
 use craft\services\Security;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\TestCase;
 
 class SensitiveValuesTest extends TestCase

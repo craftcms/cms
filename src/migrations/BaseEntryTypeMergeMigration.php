@@ -86,6 +86,9 @@ class BaseEntryTypeMergeMigration extends Migration
         return true;
     }
 
+    /**
+     * @param Query<array-key, array<string, mixed>> $query
+     */
     private function updateContentAndRestore(Query $query, EntryTypeRecord $entryTypeRecord, string $total): void
     {
         $totalLen = strlen($total);

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -104,7 +105,7 @@ class GqlHelperTest extends TestCase
      */
     public function testUnionTypes(): void
     {
-        $unionType = GqlHelper::getUnionType('someUnion', ['one', 'two'], fn(): string => 'one');
+        $unionType = GqlHelper::getUnionType('someUnion', ['one', 'two'], fn (): string => 'one');
         self::assertInstanceOf(UnionType::class, $unionType);
     }
 
@@ -185,7 +186,8 @@ class GqlHelperTest extends TestCase
                 ],
                 'entity-two',
                 ['read', 'write', 'observe'],
-            ], [
+            ],
+            [
                 [
                     'entity-one:read',
                     'entity-two:read',
@@ -269,7 +271,8 @@ class GqlHelperTest extends TestCase
                 [
                     'usergroups' => ['everyone', 'otherGroup'],
                 ],
-            ], [
+            ],
+            [
                 [
                     'usergroups.everyone:read',
                     'usergroups.otherGroup:write',
@@ -297,7 +300,7 @@ class GqlHelperTest extends TestCase
     /**
      * Set a schema with permission set.
      */
-    public function _setSchemaWithPermissions(array $scopeSet)
+    public function _setSchemaWithPermissions(array $scopeSet): void
     {
         $gqlService = Craft::$app->getGql();
         $schema = new GqlSchema(['id' => random_int(1, 1000), 'name' => 'Something', 'scope' => $scopeSet]);
@@ -307,7 +310,7 @@ class GqlHelperTest extends TestCase
     #[DataProvider('isIntrospectionQueryDataProvider')]
     public function testIsIntrospectionQuery(bool $expected, string $query): void
     {
-        self::assertEquals($expected, Gql::isIntrospectionQuery($query));
+        self::assertSame($expected, Gql::isIntrospectionQuery($query));
     }
 
     public static function isIntrospectionQueryDataProvider(): array

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -85,9 +86,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
         parent::__construct();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -97,9 +95,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         $behaviors = $this->defineBehaviors();
@@ -114,9 +109,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
         return $behaviors;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function rules(): array
     {
         $rules = $this->defineRules();
@@ -143,7 +135,7 @@ abstract class Model extends \yii\base\Model implements ModelInterface
         if (is_array($rule) && isset($rule[1]) && $rule[1] instanceof Closure) {
             // Wrap the closure in another one, so InlineValidator doesn’t bind it to the model
             $method = $rule[1];
-            $rule[1] = function($attribute, $params, $validator, $current) use ($method): void {
+            $rule[1] = function ($attribute, $params, $validator, $current) use ($method): void {
                 $method($attribute, $params, $validator, $current);
             };
         }
@@ -211,7 +203,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
     }
 
     /**
-     * @inheritdoc
      * @since 4.0.0
      */
     public function setAttributes($values, $safeOnly = true): void
@@ -229,9 +220,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
         parent::setAttributes($values, $safeOnly);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -240,7 +228,7 @@ abstract class Model extends \yii\base\Model implements ModelInterface
 
         // Have all DateTime attributes converted to ISO-8601 strings
         foreach ($datetimeAttributes as $attribute) {
-            $fields[$attribute] = function($model, $attribute) {
+            $fields[$attribute] = function ($model, $attribute) {
                 $date = $model->$attribute;
                 if ($date) {
                     return DateTimeHelper::toIso8601($date, true);
@@ -260,9 +248,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function extraFields(): array
     {
         $fields = parent::extraFields();
@@ -296,9 +281,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function hasErrors($attribute = null): bool
     {
         $includeNested = $attribute !== null && StringHelper::endsWith($attribute, '.*');

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,8 +21,6 @@ interface Identifiable
 {
     /**
      * Returns the ID of the component, which should be used as the value of hidden inputs.
-     *
-     * @return string|int|null
      */
     #[AllowedInSandbox]
     public function getId(): string|int|null;

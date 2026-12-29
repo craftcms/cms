@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace craft\mcp\capabilities;
 
+use Craft;
+use craft\base\ElementInterface;
+use craft\base\NestedElementInterface;
 use craft\elements\Entry;
 use craft\elements\User;
+use craft\helpers\DateTimeHelper;
 use craft\helpers\Queue;
+use craft\helpers\UrlHelper;
 use craft\mcp\attributes\RequiresPermission;
 use craft\mcp\ChangeWarnings;
 use craft\mcp\ElementLifecycle;
@@ -21,15 +26,15 @@ use craft\mcp\serializers\ElementSerializer;
 use craft\services\Elements as ElementService;
 use craft\services\Users;
 use Illuminate\Support\Arr;
-use Mcp\Capability\Attribute\McpResource;
-use Mcp\Capability\Attribute\McpResourceTemplate;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Capability\Discovery\SchemaValidator;
-use Mcp\Exception\ResourceReadException;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpResource;
+use Mcp\Server\Capability\Attribute\McpResourceTemplate;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Capability\Discovery\SchemaValidator;
+use Mcp\Server\Exception\ResourceReadException;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 
 /**
@@ -137,7 +142,7 @@ readonly class Elements
         $query = $adapter->listQuery($actor);
         $page = $this->elementQueryCriteria->page($query, $criteria);
 
-        $elements = array_values(array_filter($page['elements'], static fn($element): bool => $adapter->canView($actor, $element)));
+        $elements = array_values(array_filter($page['elements'], static fn (ElementInterface $element): bool => $adapter->canView($actor, $element)));
 
         return $this->resourceLinks->result([
             'type' => $type,
@@ -145,7 +150,7 @@ readonly class Elements
             'limit' => $page['limit'],
             'offset' => $page['offset'],
             'nextOffset' => $page['nextOffset'],
-            'elements' => array_map(static fn($element): array => $adapter->serialize($element, $fields, summary: true), $elements),
+            'elements' => array_map(static fn (ElementInterface $element): array => $adapter->serialize($element, $fields, summary: true), $elements),
         ], $elements);
     }
 
@@ -295,6 +300,11 @@ readonly class Elements
 
         $element = $adapter->find($id, $uid, $siteId) ?? throw $this->notFound($adapter);
 
+        // A draft that shares a nested element can't authorize changing it in a live owner
+        if ($element instanceof NestedElementInterface && !$this->elements->canSaveWithOwners($element, $actor)) {
+            throw new ToolCallException(sprintf('You are not authorized to save this %s.', $element::lowerDisplayName()));
+        }
+
         return $this->withNestedSummaries($adapter, $adapter->update($element, $attributes, $fields, $actor), $fields);
     }
 
@@ -331,6 +341,16 @@ readonly class Elements
 
         if ($element->getIsDraft()) {
             throw new ToolCallException('Use drafts_delete to delete a draft.');
+        }
+
+        // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
+        if (
+            $element instanceof NestedElementInterface &&
+            $element->getPrimaryOwnerId() &&
+            $element->getIsCanonical() &&
+            !$this->elements->canSaveCanonical($element, $this->actor->user())
+        ) {
+            throw $this->notFound($adapter);
         }
 
         if ($transferContentTo !== null) {
@@ -470,6 +490,71 @@ readonly class Elements
         return ['element' => $adapter->serialize($adapter->duplicate($element, $mode))];
     }
 
+    /**
+     * Creates a preview token like the control panel’s Share button does, for the element’s preview targets.
+     *
+     * @param  int|null  $siteId  Site ID to preview the element in.
+     * @return array{targets: list<array{label: string, url: string}>, expires_at: string}
+     */
+    #[McpTool(
+        name: 'elements_preview_url',
+        description: 'Gets URLs that show an element as it is saved, like the control panel’s Share button, even if it’s disabled, scheduled, or in a disabled site. For entries, pass a saved draft’s or unpublished draft’s own ID or UID to preview the draft. Returns a URL for each of the element’s preview targets, starting with its own page. Anyone with a URL can view the element without signing in until expires_at, so only share it with people who should see the content.',
+        annotations: new ToolAnnotations(readOnlyHint: true),
+    )]
+    public function previewUrl(
+        #[Schema(definition: self::TypeSchema)]
+        string $type,
+        ?int $id = null,
+        #[Schema(format: 'uuid')]
+        ?string $uid = null,
+        ?int $siteId = null,
+    ): array {
+        $adapter = $this->adapter($type);
+        // Unlike adapters’ find(), this finds disabled elements of types without drafts too
+        $element = $this->lifecycle->find($adapter::elementType(), $id, $uid, $siteId);
+
+        if (!$adapter->canView($this->actor->user(), $element)) {
+            throw $this->notFound($adapter);
+        }
+
+        $targets = $element->getPreviewTargets();
+
+        if ($targets === []) {
+            throw new ToolCallException(sprintf('This %s has no URL to preview.', $element::lowerDisplayName()));
+        }
+
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $duration = $generalConfig->previewTokenDuration ?? $generalConfig->defaultTokenDuration;
+        $token = Craft::$app->getTokens()->createPreviewToken([
+            'preview/preview', [
+                'elementType' => $element::class,
+                'canonicalId' => $element->getCanonicalId(),
+                'siteId' => $element->siteId,
+                'draftId' => $element->draftId,
+            ],
+        ]);
+
+        if ($token === false) {
+            throw new ToolCallException('Could not create a preview token.');
+        }
+
+        $params = [$generalConfig->tokenParam => $token];
+
+        // Like element editors, let the URLs reach a disabled site, or the front end while the system is offline
+        if (!Craft::$app->getIsLive() || !$element->getSite()->enabled) {
+            $params[$generalConfig->siteToken] = Craft::$app->getSecurity()->hashData(sprintf('%s:%s', $element->siteId, time()));
+            $duration = min($duration, $generalConfig->defaultTokenDuration);
+        }
+
+        return [
+            'targets' => array_map(static fn (array $target): array => [
+                'label' => $target['label'],
+                'url' => UrlHelper::urlWithParams($target['url'], $params),
+            ], $targets),
+            'expires_at' => DateTimeHelper::toIso8601(DateTimeHelper::currentUTCDateTime()->modify("+$duration seconds")),
+        ];
+    }
+
     /** @return array{count: int, types: list<array{type: string, name: string, elementType: string, schema: string}>} */
     #[McpResource(
         uri: 'craft://element-types',
@@ -481,7 +566,7 @@ readonly class Elements
     #[RequiresPermission('accessCp')]
     public function typesResource(): array
     {
-        $types = array_map(function(string $handle): array {
+        $types = array_map(function (string $handle): array {
             $schema = $this->adapter($handle)->schema();
 
             return [
@@ -541,7 +626,7 @@ readonly class Elements
             return $result;
         }
 
-        $handles = array_map('strval', array_keys($fields));
+        $handles = array_map(strval(...), array_keys($fields));
 
         try {
             $serialized = $this->elementSerializer->serialize($element, data: [], nestedPaths: $handles);
@@ -583,7 +668,7 @@ readonly class Elements
         }
 
         $messages = array_map(
-            static fn(array $error): string => (in_array($error['pointer'], ['', '/'], true) ? '' : "{$error['pointer']}: ") . $error['message'],
+            static fn (array $error): string => (in_array($error['pointer'], ['', '/'], true) ? '' : "{$error['pointer']}: ") . $error['message'],
             array_slice($errors, 0, 3),
         );
 

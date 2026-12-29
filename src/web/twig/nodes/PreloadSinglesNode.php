@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,9 +22,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class PreloadSinglesNode extends Node
 {
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         if (!$this->hasAttribute('handles')) {
@@ -34,7 +32,7 @@ class PreloadSinglesNode extends Node
             ->write(sprintf(
                 "%s::preloadSingles([%s], \$context);\n",
                 Template::class,
-                implode(', ', array_map(fn(string $handle): string => "'$handle'", $this->getAttribute('handles'))),
+                implode(', ', array_map(fn (string $handle): string => "'$handle'", $this->getAttribute('handles'))),
             ));
     }
 }

@@ -27,7 +27,7 @@ use yii\db\IntegrityException;
  */
 class Repositories implements ClientRepositoryInterface, AccessTokenRepositoryInterface, AuthCodeRepositoryInterface, RefreshTokenRepositoryInterface, ScopeRepositoryInterface
 {
-    public function __construct(private Resource $resource)
+    public function __construct(private readonly Resource $resource)
     {
     }
 
@@ -48,7 +48,11 @@ class Repositories implements ClientRepositoryInterface, AccessTokenRepositoryIn
 
     public function validateClient(string $clientIdentifier, ?string $clientSecret, ?string $grantType): bool
     {
-        return in_array($grantType, ['authorization_code', 'refresh_token'], true) && $this->getClientEntity($clientIdentifier) !== null;
+        if (!in_array($grantType, ['authorization_code', 'refresh_token'], true)) {
+            return false;
+        }
+        $client = $this->getClientEntity($clientIdentifier);
+        return $client instanceof Client && (!$client->isConfidential() || $client->verifySecret($clientSecret));
     }
 
     public function getScopeEntityByIdentifier(string $identifier): ?ScopeEntityInterface
@@ -62,9 +66,12 @@ class Repositories implements ClientRepositoryInterface, AccessTokenRepositoryIn
         return $scope;
     }
 
+    /**
+     * @param \League\OAuth2\Server\Entities\ScopeEntityInterface[] $scopes
+     */
     public function finalizeScopes(array $scopes, string $grantType, ClientEntityInterface $clientEntity, ?string $userIdentifier = null, ?string $authCodeId = null): array
     {
-        if (!$scopes) {
+        if ($scopes === []) {
             throw OAuthServerException::invalidScope('(empty)');
         }
 
@@ -82,9 +89,9 @@ class Repositories implements ClientRepositoryInterface, AccessTokenRepositoryIn
         $user = Craft::$app->get('oauth')->authorizedUser($userIdentifier, $this->resource->id);
 
         // Drop scopes the user may no longer be granted, such as admin access after losing admin status.
-        $allowed = $this->resource->scopesForUser($user, array_map(fn(ScopeEntityInterface $scope) => $scope->getIdentifier(), $scopes));
-        $scopes = array_values(array_filter($scopes, fn(ScopeEntityInterface $scope) => in_array($scope->getIdentifier(), $allowed, true)));
-        if (!$scopes) {
+        $allowed = $this->resource->scopesForUser($user, array_map(fn (ScopeEntityInterface $scope): string => $scope->getIdentifier(), $scopes));
+        $scopes = array_values(array_filter($scopes, fn (ScopeEntityInterface $scope): bool => in_array($scope->getIdentifier(), $allowed, true)));
+        if ($scopes === []) {
             throw OAuthServerException::invalidScope('(empty)');
         }
 
@@ -228,7 +235,7 @@ class Repositories implements ClientRepositoryInterface, AccessTokenRepositoryIn
      */
     private function encodeScopes(array $scopes): string
     {
-        return json_encode(array_map(fn(ScopeEntityInterface $scope) => $scope->getIdentifier(), $scopes), JSON_THROW_ON_ERROR);
+        return json_encode(array_map(fn (ScopeEntityInterface $scope): string => $scope->getIdentifier(), $scopes), JSON_THROW_ON_ERROR);
     }
 
     private function hasResourceScopes(?string $scopes): bool

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -8,10 +9,13 @@
 namespace crafttests\unit\services;
 
 use Craft;
+use craft\elements\Address;
 use craft\elements\Entry;
+use craft\elements\User;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\Matrix;
 use craft\fields\PlainText;
+use craft\helpers\DateTimeHelper;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
@@ -54,9 +58,6 @@ class NestedElementOwnerDateUpdatedTest extends TestCase
     private EntryType $pageEntryType;
     private Section $section;
 
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [
@@ -66,9 +67,6 @@ class NestedElementOwnerDateUpdatedTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -167,9 +165,6 @@ class NestedElementOwnerDateUpdatedTest extends TestCase
         return $fieldLayout;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         Craft::$app->getEntries()->deleteSection($this->section);
@@ -304,5 +299,133 @@ class NestedElementOwnerDateUpdatedTest extends TestCase
             $revisionInnerBlockEntry->getFieldValue('blockText'),
             'Expected the new revision to capture the updated nested content, not the stale original.',
         );
+    }
+
+    /**
+     * Resaving an owner or its nested element without touching its `dateUpdated` timestamp (e.g. via a
+     * Resave Elements job) shouldn’t forget which user’s nested element save produced that timestamp.
+     */
+    public function testResavingOwnerKeepsTouchAttribution(): void
+    {
+        $user = User::find()->admin()->one();
+        Craft::$app->getUser()->setIdentity($user);
+
+        $page = new Entry();
+        $page->sectionId = $this->section->id;
+        $page->typeId = $this->pageEntryType->id;
+        $page->title = 'Test Page';
+        $page->setFieldValue('testOuterMatrix', [
+            'new1' => ['type' => 'testOuterBlock'],
+        ]);
+        self::assertTrue($this->elements->saveElement($page));
+
+        $block = Entry::find()->ownerId($page->id)->fieldId($this->outerMatrixField->id)->status(null)->one();
+        sleep(1);
+        self::assertTrue($this->elements->saveElement($block));
+
+        $page = Entry::find()->id($page->id)->status(null)->one();
+        self::assertTrue($this->elements->isTouchedByUser($page, $user->id));
+
+        $page->resaving = true;
+        self::assertTrue($this->elements->saveElement($page));
+
+        $page = Entry::find()->id($page->id)->status(null)->one();
+        self::assertTrue($this->elements->isTouchedByUser($page, $user->id));
+
+        // Same for a resave of the nested entry by a console job, without a signed-in user
+        Craft::$app->getUser()->setIdentity(null);
+        $block = Entry::find()->id($block->id)->status(null)->one();
+        $block->resaving = true;
+        self::assertTrue($this->elements->saveElement($block));
+
+        $page = Entry::find()->id($page->id)->status(null)->one();
+        self::assertTrue($this->elements->isTouchedByUser($page, $user->id));
+    }
+
+    /**
+     * A nested element save without a signed-in user (e.g. from a console command) in the same second as
+     * an author’s save shouldn’t leave the owner’s timestamp attributed to that author.
+     */
+    public function testGuestNestedSaveClearsTouchAttribution(): void
+    {
+        $user = User::find()->admin()->one();
+        Craft::$app->getUser()->setIdentity($user);
+
+        $page = new Entry();
+        $page->sectionId = $this->section->id;
+        $page->typeId = $this->pageEntryType->id;
+        $page->title = 'Test Page';
+        $page->setFieldValue('testOuterMatrix', [
+            'new1' => ['type' => 'testOuterBlock'],
+        ]);
+        self::assertTrue($this->elements->saveElement($page));
+        $block = Entry::find()->ownerId($page->id)->fieldId($this->outerMatrixField->id)->status(null)->one();
+
+        sleep(1);
+        DateTimeHelper::pause();
+        try {
+            self::assertTrue($this->elements->saveElement($block));
+            $page = Entry::find()->id($page->id)->status(null)->one();
+            $touchedTimestamp = $page->dateUpdated->getTimestamp();
+            self::assertTrue($this->elements->isTouchedByUser($page, $user->id));
+
+            Craft::$app->getUser()->setIdentity(null);
+            $block = Entry::find()->id($block->id)->status(null)->one();
+            self::assertTrue($this->elements->saveElement($block));
+        } finally {
+            DateTimeHelper::resume();
+        }
+
+        $page = Entry::find()->id($page->id)->status(null)->one();
+        self::assertSame($touchedTimestamp, $page->dateUpdated->getTimestamp());
+        self::assertFalse($this->elements->isTouchedByUser($page, $user->id));
+    }
+
+    /**
+     * Saving a nested element whose owner hasn’t been saved yet (e.g. an address Commerce copies onto a new
+     * cart) shouldn’t try to touch the owner.
+     *
+     * @see https://github.com/craftcms/cms/issues/22042
+     */
+    public function testSavingNestedElementWithUnsavedOwner(): void
+    {
+        Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
+
+        $address = new Address(['title' => 'Home', 'countryCode' => 'US']);
+        $address->setOwner(new User());
+        self::assertTrue($this->elements->saveElement($address), implode(', ', $address->getFirstErrors()));
+        $this->elements->deleteElement($address, true);
+    }
+
+    /**
+     * Saving a nested element whose owner hasn’t been saved yet should still touch the saved ancestors
+     * above that owner.
+     *
+     * @see https://github.com/craftcms/cms/issues/22042
+     */
+    public function testSavingNestedElementWithUnsavedOwnerTouchesSavedAncestor(): void
+    {
+        $page = new Entry();
+        $page->sectionId = $this->section->id;
+        $page->typeId = $this->pageEntryType->id;
+        $page->title = 'Test Page';
+        self::assertTrue($this->elements->saveElement($page));
+        $originalDateUpdated = $page->dateUpdated->getTimestamp();
+        sleep(1);
+
+        $outerBlock = new Entry();
+        $outerBlock->fieldId = $this->outerMatrixField->id;
+        $outerBlock->typeId = $this->outerBlockEntryType->id;
+        $outerBlock->setOwner($page);
+
+        $innerBlock = new Entry();
+        $innerBlock->fieldId = $this->innerMatrixField->id;
+        $innerBlock->typeId = $this->innerBlockEntryType->id;
+        $innerBlock->setOwner($outerBlock);
+        $innerBlock->saveOwnership = false;
+        self::assertTrue($this->elements->saveElement($innerBlock), implode(', ', $innerBlock->getFirstErrors()));
+
+        $page = Entry::find()->id($page->id)->status(null)->one();
+        self::assertGreaterThan($originalDateUpdated, $page->dateUpdated->getTimestamp());
     }
 }

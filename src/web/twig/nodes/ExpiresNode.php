@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,17 +14,12 @@ use Twig\Compiler;
 use Twig\Node\Node;
 
 /**
- * Class ExpiresNode
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.2.0
  */
 #[YieldReady]
 class ExpiresNode extends Node
 {
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $expiration = $this->hasNode('expiration') ? $this->getNode('expiration') : null;

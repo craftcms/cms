@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,9 +24,6 @@ class FieldTest extends TestCase
 {
     protected View $view;
 
-    /**
-     *
-     */
     public function testBlocks(): void
     {
         $template = <<<TWIG
@@ -53,9 +51,6 @@ TWIG;
         self::assertStringContainsString('<input name="foo">', $html);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();

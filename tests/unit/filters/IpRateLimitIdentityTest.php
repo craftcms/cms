@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -38,9 +39,7 @@ class IpRateLimitIdentityTest extends TestCase
             'keyPrefix' => 'test-rate-limit',
             'ip' => '192.168.1.1',
         ]);
-
-        $controller = $this->createMock(Controller::class);
-        $this->action = new Action('test-action', $controller);
+        $this->action = new Action('test-action', $this->createMock(Controller::class));
         $this->request = Craft::$app->getRequest();
     }
 

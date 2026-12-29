@@ -12,9 +12,6 @@ use craft\records\FieldLayout as FieldLayoutRecord;
  */
 class m251230_192239_update_field_layouts extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         /** @var FieldLayoutRecord[] $dbLayouts */
@@ -36,7 +33,7 @@ class m251230_192239_update_field_layouts extends Migration
         $pc->muteEvents = true;
 
         $pcLayoutArrays = $pc->find(
-            fn(array $item, string $path): bool => !empty($item['fieldLayouts']) && is_array($item['fieldLayouts']),
+            fn (array $item, string $path): bool => !empty($item['fieldLayouts']) && is_array($item['fieldLayouts']),
         );
 
         foreach ($pcLayoutArrays as $path => $configs) {
@@ -57,6 +54,9 @@ class m251230_192239_update_field_layouts extends Migration
         return true;
     }
 
+    /**
+     * @param array<string, mixed> $config
+     */
     private function updateLayoutConfig(array &$config): bool
     {
         if (empty($config['tabs'])) {
@@ -106,9 +106,6 @@ class m251230_192239_update_field_layouts extends Migration
         return $updated;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m251230_192239_update_field_layouts cannot be reverted.\n";

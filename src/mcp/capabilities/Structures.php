@@ -15,10 +15,10 @@ use craft\mcp\serializers\ElementSerializer;
 use craft\services\Elements;
 use craft\services\Structures as StructureService;
 use Illuminate\Support\Arr;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 5.12.0
@@ -28,11 +28,11 @@ class Structures
     private const Operations = ['start', 'end', 'before', 'after'];
 
     public function __construct(
-        private Elements $elements,
-        private ElementQueryFactory $elementQueries,
-        private ElementSerializer $elementSerializer,
-        private McpActor $actor,
-        private StructureService $structures,
+        private readonly Elements $elements,
+        private readonly ElementQueryFactory $elementQueries,
+        private readonly ElementSerializer $elementSerializer,
+        private readonly McpActor $actor,
+        private readonly StructureService $structures,
     ) {
     }
 

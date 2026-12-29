@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -39,7 +40,7 @@ class Number extends ScalarType implements SingularTypeInterface
      */
     public static function getType(): Number
     {
-        return GqlEntityRegistry::getOrCreate(static::getName(), fn(): self => new self());
+        return GqlEntityRegistry::getOrCreate(static::getName(), fn (): self => new self());
     }
 
     public static function getName(): string
@@ -47,9 +48,6 @@ class Number extends ScalarType implements SingularTypeInterface
         return 'Number';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serialize($value)
     {
         if (is_numeric($value)) {
@@ -68,9 +66,6 @@ class Number extends ScalarType implements SingularTypeInterface
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parseValue($value)
     {
         if (!is_int($value) && !is_float($value) && !is_null($value)) {
@@ -80,9 +75,6 @@ class Number extends ScalarType implements SingularTypeInterface
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parseLiteral($valueNode, ?array $variables = null)
     {
         // Treat strings as floats

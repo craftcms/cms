@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,9 +26,6 @@ use yii\console\ExitCode;
  */
 class UpdateStatusesController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public bool $isolated = true;
 
     /**
@@ -69,16 +67,16 @@ class UpdateStatusesController extends Controller
                 ->andWhere(['not', ['status' => $status]])
                 ->andWhere($condition);
 
-            $this->do("Updating $status entries", function() use ($elementsService, $query): void {
+            $this->do("Updating $status entries", function () use ($elementsService, $query): void {
                 $count = (int)$query->count();
 
-                $beforeCallback = function(MultiElementActionEvent $e) use ($query, $count): void {
+                $beforeCallback = function (MultiElementActionEvent $e) use ($query, $count): void {
                     if ($e->query === $query) {
                         $this->stdout(Console::indentStr() . "    - [$e->position/$count] Updating entry ({$e->element->id}) ... ");
                     }
                 };
 
-                $afterCallback = function(MultiElementActionEvent $e) use ($query, &$fail): void {
+                $afterCallback = function (MultiElementActionEvent $e) use ($query, &$fail): void {
                     if ($e->query === $query) {
                         if ($e->exception) {
                             $this->stdout('error: ' . $e->exception->getMessage() . PHP_EOL, Console::FG_RED);

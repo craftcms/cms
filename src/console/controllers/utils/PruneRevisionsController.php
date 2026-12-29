@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -42,9 +43,6 @@ class PruneRevisionsController extends Controller
      */
     public bool $dryRun = false;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -73,12 +71,10 @@ class PruneRevisionsController extends Controller
             }
         }
 
-        if (!isset($this->maxRevisions)) {
-            $this->maxRevisions = (int)$this->prompt('What is the max number of revisions an element can have?', [
-                'default' => Craft::$app->getConfig()->getGeneral()->maxRevisions,
-                'validator' => fn($input): bool => filter_var($input, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE) !== null && $input >= 0,
-            ]);
-        }
+        $this->maxRevisions ??= (int)$this->prompt('What is the max number of revisions an element can have?', [
+            'default' => Craft::$app->getConfig()->getGeneral()->maxRevisions,
+            'validator' => fn ($input): bool => filter_var($input, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE) !== null && $input >= 0,
+        ]);
 
         // Get the elements with too many revisions
         $subQuery = (new Query())
@@ -87,7 +83,7 @@ class PruneRevisionsController extends Controller
             ->groupBy(['canonicalId'])
             ->having(['>', 'COUNT(*)', $this->maxRevisions]);
 
-        if (!empty($sectionIds)) {
+        if ($sectionIds !== []) {
             $subQuery
                 ->innerJoin(['entries' => Table::ENTRIES], '[[entries.id]] = [[r.canonicalId]]')
                 ->andWhere(['entries.sectionId' => $sectionIds]);

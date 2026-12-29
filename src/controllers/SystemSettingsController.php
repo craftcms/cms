@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -42,9 +43,6 @@ class SystemSettingsController extends Controller
 {
     private bool $readOnly;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -116,9 +114,7 @@ class SystemSettingsController extends Controller
      */
     public function actionEditEmailSettings(?MailSettings $settings = null, ?TransportAdapterInterface $adapter = null): Response
     {
-        if ($settings === null) {
-            $settings = App::mailSettings();
-        }
+        $settings ??= App::mailSettings();
 
         if ($adapter === null) {
             try {
@@ -355,7 +351,7 @@ class SystemSettingsController extends Controller
         $settings->transportType = $this->request->getBodyParam('transportType');
         $settings->transportSettings = Component::cleanseConfig($this->request->getBodyParam(sprintf('transportTypes.%s', Html::id($settings->transportType))) ?? []);
         $settings->siteOverrides = array_filter(array_map(
-            fn(array $overrides) => array_filter($overrides),
+            array_filter(...),
             $this->request->getBodyParam('siteOverrides') ?? [],
         ));
 

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -30,7 +31,6 @@ use yii\web\NotFoundHttpException;
 /** @noinspection ClassOverridesFieldOfSuperClassInspection */
 
 /**
- * @inheritdoc
  * @property string $fullPath The full requested path, including the control panel trigger and pagination info.
  * @property array $segments The segments of the requested path.
  * @property int $pageNum The requested page number.
@@ -58,9 +58,6 @@ class Request extends \yii\web\Request
     public const CP_PATH_VERIFY_EMAIL = 'verify-email';
     public const CP_PATH_UPDATE = 'update';
 
-    /**
-     * @inheritdoc
-     */
     public $ipHeaders = [
         'Client-IP',
         'X-Forwarded-For',
@@ -179,9 +176,6 @@ class Request extends \yii\web\Request
      */
     public ?array $_tokenRoute = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -750,16 +744,17 @@ class Request extends \yii\web\Request
      */
     public function getIsPreview(): bool
     {
-        $previewParamValue = $this->getPreviewParam();
-        if (!$previewParamValue) {
-            return false;
-        }
-        if (!Craft::$app->getSecurity()->validateData($previewParamValue)) {
+        if ($this->getToken() === null) {
             return false;
         }
 
-        // If there's a token but it expired, they're looking at the live site
-        return !$this->getHadToken() || $this->getToken() !== null;
+        // Preview tokens identify previews on their own, including action requests made from preview pages
+        if (($this->getTokenRoute()[0] ?? null) === 'preview/preview') {
+            return true;
+        }
+
+        $previewParamValue = $this->getPreviewParam();
+        return $previewParamValue && Craft::$app->getSecurity()->validateData($previewParamValue) !== false;
     }
 
     /**
@@ -880,9 +875,6 @@ class Request extends \yii\web\Request
         return $property;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBodyParams(): array
     {
         if ($this->_setBodyParams === false) {
@@ -901,9 +893,6 @@ class Request extends \yii\web\Request
         return parent::getBodyParams();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setBodyParams($values)
     {
         parent::setBodyParams($values);
@@ -1021,9 +1010,6 @@ class Request extends \yii\web\Request
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getQueryParams(): array
     {
         if ($this->_encodedQueryParams === false) {
@@ -1225,7 +1211,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @inheritdoc
      * @param int $filterOptions bitwise disjunction of flags that should be
      * passed to [filter_var()](https://php.net/manual/en/function.filter-var.php)
      * when validating the IP address. Options include `FILTER_FLAG_IPV4`,
@@ -1235,11 +1220,28 @@ class Request extends \yii\web\Request
     {
         if (!isset($this->_ipAddress)) {
             foreach ($this->ipHeaders as $ipHeader) {
-                if ($this->headers->has($ipHeader)) {
-                    foreach (explode(',', $this->headers->get($ipHeader)) as $ip) {
-                        if ($ip = $this->_validateIp($ip, $filterOptions)) {
-                            return $this->_ipAddress = $ip;
-                        }
+                // Only read IP headers if the connection comes from a host that's trusted for them
+                if (!$this->_trustsHeader(parent::getRemoteIP(), $ipHeader) || !$this->headers->has($ipHeader)) {
+                    continue;
+                }
+
+                // Work backwards through the list, past any proxies trusted for this header, and ignore
+                // anything before the first untrusted or invalid entry, since the client could have set that
+                $ips = [];
+                foreach (array_reverse(explode(',', $this->headers->get($ipHeader))) as $ip) {
+                    $ip = $this->_validateIp($ip, 0);
+                    if ($ip === null) {
+                        break;
+                    }
+                    $ips[] = $ip;
+                    if (!$this->_trustsHeader($ip, $ipHeader)) {
+                        break;
+                    }
+                }
+
+                foreach (array_reverse($ips) as $ip) {
+                    if ($ip = $this->_validateIp($ip, $filterOptions)) {
+                        return $this->_ipAddress = $ip;
                     }
                 }
             }
@@ -1251,7 +1253,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @inheritdoc
      * @param int $filterOptions bitwise disjunction of flags that should be
      * passed to [filter_var()](https://php.net/manual/en/function.filter-var.php)
      * when validating the IP address. Options include `FILTER_FLAG_IPV4`,
@@ -1329,7 +1330,7 @@ class Request extends \yii\web\Request
             ?? [];
 
         foreach ($authHeaders as $authHeader) {
-            $authValues = array_map('trim', explode(',', $authHeader));
+            $authValues = array_map(trim(...), explode(',', $authHeader));
 
             foreach ($authValues as $authValue) {
                 if (preg_match('/^Bearer\s+(.+)$/i', $authValue, $matches)) {
@@ -1341,9 +1342,6 @@ class Request extends \yii\web\Request
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function resolveRequestUri()
     {
         // Ignore the `X-Rewrite-Url` header. Only ISAPI_Rewrite sent it, and only for PHP's ISAPI module,
@@ -1351,7 +1349,7 @@ class Request extends \yii\web\Request
         if (isset($_SERVER['REQUEST_URI'])) {
             $requestUri = $_SERVER['REQUEST_URI'];
             if ($requestUri !== '' && $requestUri[0] !== '/') {
-                $requestUri = preg_replace('/^(http|https):\/\/[^\/]+/i', '', $requestUri);
+                return preg_replace('/^(http|https):\/\/[^\/]+/i', '', $requestUri);
             }
             return $requestUri;
         }
@@ -1531,7 +1529,7 @@ class Request extends \yii\web\Request
 
         if (str_contains($contentType, '*')) {
             $parts = explode('*', $contentType);
-            $pattern = sprintf('/^%s$/', implode('.*', array_map(fn(string $part) => preg_quote($part, '/'), $parts)));
+            $pattern = sprintf('/^%s$/', implode('.*', array_map(fn (string $part): string => preg_quote($part, '/'), $parts)));
             foreach ($acceptableContentTypes as $mime) {
                 if (preg_match($pattern, $mime)) {
                     return true;
@@ -1596,7 +1594,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @inheritdoc
      * @internal Based on \yii\web\Request::resolve(), but we don't modify $_GET/$this->_queryParams in the process.
      */
     public function resolve(): array
@@ -1661,7 +1658,6 @@ class Request extends \yii\web\Request
 
     /**
      * Gets whether the CSRF token is valid for the current user or not
-     *
      */
     protected function csrfTokenValidForCurrentUser(string $token): bool
     {
@@ -1707,7 +1703,6 @@ class Request extends \yii\web\Request
 
     /**
      * Normalizes a URI path by trimming leading/trailing slashes and removing double slashes.
-     *
      */
     private function _normalizePath(string $path): string
     {
@@ -1744,7 +1739,7 @@ class Request extends \yii\web\Request
 
         $sites = $this->sites->getAllSites(false);
 
-        if (empty($sites)) {
+        if ($sites === []) {
             throw new SiteNotFoundException('No sites exist');
         }
 
@@ -1786,7 +1781,6 @@ class Request extends \yii\web\Request
 
     /**
      * Scores a site to determine how close of a match it is for the current request.
-     *
      */
     private function _scoreSite(Site $site): int
     {
@@ -1806,7 +1800,6 @@ class Request extends \yii\web\Request
 
     /**
      * Scores a URL to determine how close of a match it is for the current request.
-     *
      */
     private function _scoreUrl(string $url): int
     {
@@ -1944,26 +1937,26 @@ class Request extends \yii\web\Request
             $specialPaths = [
                 [
                     $this->_isCpRequest ? self::CP_PATH_LOGIN : $this->generalConfig->getLoginPath(),
-                    function(): array {
+                    function (): array {
                         $this->_isLoginRequest = true;
                         return ['users', 'login'];
                     },
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_LOGOUT : $this->generalConfig->getLogoutPath(),
-                    fn(): array => ['users', 'logout'],
+                    fn (): array => ['users', 'logout'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_SET_PASSWORD : $this->generalConfig->getSetPasswordPath(),
-                    fn(): array => ['users', 'set-password'],
+                    fn (): array => ['users', 'set-password'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_VERIFY_EMAIL : $this->generalConfig->getVerifyEmailPath(),
-                    fn(): array => ['users', 'verify-email'],
+                    fn (): array => ['users', 'verify-email'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_UPDATE : null,
-                    fn(): array => ['updater', 'index'],
+                    fn (): array => ['updater', 'index'],
                 ],
             ];
 
@@ -2004,7 +1997,6 @@ class Request extends \yii\web\Request
      * Returns the named parameter value.
      *
      * The name may include dots, to specify the path to a nested param.
-     *
      */
     private function _getParam(?string $name, mixed $defaultValue, array $params): mixed
     {
@@ -2020,5 +2012,29 @@ class Request extends \yii\web\Request
     {
         $ip = trim($ip);
         return filter_var($ip, FILTER_VALIDATE_IP, $filterOptions) !== false ? $ip : null;
+    }
+
+    /**
+     * Returns whether [[trustedHosts]] trusts the given header from the given IP.
+     */
+    private function _trustsHeader(?string $ip, string $header): bool
+    {
+        if ($ip === null || $this->trustedHosts === []) {
+            return false;
+        }
+
+        $validator = $this->getIpValidator();
+        foreach ($this->trustedHosts as $cidr => $headers) {
+            if (!is_array($headers)) {
+                $cidr = $headers;
+                $headers = null;
+            }
+            $validator->setRanges($cidr);
+            if ($validator->validate($ip)) {
+                return $headers === null || in_array(strtolower($header), array_map(strtolower(...), $headers), true);
+            }
+        }
+
+        return false;
     }
 }

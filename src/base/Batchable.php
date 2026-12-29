@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,7 +21,6 @@ interface Batchable extends Countable
 {
     /**
      * Returns a slice of the items
-     *
      */
     public function getSlice(int $offset, int $limit): iterable;
 }

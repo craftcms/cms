@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,10 +8,12 @@
 
 namespace crafttests\unit\fields;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
 use craft\elements\Address;
+use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\Addresses;
@@ -99,9 +102,8 @@ class NestedFieldEmptyParamTest extends TestCase
 
     /**
      * GraphQL passes `[QueryArgument]` arguments as lists, so `:notempty:` arrives as `[':notempty:']`.
-     *
-     * @dataProvider fieldHandleDataProvider
      */
+    #[DataProvider('fieldHandleDataProvider')]
     public function testEmptyParamsMatchAsStringOrOneItemList(string $handle): void
     {
         $filled = $this->_saveEntry('testEmptyParamOwner');
@@ -113,7 +115,7 @@ class NestedFieldEmptyParamTest extends TestCase
             : new Entry(['fieldId' => $field->id, 'ownerId' => $filled->id, 'typeId' => $this->blockType->id, 'title' => 'Block']);
         $this->_saveElement($nested);
 
-        $query = fn() => Entry::find()->id([$filled->id, $empty->id]);
+        $query = fn (): EntryQuery => Entry::find()->id([$filled->id, $empty->id]);
 
         self::assertSame([$filled->id], $query()->$handle(':notempty:')->ids());
         self::assertSame([$filled->id], $query()->$handle([':notempty:'])->ids());
@@ -145,7 +147,7 @@ class NestedFieldEmptyParamTest extends TestCase
             'title' => 'Home',
         ]));
 
-        $ids = function(mixed $value) use ($filled, $other): array {
+        $ids = function (mixed $value) use ($filled, $other): array {
             $query = Entry::find()->id([$filled->id, $other->id]);
             Craft::configure($query, ['testAddresses' => $value]);
             return $query->ids();

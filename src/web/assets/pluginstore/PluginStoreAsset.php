@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,9 +18,6 @@ use craft\web\View;
  */
 class PluginStoreAsset extends AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public function init()
     {
         $this->sourcePath = __DIR__ . '/dist';
@@ -40,9 +38,6 @@ class PluginStoreAsset extends AssetBundle
         parent::init();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function registerAssetFiles($view)
     {
         parent::registerAssetFiles($view);

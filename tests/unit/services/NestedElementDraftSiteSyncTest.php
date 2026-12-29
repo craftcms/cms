@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -45,9 +46,6 @@ class NestedElementDraftSiteSyncTest extends TestCase
     private EntryType $entryType;
     private Section $section;
 
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [
@@ -57,9 +55,6 @@ class NestedElementDraftSiteSyncTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -129,9 +124,6 @@ class NestedElementDraftSiteSyncTest extends TestCase
         return $fieldLayout;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         Craft::$app->getEntries()->deleteSection($this->section);
@@ -222,7 +214,7 @@ class NestedElementDraftSiteSyncTest extends TestCase
             ->drafts(null)
             ->status(null)
             ->one();
-        self::assertNull($draftBlockForNewSite, 'Expected the draft\'s ContentBlock to NOT have a row for the new site yet (that\'s the drift being reproduced).');
+        self::assertNull($draftBlockForNewSite, "Expected the draft's ContentBlock to NOT have a row for the new site yet (that's the drift being reproduced).");
 
         // 5. Apply the draft — this is where GH-19277 throws an IntegrityException on `elements_sites`.
         try {

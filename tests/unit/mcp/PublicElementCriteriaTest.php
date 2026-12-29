@@ -18,7 +18,7 @@ use craft\models\Volume;
 use craft\services\Config;
 use craft\services\Elements;
 use craft\services\Volumes;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\TestCase;
 use yii\console\Application;
 
@@ -56,7 +56,7 @@ class PublicElementCriteriaTest extends TestCase
     public function testCustomFieldCannotExposeNativeSqlConfiguration(): void
     {
         $layout = new class([ new PlainText(['name' => 'Selection', 'handle' => 'select']), new PlainText(['name' => 'Subtitle', 'handle' => 'subtitle']), ]) extends FieldLayout {
-            public function __construct(private array $layoutFields)
+            public function __construct(private readonly array $layoutFields)
             {
             }
 

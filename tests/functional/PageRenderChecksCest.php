@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\functional;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Example;
 use Craft;
 use craft\elements\User;
@@ -26,7 +28,7 @@ class PageRenderChecksCest
 
     public ?User $currentUser = null;
 
-    public function _before(FunctionalTester $I)
+    public function _before(FunctionalTester $I): void
     {
         $this->currentUser = User::find()
             ->admin()
@@ -38,10 +40,8 @@ class PageRenderChecksCest
         Craft::$app->edition = CmsEdition::Pro;
     }
 
-    /**
-     * @dataProvider pagesDataProvider
-     */
-    public function test200Page(FunctionalTester $I, Example $example)
+    #[DataProvider('pagesDataProvider')]
+    public function test200Page(FunctionalTester $I, Example $example): void
     {
         $I->amOnPage('/' . $this->cpTrigger . $example['url']);
         $I->seeInTitle($example['title']);
@@ -58,6 +58,9 @@ class PageRenderChecksCest
         }
     }
 
+    /**
+     * @return array<int, array<string, array<int, array<string, string>>|string>>
+     */
     protected function pagesDataProvider(): array
     {
         return [

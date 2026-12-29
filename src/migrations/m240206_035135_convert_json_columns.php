@@ -10,9 +10,6 @@ use craft\db\Table;
  */
 class m240206_035135_convert_json_columns extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $columns = [
@@ -37,9 +34,6 @@ SQL);
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m240206_035135_convert_json_columns cannot be reverted.\n";

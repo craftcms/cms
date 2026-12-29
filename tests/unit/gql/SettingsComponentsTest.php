@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -306,14 +307,14 @@ GQL, debugMode: true);
     public static function conditionalFieldDataProvider(): array
     {
         return [
-            [fn() => EntryInterface::getFieldDefinitions(), 'site', 'settings.sites'],
-            [fn() => EntryInterface::getFieldDefinitions(), 'section', 'settings.sections'],
-            [fn() => EntryInterface::getFieldDefinitions(), 'type', 'settings.entrytypes'],
-            [fn() => AssetInterface::getFieldDefinitions(), 'volume', 'settings.volumes'],
-            [fn() => UserInterface::getFieldDefinitions(), 'groups', 'settings.usergroups'],
-            [fn() => CategoryInterface::getFieldDefinitions(), 'group', 'settings.categorygroups'],
-            [fn() => TagInterface::getFieldDefinitions(), 'group', 'settings.taggroups'],
-            [fn() => SectionGqlType::getFieldDefinitions(), 'entryTypes', 'settings.entrytypes'],
+            [EntryInterface::getFieldDefinitions(...), 'site', 'settings.sites'],
+            [EntryInterface::getFieldDefinitions(...), 'section', 'settings.sections'],
+            [EntryInterface::getFieldDefinitions(...), 'type', 'settings.entrytypes'],
+            [AssetInterface::getFieldDefinitions(...), 'volume', 'settings.volumes'],
+            [UserInterface::getFieldDefinitions(...), 'groups', 'settings.usergroups'],
+            [CategoryInterface::getFieldDefinitions(...), 'group', 'settings.categorygroups'],
+            [TagInterface::getFieldDefinitions(...), 'group', 'settings.taggroups'],
+            [SectionGqlType::getFieldDefinitions(...), 'entryTypes', 'settings.entrytypes'],
         ];
     }
 
@@ -327,17 +328,17 @@ GQL, debugMode: true);
         $site = new Site(['handle' => 'default', 'baseUrl' => 'https://example.test/']);
 
         return [
-            [EntryGqlType::class, fn(self $test) => $test->make(EntryElement::class, ['getSection' => $section]), 'section', fn() => $section],
-            [EntryGqlType::class, fn(self $test) => $test->make(EntryElement::class, ['getType' => $entryType]), 'type', fn() => $entryType],
-            [EntryGqlType::class, fn(self $test) => $test->make(EntryElement::class, ['getSite' => $site]), 'site', fn() => $site],
-            [AssetGqlType::class, fn(self $test) => $test->make(AssetElement::class, ['getVolume' => $volume]), 'volume', fn() => $volume],
-            [CategoryGqlType::class, fn(self $test) => $test->make(CategoryElement::class, ['getGroup' => $categoryGroup]), 'group', fn() => $categoryGroup],
-            [TagGqlType::class, fn(self $test) => $test->make(TagElement::class, ['getGroup' => $tagGroup]), 'group', fn() => $tagGroup],
-            [SectionGqlType::class, fn(self $test) => $test->make(Section::class, ['getEntryTypes' => [$entryType]]), 'entryTypes', fn(): array => [$entryType]],
-            [SectionGqlType::class, fn() => $section, 'handle', fn(): string => 'news'],
-            [EntryTypeGqlType::class, fn() => $entryType, 'color', fn(): string => 'red'],
-            [SiteGqlType::class, fn() => $site, 'baseUrl', fn(): string => 'https://example.test/'],
-            [SiteGqlType::class, fn() => $site, 'enabled', fn(): bool => true],
+            [EntryGqlType::class, fn (self $test) => $test->make(EntryElement::class, ['getSection' => $section]), 'section', fn (): Section => $section],
+            [EntryGqlType::class, fn (self $test) => $test->make(EntryElement::class, ['getType' => $entryType]), 'type', fn (): EntryType => $entryType],
+            [EntryGqlType::class, fn (self $test) => $test->make(EntryElement::class, ['getSite' => $site]), 'site', fn (): Site => $site],
+            [AssetGqlType::class, fn (self $test) => $test->make(AssetElement::class, ['getVolume' => $volume]), 'volume', fn (): Volume => $volume],
+            [CategoryGqlType::class, fn (self $test) => $test->make(CategoryElement::class, ['getGroup' => $categoryGroup]), 'group', fn (): CategoryGroup => $categoryGroup],
+            [TagGqlType::class, fn (self $test) => $test->make(TagElement::class, ['getGroup' => $tagGroup]), 'group', fn (): TagGroup => $tagGroup],
+            [SectionGqlType::class, fn (self $test) => $test->make(Section::class, ['getEntryTypes' => [$entryType]]), 'entryTypes', fn (): array => [$entryType]],
+            [SectionGqlType::class, fn (): Section => $section, 'handle', fn (): string => 'news'],
+            [EntryTypeGqlType::class, fn (): EntryType => $entryType, 'color', fn (): string => 'red'],
+            [SiteGqlType::class, fn (): Site => $site, 'baseUrl', fn (): string => 'https://example.test/'],
+            [SiteGqlType::class, fn (): Site => $site, 'enabled', fn (): bool => true],
         ];
     }
 }

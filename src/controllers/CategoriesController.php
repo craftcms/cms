@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -40,9 +41,6 @@ class CategoriesController extends Controller
      */
     public const EVENT_PREVIEW_CATEGORY = 'previewCategory';
 
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = ['view-shared-category'];
 
     // Category Groups

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -44,9 +45,6 @@ class DraftBehavior extends BaseRevisionBehavior
      */
     public bool $markAsSaved = true;
 
-    /**
-     * @inheritdoc
-     */
     public function events(): array
     {
         return [

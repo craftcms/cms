@@ -263,7 +263,7 @@ class AddressMutationsTest extends TestCase
     public function testSchemasWithoutAUserCantChangeAddresses(): void
     {
         // Schema editor doesn't offer the components
-        self::assertStringNotContainsString('addresses.all', json_encode(Craft::$app->getGql()->getAllSchemaComponents()));
+        self::assertStringNotContainsString('addresses.all', (string) json_encode(Craft::$app->getGql()->getAllSchemaComponents()));
 
         $address = $this->createAddress($this->other);
         Craft::$app->getUser()->setIdentity(null);

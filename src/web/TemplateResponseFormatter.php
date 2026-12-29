@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -29,7 +30,6 @@ class TemplateResponseFormatter extends Component implements ResponseFormatterIn
     public const FORMAT = 'template';
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException if the response doesn’t have a TemplateResponseBehavior
      */
     public function format($response)

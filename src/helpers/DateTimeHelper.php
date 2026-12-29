@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -15,13 +16,12 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use Exception;
+use Stringable;
 use Throwable;
 use yii\base\ErrorException;
 use yii\base\InvalidArgumentException;
 
 /**
- * Class DateTimeHelper
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -140,6 +140,12 @@ class DateTimeHelper
                 return false;
             }
 
+            foreach (['date', 'time', 'timezone', 'locale'] as $key) {
+                if (isset($value[$key]) && !is_scalar($value[$key]) && !$value[$key] instanceof Stringable) {
+                    return false;
+                }
+            }
+
             // Did they specify a locale?
             $locale = Craft::$app->getFormattingLocale();
             if (!empty($value['locale']) && $value['locale'] !== $locale->id) {
@@ -154,7 +160,13 @@ class DateTimeHelper
             }
 
             // Did they specify a full timestamp ?
-            if (!empty($value['datetime'])) {
+            if (($value['datetime'] ?? null) instanceof DateTimeInterface) {
+                $dt = DateTime::createFromInterface($value['datetime']);
+            } elseif (!empty($value['datetime'])) {
+                if (!is_scalar($value['datetime']) && !$value['datetime'] instanceof Stringable) {
+                    return false;
+                }
+
                 $dt = self::_parseDateTime($value['datetime'], $timeZone);
                 if ($dt === null) {
                     return false;
@@ -238,11 +250,10 @@ class DateTimeHelper
 
     /**
      * Returns the timezone abbreviation for a given timezone name.
-     *
      */
     public static function timeZoneAbbreviation(
         string|DateTimeZone $timeZone,
-        ?DateTime $date = null,
+        ?DateTimeInterface $date = null,
     ): string {
         if (is_string($timeZone)) {
             $normalized = static::normalizeTimeZone($timeZone);
@@ -252,9 +263,7 @@ class DateTimeHelper
             $timeZone = new DateTimeZone($normalized);
         }
 
-        $utc = new DateTimeZone('UTC');
-        $date = $date ? (clone $date)->setTimezone($utc) : static::now($utc);
-        $timestamp = $date->getTimestamp();
+        $timestamp = ($date ?? static::now())->getTimestamp();
         $transition = $timeZone->getTransitions($timestamp, $timestamp);
 
         if ($transition === false) {
@@ -354,7 +363,7 @@ class DateTimeHelper
     public static function now(?DateTimeZone $timeZone = null): DateTime
     {
         // Is time paused?
-        if (!empty(self::$_now)) {
+        if (self::$_now !== []) {
             $date = clone self::$_now[0];
             $date->setTimezone($timeZone ?? new DateTimeZone(Craft::$app->getTimeZone()));
             return $date;
@@ -563,7 +572,7 @@ class DateTimeHelper
         $date = static::toDateTime($date);
         $now = static::now();
 
-        return $date->format('Y-m-d') == $now->format('Y-m-d');
+        return $date->format('Y-m-d') === $now->format('Y-m-d');
     }
 
     /**
@@ -577,7 +586,7 @@ class DateTimeHelper
         $date = static::toDateTime($date);
         $yesterday = static::now()->modify('-1 day');
 
-        return $date->format('Y-m-d') == $yesterday->format('Y-m-d');
+        return $date->format('Y-m-d') === $yesterday->format('Y-m-d');
     }
 
     /**
@@ -591,7 +600,7 @@ class DateTimeHelper
         $date = static::toDateTime($date);
         $now = static::now();
 
-        return $date->format('Y') == $now->format('Y');
+        return $date->format('Y') === $now->format('Y');
     }
 
     /**
@@ -605,7 +614,7 @@ class DateTimeHelper
         $date = static::toDateTime($date);
         $now = static::now();
 
-        return $date->format('W Y') == $now->format('W Y');
+        return $date->format('W Y') === $now->format('W Y');
     }
 
     /**
@@ -619,7 +628,7 @@ class DateTimeHelper
         $date = static::toDateTime($date);
         $now = static::now();
 
-        return $date->format('m Y') == $now->format('m Y');
+        return $date->format('m Y') === $now->format('m Y');
     }
 
     /**
@@ -717,7 +726,6 @@ class DateTimeHelper
 
     /**
      * Returns the number of seconds that a given DateInterval object spans.
-     *
      */
     public static function intervalToSeconds(DateInterval $dateInterval): int
     {
@@ -729,7 +737,6 @@ class DateTimeHelper
 
     /**
      * Returns true if interval string is a valid interval.
-     *
      */
     public static function isValidIntervalString(string $intervalString): bool
     {
@@ -778,9 +785,7 @@ class DateTimeHelper
         $dateInterval = static::toDateInterval($dateInterval) ?: new DateInterval('PT0S');
         $secondsOnly = !$dateInterval->y && !$dateInterval->m && !$dateInterval->d && !$dateInterval->h && !$dateInterval->i;
 
-        if ($showSeconds === null) {
-            $showSeconds = $secondsOnly;
-        }
+        $showSeconds ??= $secondsOnly;
 
         $timeComponents = [];
 
@@ -839,7 +844,7 @@ class DateTimeHelper
         }
 
         $last = array_pop($timeComponents);
-        if (!empty($timeComponents)) {
+        if ($timeComponents !== []) {
             $string = implode(', ', $timeComponents);
             if (count($timeComponents) > 1) {
                 $string .= ',';
@@ -873,7 +878,7 @@ class DateTimeHelper
     {
         // PHP doesn't support "+1 week"
         if ($unit === 'week') {
-            if ($number == 1) {
+            if ($number === 1) {
                 $number = 7;
                 $unit = 'days';
             } else {
@@ -898,7 +903,6 @@ class DateTimeHelper
 
     /**
      * Normalizes and returns a date string along with the format it was set in.
-     *
      */
     private static function _parseDate(string $value, Locale $locale): array
     {
@@ -945,7 +949,6 @@ class DateTimeHelper
 
     /**
      * Normalizes and returns a time string along with the format it was set in
-     *
      */
     private static function _parseTime(string $value, Locale $locale): array
     {
@@ -975,12 +978,12 @@ class DateTimeHelper
             $m[] = $pmAlt;
         }
 
-        $quoted = implode('|', array_map(fn($v) => preg_quote($v, '/'), $m));
+        $quoted = implode('|', array_map(fn ($v): string => preg_quote($v, '/'), $m));
 
         if (preg_match("/(.*)($quoted)(.*)/iu", $value, $matches)) {
             $value = $matches[1] . $matches[3];
 
-            if (in_array(mb_strtolower($matches[2]), [mb_strtolower($am), mb_strtolower($amAlt)])) {
+            if (in_array(mb_strtolower($matches[2]), [mb_strtolower($am), mb_strtolower($amAlt)], true)) {
                 $value .= 'AM';
             } else {
                 $value .= 'PM';

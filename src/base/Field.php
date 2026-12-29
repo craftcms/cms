@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,6 +18,7 @@ use craft\events\DefineFieldKeywordsEvent;
 use craft\events\DefineMenuItemsEvent;
 use craft\events\FieldElementEvent;
 use craft\events\FieldEvent;
+use craft\fields\Number;
 use craft\gql\types\QueryArgument;
 use craft\helpers\ArrayHelper;
 use craft\helpers\DateTimeHelper;
@@ -31,6 +33,7 @@ use craft\validators\HandleValidator;
 use craft\validators\UniqueValidator;
 use DateTime;
 use GraphQL\Type\Definition\Type;
+use Stringable;
 use yii\base\Arrayable;
 use yii\base\InvalidArgumentException;
 use yii\base\NotSupportedException;
@@ -43,7 +46,7 @@ use yii\db\Schema;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-abstract class Field extends SavableComponent implements FieldInterface, Iconic, Actionable
+abstract class Field extends SavableComponent implements FieldInterface, Iconic, Actionable, Stringable
 {
     use FieldTrait;
 
@@ -191,12 +194,17 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         'fieldValue',
         'fieldValues',
         'firstSave',
+        'from',
+        'groupBy',
         'hardDelete',
         'hasMethods',
+        'having',
         'icon',
         'id',
+        'indexBy',
         'isNewForSite',
         'isProvisionalDraft',
+        'join',
         'language',
         'level',
         'lft',
@@ -208,6 +216,7 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         'next',
         'nextSibling',
         'owner',
+        'params',
         'parent',
         'parents',
         'prev',
@@ -229,6 +238,8 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         'scenario',
         'searchKeywords',
         'searchScore',
+        'select',
+        'selectOption',
         'siblings',
         'site',
         'siteId',
@@ -241,49 +252,36 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         'title',
         'trashed',
         'uid',
+        'union',
         'updatingFromDerivative',
         'uri',
         'url',
         'viewMode',
         'where',
+        'withQueries',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public static function get(int|string $id): ?static
     {
         /** @phpstan-ignore-next-line */
         return Craft::$app->getFields()->getFieldById($id);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'i-cursor';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function isMultiInstance(): bool
     {
         return static::dbType() !== null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function isRequirable(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function supportedTranslationMethods(): array
     {
         if (static::dbType() === null) {
@@ -301,25 +299,16 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return 'mixed';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): array|string|null
     {
         return Schema::TYPE_TEXT;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function queryCondition(
         array $instances,
         mixed $value,
@@ -348,14 +337,14 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
      * @param string|null $key The data key to fetch, if this field stores multiple values
      * @since 5.0.0
      */
-    protected static function valueSql(array $instances, string $key = null): ?string
+    protected static function valueSql(array $instances, ?string $key = null): ?string
     {
         $valuesSql = array_filter(
-            array_map(fn(self $field) => $field->getValueSql($key), $instances),
-            fn(?string $valueSql): bool => $valueSql !== null,
+            array_map(fn (self $field): ?string => $field->getValueSql($key), $instances),
+            fn (?string $valueSql): bool => $valueSql !== null,
         );
 
-        if (empty($valuesSql)) {
+        if ($valuesSql === []) {
             return null;
         }
 
@@ -385,9 +374,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
      */
     private array $_valueSql;
 
-    /**
-     * Constructor
-     */
     public function __construct($config = [])
     {
         // remove unused settings
@@ -404,9 +390,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         return Craft::t('site', $this->name) ?: static::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -422,9 +405,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributes(): array
     {
         $names = parent::attributes();
@@ -434,9 +414,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         return $names;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -445,9 +422,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -490,41 +464,26 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getUiLabel(): string
     {
         return Craft::t('site', $this->name);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHandle(): ?string
     {
         return $this->handle;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getIcon(): ?string
     {
         return static::icon();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getCpEditUrl(): ?string
     {
         if (!$this->id || !Craft::$app->getUser()->getIsAdmin()) {
@@ -533,9 +492,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         return UrlHelper::cpUrl("settings/fields/edit/$this->id");
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getActionMenuItems(): array
     {
         $items = $this->actionMenuItems();
@@ -567,7 +523,7 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
                     'icon' => 'gear',
                     'label' => Craft::t('app', 'Field settings'),
                 ];
-                $view->registerJsWithVars(fn($id, $params): string => <<<JS
+                $view->registerJsWithVars(fn ($id, $params): string => <<<JS
 (() => {
   $('#' + $id).on('activate', () => {
     new Craft.CpScreenSlideout('fields/edit-field', {
@@ -585,9 +541,6 @@ JS, [
         return $items;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getOrientation(?ElementInterface $element): string
     {
         if (!Craft::$app->getIsMultiSite()) {
@@ -604,9 +557,6 @@ JS, [
         return $locale->getOrientation();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getIsTranslatable(?ElementInterface $element): bool
     {
         if ($this->translationMethod === self::TRANSLATION_METHOD_CUSTOM) {
@@ -615,9 +565,6 @@ JS, [
         return $this->translationMethod !== self::TRANSLATION_METHOD_NONE;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTranslationDescription(?ElementInterface $element): ?string
     {
         if (!$this->getIsTranslatable($element)) {
@@ -627,25 +574,16 @@ JS, [
         return ElementHelper::translationDescription($this->translationMethod);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTranslationKey(ElementInterface $element): string
     {
         return ElementHelper::translationKey($element, $this->translationMethod, $this->translationKeyFormat);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function showStatus(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStatus(ElementInterface $element): ?array
     {
         if ($element->isFieldModified($this->handle)) {
@@ -665,49 +603,31 @@ JS, [
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getInputId(): string
     {
         return Html::id($this->handle);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getLabelId(): string
     {
         return sprintf('%s-label', $this->getInputId());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function useFieldset(): bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
         return $this->normalizeValue($value, $element);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getInputHtml(mixed $value, ?ElementInterface $element): string
     {
         $html = $this->inputHtml($value, $element, false);
@@ -766,35 +686,23 @@ JS, [
         return Html::textarea($this->handle, $value);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         // Just return the input HTML with disabled inputs by default
-        return Html::disableInputs(fn() => $this->getInputHtml($value, $element));
+        return Html::disableInputs(fn (): string => $this->getInputHtml($value, $element));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         // Default to yii\validators\Validator::isEmpty()'s behavior
-        return $value === null || $value === [] || $value === '';
+        return in_array($value, [null, [], ''], true);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSearchKeywords(mixed $value, ElementInterface $element): string
     {
         // Fire a 'defineKeywords' event
@@ -881,7 +789,8 @@ JS, [
         // The attribute name should match the table attribute name,
         // per ElementSources::getTableAttributesForFieldLayouts()
         return [
-            'label' => Craft::t('site', $this->name),
+            // The layout element's label falls back to the field's own name where the layout hides it
+            'label' => $this->layoutElement->label() ?? '',
             'orderBy' => $orderBy,
             'attribute' => isset($this->layoutElement->handle)
                 ? "fieldInstance:{$this->layoutElement->uid}"
@@ -959,9 +868,6 @@ JS, [
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         // If the object explicitly defines its savable value, use that
@@ -982,9 +888,6 @@ JS, [
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValueForDb(mixed $value, ElementInterface $element): mixed
     {
         // Dates should be stored in UTC w/o the time zone
@@ -995,9 +898,6 @@ JS, [
         return $this->serializeValue($value, $element);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function copyValue(ElementInterface $from, ElementInterface $to): void
     {
         $value = $this->serializeValue($from->getFieldValue($this->handle), $from);
@@ -1013,17 +913,11 @@ JS, [
         $this->copyValue($from, $to);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getValueSql(?string $key = null): ?string
     {
         if (!isset($this->layoutElement)) {
@@ -1093,6 +987,14 @@ JS, [
                 Schema::TYPE_INTEGER => 'INTEGER',
                 default => null,
             };
+
+            if ($this instanceof Number) {
+                $pattern = $castType === 'INTEGER'
+                    ? '^[+-]?[0-9]+$'
+                    : '^[+-]?(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$';
+                $sql = "substring(trim($sql) from '$pattern')";
+                $castType = 'DECIMAL';
+            }
         }
 
         if ($castType !== null) {
@@ -1104,6 +1006,9 @@ JS, [
                 [$precision, $scale] = Db::parseColumnPrecisionAndScale($dbType) ?? [null, null];
                 if ($precision !== null && $scale !== null) {
                     $castType .= "($precision,$scale)";
+                } elseif ($db->getIsMysql()) {
+                    // MySQL’s DECIMAL defaults to DECIMAL(10,0), which rounds values to integers
+                    $castType .= '(65,30)';
                 }
             }
 
@@ -1125,9 +1030,6 @@ JS, [
         return static::dbType();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyElementIndexQuery(ElementQueryInterface $query): void
     {
         if ($this instanceof EagerLoadingFieldInterface) {
@@ -1135,32 +1037,22 @@ JS, [
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setIsFresh(?bool $isFresh = null): void
     {
         $this->_isFresh = $isFresh;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function includeInGqlSchema(GqlSchema $schema): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlType(): Type|array
     {
         return Type::string();
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array
@@ -1173,7 +1065,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlQueryArgumentType(): Type|array
@@ -1187,9 +1078,6 @@ JS, [
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     public function beforeSave(bool $isNew): bool
     {
         // Set the field context if it’s not set
@@ -1200,9 +1088,6 @@ JS, [
         return parent::beforeSave($isNew);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeElementSave(ElementInterface $element, bool $isNew): bool
     {
         // Fire a 'beforeElementSave' event
@@ -1218,9 +1103,6 @@ JS, [
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterElementSave(ElementInterface $element, bool $isNew): void
     {
         // Fire an 'afterElementSave' event
@@ -1232,9 +1114,6 @@ JS, [
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterElementPropagate(ElementInterface $element, bool $isNew): void
     {
         // Fire an 'afterElementPropagate' event
@@ -1246,9 +1125,6 @@ JS, [
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeElementDelete(ElementInterface $element): bool
     {
         // Fire a 'beforeElementDelete' event
@@ -1261,9 +1137,6 @@ JS, [
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterElementDelete(ElementInterface $element): void
     {
         // Fire an 'afterElementDelete' event
@@ -1274,25 +1147,16 @@ JS, [
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeElementDeleteForSite(ElementInterface $element): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterElementDeleteForSite(ElementInterface $element): void
     {
         // carry on
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeElementRestore(ElementInterface $element): bool
     {
         // Fire a 'beforeElementRestore' event
@@ -1305,9 +1169,6 @@ JS, [
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterElementRestore(ElementInterface $element): void
     {
         // Fire an 'afterElementRestore' event
@@ -1342,7 +1203,6 @@ JS, [
 
     /**
      * Returns whether this is the first time the element’s content has been edited.
-     *
      */
     protected function isFresh(?ElementInterface $element = null): bool
     {
@@ -1357,9 +1217,6 @@ JS, [
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function propagateValue(ElementInterface $from, ElementInterface $to): void
     {
         $to->setFieldValue($this->handle, $from->getFieldValue($this->handle));

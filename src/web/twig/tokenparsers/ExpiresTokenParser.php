@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,16 +14,11 @@ use Twig\Token;
 use Twig\TokenParser\AbstractTokenParser;
 
 /**
- * Class ExpiresTokenParser
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.2.0
  */
 class ExpiresTokenParser extends AbstractTokenParser
 {
-    /**
-     * @inheritdoc
-     */
     public function parse(Token $token): ExpiresNode
     {
         $lineno = $token->getLine();
@@ -49,9 +45,6 @@ class ExpiresTokenParser extends AbstractTokenParser
         return new ExpiresNode($nodes, $attributes, $lineno);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTag(): string
     {
         return 'expires';

@@ -9,7 +9,7 @@ test.describe('Component select input', () => {
       await page.goto('./settings/users/groups/new');
       await page.fill('#content input#name', name);
       await page.click('#action-buttons button[type="submit"]');
-      await page.waitForURL('**/settings/users');
+      await page.waitForURL(/\/settings\/users(\?|$)/);
     }
     await page.close();
   });
@@ -18,8 +18,14 @@ test.describe('Component select input', () => {
   test('Replacing a chip without a limit swaps it out', async ({page}) => {
     const userGroups = page.locator('#user-groups');
     const chips = userGroups.locator('.chip');
-    const save = () =>
-      page.click('#action-buttons button[type="submit"]:has-text("Save")');
+    // Wait for the save's page load, so the reload below can't cancel it
+    const save = async () => {
+      const loaded = page.waitForEvent('load');
+      await page.click(
+        '#action-buttons button[type="submit"]:has-text("Save")'
+      );
+      await loaded;
+    };
 
     await page.goto('./myaccount/permissions');
     await userGroups.locator('.add-btn').click();

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,18 +23,11 @@ use yii\base\Exception;
  */
 class UserGroupsFixture extends ActiveFixture
 {
-    /**
-     * @inheritdoc
-     */
     public $modelClass = UserGroup::class;
 
-    /**
-     * @inheritdoc
-     */
     public $dataFile = __DIR__ . '/data/user-groups.php';
 
     /**
-     * @inheritdoc
      * @throws Exception
      */
     public function load(): void

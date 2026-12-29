@@ -16,11 +16,11 @@ use craft\mcp\attributes\RequiresPermission;
 use craft\mcp\events\DiscoveringCapability;
 use craft\services\Mcp as McpService;
 use LogicException;
-use Mcp\Capability\Discovery\Discoverer;
-use Mcp\Capability\Discovery\DiscovererInterface;
-use Mcp\Capability\Discovery\DiscoveryState;
-use Mcp\Capability\Registry\ElementReference;
-use Mcp\Capability\Registry\ToolReference;
+use Mcp\Server\Capability\Discovery\Discoverer;
+use Mcp\Server\Capability\Discovery\DiscovererInterface;
+use Mcp\Server\Capability\Discovery\DiscoveryState;
+use Mcp\Server\Capability\Registry\ElementReference;
+use Mcp\Server\Capability\Registry\ToolReference;
 use ReflectionFunction;
 use ReflectionMethod;
 
@@ -49,7 +49,7 @@ readonly class CapabilityDiscovery implements DiscovererInterface
 
         return $this->filter(
             $discovered,
-            fn(ElementReference $reference): bool => !$this->isPublic($reference)
+            fn (ElementReference $reference): bool => !$this->isPublic($reference)
                 && $this->allows($reference)
                 && $this->tokenAllows($reference)
                 && $this->pluginsAllow($reference),
@@ -71,7 +71,7 @@ readonly class CapabilityDiscovery implements DiscovererInterface
 
         return $this->filter(
             $discovered,
-            fn(ElementReference $reference): bool => $this->isPublic($reference) && $this->allows($reference),
+            fn (ElementReference $reference): bool => $this->isPublic($reference) && $this->allows($reference),
         );
     }
 
@@ -90,7 +90,7 @@ readonly class CapabilityDiscovery implements DiscovererInterface
 
         return $this->filter(
             $discovered,
-            fn(ElementReference $reference): bool => !$this->isPublic($reference)
+            fn (ElementReference $reference): bool => !$this->isPublic($reference)
                 && $this->allows($reference)
                 && ($this->reflection($reference->handler)?->getAttributes(RequiresHttp::class) ?? []) === []
                 && $this->pluginsAllow($reference),

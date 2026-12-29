@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,16 +25,11 @@ use GraphQL\Type\Definition\Type;
 use yii\base\InvalidConfigException;
 
 /**
- * Class Entry
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class Entry extends Query
 {
-    /**
-     * @inheritdoc
-     */
     public static function getQueries(bool $checkToken = true): array
     {
         if ($checkToken && !GqlHelper::canQueryEntries()) {
@@ -42,10 +38,10 @@ class Entry extends Query
 
         /** @var EntryGqlType[] $entryTypeGqlTypes */
         $entryTypeGqlTypes = array_map(
-            fn(EntryType $entryType) => EntryTypeGenerator::generateType($entryType),
+            EntryTypeGenerator::generateType(...),
             ArrayHelper::index(
                 GqlHelper::getSchemaContainedEntryTypes(),
-                fn(EntryType $entryType) => $entryType->id
+                fn (EntryType $entryType): ?int => $entryType->id
             ),
         );
 
@@ -106,7 +102,7 @@ class Entry extends Query
                 }
             }
 
-            if (empty($entryTypesInSection)) {
+            if ($entryTypesInSection === []) {
                 continue;
             }
 
@@ -135,7 +131,7 @@ class Entry extends Query
                 'description' => sprintf('Entries within the “%s” section.', $section->name),
                 'type' => Type::listOf($unionType),
                 // Enforce the section argument and set the source to `null`, to enforce a new element query.
-                'resolve' => fn($source, array $arguments, $context, ResolveInfo $resolveInfo) =>
+                'resolve' => fn ($source, array $arguments, $context, ResolveInfo $resolveInfo): mixed =>
                 EntryResolver::resolve(null, $arguments + ['section' => $section->handle], $context, $resolveInfo),
             ];
 
@@ -147,7 +143,7 @@ class Entry extends Query
                     'description' => sprintf('Single entry within the “%s” section.', $section->name),
                     'type' => $unionType,
                     // Enforce the section argument and set the source to `null`, to enforce a new element query.
-                    'resolve' => fn($source, array $arguments, $context, ResolveInfo $resolveInfo) =>
+                    'resolve' => fn ($source, array $arguments, $context, ResolveInfo $resolveInfo): mixed =>
                     EntryResolver::resolveOne(null, $arguments + ['section' => $section->handle], $context, $resolveInfo),
                 ];
             }
@@ -184,7 +180,7 @@ class Entry extends Query
                     }
                 }
 
-                if (empty($entryTypeGqlTypesInField)) {
+                if ($entryTypeGqlTypesInField === []) {
                     continue;
                 }
 
@@ -209,7 +205,7 @@ class Entry extends Query
                     'description' => sprintf('Entries within the “%s” %s field.', $field->name, $field::displayName()),
                     'type' => Type::listOf(GqlHelper::getUnionType("{$field->handle}FieldEntryUnion", $entryTypeGqlTypesInField)),
                     // Enforce the section argument and set the source to `null`, to enforce a new element query.
-                    'resolve' => fn($source, array $arguments, $context, ResolveInfo $resolveInfo) =>
+                    'resolve' => fn ($source, array $arguments, $context, ResolveInfo $resolveInfo): mixed =>
                     EntryResolver::resolve(null, $arguments + ['field' => $field->handle], $context, $resolveInfo),
                 ];
             }

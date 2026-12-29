@@ -15,11 +15,11 @@ use craft\mcp\ElementQueryFactory;
 use craft\mcp\ElementResourceLinks;
 use craft\mcp\McpActor;
 use craft\mcp\serializers\ElementSerializer;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 
 /**
@@ -92,7 +92,7 @@ readonly class Search
         $fields = ElementSerializer::fieldsArgument($context, $fields);
         $requestedTypes = $types !== [];
         $types = $this->resolveTypes($types ?: $this->elementQueries->registeredTypes());
-        $userType = current(array_filter($types, static fn(string $type): bool => is_a($type, User::class, true)));
+        $userType = current(array_filter($types, static fn (string $type): bool => is_a($type, User::class, true)));
 
         if ($userType && !$actor->can('viewUsers')) {
             if ($requestedTypes) {
@@ -128,7 +128,7 @@ readonly class Search
                 'nextOffset' => $page['nextOffset'],
             ];
 
-            $elements = array_values(array_filter($page['elements'], static fn($element): bool => $element instanceof ElementInterface && Authorization::allows($actor, 'view', $element)));
+            $elements = array_values(array_filter($page['elements'], static fn ($element): bool => $element instanceof ElementInterface && Authorization::allows($actor, 'view', $element)));
 
             $counts[$typeName] = count($elements);
 

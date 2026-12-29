@@ -56,9 +56,6 @@ use yii\web\ServerErrorHttpException;
  */
 class AssetUploadHandler implements UploadHandlerInterface
 {
-    /**
-     * @inheritdoc
-     */
     public function authorize(array $params, ?string $filename, ?int $size, ?User $user): array
     {
         $this->assertFile($filename, $size);
@@ -112,12 +109,9 @@ class AssetUploadHandler implements UploadHandlerInterface
             'elementId' => isset($params['elementId']) ? (int)$params['elementId'] : null,
             'siteId' => isset($params['siteId']) ? (int)$params['siteId'] : null,
             'context' => $context,
-        ], fn($value) => $value !== null);
+        ], fn ($value): bool => $value !== null);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function stagingVolumeUid(array $params): ?string
     {
         $folder = ($params['operation'] ?? 'upload') === 'replace'
@@ -127,9 +121,6 @@ class AssetUploadHandler implements UploadHandlerInterface
         return $folder->volumeId ? $folder->getVolume()->uid : null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function complete(array $params, StagedUpload $upload): array
     {
         if ($params['operation'] === 'replace') {
@@ -204,14 +195,14 @@ class AssetUploadHandler implements UploadHandlerInterface
 
         if ($asset->kind === Asset::KIND_IMAGE) {
             // Read only as much of the file as the dimensions need, rather than downloading it
-            $dimensions = $this->readStart($upload, $path, fn($stream) => Image::imageSizeByStream($stream));
+            $dimensions = $this->readStart($upload, $path, fn ($stream): array|false => Image::imageSizeByStream($stream));
             if ($dimensions) {
                 [$asset->width, $asset->height] = $dimensions;
             }
 
             // A JPEG’s metadata comes before its image data, so its alt text can be read from the start of the file too
             if (FileHelper::getMimeTypeByExtension($path) === 'image/jpeg') {
-                $alt = $this->readStart($upload, $path, fn($stream) => Image::altTextByStream($stream));
+                $alt = $this->readStart($upload, $path, fn ($stream): ?string => Image::altTextByStream($stream));
                 if ($alt !== null) {
                     $asset->alt = StringHelper::convertToUtf8($alt);
                 }
@@ -274,7 +265,8 @@ class AssetUploadHandler implements UploadHandlerInterface
         $elements = Craft::$app->getElements();
         $filename = Assets::prepareAssetName($upload->filename);
         $tempPath = $this->localCopy($upload);
-        $originalFolder = $originalFilename = null;
+        $originalFolder = null;
+        $originalFilename = null;
 
         if ($selectionCondition) {
             $tempFolder = Craft::$app->getAssets()->getUserTemporaryUploadFolder();
@@ -417,11 +409,12 @@ class AssetUploadHandler implements UploadHandlerInterface
 
     /**
      * @return array{VolumeFolder, AssetsField|null, ElementInterface|null}
+     * @param array<string, mixed> $params
      */
     private function destination(array $params): array
     {
-        $field = $element = null;
-
+        $field = null;
+        $element = null;
         if (isset($params['fieldId'])) {
             $field = Craft::$app->getFields()->getFieldById((int)$params['fieldId']);
 
@@ -449,6 +442,9 @@ class AssetUploadHandler implements UploadHandlerInterface
         return [$folder, $field, $element];
     }
 
+    /**
+     * @param array<string, mixed> $params
+     */
     private function asset(array $params): Asset
     {
         $asset = isset($params['assetId']) ? Craft::$app->getAssets()->getAssetById((int)$params['assetId']) : null;

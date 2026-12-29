@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,9 +26,6 @@ class CacheNode extends Node
 {
     private static int $_cacheCount = 1;
 
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $n = self::$_cacheCount++;

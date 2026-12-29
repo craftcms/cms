@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -43,9 +44,6 @@ abstract class BaseJob extends BaseObject implements JobInterface
         $this->_progressLabel = null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -54,9 +52,6 @@ abstract class BaseJob extends BaseObject implements JobInterface
         $this->_progress = 0;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getDescription(): ?string
     {
         return $this->description ?? $this->defaultDescription();

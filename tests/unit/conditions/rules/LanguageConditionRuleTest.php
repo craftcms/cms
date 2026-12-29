@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\conditions\rules;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\conditions\ElementCondition;
 use craft\elements\conditions\LanguageConditionRule;
@@ -32,9 +34,7 @@ class LanguageConditionRuleTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider unusedLanguageDataProvider
-     */
+    #[DataProvider('unusedLanguageDataProvider')]
     public function testUnusedLanguageMatchesNothing(string $operator, callable $values): void
     {
         $entry = Entry::find()->status(null)->one();
@@ -61,9 +61,7 @@ class LanguageConditionRuleTest extends TestCase
         self::assertFalse($condition->matchElement($entry));
     }
 
-    /**
-     * @dataProvider operatorDataProvider
-     */
+    #[DataProvider('operatorDataProvider')]
     public function testNoLanguagesFiltersNothing(string $operator): void
     {
         $entry = Entry::find()->status(null)->one();
@@ -102,9 +100,9 @@ class LanguageConditionRuleTest extends TestCase
     public static function unusedLanguageDataProvider(): array
     {
         return [
-            'unused language' => ['in', fn() => ['xx-XX']],
-            'excluding every site language' => ['ni', fn() => array_values(array_unique(array_map(
-                fn(Site $site) => $site->language,
+            'unused language' => ['in', fn (): array => ['xx-XX']],
+            'excluding every site language' => ['ni', fn (): array => array_values(array_unique(array_map(
+                fn (Site $site) => $site->language,
                 Craft::$app->getSites()->getAllSites(),
             )))],
         ];

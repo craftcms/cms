@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,7 +26,6 @@ use yii\base\NotSupportedException;
 use yii\db\Exception;
 
 /**
- * @inheritdoc
  * @method TableSchema|null getTableSchema($name, $refresh = false) Obtains the schema information for the named table.
  * @property Connection $db
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -38,9 +38,6 @@ class Schema extends \yii\db\mysql\Schema
     public const TYPE_LONGTEXT = 'longtext';
     public const TYPE_ENUM = 'enum';
 
-    /**
-     * @inheritdoc
-     */
     public $columnSchemaClass = ColumnSchema::class;
 
     /**
@@ -53,9 +50,6 @@ class Schema extends \yii\db\mysql\Schema
      */
     public ?string $tempMyCnfPath = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -90,9 +84,6 @@ class Schema extends \yii\db\mysql\Schema
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function findTableNames($schema = ''): array
     {
         $sql = 'SHOW FULL TABLES';
@@ -300,7 +291,7 @@ class Schema extends \yii\db\mysql\Schema
         if (preg_match_all($regexp, $sql, $matches, PREG_SET_ORDER)) {
             foreach ($matches as $match) {
                 $indexName = str_replace(['`', '"'], '', $match[2]);
-                $indexColumns = array_map('trim', explode(',', str_replace(['`', '"'], '', $match[3])));
+                $indexColumns = array_map(trim(...), explode(',', str_replace(['`', '"'], '', $match[3])));
                 $indexes[$indexName] = [
                     'columns' => $indexColumns,
                     'unique' => !empty($match[1]),
@@ -408,8 +399,8 @@ SQL;
             $regexp = '/FOREIGN KEY\s+\(([^\)]+)\)\s+REFERENCES\s+([^\(^\s]+)\s*\(([^\)]+)\)(?:\s+ON DELETE (\w+))?(?:\s+ON UPDATE (\w+))?/mi';
             if (preg_match_all($regexp, $sql, $matches, PREG_SET_ORDER)) {
                 foreach ($matches as $i => $match) {
-                    $fks = array_map('trim', explode(',', str_replace(['`', '"'], '', $match[1])));
-                    $pks = array_map('trim', explode(',', str_replace(['`', '"'], '', $match[3])));
+                    $fks = array_map(trim(...), explode(',', str_replace(['`', '"'], '', $match[1])));
+                    $pks = array_map(trim(...), explode(',', str_replace(['`', '"'], '', $match[3])));
                     $constraint = [str_replace(['`', '"'], '', $match[2])];
                     foreach ($fks as $k => $name) {
                         $constraint[$name] = $pks[$k];
@@ -536,7 +527,6 @@ SQL;
 
     /**
      * Returns SSL/TLS my.cnf directives from the given `--print-defaults` output.
-     *
      */
     private function _sslDirectivesFromPrintDefaults(string $output): string
     {

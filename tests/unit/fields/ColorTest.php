@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -49,7 +50,7 @@ class ColorTest extends TestCase
                 'fields' => [
                     'color' => [
                         'type' => (new Color())->getContentGqlType(),
-                        'resolve' => fn(): ColorData => new ColorData('#0000ff80', ['label' => 'Blue']),
+                        'resolve' => fn (): ColorData => new ColorData('#0000ff80', ['label' => 'Blue']),
                     ],
                 ],
             ]),

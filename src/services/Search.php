@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -114,9 +115,6 @@ class Search extends Component
      */
     public int $maxPostgresKeywordLength = 2450;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -146,12 +144,28 @@ class Search extends Component
             return true;
         }
 
+        try {
+            $this->_writeKeywords($element, $fieldHandles);
+        } finally {
+            $mutex->release($lockKey);
+
+            // The old keywords may already be gone even if the insert failed.
+            TagDependency::invalidate(Craft::$app->getCache(), [
+                sprintf('element-search-query::%s', $element::class),
+            ]);
+        }
+
+        return true;
+    }
+
+    private function _writeKeywords(ElementInterface $element, ?array $fieldHandles): void
+    {
         // Figure out which fields to update, and which to ignore
         $customFields = $element->getFieldLayout()?->getCustomFields() ?? [];
         $updateFieldIds = [];
         $ignoreFieldIds = [];
 
-        if (!empty($customFields)) {
+        if ($customFields !== []) {
             if ($fieldHandles !== null) {
                 $fieldHandles = array_flip($fieldHandles);
             }
@@ -174,8 +188,8 @@ class Search extends Component
             'elementId' => $element->id,
             'siteId' => $element->siteId,
         ];
-        if (!empty($ignoreFieldIds)) {
-            $ignoreFieldIds = array_map(fn(int $fieldId): string => (string)$fieldId, array_keys($ignoreFieldIds));
+        if ($ignoreFieldIds !== []) {
+            $ignoreFieldIds = array_map(fn (int $fieldId): string => (string)$fieldId, array_keys($ignoreFieldIds));
             $deleteCondition = [
                 'and',
                 $deleteCondition,
@@ -206,16 +220,6 @@ class Search extends Component
 
         // Save 'em
         $this->_insertKeywordsRows(array_filter($rows));
-
-        // Release the lock
-        $mutex->release($lockKey);
-
-        // Invalidate search query caches for this element type
-        TagDependency::invalidate(Craft::$app->getCache(), [
-            sprintf('element-search-query::%s', $element::class),
-        ]);
-
-        return true;
     }
 
     /**
@@ -243,13 +247,14 @@ class Search extends Component
 
     /**
      * @throws DbException
+     * @param string[] $fieldHandles
      */
     private function createOrUpdateIndexJob(ElementInterface $element, array $fieldHandles): void
     {
         $jobId = $this->pendingIndexJobId($element->id, $element->siteId);
 
         if ($jobId) {
-            if (empty($fieldHandles)) {
+            if ($fieldHandles === []) {
                 // nothing more to do
                 return;
             }
@@ -276,13 +281,13 @@ class Search extends Component
         }
 
         $db = Craft::$app->getDb();
-        $db->transaction(function() use ($element, $fieldHandles, $db): void {
+        $db->transaction(function () use ($element, $fieldHandles, $db): void {
             Db::insert(Table::SEARCHINDEXQUEUE, [
                 'elementId' => $element->id,
                 'siteId' => $element->siteId,
             ], $db);
             $jobId = $db->getLastInsertID(Table::SEARCHINDEXQUEUE);
-            $fieldData = array_map(fn(string $fieldHandle): array => [$jobId, $fieldHandle], $fieldHandles);
+            $fieldData = array_map(fn (string $fieldHandle): array => [$jobId, $fieldHandle], $fieldHandles);
             Db::batchInsert(Table::SEARCHINDEXQUEUE_FIELDS, ['jobId', 'fieldHandle'], $fieldData, $db);
         });
     }
@@ -330,14 +335,14 @@ class Search extends Component
             $elementType ??= Craft::$app->getElements()->getElementTypeById($elementId);
 
             if ($elementType && ComponentHelper::validateComponentClass($elementType, ElementInterface::class)) {
-                $element = $elementType::find()
+                $query = $elementType::find()
                     ->drafts(null)
                     ->provisionalDrafts(null)
                     ->id($elementId)
                     ->siteId($siteId)
-                    ->status(null)
-                    ->one();
+                    ->status(null);
 
+                $element = $query->one() ?? $query->archived()->one();
                 if ($element) {
                     $this->indexElementAttributes($element, $fieldHandles);
                 }
@@ -381,6 +386,7 @@ class Search extends Component
      * If the element query is being ordered by `score`, [[searchElements()]] will be called regardless of
      * what this returns.
      *
+     * @param ElementQuery<covariant array-key, covariant ElementInterface> $elementQuery
      * @since 4.8.0
      */
     public function shouldCallSearchElements(ElementQuery $elementQuery): bool
@@ -391,7 +397,7 @@ class Search extends Component
     /**
      * Searches for elements that match the given element query.
      *
-     * @param ElementQuery $elementQuery The element query being executed
+     * @param ElementQuery<covariant array-key, covariant ElementInterface> $elementQuery The element query being executed
      * @return array<string,int> The element scores (descending) indexed by element ID and site ID (e.g. `'100-1'`).
      * @since 3.7.14
      */
@@ -463,7 +469,8 @@ class Search extends Component
      * Returns a database query which will fetch results for a given search query.
      *
      * @param string|array|SearchQuery $searchQuery The search term to filter the resulting elements by.
-     * @param ElementQuery $elementQuery The element query being executed
+     * @param ElementQuery<covariant array-key, covariant ElementInterface> $elementQuery The element query being executed
+     * @return Query<array-key, array<string, mixed>>|false
      * @since 4.6.0
      */
     public function createDbQuery(string|array|SearchQuery $searchQuery, ElementQuery $elementQuery): Query|false
@@ -507,6 +514,9 @@ class Search extends Component
         return $query;
     }
 
+    /**
+     * @param ElementQuery<covariant array-key, covariant ElementInterface> $elementQuery
+     */
     private function _scoreResults(array $results, SearchQuery $searchQuery, ElementQuery $elementQuery): array
     {
         // Fire a 'beforeScoreResults' event
@@ -534,9 +544,7 @@ class Search extends Component
         // Loop through results and calculate score per element
         foreach ($results as $row) {
             $key = sprintf('%s-%s', $row['elementId'], $row['siteId']);
-            if (!isset($scores[$key])) {
-                $scores[$key] = 0;
-            }
+            $scores[$key] ??= 0;
             $scores[$key] += $this->_scoreRow($row);
         }
 
@@ -708,7 +716,7 @@ SQL;
             $batchSize += $rowSize;
         }
 
-        if ($batch) {
+        if ($batch !== []) {
             $this->_insertKeywordsBatch($batch);
         }
     }
@@ -719,20 +727,21 @@ SQL;
     private function _insertKeywordsBatch(array $rows): void
     {
         $columns = array_keys($rows[0]);
-        $values = array_map(fn(array $row) => array_values($row), $rows);
+        $values = array_map(array_values(...), $rows);
+        $maxAttempts = Craft::$app->getDb()->getTransaction() === null ? 3 : 1;
 
-        for ($try = 0; $try < 3; $try++) {
+        for ($try = 1; ; $try++) {
             try {
                 Db::batchInsert(Table::SEARCHINDEX, $columns, $values);
                 return;
             } catch (DbException $e) {
-                if (str_contains($e->getPrevious()?->getMessage(), 'deadlock')) {
-                    // A gap lock was probably hit. Try again in one second
-                    // https://github.com/craftcms/cms/issues/15221
-                    sleep(1);
-                } else {
+                if ($try === $maxAttempts || stripos($e->getPrevious()?->getMessage() ?? '', 'deadlock') === false) {
                     throw $e;
                 }
+
+                // A gap lock was probably hit. Try again in one second
+                // https://github.com/craftcms/cms/issues/15221
+                sleep(1);
             }
         }
     }
@@ -771,7 +780,7 @@ SQL;
      * Calculate score for a row/term combination.
      *
      * @param SearchQueryTerm $term The SearchQueryTerm to score.
-     * @param array $row The result row to score against.
+     * @param array<string, mixed> $row The result row to score against.
      * @param float|int $weight Optional weight for this term.
      * @return float The total score for this term/row combination.
      */
@@ -795,6 +804,11 @@ SQL;
         // Get haystack and safe word count
         $haystack = $row['keywords'];
         $wordCount = count(array_filter(explode(' ', $haystack)));
+
+        // array_filter() drops `0` words, so a row made only of them has no word count to divide by
+        if (!$wordCount) {
+            return 0;
+        }
 
         // Get number of matches
         $score = StringHelper::countSubstrings($haystack, $keywords);
@@ -894,12 +908,12 @@ SQL;
         }
 
         // If we collected full-text words, combine them into one
-        if (!empty($words)) {
+        if ($words !== []) {
             $where[] = $this->_sqlFullText($words, true, $glue);
         }
 
         // If we have valid where clauses now, stringify them
-        if (!empty($where)) {
+        if ($where !== []) {
             // Implode WHERE clause to a string
             $where = implode($glue, $where);
 
@@ -967,7 +981,7 @@ SQL;
             if ($keywords !== '' || ($term->term === '' && $term->subLeft)) {
                 // If we're on PostgreSQL and this is a phrase or exact match, we have to special case it.
                 $pgsqlPhrase = !$isMysql && $term->phrase;
-                if ($pgsqlPhrase && $term->exact) {
+                if ($pgsqlPhrase && $term->exact && !$term->subLeft && !$term->subRight) {
                     $sql = $this->_sqlPhraseExactMatch($keywords);
                 } elseif (!$pgsqlPhrase && $this->_doFullTextSearch($keywords, $term)) {
                     if ($term->subRight) {
@@ -1064,7 +1078,7 @@ SQL;
     {
         if ($customFields !== null) {
             return array_map(
-                fn(FieldInterface $field) => $field->id,
+                fn (FieldInterface $field): int|string|null => $field->id,
                 $customFields->where('handle', $attribute)->all(),
             );
         }
@@ -1157,7 +1171,6 @@ SQL;
 
     /**
      * Whether or not to do a full text search or not.
-     *
      */
     private function _doFullTextSearch(string $keywords, SearchQueryTerm $term): bool
     {
@@ -1204,11 +1217,11 @@ SQL;
             $keywords = mb_strcut($keywords, 0, $maxSize);
 
             // Make sure we don't cut off a word in the middle.
-            if ($keywords[mb_strlen($keywords) - 1] !== ' ') {
-                $position = mb_strrpos($keywords, ' ');
+            if (!str_ends_with($keywords, ' ')) {
+                $position = strrpos($keywords, ' ');
 
                 if ($position) {
-                    $keywords = mb_substr($keywords, 0, $position + 1);
+                    $keywords = substr($keywords, 0, $position + 1);
                 }
             }
         }

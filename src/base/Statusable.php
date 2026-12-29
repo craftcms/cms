@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -31,8 +32,6 @@ interface Statusable
 
     /**
      * Returns the component’s status.
-     *
-     * @return string|null
      */
     #[AllowedInSandbox]
     public function getStatus(): ?string;

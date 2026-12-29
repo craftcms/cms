@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -76,7 +77,6 @@ class ElementResolverClassTest extends TestCase
     private function _elementResolverClass(string $gqlType): ?string
     {
         $method = new ReflectionMethod($gqlType, 'elementResolverClass');
-        $method->setAccessible(true);
 
         return $method->invoke(null);
     }

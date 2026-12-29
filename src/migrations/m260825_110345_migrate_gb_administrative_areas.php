@@ -12,9 +12,6 @@ use craft\db\Table;
  */
 class m260825_110345_migrate_gb_administrative_areas extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         // use the unmodified upstream list in English, since that's what the old county names were stored in
@@ -48,9 +45,6 @@ class m260825_110345_migrate_gb_administrative_areas extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m260825_110345_migrate_gb_administrative_areas cannot be reverted.\n";

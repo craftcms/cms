@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -60,29 +61,21 @@ class DateCompareValidator extends Validator
      */
     public $message;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
 
-        if (!isset($this->message)) {
-            $this->message = match ($this->operator) {
-                '==' => Craft::t('yii', '{attribute} must be equal to "{compareValueOrAttribute}".'),
-                '!=' => Craft::t('yii', '{attribute} must not be equal to "{compareValueOrAttribute}".'),
-                '>' => Craft::t('yii', '{attribute} must be greater than "{compareValueOrAttribute}".'),
-                '>=' => Craft::t('yii', '{attribute} must be greater than or equal to "{compareValueOrAttribute}".'),
-                '<' => Craft::t('yii', '{attribute} must be less than "{compareValueOrAttribute}".'),
-                '<=' => Craft::t('yii', '{attribute} must be less than or equal to "{compareValueOrAttribute}".'),
-                default => throw new InvalidConfigException("Unknown operator: $this->operator"),
-            };
-        }
+        $this->message ??= match ($this->operator) {
+            '==' => Craft::t('yii', '{attribute} must be equal to "{compareValueOrAttribute}".'),
+            '!=' => Craft::t('yii', '{attribute} must not be equal to "{compareValueOrAttribute}".'),
+            '>' => Craft::t('yii', '{attribute} must be greater than "{compareValueOrAttribute}".'),
+            '>=' => Craft::t('yii', '{attribute} must be greater than or equal to "{compareValueOrAttribute}".'),
+            '<' => Craft::t('yii', '{attribute} must be less than "{compareValueOrAttribute}".'),
+            '<=' => Craft::t('yii', '{attribute} must be less than or equal to "{compareValueOrAttribute}".'),
+            default => throw new InvalidConfigException("Unknown operator: $this->operator"),
+        };
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateAttribute($model, $attribute): void
     {
         if (!isset($this->compareValue) && !isset($this->compareAttribute)) {
@@ -98,7 +91,8 @@ class DateCompareValidator extends Validator
             $compareValue = $this->compareValue;
         } else {
             $compareValue = $model->{$this->compareAttribute};
-            $compareLabel = $compareValueOrAttribute = $model->getAttributeLabel($this->compareAttribute);
+            $compareLabel = $model->getAttributeLabel($this->compareAttribute);
+            $compareValueOrAttribute = $compareLabel;
         }
 
         if (!$value instanceof DateTime || !$compareValue instanceof DateTime) {
@@ -115,9 +109,6 @@ class DateCompareValidator extends Validator
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function validateValue($value): ?array
     {
         if (!isset($this->compareValue)) {

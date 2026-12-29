@@ -125,7 +125,7 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
             }
 
             return array_values(array_filter(array_map(
-                fn(string $elementId): int => (int)trim($elementId),
+                fn (string $elementId): int => (int)trim($elementId),
                 explode(',', $elementIds),
             )));
         }
@@ -134,13 +134,13 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     }
 
     /**
-     * @phpstan-param array<int|string>|int|string|null $elementIds
+     * @param array<int|string>|int|string|null $elementIds
      * @since 5.6.0
      */
     public function setElementIds(array|int|string|null $elementIds): void
     {
         if (is_array($elementIds)) {
-            $elementIds = array_map(fn($id): int => (int)$id, $elementIds);
+            $elementIds = array_map(fn ($id): int => (int)$id, $elementIds);
         } elseif (is_numeric($elementIds)) {
             $elementIds = [(int)$elementIds];
         }
@@ -154,20 +154,17 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     public function getElementId(bool $parse = true): int|string|null
     {
         $elementIds = $this->getElementIds($parse);
-        return (is_array($elementIds) && !empty($elementIds)) ? $elementIds[0] : null;
+        return (is_array($elementIds) && $elementIds !== []) ? $elementIds[0] : null;
     }
 
     /**
-     * @phpstan-param array<int|string>|int|string|null $elementId
+     * @param array<int|string>|int|string|null $elementId
      */
     public function setElementId(array|int|string|null $elementId): void
     {
         $this->setElementIds($elementId);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [
@@ -175,21 +172,18 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(): string
     {
         if ($this->getCondition()->forProjectConfig) {
             $value = $this->getElementIds(false);
             if (is_array($value)) {
-                $value = join(',', $value);
+                $value = implode(',', $value);
             }
             $type = $this->elementType()::displayName();
 
             return Cp::autosuggestFieldHtml([
                 'suggestEnvVars' => true,
-                'suggestionFilter' => fn($value): bool => is_int($value) && $value > 0,
+                'suggestionFilter' => fn ($value): bool => is_int($value) && $value > 0,
                 'required' => true,
                 'id' => 'elementIds',
                 'class' => 'code',
@@ -227,9 +221,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
             ->all();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -240,8 +231,7 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     /**
      * Returns whether the condition rule matches the given value.
      *
-     * @param ElementInterface|int|array|null $value
-     * @phpstan-param ElementInterface|int|array<ElementInterface|int>|null $value
+     * @param ElementInterface|int|array<ElementInterface|int>|null $value
      */
     protected function matchValue(mixed $value): bool
     {

@@ -121,7 +121,8 @@ class HttpTransportTest extends TestCase
         $otherUser = clone $user;
         $otherUser->id += 1000;
         Craft::$app->getUser()->setIdentity($otherUser);
-        self::assertSame(404, $this->exchange('authenticated', $list, $headers)->getStatusCode());
+        $response = $this->exchange('authenticated', $list, $headers);
+        self::assertSame(404, $response->getStatusCode());
     }
 
     private function initialize(string $version): array

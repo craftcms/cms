@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -57,17 +58,11 @@ class SitesTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public function testGetTotalSites(): void
     {
         self::assertEquals(4, Craft::$app->getSites()->getTotalSites());
     }
 
-    /**
-     *
-     */
     public function testGetTotalEditableSites(): void
     {
         $userSession = Craft::$app->getUser();
@@ -91,7 +86,7 @@ class SitesTest extends TestCase
     public function testGetSiteById(bool $expectedNotEmpty, int $id): void
     {
         $sites = Craft::$app->getSites()->getSiteById($id);
-        self::assertEquals($expectedNotEmpty, !empty($sites));
+        self::assertSame($expectedNotEmpty, !empty($sites));
     }
 
     public static function getSiteByIdDataProvider(): array
@@ -108,7 +103,7 @@ class SitesTest extends TestCase
     public function testGetSiteByHandle(bool $expectedNotEmpty, string $handle): void
     {
         $sites = Craft::$app->getSites()->getSiteByHandle($handle);
-        self::assertEquals($expectedNotEmpty, !empty($sites));
+        self::assertSame($expectedNotEmpty, !empty($sites));
     }
 
     public static function getSiteByHandleDataProvider(): array

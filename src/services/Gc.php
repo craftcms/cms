@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -8,6 +9,7 @@
 namespace craft\services;
 
 use Craft;
+use craft\base\ElementContainerFieldInterface;
 use craft\base\ElementInterface;
 use craft\base\NestedElementInterface;
 use craft\config\GeneralConfig;
@@ -89,9 +91,6 @@ class Gc extends Component
 
     private GeneralConfig $_generalConfig;
 
-    /**
-     * @inheritdoc
-     */
     public function init()
     {
         $this->db = Instance::ensure($this->db, Connection::class);
@@ -201,7 +200,7 @@ class Gc extends Component
         }
 
         $folders = (new Query())->select(['id', 'path'])->from([Table::VOLUMEFOLDERS])->where(['volumeId' => $volumeIds])->all();
-        usort($folders, fn($a, $b): bool => substr_count($a['path'], '/') < substr_count($b['path'], '/'));
+        usort($folders, fn (array $a, array $b): bool => substr_count($a['path'], '/') < substr_count($b['path'], '/'));
 
         foreach ($folders as $folder) {
             VolumeFolder::deleteAll(['id' => $folder['id']]);
@@ -237,15 +236,35 @@ class Gc extends Component
 
         $this->_stdout('    > deleting trashed elements ... ');
 
-        if ($normalElementTypes) {
+        // Use one cutoff, so every user that gets purged has had their photo deleted
+        $condition = $this->_hardDeleteCondition();
+
+        // Users keep their photos while they’re in the trash, so delete the photos of the users being purged
+        $photoIds = (new Query())
+            ->select('users.photoId')
+            ->from(['users' => Table::USERS])
+            ->innerJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[users.id]]')
+            ->where($condition)
+            ->andWhere(['not', ['users.photoId' => null]])
+            ->column();
+
+        foreach (array_chunk($photoIds, self::CHUNK_SIZE) as $photoIdsChunk) {
+            $photos = Asset::find()->id($photoIdsChunk)->site('*')->unique()->status(null)->trashed(null)->all();
+
+            foreach ($photos as $photo) {
+                Craft::$app->getElements()->deleteElement($photo, true);
+            }
+        }
+
+        if ($normalElementTypes !== []) {
             Db::delete(Table::ELEMENTS, [
                 'and',
-                $this->_hardDeleteCondition(),
+                $condition,
                 ['type' => $normalElementTypes],
             ]);
         }
 
-        if (!empty($nestedElementTypes)) {
+        if ($nestedElementTypes !== []) {
             // section entries aren't nested, so their revisions can't hold them back
             $ids = (new Query())
                 ->select('e.id')
@@ -301,7 +320,7 @@ class Gc extends Component
 
             $ids = array_unique(array_merge($ids1, $ids2));
 
-            if (!empty($ids)) {
+            if ($ids !== []) {
                 foreach (array_chunk($ids, self::CHUNK_SIZE) as $idsChunk) {
                     Db::delete(Table::ELEMENTS, ['id' => $idsChunk]);
                 }
@@ -562,7 +581,7 @@ class Gc extends Component
             }
         }
 
-        if (!empty($deleteIds)) {
+        if ($deleteIds !== []) {
             foreach (array_chunk($deleteIds, self::CHUNK_SIZE) as $deleteIdsChunk) {
                 Db::delete(Table::ELEMENTS_SITES, ['id' => $deleteIdsChunk]);
             }
@@ -572,8 +591,8 @@ class Gc extends Component
     }
 
     /**
-     * Deletes elements which have a `fieldId` value, but it’s set to an invalid field ID,
-     * or they're missing a row in the `elements_owners` table.
+     * Deletes elements which have a `fieldId` value, but it’s set to an invalid field ID or a field whose type
+     * can’t own nested elements, or they're missing a row in the `elements_owners` table.
      *
      * @param class-string<ElementInterface> $elementType The element type
      * @param string $table The extension table name
@@ -597,7 +616,14 @@ class Gc extends Component
             ])
             ->column();
 
-        // IDs of nested elements where the field no longer exists
+        // IDs of fields whose type can't own nested elements, such as a Matrix field changed to Plain Text.
+        // Fields whose type class is missing are left alone, as their plugin may be reinstalled.
+        $nonContainerFieldIds = array_keys(array_filter(
+            (new Query())->select(['id', 'type'])->from(Table::FIELDS)->pairs(),
+            fn (string $type): bool => class_exists($type) && !is_subclass_of($type, ElementContainerFieldInterface::class),
+        ));
+
+        // IDs of nested elements where the field no longer exists or can't own them
         $ids2 = (new Query())
             ->select('el.id')
             ->from(['el' => Table::ELEMENTS])
@@ -606,13 +632,13 @@ class Gc extends Component
             ->where([
                 'and',
                 ['not', ["t.$fieldFk" => null]],
-                ['f.id' => null],
+                ['or', ['f.id' => null], ['f.id' => $nonContainerFieldIds]],
             ])
             ->column();
 
         $ids = array_unique(array_merge($ids1, $ids2));
 
-        if (!empty($ids)) {
+        if ($ids !== []) {
             Db::delete(Table::ELEMENTS, ['id' => $ids]);
         }
 
@@ -727,8 +753,8 @@ class Gc extends Component
                         // (tables without one fall back to the FK value, which may match more rows).
                         // Including the FK value means a row whose FK changed since the SELECT won't be deleted.
                         $keyColumns = array_values(array_unique([...$table->primaryKey, $fkColumn]));
-                        $qualifiedKeyColumns = array_map(fn(string $column): string => "t.$column", $keyColumns);
-                        $quotedKeyColumns = implode(', ', array_map(fn(string $column) => $this->db->quoteColumnName($column), $qualifiedKeyColumns));
+                        $qualifiedKeyColumns = array_map(fn (string $column): string => "t.$column", $keyColumns);
+                        $quotedKeyColumns = implode(', ', array_map(fn (string $column) => $this->db->quoteColumnName($column), $qualifiedKeyColumns));
 
                         $query = (new Query())
                             ->select($qualifiedKeyColumns)

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,13 +8,11 @@
 
 namespace craft\gql;
 
-use Craft as Craft;
+use Craft;
 use craft\base\Component;
 use craft\events\DefineGqlTypeFieldsEvent;
 
 /**
- * Class TypeManager
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.4.0
  */
@@ -73,7 +72,6 @@ class TypeManager extends Component
 
     /**
      * Register field definitions for a given type and give plugins a chance to modify them.
-     *
      */
     public function registerFieldDefinitions(array $fields, string $typeName): array
     {

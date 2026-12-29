@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -37,7 +38,7 @@ class MemoizableArray implements IteratorAggregate, Countable
     /**
      * @var array Array elements
      */
-    private array $_elements;
+    private readonly array $_elements;
 
     /**
      * @var callable|null Normalizer method
@@ -55,8 +56,6 @@ class MemoizableArray implements IteratorAggregate, Countable
     private array $_memoized = [];
 
     /**
-     * Constructor
-     *
      * @param array $elements The items to be memoized
      * @param callable|null $normalizer A method that the items should be normalized with when first returned by
      * [[all()]] or [[firstWhere()]].
@@ -73,7 +72,7 @@ class MemoizableArray implements IteratorAggregate, Countable
             return $elements;
         }
 
-        return array_values(array_map(fn($key) => $this->normalizeByKey($key), array_keys($elements)));
+        return array_values(array_map($this->normalizeByKey(...), array_keys($elements)));
     }
 
     private function normalizeByKey(int|string|null $key): mixed
@@ -86,9 +85,7 @@ class MemoizableArray implements IteratorAggregate, Countable
             return $this->_elements[$key];
         }
 
-        if (!isset($this->_normalized[$key])) {
-            $this->_normalized[$key] = call_user_func($this->_normalizer, $this->_elements[$key], $key);
-        }
+        $this->_normalized[$key] ??= call_user_func($this->_normalizer, $this->_elements[$key], $key);
 
         return $this->_normalized[$key];
     }
@@ -96,7 +93,7 @@ class MemoizableArray implements IteratorAggregate, Countable
     /**
      * Returns all items.
      *
-     * @phpstan-return array<T>
+     * @return array<T>
      */
     public function all(): array
     {
@@ -117,12 +114,10 @@ class MemoizableArray implements IteratorAggregate, Countable
     {
         $memKey = $this->_memKey(__METHOD__, $key, $value, $strict);
 
-        if (!isset($this->_memoized[$memKey])) {
-            $this->_memoized[$memKey] = new MemoizableArray(
-                ArrayHelper::where($this->_elements, $key, $value, $strict),
-                isset($this->_normalizer) ? fn($element, $key) => $this->normalizeByKey($key) : null,
-            );
-        }
+        $this->_memoized[$memKey] ??= new MemoizableArray(
+            ArrayHelper::where($this->_elements, $key, $value, $strict),
+            isset($this->_normalizer) ? fn ($element, $key): mixed => $this->normalizeByKey($key) : null,
+        );
 
         return $this->_memoized[$memKey];
     }
@@ -142,12 +137,10 @@ class MemoizableArray implements IteratorAggregate, Countable
     {
         $memKey = $this->_memKey(__METHOD__, $key, $values, $strict);
 
-        if (!isset($this->_memoized[$memKey])) {
-            $this->_memoized[$memKey] = new MemoizableArray(
-                ArrayHelper::whereIn($this->_elements, $key, $values, $strict),
-                isset($this->_normalizer) ? fn($element, $key) => $this->normalizeByKey($key) : null,
-            );
-        }
+        $this->_memoized[$memKey] ??= new MemoizableArray(
+            ArrayHelper::whereIn($this->_elements, $key, $values, $strict),
+            isset($this->_normalizer) ? fn ($element, $key): mixed => $this->normalizeByKey($key) : null,
+        );
 
         return $this->_memoized[$memKey];
     }
@@ -175,7 +168,6 @@ class MemoizableArray implements IteratorAggregate, Countable
 
     /**
      * Generates a memoization key.
-     *
      */
     private function _memKey(string $method, string $key, mixed $value, bool $strict): string
     {

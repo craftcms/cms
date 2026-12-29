@@ -12,9 +12,6 @@ use craft\services\ProjectConfig;
  */
 class m250315_131608_unlimited_authors extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         if ($this->db->getIsPgsql()) {
@@ -40,9 +37,6 @@ class m250315_131608_unlimited_authors extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         if ($this->db->getIsPgsql()) {

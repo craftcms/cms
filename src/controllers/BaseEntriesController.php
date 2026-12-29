@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -40,7 +41,7 @@ abstract class BaseEntriesController extends Controller
         $sectionSiteIds = array_keys($section->getSiteSettings());
         $editableSiteIds = Craft::$app->getSites()->getEditableSiteIds();
         $siteIds = array_merge(array_intersect($sectionSiteIds, $editableSiteIds));
-        if (empty($siteIds)) {
+        if ($siteIds === []) {
             throw new ForbiddenHttpException('User not permitted to edit content in any sites supported by this section');
         }
         return $siteIds;

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,6 +15,8 @@ use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Entry;
 use craft\elements\User;
+use craft\fields\Matrix;
+use craft\fields\PlainText;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Db;
 use craft\records\User as UserRecord;
@@ -70,9 +73,6 @@ class GcTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public function testRunForDeletedEntriesWithDefaultDuration(): void
     {
         $this->_doEntryTest(1, [
@@ -80,9 +80,6 @@ class GcTest extends TestCase
         ]);
     }
 
-    /**
-     *
-     */
     public function testRunForDeletedEntriesWithCustomDuration(): void
     {
         // 5 Days
@@ -94,9 +91,6 @@ class GcTest extends TestCase
         ]);
     }
 
-    /**
-     *
-     */
     public function testRunDeleteAllTrashed(): void
     {
         $this->gc->deleteAllTrashed = true;
@@ -122,9 +116,6 @@ class GcTest extends TestCase
         self::assertSame((string)ArrayHelper::firstValue($items)['id'], $leftoverId);
     }
 
-    /**
-     *
-     */
     public function testRunForExpiringUsers(): void
     {
         // 2 days
@@ -155,7 +146,7 @@ class GcTest extends TestCase
     public function testRunDeletesStaleOAuthData(): void
     {
         $userId = (int)(new Query())->select('id')->from(Table::USERS)->scalar();
-        $date = fn(string $time) => Db::prepareDateForDb(new DateTime($time));
+        $date = fn (string $time): ?string => Db::prepareDateForDb(new DateTime($time));
 
         // id => [provider, revoked, created, last authorized]
         $clients = [
@@ -229,7 +220,7 @@ class GcTest extends TestCase
         $this->gc->run(true);
 
         // PostgreSQL pads fixed-length IDs with spaces
-        $remaining = fn(string $table, array $ids) => array_map('rtrim', (new Query())->select('id')->from($table)->where(['id' => $ids])->orderBy('id')->column());
+        $remaining = fn (string $table, array $ids): array => array_map(rtrim(...), (new Query())->select('id')->from($table)->where(['id' => $ids])->orderBy('id')->column());
 
         self::assertSame(['code-live'], $remaining(Table::OAUTH_AUTH_CODES, array_keys($authCodes)));
         self::assertSame(
@@ -238,7 +229,7 @@ class GcTest extends TestCase
         );
         self::assertSame(
             ['access-expired-refreshable-refresh'],
-            $remaining(Table::OAUTH_REFRESH_TOKENS, array_map(fn($id): string => "$id-refresh", array_keys($accessTokens))),
+            $remaining(Table::OAUTH_REFRESH_TOKENS, array_map(fn ($id): string => "$id-refresh", array_keys($accessTokens))),
         );
         self::assertSame(
             ['active', 'authorized', 'authorized-same-second', 'new', 'personal', 'revoked-live'],
@@ -287,7 +278,7 @@ class GcTest extends TestCase
         $revisionId = (int)$db->getLastInsertID(Table::REVISIONS);
         Db::insert(Table::ELEMENTS, ['type' => self::class, 'canonicalId' => $revisedElementId, 'revisionId' => $revisionId]);
 
-        $createStructure = function(int ...$elementIds) use ($db): int {
+        $createStructure = function (int ...$elementIds) use ($db): int {
             Db::insert(Table::STRUCTURES, ['dateDeleted' => Db::prepareDateForDb(new DateTime('-40 days'))]);
             $structureId = (int)$db->getLastInsertID(Table::STRUCTURES);
 
@@ -317,7 +308,7 @@ class GcTest extends TestCase
             ->where(['id' => [$empty, $unrevised, $mixed, $revised]])
             ->column();
 
-        self::assertEqualsCanonicalizing([$mixed, $revised], array_map('intval', $remaining));
+        self::assertEqualsCanonicalizing([$mixed, $revised], array_map(intval(...), $remaining));
     }
 
     public function testHardDeletesTrashedSectionEntriesWithRevisions(): void
@@ -342,10 +333,42 @@ class GcTest extends TestCase
 
         $this->gc->hardDeleteElements();
 
-        $exists = fn(int $id) => (new Query())->from(Table::ELEMENTS)->where(['id' => $id])->exists();
+        $exists = fn (int $id) => (new Query())->from(Table::ELEMENTS)->where(['id' => $id])->exists();
         self::assertFalse($exists($sectionEntry->id));
         self::assertFalse($exists($revisionId));
         self::assertTrue($exists($nestedEntry->id));
+    }
+
+    /**
+     * Nested entries are orphaned once their field is changed to a type that can't own them, but not when the
+     * field's type class is missing, such as when its plugin is uninstalled.
+     *
+     * @see https://github.com/craftcms/cms/issues/4736
+     */
+    #[DataProvider('nestedEntriesFieldTypeDataProvider')]
+    public function testDeletesNestedEntriesOfFieldsThatCanNoLongerOwnThem(string $fieldType, bool $expectDeleted): void
+    {
+        $owner = Entry::find()->title('Matrix with relational field')->one();
+        $nestedEntryIds = Entry::find()->ownerId($owner->id)->status(null)->ids();
+        self::assertNotEmpty($nestedEntryIds);
+        $fieldId = Entry::find()->id($nestedEntryIds[0])->status(null)->one()->fieldId;
+
+        Db::update(Table::FIELDS, ['type' => $fieldType], ['id' => $fieldId]);
+
+        $this->gc->run(true);
+
+        $remaining = (new Query())->from(Table::ELEMENTS)->where(['id' => $nestedEntryIds])->count();
+        self::assertSame($expectDeleted ? 0 : count($nestedEntryIds), (int)$remaining);
+        self::assertTrue((new Query())->from(Table::ELEMENTS)->where(['id' => $owner->id])->exists());
+    }
+
+    public static function nestedEntriesFieldTypeDataProvider(): array
+    {
+        return [
+            'changed to Plain Text' => [PlainText::class, true],
+            'still Matrix' => [Matrix::class, false],
+            'missing field type' => ['some\\uninstalled\\plugin\\Field', false],
+        ];
     }
 
     /**
@@ -361,9 +384,6 @@ class GcTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -375,6 +395,7 @@ class GcTest extends TestCase
      * Helper method to check entries are removed. You can pass $expectedRemove
      * to indicate how many entries should be deleted and a $notAllowedTitles to
      * indicate what titles are not allowed to be present.
+     * @param string[] $notAllowedTitles
      */
     private function _doEntryTest(int $expectedRemoval, array $notAllowedTitles = []): void
     {
@@ -391,7 +412,7 @@ class GcTest extends TestCase
         // Check any non allowed titles. Fail if an entry exists with a title that isn't allowed.
         foreach ($notAllowedTitles as $notAllowedTitle) {
             $doesEntryExistWithThisTitle = ArrayHelper::where($entries, 'title', $notAllowedTitle);
-            if ($doesEntryExistWithThisTitle) {
+            if ($doesEntryExistWithThisTitle !== []) {
                 self::fail("Entries were deleted but an entry with title ($notAllowedTitle) still exists");
             }
         }

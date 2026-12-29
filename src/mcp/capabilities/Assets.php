@@ -27,16 +27,16 @@ use craft\models\VolumeFolder;
 use craft\services\Assets as AssetService;
 use craft\services\Elements;
 use craft\services\Fields;
-use Mcp\Capability\Attribute\McpResourceTemplate;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Capability\Formatter\ToolResultFormatter;
-use Mcp\Exception\ResourceReadException;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Content\ImageContent;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpResourceTemplate;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Capability\Formatter\ToolResultFormatter;
+use Mcp\Server\Exception\ResourceReadException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * Asset-specific MCP capabilities: creating assets from files, replacing files, uploads, downloads, viewing images,
@@ -142,6 +142,9 @@ readonly class Assets
         ];
     }
 
+    /**
+     * @param array<string, mixed> $attributes
+     */
     #[McpTool(
         name: 'assets_create',
         description: 'Creates an asset from a file reference. Target exactly one of: folderId, volumeId (its root folder), or fieldId (an Assets field’s default upload location; pass elementId, and attributes.siteId if needed, for the element the field belongs to so dynamic subpaths resolve). Use elements_field_schema to discover custom fields.',
@@ -201,7 +204,7 @@ readonly class Assets
         $asset->setFieldValues($fieldValues);
         $this->assetAdapter->authorizeAssetSave($actor, $asset);
 
-        return $this->mcpAssetUploads->consumeFile($file, $filename, function(string $path, string $filename) use ($actor, $asset, $fieldValues, $folder, $selectionCondition): array {
+        return $this->mcpAssetUploads->consumeFile($file, $filename, function (string $path, string $filename) use ($actor, $asset, $fieldValues, $folder, $selectionCondition): array {
             $filename = \craft\helpers\Assets::prepareAssetName($filename);
             $tempFolder = $selectionCondition ? $this->assets->getUserTemporaryUploadFolder($actor) : null;
             $staged = $tempFolder && $tempFolder->id !== $folder->id;
@@ -257,7 +260,7 @@ readonly class Assets
                 }
 
                 // The staged asset was saved with the temporary volume’s field layout, so save its field values now
-                if ($fieldValues) {
+                if ($fieldValues !== []) {
                     $asset->setVolumeId($folder->volumeId);
                     $asset->setFieldValues($fieldValues);
                     $asset->setScenario(Asset::SCENARIO_DEFAULT);
@@ -300,7 +303,7 @@ readonly class Assets
             throw new ToolCallException('Provide a file reference.');
         }
 
-        return $this->mcpAssetUploads->consumeFile($file, $filename, function(string $path, string $filename) use ($asset): array {
+        return $this->mcpAssetUploads->consumeFile($file, $filename, function (string $path, string $filename) use ($asset): array {
             $asset->sanitizeOnUpload = true;
             $this->assets->replaceAssetFile($asset, $path, \craft\helpers\Assets::prepareAssetName($filename), \craft\helpers\FileHelper::getMimeType($path, checkExtension: false));
 
@@ -388,7 +391,7 @@ readonly class Assets
             $assets[] = $asset;
         }
 
-        $data = ['assets' => array_map(fn(Asset $asset) => [
+        $data = ['assets' => array_map(fn (Asset $asset): array => [
             'id' => $asset->id,
             'title' => $asset->title,
             'alt' => $asset->alt,
@@ -550,9 +553,9 @@ readonly class Assets
 
     private function assertAttributes(array $attributes): void
     {
-        $errors = (new \Mcp\Capability\Discovery\SchemaValidator())->validateAgainstJsonSchema($attributes ?: (object) [], self::CreateAttributesSchema);
+        $errors = (new \Mcp\Server\Capability\Discovery\SchemaValidator())->validateAgainstJsonSchema($attributes ?: (object) [], self::CreateAttributesSchema);
 
-        if ($errors) {
+        if ($errors !== []) {
             throw new ToolCallException('Invalid asset attributes.');
         }
     }

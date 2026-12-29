@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -31,9 +32,6 @@ class RevisionBehavior extends BaseRevisionBehavior
      */
     public ?string $revisionNotes = null;
 
-    /**
-     * @inheritdoc
-     */
     public function events(): array
     {
         return [

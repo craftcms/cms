@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,18 +25,14 @@ class InvalidFieldException extends Exception
     public string $handle;
 
     /**
-     * Constructor.
-     *
      * @param string $handle The field handle
      * @param string|null $message The error message
      * @param int $code The error code
      * @param Throwable|null $previous The previous exception
      */
-    public function __construct(string $handle, ?string $message = null, int $code = 0, Throwable $previous = null)
+    public function __construct(string $handle, ?string $message = null, int $code = 0, ?Throwable $previous = null)
     {
-        if ($message === null) {
-            $message = "Invalid field handle: $handle";
-        }
+        $message ??= "Invalid field handle: $handle";
 
         parent::__construct($message, $code, $previous);
     }

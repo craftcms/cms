@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -243,21 +244,19 @@ class EagerLoadingTest extends TestCase
         self::assertCount(2, $nestedEntryIds);
         $reversedIds = array_reverse($nestedEntryIds);
 
-        self::assertSame($nestedEntryIds, $this->eagerlyLoadMatrixIds(fn(EntryQuery $query) => $query));
-        self::assertSame($reversedIds, $this->eagerlyLoadMatrixIds(fn(EntryQuery $query) => $query->orderBy('id desc')));
-        self::assertSame($reversedIds, $this->eagerlyLoadMatrixIds(fn(EntryQuery $query) => $query->orderBy(['elements.id' => SORT_DESC])));
-        self::assertSame([$reversedIds[0]], $this->eagerlyLoadMatrixIds(fn(EntryQuery $query) => $query->orderBy('id desc')->limit(1)));
-        self::assertSame($reversedIds, $this->eagerlyLoadMatrixIds(fn(EntryQuery $query) => $query->inReverse()));
-        self::assertSame($nestedEntryIds, $this->eagerlyLoadMatrixIds(fn(EntryQuery $query) => $query->orderBy('id desc')->inReverse()));
-        self::assertSame([$reversedIds[1]], $this->eagerlyLoadMatrixIds(fn(EntryQuery $query) => $query->orderBy('id desc')->offset(1)));
-        self::assertSame([$nestedEntryIds[0]], $this->eagerlyLoadMatrixIds(fn(EntryQuery $query) => $query->limit(1)));
-        self::assertSame([$reversedIds[0]], $this->eagerlyLoadMatrixIds(fn(EntryQuery $query) => $query->orderBy('id desc'), true));
+        self::assertSame($nestedEntryIds, $this->eagerlyLoadMatrixIds(fn (EntryQuery $query): EntryQuery => $query));
+        self::assertSame($reversedIds, $this->eagerlyLoadMatrixIds(fn (EntryQuery $query): EntryQuery => $query->orderBy('id desc')));
+        self::assertSame($reversedIds, $this->eagerlyLoadMatrixIds(fn (EntryQuery $query): EntryQuery => $query->orderBy(['elements.id' => SORT_DESC])));
+        self::assertSame([$reversedIds[0]], $this->eagerlyLoadMatrixIds(fn (EntryQuery $query) => $query->orderBy('id desc')->limit(1)));
+        self::assertSame($reversedIds, $this->eagerlyLoadMatrixIds(fn (EntryQuery $query): EntryQuery => $query->inReverse()));
+        self::assertSame($nestedEntryIds, $this->eagerlyLoadMatrixIds(fn (EntryQuery $query): EntryQuery => $query->orderBy('id desc')->inReverse()));
+        self::assertSame([$reversedIds[1]], $this->eagerlyLoadMatrixIds(fn (EntryQuery $query) => $query->orderBy('id desc')->offset(1)));
+        self::assertSame([$nestedEntryIds[0]], $this->eagerlyLoadMatrixIds(fn (EntryQuery $query) => $query->limit(1)));
+        self::assertSame([$reversedIds[0]], $this->eagerlyLoadMatrixIds(fn (EntryQuery $query): EntryQuery => $query->orderBy('id desc'), true));
     }
 
     /**
      * Test that every map returned for a handle gets loaded, when the maps cover more than one element type
-     *
-     * @return void
      */
     public function testEagerLoadingMapsWithMultipleElementTypes(): void
     {
@@ -305,8 +304,8 @@ class EagerLoadingTest extends TestCase
                 ['path' => 'mixed as otherMixed', 'criteria' => ['offset' => 1]],
             ]);
 
-            $ids = fn(ElementInterface $source, string $alias = 'mixed') => array_map(
-                fn(ElementInterface $element) => [$element::class, $element->id],
+            $ids = fn (ElementInterface $source, string $alias = 'mixed'): array => array_map(
+                fn (ElementInterface $element): array => [$element::class, $element->id],
                 $source->getEagerLoadedElements($alias)->all(),
             );
 
@@ -325,8 +324,6 @@ class EagerLoadingTest extends TestCase
     /**
      * Test that each map keeps its own limit when several maps are combined, and that the plan's limit
      * can be a numeric string
-     *
-     * @return void
      */
     public function testEagerLoadingMapsWithOwnLimits(): void
     {
@@ -360,8 +357,8 @@ class EagerLoadingTest extends TestCase
             ['path' => 'mixed as limited', 'criteria' => ['limit' => '2']],
         ]);
 
-        $ids = fn(string $alias) => array_map(
-            fn(ElementInterface $element) => $element->id,
+        $ids = fn (string $alias): array => array_map(
+            fn (ElementInterface $element): ?int => $element->id,
             $source->getEagerLoadedElements($alias)->all(),
         );
 
@@ -372,8 +369,6 @@ class EagerLoadingTest extends TestCase
     /**
      * Test that a map split up by element type keeps its mapping order, and that the plan's `inReverse`
      * applies to each source's combined elements
-     *
-     * @return void
      */
     public function testEagerLoadingMapsKeepMappingOrder(): void
     {
@@ -404,8 +399,8 @@ class EagerLoadingTest extends TestCase
             ['path' => 'mixed as negativeOffset', 'criteria' => ['offset' => -1]],
         ]);
 
-        $ids = fn(string $alias) => array_map(
-            fn(ElementInterface $element) => [$element::class, $element->id],
+        $ids = fn (string $alias): array => array_map(
+            fn (ElementInterface $element): array => [$element::class, $element->id],
             $source->getEagerLoadedElements($alias)->all(),
         );
 
@@ -449,8 +444,8 @@ class EagerLoadingTest extends TestCase
             ['path' => 'mixed as firstMixed', 'criteria' => ['limit' => 1]],
         ]);
 
-        $ids = fn(string $alias) => array_map(
-            fn(ElementInterface $element) => [$element::class, $element->id],
+        $ids = fn (string $alias): array => array_map(
+            fn (ElementInterface $element): array => [$element::class, $element->id],
             $source->getEagerLoadedElements($alias)->all(),
         );
 
@@ -483,8 +478,8 @@ class EagerLoadingTest extends TestCase
             'mixed',
         ]);
 
-        $sourceIds = fn(ElementInterface $source) => array_map(
-            fn(ElementInterface $element) => [$element::class, $element->id],
+        $sourceIds = fn (ElementInterface $source): array => array_map(
+            fn (ElementInterface $element): array => [$element::class, $element->id],
             $source->getEagerLoadedElements('mixed')->all(),
         );
 
@@ -521,8 +516,8 @@ class EagerLoadingTest extends TestCase
             ['path' => 'mixed as page', 'criteria' => ['offset' => 2, 'limit' => 2]],
         ]);
 
-        $sourceIds = fn(string $alias) => array_map(
-            fn(ElementInterface $element) => [$element::class, $element->id],
+        $sourceIds = fn (string $alias): array => array_map(
+            fn (ElementInterface $element): array => [$element::class, $element->id],
             $sourceA->getEagerLoadedElements($alias)->all(),
         );
 
@@ -545,8 +540,8 @@ class EagerLoadingTest extends TestCase
             ['path' => 'mixed as firstMixed', 'criteria' => ['limit' => 1]],
         ]);
 
-        $sourceIds = fn(string $alias) => array_map(
-            fn(ElementInterface $element) => [$element::class, $element->id],
+        $sourceIds = fn (string $alias): array => array_map(
+            fn (ElementInterface $element): array => [$element::class, $element->id],
             $sourceA->getEagerLoadedElements($alias)->all(),
         );
 
@@ -567,7 +562,7 @@ class EagerLoadingTest extends TestCase
             ->all();
 
         self::assertCount(2, $entries);
-        $entry = Arr::first($entries, fn(Entry $entry): bool => $entry->title === 'Matrix with relational field');
+        $entry = Arr::first($entries, fn (Entry $entry): bool => $entry->title === 'Matrix with relational field');
 
         /** @var EntryQuery $query */
         $query = $entry->getFieldValue('matrixSecond');
@@ -577,7 +572,7 @@ class EagerLoadingTest extends TestCase
         // make sure they were actually eager-loaded
         self::assertTrue($query->wasEagerLoaded("eagerly:$query->eagerLoadHandle"));
 
-        return array_map(fn(ElementInterface $element) => $element->id, $nestedEntries);
+        return array_map(fn (ElementInterface $element): ?int => $element->id, $nestedEntries);
     }
 
     /**
@@ -594,7 +589,7 @@ class EagerLoadingTest extends TestCase
 
         self::assertNotNull($entry);
 
-        return array_map(fn(ElementInterface $element) => $element->id, $entry->getEagerLoadedElements('matrixSecond')->all());
+        return array_map(fn (ElementInterface $element): ?int => $element->id, $entry->getEagerLoadedElements('matrixSecond')->all());
     }
 }
 

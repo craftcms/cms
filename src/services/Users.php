@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -203,6 +204,17 @@ class Users extends Component
      */
     public function ensureUserByEmail(string $email): User
     {
+        // Validate the email before looking it up, so it can only match an address exactly,
+        // and not be used as a query param pattern (e.g. `*`, `not`, or `:notempty:`)
+        $newUser = new User();
+        $newUser->email = $email;
+
+        if (!$newUser->validate(['email'])) {
+            throw new InvalidArgumentException($newUser->getFirstError('email'));
+        }
+
+        $email = Db::escapeParam($newUser->email);
+
         /** @var User|null $user */
         $user = User::find()
             ->email($email)
@@ -223,12 +235,7 @@ class Users extends Component
             return $user;
         }
 
-        $user = new User();
-        $user->email = $email;
-
-        if (!$user->validate(['email'])) {
-            throw new InvalidArgumentException($user->getFirstError('email'));
-        }
+        $user = $newUser;
 
         if (!Craft::$app->getElements()->saveElement($user, false)) {
             throw new Exception('Unable to save user: ' . implode(', ', $user->getFirstErrors()));
@@ -351,8 +358,10 @@ class Users extends Component
         // Make sure it’s not expired
         if ($user->verificationCodeIssuedDate < $minCodeIssueDate) {
             $userRecord ??= $this->_getUserRecordById($user->id);
-            $userRecord->verificationCode = $user->verificationCode = null;
-            $userRecord->verificationCodeIssuedDate = $user->verificationCodeIssuedDate = null;
+            $userRecord->verificationCode = null;
+            $user->verificationCode = null;
+            $userRecord->verificationCodeIssuedDate = null;
+            $user->verificationCodeIssuedDate = null;
             $userRecord->save();
 
             Craft::warning('The verification code (' . $code . ') given for userId: ' . $user->id . ' is expired.', __METHOD__);
@@ -489,6 +498,39 @@ class Users extends Component
 
         return Craft::$app->getMailer()
             ->composeFromKey('forgot_password', ['link' => Template::raw($url)])
+            ->setTo($user)
+            ->send();
+    }
+
+    /**
+     * Sends an email to a user letting them know their account has been locked.
+     *
+     * Users with control panel access get a link to its Forgot Password form. Other users get a link to the
+     * <config5:setPasswordRequestPath> page, if it’s set.
+     *
+     * @param User $user The locked user
+     * @return bool Whether the email was sent successfully.
+     * @since 5.13.0
+     */
+    public function sendAccountLockedEmail(User $user): bool
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $siteId = $this->_userSiteId($user);
+
+        if ($user->can('accessCp')) {
+            $url = $this->_userUrl($user, Request::CP_PATH_LOGIN, true, ['resetPassword' => 1]);
+        } else {
+            $siteHandle = $siteId ? Craft::$app->getSites()->getSiteById($siteId)?->handle : null;
+            $path = $generalConfig->getSetPasswordRequestPath($siteHandle);
+            $url = $path !== null ? $this->_userUrl($user, $path, false) : null;
+        }
+
+        return Craft::$app->getMailer()
+            ->composeFromKey('account_locked', [
+                'setPasswordUrl' => $url !== null ? Template::raw($url) : null,
+                // Formatted by the template, in the recipient’s language
+                'remainingCooldownTime' => $user->getRemainingCooldownTime(),
+            ])
             ->setTo($user)
             ->send();
     }
@@ -636,7 +678,12 @@ class Users extends Component
      */
     public function relocateUserPhoto(User $user): void
     {
-        if (!$user->photoId || ($photo = $user->getPhoto()) === null) {
+        if (!$user->photoId || !Craft::$app->getProjectConfig()->get('users.photoVolumeUid')) {
+            return;
+        }
+
+        $photo = $user->getPhoto();
+        if ($photo === null) {
             return;
         }
 
@@ -687,8 +734,8 @@ class Users extends Component
         if ($subpath !== '') {
             try {
                 $subpath = Craft::$app->getView()->renderObjectTemplate($subpath, $user);
-            } catch (Throwable) {
-                throw new InvalidSubpathException($subpath);
+            } catch (Throwable $e) {
+                throw new InvalidSubpathException($subpath, previous: $e);
             }
         }
 
@@ -809,11 +856,23 @@ class Users extends Component
         // Update the User model too
         $user->lastInvalidLoginDate = $now;
 
-        if (!$alreadyLocked && $user->locked && $this->hasEventHandlers(self::EVENT_AFTER_LOCK_USER)) {
+        if (!$alreadyLocked && $user->locked) {
+            // Not worth sending if they'll be unlocked in a couple minutes anyway
+            $cooldownDuration = Craft::$app->getConfig()->getGeneral()->cooldownDuration;
+            if (!$cooldownDuration || $cooldownDuration >= 120) {
+                try {
+                    $this->sendAccountLockedEmail($user);
+                } catch (Throwable $e) {
+                    Craft::$app->getErrorHandler()->logException($e);
+                }
+            }
+
             // Fire an 'afterLockUser' event
-            $this->trigger(self::EVENT_AFTER_LOCK_USER, new UserEvent([
-                'user' => $user,
-            ]));
+            if ($this->hasEventHandlers(self::EVENT_AFTER_LOCK_USER)) {
+                $this->trigger(self::EVENT_AFTER_LOCK_USER, new UserEvent([
+                    'user' => $user,
+                ]));
+            }
         }
 
         if ($indexAttributesChanged) {
@@ -1294,7 +1353,6 @@ class Users extends Component
      * setting, and if it is set to a valid duration, it will delete any user
      * accounts that were created that duration ago, and have still not
      * activated their account.
-     *
      */
     public function purgeExpiredPendingUsers(): void
     {
@@ -1358,7 +1416,7 @@ class Users extends Component
             }
         }
 
-        if (empty($removedGroupIds) && empty($newGroupIds)) {
+        if ($removedGroupIds === [] && $newGroupIds === []) {
             // Nothing to do here
             return true;
         }
@@ -1382,14 +1440,14 @@ class Users extends Component
         }
 
         // Make sure the event hasn't left us with nothing to do
-        if (empty($removedGroupIds) && empty($newGroupIds)) {
+        if ($removedGroupIds === [] && $newGroupIds === []) {
             return true;
         }
 
         $transaction = $db->beginTransaction();
         try {
             // Add the new groups
-            if (!empty($newGroupIds)) {
+            if ($newGroupIds !== []) {
                 $values = [];
                 foreach ($newGroupIds as $groupId) {
                     $values[] = [$groupId, $userId];
@@ -1397,7 +1455,7 @@ class Users extends Component
                 Db::batchInsert(Table::USERGROUPS_USERS, ['groupId', 'userId'], $values, $db);
             }
 
-            if (!empty($removedGroupIds)) {
+            if ($removedGroupIds !== []) {
                 Db::delete(Table::USERGROUPS_USERS, [
                     'userId' => $userId,
                     'groupId' => $removedGroupIds,
@@ -1467,7 +1525,7 @@ class Users extends Component
     {
         $groups = $this->getDefaultUserGroups($user);
 
-        if (empty($groups)) {
+        if ($groups === []) {
             return false;
         }
 
@@ -1483,7 +1541,7 @@ class Users extends Component
             }
         }
 
-        $groupIds = array_map(fn(UserGroup $group) => $group->id, $groups);
+        $groupIds = array_map(fn (UserGroup $group): ?int => $group->id, $groups);
         if (!$this->assignUserToGroups($user->id, $groupIds)) {
             return false;
         }
@@ -1598,11 +1656,7 @@ class Users extends Component
             return false;
         }
 
-        if ($suspendee->getHasSsoIdentity()) {
-            return false;
-        }
-
-        return true;
+        return !$suspendee->getHasSsoIdentity();
     }
 
     /**
@@ -1630,7 +1684,6 @@ class Users extends Component
 
     /**
      * Determines if a user is within their invalid login window.
-     *
      */
     private function _isUserInsideInvalidLoginWindow(UserRecord $userRecord): bool
     {
@@ -1676,18 +1729,37 @@ class Users extends Component
             ($generalConfig->headlessMode && !UrlHelper::isAbsoluteUrl($fePath))
         );
         $scheme = UrlHelper::getSchemeForTokenizedUrl($cp);
-        $siteId = $isCpRequest ? $user->affiliatedSiteId : null;
+
+        return $this->_userUrl($user, $cp ? $cpPath : $fePath, $cp, $params, $scheme);
+    }
+
+    /**
+     * Returns the site that URLs sent to a user in an email should use, or `null` for the current site.
+     */
+    private function _userSiteId(User $user): ?int
+    {
+        return Craft::$app->getRequest()->getIsCpRequest() ? $user->affiliatedSiteId : null;
+    }
+
+    /**
+     * Returns a control panel or site URL to send to a user in an email.
+     */
+    private function _userUrl(User $user, string $path, bool $cp, array $params = [], ?string $scheme = null): string
+    {
+        $request = Craft::$app->getRequest();
+        $isCpRequest = $request->getIsCpRequest();
+        $siteId = $this->_userSiteId($user);
 
         if (!$cp) {
-            return UrlHelper::siteUrl($fePath, $params, $scheme, siteId: $siteId);
+            return UrlHelper::siteUrl($path, $params, $scheme, siteId: $siteId);
         }
 
         // Only use cpUrl() if this is a control panel request, or the base control panel URL has been explicitly set,
         // so UrlHelper won't use HTTP_HOST
-        if ($generalConfig->baseCpUrl || $isCpRequest) {
-            $url = UrlHelper::cpUrl($cpPath, $params, $scheme);
+        if (Craft::$app->getConfig()->getGeneral()->baseCpUrl || $isCpRequest) {
+            $url = UrlHelper::cpUrl($path, $params, $scheme);
         } else {
-            $path = UrlHelper::prependCpTrigger($cpPath);
+            $path = UrlHelper::prependCpTrigger($path);
             $url = UrlHelper::siteUrl($path, $params, $scheme, siteId: $siteId);
         }
 

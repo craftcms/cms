@@ -10,7 +10,7 @@ use craft\base\ElementInterface;
 use craft\base\NestedElementInterface;
 use craft\errors\InvalidElementException;
 use craft\services\Elements;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 5.12.0
@@ -111,7 +111,7 @@ readonly class ElementLifecycle
 
         try {
             $duplicate = Craft::$app->getDb()->transaction(
-                fn(): ElementInterface => $this->elements->duplicateElement($element, $attributes, asUnpublishedDraft: $asUnpublishedDraft),
+                fn (): ElementInterface => $this->elements->duplicateElement($element, $attributes, asUnpublishedDraft: $asUnpublishedDraft),
             );
         } catch (InvalidElementException $exception) {
             throw new ToolCallException(

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -41,9 +42,6 @@ class DeleteElementsController extends Controller
     protected ElementCollection $elements;
     protected bool $hardDelete;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -66,7 +64,7 @@ class DeleteElementsController extends Controller
 
     private function elements(): ElementCollection
     {
-        $elementIds = array_map(fn($id) => (int)$id, $this->request->getRequiredParam('elementIds'));
+        $elementIds = array_map(fn ($id): int => (int)$id, $this->request->getRequiredParam('elementIds'));
         $siteId = $this->request->getParam('siteId');
 
         $query = $this->elementType::find()
@@ -107,7 +105,17 @@ class DeleteElementsController extends Controller
             if (
                 isset($elementIds[$element->id]) ||
                 !$elementsService->canView($element, $user) ||
-                !$elementsService->canDelete($element, $user)
+                !$elementsService->canDelete($element, $user) ||
+                // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
+                // (elements loaded under another owner only lose that ownership; see actionDelete())
+                (
+                    $element instanceof NestedElementInterface &&
+                    $element->getPrimaryOwnerId() &&
+                    $this->elementOwnedByPrimaryOwner($element) &&
+                    $element->getIsCanonical() &&
+                    !$element->getIsDraft() &&
+                    !$elementsService->canSaveCanonical($element, $user)
+                )
             ) {
                 continue;
             }
@@ -147,7 +155,7 @@ class DeleteElementsController extends Controller
             // filter out elements that primarily belong to a different element,
             // as they won't actually be getting deleted
             /** @phpstan-ignore-next-line */
-            $elements = $elements->filter(fn(NestedElementInterface $element) => $this->elementOwnedByPrimaryOwner($element));
+            $elements = $elements->filter(fn (NestedElementInterface $element): bool => $this->elementOwnedByPrimaryOwner($element));
         }
 
         $deletionBlockers = Craft::$app->getDeletionBlockers();
@@ -181,7 +189,10 @@ class DeleteElementsController extends Controller
 
         $elementsToDelete = 0;
         $failureCount = 0;
-        foreach ($this->elements as $element) {
+
+        // Delete descendants before their ancestors. Otherwise each descendant moves up a level
+        // when its parent is deleted, and remembers the wrong parent for when it’s restored.
+        foreach ($this->elements->sortByDesc('lft') as $element) {
             if (
                 $element instanceof NestedElementInterface &&
                 !$this->elementOwnedByPrimaryOwner($element)
@@ -208,12 +219,12 @@ class DeleteElementsController extends Controller
         $showAsFailure = false;
         if ($failureCount !== 0 && $failureCount === $elementsToDelete) {
             $message = Craft::t('app', 'Couldn’t delete {type}.', [
-                'type' => $elementsToDelete == 1 ? $this->elementType::lowerDisplayName() : $this->elementType::pluralLowerDisplayName(),
+                'type' => $elementsToDelete === 1 ? $this->elementType::lowerDisplayName() : $this->elementType::pluralLowerDisplayName(),
             ]);
             $showAsFailure = true;
         } else {
             $message = Craft::t('app', '{type} deleted.', [
-                'type' => $elementsToDelete == 1 ? $this->elementType::displayName() : $this->elementType::pluralDisplayName(),
+                'type' => $elementsToDelete === 1 ? $this->elementType::displayName() : $this->elementType::pluralDisplayName(),
             ]);
         }
 
@@ -242,7 +253,7 @@ class DeleteElementsController extends Controller
 
         return $this->asCpModal()
             ->action('delete-elements/replace-relations')
-            ->contentHtml(fn() =>
+            ->contentHtml(fn (): string =>
                 Cp::elementSelectFieldHtml([
                     'label' => Craft::t('app', 'Choose a new {type}', [
                         'type' => $this->elementType::lowerDisplayName(),
@@ -251,13 +262,13 @@ class DeleteElementsController extends Controller
                     'elementType' => $this->elementType,
                     'context' => ElementSources::CONTEXT_RESTRICTED_MODAL,
                     'criteria' => array_filter([
-                        'id' => $targetElementIds->map(fn(int $id) => "not $id")->all(),
+                        'id' => $targetElementIds->map(fn (int $id): string => "not $id")->all(),
                         'editable' => $supportsEditable ?: null,
                     ]),
                     'single' => true,
                 ]) .
                 Html::hiddenInput('elementType', $this->elementType) .
-                $targetElementIds->map(fn(int $id) => Html::hiddenInput('elementIds[]', (string)$id))->join('') .
+                $targetElementIds->map(fn (int $id) => Html::hiddenInput('elementIds[]', (string)$id))->join('') .
                 Html::hiddenInput('hardDelete', $this->hardDelete ? '1' : '0') .
                 Html::hiddenInput('sourceElementType', $sourceElementType)
             )

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -45,11 +46,11 @@ class Raster extends Image
 
     private bool $_isAnimated = false;
 
-    private int $_quality = 0;
+    private int $_quality;
 
     private ?ImageInterface $_image = null;
 
-    private ?AbstractImagine $_instance = null;
+    private ?AbstractImagine $_instance;
 
     private ?RGB $_palette = null;
 
@@ -57,9 +58,6 @@ class Raster extends Image
 
     private ?ColorInterface $_fill = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
@@ -95,33 +93,21 @@ class Raster extends Image
         return $this->_image;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getWidth(): int
     {
         return $this->_image->getSize()->getWidth();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHeight(): int
     {
         return $this->_image->getSize()->getHeight();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExtension(): string
     {
         return $this->_extension;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function loadImage(string $path): self
     {
         $imageService = Craft::$app->getImages();
@@ -177,7 +163,7 @@ class Raster extends Image
         $this->_imageSourcePath = $path;
         $this->_extension = pathinfo($path, PATHINFO_EXTENSION);
 
-        if (in_array($this->_extension, ['gif', 'webp'])) {
+        if (in_array($this->_extension, ['gif', 'webp'], true)) {
             if (!$imageService->getIsGd() && $this->_image->layers()) {
                 $this->_isAnimated = true;
             }
@@ -186,9 +172,6 @@ class Raster extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function crop(int $x1, int $x2, int $y1, int $y2): self
     {
         $width = $x2 - $x1;
@@ -218,10 +201,7 @@ class Raster extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
-    public function scaleToFit(?int $targetWidth, ?int $targetHeight, bool $scaleIfSmaller = null): self
+    public function scaleToFit(?int $targetWidth, ?int $targetHeight, ?bool $scaleIfSmaller = null): self
     {
         $this->normalizeDimensions($targetWidth, $targetHeight);
         $width = $this->getWidth();
@@ -249,12 +229,9 @@ class Raster extends Image
     /**
      * Scales an image to the target size and fills empty pixels with color.
      *
-     * @param string|null $fill
-     * @param bool|null $upscale
-     * @return Raster
      * @since 4.4.0
      */
-    public function scaleToFitAndFill(?int $targetWidth, ?int $targetHeight, string $fill = null, string|array $position = 'center-center', bool $upscale = null): static
+    public function scaleToFitAndFill(?int $targetWidth, ?int $targetHeight, ?string $fill = null, string|array $position = 'center-center', ?bool $upscale = null): static
     {
         $upscale ??= Craft::$app->getConfig()->getGeneral()->upscaleImages;
 
@@ -302,9 +279,6 @@ class Raster extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function scaleAndCrop(?int $targetWidth, ?int $targetHeight, bool $scaleIfSmaller = true, array|string $cropPosition = 'center-center'): self
     {
         $this->normalizeDimensions($targetWidth, $targetHeight);
@@ -410,9 +384,6 @@ class Raster extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function resize(?int $targetWidth, ?int $targetHeight): self
     {
         $this->normalizeDimensions($targetWidth, $targetHeight);
@@ -518,7 +489,7 @@ class Raster extends Image
      * @return $this Self reference
      * @since 4.4.0
      */
-    public function setFill(string $fill = null): self
+    public function setFill(?string $fill = null): self
     {
         $fill ??= 'transparent';
         if ($fill === 'transparent') {
@@ -531,9 +502,6 @@ class Raster extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function saveAs(string $targetPath, bool $autoQuality = false): bool
     {
         $extension = mb_strtolower(pathinfo($targetPath, PATHINFO_EXTENSION));
@@ -603,9 +571,6 @@ class Raster extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getIsTransparent(): bool
     {
         if (Craft::$app->getImages()->getIsImagick()) {
@@ -622,7 +587,6 @@ class Raster extends Image
 
     /**
      * Returns EXIF metadata for a file by its path.
-     *
      */
     public function getExifMetadata(string $filePath): array
     {
@@ -648,9 +612,7 @@ class Raster extends Image
      */
     public function setFontProperties(string $fontFile, int $size, string $color): void
     {
-        if (!isset($this->_palette)) {
-            $this->_palette = new RGB();
-        }
+        $this->_palette ??= new RGB();
 
         $this->_font = $this->_instance->font($fontFile, $size, $this->_palette->color($color));
     }
@@ -728,7 +690,7 @@ class Raster extends Image
 
         // If we're on step 10 OR we're within our acceptable range threshold OR midQuality = maxQuality (1 == 1),
         // let's use the current image.
-        if ($step == 10 || abs(1 - $originalSize / $newFileSize) < $acceptableRange || $midQuality == $maxQuality) {
+        if ($step === 10 || abs(1 - $originalSize / $newFileSize) < $acceptableRange || $midQuality === $maxQuality) {
             clearstatcache();
 
             // Generate one last time.
@@ -758,7 +720,6 @@ class Raster extends Image
 
     /**
      * Returns save options.
-     *
      */
     private function _getSaveOptions(?int $quality, ?string $extension = null): array
     {

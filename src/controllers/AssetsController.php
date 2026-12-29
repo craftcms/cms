@@ -18,9 +18,11 @@ use craft\elements\conditions\ElementCondition;
 use craft\elements\User;
 use craft\errors\AssetDisallowedExtensionException;
 use craft\errors\AssetException;
+use craft\errors\AssetOperationException;
 use craft\errors\DeprecationException;
 use craft\errors\ElementNotFoundException;
 use craft\errors\FsException;
+use craft\errors\FsObjectExistsException;
 use craft\errors\UploadFailedException;
 use craft\errors\VolumeException;
 use craft\events\SaveAssetImageEvent;
@@ -82,9 +84,6 @@ class AssetsController extends Controller
      */
     public const EVENT_BEFORE_SAVE_IMAGE = 'beforeSaveImage';
 
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = [
         'generate-thumb',
         'generate-transform',
@@ -98,7 +97,7 @@ class AssetsController extends Controller
      * @return Response
      * @since 4.4.0
      */
-    public function actionIndex(string $defaultSource = null)
+    public function actionIndex(?string $defaultSource = null)
     {
         $this->requireCpRequest();
 
@@ -113,7 +112,7 @@ class AssetsController extends Controller
                 $assetsService = Craft::$app->getAssets();
                 $variables['defaultSource'] = "volume:$volume->uid";
 
-                if (!empty($defaultSourcePath)) {
+                if ($defaultSourcePath !== []) {
                     $subfolder = $assetsService->findFolder([
                         'volumeId' => $volume->id,
                         'path' => sprintf('%s/', implode('/', $defaultSourcePath)),
@@ -189,6 +188,8 @@ class AssetsController extends Controller
      */
     public function actionSaveAsset(): ?Response
     {
+        $this->requirePostRequest();
+
         if (UploadedFile::getInstanceByName('assets-upload') !== null) {
             Craft::$app->getDeprecator()->log(__METHOD__, 'Uploading new files via `assets/save-asset` has been deprecated. Use `assets/upload` instead.');
             return $this->runAction('upload');
@@ -449,6 +450,7 @@ class AssetsController extends Controller
 
         $sourceAsset = null;
         $assetToReplace = null;
+        $success = false;
 
         if ($assetId && !$assetToReplace = $assets->getAssetById($assetId)) {
             throw new NotFoundHttpException('Asset not found.');
@@ -472,6 +474,7 @@ class AssetsController extends Controller
             $tempPath = $this->_getUploadedFileTempPath($uploadedFile);
             $filename = Assets::prepareAssetName($uploadedFile->name);
             $assets->replaceAssetFile($assetToReplace, $tempPath, $filename, $uploadedFile->type);
+            $success = !$assetToReplace->hasErrors();
         } elseif ($sourceAsset !== null) {
             // Or replace using an existing Asset
 
@@ -479,7 +482,7 @@ class AssetsController extends Controller
             if ($assetToReplace === null) {
                 // Make sure the extension didn't change
                 if (pathinfo($targetFilename, PATHINFO_EXTENSION) !== $sourceAsset->getExtension()) {
-                    throw new Exception($targetFilename . ' doesn\'t have the original file extension.');
+                    throw new Exception($targetFilename . " doesn't have the original file extension.");
                 }
 
                 /** @var Asset|null $assetToReplace */
@@ -501,7 +504,11 @@ class AssetsController extends Controller
             if (!empty($assetToReplace)) {
                 $tempPath = $sourceAsset->getCopyOfFile();
                 $assets->replaceAssetFile($assetToReplace, $tempPath, $assetToReplace->getFilename(), $sourceAsset->getMimeType());
-                Craft::$app->getElements()->deleteElement($sourceAsset);
+                $success = !$assetToReplace->hasErrors();
+
+                if ($success) {
+                    Craft::$app->getElements()->deleteElement($sourceAsset);
+                }
             } else {
                 // If all we have is the filename, then make sure that the destination is empty and go for it.
                 // This can happen when you replace a file via front-end with a form that contains fields named:
@@ -509,15 +516,52 @@ class AssetsController extends Controller
                 // - targetFilename - filename of the file we're replacing with,
                 // - replaceFile - the file we're replacing with
                 $volume = $sourceAsset->getVolume();
-                $volume->deleteFile(rtrim($sourceAsset->folderPath, '/') . '/' . $targetFilename);
+                $folderPath = rtrim($sourceAsset->folderPath, '/') . '/';
+                $targetPath = $folderPath . $targetFilename;
+                $backupPath = null;
+
+                if ($volume->directoryExists($targetPath)) {
+                    throw new BadRequestHttpException("Invalid filename: $targetFilename");
+                }
+
+                // Move the existing file aside rather than deleting it, so it can be restored if the save fails.
+                // The backup gets a short name, so it fits even when the target filename is near the length limit.
+                if ($volume->fileExists($targetPath)) {
+                    $backupPath = $folderPath . StringHelper::randomString(12) . '.bak';
+                    $volume->renameFile($targetPath, $backupPath);
+                }
+
                 $sourceAsset->newFilename = $targetFilename;
-                // Don't validate required custom fields
-                Craft::$app->getElements()->saveElement($sourceAsset);
+
+                try {
+                    // Don't validate required custom fields
+                    $success = Craft::$app->getElements()->saveElement($sourceAsset);
+                } finally {
+                    if ($backupPath !== null) {
+                        if ($success) {
+                            $volume->deleteFile($backupPath);
+                        } elseif (!$volume->fileExists($targetPath)) {
+                            // Only restore it if the source file wasn't moved into its place before the failure
+                            $volume->renameFile($backupPath, $targetPath);
+                        }
+                    }
+                }
+
                 $assetId = $sourceAsset->id;
             }
         }
 
         $resultingAsset = $assetToReplace ?: $sourceAsset;
+
+        if (!$success) {
+            // Don't send the asset itself, as this action is available to front-end requests
+            return $this->asFailure(
+                implode(' ', $resultingAsset->getFirstErrors()) ?: StringHelper::upperCaseFirst(Craft::t('app', 'Couldn’t save {type}.', [
+                    'type' => Asset::lowerDisplayName(),
+                ])),
+                ['errors' => $resultingAsset->getErrors()],
+            );
+        }
 
         return $this->asSuccess(data: [
             'assetId' => $assetId,
@@ -672,7 +716,12 @@ class AssetsController extends Controller
         $this->requireVolumePermissionByFolder('deleteAssets', $folder);
         $this->requireVolumePermissionByFolder('createFolders', $folder);
 
-        $newName = Craft::$app->getAssets()->renameFolderById($folderId, $newName);
+        try {
+            $newName = Craft::$app->getAssets()->renameFolderById($folderId, $newName);
+        } catch (AssetOperationException|FsObjectExistsException $exception) {
+            return $this->asFailure($exception->getMessage());
+        }
+
         return $this->asSuccess(data: ['newName' => $newName]);
     }
 
@@ -696,6 +745,9 @@ class AssetsController extends Controller
 
         // Get the asset
         $assetId = $this->request->getRequiredBodyParam('assetId');
+        if (filter_var($assetId, FILTER_VALIDATE_INT) === false) {
+            throw new BadRequestHttpException('Invalid asset ID.');
+        }
         $asset = $assetsService->getAssetById($assetId);
 
         if ($asset === null) {
@@ -704,6 +756,9 @@ class AssetsController extends Controller
 
         // Get the target folder
         $folderId = $this->request->getBodyParam('folderId', $asset->folderId);
+        if (filter_var($folderId, FILTER_VALIDATE_INT) === false) {
+            throw new BadRequestHttpException('Invalid folder ID.');
+        }
         $folder = $assetsService->getFolderById($folderId);
 
         if ($folder === null) {
@@ -719,13 +774,17 @@ class AssetsController extends Controller
         $this->requirePeerVolumePermissionByAsset('savePeerAssets', $asset);
         $this->requirePeerVolumePermissionByAsset('deletePeerAssets', $asset);
 
-        if ($this->request->getBodyParam('force')) {
+        $result = $assetsService->moveAsset($asset, $folder, $filename);
+
+        // The conflicting filename is the new one as validation cleaned it, so it can differ from the posted one
+        if (!$result && $this->request->getBodyParam('force') && $asset->locationError === Asset::ERROR_FILENAME_CONFLICT) {
             // Check for a conflicting asset
             /** @var Asset|null $conflictingAsset */
             $conflictingAsset = Asset::find()
                 ->select(['elements.id', 'assets.volumeId', 'assets.uploaderId'])
-                ->folderId($folderId)
-                ->filename(Db::escapeParam($asset->getFilename()))
+                ->id(['not', $asset->id])
+                ->folderId($folder->id)
+                ->filename(Db::escapeParam($asset->conflictingFilename))
                 ->site('*')
                 ->unique()
                 ->one();
@@ -737,13 +796,13 @@ class AssetsController extends Controller
                 $this->requirePeerVolumePermissionByAsset('deletePeerAssets', $conflictingAsset);
 
                 Craft::$app->getElements()->mergeElementsByIds($conflictingAsset->id, $asset->id);
-            } else {
+            } elseif ($folder->id !== $asset->folderId || $asset->conflictingFilename !== $asset->getFilename()) {
                 $volume = $folder->getVolume();
-                $volume->deleteFile(rtrim($folder->path, '/') . '/' . $asset->getFilename());
+                $volume->deleteFile(rtrim($folder->path, '/') . '/' . $asset->conflictingFilename);
             }
-        }
 
-        $result = $assetsService->moveAsset($asset, $folder, $filename);
+            $result = $assetsService->moveAsset($asset, $folder, $filename);
+        }
 
         if (!$result) {
             // Get the corrected filename
@@ -935,6 +994,9 @@ class AssetsController extends Controller
     {
         $assetId = (int)$this->request->getRequiredQueryParam('assetId');
         $size = (int)$this->request->getRequiredQueryParam('size');
+        if ($size < 1) {
+            throw new BadRequestHttpException('Invalid image size.');
+        }
 
         $asset = Craft::$app->getAssets()->getAssetById($assetId);
         if (!$asset) {
@@ -977,7 +1039,15 @@ class AssetsController extends Controller
         $focalPoint = $this->request->getBodyParam('focalPoint');
         $imageDimensions = $this->request->getBodyParam('imageDimensions');
         $flipData = $this->request->getBodyParam('flipData');
-        $zoom = (float)$this->request->getBodyParam('zoom', 1);
+        $zoom = $this->request->getBodyParam('zoom', 1);
+
+        if ($flipData !== null && !is_array($flipData)) {
+            throw new BadRequestHttpException('Invalid flipData param');
+        }
+        if (!is_numeric($zoom) || $zoom <= 0) {
+            throw new BadRequestHttpException('Invalid zoom param');
+        }
+        $zoom = (float)$zoom;
 
         // avoid a potential division by zero error (somehow)
         // see https://github.com/craftcms/cms/issues/17019
@@ -997,6 +1067,10 @@ class AssetsController extends Controller
         if ($asset->id != static::currentUser()->photoId) {
             $this->requireVolumePermissionByAsset('editImages', $asset);
             $this->requirePeerVolumePermissionByAsset('editPeerImages', $asset);
+        }
+
+        if (!$asset->getSupportsImageEditor()) {
+            throw new BadRequestHttpException('Unsupported file format');
         }
 
         // Verify parameter adequacy
@@ -1145,9 +1219,6 @@ class AssetsController extends Controller
      * Sends an asset’s file for a single-use token, such as one from MCP’s `assets_download_url` tool. The token routes
      * the request, and the user it was created for must still be able to view the asset.
      *
-     * @param int $assetId
-     * @param int $userId
-     * @return Response
      * @throws NotFoundHttpException if the asset doesn’t exist or the user can’t view it
      * @since 5.13.0
      */
@@ -1403,7 +1474,11 @@ class AssetsController extends Controller
         $this->requireVolumePermissionByAsset('editImages', $asset);
         $this->requirePeerVolumePermissionByAsset('editPeerImages', $asset);
 
-        $asset->setFocalPoint($focalData);
+        try {
+            $asset->setFocalPoint($focalData);
+        } catch (\InvalidArgumentException $e) {
+            throw new BadRequestHttpException($e->getMessage(), previous: $e);
+        }
         Craft::$app->getElements()->saveElement($asset);
         Craft::$app->getImageTransforms()->deleteCreatedTransformsForAsset($asset);
 
@@ -1604,10 +1679,17 @@ class AssetsController extends Controller
         $folderIds = Craft::$app->getRequest()->getBodyParam('folderIds', []);
         $assetIds = Craft::$app->getRequest()->getBodyParam('assetIds', []);
 
-        if (!empty($folderIds)) {
+        if (!is_array($folderIds)) {
+            throw new BadRequestHttpException('Expected a list of folder IDs.');
+        }
+
+        if ($folderIds !== []) {
             // Add descendant folders
             $assetsService = Craft::$app->getAssets();
             foreach ($folderIds as $folderId) {
+                if (filter_var($folderId, FILTER_VALIDATE_INT) === false) {
+                    throw new BadRequestHttpException('Invalid folder ID.');
+                }
                 $folder = $assetsService->getFolderById($folderId);
                 if (!$folder) {
                     throw new BadRequestHttpException("Invalid folder ID: $folderId");

@@ -13,12 +13,12 @@ use craft\models\Section;
 use craft\models\Section_SiteSettings as SectionSiteSettings;
 use craft\services\Entries as SectionService;
 use Illuminate\Support\Arr;
-use Mcp\Capability\Attribute\McpResource;
-use Mcp\Capability\Attribute\McpResourceTemplate;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ResourceReadException;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Request\CallToolRequest;
+use Mcp\Server\Capability\Attribute\McpResource;
+use Mcp\Server\Capability\Attribute\McpResourceTemplate;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ResourceReadException;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 
 /**
@@ -58,7 +58,7 @@ class Sections
         'additionalProperties' => false,
     ];
 
-    public function __construct(private SectionService $sections)
+    public function __construct(private readonly SectionService $sections)
     {
     }
 
@@ -290,7 +290,7 @@ class Sections
     private function siteSettings(array $settings): array
     {
         return array_map(
-            static fn(array $settings): SectionSiteSettings => new SectionSiteSettings($settings),
+            static fn (array $settings): SectionSiteSettings => new SectionSiteSettings($settings),
             $settings,
         );
     }
@@ -309,7 +309,7 @@ class Sections
             ...$config,
             'maxLevels' => is_array($structure) ? $structure['maxLevels'] ?? null : null,
             'siteSettings' => array_values(array_map(
-                static fn(SectionSiteSettings $settings): array => [
+                static fn (SectionSiteSettings $settings): array => [
                     'siteId' => $settings->siteId,
                     'enabledByDefault' => $settings->enabledByDefault,
                     'hasUrls' => $settings->hasUrls,

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,14 +22,10 @@ use yii\console\ExitCode;
  */
 class ExecController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public $defaultAction = 'exec';
 
     /**
      * Executes a PHP statement and outputs the result.
-     *
      */
     public function actionExec(string $command): int
     {

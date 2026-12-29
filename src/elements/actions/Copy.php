@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,22 +19,18 @@ use craft\base\ElementAction;
  */
 class Copy extends ElementAction
 {
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Copy');
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getTriggerHtml(): ?string
     {
         // Only enable for copyable elements, per canCopy()
-        Craft::$app->getView()->registerJsWithVars(fn($type): string => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn ($type): string => <<<JS
 (() => {
   new Craft.ElementActionTrigger({
     type: $type,

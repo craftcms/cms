@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,18 +22,12 @@ use Twig\Source;
  */
 class Environment extends TwigEnvironment
 {
-    /**
-     * @inheritdoc
-     */
     public function __construct(LoaderInterface $loader, array $options = [])
     {
         parent::__construct($loader, $options);
         $this->setDefaultEscaperStrategy();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function compileSource(Source $source): string
     {
         Craft::beginProfile($source->getName(), __METHOD__);
@@ -54,7 +49,6 @@ class Environment extends TwigEnvironment
 
     /**
      * Returns the default escaper strategy to use based on the template name.
-     *
      */
     public function getDefaultEscaperStrategy(string $name): string|false
     {

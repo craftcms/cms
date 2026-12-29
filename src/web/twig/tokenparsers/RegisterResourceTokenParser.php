@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,23 +15,11 @@ use Twig\TokenParser\AbstractTokenParser;
 use Twig\TokenStream;
 
 /**
- * Class RegisterResourceTokenParser
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
 class RegisterResourceTokenParser extends AbstractTokenParser
 {
-    /**
-     * @var string The tag name
-     */
-    public string $tag;
-
-    /**
-     * @var string The View method the tag represents
-     */
-    public string $method;
-
     /**
      * @var bool Whether the tag supports a tag pair mode for capturing the JS/CSS
      */
@@ -62,19 +51,13 @@ class RegisterResourceTokenParser extends AbstractTokenParser
      * @param string $method the View method the tag represents
      * @param array $config name-value pairs that will be used to initialize the object properties
      */
-    public function __construct(string $tag, string $method, array $config = [])
+    public function __construct(public string $tag, public string $method, array $config = [])
     {
-        $this->tag = $tag;
-        $this->method = $method;
-
-        if (!empty($config)) {
+        if ($config !== []) {
             Craft::configure($this, $config);
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parse(Token $token): RegisterResourceNode
     {
         $lineno = $token->getLine();
@@ -150,9 +133,6 @@ class RegisterResourceTokenParser extends AbstractTokenParser
         return new RegisterResourceNode($nodes, $attributes, $lineno);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTag(): string
     {
         return $this->tag;

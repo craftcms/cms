@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -30,7 +31,6 @@ class StructuresController extends Controller
     private ?ElementInterface $_element = null;
 
     /**
-     * @inheritdoc
      * @throws NotFoundHttpException if the requested element cannot be found
      */
     public function beforeAction($action): bool
@@ -87,7 +87,7 @@ class StructuresController extends Controller
     {
         $delta = Craft::$app->getStructures()->getElementLevelDelta($this->_structure->id, $this->_element);
 
-        return $this->asJson(compact('delta'));
+        return $this->asJson(['delta' => $delta]);
     }
 
     /**

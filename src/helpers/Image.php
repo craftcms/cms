@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,8 +18,6 @@ use TypeError;
 use yii\base\InvalidArgumentException;
 
 /**
- * Class Image
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -83,8 +82,7 @@ class Image
      * @param string $mode The transform mode (`crop`, `fit`, `letterbox` or `stretch`)
      * @param bool|null $upscale Whether to upscale the image to fill the transform dimensions.
      * Defaults to the `upscaleImages` config setting.
-     * @return int[]
-     * @phpstan-return array{int,int}
+     * @return array{int,int}
      * @since 3.7.55
      */
     public static function targetDimensions(
@@ -133,7 +131,6 @@ class Image
 
     /**
      * Returns whether an image extension is considered manipulatable.
-     *
      */
     public static function canManipulateAsImage(string $extension): bool
     {
@@ -264,8 +261,7 @@ class Image
      * Returns the size of an image based on its file path.
      *
      * @param string $filePath The path to the image
-     * @return array [width, height]
-     * @phpstan-return array{int,int}
+     * @return array{int,int} [width, height]
      */
     public static function imageSize(string $filePath): array
     {
@@ -381,6 +377,14 @@ class Image
                         return false;
                     }
                     break;
+                // Maybe TIFF, little-endian (II) or big-endian (MM)
+                case '4949':
+                case '4D4D':
+                    $dimensions = self::_tiffSizeByStream($stream, hex2bin($signature));
+                    if ($dimensions === null) {
+                        return false;
+                    }
+                    break;
                 // Maybe WebP
                 case '5249':
                     $buffer = hex2bin($signature);
@@ -430,7 +434,6 @@ class Image
      * the same as for uploaded images. Other formats return `null`, since their metadata can follow the image data.
      *
      * @param resource $stream
-     * @return string|null
      * @internal
      */
     public static function altTextByStream($stream): ?string
@@ -497,8 +500,6 @@ class Image
     /**
      * Returns alt text from an XMP packet: `Iptc4xmpCore:AltTextAccessibility`, then `dc:description`.
      *
-     * @param string $xmp
-     * @return string|null
      * @internal
      */
     public static function altTextFromXmp(string $xmp): ?string
@@ -547,8 +548,6 @@ class Image
     /**
      * Returns the Caption/Abstract (field 2:120) from IPTC data, such as a JPEG’s APP13 segment.
      *
-     * @param string $iptc
-     * @return string|null
      * @internal
      */
     public static function altTextFromIptc(string $iptc): ?string
@@ -684,6 +683,100 @@ class Image
     }
 
     /**
+     * Returns a TIFF’s dimensions from the first image file directory (IFD).
+     *
+     * Writers often put the IFD after the image data, so it’s read by seeking when the stream allows it,
+     * or else by reading forward through the first [[MAX_IMAGE_SIZE_STREAM_BYTES]] bytes.
+     *
+     * @param resource $stream A stream positioned right after the 2-byte byte order mark
+     * @return array{int,int}|null
+     */
+    private static function _tiffSizeByStream($stream, string $byteOrder): ?array
+    {
+        $header = stream_get_contents($stream, 6);
+        if (strlen($header) < 6) {
+            return null;
+        }
+
+        [$short, $long] = $byteOrder === 'II' ? ['v', 'V'] : ['n', 'N'];
+
+        // BigTIFF (version 43) isn’t supported
+        if (unpack($short, substr($header, 0, 2))[1] !== 42) {
+            return null;
+        }
+
+        $ifdOffset = unpack($long, substr($header, 2, 4))[1];
+        if ($ifdOffset < 8) {
+            return null;
+        }
+
+        $seekable = stream_get_meta_data($stream)['seekable'];
+
+        if ($ifdOffset > 8) {
+            if ($seekable) {
+                // Offsets are relative to the start of the TIFF header, 8 bytes back
+                if (fseek($stream, $ifdOffset - 8, SEEK_CUR) !== 0) {
+                    return null;
+                }
+            } elseif ($ifdOffset > self::MAX_IMAGE_SIZE_STREAM_BYTES) {
+                return null;
+            } else {
+                stream_get_contents($stream, $ifdOffset - 8);
+            }
+        }
+
+        $entryCount = stream_get_contents($stream, 2);
+        if (strlen($entryCount) < 2) {
+            return null;
+        }
+
+        $entriesLength = unpack($short, $entryCount)[1] * 12;
+        if (!$seekable && $ifdOffset + 2 + $entriesLength > self::MAX_IMAGE_SIZE_STREAM_BYTES) {
+            return null;
+        }
+
+        $entries = stream_get_contents($stream, $entriesLength);
+        $width = null;
+        $height = null;
+
+        foreach (str_split($entries, 12) as $entry) {
+            if (strlen($entry) < 12) {
+                break;
+            }
+
+            $tag = unpack($short, substr($entry, 0, 2))[1];
+            if ($tag !== 256 && $tag !== 257) {
+                continue;
+            }
+
+            // With more than one value, the value field would hold an offset to them rather than a dimension
+            if (unpack($long, substr($entry, 4, 4))[1] !== 1) {
+                return null;
+            }
+
+            // ImageWidth and ImageLength are SHORT (3) or LONG (4) values, stored at the start of the value field
+            $value = match (unpack($short, substr($entry, 2, 2))[1]) {
+                3 => unpack($short, substr($entry, 8, 2))[1],
+                4 => unpack($long, substr($entry, 8, 4))[1],
+                default => null,
+            };
+
+            if ($tag === 256) {
+                $width = $value;
+            } else {
+                $height = $value;
+            }
+        }
+
+        // Asset dimensions are stored as signed 32-bit integers
+        if (!$width || !$height || $width > 0x7FFFFFFF || $height > 0x7FFFFFFF) {
+            return null;
+        }
+
+        return [$width, $height];
+    }
+
+    /**
      * Returns a BMP’s dimensions from the bytes following its 2-byte signature.
      *
      * @return array{int,int}|null
@@ -704,7 +797,7 @@ class Image
         } elseif ($dibHeaderSize >= 40 && strlen($buffer) >= 24) {
             // BITMAPINFOHEADER and later: signed 32-bit dimensions, where a negative height means top-down
             [$width, $height] = array_map(
-                fn(int $value) => $value >= 0x80000000 ? $value - 0x100000000 : $value,
+                fn (int $value): int => $value >= 0x80000000 ? $value - 0x100000000 : $value,
                 array_values(unpack('V2', substr($buffer, 16, 8))),
             );
             $height = abs($height);
@@ -808,7 +901,7 @@ class Image
 
         // Bits are packed least-significant-bit first
         $position = 16;
-        $read = function(int $bits) use ($codestream, &$position): int {
+        $read = function (int $bits) use ($codestream, &$position): int {
             $value = 0;
             for ($i = 0; $i < $bits; $i++, $position++) {
                 $bit = (ord($codestream[$position >> 3]) >> ($position & 7)) & 1;
@@ -816,7 +909,7 @@ class Image
             }
             return $value;
         };
-        $readSize = fn() => $read([9, 13, 18, 30][$read(2)]) + 1;
+        $readSize = fn (): int => $read([9, 13, 18, 30][$read(2)]) + 1;
 
         $div8 = $read(1) === 1;
         $height = $div8 ? ($read(5) + 1) * 8 : $readSize();
@@ -1032,33 +1125,33 @@ class Image
      * Parses SVG data and determines its size (normalized to pixels).
      *
      * @param string $svg The SVG data
-     * @return array [width, height]
-     * @phpstan-return array{int,int}
+     * @return array{int,int} [width, height]
      */
     public static function parseSvgSize(string $svg): array
     {
-        if (
-            preg_match(Svg::SVG_WIDTH_RE, $svg, $widthMatch) &&
-            preg_match(Svg::SVG_HEIGHT_RE, $svg, $heightMatch) &&
-            ($matchedWidth = (float)$widthMatch[2]) &&
-            ($matchedHeight = (float)$heightMatch[2])
-        ) {
-            $width = (int)floor(
-                $matchedWidth * self::_getSizeUnitMultiplier($widthMatch[3])
-            );
-            $height = (int)floor(
-                $matchedHeight * self::_getSizeUnitMultiplier($heightMatch[3])
-            );
-        } elseif (preg_match(Svg::SVG_VIEWBOX_RE, $svg, $viewboxMatch)) {
-            $width = (int)floor((float)$viewboxMatch[3]);
-            $height = (int)floor((float)$viewboxMatch[4]);
-        } else {
-            // Just pretend it's 100x100
-            $width = 100;
-            $height = 100;
+        $width = preg_match(Svg::SVG_WIDTH_RE, $svg, $widthMatch) && (float)$widthMatch[2]
+            ? (int)floor((float)$widthMatch[2] * self::_getSizeUnitMultiplier($widthMatch[3]))
+            : null;
+        $height = preg_match(Svg::SVG_HEIGHT_RE, $svg, $heightMatch) && (float)$heightMatch[2]
+            ? (int)floor((float)$heightMatch[2] * self::_getSizeUnitMultiplier($heightMatch[3]))
+            : null;
+
+        if ($width !== null && $height !== null) {
+            return [$width, $height];
         }
 
-        return [$width, $height];
+        if (preg_match(Svg::SVG_VIEWBOX_RE, $svg, $viewboxMatch)) {
+            return [(int)floor((float)$viewboxMatch[3]), (int)floor((float)$viewboxMatch[4])];
+        }
+
+        if ($width !== null || $height !== null) {
+            // Without a viewBox, use the known dimension for both, so the image is square
+            $size = max(1, $width ?? $height);
+            return [$size, $size];
+        }
+
+        // Just pretend it's 100x100
+        return [100, 100];
     }
 
     /**

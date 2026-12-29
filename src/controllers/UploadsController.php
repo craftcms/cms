@@ -28,9 +28,6 @@ use yii\web\Response;
  */
 class UploadsController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = [
         // Guests need an Uploads::EVENT_AUTHORIZE_UPLOAD handler's approval
         'start' => self::ALLOW_ANONYMOUS_LIVE,
@@ -40,9 +37,6 @@ class UploadsController extends Controller
         'transfer' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         return parent::behaviors() + [
@@ -51,16 +45,13 @@ class UploadsController extends Controller
                 'only' => ['start'],
                 'enableRateLimitHeaders' => false,
                 // Users are limited by permissions; guests by IP, at Craft 6's limit, since each file is one start
-                'user' => fn() => Craft::$app->getUser()->getIsGuest() && Craft::$app->getConfig()->getGeneral()->defaultRateLimit
+                'user' => fn (): ?\craft\filters\IpRateLimitIdentity => Craft::$app->getUser()->getIsGuest() && Craft::$app->getConfig()->getGeneral()->defaultRateLimit
                     ? new IpRateLimitIdentity(['keyPrefix' => 'upload-start', 'limit' => 60, 'window' => 60])
                     : null,
             ],
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         // The token in the URL authorizes the request, and clients such as curl don't send CSRF tokens

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace craft\web\twig\nodes;
 
+use craft\helpers\Template;
 use Twig\Attribute\YieldReady;
 use Twig\Compiler;
 use Twig\Node\Node;
@@ -20,9 +22,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class PaginateNode extends Node
 {
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler
@@ -33,7 +32,7 @@ class PaginateNode extends Node
             ->subcompile($this->getNode('infoVariable'))
             ->raw(', ')
             ->subcompile($this->getNode('resultVariable'))
-            ->raw('] = \craft\helpers\Template::paginateQuery(')
+            ->raw('] = \\' . Template::class . '::paginateQuery(')
             ->subcompile($this->getNode('query'))
             ->raw(");\n");
     }

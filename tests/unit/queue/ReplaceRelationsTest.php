@@ -37,7 +37,7 @@ class ReplaceRelationsTest extends TestCase
         self::assertTrue(Craft::$app->getEntries()->saveSection($section), json_encode($section->getErrors()));
 
         try {
-            $entry = function(string $title, array $links = [], bool $enabled = true) use ($section, $entryType, $admin): Entry {
+            $entry = function (string $title, array $links = [], bool $enabled = true) use ($section, $entryType, $admin): Entry {
                 $entry = new Entry(['sectionId' => $section->id, 'typeId' => $entryType->id, 'authorId' => $admin->id, 'title' => $title, 'enabled' => $enabled]);
                 $entry->setFieldValue('replaceLinks', $links);
                 self::assertTrue(Craft::$app->getElements()->saveElement($entry), json_encode($entry->getErrors()));
@@ -81,7 +81,7 @@ class ReplaceRelationsTest extends TestCase
             ]));
             $queue->run();
 
-            $links = fn(Entry $entry) => $entry->getFieldValue('replaceLinks')->status(null)->ids();
+            $links = fn (Entry $entry) => $entry->getFieldValue('replaceLinks')->status(null)->ids();
             self::assertSame([$new->id], $links(Entry::find()->id($disabled->id)->status(null)->one()));
             self::assertSame([$new->id], $links(Entry::find()->draftId($draft->draftId)->status(null)->one()));
             self::assertSame([$new->id], $links(Entry::find()->id($provisional->id)->drafts(null)->provisionalDrafts(null)->status(null)->one()));

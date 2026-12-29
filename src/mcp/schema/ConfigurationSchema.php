@@ -6,8 +6,8 @@ namespace craft\mcp\schema;
 
 use craft\mcp\configuration\ConfigurationTypeInterface;
 use craft\mcp\enums\ConfigurationOperation;
-use Mcp\Capability\Discovery\SchemaGenerator;
 use Mcp\Schema\Tool;
+use Mcp\Server\Capability\Discovery\SchemaGenerator;
 use ReflectionMethod;
 
 /**
@@ -24,13 +24,18 @@ class ConfigurationSchema
         'description' => 'The revision from the read your change is based on. The call fails without changing anything if the record has changed since. Without it, changes made since your read can be overwritten.',
     ];
 
+    /**
+     * The acknowledgement a delete accepts once the user has seen its blockers.
+     *
+     * @since 5.13.0
+     */
     public const Acknowledgement = [
         'type' => 'string',
         'minLength' => 1,
         'description' => 'The acknowledgement from a delete that returned its blockers instead of deleting. Pass it only once the user has seen the blockers and still wants to delete. If the blockers have changed since, nothing is deleted and the current blockers are returned.',
     ];
 
-    public function __construct(private SchemaGenerator $generator)
+    public function __construct(private readonly SchemaGenerator $generator)
     {
     }
 

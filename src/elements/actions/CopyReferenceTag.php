@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,17 +20,11 @@ use yii\base\Exception;
  */
 class CopyReferenceTag extends ElementAction
 {
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Copy reference tag');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
         $refHandle = $this->elementType::refHandle();
@@ -37,7 +32,7 @@ class CopyReferenceTag extends ElementAction
             throw new Exception("Element type \"$this->elementType\" doesn't have a reference handle.");
         }
 
-        Craft::$app->getView()->registerJsWithVars(fn($type, $refHandle): string => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn ($type, $refHandle): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,22 +22,17 @@ use yii\db\QueryInterface;
 class QueryBatcher implements Batchable
 {
     /**
-     * Constructor
-     *
      * :::warning
      * The query should have [[QueryInterface::orderBy()|`orderBy`]] set on it, ideally to the table’s primary key
      * column. That will ensure that the rows returned in result batches are consecutive.
      * :::
      */
     public function __construct(
-        private QueryInterface $query,
-        private ?YiiConnection $db = null,
+        private readonly QueryInterface $query,
+        private readonly ?YiiConnection $db = null,
     ) {
     }
 
-    /**
-     * @inheritdoc
-     */
     public function count(): int
     {
         try {
@@ -50,15 +46,12 @@ class QueryBatcher implements Batchable
             $count = max($count - (int)$this->query->offset, 0);
         }
         if (isset($this->query->limit)) {
-            $count = min((int)$this->query->limit, $count);
+            return min((int)$this->query->limit, $count);
         }
 
         return $count;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSlice(int $offset, int $limit): iterable
     {
         /** @var YiiQuery $query */

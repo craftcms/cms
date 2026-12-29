@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,17 +22,11 @@ use craft\helpers\Html;
  */
 class LineBreak extends FieldLayoutElement
 {
-    /**
-     * @inheritdoc
-     */
     public function isMultiInstance(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function selectorHtml(): string
     {
         $label = Craft::t('app', 'Line Break');
@@ -53,9 +48,6 @@ class LineBreak extends FieldLayoutElement
 HTML;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Html::tag('div', '', ['class' => 'line-break']);

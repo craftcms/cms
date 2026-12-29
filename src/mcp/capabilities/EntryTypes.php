@@ -14,12 +14,12 @@ use craft\mcp\schema\FieldLayoutConfig;
 use craft\models\EntryType;
 use craft\services\Entries as EntryTypeService;
 use Illuminate\Support\Arr;
-use Mcp\Capability\Attribute\McpResource;
-use Mcp\Capability\Attribute\McpResourceTemplate;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ResourceReadException;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Request\CallToolRequest;
+use Mcp\Server\Capability\Attribute\McpResource;
+use Mcp\Server\Capability\Attribute\McpResourceTemplate;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ResourceReadException;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 
 /**
@@ -28,8 +28,8 @@ use Mcp\Server\RequestContext;
 class EntryTypes
 {
     public function __construct(
-        private EntryTypeService $entryTypes,
-        private FieldLayoutConfig $fieldLayouts,
+        private readonly EntryTypeService $entryTypes,
+        private readonly FieldLayoutConfig $fieldLayouts,
     ) {
     }
 

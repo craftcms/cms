@@ -26,9 +26,6 @@ use yii\web\ForbiddenHttpException;
  */
 class TemporaryUploadHandler implements UploadHandlerInterface
 {
-    /**
-     * @inheritdoc
-     */
     public function authorize(array $params, ?string $filename, ?int $size, ?User $user): array
     {
         $canUpload = false;
@@ -53,17 +50,11 @@ class TemporaryUploadHandler implements UploadHandlerInterface
         return [];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function stagingVolumeUid(array $params): ?string
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function complete(array $params, StagedUpload $upload): array
     {
         throw new NotSupportedException('Temporary uploads must be claimed with Uploads::claim().');

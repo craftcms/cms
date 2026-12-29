@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -83,7 +84,6 @@ class Rebrand
 
     /**
      * Get the ImageVariable for type.
-     *
      */
     public function getImageVariable(string $type): ?Image
     {

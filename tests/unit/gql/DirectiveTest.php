@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,6 +22,7 @@ use craft\gql\directives\Trim;
 use craft\gql\GqlEntityRegistry;
 use craft\gql\types\elements\Asset as GqlAssetType;
 use craft\gql\types\elements\Entry as GqlEntryType;
+use craft\helpers\Gql;
 use craft\helpers\Json;
 use craft\helpers\StringHelper;
 use craft\services\Config;
@@ -29,6 +31,8 @@ use craft\test\mockclasses\gql\MockDirective;
 use craft\test\TestCase;
 use DateTime;
 use DateTimeZone;
+use GraphQL\Language\AST\OperationDefinitionNode;
+use GraphQL\Language\Parser;
 use GraphQL\Type\Definition\ResolveInfo;
 
 class DirectiveTest extends TestCase
@@ -90,6 +94,35 @@ class DirectiveTest extends TestCase
         ]);
 
         self::assertEquals($asset->getFilename(), $type->resolveWithDirectives($asset, [], null, $resolveInfo));
+    }
+
+    /**
+     * Test that variables within directives’ list arguments are passed to the directives.
+     *
+     * @see https://github.com/craftcms/cms/issues/21641
+     */
+    #[DataProvider('directiveListVariablesDataProvider')]
+    public function testDirectiveListVariables(string $allowed, array $variables, string $result): void
+    {
+        $this->_registerDirective(StripTags::class);
+
+        /** @var OperationDefinitionNode $operation */
+        $operation = Parser::parse("query (\$first: String, \$second: String) { someField @stripTags(allowed: $allowed) }")->definitions[0];
+        $resolveInfo = $this->make(ResolveInfo::class, [
+            'fieldNodes' => $operation->selectionSet->selections,
+            'variableValues' => $variables,
+        ]);
+
+        self::assertSame($result, Gql::applyDirectives(null, $resolveInfo, '<b>b</b><i>i</i><u>u</u>'));
+    }
+
+    public static function directiveListVariablesDataProvider(): array
+    {
+        return [
+            'variable and literal' => ['[$first, "i"]', ['first' => 'b'], '<b>b</b><i>i</i>u'],
+            'multiple variables' => ['[$first, $second]', ['first' => 'b', 'second' => 'u'], '<b>b</b>i<u>u</u>'],
+            'null and unset variables' => ['[$first, $second, "i"]', ['first' => null], 'b<i>i</i>u'],
+        ];
     }
 
     public static function directiveDataProvider(): array
@@ -182,7 +215,7 @@ class DirectiveTest extends TestCase
     /**
      * Build the JSON string to be used as a directive object
      *
-     * @phpstan-param class-string<Directive> $className
+     * @param class-string<Directive> $className
      */
     private static function _buildDirective(string $className, array $arguments = []): string
     {
@@ -200,7 +233,7 @@ class DirectiveTest extends TestCase
     /**
      * Register a directive by class name.
      *
-     * @phpstan-param class-string<Directive> $className
+     * @param class-string<Directive> $className
      */
     private function _registerDirective(string $className): void
     {
@@ -213,6 +246,6 @@ class DirectiveTest extends TestCase
             ]),
         ]));
 
-        GqlEntityRegistry::getOrCreate($directiveName, fn() => $className::create());
+        GqlEntityRegistry::getOrCreate($directiveName, fn () => $className::create());
     }
 }

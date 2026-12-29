@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,32 +21,15 @@ use yii\db\Migration;
 class MigrationException extends UserException
 {
     /**
-     * @var Migration The migration being executed
-     */
-    public Migration $migration;
-
-    /**
-     * @var string|null The migration output
-     */
-    public ?string $output = null;
-
-    /**
-     * Constructor.
-     *
      * @param Migration $migration The migration being executed
      * @param string|null $output The migration output
      * @param string|null $message The error message
      * @param int $code The error code
      * @param Throwable|null $previous The previous exception
      */
-    public function __construct(Migration $migration, ?string $output = null, ?string $message = null, int $code = 0, ?Throwable $previous = null)
+    public function __construct(public Migration $migration, public ?string $output = null, ?string $message = null, int $code = 0, ?Throwable $previous = null)
     {
-        $this->migration = $migration;
-        $this->output = $output;
-
-        if ($message === null) {
-            $message = 'An error occurred while executing the "' . $migration::class . ' migration' . ($previous ? ': ' . $previous->getMessage() : '.');
-        }
+        $message ??= 'An error occurred while executing the "' . $migration::class . ' migration' . ($previous ? ': ' . $previous->getMessage() : '.');
 
         parent::__construct($message, $code, $previous);
     }

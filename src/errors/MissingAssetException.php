@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,23 +22,8 @@ use yii\base\Exception;
  */
 class MissingAssetException extends Exception
 {
-    public AssetIndexData $indexEntry;
-
-    public Volume $volume;
-
-    public VolumeFolder $folder;
-
-    public string $filename;
-
-    /**
-     * Constructor
-     */
-    public function __construct(AssetIndexData $indexEntry, Volume $volume, VolumeFolder $folder, string $filename, string $message = '', int $code = 0, ?Throwable $previous = null)
+    public function __construct(public AssetIndexData $indexEntry, public Volume $volume, public VolumeFolder $folder, public string $filename, string $message = '', int $code = 0, ?Throwable $previous = null)
     {
-        $this->indexEntry = $indexEntry;
-        $this->volume = $volume;
-        $this->folder = $folder;
-        $this->filename = $filename;
         parent::__construct($message, $code, $previous);
     }
 
