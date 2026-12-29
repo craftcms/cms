@@ -187,6 +187,17 @@ class Money extends Field implements
         return Schema::TYPE_DECIMAL;
     }
 
+    /**
+     * Values are read from bare amounts, and from the `value` key that Number fields which show a unit store numbers
+     * under, as fields can be converted from Number fields.
+     *
+     * @return array{value: string}
+     */
+    protected function dbTypeForValueSql(): array
+    {
+        return ['value' => Schema::TYPE_DECIMAL];
+    }
+
     public static function queryCondition(array $instances, mixed $value, array &$params): ?array
     {
         $valueSql = static::valueSql($instances);
@@ -209,6 +220,15 @@ class Money extends Field implements
                 $value = $this->defaultValue;
             } else {
                 // Allow a `null` value
+                return null;
+            }
+        }
+
+        if (is_array($value) && array_key_exists('unit', $value) && !isset($value['locale'])) {
+            // Saved by a Number field that showed a unit, before the field was converted
+            $value = $value['value'] ?? null;
+
+            if ($value === null) {
                 return null;
             }
         }

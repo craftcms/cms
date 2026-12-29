@@ -136,6 +136,8 @@ class MoneyTest extends TestCase
                     'locale' => 'nl',
                 ], '123', null, null,
             ],
+            // Saved by a Number field that showed a unit, before the field was converted
+            'number-with-unit' => [['value' => 1050, 'unit' => 'mile'], '1050', null, null],
         ];
     }
 

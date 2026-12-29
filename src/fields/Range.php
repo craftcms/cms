@@ -65,9 +65,6 @@ class Range extends Field implements
     /**
      * Fractional min, max, or step settings save fractional values, which an integer cast would round or reject.
      *
-     * @inheritdoc
-     */
-    /**
      * Values are read from bare numbers, and from the `value` key that Number fields which show a unit store numbers
      * under, as fields can be converted from Number fields.
      *
