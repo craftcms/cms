@@ -85,6 +85,8 @@ interface Options {
    * branch can't be selected, while rows along the selected branches can.
    */
   branchLimit?: () => number | null;
+  /** Whether more than one element can be selected. Defaults to `true`. */
+  multiSelect?: boolean;
   /** Elements already related that count toward `branchLimit`. */
   branchElementIds?: () => number[];
   /**
@@ -201,8 +203,9 @@ export function useModalElementIndex(options: Options) {
     storageKey: options.storageKey,
     onError: options.onError,
     enableRowSelection: canSelect,
-    // A move has one destination.
-    multiSelect: !selectFolders,
+    // A move has one destination, and so does a replacement or a field's last
+    // free slot.
+    multiSelect: !selectFolders && (options.multiSelect ?? true),
     structure: true,
     // Choosing a parent relates only the parent.
     selectDescendants: false,

@@ -21,6 +21,7 @@
     params: Record<string, unknown>;
     disabledElementIds?: number[];
     /** See `useModalElementIndex`. */
+    multiSelect?: boolean;
     branchLimit?: number | null;
     branchElementIds?: () => number[];
     selectAncestors?: () => boolean;
@@ -54,6 +55,7 @@
     initial: props.initial,
     params: props.params,
     disabledElementIds: () => props.disabledElementIds ?? [],
+    multiSelect: props.multiSelect,
     branchLimit: () => props.branchLimit ?? null,
     branchElementIds: () => props.branchElementIds?.() ?? [],
     selectAncestors: () => props.selectAncestors?.() ?? false,

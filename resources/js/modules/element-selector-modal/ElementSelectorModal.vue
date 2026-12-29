@@ -160,6 +160,7 @@
       :initial="indexBody.props as any"
       :params="controller.indexParams()"
       :disabled-element-ids="disabledElementIds"
+      :multi-select="controller.options.multiSelect"
       :branch-limit="controller.options.branchLimit"
       :branch-element-ids="controller.options.branchElementIds"
       :select-ancestors="controller.options.selectAncestors"

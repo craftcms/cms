@@ -633,6 +633,7 @@ describe('structure sources', () => {
         branchElementIds = () => [],
         disabledElementIds = () => [],
         selectAncestors = false,
+        multiSelect,
         mode = 'structure',
         hidden = [],
         bounds = true,
@@ -640,6 +641,7 @@ describe('structure sources', () => {
         branchElementIds?: () => number[];
         disabledElementIds?: () => number[];
         selectAncestors?: boolean;
+        multiSelect?: boolean;
         mode?: string;
         /** Whether rows carry their structure bounds. */
         bounds?: boolean;
@@ -675,6 +677,7 @@ describe('structure sources', () => {
           branchElementIds,
           disabledElementIds,
           selectAncestors: () => selectAncestors,
+          multiSelect,
         })
       )!;
 
@@ -927,6 +930,15 @@ describe('structure sources', () => {
         await toggle('Gala', true);
         expect(selected()).toEqual(['Gala']);
       });
+    });
+
+    it('selects one row at a time when it can’t select more', async () => {
+      // A replacement, say, with room for two branches
+      const {toggle, selected} = mountTree(2, {multiSelect: false});
+
+      await toggle('Gala', true);
+      await toggle('Fuji', true);
+      expect(selected()).toEqual(['Fuji']);
     });
 
     it('leaves a flat listing alone, which can’t show which rows share a branch', async () => {
