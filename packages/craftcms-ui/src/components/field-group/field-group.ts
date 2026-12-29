@@ -258,29 +258,20 @@ export default class CraftFieldGroup extends LitElement {
           margin-inline-start: var(--_label-text-bearing);
         }
 
+        /* Halves and three quarters take a full row until 50rem, and quarters
+           a half from 25rem, as in Craft 5's field layouts. Thirds share a row
+           sooner, since a third plus two thirds still fills it. */
         @container (min-width: 30rem) {
           craft-field-group.auto-widths > :not([class*='width-']) {
             grid-column: span 2;
-          }
-
-          craft-field-group > .width-25 {
-            grid-column: auto / span 3;
           }
 
           craft-field-group > .width-33 {
             grid-column: auto / span 4;
           }
 
-          craft-field-group > .width-50 {
-            grid-column: auto / span 6;
-          }
-
           craft-field-group > .width-66 {
-            grid-column: auto / span 6;
-          }
-
-          craft-field-group > .width-75 {
-            grid-column: auto / span 6;
+            grid-column: auto / span 8;
           }
         }
 
