@@ -8,7 +8,8 @@
 #                                 the base release is stable, it's the next minor's, such as 6.1.999.x-dev after
 #                                 6.0.0, so plugins that require the release Canary leads up to install.
 #   canary.sh build <version>     Turns the checkout into a build: sets Cms::CANARY_VERSION, bundles the built assets
-#                                 in place of craftcms/cms-assets, and sets the branch aliases.
+#                                 in place of craftcms/cms-assets, sets the branch aliases, and updates composer.lock
+#                                 to match.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -58,6 +59,10 @@ case "${1:-}" in
     jq --arg alias "$alias" '.extra["branch-alias"]["dev-6.x-canary"] = $alias' \
       yii2-adapter/composer.json > yii2-adapter/composer.json.tmp
     mv yii2-adapter/composer.json.tmp yii2-adapter/composer.json
+
+    # Keep the lock in step, so a checkout of the build can still run `composer install`. Updating only
+    # craftcms/cms-assets drops it from the lock and leaves every other package where it was.
+    composer update craftcms/cms-assets --no-install --no-scripts --no-plugins --no-interaction --quiet
     ;;
   *)
     echo "Usage: $0 version|alias|build <version>" >&2

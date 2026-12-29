@@ -70,7 +70,7 @@ jobs:
           version=$(.github/scripts/canary.sh version)
           .github/scripts/canary.sh build "$version"
 
-          git add -A src/Cms.php composer.json .gitattributes yii2-adapter/composer.json
+          git add -A src/Cms.php composer.json composer.lock .gitattributes yii2-adapter/composer.json
           git add -f cms-assets/resources/build cms-assets/resources/legacy cms-assets/resources/icons
           # The repo's pre-commit hooks lint staged files, and the build only adds generated changes
           git commit -q --no-verify -m "Craft CMS Canary $version" -m "Built from $GITHUB_SHA."
