@@ -161,7 +161,7 @@ it('moves between sources with Back and Forward', function () {
         ->click($source('Notes'))
         ->assertVisible('#main tbody >> role=link[name="Delta"]')
         ->assertDontSeeIn('#main tbody', 'Alpha')
-        ->assertPathIs('/admin/content/entries/notes');
+        ->assertPathIs(cpPath('content/entries/notes'));
 
     // The search the source was left with comes back too
     $page->back()
@@ -169,10 +169,10 @@ it('moves between sources with Back and Forward', function () {
         ->assertDontSeeIn('#main tbody', 'Bravo')
         ->assertValue('#main input[name="search"]', 'Alpha')
         ->assertQueryStringHas('search', 'Alpha')
-        ->assertPathIs('/admin/content/entries/articles');
+        ->assertPathIs(cpPath('content/entries/articles'));
 
     $page->forward()
         ->assertVisible('#main tbody >> role=link[name="Delta"]')
         ->assertDontSeeIn('#main tbody', 'Alpha')
-        ->assertPathIs('/admin/content/entries/notes');
+        ->assertPathIs(cpPath('content/entries/notes'));
 });

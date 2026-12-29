@@ -83,25 +83,25 @@ describe('browser history', function () {
             ->assertVisible('#main tbody >> role=link[name="Cats"]')
             ->click('#main tbody >> role=link[name="Cats"]')
             ->assertSeeIn('.folder-breadcrumbs [aria-current="page"]', 'Cats')
-            ->assertPathIs('/admin/assets/photos/Animals/Cats');
+            ->assertPathIs(cpPath('assets/photos/Animals/Cats'));
 
         $page->back()
             ->assertSeeIn('.folder-breadcrumbs [aria-current="page"]', 'Animals')
             ->assertVisible('#main tbody >> role=link[name="Cats"]')
-            ->assertPathIs('/admin/assets/photos/Animals');
+            ->assertPathIs(cpPath('assets/photos/Animals'));
 
         $page->back()
             ->assertSeeIn('.folder-breadcrumbs [aria-current="page"]', 'Photos')
             ->assertVisible('#main tbody >> role=link[name="Plants"]')
-            ->assertPathIs('/admin/assets/photos');
+            ->assertPathIs(cpPath('assets/photos'));
 
         $page->forward()
             ->assertSeeIn('.folder-breadcrumbs [aria-current="page"]', 'Animals')
-            ->assertPathIs('/admin/assets/photos/Animals');
+            ->assertPathIs(cpPath('assets/photos/Animals'));
 
         $page->forward()
             ->assertSeeIn('.folder-breadcrumbs [aria-current="page"]', 'Cats')
-            ->assertPathIs('/admin/assets/photos/Animals/Cats');
+            ->assertPathIs(cpPath('assets/photos/Animals/Cats'));
     });
 
     it('adds a history entry for each breadcrumb', function () {
@@ -109,11 +109,11 @@ describe('browser history', function () {
             ->assertSeeIn('.folder-breadcrumbs [aria-current="page"]', 'Cats')
             ->click('.folder-breadcrumbs craft-breadcrumb-item:has-text("Animals")')
             ->assertSeeIn('.folder-breadcrumbs [aria-current="page"]', 'Animals')
-            ->assertPathIs('/admin/assets/photos/Animals');
+            ->assertPathIs(cpPath('assets/photos/Animals'));
 
         $page->back()
             ->assertSeeIn('.folder-breadcrumbs [aria-current="page"]', 'Cats')
-            ->assertPathIs('/admin/assets/photos/Animals/Cats');
+            ->assertPathIs(cpPath('assets/photos/Animals/Cats'));
     });
 
     it('keeps the thumbs view when going back to the volume root', function () {

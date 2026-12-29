@@ -288,9 +288,19 @@ expect()->extend('toContainTag', function (string $tag, array $attributes = []) 
  */
 function visitCp(string $path = ''): AwaitableWebpage
 {
+    return visit(cpPath($path))->assertPresent('main[id]');
+}
+
+/**
+ * The URL path of a control panel page, with the configured control panel trigger.
+ *
+ *     visitCp('assets/photos')->assertPathIs(cpPath('assets/photos'));
+ */
+function cpPath(string $path = ''): string
+{
     $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
 
-    return visit('/'.ltrim("$cpTrigger/".ltrim($path, '/'), '/'))->assertPresent('main[id]');
+    return '/'.ltrim("$cpTrigger/".ltrim($path, '/'), '/');
 }
 
 /**
