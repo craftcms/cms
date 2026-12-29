@@ -89,6 +89,15 @@ it('throws when fieldLayout() is given a string that is neither a layout UID nor
     new EntryImporter()->fieldLayout('not-a-real-uid-and-not-a-class-string');
 })->throws(InvalidArgumentException::class, 'No field layout found with UID or Type of: "not-a-real-uid-and-not-a-class-string".');
 
+it('gives an importer built in code the defaults one built from a step gets', function () {
+    $inCode = new UserImporter;
+    $fromStep = new UserImporter(['uid' => 'step-uid']);
+
+    expect($inCode->transformer)->toBeInstanceOf(UserImporter::getDefaultTransformer())
+        ->and($inCode->fieldLayout)->not->toBeNull()
+        ->and($inCode->fieldLayout)->toBe($fromStep->fieldLayout);
+});
+
 it('registers a concrete ElementImporter subclass per core importable element type', function (string $importerClass, string $elementClass) {
     expect(is_subclass_of($importerClass, ElementImporter::class))->toBeTrue()
         ->and($importerClass::targetClass())->toBe($elementClass)
