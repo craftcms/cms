@@ -173,7 +173,7 @@ class Entries
             throw new Exception('Attempting to move a nested element.');
         }
 
-        $sectionEntryTypeIds = array_map(fn (EntryType $entryType) => $entryType->id, $section->getEntryTypes());
+        $sectionEntryTypeIds = array_map(fn (EntryType $entryType): ?int => $entryType->id, $section->getEntryTypes());
 
         if (! in_array($entry->typeId, $sectionEntryTypeIds, true)) {
             throw new Exception('Entry type is not supported by the target section.');

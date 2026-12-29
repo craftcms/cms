@@ -47,7 +47,7 @@ readonly class AssetIndexesController
         $analyzeImages = (bool) ($validated['analyzeImages'] ?? false);
 
         // Filter out any disallowed volumes
-        $allowedVolumeIds = array_map(fn (Volume $volume) => $volume->id, AssetIndexes::volumes());
+        $allowedVolumeIds = array_map(fn (Volume $volume): ?int => $volume->id, AssetIndexes::volumes());
         $volumeIds = in_array('*', $validated['volumes'], true)
             ? $allowedVolumeIds
             : array_intersect(array_map(fn ($volumeId): int => (int) $volumeId, $validated['volumes']), $allowedVolumeIds);

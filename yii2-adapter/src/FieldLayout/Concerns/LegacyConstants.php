@@ -147,7 +147,7 @@ trait LegacyConstants
 
             try {
                 $nodes = $event->ui->nodes();
-                $tabUids = array_map(fn(FieldLayoutTab $tab) => $tab->uid, $event->fieldLayout->getTabs());
+                $tabUids = array_map(fn(FieldLayoutTab $tab): ?string => $tab->uid, $event->fieldLayout->getTabs());
                 $ordered = [];
 
                 foreach ($yiiEvent->tabs as $index => $tab) {

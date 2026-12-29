@@ -149,7 +149,7 @@ class FieldLayoutCompiler
      */
     private function hasFormElements(FieldLayoutTab $layoutTab, ?ElementInterface $element): bool
     {
-        return array_any($layoutTab->getElements(), fn (FieldLayoutElement $layoutElement) => $layoutElement->showInForm($element));
+        return array_any($layoutTab->getElements(), fn (FieldLayoutElement $layoutElement): bool => $layoutElement->showInForm($element));
     }
 
     private function normalizeErrors(FieldLayout $layout, UiContext $context): UiContext
