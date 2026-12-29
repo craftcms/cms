@@ -269,6 +269,26 @@ it('does not create cache keys for mutations', function (string $query, ?string 
     'named mutation after a query' => ['query Read { ping } mutation Write { bogus }', 'Write'],
 ]);
 
+it('does not cache results for session schemas', function () {
+    Cms::config()->gql->enableCaching = true;
+    $gql = app(Gql::class);
+    $schema = clone $gql->getPublicSchema();
+    $schema->session = true;
+    $executions = 0;
+    Event::listen(GqlValidationRulesResolving::class, function () use (&$executions) {
+        $executions++;
+    });
+
+    $gql->executeQuery($schema, '{ping}');
+    $gql->executeQuery($schema, '{ping}');
+    expect($executions)->toBe(2);
+
+    $schema->session = false;
+    $gql->executeQuery($schema, '{ping}');
+    $gql->executeQuery($schema, '{ping}');
+    expect($executions)->toBe(3);
+});
+
 it('flushes graphql registries and loaders', function () {
     UserInterface::getType();
     $typeName = User::GQL_TYPE_NAME;

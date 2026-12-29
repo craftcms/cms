@@ -48,6 +48,9 @@ class StructureElement extends ActiveRecord
         return Table::STRUCTUREELEMENTS;
     }
 
+    /**
+     * @return StructuredElementQuery<static>
+     */
     public static function find(): StructuredElementQuery
     {
         return Craft::createObject(StructuredElementQuery::class, [static::class]);

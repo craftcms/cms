@@ -108,7 +108,7 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
 
     public function hasMissingCellTypes(): bool
     {
-        return array_any($this->columns, fn ($column): bool => $this->cellType($column) instanceof MissingTableCell);
+        return array_any($this->columns, fn (array $column): bool => $this->cellType($column) instanceof MissingTableCell);
     }
 
     #[Override]

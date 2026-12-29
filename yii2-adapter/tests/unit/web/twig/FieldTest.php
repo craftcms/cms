@@ -47,12 +47,12 @@ class FieldTest extends TestCase
 TWIG;
 
         $html = renderString($template, [], TemplateMode::Cp);
-        self::assertStringContainsString('<craft-field class="field" data-attribute="foo" data-foo="test" id="foo-field" label="TEST LABEL" orientation="ltr">', $html);
-        self::assertStringContainsString('<span slot="heading-prefix">TEST HEADING</span>', $html);
-        self::assertStringContainsString('<div slot="help-text"><p>TEST INSTRUCTIONS</p>', $html);
-        self::assertStringContainsString('<span slot="tip">TEST TIP</span>', $html);
-        self::assertStringContainsString('<span slot="warning">TEST WARNING</span>', $html);
-        self::assertStringContainsString('<input name="foo" slot="input">', $html);
+        $this->assertStringContainsString('<craft-field class="field" data-attribute="foo" data-foo="test" id="foo-field" label="TEST LABEL" orientation="ltr">', $html);
+        $this->assertStringContainsString('<span slot="heading-prefix">TEST HEADING</span>', $html);
+        $this->assertStringContainsString('<div slot="help-text"><p>TEST INSTRUCTIONS</p>', $html);
+        $this->assertStringContainsString('<span slot="tip">TEST TIP</span>', $html);
+        $this->assertStringContainsString('<span slot="warning">TEST WARNING</span>', $html);
+        $this->assertStringContainsString('<input name="foo" slot="input">', $html);
     }
 
     protected function _before(): void

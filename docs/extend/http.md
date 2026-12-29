@@ -80,6 +80,33 @@ Laravel’s “terminable” middleware is not compatible with all hosting envir
 app()->terminating($this->flushLazyEvents());
 ```
 
+### First-Party Front Ends
+
+An API whose clients send tokens skips CSRF verification, since those clients can’t send a CSRF token.
+Add the `CraftCms\Cms\Http\Middleware\AuthenticateStatefulRequest` middleware to let first-party front ends listed in the [`security.statefulDomains`](../reference/config/security.md#statefuldomains) config setting use the session instead, as Craft’s [GraphQL API](../development/graphql.md#authenticating-with-the-session) does:
+
+```php
+use CraftCms\Cms\Http\Middleware\AuthenticateStatefulRequest;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use MyOrg\Activity\Http\Controllers\ApiController;
+
+Route::post('activity/api', ApiController::class)
+    ->withoutMiddleware(PreventRequestForgery::class)
+    ->middleware(AuthenticateStatefulRequest::class);
+```
+
+Requests from those domains that don’t send a bearer token run with the session, and must send a valid CSRF token unless they only read data.
+Guests that send no CSRF token are left to your controller, like any other request.
+Requests that run with the session have the `AuthenticateStatefulRequest::ATTRIBUTE` request attribute set to `true`, so your controller can use the signed-in user rather than looking for a token:
+
+```php
+$user = $request->attributes->get(AuthenticateStatefulRequest::ATTRIBUTE) === true
+    ? $request->craftUser()
+    : $this->userFromToken($request);
+```
+
+Legacy controllers that disable CSRF validation can call `craft\web\Controller::authenticateStatefulRequest()` from their actions, which returns whether the request uses the session.
+
 ### Authorization
 
 Controllers in Laravel don’t often do their own authorization, because they’re no longer automatically exposed to the router.

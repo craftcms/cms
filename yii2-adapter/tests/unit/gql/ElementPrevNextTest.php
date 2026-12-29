@@ -85,9 +85,9 @@ class ElementPrevNextTest extends TestCase
         // therefore A1, skipping over the out-of-scope B1 that sits between them by ID.
         $result = $this->_queryNeighbor($this->entryA2->id, 'next');
 
-        self::assertNotNull($result);
-        self::assertEquals($this->entryA1->id, $result['id']);
-        self::assertSame('prevNextTestSectionA', $result['sectionHandle']);
+        $this->assertNotNull($result);
+        $this->assertEquals($this->entryA1->id, $result['id']);
+        $this->assertSame('prevNextTestSectionA', $result['sectionHandle']);
     }
 
     /**
@@ -97,9 +97,9 @@ class ElementPrevNextTest extends TestCase
     {
         $result = $this->_queryNeighbor($this->entryA1->id, 'prev');
 
-        self::assertNotNull($result);
-        self::assertEquals($this->entryA2->id, $result['id']);
-        self::assertSame('prevNextTestSectionA', $result['sectionHandle']);
+        $this->assertNotNull($result);
+        $this->assertEquals($this->entryA2->id, $result['id']);
+        $this->assertSame('prevNextTestSectionA', $result['sectionHandle']);
     }
 
     /**
@@ -112,7 +112,7 @@ class ElementPrevNextTest extends TestCase
 
         $result = $this->_queryNeighbor($this->entryA1->id, 'next');
 
-        self::assertNull($result);
+        $this->assertNull($result);
     }
 
     /**
@@ -132,19 +132,19 @@ class ElementPrevNextTest extends TestCase
         $query = '{ entries(section: "prevNextTestSectionA") { id next { id } prev { id } } }';
         $response = Craft::$app->getGql()->executeQuery($schema, $query);
 
-        self::assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
+        $this->assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
 
         $entries = $response['data']['entries'];
-        self::assertCount(2, $entries);
+        $this->assertCount(2, $entries);
 
         // Default order is newest first, so A2 is first and A1 is last in this result set.
-        self::assertEquals($this->entryA2->id, $entries[0]['id']);
-        self::assertNull($entries[0]['prev']);
-        self::assertEquals($this->entryA1->id, $entries[0]['next']['id']);
+        $this->assertEquals($this->entryA2->id, $entries[0]['id']);
+        $this->assertNull($entries[0]['prev']);
+        $this->assertEquals($this->entryA1->id, $entries[0]['next']['id']);
 
-        self::assertEquals($this->entryA1->id, $entries[1]['id']);
-        self::assertEquals($this->entryA2->id, $entries[1]['prev']['id']);
-        self::assertNull($entries[1]['next']);
+        $this->assertEquals($this->entryA1->id, $entries[1]['id']);
+        $this->assertEquals($this->entryA2->id, $entries[1]['prev']['id']);
+        $this->assertNull($entries[1]['next']);
     }
 
     /**
@@ -170,7 +170,7 @@ class ElementPrevNextTest extends TestCase
 
         $response = Craft::$app->getGql()->executeQuery($schema, $query);
 
-        self::assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
+        $this->assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
 
         return $response['data']['entries'][0][$field] ?? null;
     }

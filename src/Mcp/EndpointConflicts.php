@@ -107,11 +107,21 @@ readonly class EndpointConflicts
         )();
         $routes = [];
 
-        foreach ($attributes as $name => $route) {
-            $literal = self::literal($route['uri'], $triggers);
+        $paths = array_map(fn (string $path): string => ltrim($path, '/'), $paths);
+        $cpPrefix = self::literal('{cpTrigger}', $triggers);
+        $checkCp = array_any($paths, fn (string $path): bool => str_starts_with($path, $cpPrefix));
 
-            if (array_any($paths, fn (string $path): bool => str_starts_with(ltrim($path, '/'), $literal))) {
-                $routes[] = $collection->getByName($name);
+        foreach ($attributes as $name => $route) {
+            if (! $checkCp && str_starts_with($route['uri'], '{cpTrigger}/')) {
+                continue;
+            }
+
+            $literal = self::literal($route['uri'], $triggers);
+            foreach ($paths as $path) {
+                if (str_starts_with($path, $literal)) {
+                    $routes[] = $collection->getByName($name);
+                    break;
+                }
             }
         }
 

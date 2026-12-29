@@ -144,6 +144,25 @@ export const ValueLabel: Story = {
   },
 };
 
+/**
+ * A field's width in the field layout designer. Quarters and thirds don't make
+ * one even scale, so each width is a picture to choose.
+ */
+export const Choices: Story = {
+  args: {
+    ...Default.args,
+    choices: [
+      {value: 25, label: '1/4', segments: 4, filled: 1},
+      {value: 33, label: '1/3', segments: 3, filled: 1},
+      {value: 50, label: '1/2', segments: 4, filled: 2},
+      {value: 66, label: '2/3', segments: 3, filled: 2},
+      {value: 75, label: '3/4', segments: 4, filled: 3},
+      {value: 100, label: 'Full', segments: 4, filled: 4},
+    ],
+    value: 33,
+  },
+};
+
 /** A field's width in a read-only field layout. */
 export const ReadOnly: Story = {
   args: {

@@ -27,7 +27,7 @@ class InputTypeTest extends TestCase
 {
     public function testFileInput(): void
     {
-        self::assertInstanceOf(InputType::class, File::getType());
+        $this->assertInstanceOf(InputType::class, File::getType());
     }
 
     /**
@@ -47,9 +47,9 @@ class InputTypeTest extends TestCase
         }
 
         if ($isMulti) {
-            self::assertInstanceOf(ListOfType::class, $type);
+            $this->assertInstanceOf(ListOfType::class, $type);
         } else {
-            self::assertNotInstanceOf(ListOfType::class, $type);
+            $this->assertNotInstanceOf(ListOfType::class, $type);
         }
     }
 
@@ -63,8 +63,8 @@ class InputTypeTest extends TestCase
         Matrix::getType($matrixField);
 
         $fieldTypeName = $matrixField->handle . '_MatrixInput';
-        self::assertNotFalse(GqlEntityRegistry::getEntity($fieldTypeName));
-        self::assertNotEmpty(GqlEntityRegistry::getEntity($fieldTypeName)->getFields());
+        $this->assertNotFalse(GqlEntityRegistry::getEntity($fieldTypeName));
+        $this->assertNotEmpty(GqlEntityRegistry::getEntity($fieldTypeName)->getFields());
     }
 
     /**
@@ -73,7 +73,7 @@ class InputTypeTest extends TestCase
     #[DataProvider('matrixInputValueNormalizerDataProvider')]
     public function testMatrixInputValueNormalization(array $input, array $normalized): void
     {
-        self::assertEquals($normalized, Matrix::normalizeValue($input));
+        $this->assertEquals($normalized, Matrix::normalizeValue($input));
     }
 
     public static function matrixInputValueNormalizerDataProvider(): array

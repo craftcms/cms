@@ -677,9 +677,11 @@ class Raster extends Image
     {
         $native = $this->_image->core()->native();
 
-        // Valid PNG quality settings are 0-9, so normalize and flip, because we're talking about compression
-        // levels, not quality, like jpg and gif.
-        $compression = max(0, min(9, 9 - (int) round(($quality * 9) / 100)));
+        // PNG compression is lossless, so optimized PNGs always get the highest compression level. Otherwise,
+        // normalize the 0-100 quality to a 0-9 compression level and flip it, since higher levels mean smaller files.
+        $compression = Cms::config()->images->optimizeFilesize
+            ? 9
+            : max(0, min(9, 9 - (int) round(($quality * 9) / 100)));
 
         if ($native instanceof Imagick) {
             $this->encodeImagickPng($targetPath, $compression);

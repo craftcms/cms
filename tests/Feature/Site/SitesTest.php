@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
@@ -32,6 +33,20 @@ beforeEach(function () {
 it('is a singleton', function () {
     expect($this->sites)->toBe(app(Sites::class));
     expect($this->sites)->toBe(SitesFacade::getFacadeRoot());
+});
+
+it('reuses the installation check until the sites are refreshed', function () {
+    $uid = Cms::systemUid();
+    $newUid = 'c540871a-4d7e-4333-ae1a-4a470e5aa38f';
+    DB::table(Table::INFO)->where('id', 1)->update(['uid' => $newUid]);
+
+    app()->forgetInstance(Sites::class);
+    $sites = app(Sites::class);
+    expect($sites->getAllSiteIds())->toHaveCount(1)
+        ->and(Cms::systemUid())->toBe($uid);
+
+    $sites->refreshSites();
+    expect(Cms::systemUid())->toBe($newUid);
 });
 
 it('can determine if its multisite', function () {

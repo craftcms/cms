@@ -12,7 +12,7 @@ class ArrayHelperTest extends TestCase
     #[DataProvider('toArrayDataProvider')]
     public function testToArray(array $expected, mixed $object): void
     {
-        self::assertSame($expected, ArrayHelper::toArray($object));
+        $this->assertSame($expected, ArrayHelper::toArray($object));
     }
 
     public function testMerge(): void
@@ -64,14 +64,14 @@ class ArrayHelperTest extends TestCase
             'foo',
         ];
 
-        self::assertSame($expected, $result);
+        $this->assertSame($expected, $result);
     }
 
     #[DataProvider('prependOrAppendDataProvider')]
     public function testPrependOrAppend(array $expected, array $array, mixed $appendable, bool $prepend): void
     {
         ArrayHelper::prependOrAppend($array, $appendable, $prepend);
-        self::assertSame($expected, $array);
+        $this->assertSame($expected, $array);
     }
 
     /**
@@ -91,29 +91,29 @@ class ArrayHelperTest extends TestCase
         ];
 
         $filtered = ArrayHelper::where($array, 'name', 'array 1');
-        self::assertCount(1, $filtered);
-        self::assertSame('the first array', $filtered[0]['description']);
+        $this->assertCount(1, $filtered);
+        $this->assertSame('the first array', $filtered[0]['description']);
 
         // Set the name to empty and see if we can filter by keys with an empty value
         $array[0]['name'] = '';
         $filtered = ArrayHelper::where($array, 'name', '');
-        self::assertCount(1, $filtered);
-        self::assertSame('the first array', $filtered[0]['description']);
+        $this->assertCount(1, $filtered);
+        $this->assertSame('the first array', $filtered[0]['description']);
 
         // Add a new key to the array that it empty and with an empty value. Make sure that when filtering empty by empty  it returns everything.
         $array[0][''] = '';
         $filtered = ArrayHelper::where($array, '', '');
-        self::assertCount(count($array), $filtered);
-        self::assertSame($array, $filtered);
+        $this->assertCount(count($array), $filtered);
+        $this->assertSame($array, $filtered);
 
         // Filter by emojis?
         $array[0]['😀'] = '😘';
         $filtered = ArrayHelper::where($array, '😀', '😘');
-        self::assertCount(1, $filtered);
-        self::assertSame('the first array', $filtered[0]['description']);
+        $this->assertCount(1, $filtered);
+        $this->assertSame('the first array', $filtered[0]['description']);
 
         // See if we can filter by an array as a value.
-        self::assertSame([['name' => ['testname' => true]]],
+        $this->assertSame([['name' => ['testname' => true]]],
             ArrayHelper::where(
                 [
                     ['name' => ['testname' => true]],
@@ -124,7 +124,7 @@ class ArrayHelperTest extends TestCase
             ));
 
         // Strict will only return 1. Non strict will typecast integer to string and thus find 2.
-        self::assertCount(2,
+        $this->assertCount(2,
             ArrayHelper::where(
                 [
                     ['name' => 22],
@@ -135,7 +135,7 @@ class ArrayHelperTest extends TestCase
                 false
             )
         );
-        self::assertCount(1,
+        $this->assertCount(1,
             ArrayHelper::where(
                 [
                     ['name' => 22],
@@ -147,7 +147,7 @@ class ArrayHelperTest extends TestCase
             )
         );
 
-        self::assertSame(
+        $this->assertSame(
             [['name' => 'john']],
             ArrayHelper::where(
                 [
@@ -159,7 +159,7 @@ class ArrayHelperTest extends TestCase
                 true
             ));
 
-        self::assertSame(
+        $this->assertSame(
             [['name' => 'john']],
             ArrayHelper::where(
                 [
@@ -172,7 +172,7 @@ class ArrayHelperTest extends TestCase
             ));
 
         // keepKeys = false
-        self::assertSame(
+        $this->assertSame(
             [['name' => 'john']],
             ArrayHelper::where(
                 [
@@ -200,7 +200,7 @@ class ArrayHelperTest extends TestCase
             ],
         ];
 
-        self::assertSame($array, $mockedUp);
+        $this->assertSame($array, $mockedUp);
     }
 
     /**
@@ -224,19 +224,19 @@ class ArrayHelperTest extends TestCase
         ];
 
         $filtered = ArrayHelper::whereIn($array, 'type', ['apple', 'banana', 'pickle']);
-        self::assertCount(2, $filtered);
-        self::assertSame(['foo', 'bar'], array_keys($filtered));
+        $this->assertCount(2, $filtered);
+        $this->assertSame(['foo', 'bar'], array_keys($filtered));
 
         $filtered = ArrayHelper::whereIn($array, 'num', [1, 2, 3], true);
-        self::assertEmpty($filtered);
+        $this->assertEmpty($filtered);
 
         $filtered = ArrayHelper::whereIn($array, 'num', [1, 2]);
-        self::assertCount(2, $filtered);
-        self::assertSame(['foo', 'bar'], array_keys($filtered));
+        $this->assertCount(2, $filtered);
+        $this->assertSame(['foo', 'bar'], array_keys($filtered));
 
         $filtered = ArrayHelper::whereIn($array, 'num', [1, 2], false, false);
-        self::assertCount(2, $filtered);
-        self::assertSame([0, 1], array_keys($filtered));
+        $this->assertCount(2, $filtered);
+        $this->assertSame([0, 1], array_keys($filtered));
     }
 
     /**
@@ -271,74 +271,74 @@ class ArrayHelperTest extends TestCase
 
         // Simple search
         $filtered = ArrayHelper::whereMultiple($array, ['name' => 'array 1']);
-        self::assertCount(1, $filtered);
-        self::assertSame('the first array', $filtered[0]['description']);
+        $this->assertCount(1, $filtered);
+        $this->assertSame('the first array', $filtered[0]['description']);
 
         // Search by empty property
         $filtered = ArrayHelper::whereMultiple($array, ['description' => ['']]);
-        self::assertCount(1, $filtered);
-        self::assertSame('baz', $filtered[3]['handle']);
+        $this->assertCount(1, $filtered);
+        $this->assertSame('baz', $filtered[3]['handle']);
 
         // Search with no condition
         $filtered = ArrayHelper::whereMultiple($array, ['name' => []]);
-        self::assertCount(count($array), $filtered);
-        self::assertSame($array, $filtered);
+        $this->assertCount(count($array), $filtered);
+        $this->assertSame($array, $filtered);
 
         // Filter by emojis?
         $filtered = ArrayHelper::whereMultiple($array, ['😀' => '😘']);
-        self::assertCount(1, $filtered);
-        self::assertSame('array 4', $filtered[3]['name']);
+        $this->assertCount(1, $filtered);
+        $this->assertSame('array 4', $filtered[3]['name']);
 
         // Find a non-strict match.
         $filtered = ArrayHelper::whereMultiple($array, ['handle' => 88]);
-        self::assertCount(1, $filtered);
-        self::assertSame('array 2', $filtered[1]['name']);
+        $this->assertCount(1, $filtered);
+        $this->assertSame('array 2', $filtered[1]['name']);
 
         // Fail to find a strict match
         $filtered = ArrayHelper::whereMultiple($array, ['handle' => 88], true);
-        self::assertCount(0, $filtered);
+        $this->assertCount(0, $filtered);
 
         // Find multiple
         $filtered = ArrayHelper::whereMultiple($array, ['handle' => ['foo', 'bar', 'baz']]);
-        self::assertCount(3, $filtered);
-        self::assertSame('array 1', $filtered[0]['name']);
-        self::assertSame('array 3', $filtered[2]['name']);
+        $this->assertCount(3, $filtered);
+        $this->assertSame('array 1', $filtered[0]['name']);
+        $this->assertSame('array 3', $filtered[2]['name']);
 
         // Find multiple and narrow down
         $filtered = ArrayHelper::whereMultiple($array, ['handle' => ['foo', 'bar', 'baz'], 'name' => 'array 4']);
-        self::assertCount(1, $filtered);
-        self::assertSame('array 4', $filtered[3]['name']);
+        $this->assertCount(1, $filtered);
+        $this->assertSame('array 4', $filtered[3]['name']);
 
         // Ensure that array element must match all conditions
         $filtered = ArrayHelper::whereMultiple($array, ['handle' => ['foo', 'bar', 'baz'], 'name' => ['array 4', 'array 2']]);
-        self::assertCount(1, $filtered);
-        self::assertSame('array 4', $filtered[3]['name']);
+        $this->assertCount(1, $filtered);
+        $this->assertSame('array 4', $filtered[3]['name']);
 
         // Find multiple and narrow down to multiple
         $filtered = ArrayHelper::whereMultiple($array, ['handle' => ['foo', 'bar', 'baz'], 'name' => ['array 4', 'array 3']]);
-        self::assertCount(2, $filtered);
-        self::assertSame('array 3', $filtered[2]['name']);
+        $this->assertCount(2, $filtered);
+        $this->assertSame('array 3', $filtered[2]['name']);
 
         // Wrong array syntax
         $filtered = ArrayHelper::whereMultiple($array, ['arrayTest' => ['test' => 'me']]);
-        self::assertCount(0, $filtered);
+        $this->assertCount(0, $filtered);
 
         // Right array syntax
         $filtered = ArrayHelper::whereMultiple($array, ['arrayTest' => [['test' => 'me']]]);
-        self::assertCount(1, $filtered);
-        self::assertSame('array 3', $filtered[2]['name']);
+        $this->assertCount(1, $filtered);
+        $this->assertSame('array 3', $filtered[2]['name']);
     }
 
     #[DataProvider('containsDataProvider')]
     public function testContains(bool $expected, array $array, callable|string $key, mixed $value = true, bool $strict = false): void
     {
-        self::assertSame($expected, ArrayHelper::contains($array, $key, $value, $strict));
+        $this->assertSame($expected, ArrayHelper::contains($array, $key, $value, $strict));
     }
 
     #[DataProvider('onlyContainsDataProvider')]
     public function testOnlyContains(bool $expected, array $array, callable|string $key, mixed $value = true, bool $strict = false): void
     {
-        self::assertSame($expected, ArrayHelper::onlyContains($array, $key, $value, $strict));
+        $this->assertSame($expected, ArrayHelper::onlyContains($array, $key, $value, $strict));
     }
 
     /**
@@ -346,7 +346,7 @@ class ArrayHelperTest extends TestCase
      */
     public function testFilterEmptyStringsFromArray(): void
     {
-        self::assertSame([0 => 1, 1 => 2, 4 => null, 5 => 5], ArrayHelper::filterEmptyStringsFromArray([0 => 1, 1 => 2, 3 => '', 4 => null, 5 => 5]));
+        $this->assertSame([0 => 1, 1 => 2, 4 => null, 5 => 5], ArrayHelper::filterEmptyStringsFromArray([0 => 1, 1 => 2, 3 => '', 4 => null, 5 => 5]));
     }
 
     /**
@@ -354,29 +354,29 @@ class ArrayHelperTest extends TestCase
      */
     public function testFirstKey(): void
     {
-        self::assertNull(ArrayHelper::firstKey([]));
-        self::assertEquals(0, ArrayHelper::firstKey([1]));
-        self::assertEquals(5, ArrayHelper::firstKey([5 => 'value']));
-        self::assertEquals('firstKey', ArrayHelper::firstKey(['firstKey' => 'firstValue', 'secondKey' => 'secondValue']));
+        $this->assertNull(ArrayHelper::firstKey([]));
+        $this->assertEquals(0, ArrayHelper::firstKey([1]));
+        $this->assertEquals(5, ArrayHelper::firstKey([5 => 'value']));
+        $this->assertEquals('firstKey', ArrayHelper::firstKey(['firstKey' => 'firstValue', 'secondKey' => 'secondValue']));
     }
 
     #[DataProvider('firstValueDataProvider')]
     public function testFirstValue(mixed $expected, array $array): void
     {
-        self::assertSame($expected, ArrayHelper::firstValue($array));
+        $this->assertSame($expected, ArrayHelper::firstValue($array));
     }
 
     #[DataProvider('renameDataProvider')]
     public function testRename(array $expected, array $array, string $oldKey, string $newKey, mixed $default = null): void
     {
         ArrayHelper::rename($array, $oldKey, $newKey, $default);
-        self::assertSame($expected, $array);
+        $this->assertSame($expected, $array);
     }
 
     #[DataProvider('withoutDataProvider')]
     public function testWithout(array $expected, array $array, string $key): void
     {
-        self::assertSame($expected, ArrayHelper::without($array, $key));
+        $this->assertSame($expected, ArrayHelper::without($array, $key));
     }
 
     #[DataProvider('withoutValueDataProvider')]
@@ -386,32 +386,32 @@ class ArrayHelperTest extends TestCase
          * This used to be ArrayHelper::withoutValue(),
          * this tests the replacement implementation
          */
-        self::assertSame($expected, ArrayHelper::withoutValue($array, $value));
+        $this->assertSame($expected, ArrayHelper::withoutValue($array, $value));
     }
 
     #[DataProvider('ensureNonAssociativeDataProvider')]
     public function testEnsureNonAssociative(array $expected, array $array): void
     {
         ArrayHelper::ensureNonAssociative($array);
-        self::assertSame($expected, $array);
+        $this->assertSame($expected, $array);
     }
 
     #[DataProvider('isOrderedDataProvider')]
     public function testIsOrdered(bool $expected, array $array): void
     {
-        self::assertSame($expected, ArrayHelper::isOrdered($array));
+        $this->assertSame($expected, ArrayHelper::isOrdered($array));
     }
 
     #[DataProvider('isNumericDataProvider')]
     public function testIsNumeric(bool $expected, array $array): void
     {
-        self::assertSame($expected, ArrayHelper::isNumeric($array));
+        $this->assertSame($expected, ArrayHelper::isNumeric($array));
     }
 
     #[DataProvider('getValueDataProvider')]
     public function testGetValue(string $expected, array $array, string $key): void
     {
-        self::assertSame($expected, ArrayHelper::getValue($array, $key));
+        $this->assertSame($expected, ArrayHelper::getValue($array, $key));
     }
 
     public static function toArrayDataProvider(): array

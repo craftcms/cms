@@ -40,9 +40,9 @@ class UriFormatValidatorTest extends TestCase
         $this->uriFormatValidator->validateAttribute($this->model, 'exampleParam');
 
         if ($mustValidate) {
-            self::assertArrayNotHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayNotHasKey('exampleParam', $this->model->getErrors());
         } else {
-            self::assertArrayHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayHasKey('exampleParam', $this->model->getErrors());
         }
     }
 

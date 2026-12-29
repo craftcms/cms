@@ -8,7 +8,9 @@ use craft\elements\Tag;
 use CraftCms\Cms\Element\Policies\ElementPolicy;
 use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\User\Contracts\CraftUser;
+use Illuminate\Container\Attributes\Scoped;
 
+#[Scoped]
 class TagPolicy extends ElementPolicy
 {
     public function view(CraftUser $user, Tag $tag): bool

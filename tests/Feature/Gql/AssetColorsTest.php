@@ -127,6 +127,7 @@ it('queries where an image was taken by place name, but not by its coordinates',
     graphQL("{ asset(id: {$asset->id}) { analysis { metadata { city state country } } } }")
         ->assertOk()
         ->assertJsonPath('data.asset.analysis.metadata', ['city' => 'Vienna', 'state' => null, 'country' => 'Austria']);
-    graphQL("{ asset(id: {$asset->id}) { analysis { metadata { latitude } } } }")
-        ->assertJsonPath('errors.0.message', fn (string $message): bool => str_starts_with($message, 'Cannot query field "latitude"'));
+    graphQL("{ asset(id: {$asset->id}) { analysis { metadata { city latitude } } } }")
+        ->assertOk()
+        ->assertJsonPath('data.asset.analysis.metadata', ['city' => 'Vienna']);
 });

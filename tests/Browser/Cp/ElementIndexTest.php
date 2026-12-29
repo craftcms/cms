@@ -146,3 +146,33 @@ it('filters the entries by a condition', function () {
         ->assertVisible('#main tbody >> role=link[name="Bravo"]')
         ->assertDontSeeIn('#main tbody', 'Charlie');
 });
+
+it('moves between sources with Back and Forward', function () {
+    $type = EntryType::factory()->create(['name' => 'Note', 'handle' => 'note']);
+    $section = Section::factory()->withEntryTypes($type)->create(['name' => 'Notes', 'handle' => 'notes']);
+    Entry::factory()->forSection($section)->forEntryType($type)->indexed()->createElement(['title' => 'Delta']);
+
+    $source = fn (string $name) => "nav[aria-label=\"Primary\"] >> role=link[name=\"$name\"]";
+
+    $page = visitCp('content/entries/articles')
+        ->type('#main input[name="search"]', 'Alpha')
+        ->assertQueryStringHas('search', 'Alpha')
+        ->assertDontSeeIn('#main tbody', 'Bravo')
+        ->click($source('Notes'))
+        ->assertVisible('#main tbody >> role=link[name="Delta"]')
+        ->assertDontSeeIn('#main tbody', 'Alpha')
+        ->assertPathIs(cpPath('content/entries/notes'));
+
+    // The search the source was left with comes back too
+    $page->back()
+        ->assertVisible('#main tbody >> role=link[name="Alpha"]')
+        ->assertDontSeeIn('#main tbody', 'Bravo')
+        ->assertValue('#main input[name="search"]', 'Alpha')
+        ->assertQueryStringHas('search', 'Alpha')
+        ->assertPathIs(cpPath('content/entries/articles'));
+
+    $page->forward()
+        ->assertVisible('#main tbody >> role=link[name="Delta"]')
+        ->assertDontSeeIn('#main tbody', 'Alpha')
+        ->assertPathIs(cpPath('content/entries/notes'));
+});

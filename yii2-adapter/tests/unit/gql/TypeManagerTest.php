@@ -44,7 +44,7 @@ class TypeManagerTest extends TestCase
         $fields = $this->_gqlService->prepareFieldDefinitions($fields, 'someName');
         Event::off(TypeManager::class, TypeManager::EVENT_DEFINE_GQL_TYPE_FIELDS, $callback);
 
-        self::assertSame($fields, $result);
+        $this->assertSame($fields, $result);
     }
 
     /**
@@ -57,9 +57,9 @@ class TypeManagerTest extends TestCase
         $fields = ['ok'];
 
         $this->_gqlService->prepareFieldDefinitions([], $cachedName);
-        self::assertNotSame($fields, $this->_gqlService->prepareFieldDefinitions($fields, $cachedName));
+        $this->assertNotSame($fields, $this->_gqlService->prepareFieldDefinitions($fields, $cachedName));
         Craft::$app->getGql()->flushCaches();
-        self::assertSame($fields, $this->_gqlService->prepareFieldDefinitions($fields, $cachedName));
+        $this->assertSame($fields, $this->_gqlService->prepareFieldDefinitions($fields, $cachedName));
     }
 
     public static function fieldModificationDataProvider(): array

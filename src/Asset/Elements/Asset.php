@@ -860,7 +860,6 @@ class Asset extends Element
                 : null;
             if (
                 $query instanceof AssetQuery &&
-                isset($query->search) &&
                 $query->includeSubfolders
             ) {
                 $actions[] = new ClientAction(
@@ -1327,6 +1326,11 @@ class Asset extends Element
             return false;
         }
 
+        // Filters don't apply to folders, so only list the files they match in subfolders, unless only folders are listed
+        if ($assetQuery->includeSubfolders && ! $assetQuery->search && ! self::isFolderIndex()) {
+            return false;
+        }
+
         if ($assetQuery->search) {
             $assetQuery->search = $searchQuery = Search::normalizeSearchQuery($assetQuery->search);
             $tokens = $searchQuery->getTokens();
@@ -1341,7 +1345,7 @@ class Asset extends Element
     private static function _validateSearchTermForIndex(SearchQueryTerm|SearchQueryTermGroup $token): bool
     {
         if ($token instanceof SearchQueryTermGroup) {
-            return array_all($token->terms, fn ($term): bool => self::_validateSearchTermForIndex($term));
+            return array_all($token->terms, fn (SearchQueryTerm $term): bool => self::_validateSearchTermForIndex($term));
         }
 
         /** @var SearchQueryTerm $token */
@@ -3559,7 +3563,7 @@ CSS,
             }
         }
 
-        $items = array_map(fn ($item): Li => Html::li($item)->encode(false), $items);
+        $items = array_map(fn (string $item): Li => Html::li($item)->encode(false), $items);
 
         return Html::ul()->items(...$items)->class('path')->render();
     }

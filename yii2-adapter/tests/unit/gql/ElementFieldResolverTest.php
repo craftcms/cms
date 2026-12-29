@@ -268,7 +268,7 @@ class ElementFieldResolverTest extends TestCase
         $imageTransformService = $this->make(ImageTransforms::class, [
             'getImageTransformer' => $this->make(ImageTransformer::class, [
                 'getTransformUrl' => function ($asset, ImageTransform $imageTransform) use ($expectedArguments): string {
-                    self::assertEquals($expectedArguments, $imageTransform->toArray(array_keys($expectedArguments)));
+                    $this->assertEquals($expectedArguments, $imageTransform->toArray(array_keys($expectedArguments)));
                     return 'ok';
                 },
             ]),
@@ -315,10 +315,10 @@ class ElementFieldResolverTest extends TestCase
         };
 
         if (is_callable($result)) {
-            self::assertEquals($result($element), $resolve());
+            $this->assertEquals($result($element), $resolve());
         } elseif ($result === true) {
-            self::assertEquals($element->{$propertyName}, $resolve());
-            self::assertNotNull($element->{$propertyName});
+            $this->assertEquals($element->{$propertyName}, $resolve());
+            $this->assertNotNull($element->{$propertyName});
         } else {
             $this->tester->expectThrowable(GqlException::class, $resolve);
         }

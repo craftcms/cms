@@ -2412,10 +2412,26 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     #[Override]
     protected function htmlAttributes(string $context): array
     {
+        return $this->entryHtmlAttributes();
+    }
+
+    /**
+     * @internal
+     *
+     * @return array<string, mixed>
+     */
+    public function indexHtmlAttributes(string $context, bool $movable): array
+    {
+        return $this->resolveHtmlAttributes($context, $this->entryHtmlAttributes($movable));
+    }
+
+    /** @return array<string, array<string, scalar>> */
+    private function entryHtmlAttributes(?bool $movable = null): array
+    {
         return [
             'data' => [
                 'entry-type-id' => $this->getType()->id,
-                'movable' => $this->canMove(),
+                'movable' => $movable ?? $this->canMove(),
             ],
         ];
     }

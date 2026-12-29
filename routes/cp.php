@@ -568,7 +568,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function (): void {
         // Rebrand
         // @TODO: Remove when rebrand assets are refactored
         Route::get('rebrand/{type}/{filename}', function (string $type, string $filename): Response {
-            abort_unless(in_array($type, ['icon', 'logo']), 404);
+            abort_unless(in_array($type, ['icon', 'logo'], true), 404);
 
             $file = Storage::disk('rebrand')->path("$type/$filename");
 
