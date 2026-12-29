@@ -130,6 +130,11 @@ class NumericValueSqlTest extends TestCase
         self::assertSame([$ids[1], $ids[3]], $query('< 4')->ids());
         self::assertSame([$ids[2]], $query('4.75')->ids());
         self::assertSame([$ids[1], $ids[3], $ids[2], $ids[0]], $query()->orderBy(new Expression($layoutField->getValueSql()))->ids());
+        // Range fields, which Number fields can be converted to, read both shapes too
+        $range = new Range(['min' => -10, 'max' => 20]);
+        $range->layoutElement = $layoutField->layoutElement;
+        self::assertSame([$ids[1], $ids[3], $ids[2], $ids[0]], $query()->orderBy(new Expression($range->getValueSql()))->ids());
+
         // The unit is a string, even on PostgreSQL, which casts the value to a number
         self::assertSame([$ids[2], $ids[3]], $query()->andWhere(new Expression(sprintf("%s = 'mile'", $layoutField->getValueSql('unit'))))->ids());
     }

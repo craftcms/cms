@@ -19,6 +19,11 @@ use craft\test\TestCase;
  */
 class RangeTest extends TestCase
 {
+    public function testValuesSavedByNumberFieldsThatShowedAUnitKeepTheirNumber(): void
+    {
+        self::assertSame(42, (new Range())->normalizeValue(['value' => 42, 'unit' => 'meter'], null));
+    }
+
     public function testPreviewPlaceholderHtmlWithNegativeStep(): void
     {
         $field = new Range(['min' => 0, 'max' => 3, 'step' => -1]);
