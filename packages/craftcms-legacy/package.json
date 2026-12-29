@@ -32,10 +32,8 @@
     "@craftcms/sass": "workspace:*",
     "@craftcms/ui": "workspace:*",
     "@craftcms/vue": "workspace:*",
-    "@floating-ui/dom": "^1.8.0",
     "@selectize/selectize": "git+https://github.com/selectize/selectize.js.git#e6ca6d3ba8f902c38da157f2caf7962c38e82095",
     "@simplewebauthn/browser": "catalog:",
-    "@types/jquery": "^3.5.34",
     "axios": "catalog:",
     "blueimp-file-upload": "^10.32.0",
     "codemirror": "^5.65.21",
@@ -56,8 +54,5 @@
     "vuex": "^3.6.2",
     "xregexp": "^5.1.3",
     "yii2-pjax": "~2.0.8"
-  },
-  "optionalDependencies": {
-    "@awesome.me/kit-ddaed3f5c5": "^1.0.110"
   }
 }

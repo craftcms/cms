@@ -114,6 +114,5 @@ allowBuilds:
   ttf2woff2: true
   canvas: false
   contextify: false
-  core-js: false
   core-js-pure: false
   swiper: false
