@@ -266,8 +266,9 @@ export function useInertiaUiRenderer<
 
   /**
    * Stops seeding the groups a save stored: those `savedValues` holds a value
-   * for outside the scopes in `kept`, which the save left alone, or every
-   * group when a save submitted the whole form.
+   * for, unless they overlap the scopes in `kept`, which the save left alone,
+   * such as a Matrix field's group holding a block left as a placeholder. A
+   * save that submitted the whole form settles every group.
    */
   function settleSeeds(
     savedValues?: UiPayload['values'],
@@ -279,7 +280,10 @@ export function useInertiaUiRenderer<
       if (
         savedValues === undefined ||
         (valueAt(savedValues, seed.group) !== undefined &&
-          !kept.some((scope) => isWithin(seed.group, scope)))
+          !kept.some(
+            (scope) =>
+              isWithin(seed.group, scope) || isWithin(scope, seed.group)
+          ))
       ) {
         droppedGroups.add(key);
       } else {

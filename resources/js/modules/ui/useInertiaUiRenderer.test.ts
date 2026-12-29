@@ -592,6 +592,61 @@ describe('useInertiaUiRenderer', () => {
     expect(form.isDirty).toBe(false);
   });
 
+  it('keeps a default in a nested UI a save left alone', async () => {
+    type MatrixForm = {
+      fields?: {
+        matrix: {entries: Record<string, {fields: Record<string, string>}>};
+      };
+    };
+    const group = ['fields', 'matrix'];
+    const values = {
+      fields: {matrix: {entries: {block1: {fields: {ink: 'base64:dGVhbA=='}}}}},
+    };
+    const seededPayload: UiPayload = {
+      ...rootPayload,
+      nodes: [
+        {
+          control: {
+            path: group,
+            deltaGroup: group,
+            mode: 'editable',
+            uis: [
+              {
+                nodes: [
+                  {
+                    control: {
+                      path: [...group, 'entries', 'block1', 'fields', 'ink'],
+                      deltaGroup: group,
+                      mode: 'editable',
+                      initialValue: null,
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ] as unknown as UiPayload['nodes'],
+      values,
+    };
+    let form!: InertiaForm<MatrixForm>;
+    let integration!: TestIntegration;
+
+    mount(() => {
+      form = useForm<MatrixForm>({});
+      integration = useInertiaUiRenderer(form, seededPayload);
+    });
+
+    // An autosave of another field left the block as a placeholder
+    integration.rebase(structuredClone(values), [
+      [...group, 'entries', 'block1'],
+    ]);
+
+    expect(integration.onMutation(structuredClone(values))).toBe(false);
+    await nextTick();
+    expect(form.isDirty).toBe(false);
+  });
+
   it('takes defaults arriving on a deferred tab as the scoped form’s defaults', async () => {
     const currentPayload = ref<UiPayload>({...payload, values: {}});
     let form!: InertiaForm<{title: string; settings: TestSettings}>;
