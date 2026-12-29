@@ -25,7 +25,7 @@ $fs = $fsService->createFilesystem([
     ],
 ]);
 
-if (!$fsService->saveFilesystem($fs)) {
+if (! $fsService->saveFilesystem($fs)) {
     throw new Exception('Couldn’t save the History filesystem.');
 }
 
@@ -35,7 +35,7 @@ $volume = new Volume([
     'fsHandle' => 'history',
 ]);
 
-if (!Craft::$app->getVolumes()->saveVolume($volume)) {
+if (! Craft::$app->getVolumes()->saveVolume($volume)) {
     throw new Exception('Couldn’t save the History volume.');
 }
 
@@ -47,9 +47,10 @@ $createFolder = function (string $name, VolumeFolder $parent) use ($assetsServic
         'name' => $name,
         'parentId' => $parent->id,
         'volumeId' => $volume->id,
-        'path' => $parent->path . $name . '/',
+        'path' => $parent->path.$name.'/',
     ]);
     $assetsService->createFolder($folder);
+
     return $folder;
 };
 
