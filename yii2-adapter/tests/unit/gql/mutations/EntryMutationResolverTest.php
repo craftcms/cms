@@ -80,7 +80,7 @@ class EntryMutationResolverTest extends TestCase
             ->shouldReceive('createElementQuery')->andReturn($createQuery);
 
         $resolver->saveEntry(null, $arguments, null, $this->make(ResolveInfo::class));
-        self::assertSame($scenario, $entry->ruleset->getScenario());
+        $this->assertSame($scenario, $entry->ruleset->getScenario());
     }
 
     /**

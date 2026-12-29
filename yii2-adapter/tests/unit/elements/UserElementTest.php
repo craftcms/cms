@@ -62,10 +62,10 @@ class UserElementTest extends TestCase
         } catch (InvalidElementException $e) {
         }
 
-        self::assertInstanceOf(InvalidElementException::class, $e);
-        self::assertFalse($user->errors()->has('fullName'));
-        self::assertTrue($user->errors()->has('username'));
-        self::assertTrue($user->errors()->has('email'));
+        $this->assertInstanceOf(InvalidElementException::class, $e);
+        $this->assertFalse($user->errors()->has('fullName'));
+        $this->assertTrue($user->errors()->has('username'));
+        $this->assertTrue($user->errors()->has('email'));
 
         $e = null;
         try {
@@ -74,7 +74,7 @@ class UserElementTest extends TestCase
             // catching so we can clean up after
         }
 
-        self::assertInstanceOf(InvalidElementException::class, $e ?? null);
+        $this->assertInstanceOf(InvalidElementException::class, $e ?? null);
 
         $this->tester->deleteElement($user);
     }
@@ -92,11 +92,11 @@ class UserElementTest extends TestCase
     public function testGetCooldownEndTime(): void
     {
         $this->activeUser->locked = false;
-        self::assertNull($this->activeUser->getCooldownEndTime());
+        $this->assertNull($this->activeUser->getCooldownEndTime());
 
         $this->activeUser->locked = true;
         $this->activeUser->lockoutDate = null;
-        self::assertNull($this->activeUser->getCooldownEndTime());
+        $this->assertNull($this->activeUser->getCooldownEndTime());
 
 
         Cms::config()->security->cooldownDuration = 172800;
@@ -120,17 +120,17 @@ class UserElementTest extends TestCase
      */
     public function testGetRemainingCooldownTime(): void
     {
-        self::assertNull($this->activeUser->getRemainingCooldownTime());
+        $this->assertNull($this->activeUser->getRemainingCooldownTime());
 
         $this->activeUser->locked = true;
         $this->activeUser->lockoutDate = new DateTime('now', new DateTimeZone('UTC'));
         Cms::config()->security->cooldownDuration = (60 * 60 * 24 * 2) + 10; // 2 days and 10 seconds
 
-        self::assertInstanceOf(DateInterval::class, $interval = $this->activeUser->getRemainingCooldownTime());
-        self::assertSame('2', (string)$interval->d);
+        $this->assertInstanceOf(DateInterval::class, $interval = $this->activeUser->getRemainingCooldownTime());
+        $this->assertSame('2', (string)$interval->d);
 
         $this->activeUser->lockoutDate->sub(new DateInterval('P10D'));
-        self::assertNull($this->activeUser->getRemainingCooldownTime());
+        $this->assertNull($this->activeUser->getRemainingCooldownTime());
     }
 
     public function testChangePasswordNukesSessions(): void
@@ -153,7 +153,7 @@ class UserElementTest extends TestCase
         $this->tester->saveElement($this->activeUser);
 
         $exists = (new Query())->from(Table::SESSIONS)->where(['user_id' => $this->activeUser->id])->exists();
-        self::assertFalse($exists);
+        $this->assertFalse($exists);
     }
 
     public function testNotAllowedToSwitchStatusValues(): void
@@ -182,8 +182,8 @@ class UserElementTest extends TestCase
 
     public function testIsCredentialed(): void
     {
-        self::assertTrue($this->activeUser->getIsCredentialed());
-        self::assertFalse($this->inactiveUser->getIsCredentialed());
+        $this->assertTrue($this->activeUser->getIsCredentialed());
+        $this->assertFalse($this->inactiveUser->getIsCredentialed());
     }
 
     protected function _before(): void

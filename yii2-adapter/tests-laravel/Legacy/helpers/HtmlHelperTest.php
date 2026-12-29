@@ -19,19 +19,19 @@ class HtmlHelperTest extends TestCase
     #[DataProvider('encodeParamsDataProvider')]
     public function testEncodeParams(string $expected, string $html, array $variables): void
     {
-        self::assertSame($expected, Html::encodeParams($html, $variables));
+        $this->assertSame($expected, Html::encodeParams($html, $variables));
     }
 
     #[DataProvider('encodeSpacesDataProvider')]
     public function testEncodeSpaces(string $expected, string $str): void
     {
-        self::assertSame($expected, Html::encodeSpaces($str));
+        $this->assertSame($expected, Html::encodeSpaces($str));
     }
 
     #[DataProvider('disableInputsDataProvider')]
     public function testDisableInputs(?string $expected, callable|string|null $html): void
     {
-        self::assertSame($expected, Html::disableInputs($html));
+        $this->assertSame($expected, Html::disableInputs($html));
     }
 
     #[DataProvider('parseTagDataProvider')]
@@ -41,7 +41,7 @@ class HtmlHelperTest extends TestCase
             $this->expectException(InvalidArgumentException::class);
             Html::parseTag($tag);
         } else {
-            self::assertSame($expected, $this->_normalizeParseTagInfo(Html::parseTag($tag)));
+            $this->assertSame($expected, $this->_normalizeParseTagInfo(Html::parseTag($tag)));
         }
     }
 
@@ -65,7 +65,7 @@ class HtmlHelperTest extends TestCase
             $this->expectException(InvalidArgumentException::class);
             Html::appendToTag($tag, $html, $ifExists);
         } else {
-            self::assertSame($expected, Html::appendToTag($tag, $html, $ifExists));
+            $this->assertSame($expected, Html::appendToTag($tag, $html, $ifExists));
         }
     }
 
@@ -76,7 +76,7 @@ class HtmlHelperTest extends TestCase
             $this->expectException(InvalidArgumentException::class);
             Html::prependToTag($tag, $html, $ifExists);
         } else {
-            self::assertSame($expected, Html::prependToTag($tag, $html, $ifExists));
+            $this->assertSame($expected, Html::prependToTag($tag, $html, $ifExists));
         }
     }
 
@@ -87,7 +87,7 @@ class HtmlHelperTest extends TestCase
             $this->expectException(InvalidArgumentException::class);
             Html::parseTagAttributes($tag);
         } else {
-            self::assertSame($expected, Html::parseTagAttributes($tag));
+            $this->assertSame($expected, Html::parseTagAttributes($tag));
         }
     }
 
@@ -98,105 +98,105 @@ class HtmlHelperTest extends TestCase
             $this->expectException(InvalidArgumentException::class);
             Html::modifyTagAttributes($tag, $attributes);
         } else {
-            self::assertSame($expected, Html::modifyTagAttributes($tag, $attributes));
+            $this->assertSame($expected, Html::modifyTagAttributes($tag, $attributes));
         }
     }
 
     #[DataProvider('normalizeTagAttributesDataProvider')]
     public function testNormalizeTagAttributes(array $expected, array $attributes): void
     {
-        self::assertSame($expected, Html::normalizeTagAttributes($attributes));
+        $this->assertSame($expected, Html::normalizeTagAttributes($attributes));
     }
 
     #[DataProvider('idDataProvider')]
     public function testId(?string $expected, string $id): void
     {
         if ($expected) {
-            self::assertSame($expected, Html::id($id));
+            $this->assertSame($expected, Html::id($id));
         } else {
-            self::assertEquals(10, strlen(Html::id($id)));
+            $this->assertEquals(10, strlen(Html::id($id)));
         }
     }
 
     #[DataProvider('namespaceInputNameDataProvider')]
     public function testNamespaceInputName(string $expected, string $name, ?string $namespace): void
     {
-        self::assertSame($expected, Html::namespaceInputName($name, $namespace));
+        $this->assertSame($expected, Html::namespaceInputName($name, $namespace));
     }
 
     #[DataProvider('namespaceIdDataProvider')]
     public function testNamespaceId(string $expected, string $name, ?string $namespace): void
     {
-        self::assertSame($expected, Html::namespaceId($name, $namespace));
+        $this->assertSame($expected, Html::namespaceId($name, $namespace));
     }
 
     #[DataProvider('namespaceInputsDataProvider')]
     public function testNamespaceInputs(string $expected, string $html, string $namespace): void
     {
-        self::assertSame($expected, Html::namespaceInputs($html, $namespace));
+        $this->assertSame($expected, Html::namespaceInputs($html, $namespace));
     }
 
     #[DataProvider('namespaceAttributesDataProvider')]
     public function testNamespaceAttributes(string $expected, string $html, string $namespace, bool $classNames): void
     {
-        self::assertSame($expected, Html::namespaceAttributes($html, $namespace, $classNames));
+        $this->assertSame($expected, Html::namespaceAttributes($html, $namespace, $classNames));
     }
 
     #[DataProvider('widontDataProvider')]
     public function testWidont(string $expected, string $string): void
     {
-        self::assertSame($expected, Html::widont($string));
+        $this->assertSame($expected, Html::widont($string));
     }
 
     #[DataProvider('encodeInvalidTagsDataProvider')]
     public function testEncodeInvalidTags(string $expected, string $html): void
     {
-        self::assertSame($expected, Html::encodeInvalidTags($html));
+        $this->assertSame($expected, Html::encodeInvalidTags($html));
     }
 
     #[DataProvider('decodeDoublesDataProvider')]
     public function testDecodeDoubles(string $expected, string $html): void
     {
-        self::assertSame($expected, Html::decodeDoubles($html));
+        $this->assertSame($expected, Html::decodeDoubles($html));
     }
 
     public function testUnwrapCondition(): void
     {
         // No condition
         $jsFile = Html::jsFile('foo.js');
-        self::assertSame([$jsFile, null], Html::unwrapCondition($jsFile));
+        $this->assertSame([$jsFile, null], Html::unwrapCondition($jsFile));
 
         // Positive condition
         $condition = 'lt IE 9';
         $conditionalJsFile = Html::jsFile('foo.js', ['condition' => $condition]);
-        self::assertSame([$jsFile, $condition], Html::unwrapCondition($conditionalJsFile));
+        $this->assertSame([$jsFile, $condition], Html::unwrapCondition($conditionalJsFile));
 
         // Negative condition
         $condition = '!IE 9';
         $conditionalJsFile = Html::jsFile('foo.js', ['condition' => $condition]);
-        self::assertSame([$jsFile, $condition], Html::unwrapCondition($conditionalJsFile));
+        $this->assertSame([$jsFile, $condition], Html::unwrapCondition($conditionalJsFile));
 
         // Content with newlines
         $condition = 'lt IE 9';
         $content = "foo\nbar\nbaz";
         $conditionalContent = str_replace($jsFile, $content, Html::jsFile('foo.js', ['condition' => $condition]));
-        self::assertSame([$content, $condition], Html::unwrapCondition($conditionalContent));
+        $this->assertSame([$content, $condition], Html::unwrapCondition($conditionalContent));
     }
 
     public function testUnwrapNoscript(): void
     {
         // Without <noscript>>
         $cssFile = Html::cssFile('foo.css');
-        self::assertSame([$cssFile, false], Html::unwrapNoscript($cssFile));
+        $this->assertSame([$cssFile, false], Html::unwrapNoscript($cssFile));
 
         // With <noscript>
         $noscriptCssFile = Html::cssFile('foo.css', ['noscript' => true]);
-        self::assertSame([$cssFile, true], Html::unwrapNoscript($noscriptCssFile));
+        $this->assertSame([$cssFile, true], Html::unwrapNoscript($noscriptCssFile));
 
         // Content with newlines
         $content = "foo\nbar\nbaz";
         $noscriptContent = str_replace($cssFile, $content, Html::cssFile('foo.css', ['noscript' => true]));
-        self::assertSame([$content, true], Html::unwrapNoscript($noscriptContent));
+        $this->assertSame([$content, true], Html::unwrapNoscript($noscriptContent));
     }
 
     public function testSvg(): void
@@ -205,16 +205,16 @@ class HtmlHelperTest extends TestCase
         $contents = file_get_contents($path);
 
         $svg = Html::svg($path);
-        self::assertStringStartsWith('<svg', $svg);
-        self::assertStringContainsString('id="Symbols"', $svg);
+        $this->assertStringStartsWith('<svg', $svg);
+        $this->assertStringContainsString('id="Symbols"', $svg);
 
         $svg = Html::svg($contents);
-        self::assertStringStartsWith('<svg', $svg);
-        self::assertMatchesRegularExpression('/id="\w+\-Symbols"/', $svg);
+        $this->assertStringStartsWith('<svg', $svg);
+        $this->assertMatchesRegularExpression('/id="\w+\-Symbols"/', $svg);
 
         $svg = Html::svg($contents, namespace: false);
-        self::assertStringStartsWith('<svg', $svg);
-        self::assertStringContainsString('id="Symbols"', $svg);
+        $this->assertStringStartsWith('<svg', $svg);
+        $this->assertStringContainsString('id="Symbols"', $svg);
     }
 
     /**
@@ -227,17 +227,17 @@ class HtmlHelperTest extends TestCase
         $sanitized = Html::sanitizeSvg($svg);
 
         foreach ($expectedPresent as $string) {
-            self::assertStringContainsString($string, $sanitized);
+            $this->assertStringContainsString($string, $sanitized);
         }
 
         foreach ($expectedAbsent as $string) {
-            self::assertStringNotContainsString($string, $sanitized);
+            $this->assertStringNotContainsString($string, $sanitized);
         }
     }
 
     public function testSanitizeSvgWithEmptyString(): void
     {
-        self::assertSame('', Html::sanitizeSvg(''));
+        $this->assertSame('', Html::sanitizeSvg(''));
     }
 
     public function testSanitizeSvgWithoutSvgRoot(): void
@@ -252,14 +252,14 @@ class HtmlHelperTest extends TestCase
         $sanitized = Html::sanitizeSvg(file_get_contents($path));
 
         // Legitimate content survives
-        self::assertStringContainsString('id="Symbols"', $sanitized);
-        self::assertStringContainsString('id="Shape"', $sanitized);
+        $this->assertStringContainsString('id="Symbols"', $sanitized);
+        $this->assertStringContainsString('id="Shape"', $sanitized);
 
         // Malicious/unknown content is stripped
-        self::assertStringNotContainsString('<script', $sanitized);
-        self::assertStringNotContainsString('alert(1)', $sanitized);
-        self::assertStringNotContainsString('<this', $sanitized);
-        self::assertStringNotContainsString('shouldn', $sanitized);
+        $this->assertStringNotContainsString('<script', $sanitized);
+        $this->assertStringNotContainsString('alert(1)', $sanitized);
+        $this->assertStringNotContainsString('<this', $sanitized);
+        $this->assertStringNotContainsString('shouldn', $sanitized);
     }
 
     public static function sanitizeSvgDataProvider(): array

@@ -42,9 +42,9 @@ class ErrorHandlerTest extends TestCase
     {
         // Disable clear output as this throws: Test code or tested code did not (only) close its own output buffers
         $this->errorHandler = Stub::construct(ErrorHandler::class, [], [
-            'logException' => self::assertObjectIsInstanceOfClassCallback(Exception::class),
+            'logException' => $this->assertObjectIsInstanceOfClassCallback(Exception::class),
             'clearOutput' => null,
-            'renderException' => self::assertObjectIsInstanceOfClassCallback(Exception::class),
+            'renderException' => $this->assertObjectIsInstanceOfClassCallback(Exception::class),
         ]);
 
         $exception = new RuntimeError('A Twig error occurred');
@@ -55,7 +55,7 @@ class ErrorHandlerTest extends TestCase
     #[DataProvider('exceptionTypeAndNameDataProvider')]
     public function testGetExceptionName(Error $twigError, string $message): void
     {
-        self::assertSame($message, $this->errorHandler->getExceptionName($twigError));
+        $this->assertSame($message, $this->errorHandler->getExceptionName($twigError));
     }
 
     /**
@@ -65,7 +65,7 @@ class ErrorHandlerTest extends TestCase
     #[DataProvider('getTypeUrlDataProvider')]
     public function testGetTypeUrl(?string $expected, string $class, ?string $method): void
     {
-        self::assertSame($expected, $this->invokeMethod($this->errorHandler, 'getTypeUrl', [$class, $method]));
+        $this->assertSame($expected, $this->invokeMethod($this->errorHandler, 'getTypeUrl', [$class, $method]));
     }
 
     /**
@@ -73,13 +73,13 @@ class ErrorHandlerTest extends TestCase
      */
     public function testHandleError(): void
     {
-        self::assertTrue($this->errorHandler->handleError(0, 'Narrowing occurred during type inference. Please file a bug report', 'test.php', 10));
+        $this->assertTrue($this->errorHandler->handleError(0, 'Narrowing occurred during type inference. Please file a bug report', 'test.php', 10));
     }
 
     #[DataProvider('isCoreFileDataProvider')]
     public function testIsCoreFile(bool $expected, string $file): void
     {
-        self::assertSame($expected, $this->errorHandler->isCoreFile(Aliases::get($file)));
+        $this->assertSame($expected, $this->errorHandler->isCoreFile(Aliases::get($file)));
     }
 
     public static function exceptionTypeAndNameDataProvider(): array

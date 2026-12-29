@@ -35,16 +35,16 @@ class ElementHelperCompatibilityTest extends TestCase
 {
     public function testSlugHelpersDelegateToLaravelImplementation(): void
     {
-        self::assertSame(LaravelElementHelper::normalizeSlug('Audi S8 4E (2006-2010)'), ElementHelper::normalizeSlug('Audi S8 4E (2006-2010)'));
-        self::assertSame(LaravelElementHelper::normalizeSlug('Istanbul', 'tr'), ElementHelper::normalizeSlug('Istanbul', 'tr'));
-        self::assertSame(LaravelElementHelper::generateSlug('A-B-C'), ElementHelper::generateSlug('A-B-C'));
-        self::assertTrue(ElementHelper::isTempSlug(ElementHelper::tempSlug()));
+        $this->assertSame(LaravelElementHelper::normalizeSlug('Audi S8 4E (2006-2010)'), ElementHelper::normalizeSlug('Audi S8 4E (2006-2010)'));
+        $this->assertSame(LaravelElementHelper::normalizeSlug('Istanbul', 'tr'), ElementHelper::normalizeSlug('Istanbul', 'tr'));
+        $this->assertSame(LaravelElementHelper::generateSlug('A-B-C'), ElementHelper::generateSlug('A-B-C'));
+        $this->assertTrue(ElementHelper::isTempSlug(ElementHelper::tempSlug()));
     }
 
     public function testUriFormatSlugDetectionDelegates(): void
     {
-        self::assertTrue(ElementHelper::doesUriFormatHaveSlugTag('{slug}'));
-        self::assertFalse(ElementHelper::doesUriFormatHaveSlugTag('{SLUG}'));
+        $this->assertTrue(ElementHelper::doesUriFormatHaveSlugTag('{slug}'));
+        $this->assertFalse(ElementHelper::doesUriFormatHaveSlugTag('{SLUG}'));
     }
 
     public function testCleanseQueryCriteriaRemovesUnsafeKeys(): void
@@ -56,7 +56,7 @@ class ElementHelperCompatibilityTest extends TestCase
             'params' => ['x' => 'y'],
         ]);
 
-        self::assertSame(['siteId' => 1], $criteria);
+        $this->assertSame(['siteId' => 1], $criteria);
     }
 
     public function testSwapInProvisionalDraftsMutatesReferencedArrayForLegacyCallers(): void
@@ -76,7 +76,7 @@ class ElementHelperCompatibilityTest extends TestCase
 
         ElementHelper::swapInProvisionalDrafts($elements);
 
-        self::assertSame($draft, $elements[0]);
+        $this->assertSame($draft, $elements[0]);
     }
 
     public function testTranslationHelpersPreserveLegacyFallbackBehaviorForUnknownMethods(): void
@@ -91,8 +91,8 @@ class ElementHelperCompatibilityTest extends TestCase
         $element->siteId = 2;
         $element->site = $site;
 
-        self::assertNull(ElementHelper::translationDescription('invalid'));
-        self::assertSame('2', ElementHelper::translationKey($element, 'invalid'));
-        self::assertSame('bar', ElementHelper::translationKey($element, 'invalid', '{foo}'));
+        $this->assertNull(ElementHelper::translationDescription('invalid'));
+        $this->assertSame('2', ElementHelper::translationKey($element, 'invalid'));
+        $this->assertSame('bar', ElementHelper::translationKey($element, 'invalid', '{foo}'));
     }
 }

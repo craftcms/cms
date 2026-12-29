@@ -28,7 +28,7 @@ class UsernameValidatorTest extends TestCase
     #[DataProvider('validateValueDataProvider')]
     public function testValidateValue(?array $expected, ?string $value): void
     {
-        self::assertSame($expected, $this->usernameValidator->validateValue($value));
+        $this->assertSame($expected, $this->usernameValidator->validateValue($value));
     }
 
     public static function validateValueDataProvider(): array

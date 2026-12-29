@@ -82,7 +82,7 @@ class ElementsTest extends TestCase
         ];
 
         foreach ($strings as $label => [$expected, $text]) {
-            self::assertEquals($expected, $this->elements->parseRefs($text), $label);
+            $this->assertEquals($expected, $this->elements->parseRefs($text), $label);
         }
     }
 
@@ -95,11 +95,11 @@ class ElementsTest extends TestCase
         Craft::$app->getUser()->setIdentity(new IdentityWrapper($user));
 
         $this->elements->on(Elements::EVENT_AUTHORIZE_VIEW, function (AuthorizationCheckEvent $event) use ($user): void {
-            self::assertSame($user->id, $event->user->id);
+            $this->assertSame($user->id, $event->user->id);
             $event->authorized = true;
         });
 
-        self::assertTrue($this->elements->canView($entry));
+        $this->assertTrue($this->elements->canView($entry));
     }
 
     public function testCanSaveCanonicalUsesAuthorizeSaveEvent(): void
@@ -109,11 +109,11 @@ class ElementsTest extends TestCase
         $entry->draftId = 100;
 
         $this->elements->on(Elements::EVENT_AUTHORIZE_SAVE, function (AuthorizationCheckEvent $event) use ($user): void {
-            self::assertSame($user->id, $event->user->id);
+            $this->assertSame($user->id, $event->user->id);
             $event->authorized = true;
         });
 
-        self::assertTrue($this->elements->canSaveCanonical($entry, $user));
+        $this->assertTrue($this->elements->canSaveCanonical($entry, $user));
     }
 
     public function _fixtures(): array
