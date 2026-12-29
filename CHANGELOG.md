@@ -10,6 +10,7 @@
 - GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them.
 - GraphQL queries can no longer pass arguments to fields selected on an interface or union type that doesn’t define them.
 - GraphQL element resolvers now only apply arguments that set element query params.
+- GraphQL Entries fields now only return entries from sections the schema can query, including in mutation results.
 - `CraftCms\Cms\Http\Middleware\RequireToken` now only accepts tokens created for the current route, and replaces the request’s params with the token’s.
 - Suspended users are no longer activated when they verify their email address.
 - Front-end JSON responses no longer include `cpEditUrl` for users who can’t access the control panel.
