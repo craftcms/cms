@@ -187,9 +187,13 @@ class EntryIndexViewModel extends ContentIndexViewModel
         }
 
         $maxLevels = $element->getSection()?->maxLevels;
+        $movable = $element->canMove();
+        if ($this->rowState?->element === $element) {
+            $this->rowState->entryMovable = $movable;
+        }
 
         return [
-            'movable' => $element->canMove(),
+            'movable' => $movable,
             'acceptsChildren' => ! $maxLevels || (int) $element->level < $maxLevels,
         ];
     }

@@ -43,7 +43,7 @@ readonly class ReassignEntriesModalController
                     ->elementType(User::class)
                     ->criteria(['id' => ['not', ...$oldUserIds]])
                     ->single()),
-                ...array_map(fn ($index): HiddenField => HiddenField::make(['oldUserIds', (string) $index]), array_keys($oldUserIds)),
+                ...array_map(fn (int|string $index): HiddenField => HiddenField::make(['oldUserIds', (string) $index]), array_keys($oldUserIds)),
             ]), ['oldUserIds' => $oldUserIds])
             ->submitButtonLabel(t('Reassign'));
     }

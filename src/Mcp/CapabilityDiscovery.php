@@ -24,6 +24,7 @@ use Mcp\Server\Capability\Discovery\DiscovererInterface;
 use Mcp\Server\Capability\Discovery\DiscoveryState;
 use Mcp\Server\Capability\Registry\ElementReference;
 use Mcp\Server\Capability\Registry\ToolReference;
+use ReflectionAttribute;
 use ReflectionFunction;
 use ReflectionMethod;
 
@@ -187,7 +188,7 @@ readonly class CapabilityDiscovery implements DiscovererInterface
             return false;
         }
 
-        return array_all($requiredPermissions, fn ($attribute) => $user->can($attribute->newInstance()->permission));
+        return array_all($requiredPermissions, fn (ReflectionAttribute $attribute) => $user->can($attribute->newInstance()->permission));
     }
 
     /** Whether plugins allow the capability, via {@see DiscoveringCapability}. */

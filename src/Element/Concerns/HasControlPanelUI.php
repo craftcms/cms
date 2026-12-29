@@ -702,7 +702,18 @@ JS, [
     /** @return array<string,mixed> */
     public function getHtmlAttributes(string $context): array
     {
-        $htmlAttributes = Arr::merge($this->htmlAttributes($context), [
+        return $this->resolveHtmlAttributes($context, $this->htmlAttributes($context));
+    }
+
+    /**
+     * @param  array<string, mixed>  $htmlAttributes
+     * @return array<string, mixed>
+     *
+     * @since 6.0.0
+     */
+    protected function resolveHtmlAttributes(string $context, array $htmlAttributes): array
+    {
+        $htmlAttributes = Arr::merge($htmlAttributes, [
             'data' => [
                 'disallow-status' => ! $this->showStatusField(),
             ],

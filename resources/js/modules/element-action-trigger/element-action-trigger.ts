@@ -90,7 +90,11 @@ export class ElementActionTrigger extends Base {
     }
 
     this.updateTrigger();
-    this.elementIndex.on('selectionChange', this.updateTrigger.bind(this));
+    // Validation can depend on the total, which may arrive after the selection
+    this.elementIndex.on(
+      'selectionChange countResults',
+      this.updateTrigger.bind(this)
+    );
   }
 
   updateTrigger(): void {

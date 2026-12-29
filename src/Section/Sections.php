@@ -413,7 +413,7 @@ class Sections
             return false;
         }
 
-        $sectionEntryTypeIds = array_map(fn ($entryType) => $entryType->id, $section->getEntryTypes());
+        $sectionEntryTypeIds = array_map(fn (EntryType $entryType): ?int => $entryType->id, $section->getEntryTypes());
 
         return $entryTypeIds !== [] && array_diff($entryTypeIds, $sectionEntryTypeIds) === [];
     }

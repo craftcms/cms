@@ -1464,8 +1464,14 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     /** @return array<string, mixed> */
     public function getCriteria(): array
     {
+        // Read custom field values directly, so a handle that matches one of the query’s own
+        // properties (e.g. `table`) doesn’t return that property’s value instead
         return collect($this->criteriaAttributes())
-            ->mapWithKeys(fn (string $name): array => [$name => $this->{$name}])
+            ->mapWithKeys(fn (string $name): array => [
+                $name => array_key_exists($name, $this->customFieldValues)
+                    ? $this->customFieldValues[$name]
+                    : $this->{$name},
+            ])
             ->all();
     }
 

@@ -407,7 +407,7 @@ class AssetsHelper
             PHP::sizeToBytes(ini_get('post_max_size')),
             PHP::sizeToBytes(ini_get('memory_limit')),
             PHP::sizeToBytes(Cms::config()->assets->maxUploadFileSize),
-        ], fn ($limit): bool => $limit > 0);
+        ], fn (int $limit): bool => $limit > 0);
 
         return $limits !== [] ? min($limits) : PHP_INT_MAX;
     }

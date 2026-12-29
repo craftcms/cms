@@ -205,7 +205,7 @@ class UserGroupsController extends BaseUserSettingsController
             $permissions[] = 'accessCp';
         } elseif ($isNewGroup) {
             // assignNewUserGroup => assignUserGroup:<uid>
-            $assignNewGroupKey = array_search('assignNewUserGroup', $permissions);
+            $assignNewGroupKey = array_search('assignNewUserGroup', $permissions, true);
             if ($assignNewGroupKey !== false) {
                 $permissions[$assignNewGroupKey] = "assignUserGroup:$group->uid";
             }

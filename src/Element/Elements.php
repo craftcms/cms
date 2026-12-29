@@ -205,7 +205,7 @@ class Elements
         $class = $this->elementTypeByRefHandle($refHandle);
 
         // Special cases for categories/tags/globals, if they've been removed
-        if ($class === false && in_array($refHandle, ['category', 'tag', 'globalset'])) {
+        if ($class === false && in_array($refHandle, ['category', 'tag', 'globalset'], true)) {
             $class = Entry::class;
         }
 

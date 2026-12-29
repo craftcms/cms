@@ -1341,7 +1341,7 @@ class Asset extends Element
     private static function _validateSearchTermForIndex(SearchQueryTerm|SearchQueryTermGroup $token): bool
     {
         if ($token instanceof SearchQueryTermGroup) {
-            return array_all($token->terms, fn ($term): bool => self::_validateSearchTermForIndex($term));
+            return array_all($token->terms, fn (SearchQueryTerm $term): bool => self::_validateSearchTermForIndex($term));
         }
 
         /** @var SearchQueryTerm $token */
@@ -3559,7 +3559,7 @@ CSS,
             }
         }
 
-        $items = array_map(fn ($item): Li => Html::li($item)->encode(false), $items);
+        $items = array_map(fn (string $item): Li => Html::li($item)->encode(false), $items);
 
         return Html::ul()->items(...$items)->class('path')->render();
     }

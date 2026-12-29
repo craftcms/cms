@@ -38,7 +38,7 @@ class GqlEntityRegistry
 
         $rootTypes = ['Query', 'Mutation', 'Subscription'];
 
-        if (Cms::config()->gql->prefixRootTypes || ! in_array($typeName, $rootTypes)) {
+        if (Cms::config()->gql->prefixRootTypes || ! in_array($typeName, $rootTypes, true)) {
             return $prefix.$typeName;
         }
 

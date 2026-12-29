@@ -2,12 +2,16 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\ElementAttributeRenderer;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
+use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Translation\I18N as I18NService;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Once;
 use Twig\Markup;
 
 use function Pest\Laravel\actingAs;
@@ -164,6 +168,33 @@ it('returns null from getFieldFromAlternativeLayouts when no alternative layouts
 it('renders plain values with attributeHtml', function () {
     expect($this->renderer->attributeHtml('<strong>Test</strong>'))->toBe('Test');
     expect($this->renderer->attributeHtml(new Markup('<em>Test</em>', 'UTF-8')))->toBe('<em>Test</em>');
+});
+
+it('renders dates in the current formatting locale even when the language stays the same', function () {
+    $date = new DateTimeImmutable('2001-11-23 12:00:00');
+    $render = fn () => strip_tags(app(ElementAttributeRenderer::class)->attributeHtml($date));
+
+    I18N::withLocale('en', 'en-US', function () use ($render) {
+        expect($render())->toBe('11/23/2001')
+            ->and(I18N::withLocale('en', 'de-DE', $render))->toBe('23.11.2001')
+            ->and($render())->toBe('11/23/2001');
+    });
+});
+
+it('uses the new date format when a locale alias changes between requests', function () {
+    $render = function (string $aliasOf): string {
+        Cms::config()->localeAliases(['custom' => ['aliasOf' => $aliasOf]]);
+        app()->forgetInstance(I18NService::class);
+        I18N::clearResolvedInstance(I18NService::class);
+
+        return I18N::withLocale('en', 'custom', fn () => strip_tags(
+            app(ElementAttributeRenderer::class)->attributeHtml(new DateTimeImmutable('2001-11-23 12:00:00')),
+        ));
+    };
+
+    expect($render('en-US'))->toBe('11/23/2001');
+    Once::flush();
+    expect($render('de-DE'))->toBe('23.11.2001');
 });
 
 it('renders empty string for non stringable objects with attributeHtml', function () {

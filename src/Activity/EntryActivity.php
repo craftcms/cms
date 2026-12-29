@@ -292,7 +292,7 @@ class EntryActivity
             return false;
         }
 
-        return array_all(array_keys($value), function ($key) use (&$value): bool {
+        return array_all(array_keys($value), function (int|string $key) use (&$value): bool {
             return self::normalizeSafeValue($value[$key]);
         });
     }

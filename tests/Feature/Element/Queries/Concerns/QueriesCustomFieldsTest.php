@@ -149,6 +149,25 @@ it('only stores explicitly supplied custom field criteria', function () {
         ->toEqual($queryWithExplicitNull->getBindings());
 });
 
+it('returns custom field criteria for handles that match query properties', function (string $handle) {
+    $field = Field::factory()->create([
+        'handle' => $handle,
+        'type' => PlainText::class,
+    ]);
+
+    EntryModel::factory()
+        ->withFieldLayout(FieldLayout::factory()->forField($field))
+        ->create();
+
+    $query = entryQuery();
+    $query->{$handle} = 'Foo';
+
+    expect($query->getCriteria())
+        ->toHaveKey($handle, 'Foo')
+        ->and(entryQuery()->where('elements.id', 1)->getCriteria())
+        ->not->toHaveKey($handle);
+})->with(['where', 'table', 'columns']);
+
 it('includes entries whose multi-option field is still empty in not one of queries', function () {
     actingAs(User::findOne());
 
