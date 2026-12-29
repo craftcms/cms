@@ -22,6 +22,7 @@ use craft\fields\Matrix;
 use craft\fields\PlainText;
 use craft\fields\Users;
 use craft\gql\ArgumentManager;
+use craft\gql\directives\Transform as TransformDirective;
 use craft\gql\ElementQueryConditionBuilder;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
@@ -33,13 +34,18 @@ use crafttests\fixtures\UserFixture;
 use crafttests\fixtures\UserGroupsFixture;
 use crafttests\fixtures\VolumesFixture;
 use Exception;
+use GraphQL\Error\Error;
 use GraphQL\Error\SyntaxError;
+use GraphQL\Language\AST\ArgumentNode;
 use GraphQL\Language\AST\DocumentNode;
 use GraphQL\Language\AST\FragmentDefinitionNode;
 use GraphQL\Language\AST\NodeKind;
 use GraphQL\Language\AST\OperationDefinitionNode;
 use GraphQL\Language\Parser;
 use GraphQL\Language\Source;
+use GraphQL\Language\Visitor;
+use GraphQL\Type\Definition\CustomScalarType;
+use GraphQL\Type\Definition\Directive;
 use GraphQL\Type\Definition\FieldArgument;
 use GraphQL\Type\Definition\FieldDefinition;
 use GraphQL\Type\Definition\InterfaceType;
@@ -501,6 +507,79 @@ GQL;
             [['children', false, ['limit' => 2]]],
             array_map(fn (EagerLoadPlan $plan): array => [$plan->handle, $plan->count, $plan->criteria], $conditionBuilder->extractQueryConditions()['with']),
         );
+    }
+
+    /**
+     * Test that eager-loaded fields get values of the types their arguments define, in the order they were written, and
+     * that a single value for a list argument stays as it was written.
+     */
+    public function testArgumentsAreCoercedToTheirTypes(): void
+    {
+        $plans = $this->_plansWithTypedArguments('{ entries { children(slug: "foo, bar", limit: 2) { id } } }');
+
+        self::assertSame(['slug' => 'foo, bar', 'limit' => 2], $plans[0]->criteria);
+    }
+
+    /**
+     * Test that variables within a list are replaced with their values.
+     */
+    public function testVariablesWithinListsAreResolved(): void
+    {
+        $plans = $this->_plansWithTypedArguments('query ($slug: String) { entries { children(slug: ["foo", $slug]) { id } } }', ['slug' => 'bar']);
+
+        self::assertSame(['slug' => ['foo', 'bar']], $plans[0]->criteria);
+    }
+
+    /**
+     * Test that an argument is left out if its variable has no value, as it is when GraphQL resolves the field.
+     */
+    public function testArgumentsWhoseVariablesHaveNoValueAreLeftOut(): void
+    {
+        $plans = $this->_plansWithTypedArguments('query ($slug: [String], $limit: Int) { entries { children(slug: $slug, limit: $limit) { id } } }', ['limit' => 2]);
+
+        self::assertSame(['limit' => 2], $plans[0]->criteria);
+    }
+
+    /**
+     * Test that values that aren’t of the types that fields and the `@transform` directive define for their arguments
+     * are refused.
+     */
+    #[DataProvider('argumentsOfOtherTypesProvider')]
+    public function testArgumentsOfOtherTypesAreRefused(string $query, string $expectedMessage): void
+    {
+        $this->expectException(Error::class);
+        $this->expectExceptionMessage($expectedMessage);
+
+        $this->_plansWithTypedArguments($query);
+    }
+
+    public static function argumentsOfOtherTypesProvider(): array
+    {
+        return [
+            'object for an integer' => ['{ entries { children(limit: {a: 1}) { id } } }', 'Argument "limit" has invalid value {a: 1}.'],
+            'string for an integer' => ['{ entries { children(limit: "2") { id } } }', 'Argument "limit" has invalid value "2".'],
+            'string for an integer of the transform directive' => ['{ entries { assetField @transform(width: "wide") { id } } }', 'Argument "width" has invalid value "wide".'],
+        ];
+    }
+
+    /**
+     * Returns the eager-loading plans for a query for entries, whose `children` field defines typed arguments.
+     *
+     * @return EagerLoadPlan[]
+     * @throws SyntaxError
+     */
+    private function _plansWithTypedArguments(string $query, array $variables = []): array
+    {
+        $documentNode = Parser::parse(new Source($query, 'GraphQL'));
+        $conditionBuilder = Craft::createObject([
+            'class' => ElementQueryConditionBuilder::class,
+            'resolveInfo' => $this->_buildResolveInfo($documentNode, $variables, '[EntryInterface]', [
+                'EntryInterface' => ['assetField', 'children' => ['limit' => Type::int(), 'slug' => Type::listOf(Type::string())]],
+            ]),
+            'argumentManager' => new ArgumentManager(),
+        ]);
+
+        return $conditionBuilder->extractQueryConditions()['with'];
     }
 
     public static function userRelationFieldGroupArgumentsProvider(): array
@@ -1301,7 +1380,7 @@ GQL;
     /**
      * Mock the ResolveInfo variable.
      *
-     * @param array<string,array<int|string,string|string[]>> $typeFields The fields that GraphQL types define, indexed by type name.
+     * @param array<string,array<int|string,string|array<int|string,string|Type>>> $typeFields The fields that GraphQL types define, indexed by type name.
      * @throws Exception
      */
     private function _buildResolveInfo(DocumentNode $documentNode, array $variables, string $returnType, array $typeFields = []): ResolveInfo
@@ -1322,7 +1401,17 @@ GQL;
             $list = true;
         }
 
-        $type = $this->_objectType($returnType, $typeFields);
+        // Fields that don’t list their arguments define every argument in the document
+        $argumentNames = [];
+        Visitor::visit($documentNode, [
+            NodeKind::ARGUMENT => function (ArgumentNode $node) use (&$argumentNames): void {
+                $argumentNames[$node->name->value] = true;
+            },
+        ]);
+        $argumentNames = array_keys($argumentNames);
+
+        $type = $this->_objectType($returnType, $typeFields, $argumentNames);
+        $transformDirective = TransformDirective::create();
 
         /** @var OperationDefinitionNode|FragmentDefinitionNode $definition */
         $definition = $documentNode->definitions[0];
@@ -1334,21 +1423,24 @@ GQL;
             'variableValues' => $variables,
             'returnType' => $list ? Type::listOf($type) : $type,
             'schema' => $this->make(Schema::class, [
-                'getType' => fn (string $name): ObjectType => $this->_objectType($name, $typeFields),
+                'getType' => fn (string $name): ObjectType => $this->_objectType($name, $typeFields, $argumentNames),
+                'getDirective' => fn (string $name): ?Directive => $name === 'transform' ? $transformDirective : null,
             ]),
         ]);
     }
 
     /**
-     * @param array<string,array<int|string,string|string[]>> $typeFields The fields that GraphQL types define, indexed by type name.
-     * A field is either its name, or its name as the key of the arguments it defines. Other types define every field, and
-     * other fields define every argument.
+     * @param array<string,array<int|string,string|array<int|string,string|Type>>> $typeFields The fields that GraphQL types define, indexed by type name.
+     * A field is either its name, or its name as the key of the arguments it defines. An argument is either its name, or
+     * its name as the key of its type. Other types define every field, other fields define every argument in the
+     * document, and other arguments accept any value.
+     * @param string[] $argumentNames The names of the arguments in the document
      */
-    private function _objectType(string $name, array $typeFields): ObjectType
+    private function _objectType(string $name, array $typeFields, array $argumentNames): ObjectType
     {
         return $this->make(ObjectType::class, [
             'name' => $name,
-            'findField' => function (string $fieldName) use ($name, $typeFields): ?FieldDefinition {
+            'findField' => function (string $fieldName) use ($name, $typeFields, $argumentNames): ?FieldDefinition {
                 $fields = $typeFields[$name] ?? null;
                 $arguments = $fields[$fieldName] ?? null;
 
@@ -1356,12 +1448,17 @@ GQL;
                     return null;
                 }
 
+                // A scalar that takes literals as they’re written
+                $anything = new CustomScalarType(['name' => 'Anything']);
+                $args = [];
+                foreach ($arguments ?? $argumentNames as $key => $value) {
+                    $args[] = new FieldArgument($value instanceof Type ? ['name' => $key, 'type' => $value] : ['name' => $value, 'type' => $anything]);
+                }
+
                 return $this->make(FieldDefinition::class, [
                     'name' => $fieldName,
-                    'getType' => fn (): ObjectType => $this->_objectType('Field', $typeFields),
-                    'getArg' => fn (string $argumentName): ?FieldArgument => $arguments === null || in_array($argumentName, $arguments, true)
-                        ? new FieldArgument(['name' => $argumentName, 'type' => Type::string()])
-                        : null,
+                    'args' => $args,
+                    'getType' => fn (): ObjectType => $this->_objectType('Field', $typeFields, $argumentNames),
                 ]);
             },
         ]);

@@ -43,17 +43,18 @@ use craft\helpers\StringHelper;
 use craft\models\EntryType;
 use craft\models\Site;
 use craft\services\Gql;
-use GraphQL\Language\AST\ArgumentNode;
+use GraphQL\Error\Error;
+use GraphQL\Executor\Values;
+use GraphQL\Language\AST\DirectiveNode;
 use GraphQL\Language\AST\FieldNode;
 use GraphQL\Language\AST\FragmentDefinitionNode;
 use GraphQL\Language\AST\FragmentSpreadNode;
 use GraphQL\Language\AST\InlineFragmentNode;
 use GraphQL\Language\AST\ListValueNode;
 use GraphQL\Language\AST\Node;
-use GraphQL\Language\AST\NodeList;
-use GraphQL\Language\AST\ObjectFieldNode;
-use GraphQL\Language\AST\ObjectValueNode;
 use GraphQL\Language\AST\VariableNode;
+use GraphQL\Type\Definition\Directive;
+use GraphQL\Type\Definition\FieldDefinition;
 use GraphQL\Type\Definition\HasFieldsType;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
@@ -198,64 +199,44 @@ class ElementQueryConditionBuilder extends Component
     }
 
     /**
-     * Extract arguments from an array of argument nodes, substituting variables wit the real values.
+     * Returns the values of the arguments that a field or directive defines, coerced to the arguments’ types like the
+     * values GraphQL resolves it with.
      *
-     * @param ArgumentNode[]|NodeList $argumentNodes
+     * Arguments keep the order they were written in, and a single value that was written for a list argument isn’t
+     * wrapped in a list, so element queries still split comma-separated strings such as `"foo, bar"`.
+     *
+     * @throws Error if a value doesn’t fit its argument’s type
      */
-    private function _extractArguments(NodeList|array $argumentNodes): array
+    private function _argumentValues(FieldDefinition|Directive $definition, FieldNode|DirectiveNode $node): array
     {
+        $values = Values::getArgumentValues($definition, $node, $this->_resolveInfo->variableValues);
         $arguments = [];
 
-        foreach ($argumentNodes as $argumentNode) {
-            $arguments[$argumentNode->name->value] = $this->_extractArgumentValue($argumentNode);
-        }
+        foreach ($node->arguments ?? [] as $argumentNode) {
+            $name = $argumentNode->name->value;
 
-        return $arguments;
-    }
-
-    /**
-     * Extract the value from an argument node, even if it's an array or a GraphQL variable.
-     */
-    private function _extractArgumentValue(Node $argumentNode): mixed
-    {
-        // Deal with a raw object value.
-        if ($argumentNode->kind === 'ObjectValue') {
-            /** @var ObjectValueNode $argumentNode */
-            $extractedValue = [];
-            foreach ($argumentNode->fields as $fieldNode) {
-                $extractedValue[$fieldNode->name->value] = $this->_extractArgumentValue($fieldNode);
+            if (!array_key_exists($name, $values)) {
+                continue;
             }
-            return $extractedValue;
-        }
 
-        if (in_array($argumentNode->kind, ['Argument', 'Variable', 'ListValue', 'ObjectField'], true)) {
-            /** @var ArgumentNode|VariableNode|ListValueNode|ObjectFieldNode $argumentNode */
-            $argumentNodeValue = $argumentNode->value;
+            $value = $values[$name];
 
-            switch ($argumentNodeValue->kind) {
-                case 'Variable':
-                    return $this->_resolveInfo->variableValues[$argumentNodeValue->name->value];
-                case 'ListValue':
-                    $extractedValue = [];
-                    foreach ($argumentNodeValue->values as $value) {
-                        $extractedValue[] = $this->_extractArgumentValue($value);
-                    }
-                    return $extractedValue;
-                case 'ObjectValue':
-                    $extractedValue = [];
-                    foreach ($argumentNodeValue->fields as $fieldNode) {
-                        $extractedValue[$fieldNode->name->value] = $this->_extractArgumentValue($fieldNode);
-                    }
-                    return $extractedValue;
-                case 'NullValue':
-                    return null;
-                default:
-                    return $argumentNodeValue->value;
+            if (
+                !$argumentNode->value instanceof ListValueNode &&
+                !$argumentNode->value instanceof VariableNode &&
+                is_array($value) &&
+                array_is_list($value) &&
+                count($value) === 1 &&
+                is_scalar($value[0])
+            ) {
+                $value = $value[0];
             }
+
+            $arguments[$name] = $value;
         }
 
-        $value = $argumentNode->value ?? null;
-        return $argumentNode->kind === 'IntValue' ? (int)$value : $value;
+        // Arguments that weren’t written get their default values, if they have any
+        return $arguments + $values;
     }
 
     /**
@@ -534,7 +515,10 @@ class ElementQueryConditionBuilder extends Component
 
         foreach ($directives as $directive) {
             if ($directive->name->value === 'transform') {
-                $arguments = $this->_extractArguments($directive->arguments ?? []);
+                $definition = $this->_resolveInfo->schema->getDirective('transform');
+                if ($definition !== null) {
+                    $arguments = $this->_argumentValues($definition, $directive);
+                }
                 break;
             }
         }
@@ -746,12 +730,9 @@ class ElementQueryConditionBuilder extends Component
                 if ($possibleTransforms || $craftContentField || $otherEagerLoadableNode || $isSpecialField) {
                     $plan = new EagerLoadPlan();
 
-                    // Any arguments? Only the ones the field defines, as GraphQL might not have validated this node
-                    $arguments = $fieldDefinition !== null ? array_filter(
-                        $this->_extractArguments($subNode->arguments),
-                        fn (string $name): bool => $fieldDefinition->getArg($name) !== null,
-                        ARRAY_FILTER_USE_KEY,
-                    ) : [];
+                    // Any arguments? Only the ones the field defines, with values of the types it defines for them, as
+                    // GraphQL might not have validated this node
+                    $arguments = $fieldDefinition !== null ? $this->_argumentValues($fieldDefinition, $subNode) : [];
 
                     $transformEagerLoadArguments = [];
 
