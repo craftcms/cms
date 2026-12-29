@@ -29,7 +29,15 @@ That second mode exists for server-rendered markup, where the trigger and the th
 
 <Canvas of={DisclosureStories.Accordion} sourceState="shown" />
 
-Several disclosures side by side make an accordion. Nothing enforces one-open-at-a-time — if you want that, close the others yourself.
+Several disclosures side by side make an accordion. Each trigger belongs inside a heading, so in slotted mode, set `heading-level`:
+
+<Canvas of={DisclosureStories.Headings} sourceState="shown" />
+
+- The whole heading is the target.
+- A `slot="summary"` element shows under the heading while its section is closed, such as to say what's in it, and describes the trigger.
+- `searchable` lets the browser's find in page look through closed sections, and opens one when there's a match. It uses `hidden="until-found"`, so in browsers that don't support that, closed sections aren't searched.
+
+Nothing enforces one-open-at-a-time — if you want that, close the others yourself.
 
 Consider whether you want it at all. Collapsing a section a person just opened, because they opened another, is a common source of frustration.
 
@@ -57,6 +65,8 @@ Ui::make([
 
 It starts collapsed. Call `expanded()` to start it open.
 
+Call `heading()` when the group divides up the form, rather than tucking away a few settings. Its button goes in a heading, the names of its fields show under it while it's closed, and each person's open and closed groups are remembered in their browser.
+
 ## Accessibility
 
 The invoker carries `aria-expanded` and `aria-controls`, so the state and the relationship are both announced.
@@ -75,7 +85,7 @@ In external-target mode the rest is up to the page:
 - If the target can't come right after the button, manage focus yourself. When it expands, move focus to the start of the target: its heading, or the target itself with `tabindex="-1"`. When it collapses while focus is inside it, move focus back to the button. Otherwise a keyboard or screen reader user is left at the trigger, with the content they just opened somewhere else on the page.
 - Style the button with a visible focus indicator and a target of at least 24×24 CSS px.
 
-For an accordion, each trigger belongs inside a heading. In external-target mode, wrap the whole `craft-disclosure` in the heading.
+For an accordion, each trigger belongs inside a heading; see [Accordions](#accordions). In external-target mode, wrap the whole `craft-disclosure` in the heading.
 
 ## Properties
 

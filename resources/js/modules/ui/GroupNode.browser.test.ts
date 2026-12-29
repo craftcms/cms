@@ -1,0 +1,214 @@
+import '../../../css/cp.css';
+import {afterEach, beforeEach, expect, it} from 'vite-plus/test';
+import {userEvent} from 'vite-plus/test/browser';
+import {createApp, h, nextTick, shallowRef, type App} from 'vue';
+import {createCpComponentRegistry} from '@/bootstrap/components';
+import {registerUiComponents} from './register';
+import type {UiNodePayload, UiPayload} from './types';
+import UiRenderer from './UiRenderer.vue';
+
+let app: App | undefined;
+
+beforeEach(() => localStorage.clear());
+
+afterEach(() => {
+  app?.unmount();
+  app = undefined;
+  document.body.innerHTML = '';
+});
+
+const field = (handle: string, label: string): UiNodePayload => ({
+  type: 'CraftCms\\Cms\\Ui\\Nodes\\Field',
+  component: 'craft:field',
+  uid: handle,
+  gridItem: true,
+  props: {label, width: 50},
+  control: {
+    type: 'CraftCms\\Cms\\Ui\\Controls\\Text',
+    component: 'craft:text',
+    props: {},
+    path: [handle],
+    mode: 'editable',
+    deltaGroup: [handle],
+  },
+});
+
+const section = (props = {}): UiNodePayload => ({
+  type: 'CraftCms\\Cms\\Ui\\Nodes\\Group',
+  component: 'craft:group',
+  uid: 'shipping',
+  gridItem: true,
+  props: {label: 'Shipping', collapsible: true, heading: true, ...props},
+  children: [
+    field('weight', 'Weight'),
+    {
+      type: 'CraftCms\\Cms\\Ui\\Nodes\\Group',
+      component: 'craft:group',
+      uid: 'plain-group',
+      gridItem: true,
+      props: {},
+      children: [field('size', 'Box size')],
+    },
+  ],
+});
+
+type Errors = UiPayload['errors'];
+
+async function mount(
+  node = section(),
+  initialErrors: Errors = [],
+  before: UiNodePayload[] = []
+) {
+  const errors = shallowRef(initialErrors);
+  const container = document.createElement('div');
+  document.body.append(container);
+  app = createApp({
+    render: () =>
+      h(UiRenderer, {
+        payload: {
+          scope: [],
+          refreshable: false,
+          nodes: [field('title', 'Title'), ...before, node],
+          values: {title: '', weight: '', size: ''},
+          errors: errors.value,
+          globalErrors: [],
+        },
+      }),
+  });
+  const components = createCpComponentRegistry();
+  registerUiComponents(components);
+  components.install(app);
+  app.mount(container);
+  const disclosure = container.querySelector('craft-disclosure')!;
+  await disclosure.updateComplete;
+
+  return {
+    disclosure,
+    button: disclosure.querySelector('craft-button')!,
+    summary: () =>
+      disclosure
+        .querySelector<HTMLElement>('[slot="summary"]')
+        ?.innerText.trim()
+        .split(/\s*\n\s*/),
+    setErrors: async (value: Errors) => {
+      errors.value = value;
+      await nextTick();
+      await disclosure.updateComplete;
+    },
+  };
+}
+
+it('names the fields of a closed section under its heading', async () => {
+  const {disclosure, button, summary} = await mount();
+
+  expect(button.parentElement?.localName).toBe('h2');
+  expect(disclosure.open).toBe(false);
+  expect(summary()).toEqual(['Weight, Box size']);
+});
+
+it('leaves collapsible groups that aren’t headings a single line', async () => {
+  const {disclosure, summary} = await mount(section({heading: undefined}));
+
+  expect(disclosure.querySelector('h2')).toBeNull();
+  expect(summary()).toBeUndefined();
+});
+
+it('opens for a new error, and notes it once closed again', async () => {
+  const {disclosure, summary, setErrors} = await mount();
+  const weight = {path: ['weight'], messages: ['Too heavy.']};
+  // Within the control rather than on it, as a save can report it.
+  const size = {path: ['size', 'width'], messages: ['Too wide.']};
+
+  await setErrors([{path: ['title'], messages: ['Required.']}]);
+  expect(disclosure.open).toBe(false);
+
+  await setErrors([weight]);
+  expect(disclosure.open).toBe(true);
+
+  disclosure.hide();
+  await disclosure.updateComplete;
+  expect(summary()).toEqual(['1 field has an error', 'Weight, Box size']);
+
+  await setErrors([{...weight}]);
+  expect(disclosure.open).toBe(false);
+
+  await setErrors([weight, size]);
+  expect(disclosure.open).toBe(true);
+  disclosure.hide();
+  await disclosure.updateComplete;
+  expect(summary()?.[0]).toBe('2 fields have errors');
+
+  await setErrors([]);
+  expect(summary()).toEqual(['Weight, Box size']);
+});
+
+it('starts open when it has an error', async () => {
+  const {disclosure} = await mount(section(), [
+    {path: ['weight'], messages: ['Too heavy.']},
+  ]);
+
+  expect(disclosure.open).toBe(true);
+});
+
+it('remembers what the user opened, but not what an error did', async () => {
+  const first = await mount();
+  await first.setErrors([{path: ['weight'], messages: ['Too heavy.']}]);
+  expect(first.disclosure.open).toBe(true);
+  app!.unmount();
+
+  const second = await mount();
+  expect(second.disclosure.open).toBe(false);
+  await userEvent.click(second.button);
+  await expect.poll(() => second.disclosure.open).toBe(true);
+  app!.unmount();
+
+  const third = await mount();
+  expect(third.disclosure.open).toBe(true);
+  await userEvent.click(third.button);
+  await expect.poll(() => third.disclosure.open).toBe(false);
+  app!.unmount();
+
+  expect((await mount(section({expanded: true}))).disclosure.open).toBe(false);
+});
+
+it('spaces an open section as a plain heading and its fields', async () => {
+  const {disclosure} = await mount(
+    section({expanded: true}),
+    [],
+    [
+      {
+        type: 'CraftCms\\Cms\\Ui\\Nodes\\Heading',
+        component: 'craft:heading',
+        uid: 'plain',
+        gridItem: true,
+        props: {content: 'Plain', level: 2, width: 100},
+      },
+      field('sku', 'SKU'),
+    ]
+  );
+  // Wider than a disclosure's own spacing, as in an entry form.
+  disclosure
+    .closest<HTMLElement>('.ui-node-list')!
+    .style.setProperty('--c-field-group-gap', '30px');
+  const below = (heading: Element, next: Element) =>
+    next.getBoundingClientRect().top - heading.getBoundingClientRect().bottom;
+  const plain = document.querySelector('[data-heading-node] h2')!;
+  const fields = [...document.querySelectorAll('craft-field')];
+  const [sku, weight] = ['SKU', 'Weight'].map((label) =>
+    fields.find((element) => element.textContent?.includes(label))
+  );
+
+  expect(below(plain, sku!)).toBeGreaterThan(0);
+  await expect
+    .poll(() => below(disclosure.querySelector('h2')!, weight!))
+    .toBeCloseTo(below(plain, sku!), 0);
+
+  // Closed, it takes up no more than its heading and field names.
+  disclosure.hide();
+  await disclosure.updateComplete;
+  expect(disclosure.getBoundingClientRect().bottom).toBeCloseTo(
+    disclosure.querySelector('[slot="summary"]')!.getBoundingClientRect()
+      .bottom,
+    0
+  );
+});
