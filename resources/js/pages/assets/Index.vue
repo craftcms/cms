@@ -150,7 +150,7 @@
     >
       <template #search-options>
         <craft-checkbox
-          v-if="page.props.search && page.props.canSearchSubfolders"
+          v-if="page.props.canSearchSubfolders"
           class="mt-md"
           .checked="page.props.includeSubfolders"
           @change="setIncludeSubfolders"

@@ -11,6 +11,7 @@
 - Uploaded images now keep their EXIF orientation when the `images.preserveExifData` config setting is enabled and `images.rotateOnUploadByExifData` is disabled. ([#6947](https://github.com/craftcms/cms/issues/6947))
 - Improved the performance of element queries that use `relatedTo()`. ([#22236](https://github.com/craftcms/cms/pull/22236))
 - Element indexes that use `Craft.BaseElementIndex` now add a browser history entry when switching sources or opening asset folders, so the browser’s Back and Forward buttons return to the previous source or folder. ([#12826](https://github.com/craftcms/cms/discussions/12826))
+- Asset indexes’ “Search in subfolders” checkbox is now shown when filters are applied, so filters can include files in subfolders. ([#12875](https://github.com/craftcms/cms/issues/12875), [#22329](https://github.com/craftcms/cms/pull/22329))
 - PNG image transforms now get the highest compression level when the `images.optimizeFilesize` config setting is enabled. ([#22315](https://github.com/craftcms/cms/pull/22315))
 - GraphQL queries are no longer validated more strictly when `devMode` is enabled, so fields defined by an interface’s implementing types can be selected without inline fragments in both modes. ([#7165](https://github.com/craftcms/cms/issues/7165))
 - Added the `security.statefulDomains` config setting, which lets first-party front ends authenticate GraphQL API requests with Craft’s session. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))

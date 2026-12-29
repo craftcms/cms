@@ -328,6 +328,15 @@ abstract class ContentIndexViewModel extends ViewModel
     }
 
     /**
+     * Whether a search or filters narrow the listing.
+     */
+    protected function searchingOrFiltering(): bool
+    {
+        return ($this->search() ?? '') !== ''
+            || ($this->request->condition()?->getConditionRules()->findRules(fn (): bool => true) ?? []) !== [];
+    }
+
+    /**
      * Criteria the index's query adds beyond its source, search, and status
      * menu, which requests that rebuild the query on the server, such as
      * element actions and exports, post along with them.
