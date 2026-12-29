@@ -189,6 +189,6 @@ class GraphqlSessionCest
 
     private function vary(): array
     {
-        return array_map('trim', explode(',', implode(',', (array)Craft::$app->getResponse()->getHeaders()->get('Vary', [], false))));
+        return array_map(trim(...), explode(',', implode(',', (array)Craft::$app->getResponse()->getHeaders()->get('Vary', [], false))));
     }
 }

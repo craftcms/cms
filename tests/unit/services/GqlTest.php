@@ -234,11 +234,11 @@ class GqlTest extends TestCase
         $writes = 0;
 
         $gql = $this->make(Craft::$app->getGql(), [
-            'getCachedResult' => function() use (&$reads) {
+            'getCachedResult' => function () use (&$reads): null {
                 $reads++;
                 return null;
             },
-            'setCachedResult' => function() use (&$writes): void {
+            'setCachedResult' => function () use (&$writes): void {
                 $writes++;
             },
         ]);
