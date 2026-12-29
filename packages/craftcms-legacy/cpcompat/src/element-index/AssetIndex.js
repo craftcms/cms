@@ -25,6 +25,7 @@ Craft.AssetIndex = Craft.BaseElementIndex.extend(
     _uploadFileProgress: {},
     _currentUploaderSettings: {},
     _includeSubfolders: null,
+    _includeSubfoldersSourceKey: null,
 
     init: function (elementType, $container, settings) {
       settings = Object.assign({}, Craft.AssetIndex.defaults, settings);
@@ -353,90 +354,123 @@ Craft.AssetIndex = Craft.BaseElementIndex.extend(
     },
 
     startSearching: function () {
-      // Does this source have subfolders?
-      if (
-        !this.settings.hideSidebar &&
-        this.sourcePath.length &&
-        this.sourcePath[this.sourcePath.length - 1].hasChildren
-      ) {
-        if (this.$includeSubfoldersContainer === null) {
-          var id =
-            'includeSubfolders-' + Math.floor(Math.random() * 1000000000);
-
-          this.$includeSubfoldersContainer = $(
-            '<div style="margin-bottom: -25px; opacity: 0;"/>'
-          ).insertAfter(this.$search);
-          var $subContainer = $('<div style="padding-top: 5px;"/>').appendTo(
-            this.$includeSubfoldersContainer
-          );
-          this.$includeSubfoldersCheckbox = $(
-            '<input type="checkbox" id="' + id + '" class="checkbox"/>'
-          ).appendTo($subContainer);
-          $('<label class="light smalltext" for="' + id + '"/>')
-            .text(' ' + Craft.t('app', 'Search in subfolders'))
-            .appendTo($subContainer);
-
-          this.addListener(
-            this.$includeSubfoldersCheckbox,
-            'change',
-            function () {
-              this.setSelecetedSourceState(
-                'includeSubfolders',
-                this.$includeSubfoldersCheckbox.prop('checked')
-              );
-              this.updateElements();
-            }
-          );
-        } else {
-          this.$includeSubfoldersContainer
-            .velocity('stop')
-            .removeClass('hidden');
-        }
-
-        let checked;
-        if (this._includeSubfolders !== null) {
-          checked = this._includeSubfolders;
-          this._includeSubfolders = null;
-        } else {
-          checked = this.getSelectedSourceState('includeSubfolders', false);
-        }
-        this.$includeSubfoldersCheckbox.prop('checked', checked);
-
-        this.$includeSubfoldersContainer.velocity(
-          {
-            marginBottom: 0,
-            opacity: 1,
-          },
-          'fast'
-        );
-
-        this.showingIncludeSubfoldersCheckbox = true;
-      }
-
       this.base();
+      this._updateIncludeSubfoldersCheckbox();
     },
 
     stopSearching: function () {
-      if (this.showingIncludeSubfoldersCheckbox) {
-        this.$includeSubfoldersContainer.velocity('stop');
+      this.base();
+      this._updateIncludeSubfoldersCheckbox();
+    },
 
-        this.$includeSubfoldersContainer.velocity(
-          {
-            marginBottom: -25,
-            opacity: 0,
-          },
-          {
-            duration: 'fast',
-            complete: () => {
-              this.$includeSubfoldersContainer.addClass('hidden');
-            },
+    onBeforeUpdateElements: function () {
+      // filters may have just been applied or cleared
+      this._updateIncludeSubfoldersCheckbox();
+      this.base();
+    },
+
+    get hasAppliedFilter() {
+      const filterHud = this.filterHuds[this.siteId]?.[this.sourceKey];
+      return !!(
+        filterHud &&
+        (filterHud.conditionConfig || filterHud.serialized)
+      );
+    },
+
+    _updateIncludeSubfoldersCheckbox: function () {
+      // Show the checkbox when searching or filtering a folder that has subfolders
+      const show =
+        !this.settings.hideSidebar &&
+        (this.searching || this.hasAppliedFilter) &&
+        this.sourcePath.length &&
+        this.sourcePath[this.sourcePath.length - 1].hasChildren;
+
+      if (show) {
+        if (!this.showingIncludeSubfoldersCheckbox) {
+          this._showIncludeSubfoldersCheckbox();
+        } else if (this._includeSubfoldersSourceKey !== this.sourceKey) {
+          // Another source is selected, so restore its setting
+          this.$includeSubfoldersCheckbox.prop(
+            'checked',
+            this.getSelectedSourceState('includeSubfolders', false)
+          );
+          this._includeSubfoldersSourceKey = this.sourceKey;
+        }
+      } else if (this.showingIncludeSubfoldersCheckbox) {
+        this._hideIncludeSubfoldersCheckbox();
+      }
+    },
+
+    _showIncludeSubfoldersCheckbox: function () {
+      if (this.$includeSubfoldersContainer === null) {
+        var id = 'includeSubfolders-' + Math.floor(Math.random() * 1000000000);
+
+        this.$includeSubfoldersContainer = $(
+          '<div style="margin-bottom: -25px; opacity: 0;"/>'
+        ).insertAfter(this.$search);
+        var $subContainer = $('<div style="padding-top: 5px;"/>').appendTo(
+          this.$includeSubfoldersContainer
+        );
+        this.$includeSubfoldersCheckbox = $(
+          '<input type="checkbox" id="' + id + '" class="checkbox"/>'
+        ).appendTo($subContainer);
+        $('<label class="light smalltext" for="' + id + '"/>')
+          .text(' ' + Craft.t('app', 'Search in subfolders'))
+          .appendTo($subContainer);
+
+        this.addListener(
+          this.$includeSubfoldersCheckbox,
+          'change',
+          function () {
+            this.setSelecetedSourceState(
+              'includeSubfolders',
+              this.$includeSubfoldersCheckbox.prop('checked')
+            );
+            this.updateElements();
           }
         );
-
-        this.showingIncludeSubfoldersCheckbox = false;
+      } else {
+        this.$includeSubfoldersContainer.velocity('stop').removeClass('hidden');
       }
 
-      this.base();
+      let checked;
+      if (this._includeSubfolders !== null) {
+        checked = this._includeSubfolders;
+        this._includeSubfolders = null;
+      } else {
+        checked = this.getSelectedSourceState('includeSubfolders', false);
+      }
+      this.$includeSubfoldersCheckbox.prop('checked', checked);
+      this._includeSubfoldersSourceKey = this.sourceKey;
+
+      this.$includeSubfoldersContainer.velocity(
+        {
+          marginBottom: 0,
+          opacity: 1,
+        },
+        'fast'
+      );
+
+      this.showingIncludeSubfoldersCheckbox = true;
+    },
+
+    _hideIncludeSubfoldersCheckbox: function () {
+      this.$includeSubfoldersContainer.velocity('stop');
+
+      this.$includeSubfoldersContainer.velocity(
+        {
+          marginBottom: -25,
+          opacity: 0,
+        },
+        {
+          duration: 'fast',
+          complete: () => {
+            this.$includeSubfoldersContainer.addClass('hidden');
+          },
+        }
+      );
+
+      this.showingIncludeSubfoldersCheckbox = false;
     },
 
     getViewSettings: function () {
@@ -461,6 +495,11 @@ Craft.AssetIndex = Craft.BaseElementIndex.extend(
         this.$includeSubfoldersCheckbox.prop('checked')
       ) {
         data.criteria.includeSubfolders = true;
+
+        // Filters don't apply to folders, so only list the matching files
+        if (!this.searching && !this.settings.foldersOnly) {
+          data.showFolders = false;
+        }
       }
 
       return data;
