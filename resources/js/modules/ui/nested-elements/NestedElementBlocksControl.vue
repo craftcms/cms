@@ -267,12 +267,21 @@
    * its borders, and white's darker surface in the dark theme — not only
    * painted from the wrapper's palette. Without a color, the card has none
    * of its own either, taking the colors around it.
+   *
+   * The card is also the block's group, named by its entry type, so someone
+   * moving into one of its fields hears which block the field belongs to.
    */
   function blockCardAttrs(uid: string): Record<string, unknown> {
     return {
       collapsed: isCollapsed(uid),
       'data-color': block(uid)?.color || undefined,
+      role: 'group',
+      'aria-labelledby': typeLabelId(uid),
     };
+  }
+
+  function typeLabelId(uid: string): string {
+    return `${matrixId}-${uid}-type`;
   }
 
   /** Whether a block's fields start with a tab strip, which sits right under its header. */
@@ -423,6 +432,10 @@
         list-class="grid"
         :item-attrs="blockAttrs"
         :card-attrs="blockCardAttrs"
+        :select-label="
+          (uid: string) =>
+            t('Select {label}', {label: entryType(uid)?.label ?? uid})
+        "
         @reorder="move"
         @header-mousedown="preventTitlebarSelection"
         @header-dblclick="toggleFromTitlebar"
@@ -434,7 +447,9 @@
             data-card-label
           >
             <craft-icon v-if="blockIcon(uid)" v-bind="blockIcon(uid)!" />
-            {{ entryType(uid)?.label ?? uid }}
+            <span :id="typeLabelId(uid)">{{
+              entryType(uid)?.label ?? uid
+            }}</span>
             <craft-icon
               v-if="hasErrors(uid)"
               name="triangle-exclamation"
