@@ -91,7 +91,7 @@ class FieldValueTest extends TestCase
         } finally {
             $view->setIsDeltaRegistrationActive(false);
         }
-        $checkedLabels = $input->filter('input[type=radio][checked] + label')->each(fn (Crawler $node) => $node->text());
+        $checkedLabels = $input->filter('input[type=radio][checked] + label')->each(fn (Crawler $node): string => $node->text());
         self::assertSame($checked !== null ? [$checked] : [], $checkedLabels);
         self::assertSame($modified, $field->getStatus($entry) !== null);
         if ($modified) {
