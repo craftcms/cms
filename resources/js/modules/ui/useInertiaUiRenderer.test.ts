@@ -43,6 +43,7 @@ interface TestIntegration {
   errorPath(key: string): string[] | null;
   errors: ComputedRef<Array<{path: string[]; messages: string[]}>>;
   onMutation(mutation: UiValues): boolean;
+  rebase(savedValues: UiValues, kept?: string[][]): void;
   renderer: ShallowRef<{
     advanceBaseline(): void;
     currentValues(): UiValues;
@@ -565,16 +566,26 @@ describe('useInertiaUiRenderer', () => {
       integration = useInertiaUiRenderer(form, currentPayload);
     });
 
-    // An autosave stored the default, so the payload no longer seeds it
+    // A refresh that doesn't save renders the default it was sent, so it no
+    // longer seeds it, though the server still doesn't hold it
     currentPayload.value = {
       ...rootPayload,
       nodes: [ink()] as unknown as UiPayload['nodes'],
       values,
     };
     await nextTick();
+
+    expect(integration.onMutation(structuredClone(values))).toBe(false);
+    await nextTick();
+    expect(form.data()).toEqual(values);
+    expect(form.isDirty).toBe(false);
+
+    // An autosave stored the default
+    integration.rebase(structuredClone(values));
     integration.onMutation({});
     await nextTick();
 
+    expect(form.data()).toEqual({});
     expect(form.isDirty).toBe(false);
   });
 

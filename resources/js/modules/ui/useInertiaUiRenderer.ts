@@ -5,6 +5,7 @@ import type {UiValueSnapshot} from './valueAccess';
 import {
   isRecord,
   pathsMatch,
+  setValue,
   unsetValue,
   valueAt,
   visitControls,
@@ -63,13 +64,12 @@ export function useInertiaUiRenderer<
   );
 
   /**
-   * The mutation the payload starts out with: the values its controls show in
-   * place of the ones the server holds, which the next save submits whether or
-   * not they're edited. See `Control::initialValue()`.
+   * The values a payload starts out with, by delta group: the values its
+   * controls show in place of the ones the server holds, which the next save
+   * submits whether or not they're edited. See `Control::initialValue()`.
    */
-  function initialMutation(
-    current: UiPayload | null | undefined
-  ): UiPayload['values'] {
+  function seedsOf(current: UiPayload | null | undefined): Seeds {
+    const seeds: Seeds = new Map();
     let seeded = false;
 
     if (current) {
@@ -78,7 +78,22 @@ export function useInertiaUiRenderer<
       });
     }
 
-    return seeded ? useUiValues(current!).mutation(current!.nodes) : {};
+    if (!seeded) {
+      return seeds;
+    }
+
+    const mutation = useUiValues(current!).mutation(current!.nodes);
+
+    visitControls(current!.nodes, (control) => {
+      const group = control.deltaGroup;
+      const value = valueAt(mutation, group);
+
+      if (value !== undefined) {
+        seeds.set(JSON.stringify(group), {group, value});
+      }
+    });
+
+    return seeds;
   }
 
   /**
@@ -86,12 +101,14 @@ export function useInertiaUiRenderer<
    * out the values the payload starts out with.
    */
   let appliedMutation = '{}';
-  /** The mutation the payload starts out with, as {@link initialMutation}. */
-  let seed: UiPayload['values'] = {};
-  /** The payload {@link seed} was read from. */
+  /** The values the payload starts out with, as {@link seedsOf}. */
+  let seeds: Seeds = new Map();
+  /** The payload {@link seeds} were last read from. */
   let seededFrom: UiPayload | null | undefined;
   /** The seeded delta groups edited away from their seed, as JSON paths. */
   const editedGroups = new Set<string>();
+  /** The seeded delta groups a save has stored, as JSON paths. */
+  const settledGroups = new Set<string>();
 
   // Held as the form's defaults, so it's submitted without reading as an edit.
   seedMutation();
@@ -161,40 +178,26 @@ export function useInertiaUiRenderer<
    * an autosave may already have stored the other value.
    */
   function withoutSeed(mutation: UiPayload['values']): UiPayload['values'] {
-    const current = shownPayload();
-
-    if (!current || !Object.keys(seed).length) {
-      return mutation;
-    }
-
     let result = clone(mutation);
 
-    visitControls(current.nodes, (control) => {
-      const group = control.deltaGroup;
-      const seeded = valueAt(seed, group);
+    for (const [key, {group, value: seeded}] of seeds) {
       const value = valueAt(result, group);
 
-      if (seeded === undefined || value === undefined) {
-        return;
-      }
-
-      const key = JSON.stringify(group);
-
-      if (editedGroups.has(key)) {
-        return;
+      if (value === undefined || editedGroups.has(key)) {
+        continue;
       }
 
       if (JSON.stringify(value) !== JSON.stringify(seeded)) {
         editedGroups.add(key);
 
-        return;
+        continue;
       }
 
       // A group at the root is the whole mutation.
       if (!group.length) {
         result = {};
 
-        return;
+        continue;
       }
 
       unsetValue(result, group);
@@ -207,7 +210,7 @@ export function useInertiaUiRenderer<
           unsetValue(result, group.slice(0, depth));
         }
       }
-    });
+    }
 
     return result;
   }
@@ -221,6 +224,10 @@ export function useInertiaUiRenderer<
    * Takes the values a payload newly starts out with, such as those of a
    * deferred tab, as the form's defaults, so they're submitted without
    * reading as edits.
+   *
+   * The values seeded before stay until a save settles them. A refresh that
+   * doesn't save renders the values it was sent, defaults included, so it no
+   * longer says which of them the server doesn't hold.
    */
   function adoptSeed(current: UiPayload | null | undefined): void {
     if (current === seededFrom) {
@@ -228,12 +235,53 @@ export function useInertiaUiRenderer<
     }
 
     seededFrom = current;
-    const next = initialMutation(current);
-    // Keys whose defaults were settled, such as by an autosave, are cleared too.
+    const next = seedsOf(current);
+
+    for (const [key, seed] of seeds) {
+      if (!next.has(key)) {
+        next.set(key, seed);
+      }
+    }
+
+    for (const key of settledGroups) {
+      next.delete(key);
+    }
+
+    applySeeds(next);
+  }
+
+  /**
+   * Stops seeding the groups a save stored: those `savedValues` holds the
+   * seeded values for, or every group when a save submitted the whole form.
+   */
+  function settleSeeds(savedValues?: UiPayload['values']): void {
+    const next: Seeds = new Map();
+
+    for (const [key, seed] of seeds) {
+      if (
+        savedValues === undefined ||
+        JSON.stringify(valueAt(savedValues, seed.group)) ===
+          JSON.stringify(seed.value)
+      ) {
+        settledGroups.add(key);
+      } else {
+        next.set(key, seed);
+      }
+    }
+
+    applySeeds(next);
+  }
+
+  /** Takes `next` as the seeds, and the form's defaults with them. */
+  function applySeeds(next: Seeds): void {
+    const previous = treeOf(seeds);
+    const tree = treeOf(next);
+    seeds = next;
     const changed = [
-      ...new Set([...Object.keys(seed), ...Object.keys(next)]),
-    ].filter((key) => JSON.stringify(next[key]) !== JSON.stringify(seed[key]));
-    seed = next;
+      ...new Set([...Object.keys(previous), ...Object.keys(tree)]),
+    ].filter(
+      (key) => JSON.stringify(tree[key]) !== JSON.stringify(previous[key])
+    );
 
     if (!changed.length) {
       return;
@@ -242,7 +290,7 @@ export function useInertiaUiRenderer<
     if (mutationKey !== undefined) {
       if (changed.includes(mutationKey)) {
         form.defaults({
-          [mutationKey]: clone(next[mutationKey] ?? {}),
+          [mutationKey]: clone(tree[mutationKey] ?? {}),
         } as unknown as Partial<T>);
       }
 
@@ -258,7 +306,7 @@ export function useInertiaUiRenderer<
       Object.fromEntries(
         changed.map((key) => [
           key,
-          next[key] === undefined ? undefined : clone(next[key]),
+          tree[key] === undefined ? undefined : clone(tree[key]),
         ])
       ) as Partial<T>
     );
@@ -291,6 +339,8 @@ export function useInertiaUiRenderer<
   function advanceBaseline(): void {
     if (!toValue(payload)) return;
 
+    settleSeeds();
+
     if (!renderer.value) {
       form.defaults();
       return;
@@ -314,6 +364,7 @@ export function useInertiaUiRenderer<
    * mutation itself.
    */
   function rebase(savedValues: UiPayload['values'], kept?: string[][]): void {
+    settleSeeds(savedValues);
     renderer.value?.rebase?.(savedValues, kept);
   }
 
@@ -334,9 +385,10 @@ export function useInertiaUiRenderer<
 
   function seedMutation(): void {
     seededFrom = toValue(payload);
-    seed = initialMutation(seededFrom);
+    seeds = seedsOf(seededFrom);
     editedGroups.clear();
-    replaceMutation(seed);
+    settledGroups.clear();
+    replaceMutation(treeOf(seeds));
     appliedMutation = '{}';
     form.defaults();
   }
@@ -404,6 +456,24 @@ function defaultErrorPath(
   // Unowned keys stay as they are, so they surface as global errors rather
   // than being dropped.
   return withinScope ? segments : null;
+}
+
+/** Seeded values, by their delta groups' JSON paths. */
+type Seeds = Map<string, {group: string[]; value: UiValue}>;
+
+/** The values `seeds` hold, in one tree. */
+function treeOf(seeds: Seeds): UiPayload['values'] {
+  let tree: UiPayload['values'] = {};
+
+  for (const {group, value} of seeds.values()) {
+    if (group.length) {
+      setValue(tree, group, clone(value));
+    } else if (isRecord(value)) {
+      tree = {...tree, ...clone(value)};
+    }
+  }
+
+  return tree;
 }
 
 /**
