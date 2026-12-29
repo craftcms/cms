@@ -254,13 +254,10 @@
     return (
       control !== undefined &&
       control.mode === 'editable' &&
-      // One-row textareas and plain text inputs, whose sizes previews can match and whose values they can show
-      ((control.component === 'craft:textarea' &&
-        Number(control.props.rows ?? 2) <= 1) ||
-        (control.component === 'craft:text' &&
-          ['text', 'email', 'url', 'search', 'tel'].includes(
-            String(control.props.inputType ?? 'text')
-          ))) &&
+      // One-row textareas without a character count, which previews can match exactly
+      control.component === 'craft:textarea' &&
+      Number(control.props.rows ?? 2) <= 1 &&
+      !control.props.showCharsLeft &&
       !control.props.monospace &&
       !control.props.textExpanderTriggers &&
       !props.control.props.columns[key]?.static &&

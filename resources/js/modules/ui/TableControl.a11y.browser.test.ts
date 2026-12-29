@@ -513,6 +513,42 @@ it('labels inputs from their own table when tables share column keys', async () 
   expect(ids.length).toBe(new Set(ids).size);
 });
 
+/** Draws the Title column as Table fields draw single-line text columns. */
+function withTextareaTitles(node: UiNodePayload): UiNodePayload {
+  const control = node.control;
+  return {
+    ...node,
+    control: control && {
+      ...control,
+      ...(control.path.at(-1) === 'title'
+        ? {
+            type: 'CraftCms\\Cms\\Ui\\Controls\\Textarea',
+            component: 'craft:textarea',
+            props: {rows: 1, singleLine: true},
+          }
+        : {}),
+      props:
+        control.component === 'craft:table'
+          ? {
+              ...control.props,
+              rowTemplate: {
+                ...(control.props.rowTemplate as {nodes: UiNodePayload[]}),
+                nodes: (
+                  control.props.rowTemplate as {nodes: UiNodePayload[]}
+                ).nodes.map(withTextareaTitles),
+              },
+            }
+          : control.path.at(-1) === 'title'
+            ? {rows: 1, singleLine: true}
+            : control.props,
+      uis: control.uis?.map((ui) => ({
+        ...ui,
+        nodes: ui.nodes.map(withTextareaTitles),
+      })),
+    },
+  };
+}
+
 it('draws big tables’ text cells as named textareas that become their controls when focused', async () => {
   const keys = Array.from({length: 70}, (_, index) => `row${index}`);
   const root = await mount({
@@ -521,7 +557,7 @@ it('draws big tables’ text cells as named textareas that become their controls
     globalErrors: [],
     errors: [],
     values: {sites: Object.fromEntries(keys.map((key) => [key, row]))},
-    nodes: [table('sites', keys)],
+    nodes: [withTextareaTitles(table('sites', keys))],
   });
 
   const preview = page
@@ -538,7 +574,7 @@ it('draws big tables’ text cells as named textareas that become their controls
   await vi.waitFor(() => {
     expect(document.activeElement?.closest('td > craft-field')).not.toBeNull();
   });
-  const control = document.activeElement as HTMLInputElement;
+  const control = document.activeElement as HTMLTextAreaElement;
   expect(
     page.getByRole('textbox', {name: 'Title, row 3', exact: true}).element()
   ).toBe(control);
