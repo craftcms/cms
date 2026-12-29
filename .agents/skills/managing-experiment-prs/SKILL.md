@@ -107,7 +107,9 @@ Anything the sync brings in beyond the last update lands outside the experiment.
 
 1. Bring the feature branch's final head into Canary with an update PR, and merge it.
 2. Don't push to the feature branch after that, except the release branch merges and conflict resolutions the feature PR needs. If it gains a migration, update the experiment again first.
-3. If the finished feature needs core columns or other changes that don't belong in an experiment, add them now, in a migration on the feature branch that never goes into the experiment. It reaches Canary on Craft's track with the feature PR's merge, as it does every other site.
+3. If the finished feature needs core columns or other changes that don't belong in an experiment, and they don't depend on the feature's tables, add them now, in a migration on the feature branch that never goes into the experiment. It reaches Canary on Craft's track with the feature PR's merge, as it does every other site.
+
+   A change that depends on the feature's tables, such as a foreign key from a core table to one of them, can't go in yet: until graduation, those tables only exist on sites that installed the experiment, so the migration would fail on the others, or skip for good if it checks first. Put it in a follow-up PR into the release branch, and merge that PR only after the experiment graduates, so the tables are created on Craft's track before it runs.
 
 ### After the sync
 
@@ -187,7 +189,7 @@ When the feature won't ship, or won't ship as it is, take it out of Canary and r
    };
    ```
 
-   Running a track's migrator from inside a Craft migration works: on `experiment:import`, this dropped the tables, cleared the track's rows and the `experiments` table, and left the schema as it was before the install. Unlike uninstalling, it doesn't check the experiment's `uninstallBlocker`. If the feature queues jobs that use its tables, also remove those jobs from the queue in `up()`, or they fail once the tables are gone.
+   Running a track's migrator from inside a Craft migration works: on `experiment:import`, this dropped the tables, cleared the track's rows and the `experiments` table, and left the schema as it was before the install. Unlike uninstalling, it doesn't check the experiment's `uninstallBlocker`, so check the same condition at the start of `up()`. If work could still be running against the feature's tables, such as an import in progress, throw an exception that says what to wait for. An auto-update then rolls back and tries again later, and a manual `craft:up` fails with that message until the work finishes. Once nothing is running, delete the feature's pending jobs from the queue before `reset()`, or they fail once the tables are gone. Nothing new can start after that, since the update removes the feature's code.
 4. Check it: install the experiment on `6.x-canary-src` (`php vendor/bin/testbench craft:experiment:install <handle> --force`), switch to the cancellation branch, run `php vendor/bin/testbench craft:up`, and confirm the feature's tables, its `experiment:<handle>` rows, and its `experiments` row are gone.
 5. Open the PR into `6.x-canary-src` as `[6.x-canary-src] Cancel the <feature> experiment`, and merge it with a merge commit.
 6. Close the feature PR if the feature is done for, and say why wherever the experiment's feedback went. If it stays open, assign yourself to it with `gh pr edit <number> --add-assignee @me`, so you revive or graduate the experiment if it merges after all.
