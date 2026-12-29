@@ -784,6 +784,17 @@ class Raster extends Image
         }
 
         if (Cms::config()->images->preserveExifData) {
+            // Intervention clears the orientation when it loads the image, so put it back unless the image was oriented
+            $orientation = $this->_image->core()->meta()->get('originalImageOrientation');
+            if (
+                $native->getImageOrientation() === Imagick::ORIENTATION_UNDEFINED &&
+                is_int($orientation) &&
+                $orientation >= Imagick::ORIENTATION_TOPLEFT &&
+                $orientation <= Imagick::ORIENTATION_LEFTBOTTOM
+            ) {
+                $native->setImageOrientation($orientation);
+            }
+
             if (! Cms::config()->images->preserveColorProfiles) {
                 try {
                     $native->removeImageProfile('icc');

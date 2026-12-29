@@ -52,7 +52,12 @@ class ImagesConfig extends BaseConfig
     /** Whether CMYK should be preserved as the colorspace when manipulating images. */
     public bool $preserveCmykColorspace = false;
 
-    /** Whether EXIF data should be preserved when manipulating and uploading images. */
+    /**
+     * Whether EXIF data should be preserved when manipulating and uploading images.
+     *
+     * If `rotateOnUploadByExifData` is disabled, uploaded images also keep their EXIF orientation, so browsers or image
+     * services can rotate them instead.
+     */
     public bool $preserveExifData = false;
 
     /**

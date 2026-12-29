@@ -305,6 +305,41 @@ it('removes orientation exif data when imagick and exif are available', function
     expect($exifData)->not->toHaveKey('ifd0.Orientation');
 });
 
+it('keeps or removes orientation exif data based on the config settings', function (?int $expected, bool $rotate, bool $preserveExifData) {
+    if (! $this->service->getIsImagick()) {
+        $this->markTestSkipped('Need Imagick to verify EXIF cleanup.');
+    }
+
+    if (! extension_loaded('exif')) {
+        $this->markTestSkipped('Need ext-exif to verify EXIF cleanup.');
+    }
+
+    $config = Cms::config()->images;
+    $originalRotate = $config->rotateOnUploadByExifData;
+    $originalPreserve = $config->preserveExifData;
+    $config->rotateOnUploadByExifData = $rotate;
+    $config->preserveExifData = $preserveExifData;
+
+    $path = $this->sandboxPath.'/image-rotated-180.jpg';
+    $oldContents = file_get_contents($path);
+
+    try {
+        $this->service->cleanImage($path);
+    } finally {
+        $config->rotateOnUploadByExifData = $originalRotate;
+        $config->preserveExifData = $originalPreserve;
+    }
+
+    // The image is always re-saved, so any embedded code is cleaned
+    expect(file_get_contents($path))->not->toBe($oldContents)
+        ->and($this->service->getExifData($path)['ifd0.Orientation'] ?? null)->toBe($expected);
+})->with([
+    'rotate, strip' => [null, true, false],
+    'rotate, preserve' => [Imagick::ORIENTATION_UNDEFINED, true, true],
+    'no rotate, strip' => [null, false, false],
+    'no rotate, preserve' => [4, false, true],
+]);
+
 describe('colors', function () {
     /**
      * @param  array{int, int, int}  $background
