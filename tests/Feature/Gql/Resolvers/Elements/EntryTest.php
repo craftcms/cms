@@ -203,6 +203,42 @@ it('narrows entries to those related to all relatedToAll ids', function () {
         ->and(array_column($result['data']['entries'], 'id'))->toBe([(string) $a->id]);
 });
 
+it('resolves concrete entry type fields without an inline fragment', function (bool $debugMode) {
+    $field = Field::factory()->create([
+        'handle' => 'related',
+        'type' => Entries::class,
+    ]);
+    $fieldLayout = FieldLayout::factory()->forField($field)->create();
+    $fixture = createResolverEntryFixture();
+    $fixture['entryType']->update(['fieldLayoutId' => $fieldLayout->id]);
+    EntryTypes::refreshEntryTypes();
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+
+    [$source, $target] = EntryModel::factory(2)
+        ->forSection($fixture['section'])
+        ->forEntryType($fixture['entryType'])
+        ->create()
+        ->map(fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->one())
+        ->all();
+    $source->setFieldValue('related', [$target->id]);
+    Elements::saveElement($source);
+
+    gqlActivateFullAccessSchema();
+    $gql = app(Gql::class);
+
+    $result = $gql->executeQuery($gql->getActiveSchema(), "{ entry(id: {$source->id}) { id related { id } } }", debugMode: $debugMode);
+
+    expect($result['errors'] ?? null)->toBeNull()
+        ->and($result['data']['entry'])->toBe([
+            'id' => (string) $source->id,
+            'related' => [['id' => (string) $target->id]],
+        ]);
+})->with([
+    'debug mode' => [true],
+    'production' => [false],
+]);
+
 it('only matches relatedToEntries criteria against entries the schema can read', function (bool $canReadTarget, bool $expectMatch) {
     $articles = createResolverEntryFixture('articles');
     $secret = createResolverEntryFixture('secret');
