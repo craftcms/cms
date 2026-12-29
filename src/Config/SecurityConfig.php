@@ -147,8 +147,8 @@ class SecurityConfig extends BaseConfig
      * the same schema as an OAuth access token with read and write access. Everyone else gets the public schema. Either
      * way, schema components can use the session, such as a cart stored in it, and the results aren’t cached.
      *
-     * The front end signs users in and out with the `users/login` and `users/logout` actions, gets a CSRF token from
-     * `users/session-info`, and sends it in an `X-CSRF-Token` header, or sends the `XSRF-TOKEN` cookie’s value in an
+     * The front end signs users in with the `users/login` action and out at the `routing.logoutPath`, gets a CSRF token
+     * from `users/session-info`, and sends it in an `X-CSRF-Token` header, or sends the `XSRF-TOKEN` cookie’s value in an
      * `X-XSRF-TOKEN` header. Its requests must include credentials, such as `fetch()`’s `credentials: 'include'`
      * option. Browsers only send the session cookie when the front end shares a registrable domain with Craft, such as
      * `shop.example.com` and `cms.example.com`.
