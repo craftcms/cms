@@ -30,7 +30,8 @@ jobs:
         github.event_name != 'pull_request' || (
           github.event.action != 'closed' &&
           (github.event.action != 'edited' || github.event.changes.base) &&
-          github.event.pull_request.head.repo.full_name == github.repository
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          !startsWith(github.head_ref, '5.') && !startsWith(github.head_ref, '4.')
         )
       )
     # A tag push and its accompanying branch push (e.g. cutting a release) can trigger two runs for the same
@@ -183,12 +184,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.head_ref }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
         run: |
           # A rerun of an older close event must not delete the branch of a PR that has since reopened
-          state=$(gh pr view "$PR_URL" --json state --jq .state)
-          if [ "$state" = "OPEN" ]; then
-            echo "The PR is open again, so cms-assets keeps its $BRANCH branch"
+          # or of a newer PR from the same branch
+          open=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base 6.x --state open --json number --jq length)
+          if [ "$open" -gt 0 ]; then
+            echo "An open PR still uses $BRANCH, so cms-assets keeps its branch"
             exit 0
           fi
           repo="https://x-access-token:${GITHUB_TOKEN}@github.com/craftcms/cms-assets.git"
