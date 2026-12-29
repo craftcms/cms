@@ -268,6 +268,9 @@ class Gql
                 $validationRules[KnownTypeNames::class],
                 $validationRules[FieldsOnCorrectType::class],
             );
+
+            // Without `FieldsOnCorrectType`, GraphQL can’t validate the arguments of every field
+            $validationRules[ArgumentsOnDefinedFields::class] = new ArgumentsOnDefinedFields;
         }
 
         $generalConfig = Cms::config();

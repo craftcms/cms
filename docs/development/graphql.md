@@ -354,6 +354,27 @@ query PositiveReviews {
 }
 ```
 
+Custom fields that return other elements, like [relational fields](#relationships), take arguments of their own. A custom field’s arguments, and the arguments of the fields nested within it, are only accepted when the custom field is selected within a fragment on a type that defines it:
+
+```graphql{5-12}
+query ReviewsWithResponses {
+  entries(section: "reviews") {
+    title
+
+    ... on review_Entry {
+      responses(limit: 3) {
+        title
+        children(limit: 1) {
+          title
+        }
+      }
+    }
+  }
+}
+```
+
+A query that passes any of those arguments outside of a fragment like this one gets a validation error in place of its results. This is the case whether or not `APP_DEBUG` is enabled, and for queries executed with the [`gql()` function](../reference/twig/functions.md#gql) in Twig.
+
 ::: tip
 Mouseover any token in the GraphiQL editor to view introspections, or open the **Documentation Explorer** to learn about the acceptable argument types for each [field type](../reference/field-types/README.md).
 :::

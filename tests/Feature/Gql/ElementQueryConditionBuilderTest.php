@@ -27,6 +27,7 @@ use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\Gql\ArgumentManager;
 use CraftCms\Cms\Gql\Contracts\GqlInlineFragmentInterface;
 use CraftCms\Cms\Gql\Data\GqlSchema;
+use CraftCms\Cms\Gql\Directives\Transform as TransformDirective;
 use CraftCms\Cms\Gql\ElementQueryConditionBuilder;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Section\Models\Section as SectionModel;
@@ -42,6 +43,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup as UserGroupModel;
 use CraftCms\Cms\User\Users as UsersService;
+use GraphQL\Error\Error as GraphQLError;
 use GraphQL\Language\AST\FragmentDefinitionNode;
 use GraphQL\Language\Parser;
 use GraphQL\Type\Definition\FieldDefinition;
@@ -81,13 +83,13 @@ query {
 GRAPHQL);
     $operation = $document->definitions[0];
     $fieldNode = $operation->selectionSet->selections[0];
-    $returnType = new ObjectType(['name' => 'EntryInterface', 'fields' => []]);
+    $returnType = gqlTypeWithAnyField('EntryInterface');
     $resolveInfo = new ResolveInfo(
         new FieldDefinition(['name' => 'entries', 'type' => Type::listOf($returnType)]),
         new ArrayObject([$fieldNode]),
         new ObjectType(['name' => 'Query', 'fields' => []]),
         ['entries'],
-        new Schema([]),
+        gqlSchemaWithAnyField(),
         [],
         null,
         $operation,
@@ -117,13 +119,13 @@ query {
 GRAPHQL);
     $operation = $document->definitions[0];
     $fieldNode = $operation->selectionSet->selections[0];
-    $returnType = new ObjectType(['name' => 'EntryInterface', 'fields' => []]);
+    $returnType = gqlTypeWithAnyField('EntryInterface');
     $resolveInfo = new ResolveInfo(
         new FieldDefinition(['name' => 'entries', 'type' => Type::listOf($returnType)]),
         new ArrayObject([$fieldNode]),
         new ObjectType(['name' => 'Query', 'fields' => []]),
         ['entries'],
-        new Schema([]),
+        gqlSchemaWithAnyField(),
         [],
         null,
         $operation,
@@ -195,11 +197,11 @@ function eagerLoadPlansForMatrixQuery(
     $document = Parser::parse($query);
     $operation = $document->definitions[0];
     $resolveInfo = new ResolveInfo(
-        new FieldDefinition(['name' => 'entry', 'type' => new ObjectType(['name' => 'EntryInterface', 'fields' => []])]),
+        new FieldDefinition(['name' => 'entry', 'type' => gqlTypeWithAnyField('EntryInterface', $document)]),
         new ArrayObject([$operation->selectionSet->selections[0]]),
         new ObjectType(['name' => 'Query', 'fields' => []]),
         ['entry'],
-        new Schema([]),
+        gqlSchemaWithAnyField($document),
         collect($document->definitions)
             ->whereInstanceOf(FragmentDefinitionNode::class)
             ->keyBy(fn (FragmentDefinitionNode $fragment) => $fragment->name->value)
@@ -645,6 +647,7 @@ it('resolves fields queried on a union of entry types as entry fields', function
     Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect());
     Fields::shouldReceive('getAllLayouts')->andReturn(collect());
 
+    // GraphQL doesn't validate fields selected on a union outside of a fragment, so they don't get their arguments
     $document = Parser::parse('{ newsEntries { _count(field: "addresses") addresses(email: "x*") { id } } }');
     $operation = $document->definitions[0];
     $resolveInfo = new ResolveInfo(
@@ -652,7 +655,7 @@ it('resolves fields queried on a union of entry types as entry fields', function
         new ArrayObject([$operation->selectionSet->selections[0]]),
         new ObjectType(['name' => 'Query', 'fields' => []]),
         ['newsEntries'],
-        new Schema([]),
+        gqlSchemaWithAnyField(),
         [],
         null,
         $operation,
@@ -663,8 +666,7 @@ it('resolves fields queried on a union of entry types as entry fields', function
     $builder->setArgumentManager(new ArgumentManager);
 
     expect(summarizeEagerLoadPlans($builder->extractQueryConditions()['with']))->toBe([
-        ['handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['email' => 'x*', 'groupId' => [5]], 'nested' => []],
-        ['handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['email' => 'x*', 'groupId' => [5]], 'nested' => [], 'count' => true],
+        ['handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['groupId' => [5]], 'nested' => []],
     ]);
 })->with([
     'entry type' => fn () => new ObjectType(['name' => 'news_Entry', 'fields' => []]),
@@ -674,6 +676,112 @@ it('resolves fields queried on a union of entry types as entry fields', function
         'interfaces' => [new InterfaceType(['name' => 'EntryInterface', 'fields' => []])],
     ]),
 ]);
+
+it('eager-loads fields that the type they’re selected on doesn’t define without their arguments', function () {
+    $entriesField = fn (int $id, string $handle) => new class(['id' => $id, 'handle' => $handle, 'context' => 'global']) extends Entries
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return ['sectionId' => [5]];
+        }
+    };
+    Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect([$entriesField(120, 'related'), $entriesField(121, 'other')]));
+    Fields::shouldReceive('getAllLayouts')->andReturn(collect());
+    Elements::partialMock()->shouldReceive('getAllElementTypes')->andReturn([]);
+
+    // GraphQL doesn't validate the arguments of `other`, as the type doesn't define it, but resolves it on types that do.
+    // Nor does it validate the fields within `other`, until a fragment names a type again. Fields that are resolved one
+    // element at a time get a builder of their own, which can't tell whether GraphQL validated the fields within them,
+    // so `related` only gets the argument it defines.
+    $document = Parser::parse(<<<'GRAPHQL'
+{
+  entry {
+    related(limit: 2, status: null, whereRaw: "1=1") { id }
+    other(status: null, relatedToEntries: [{ whereRaw: "1=1" }]) {
+      related(limit: 3, relatedToEntries: [{ whereRaw: "1=1" }]) { id }
+      ... on EntryInterface {
+        typed: related(limit: 4) { id }
+        other(trashed: true) { id }
+      }
+      ...relatedFields
+    }
+    _count(field: "other")
+  }
+}
+
+fragment relatedFields on EntryInterface {
+  named: related(limit: 5) {
+    other(limit: 6) { id }
+  }
+}
+GRAPHQL);
+    $operation = $document->definitions[0];
+    $entryType = new ObjectType([
+        'name' => 'EntryInterface',
+        'fields' => function () use (&$entryType): array {
+            return [
+                'related' => ['type' => Type::listOf($entryType), 'args' => ['limit' => Type::int()]],
+                '_count' => ['type' => Type::int(), 'args' => ['field' => Type::nonNull(Type::string())]],
+            ];
+        },
+    ]);
+    $resolveInfo = new ResolveInfo(
+        new FieldDefinition(['name' => 'entry', 'type' => $entryType]),
+        new ArrayObject([$operation->selectionSet->selections[0]]),
+        new ObjectType(['name' => 'Query', 'fields' => []]),
+        ['entry'],
+        new Schema(['typeLoader' => fn (string $name): ?Type => $name === 'EntryInterface' ? $entryType : null]),
+        collect($document->definitions)
+            ->whereInstanceOf(FragmentDefinitionNode::class)
+            ->keyBy(fn (FragmentDefinitionNode $fragment) => $fragment->name->value)
+            ->all(),
+        null,
+        $operation,
+        [],
+    );
+
+    $builder = new ElementQueryConditionBuilder(['resolveInfo' => $resolveInfo]);
+    $builder->setArgumentManager(new ArgumentManager);
+
+    // Every plan keeps the schema's conditions
+    expect(summarizeEagerLoadPlans($builder->extractQueryConditions()['with']))->toBe([
+        ['handle' => 'related', 'alias' => 'related', 'criteria' => ['limit' => 2, 'sectionId' => [5]], 'nested' => []],
+        ['handle' => 'other', 'alias' => 'other', 'criteria' => ['sectionId' => [5]], 'nested' => [
+            ['handle' => 'related', 'alias' => 'related', 'criteria' => ['sectionId' => [5]], 'nested' => []],
+            ['handle' => 'related', 'alias' => 'typed', 'criteria' => ['limit' => 4, 'sectionId' => [5]], 'nested' => []],
+            ['handle' => 'other', 'alias' => 'other', 'criteria' => ['sectionId' => [5]], 'nested' => []],
+            ['handle' => 'related', 'alias' => 'named', 'criteria' => ['limit' => 5, 'sectionId' => [5]], 'nested' => [
+                ['handle' => 'other', 'alias' => 'other', 'criteria' => ['sectionId' => [5]], 'nested' => []],
+            ]],
+        ]],
+        ['handle' => 'other', 'alias' => 'other', 'criteria' => ['sectionId' => [5]], 'nested' => [], 'count' => true],
+    ]);
+});
+
+it('doesn’t eager-load transforms from a `@transform` argument value that doesn’t fit its type', function () {
+    Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect());
+
+    $document = Parser::parse('{ assets @transform(width: "100") { url } }');
+    $operation = $document->definitions[0];
+    $assetType = new ObjectType(['name' => 'AssetInterface', 'fields' => ['url' => Type::string()]]);
+    $resolveInfo = new ResolveInfo(
+        new FieldDefinition(['name' => 'assets', 'type' => Type::listOf($assetType)]),
+        new ArrayObject([$operation->selectionSet->selections[0]]),
+        new ObjectType(['name' => 'Query', 'fields' => []]),
+        ['assets'],
+        new Schema(['directives' => [TransformDirective::create()]]),
+        [],
+        null,
+        $operation,
+        [],
+    );
+
+    $builder = new ElementQueryConditionBuilder(['resolveInfo' => $resolveInfo]);
+    $builder->setArgumentManager(new ArgumentManager);
+
+    expect(fn () => $builder->extractQueryConditions())
+        ->toThrow(GraphQLError::class, 'Argument "width" has invalid value "100"');
+});
 
 /**
  * Returns the criteria of the eager-loading plan for a relation field queried with the given arguments.
@@ -721,11 +829,11 @@ function relationFieldPlanCriteria(string $fieldClass, string $arguments, array 
     $document = Parser::parse("{ entry { related($arguments) { id } } }");
     $operation = $document->definitions[0];
     $resolveInfo = new ResolveInfo(
-        new FieldDefinition(['name' => 'entry', 'type' => new ObjectType(['name' => 'EntryInterface', 'fields' => []])]),
+        new FieldDefinition(['name' => 'entry', 'type' => gqlTypeWithAnyField('EntryInterface', $document)]),
         new ArrayObject([$operation->selectionSet->selections[0]]),
         new ObjectType(['name' => 'Query', 'fields' => []]),
         ['entry'],
-        new Schema([]),
+        gqlSchemaWithAnyField($document),
         [],
         null,
         $operation,
@@ -911,11 +1019,11 @@ it('limits counts to the elements the schema allows the counted field to return'
     $document = Parser::parse("query { entries { $selections } }");
     $operation = $document->definitions[0];
     $resolveInfo = new ResolveInfo(
-        new FieldDefinition(['name' => 'entries', 'type' => Type::listOf(new ObjectType(['name' => 'EntryInterface', 'fields' => []]))]),
+        new FieldDefinition(['name' => 'entries', 'type' => Type::listOf(gqlTypeWithAnyField('EntryInterface', $document))]),
         new ArrayObject([$operation->selectionSet->selections[0]]),
         new ObjectType(['name' => 'Query', 'fields' => []]),
         ['entries'],
-        new Schema([]),
+        gqlSchemaWithAnyField($document),
         [],
         null,
         $operation,

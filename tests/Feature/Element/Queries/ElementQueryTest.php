@@ -9,6 +9,8 @@ use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Models\Element as ElementModel;
 use CraftCms\Cms\Element\Queries\AddressQuery;
+use CraftCms\Cms\Element\Queries\AssetQuery;
+use CraftCms\Cms\Element\Queries\Attributes\ElementQueryParam;
 use CraftCms\Cms\Element\Queries\ContentBlockQuery;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Element\Queries\EntryQuery;
@@ -629,6 +631,65 @@ it('applies params, and params a subclass adds, from criteria', function () {
         ->and($query->canSetProperty('cache'))->toBeTrue()
         ->and($query->canSetProperty('Section'))->toBeTrue();
 });
+
+it('only treats these methods as params without a param attribute', function (string $queryClass, array $expected) {
+    $query = new $queryClass;
+
+    // Params that are declared with an attribute, or listed by the base query class
+    $declared = [
+        ...array_keys(ElementQueryParam::all($queryClass)),
+        ...new ReflectionClassConstant(ElementQuery::class, 'PARAM_SETTERS')->getValue(),
+    ];
+
+    // The rest are public methods that only the query class and its traits declare, which criteria and GraphQL
+    // arguments can call by name, so a new one should be a param rather than something that happens to be public
+    $undeclared = [];
+
+    foreach (new ReflectionClass($query)->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+        if ($query->isParam($method->getName()) && ! in_array($method->getName(), $declared, true)) {
+            $undeclared[] = $method->getName();
+        }
+    }
+
+    sort($undeclared);
+
+    expect($undeclared)->toBe($expected);
+})->with([
+    'addresses' => [AddressQuery::class, [
+        'allowOwnerDrafts',
+        'allowOwnerRevisions',
+        'owner',
+        'primaryOwner',
+        'setNestedElementsDefaultOrderBy',
+        'shouldApplyNestedElementParams',
+    ]],
+    'assets' => [AssetQuery::class, [
+        'folderPath',
+        'savable',
+    ]],
+    'content blocks' => [ContentBlockQuery::class, [
+        'allowOwnerDrafts',
+        'allowOwnerRevisions',
+        'owner',
+        'primaryOwner',
+        'setNestedElementsDefaultOrderBy',
+        'shouldApplyNestedElementParams',
+    ]],
+    'entries' => [EntryQuery::class, [
+        'allowOwnerDrafts',
+        'allowOwnerRevisions',
+        'owner',
+        'primaryOwner',
+        'savable',
+        'setNestedElementsDefaultOrderBy',
+        'shouldApplyNestedElementParams',
+    ]],
+    'users' => [UserQuery::class, [
+        'authorOf',
+        'can',
+        'withGroups',
+    ]],
+]);
 
 it('scopes macros to the query class they are registered on', function () {
     EntryQuery::macro('entryOnly', fn () => static::class);

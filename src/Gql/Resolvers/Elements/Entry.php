@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Gql\Resolvers\Elements;
 
-use BadMethodCallException;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
@@ -56,15 +55,10 @@ class Entry extends ElementResolver
             }
 
             $query->where(function (Builder $query) use ($pairs): void {
-                if (isset($pairs['sections'])) {
-                    $sectionIds = collect($pairs['sections'])
-                        ->map(fn (string $uid) => Sections::getSectionByUid($uid)?->id)
-                        ->filter()
-                        ->all();
+                $sectionIds = self::sectionIds($pairs);
 
-                    if (! empty($sectionIds)) {
-                        $query->orWhereIn('entries.sectionId', $sectionIds);
-                    }
+                if (! empty($sectionIds)) {
+                    $query->orWhereIn('entries.sectionId', $sectionIds);
                 }
 
                 if (isset($pairs['nestedentryfields'])) {
@@ -101,22 +95,43 @@ class Entry extends ElementResolver
             return $query;
         }
 
-        foreach ($arguments as $key => $value) {
-            try {
-                $query->$key($value);
-            } catch (BadMethodCallException $e) {
-                if ($value !== null) {
-                    throw $e;
-                }
+        // A field’s nested entries are left alone (except at the root level), as their visibility is determined by
+        // their owners. `fieldId` is an argument too, so this is checked before the arguments are applied.
+        $nested = $source !== null && $query instanceof EntryQuery && $query->fieldId;
+
+        // Other fields’ entries are limited to the schema’s sections, like they are when they’re eager-loaded
+        if ($source !== null && ! $nested && $query instanceof EntryQuery) {
+            $sectionIds = self::sectionIds(GqlHelper::extractAllowedEntitiesFromSchema('read'));
+
+            if (empty($sectionIds)) {
+                return ElementCollection::empty();
             }
+
+            $query->whereIn('entries.sectionId', $sectionIds);
         }
 
-        // Limit authenticated queries to entries the user can view. Nested entries (except at the root level) are
-        // left alone, as their visibility is determined by their owners.
-        if (GqlHelper::getSchemaUser() && $query instanceof EntryQuery && ($source === null || ! $query->fieldId)) {
+        static::applyArguments($query, $arguments);
+
+        // Limit authenticated queries to entries the user can view
+        if (GqlHelper::getSchemaUser() && $query instanceof EntryQuery && ! $nested) {
             $query->editable();
         }
 
         return $query;
+    }
+
+    /**
+     * Returns the IDs of the sections the schema allows.
+     *
+     * @param  array<string, list<string>>  $pairs  The entities the schema allows, indexed by type
+     * @return list<int>
+     */
+    private static function sectionIds(array $pairs): array
+    {
+        return collect($pairs['sections'] ?? [])
+            ->map(fn (string $uid) => Sections::getSectionByUid($uid)?->id)
+            ->filter()
+            ->values()
+            ->all();
     }
 }

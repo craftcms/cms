@@ -12,7 +12,6 @@ use craft\elements\GlobalSet as GlobalSetElement;
 use craft\gql\base\ElementResolver;
 use craft\helpers\Gql as GqlHelper;
 use CraftCms\Cms\Element\ElementCollection;
-use yii\base\UnknownMethodException;
 
 /**
  * Class GlobalSet
@@ -27,15 +26,7 @@ class GlobalSet extends ElementResolver
     {
         $query = GlobalSetElement::find();
 
-        foreach ($arguments as $key => $value) {
-            try {
-                $query->$key($value);
-            } catch (UnknownMethodException $e) {
-                if ($value !== null) {
-                    throw $e;
-                }
-            }
-        }
+        static::applyArguments($query, $arguments);
 
         $pairs = GqlHelper::extractAllowedEntitiesFromSchema('read');
 
