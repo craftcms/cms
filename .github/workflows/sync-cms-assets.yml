@@ -61,8 +61,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
-          # Build the PR branch itself, not its merge with the base branch
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Build the PR branch itself, not its merge with the base branch. Check out its current tip rather
+          # than the event's head SHA, so a rerun of an older run can't publish stale assets.
+          ref: ${{ github.head_ref || github.sha }}
 
       - name: Fetch merge commit
         # The split action takes its commit message from `git show $GITHUB_SHA`, which is the PR's merge commit
