@@ -86,4 +86,8 @@ jobs:
 
       - name: Build
         if: steps.changes.outputs.changed
+        env:
+          # The build needs more than the 2 GB heap Node defaults to on runners with 8 GB of memory, which is what
+          # private repositories get
+          NODE_OPTIONS: --max-old-space-size=4096
         run: scripts/docs/preview.sh build
