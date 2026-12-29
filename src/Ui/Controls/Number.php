@@ -58,8 +58,8 @@ class Number extends Text
      */
     private static function renderWithUnitHtml(ControlPayload $control, mixed $value, array $units, array $attributes, UiHtmlRenderer $renderer): string
     {
-        // A bare number is raw, even beside a locale, so it's posted without one.
-        $locale = isset($control->props['locale']) && is_array($value) ? ($value['locale'] ?? $control->props['locale']) : null;
+        // A number without a locale is raw, even beside one, so it's posted without one.
+        $locale = isset($control->props['locale']) && is_array($value) ? ($value['locale'] ?? null) : null;
         $value = is_array($value) ? $value : ['value' => $value];
         $name = $attributes['name'];
         $unit = $value['unit'] ?? $units[0]['value'] ?? null;

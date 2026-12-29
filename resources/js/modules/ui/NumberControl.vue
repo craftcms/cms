@@ -44,9 +44,13 @@
       return undefined;
     }
 
-    return typeof props.value.locale === 'string'
-      ? props.value.locale
-      : props.control.props.locale;
+    if (typeof props.value.locale === 'string') {
+      return props.value.locale;
+    }
+
+    // A raw number held with a unit, such as a bare number after its first
+    // edit, stays raw.
+    return 'unit' in props.value ? undefined : props.control.props.locale;
   });
   // With units, the value is always held as `value` and `unit` keys, and the
   // first unit is chosen by default.

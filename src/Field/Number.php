@@ -79,7 +79,7 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
     #[Override]
     public static function phpType(): string
     {
-        return 'int|float|null';
+        return sprintf('int|float|\\%s|null', NumberData::class);
     }
 
     #[Override]

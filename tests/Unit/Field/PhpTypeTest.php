@@ -11,6 +11,7 @@ use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Json;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Money;
+use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\Range;
 use CraftCms\Cms\Field\Users;
 use CraftCms\Cms\Tests\TestClasses\Element\Eloquent\CustomersField;
@@ -60,6 +61,7 @@ test('normalized values satisfy phpType()', function (Closure $field, mixed $val
     'Range without a value' => [fn () => new Range, null],
     'Money with an amount' => [fn () => new Money, ['value' => '12.34']],
     'Money without an amount' => [fn () => new Money, null],
+    'Number with a unit' => [fn () => new Number(['showUnit' => true]), ['value' => 5, 'unit' => 'meter']],
 ]);
 
 test('relational phpType() strings give each generic class every template type', function (string $fieldClass) {
