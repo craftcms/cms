@@ -64,15 +64,15 @@
 - `craft.app.request.isPreview` is now `true` for any request with a preview token, including action requests made from preview pages, such as Sprig component renders. ([#21672](https://github.com/craftcms/cms/pull/21672))
 - Added the `save_Address` and `deleteAddress` GraphQL mutations, which let authenticated users add, update, and delete their own addresses, as well as the addresses of users they can edit. ([#20390](https://github.com/craftcms/cms/pull/20390))
 - Link fields can now be eager-loaded. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20842](https://github.com/craftcms/cms/pull/20842))
-- Added the `statefulDomains` config setting, which lets first-party front ends, such as single-page apps, sign users in with Craft’s session and make GraphQL API requests as them. Requests from those domains get CORS headers that allow credentials, and GraphQL requests need a CSRF token. Guests on those domains get the public schema with access to their session.
+- Added the `statefulDomains` config setting, which lets first-party front ends authenticate GraphQL API requests with Craft’s session. ([#21627](https://github.com/craftcms/cms/pull/21627))
 
 ### Extensibility
 
 - Added `craft\services\Composer::MIN_VERSION`, `getIsAvailable()`, `getIsAvailableForUi()`, and `getUnavailableReason()`.
 - Added `craft\gql\mutations\Address`. ([#20390](https://github.com/craftcms/cms/pull/20390))
-- Added `craft\config\GeneralConfig::$statefulDomains` and `statefulDomains()`.
-- Added `craft\models\GqlSchema::$session`.
-- Added `craft\web\Request::getIsFromStatefulDomain()`.
+- Added `craft\config\GeneralConfig::$statefulDomains` and `statefulDomains()`. ([#21627](https://github.com/craftcms/cms/pull/21627))
+- Added `craft\models\GqlSchema::$session`. ([#21627](https://github.com/craftcms/cms/pull/21627))
+- Added `craft\web\Request::getIsFromStatefulDomain()`. ([#21627](https://github.com/craftcms/cms/pull/21627))
 - Added `craft\gql\resolvers\mutations\Address`. ([#20390](https://github.com/craftcms/cms/pull/20390))
 - Added `craft\helpers\App::composerCommand()`. ([#20487](https://github.com/craftcms/cms/pull/20487))
 - Added `craft\helpers\App::craftCommand()`. ([#20487](https://github.com/craftcms/cms/pull/20487))
