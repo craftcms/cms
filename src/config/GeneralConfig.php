@@ -2370,6 +2370,9 @@ class GeneralConfig extends BaseConfig
      *
      * Setting this to `true` will result in larger image file sizes.
      *
+     * If <config5:rotateImagesOnUploadByExifData> is disabled, uploaded images will also keep their EXIF orientation,
+     * so browsers or image services can rotate them instead.
+     *
      * This will only have effect if ImageMagick is in use.
      *
      * ::: code
@@ -2727,6 +2730,8 @@ class GeneralConfig extends BaseConfig
 
     /**
      * @var bool Whether Craft should rotate images according to their EXIF data on upload.
+     *
+     * When disabled, Craft removes the EXIF orientation from uploaded images, unless <config5:preserveExifData> is enabled.
      *
      * ::: code
      * ```php Static Config
