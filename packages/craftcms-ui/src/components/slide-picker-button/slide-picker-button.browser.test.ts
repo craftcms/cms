@@ -609,3 +609,12 @@ it('keeps its whole outline when it starts partway through a device pixel', asyn
   expect(line).toHaveLength(4);
   expect(new Set(line).size).toBe(1);
 });
+
+it('runs the line at the end of the filled segments over the outline, so no gap opens between them', async () => {
+  const button = await renderChoices(50);
+  const line = getComputedStyle(track(button).children[1]!, '::after');
+  const outline = getComputedStyle(track(button), '::before');
+
+  expect(line.insetBlock).toBe('0px');
+  expect(line.borderInlineEndColor).toBe(outline.borderTopColor);
+});

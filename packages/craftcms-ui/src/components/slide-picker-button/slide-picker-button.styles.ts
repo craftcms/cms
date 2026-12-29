@@ -63,8 +63,11 @@ export default css`
     --_divider: var(--c-color-neutral-border-quiet);
   }
 
+  /* It's the color of the outline around the filled run, so it runs over it.
+     Inside it, rounding to device pixels can leave a gap between them. */
   .segment.is-last-active:not(:last-child)::after {
     --_divider: var(--c-color-neutral-border-loud);
+    inset-block: 0;
   }
 
   craft-popover::part(popup) {
