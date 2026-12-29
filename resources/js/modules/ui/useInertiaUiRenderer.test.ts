@@ -10,7 +10,10 @@ import {
 } from 'vue';
 import {afterEach, describe, expect, it, vi} from 'vite-plus/test';
 import type {UiChangeKind, UiPayload, UiValue, UiValues} from './types';
-import {useInertiaUiRenderer} from './useInertiaUiRenderer';
+import {
+  useInertiaUiRenderer,
+  type UiRendererInstance,
+} from './useInertiaUiRenderer';
 
 const payload: UiPayload = {
   scope: ['settings'],
@@ -494,6 +497,49 @@ describe('useInertiaUiRenderer', () => {
 
     expect(integration.onMutation({ink: 'base64:dGVhbA=='})).toBe(false);
     expect(integration.onMutation({ink: 'base64:cmVk'})).toBe(true);
+  });
+
+  it('takes defaults in UIs the renderer fills in itself as defaults, not edits', async () => {
+    const ink = (initialValue?: null) => ({
+      control: {
+        path: ['fields', 'ink'],
+        deltaGroup: ['fields', 'ink'],
+        mode: 'editable',
+        ...(initialValue === null ? {initialValue} : {}),
+      },
+    });
+    const placeholder: UiPayload = {
+      ...rootPayload,
+      nodes: [ink()] as unknown as UiPayload['nodes'],
+      values: {},
+    };
+    const filled: UiPayload = {
+      ...rootPayload,
+      nodes: [ink(null)] as unknown as UiPayload['nodes'],
+      values: {fields: {ink: 'base64:dGVhbA=='}},
+    };
+    let form!: InertiaForm<{fields?: Record<string, string>}>;
+    let integration!: TestIntegration;
+
+    mount(() => {
+      form = useForm<{fields?: Record<string, string>}>({});
+      integration = useInertiaUiRenderer(form, placeholder);
+      integration.renderer.value = {
+        payload: () => filled,
+        advanceBaseline: vi.fn(),
+        currentValues: () => structuredClone(filled.values),
+        resetValues: vi.fn(),
+        setValue: vi.fn(),
+      } as unknown as UiRendererInstance;
+    });
+
+    expect(integration.onMutation({fields: {ink: 'base64:dGVhbA=='}})).toBe(
+      false
+    );
+    await nextTick();
+    expect(form.data()).toEqual({fields: {ink: 'base64:dGVhbA=='}});
+    expect(form.isDirty).toBe(false);
+    expect(integration.onMutation({fields: {ink: 'base64:cmVk'}})).toBe(true);
   });
 
   it('clears a default once the server holds it, so the form isn’t left dirty', async () => {

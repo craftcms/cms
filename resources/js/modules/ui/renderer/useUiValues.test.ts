@@ -51,7 +51,7 @@ describe('useUiValues', () => {
   it('submits a reused nested control’s value shown in place of the one the server holds', () => {
     const state = useUiValues(empty());
 
-    state.adoptBaseline([...group, 'entries', 'block1'], source, nodes);
+    state.adoptBaseline([[...group, 'entries', 'block1']], source, nodes);
     state.adopt({...empty(), nodes, values: source});
 
     expect(state.mutation(nodes)).toEqual(source);

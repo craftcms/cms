@@ -67,8 +67,9 @@ export function useInertiaUiRenderer<
    * place of the ones the server holds, which the next save submits whether or
    * not they're edited. See `Control::initialValue()`.
    */
-  function initialMutation(): UiPayload['values'] {
-    const current = toValue(payload);
+  function initialMutation(
+    current: UiPayload | null | undefined
+  ): UiPayload['values'] {
     let seeded = false;
 
     if (current) {
@@ -87,6 +88,8 @@ export function useInertiaUiRenderer<
   let appliedMutation = '{}';
   /** The mutation the payload starts out with, as {@link initialMutation}. */
   let seed: UiPayload['values'] = {};
+  /** The payload {@link seed} was read from. */
+  let seededFrom: UiPayload | null | undefined;
   /** The seeded delta groups edited away from their seed, as JSON paths. */
   const editedGroups = new Set<string>();
 
@@ -97,7 +100,7 @@ export function useInertiaUiRenderer<
     () => toValue(payload),
     (currentPayload) => {
       values.value = clone(currentPayload?.values ?? {});
-      adoptSeed();
+      adoptSeed(currentPayload);
     }
   );
 
@@ -139,6 +142,9 @@ export function useInertiaUiRenderer<
    * a tick later for callers that can wait.
    */
   function onMutation(mutation: UiPayload['values']): boolean {
+    // The renderer fills in some UIs itself, such as reused Matrix blocks,
+    // and their defaults aren't edits either.
+    adoptSeed(shownPayload());
     const edits = withoutSeed(mutation);
     const serialized = JSON.stringify(edits);
     const repeated = serialized === appliedMutation;
@@ -155,7 +161,7 @@ export function useInertiaUiRenderer<
    * an autosave may already have stored the other value.
    */
   function withoutSeed(mutation: UiPayload['values']): UiPayload['values'] {
-    const current = toValue(payload);
+    const current = shownPayload();
 
     if (!current || !Object.keys(seed).length) {
       return mutation;
@@ -206,13 +212,23 @@ export function useInertiaUiRenderer<
     return result;
   }
 
+  /** The payload as the renderer shows it, with its own refreshes applied. */
+  function shownPayload(): UiPayload | null | undefined {
+    return renderer.value?.payload?.() ?? toValue(payload);
+  }
+
   /**
    * Takes the values a payload newly starts out with, such as those of a
    * deferred tab, as the form's defaults, so they're submitted without
    * reading as edits.
    */
-  function adoptSeed(): void {
-    const next = initialMutation();
+  function adoptSeed(current: UiPayload | null | undefined): void {
+    if (current === seededFrom) {
+      return;
+    }
+
+    seededFrom = current;
+    const next = initialMutation(current);
     // Keys whose defaults were settled, such as by an autosave, are cleared too.
     const changed = [
       ...new Set([...Object.keys(seed), ...Object.keys(next)]),
@@ -317,7 +333,8 @@ export function useInertiaUiRenderer<
   }
 
   function seedMutation(): void {
-    seed = initialMutation();
+    seededFrom = toValue(payload);
+    seed = initialMutation(seededFrom);
     editedGroups.clear();
     replaceMutation(seed);
     appliedMutation = '{}';
