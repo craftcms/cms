@@ -99,6 +99,28 @@ it('queries by properties', function (string $property, mixed $value, mixed $par
     ['foo', ['foo', 'bar'], 2],
 ]);
 
+test('owner() hydrates addresses with the given owner', function () {
+    $field = Field::factory()->create(['type' => Addresses::class]);
+    Fields::refreshFields();
+
+    $owner = Entry::factory()->createElement();
+    $fieldAddress = Address::factory()->create([
+        'primaryOwnerId' => $owner->id,
+        'fieldId' => $field->id,
+    ]);
+
+    DB::table(Table::ELEMENTS_OWNERS)->insert([
+        'elementId' => $fieldAddress->id,
+        'ownerId' => $owner->id,
+        'sortOrder' => 1,
+    ]);
+
+    $address = new AddressQuery()->owner($owner)->fieldId($field->id)->one();
+
+    expect($address->getOwner())->toBe($owner)
+        ->and($address->getPrimaryOwner())->toBe($owner);
+});
+
 describe('distanceTo', function () {
     // The length of one degree along a great circle of a sphere with Earth’s mean radius (6,371,008.8 m)
     $degree = 6371008.8 * M_PI / 180;
@@ -313,6 +335,7 @@ describe('distanceTo', function () {
         'infinite longitude' => [['latitude' => 0, 'longitude' => INF]],
         'infinite max' => [['latitude' => 0, 'longitude' => 0, 'max' => INF]],
         'overflowing min' => [['latitude' => 0, 'longitude' => 0, 'min' => '1e309']],
+        'max overflowing after unit conversion' => [['latitude' => 0, 'longitude' => 0, 'max' => 1e308, 'unit' => 'km']],
         'unknown unit' => [['latitude' => 0, 'longitude' => 0, 'max' => 10, 'unit' => 'furlongs']],
         'non-string unit' => [['latitude' => 0, 'longitude' => 0, 'max' => 10, 'unit' => 1000]],
     ]);

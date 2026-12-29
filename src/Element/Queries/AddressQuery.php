@@ -8,7 +8,6 @@ use CraftCms\Cms\Address\Addresses;
 use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Address\Enums\DistanceUnit;
 use CraftCms\Cms\Database\Table;
-use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Enums\ElementQueryParamType;
 use CraftCms\Cms\Element\Queries\Attributes\ElementQueryParam;
 use CraftCms\Cms\Element\Queries\Concerns\QueriesNestedElements;
@@ -21,6 +20,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Override;
+use stdClass;
 use Tpetry\QueryExpressions\Language\Alias;
 
 /**
@@ -1190,6 +1190,10 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
             }
 
             $limits[$key] = $limit === null || $limit === '' ? null : (float) $limit * $unit->meters();
+
+            if ($limits[$key] !== null && ! is_finite($limits[$key])) {
+                throw new InvalidArgumentException("distanceTo’s $key is too large.");
+            }
         }
 
         $distance = $this->distanceSql($latitude, $longitude);
@@ -1309,19 +1313,34 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
     }
 
     /**
-     * @param  array<string, mixed>  $row
+     * @param  stdClass[]  $items
+     * @return Address[]|array<array<string, mixed>>
      */
     #[Override]
-    public function createElement(array $row): ElementInterface
+    public function hydrate(array $items): array
     {
-        $element = parent::createElement($row);
+        $elements = parent::hydrate($items);
 
-        // Placeholder elements are returned as they are, so give them the distance this query calculated, too
-        if ($element instanceof Address && array_key_exists('distance', $row)) {
-            $element->distance = $row['distance'] === null ? null : (float) $row['distance'];
+        if ($this->distanceTo === null || $this->asArray) {
+            return $elements;
         }
 
-        return $element;
+        // Placeholder elements are returned as they are, so give them the distance this query calculated, too
+        $distances = [];
+
+        foreach ($items as $row) {
+            if (isset($row->id, $row->siteId) && property_exists($row, 'distance')) {
+                $distances["$row->id-$row->siteId"] = $row->distance === null ? null : (float) $row->distance;
+            }
+        }
+
+        foreach ($elements as $element) {
+            if ($element instanceof Address && array_key_exists($key = "$element->id-$element->siteId", $distances)) {
+                $element->distance = $distances[$key];
+            }
+        }
+
+        return $elements;
     }
 
     /** @return Collection<int, FieldLayout> */
