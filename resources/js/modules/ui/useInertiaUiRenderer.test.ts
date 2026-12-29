@@ -424,6 +424,13 @@ describe('useInertiaUiRenderer', () => {
         fields: {ink: 'base64:dGVhbA=='},
       })
     ).toBe(true);
+
+    // Once edited away from it, going back to the default is an edit too, as
+    // an autosave may already have stored the other value.
+    expect(integration.onMutation({fields: {ink: 'base64:cmVk'}})).toBe(true);
+    expect(integration.onMutation({fields: {ink: 'base64:dGVhbA=='}})).toBe(
+      true
+    );
   });
 
   it('takes values shown on a deferred tab in place of the server’s as defaults, not edits', async () => {

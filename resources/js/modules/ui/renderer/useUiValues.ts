@@ -103,9 +103,19 @@ export function useUiValues(initial: UiPayload) {
   /**
    * Adds the values `source` has at `scope` to the baseline, where the
    * baseline has none, such as for a nested UI the client hadn't shown yet.
+   * The initial values of `nodes`' controls apply first, as in
+   * {@link adoptDeferred}.
    */
-  function adoptBaseline(scope: string[], source: UiValues): void {
-    baseline = withMissingValues(baseline, scope, valueAt(source, scope));
+  function adoptBaseline(
+    scope: string[],
+    source: UiValues,
+    nodes: UiNodePayload[]
+  ): void {
+    baseline = withMissingValues(
+      baseline,
+      scope,
+      valueAt(withInitialValues(source, nodes), scope)
+    );
   }
 
   /** Seeds the values again from `source`, as mounting it would have. */

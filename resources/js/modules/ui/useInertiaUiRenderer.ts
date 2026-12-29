@@ -87,6 +87,8 @@ export function useInertiaUiRenderer<
   let appliedMutation = '{}';
   /** The mutation the payload starts out with, as {@link initialMutation}. */
   let seed: UiPayload['values'] = {};
+  /** The seeded delta groups edited away from their seed, as JSON paths. */
+  const editedGroups = new Set<string>();
 
   // Held as the form's defaults, so it's submitted without reading as an edit.
   seedMutation();
@@ -147,7 +149,11 @@ export function useInertiaUiRenderer<
     return !repeated && Object.keys(edits).length > 0;
   }
 
-  /** `mutation`, without the groups still holding the values they started with. */
+  /**
+   * `mutation`, without the groups still holding the values they started with.
+   * Once a group is edited to another value, editing it back is an edit too:
+   * an autosave may already have stored the other value.
+   */
   function withoutSeed(mutation: UiPayload['values']): UiPayload['values'] {
     const current = toValue(payload);
 
@@ -160,27 +166,39 @@ export function useInertiaUiRenderer<
     visitControls(current.nodes, (control) => {
       const group = control.deltaGroup;
       const seeded = valueAt(seed, group);
+      const value = valueAt(result, group);
 
-      if (
-        seeded !== undefined &&
-        JSON.stringify(valueAt(result, group)) === JSON.stringify(seeded)
-      ) {
-        // A group at the root is the whole mutation.
-        if (!group.length) {
-          result = {};
+      if (seeded === undefined || value === undefined) {
+        return;
+      }
 
-          return;
-        }
+      const key = JSON.stringify(group);
 
-        unsetValue(result, group);
+      if (editedGroups.has(key)) {
+        return;
+      }
 
-        // Drop the records the group leaves empty.
-        for (let depth = group.length - 1; depth > 0; depth--) {
-          const parent = valueAt(result, group.slice(0, depth));
+      if (JSON.stringify(value) !== JSON.stringify(seeded)) {
+        editedGroups.add(key);
 
-          if (isRecord(parent) && !Object.keys(parent).length) {
-            unsetValue(result, group.slice(0, depth));
-          }
+        return;
+      }
+
+      // A group at the root is the whole mutation.
+      if (!group.length) {
+        result = {};
+
+        return;
+      }
+
+      unsetValue(result, group);
+
+      // Drop the records the group leaves empty.
+      for (let depth = group.length - 1; depth > 0; depth--) {
+        const parent = valueAt(result, group.slice(0, depth));
+
+        if (isRecord(parent) && !Object.keys(parent).length) {
+          unsetValue(result, group.slice(0, depth));
         }
       }
     });
@@ -300,6 +318,7 @@ export function useInertiaUiRenderer<
 
   function seedMutation(): void {
     seed = initialMutation();
+    editedGroups.clear();
     replaceMutation(seed);
     appliedMutation = '{}';
     form.defaults();
