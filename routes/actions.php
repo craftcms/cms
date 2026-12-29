@@ -152,6 +152,7 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
                 ->middleware('throttle:'.LoginRateLimiter::NAME);
             Route::post('users/login-with-passkey', [PasskeyController::class, 'login'])
                 ->middleware('throttle:'.LoginRateLimiter::NAME);
+            Route::match(['get', 'post'], 'users/logout', [LoginController::class, 'logout']);
             Route::any('users/redirect', [LoginController::class, 'redirect']);
             Route::post('users/set-password', [SetPasswordController::class, 'store']);
             Route::post('users/verify-email', [VerifyEmailController::class, 'store']);
