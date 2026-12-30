@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Gql\Resolvers;
 
+use BadMethodCallException;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementCollection;
@@ -13,6 +14,7 @@ use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
 use CraftCms\Cms\Gql\ArgumentManager;
 use CraftCms\Cms\Gql\Contracts\GqlInlineFragmentFieldInterface;
 use CraftCms\Cms\Gql\ElementQueryConditionBuilder;
+use CraftCms\Cms\Gql\Exceptions\GqlException;
 use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Fields;
@@ -123,7 +125,7 @@ abstract class ElementResolver extends Resolver
         }
 
         if ($maxGraphqlResults > 0) {
-            $queryLimit = is_null($query->getLimit()) ? $maxGraphqlResults : min($maxGraphqlResults, $query->getLimit());
+            $queryLimit = $query->getLimit() === null ? $maxGraphqlResults : min($maxGraphqlResults, $query->getLimit());
             $query->limit($queryLimit);
         }
 
@@ -150,5 +152,43 @@ abstract class ElementResolver extends Resolver
     public static function prepareRootQuery(array $arguments): mixed
     {
         return static::prepareQuery(null, $arguments);
+    }
+
+    /**
+     * Applies arguments to an element query, by calling the param method or setting the custom field each one names.
+     *
+     * Arguments can only name params, so they can't call query builder or execution methods such as `whereRaw()`,
+     * `delete()` or `pluck()`, wherever they came from. They can't set `with` either, whose eager-loading plans take
+     * criteria for other queries. Arguments without a value that don't name a param are ignored.
+     *
+     * @param  array<array-key, mixed>  $arguments
+     *
+     * @throws GqlException if an argument with a value doesn't name a param
+     *
+     * @since 6.0.0
+     */
+    protected static function applyArguments(ElementQueryInterface $query, array $arguments): void
+    {
+        foreach ($arguments as $key => $value) {
+            $key = (string) $key;
+
+            // `with()` is a param, but GraphQL doesn't expose it. Method names are case-insensitive, so `WITH` would
+            // call it too.
+            if (! $query instanceof ElementQuery || ! $query->isParam($key) || strcasecmp($key, 'with') === 0) {
+                if ($value !== null) {
+                    throw new GqlException("Illegal argument `{$key}`.");
+                }
+
+                continue;
+            }
+
+            try {
+                $query->{$key}($value);
+            } catch (BadMethodCallException $e) {
+                if ($value !== null) {
+                    throw $e;
+                }
+            }
+        }
     }
 }

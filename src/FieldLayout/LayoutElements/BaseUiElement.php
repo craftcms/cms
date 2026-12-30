@@ -30,12 +30,6 @@ abstract class BaseUiElement extends FieldLayoutElement
         $icon = $this->selectorIcon();
         $label = $this->selectorLabel();
 
-        $indicatorHtml = $this->hasConditions() ? Html::tag('div', Icons::svg('diamond'), [
-            'class' => ['cp-icon', 'puny', 'orange'],
-            'title' => t('This element is conditional'),
-            'aria' => ['label' => t('This element is conditional')],
-        ]) : '';
-
         return
             Html::beginTag('div', [
                 'class' => 'fld-ui-element',
@@ -52,7 +46,7 @@ abstract class BaseUiElement extends FieldLayoutElement
                 $this->selectorLabelAttributes(),
             )).
             Html::tag('h4', Html::encode($label)).
-            $indicatorHtml.
+            $this->selectorIndicatorHtml().
             Html::endTag('div'). // .fld-element-label
             Html::endTag('div'). // .field-name
             Html::endTag('div'); // .fld-ui-element
@@ -62,6 +56,18 @@ abstract class BaseUiElement extends FieldLayoutElement
      * Returns the selector label.
      */
     abstract protected function selectorLabel(): string;
+
+    /**
+     * Returns the HTML for the indicators beside the selector label.
+     */
+    protected function selectorIndicatorHtml(): string
+    {
+        return $this->hasConditions() ? Html::tag('div', Icons::svg('diamond'), [
+            'class' => ['cp-icon', 'puny', 'orange'],
+            'title' => t('This element is conditional'),
+            'aria' => ['label' => t('This element is conditional')],
+        ]) : '';
+    }
 
     /**
      * Returns the selector label HTML attributes.

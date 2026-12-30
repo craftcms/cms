@@ -93,7 +93,7 @@ class Entries extends BaseRelationField
         parent::__construct($config);
 
         // Add the “Viewable” rule by default
-        if (! isset($config['id']) && is_null($this->getSelectionCondition())) {
+        if (! isset($config['id']) && $this->getSelectionCondition() === null) {
             $condition = static::createSelectionCondition();
             $condition->getConditionRules()->addRule(new ViewableConditionRule(['value' => true]));
             $this->setSelectionCondition($condition);

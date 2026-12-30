@@ -70,7 +70,7 @@ function activeDeletionBlocker(string $type, mixed $subject, string $class): Del
 {
     $matches = array_values(array_filter(
         activeDeletionBlockers(app(BlockerRegistry::class)->blockers($type, $subject)),
-        fn ($blocker) => $blocker instanceof $class,
+        fn (DeletionBlockerInterface $blocker) => $blocker instanceof $class,
     ));
 
     expect($matches)->toHaveCount(1);
@@ -300,7 +300,7 @@ it('describes what conditions that refer to deleted configuration will do', func
     );
     $hasConditionBlocker = fn (string $type, mixed $subject) => array_any(
         activeDeletionBlockers(app(BlockerRegistry::class)->blockers($type, $subject)),
-        fn ($blocker) => $blocker instanceof ConditionReferencesBlocker,
+        fn (DeletionBlockerInterface $blocker) => $blocker instanceof ConditionReferencesBlocker,
     );
 
     expect(conditionReferenceDescriptions('section', Sections::getSectionById($blog->id)))->toEqual([

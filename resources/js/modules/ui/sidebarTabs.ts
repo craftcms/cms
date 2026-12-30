@@ -54,6 +54,11 @@ function forSidebarElement(node: UiNodePayload): UiNodePayload {
     result = {...result, props};
   }
 
+  // A collapsible heading's section holds layout elements too.
+  if (node.props?.collapsible && node.props.heading && node.children) {
+    result = {...result, children: node.children.map(forSidebarElement)};
+  }
+
   if (
     node.control?.component === 'craft:date-time' &&
     !node.control.props?.fullWidth

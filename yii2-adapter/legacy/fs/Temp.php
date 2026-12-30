@@ -15,6 +15,7 @@ use Override;
  */
 class Temp extends Local
 {
+    #[Override]
     public bool $hasUrls = false;
 
     #[Override]

@@ -1251,3 +1251,24 @@ it('keeps the layout element’s field when its field chip is cleared', function
         ->assertJsonPath('config.fieldUid', $field->uid)
         ->assertJsonPath('config.label', 'Notes label');
 });
+
+it('tells the designer when a layout element’s field was deleted', function () {
+    Fields::saveField($field = Fields::createField([
+        'type' => PlainText::class,
+        'name' => 'Notes',
+        'handle' => 'notes',
+    ]));
+    Fields::deleteField($field);
+
+    $this->postJson(action([FieldsController::class, 'renderLayoutComponentSettings']), [
+        'uid' => 'field-notes',
+        'elementType' => Entry::class,
+        'layoutConfig' => ['tabs' => [['uid' => 'tab-content', 'name' => 'Content', 'elements' => [[
+            'uid' => 'field-notes',
+            'type' => CustomField::class,
+            'fieldUid' => $field->uid,
+        ]]]]],
+    ])
+        ->assertNotFound()
+        ->assertJsonPath('message', 'The field no longer exists.');
+});

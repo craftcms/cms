@@ -61,7 +61,7 @@ class RequestTest extends TestCase
         ));
         $request = new Request();
         $this->assertEquals(false, $request->getIsCpRequest());
-        $this->assertEquals('foo/bar/baz', $request->getPathInfo());
+        $this->assertSame('foo/bar/baz', $request->getPathInfo());
 
         // Site request without base URI: Craft installed at web root
         $_SERVER = array_merge($oldServer, [
@@ -84,7 +84,7 @@ class RequestTest extends TestCase
             'sites' => $sites,
         ]);
         $this->assertEquals(false, $request->getIsCpRequest());
-        $this->assertEquals('bar/baz', $request->getPathInfo());
+        $this->assertSame('bar/baz', $request->getPathInfo());
 
         // Implicit control panel request: Craft installed at web root
         $_SERVER = array_merge($oldServer, [
@@ -101,7 +101,7 @@ class RequestTest extends TestCase
             'generalConfig' => $generalConfig,
         ]);
         $this->assertEquals(true, $request->getIsCpRequest());
-        $this->assertEquals('bar/baz', $request->getPathInfo());
+        $this->assertSame('bar/baz', $request->getPathInfo());
 
         // Explicit control panel request with control panel trigger: Craft installed at web root
         $_SERVER = array_merge($oldServer, [
@@ -119,7 +119,7 @@ class RequestTest extends TestCase
             'generalConfig' => $generalConfig,
         ]);
         $this->assertEquals(true, $request->getIsCpRequest());
-        $this->assertEquals('bar/baz', $request->getPathInfo());
+        $this->assertSame('bar/baz', $request->getPathInfo());
 
         // Explicit control panel request without control panel trigger: Craft installed at web root
         $_SERVER = array_merge($oldServer, [
@@ -137,7 +137,7 @@ class RequestTest extends TestCase
             'generalConfig' => $generalConfig,
         ]);
         $this->assertEquals(true, $request->getIsCpRequest());
-        $this->assertEquals('foo/bar/baz', $request->getPathInfo());
+        $this->assertSame('foo/bar/baz', $request->getPathInfo());
 
         // Site request: Craft installed in subfolder
         // https://github.com/craftcms/cms/issues/6579
@@ -151,7 +151,7 @@ class RequestTest extends TestCase
         ));
         $request = new Request();
         $this->assertEquals(false, $request->getIsCpRequest());
-        $this->assertEquals('bar/baz', $request->getPathInfo());
+        $this->assertSame('bar/baz', $request->getPathInfo());
 
         // Site request without base URI: Craft installed in subfolder
         // https://github.com/craftcms/cms/issues/6579
@@ -175,7 +175,7 @@ class RequestTest extends TestCase
             'sites' => $sites,
         ]);
         $this->assertEquals(false, $request->getIsCpRequest());
-        $this->assertEquals('baz', $request->getPathInfo());
+        $this->assertSame('baz', $request->getPathInfo());
 
         // Implicit control panel request: Craft installed in subfolder
         $_SERVER = array_merge($oldServer, [
@@ -192,7 +192,7 @@ class RequestTest extends TestCase
             'generalConfig' => $generalConfig,
         ]);
         $this->assertEquals(true, $request->getIsCpRequest());
-        $this->assertEquals('baz', $request->getPathInfo());
+        $this->assertSame('baz', $request->getPathInfo());
 
         // Explicit control panel request with control panel trigger: Craft installed in subfolder
         $_SERVER = array_merge($oldServer, [
@@ -210,7 +210,7 @@ class RequestTest extends TestCase
             'generalConfig' => $generalConfig,
         ]);
         $this->assertEquals(true, $request->getIsCpRequest());
-        $this->assertEquals('baz', $request->getPathInfo());
+        $this->assertSame('baz', $request->getPathInfo());
 
         // Explicit control panel request without control panel trigger: Craft installed in subfolder
         $_SERVER = array_merge($oldServer, [
@@ -228,7 +228,7 @@ class RequestTest extends TestCase
             'generalConfig' => $generalConfig,
         ]);
         $this->assertEquals(true, $request->getIsCpRequest());
-        $this->assertEquals('bar/baz', $request->getPathInfo());
+        $this->assertSame('bar/baz', $request->getPathInfo());
 
         $_SERVER = $oldServer;
     }
@@ -329,19 +329,19 @@ class RequestTest extends TestCase
         $this->assertFalse($this->request->getHeaders()->has('X-Craft-Preview-Token'));
 
         $this->request->setQueryParams(['x-craft-preview' => 'foobar']);
-        $this->assertEquals('foobar', $this->request->getPreviewParam());
+        $this->assertSame('foobar', $this->request->getPreviewParam());
 
         $this->request->setQueryParams([]);
         $this->assertNull($this->request->getPreviewParam());
 
         $this->request->setQueryParams(['x-craft-live-preview' => 'foobar']);
-        $this->assertEquals('foobar', $this->request->getPreviewParam());
+        $this->assertSame('foobar', $this->request->getPreviewParam());
 
         $this->request->setQueryParams([]);
         $this->assertNull($this->request->getPreviewParam());
 
         $this->request->getHeaders()->add('X-Craft-Preview-Token', 'foobar');
-        $this->assertEquals('foobar', $this->request->getPreviewParam());
+        $this->assertSame('foobar', $this->request->getPreviewParam());
 
         $this->request->getHeaders()->remove('X-Craft-Preview-Token');
         $this->assertNull($this->request->getPreviewParam());

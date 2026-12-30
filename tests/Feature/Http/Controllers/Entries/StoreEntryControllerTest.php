@@ -20,6 +20,8 @@ use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Table;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
+use CraftCms\Cms\Gql\Data\GqlSchema;
+use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Http\Controllers\Entries\StoreEntryController;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Section\Models\SectionSiteSettings;
@@ -27,6 +29,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Models\User;
 use CraftCms\Cms\Workflow\Models\Workflow;
@@ -40,6 +43,7 @@ use Money\Money as MoneyLibrary;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertDatabaseHas;
+use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
@@ -420,6 +424,41 @@ it('rejects Number field values that aren’t numbers instead of casting them', 
     'letters with a locale' => [['locale' => 'en-US', 'value' => 'abc']],
 ]);
 
+it('opens, saves and queries Number field values outside the integer range', function () {
+    $field = Field::factory()->create(['handle' => 'amount', 'type' => Number::class, 'settings' => ['min' => null]]);
+    $fieldLayout = FieldLayout::create(['type' => Entry::class, 'config' => createFieldLayoutConfig($field)]);
+    $this->entryType->update(['handle' => 'article', 'fieldLayoutId' => $fieldLayout->id]);
+
+    EntryTypes::refreshEntryTypes();
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+
+    $entryModel = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->create();
+    $entry = Entry::find()->id($entryModel->id)->status(null)->one();
+    $entry->setFieldValue('amount', 1e25);
+    expect(Elements::saveElement($entry))->toBeTrue();
+
+    get($entry->getCpEditUrl())->assertOk();
+
+    post(action(StoreEntryController::class), [
+        'entryId' => $entryModel->id,
+        'fields' => ['amount' => '-20000000000000000000000000'],
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    $entry = Entry::find()->id($entryModel->id)->status(null)->one();
+    expect($entry->getFieldValue('amount'))->toBe(-2.0e25);
+
+    $result = app(Gql::class)->executeQuery(
+        new GqlSchema(['name' => 'Public', 'uid' => Str::uuid()->toString(), 'scope' => [
+            "sections.{$this->section->uid}:read",
+            'sites.'.Sites::getPrimarySite()->uid.':read',
+        ]]),
+        '{ entries(section: "blog") { ... on article_Entry { amount } } }',
+    );
+
+    expect($result)->toBe(['data' => ['entries' => [['amount' => -2.0e25]]]]);
+});
+
 it('rejects Money field values that aren’t amounts instead of failing', function (array $value) {
     $field = Field::factory()->create(['handle' => 'price', 'type' => Money::class, 'settings' => ['currency' => 'USD']]);
     $fieldLayout = FieldLayout::create(['type' => Entry::class, 'config' => createFieldLayoutConfig($field)]);
@@ -526,6 +565,26 @@ it('can duplicate an entry', function (bool $enabled, bool $postedEnabled, bool 
     'provisional source' => [true, false, true, true, false],
     'URI conflict keeps copy disabled' => [true, true, false, true, true],
 ]);
+
+it('omits the edit URL when a site author without control panel access fails to save an entry', function () {
+    $author = User::factory()->withPermissions([
+        "viewEntries:{$this->section->uid}",
+        "createEntries:{$this->section->uid}",
+        "saveEntries:{$this->section->uid}",
+    ])->createElement();
+    actingAs($author);
+    $entry = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->createElement();
+    $entry->setAuthorIds([$author->id]);
+    expect(Elements::saveElement($entry))->toBeTrue();
+
+    postJson(action(StoreEntryController::class), [
+        'entryId' => $entry->id,
+        'title' => '',
+    ])->assertBadRequest()
+        ->assertJsonValidationErrors('title')
+        ->assertJsonPath('entry.id', $entry->id)
+        ->assertJsonMissingPath('entry.cpEditUrl');
+});
 
 it('returns the correct entry when duplication or saving fails', function (bool $duringDuplication, bool $json) {
     $source = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->createElement([

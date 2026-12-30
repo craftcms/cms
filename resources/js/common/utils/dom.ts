@@ -1,4 +1,5 @@
 import {focusableWithin} from '@craftcms/ui/utilities/focus-trap';
+import type CraftDisclosure from '@craftcms/ui/components/disclosure/disclosure';
 import {nextTick} from 'vue';
 
 /**
@@ -108,8 +109,8 @@ export function firstFocusableWithin(
 
 /**
  * Shows an element that may be in a tab panel that isn't selected, or in a
- * hidden region a button discloses, such as a screen's details panel, then
- * scrolls it into view.
+ * hidden region a button discloses, such as a screen's details panel or a
+ * collapsed section, then scrolls it into view.
  *
  * Tabs and disclosure buttons are found by the `aria-controls` that names
  * what they show, so this covers `craft-tabs` in external-panel mode, the
@@ -128,6 +129,22 @@ export async function revealElement(
     ancestor;
     ancestor = ancestor.parentElement
   ) {
+    const section = ancestor.parentElement;
+
+    if (
+      ancestor.slot === 'content' &&
+      section?.localName === 'craft-disclosure'
+    ) {
+      const {open} = section as CraftDisclosure;
+
+      if (!open) {
+        (section as CraftDisclosure).open = true;
+        await (section as CraftDisclosure).updateComplete;
+      }
+
+      continue;
+    }
+
     const disclosure =
       ancestor.id && ancestor.hidden
         ? root.querySelector<HTMLElement>(

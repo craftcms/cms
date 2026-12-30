@@ -12,6 +12,7 @@ use Craft;
 use craft\records\ImageTransform;
 use craft\services\ImageTransforms;
 use craft\test\ActiveFixture;
+use Override;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -20,8 +21,10 @@ use craft\test\ActiveFixture;
  */
 class TransformsFixture extends ActiveFixture
 {
+    #[Override]
     public $dataFile = __DIR__ . '/data/transforms.php';
 
+    #[Override]
     public $modelClass = ImageTransform::class;
 
     public function load(): void

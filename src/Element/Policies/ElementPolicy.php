@@ -58,9 +58,9 @@ class ElementPolicy
             return null;
         }
 
-        // Site authorization (for view and save)
-        if (in_array($ability, ['view', 'save'], true)
-            && $this->shouldCheckSiteAuthorization($element)
+        // Site authorization (for view, save, and duplicating, which creates content in the element's site)
+        if ($this->shouldCheckSiteAuthorization($element)
+            && in_array($ability, ['view', 'save', 'duplicate', 'duplicateAsDraft'], true)
             && $this->checkSiteAuthorization($user, $element) === false
         ) {
             return false;

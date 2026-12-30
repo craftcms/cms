@@ -14,16 +14,19 @@ use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Override;
 
 class AddGlobalSetsSupportCommand extends Command
 {
     use ConfirmableTrait;
     use CraftCommand;
 
+    #[Override]
     protected $signature = 'craft:add-global-sets-support
         {--force : Force the operation to run when allowAdminChanges is disabled.}
     ';
 
+    #[Override]
     protected $description = 'Adds support for global sets';
 
     public function handle(Migrator $migrator): int

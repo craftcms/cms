@@ -79,19 +79,19 @@ it('does not request a license key for Craft Cloud projects', function () {
 });
 
 it('can check if update info is cached', function () {
-    expect($this->updates->isUpdateInfoCached())->toBe(false);
+    expect($this->updates->isUpdateInfoCached())->toBeFalse();
 
     Cache::put(Updates::class, new UpdatesData);
 
-    expect($this->updates->isUpdateInfoCached())->toBe(true);
+    expect($this->updates->isUpdateInfoCached())->toBeTrue();
 
     Cache::forget(Updates::class);
 
-    expect($this->updates->isUpdateInfoCached())->toBe(false);
+    expect($this->updates->isUpdateInfoCached())->toBeFalse();
 
     $this->updates->cacheUpdates(new UpdatesData);
 
-    expect($this->updates->isUpdateInfoCached())->toBe(true);
+    expect($this->updates->isUpdateInfoCached())->toBeTrue();
 });
 
 it('can determine the total amount of available updates', function () {
@@ -105,19 +105,19 @@ it('can determine the total amount of available updates', function () {
 });
 
 it('can determine if a critical update is available', function () {
-    expect($this->updates->isCriticalUpdateAvailable())->toBe(false);
+    expect($this->updates->isCriticalUpdateAvailable())->toBeFalse();
 
     $this->updates->cacheUpdates(new UpdatesData(
         cms: new Update(releases: [new UpdateRelease('1.0.0', critical: false)]),
     ));
 
-    expect($this->updates->isCriticalUpdateAvailable())->toBe(false);
+    expect($this->updates->isCriticalUpdateAvailable())->toBeFalse();
 
     $this->updates->cacheUpdates(new UpdatesData(
         cms: new Update(releases: [new UpdateRelease('1.0.0', critical: true)]),
     ));
 
-    expect($this->updates->isCriticalUpdateAvailable())->toBe(true);
+    expect($this->updates->isCriticalUpdateAvailable())->toBeTrue();
 });
 
 it('can get updates', function () {
@@ -153,22 +153,22 @@ it('leaves out when it fetched updates that it couldn’t fetch', function () {
 });
 
 it('reports a Craft update when a migration file hasn’t run', function () {
-    expect($this->updates->isCraftUpdatePending())->toBe(false);
+    expect($this->updates->isCraftUpdatePending())->toBeFalse();
 
     unrunNewestCraftMigration();
 
-    expect($this->updates->isCraftUpdatePending())->toBe(true);
-    expect($this->updates->isUpdatePending())->toBe(true);
+    expect($this->updates->isCraftUpdatePending())->toBeTrue();
+    expect($this->updates->isUpdatePending())->toBeTrue();
 });
 
 it('stops reporting a Craft update that another process ran when a long-lived process prepares its next operation', function () {
     unrunNewestCraftMigration();
-    expect($this->updates->isCraftUpdatePending())->toBe(true);
+    expect($this->updates->isCraftUpdatePending())->toBeTrue();
     Info::fetch()->update(['migrationsHash' => app(Migrator::class)->track('craft')->getMigrationsHash()]);
 
     app(PrepareCraftForNextOperation::class)->prepare(app());
 
-    expect($this->updates->isCraftUpdatePending())->toBe(false);
+    expect($this->updates->isCraftUpdatePending())->toBeFalse();
 });
 
 it('checks the migration files once per request and sees a different deployment on the next one', function () {
@@ -188,7 +188,7 @@ it('reports no Craft update when the migration files changed but have all run', 
     Info::fetch()->update(['migrationsHash' => sha1('other migrations')]);
     app()->forgetInstance(Updates::class);
 
-    expect(app(Updates::class)->isCraftUpdatePending())->toBe(false);
+    expect(app(Updates::class)->isCraftUpdatePending())->toBeFalse();
 });
 
 it('records changed Craft migration files on a request without writing over pending YAML changes', function () {
@@ -214,11 +214,11 @@ it('reports a Craft update for a database that never stored a migrations hash', 
     Info::fetch()->update(['migrationsHash' => null]);
     app()->forgetInstance(Updates::class);
 
-    expect(app(Updates::class)->isCraftUpdatePending())->toBe(true);
+    expect(app(Updates::class)->isCraftUpdatePending())->toBeTrue();
 });
 
 it('reports a database that ran newer Craft migrations than the codebase has as incompatible', function (string $newestMigration, bool $compatible) {
-    expect($this->updates->isCraftDatabaseCompatible())->toBe(true);
+    expect($this->updates->isCraftDatabaseCompatible())->toBeTrue();
 
     Info::fetch()->update([
         'migrationsHash' => sha1('other migrations'),
@@ -255,15 +255,15 @@ it('reports a new Craft version to the Craft API once, after the response', func
 });
 
 it('can return if migrations are pending', function () {
-    expect($this->updates->areMigrationsPending())->toBe(false);
+    expect($this->updates->areMigrationsPending())->toBeFalse();
 
     unrunNewestCraftMigration();
 
-    expect($this->updates->areMigrationsPending())->toBe(true);
+    expect($this->updates->areMigrationsPending())->toBeTrue();
 
     $this->updates->updateCraftVersionInfo();
 
-    expect($this->updates->areMigrationsPending())->toBe(false);
+    expect($this->updates->areMigrationsPending())->toBeFalse();
 });
 
 it('formats CLI updates with the original package and selected version', function (?string $pinned, bool $critical, bool $expired = false, bool $info = false) {

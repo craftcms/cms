@@ -35,11 +35,11 @@ readonly class LanguageRule implements ValidationRule
         }
 
         if ($this->onlySiteLanguages && I18N::getSiteLocaleIds()->doesntContain($value)) {
-            $fail($this->message ?? t('{value} is not a valid site language.', compact('value')));
+            $fail($this->message ?? t('{value} is not a valid site language.', ['value' => $value]));
         }
 
         if (I18N::getAllLocaleIds()->doesntContain($value)) {
-            $fail($this->message ?? t('{value} is not a valid site language.', compact('value')));
+            $fail($this->message ?? t('{value} is not a valid site language.', ['value' => $value]));
         }
     }
 }

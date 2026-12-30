@@ -129,7 +129,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
         ]);
         $extractedConditions = $conditionBuilder->extractQueryConditions();
 
-        $this->assertEquals(serialize(sort($expectedParameters)), serialize(sort($extractedConditions)));
+        $this->assertSame(serialize(sort($expectedParameters)), serialize(sort($extractedConditions)));
     }
 
     public function eagerLoadingParameterExtractionProvider(): array

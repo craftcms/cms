@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Entry\Validation;
 
 use Closure;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Section\Enums\SectionType;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -57,7 +58,7 @@ class EntryRules extends ElementRules
             }
         };
 
-        $rules['postDate'] = ['nullable', 'date', $unparsableDate, Rule::when($this->inScenarios(self::SCENARIO_LIVE) && ! is_null($this->subject->expiryDate), ['before:expiryDate'])];
+        $rules['postDate'] = ['nullable', 'date', $unparsableDate, Rule::when($this->inScenarios(self::SCENARIO_LIVE) && $this->subject->expiryDate !== null, ['before:expiryDate'])];
         $rules['expiryDate'] = ['nullable', 'date', $unparsableDate];
         $rules['typeId'] = [
             'required',
@@ -66,7 +67,7 @@ class EntryRules extends ElementRules
                 function (string $attribute, int $value, Closure $fail): void {
                     $typeId = $this->subject->getType()->id;
 
-                    if (array_any($this->subject->getAvailableEntryTypes(), fn ($entryType): bool => $entryType->id === $typeId)) {
+                    if (array_any($this->subject->getAvailableEntryTypes(), fn (EntryType $entryType): bool => $entryType->id === $typeId)) {
                         return;
                     }
 
@@ -118,7 +119,7 @@ class EntryRules extends ElementRules
                 function (string $attribute, array $value, Closure $fail): void {
                     $section = $this->subject->getSection();
 
-                    if (is_null($section)) {
+                    if ($section === null) {
                         return;
                     }
 

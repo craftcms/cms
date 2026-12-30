@@ -25,6 +25,7 @@ use CraftCms\Cms\Support\Url;
 use DateTime;
 use Illuminate\Support\Facades\Cache;
 use InvalidArgumentException;
+use Override;
 use yii\base\Exception;
 use yii\base\InvalidConfigException;
 use yii\db\Expression;
@@ -90,6 +91,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      */
     public ?string $channel = null;
 
+    #[Override]
     public $commandClass = Command::class;
 
     /**

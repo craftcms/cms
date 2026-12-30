@@ -215,7 +215,7 @@ trait Eagerloadable
     {
         $elementStructureData = self::_structureDataForElements($sourceElements, $children);
 
-        if (empty($elementStructureData)) {
+        if ($elementStructureData === []) {
             return null;
         }
 
@@ -278,7 +278,7 @@ trait Eagerloadable
     {
         $elementStructureData = self::_structureDataForElements($sourceElements, $parents);
 
-        if (empty($elementStructureData)) {
+        if ($elementStructureData === []) {
             return null;
         }
 

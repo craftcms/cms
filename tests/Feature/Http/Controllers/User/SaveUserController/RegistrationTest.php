@@ -114,7 +114,7 @@ it('does not reactivate inactive user with same email', function () {
         ->assertSessionHasNoErrors();
 
     $newUser = User::find()->email($inactiveUser->email)->all();
-    expect(count($newUser))->toBe(2);
+    expect($newUser)->toHaveCount(2);
 });
 
 it('does not set affiliated site for authenticated registration', function () {
