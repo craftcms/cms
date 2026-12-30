@@ -15,6 +15,7 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface as BaseElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Eloquent\EloquentElements;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Fields;
@@ -619,6 +620,9 @@ class Gql
             ],
         ];
         $mutations[$label] = [];
+        if (! app(Experiments::class)->isInstalled('sitemaps')) {
+            unset($queries[$label], $mutations[$label]);
+        }
 
         // Eloquent elements
         foreach (app(EloquentElements::class)->types() as $elementType) {

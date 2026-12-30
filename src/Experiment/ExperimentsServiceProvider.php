@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Experiment;
 
 use CraftCms\Cms\Import\Import;
+use CraftCms\Cms\Mcp\Events\DiscoveringCapability;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Mcp\Server\Capability\Registry\ToolReference;
 
 use function CraftCms\Cms\t;
 
@@ -38,5 +41,23 @@ class ExperimentsServiceProvider extends ServiceProvider
                 ? t('Wait for the running imports to finish before uninstalling “Content importing”.')
                 : null,
         ));
+
+        $experiments->register(new Experiment(
+            handle: 'sitemaps',
+            name: 'XML sitemaps',
+            description: 'Serve XML sitemaps at `sitemap.xml` for every section with URLs, and choose the sections, volumes and entries they include from Settings → Sitemaps. Those settings are saved to project config, so they deploy to environments that haven’t installed the experiment.',
+            links: [
+                'Documentation' => 'https://github.com/craftcms/cms/blob/feature/sitemaps/docs/system/sitemaps.md',
+            ],
+        ));
+        Event::listen(DiscoveringCapability::class, function (DiscoveringCapability $event) use ($experiments): void {
+            if (
+                $event->reference instanceof ToolReference &&
+                in_array($event->reference->tool->name, ['sitemaps_get', 'sitemaps_update'], true) &&
+                ! $experiments->isInstalled('sitemaps')
+            ) {
+                $event->allowed = false;
+            }
+        });
     }
 }

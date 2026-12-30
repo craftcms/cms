@@ -394,12 +394,13 @@ Route::middleware(['auth', 'can:accessCp'])->group(function (): void {
             ->name('settings.experiments.uninstall');
 
         Route::get('settings/sitemaps', [SitemapSettingsController::class, 'index'])
+            ->middleware(RequireExperiment::class.':sitemaps')
             ->name('settings.sitemaps.index');
         Route::post('settings/sitemaps', [SitemapSettingsController::class, 'store'])
-            ->middleware(RequireAdminChanges::class)
+            ->middleware([RequireExperiment::class.':sitemaps', RequireAdminChanges::class])
             ->name('settings.sitemaps.store');
         Route::post('settings/sitemaps/render-ui', [SitemapSettingsController::class, 'renderUi'])
-            ->middleware(RequireAdminChanges::class)
+            ->middleware([RequireExperiment::class.':sitemaps', RequireAdminChanges::class])
             ->name('settings.sitemaps.render-ui');
 
         Route::get('settings/mcp', [McpSettingsController::class, 'index'])

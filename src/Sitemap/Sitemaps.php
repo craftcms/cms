@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Sitemap;
 
 use Closure;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Http\Middleware\ResolveSite;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Site\Data\Site;
@@ -119,7 +120,7 @@ readonly class Sitemaps
      */
     public function served(): bool
     {
-        return $this->enabled() && ! Cms::config()->disallowRobots;
+        return $this->enabled() && ! Cms::config()->disallowRobots && app(Experiments::class)->isInstalled('sitemaps');
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Sitemap\Gql;
 
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Gql\Queries\Query;
 use CraftCms\Cms\Site\Data\Site;
@@ -28,7 +29,7 @@ class SitemapQuery extends Query
     /** @return array<string, UnnamedFieldDefinitionConfig> */
     public static function getQueries(bool $checkToken = true): array
     {
-        if ($checkToken && ! GqlHelper::canSchema(self::COMPONENT)) {
+        if (($checkToken && ! GqlHelper::canSchema(self::COMPONENT)) || ! app(Experiments::class)->isInstalled('sitemaps')) {
             return [];
         }
 
