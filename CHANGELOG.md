@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Fixed an error that occurred when reverting an entry to a revision whose entry type was no longer available in its section.
+- Fixed an error that occurred when reverting an entry to a revision whose entry type was no longer available in its section. ([#22377](https://github.com/craftcms/cms/pull/22377))
 
 ## 6.0.0-beta.7 - 2026-12-30
 
