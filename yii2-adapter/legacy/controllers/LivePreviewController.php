@@ -14,6 +14,7 @@ use CraftCms\Cms\Element\Queries\UserQuery;
 use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Yii2Adapter\IdentityWrapper;
+use Override;
 use yii\base\InvalidRouteException;
 use yii\console\Exception;
 use yii\web\BadRequestHttpException;
@@ -27,6 +28,7 @@ use yii\web\ServerErrorHttpException;
  */
 class LivePreviewController extends Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = ['preview'];
 
     public function beforeAction($action): bool

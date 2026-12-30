@@ -41,8 +41,10 @@ it('routes a failed action back through the url rule for the requested path', fu
 
 class ActionFailureTestController extends \craft\web\Controller
 {
+    #[Override]
     public $enableCsrfValidation = false;
 
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function actionIndex(string $message = 'none'): string

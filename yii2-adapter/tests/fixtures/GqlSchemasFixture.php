@@ -10,6 +10,7 @@ namespace crafttests\fixtures;
 
 use craft\records\GqlSchema;
 use craft\test\ActiveFixture;
+use Override;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -18,7 +19,9 @@ use craft\test\ActiveFixture;
  */
 class GqlSchemasFixture extends ActiveFixture
 {
+    #[Override]
     public $modelClass = GqlSchema::class;
 
+    #[Override]
     public $dataFile = __DIR__ . '/data/gql-schemas.php';
 }

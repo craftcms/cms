@@ -81,6 +81,7 @@ class Categories extends BaseRelationField
         return sprintf('\\%1$s<\\%3$s>|\\%2$s<int, \\%3$s>', CategoryQuery::class, ElementCollection::class, Category::class);
     }
 
+    #[Override]
     public bool $allowMultipleSources = false;
 
     public function __construct(array $config = [])

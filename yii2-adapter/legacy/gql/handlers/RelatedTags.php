@@ -11,6 +11,7 @@ namespace craft\gql\handlers;
 use craft\elements\Tag;
 use craft\gql\base\RelationArgumentHandler;
 use craft\gql\resolvers\elements\Tag as TagResolver;
+use Override;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -19,6 +20,7 @@ use craft\gql\resolvers\elements\Tag as TagResolver;
  */
 class RelatedTags extends RelationArgumentHandler
 {
+    #[Override]
     protected string $argumentName = 'relatedToTags';
 
     protected function handleArgument($argumentValue): mixed

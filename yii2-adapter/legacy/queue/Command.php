@@ -11,6 +11,7 @@ namespace craft\queue;
 use craft\console\ControllerTrait;
 use craft\helpers\Console;
 use CraftCms\Cms\Console\TerminalCommands;
+use Override;
 use yii\console\ExitCode;
 use yii\db\Exception as YiiDbException;
 
@@ -36,13 +37,16 @@ class Command extends \yii\queue\cli\Command
     /**
      * @var Queue
      */
+    #[Override]
     public $queue;
 
     /**
      * @var string
      */
+    #[Override]
     public $defaultAction = 'info';
 
+    #[Override]
     public $verboseConfig = [
         'class' => VerboseBehavior::class,
     ];

@@ -25,6 +25,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Structures;
 use CraftCms\Cms\Support\Url;
 use Illuminate\Support\Facades\Gate;
+use Override;
 use Throwable;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
@@ -49,6 +50,7 @@ class CategoriesController extends Controller
      */
     public const EVENT_PREVIEW_CATEGORY = 'previewCategory';
 
+    #[Override]
     protected array|bool|int $allowAnonymous = ['view-shared-category'];
 
     // Category Groups

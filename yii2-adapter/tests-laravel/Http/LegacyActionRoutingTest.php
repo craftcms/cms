@@ -131,6 +131,7 @@ it('renders template routes from legacy url rules', function(): void {
 
 class TestPluginDefaultController extends Controller
 {
+    #[Override]
     public $enableCsrfValidation = false;
 
     public function actionPing(): string

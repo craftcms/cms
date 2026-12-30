@@ -12,6 +12,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Yii2Adapter\IdentityWrapper;
 use Illuminate\Support\Facades\Hash;
+use Override;
 use yii\filters\auth\HttpBasicAuth;
 use yii\web\IdentityInterface;
 
@@ -28,6 +29,7 @@ class BasicHttpAuthLogin extends HttpBasicAuth
     use SiteFilterTrait;
     use BasicHttpAuthTrait;
 
+    #[Override]
     public $realm;
 
     public function __construct($config = [])

@@ -11,6 +11,7 @@ namespace craft\gql\handlers;
 use craft\elements\Category;
 use craft\gql\base\RelationArgumentHandler;
 use craft\gql\resolvers\elements\Category as CategoryResolver;
+use Override;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -19,6 +20,7 @@ use craft\gql\resolvers\elements\Category as CategoryResolver;
  */
 class RelatedCategories extends RelationArgumentHandler
 {
+    #[Override]
     protected string $argumentName = 'relatedToCategories';
 
     protected function handleArgument($argumentValue): mixed
