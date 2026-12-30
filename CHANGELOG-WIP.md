@@ -163,6 +163,7 @@
 - Improved the performance of image transform URLs. ([#17653](https://github.com/craftcms/cms/issues/17653), [#21975](https://github.com/craftcms/cms/pull/21975))
 - Improved the performance of the `svg()` Twig function and `craft\helpers\Html::svg()` for file paths. ([#22347](https://github.com/craftcms/cms/issues/22347))
 - Improved the performance of element queries that use `relatedTo()`. ([#22234](https://github.com/craftcms/cms/pull/22234))
+- Improved the performance of creating revisions for elements with many nested elements. ([#22349](https://github.com/craftcms/cms/issues/22349))
 - Improved the performance of address queries filtered by owner on PostgreSQL. ([#20834](https://github.com/craftcms/cms/issues/20834))
 - Improved the performance of element queries that use `unique()` on PostgreSQL. ([#20675](https://github.com/craftcms/cms/pull/20675))
 - Improved the performance of wildcard, exact, and excluded search terms on PostgreSQL. Craft now adds a trigram index to the search index when the `pg_trgm` extension is installed or can be installed, database backups include the extension, and database restores install it first. ([#21609](https://github.com/craftcms/cms/pull/21609))
