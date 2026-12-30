@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
@@ -18,6 +19,9 @@ use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Range;
 use CraftCms\Cms\Field\Time;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\EntryTypes;
+use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\User\Elements\User;
 
 test('valid scalar field values pass element validation', function (string $handle, string $fieldType, array $settings, mixed $value) {
     $result = EntryModel::factory()
@@ -168,4 +172,33 @@ test('Number fields only accept units removed from their settings on values that
     'the saved, removed unit' => [false, ['value' => 8, 'unit' => 'mile'], true],
     'another unselected unit' => [false, ['value' => 8, 'unit' => 'meter'], false],
     'a removed unit on a new value' => [true, ['value' => 8, 'unit' => 'mile'], false],
+]);
+
+test('drafts keep a unit removed from the settings when they’re applied', function (string $unit, bool $valid) {
+    $result = EntryModel::factory()
+        ->withField('distance', Number::class, ['showUnit' => true, 'unitType' => 'distance', 'units' => ['kilometer', 'mile']], value: new NumberData(5, 'mile'))
+        ->createElementWithFields();
+    $field = Fields::getFieldByHandle('distance');
+    $field->units = ['kilometer'];
+    expect(Fields::saveField($field))->toBeTrue();
+    // Field layouts keep their own copies of their fields
+    EntryTypes::refreshEntryTypes();
+    Fields::refreshFields();
+
+    $drafts = app(Drafts::class);
+    $draft = $drafts->createDraft(Entry::find()->id($result->element->id)->one(), provisional: true);
+    $draft->setAuthorIds([User::find()->one()->id]);
+    $draft->setFieldValue('distance', ['value' => 8, 'unit' => $unit]);
+
+    expect($drafts->saveDraftForApplying($draft, false))->toBe($valid)
+        ->and($draft->errors()->get('distance'))->toBe($valid ? [] : ['Distance unit is invalid.']);
+
+    if ($valid) {
+        $drafts->applyDraft($draft);
+
+        expect(Entry::find()->id($result->element->id)->one()->getFieldValue('distance'))->toEqual(new NumberData(8, 'mile'));
+    }
+})->with([
+    'the saved, removed unit' => ['mile', true],
+    'another unselected unit' => ['meter', false],
 ]);
