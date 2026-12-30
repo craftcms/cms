@@ -14,12 +14,16 @@ use craft\base\Element;
 use craft\base\Model;
 use craft\controllers\AssetsController;
 use craft\elements\Asset;
+use craft\elements\Entry;
 use craft\elements\User;
 use craft\events\ModelEvent;
+use craft\fieldlayoutelements\CustomField;
+use craft\fields\Assets as AssetsField;
 use craft\models\VolumeFolder;
 use craft\services\Assets;
 use craft\test\TestCase;
 use crafttests\fixtures\AssetFixture;
+use crafttests\fixtures\SectionsFixture;
 use UnitTester;
 use yii\base\Event;
 use yii\web\BadRequestHttpException;
@@ -43,6 +47,9 @@ class AssetsControllerTest extends TestCase
         return [
             'assets' => [
                 'class' => AssetFixture::class,
+            ],
+            'sections' => [
+                'class' => SectionsFixture::class,
             ],
         ];
     }
@@ -153,6 +160,63 @@ class AssetsControllerTest extends TestCase
         self::assertSame($targetFolder->id, $movedAsset->folderId);
         self::assertSame(1003, $movedAsset->volumeId);
         self::assertNull(Asset::find()->id($conflictingAsset->id)->one(), 'The conflicting asset was replaced.');
+    }
+
+    public function testForcedMoveReplacesAnImageInARestrictedAssetsField(): void
+    {
+        $assets = Craft::$app->getAssets();
+        $volume = Craft::$app->getVolumes()->getVolumeById(1003);
+        $press = $assets->ensureFolderByFullPathAndVolume('Press', $volume, false);
+        $replacement = Asset::find()->filename('shinybrad.png')->one();
+        $contents = $replacement->getVolume()->read($replacement->getPath());
+        $original = $this->createAsset($press, 'shinybrad.png', file_get_contents(CRAFT_TESTS_PATH . '/_data/assets/files/google.png'));
+
+        $field = new AssetsField([
+            'name' => 'Cover',
+            'handle' => 'cover',
+            'restrictLocation' => true,
+            'restrictedLocationSource' => "volume:$volume->uid",
+            'restrictedLocationSubpath' => 'Press',
+        ]);
+        $fields = Craft::$app->getFields();
+        self::assertTrue($fields->saveField($field));
+        try {
+            $entry = new Entry(['sectionId' => 1000, 'typeId' => 1000, 'title' => 'Press release']);
+            $layout = $entry->getFieldLayout();
+            $tab = $layout->getTabs()[0];
+            $tab->setElements([...$tab->getElements(), new CustomField($field)]);
+            self::assertTrue($fields->saveLayout($layout));
+            $entry->setFieldValue('cover', [$original->id]);
+            self::assertTrue(Craft::$app->getElements()->saveElement($entry));
+            self::assertSame($original->id, Entry::findOne($entry->id)->getFieldValue('cover')->one()->id);
+
+            $response = $this->moveAsset([
+                'assetId' => $replacement->id,
+                'folderId' => $press->id,
+                'force' => true,
+            ]);
+            self::assertSame(200, $response->getStatusCode());
+            self::assertArrayNotHasKey('conflict', (array)$response->data);
+            self::assertNull(Asset::findOne($original->id));
+
+            $assertReplaced = function () use ($entry, $replacement, $press, $volume, $contents): Entry {
+                $saved = Entry::findOne($entry->id);
+                $moved = $saved->getFieldValue('cover')->one();
+                self::assertSame($replacement->id, $moved->id);
+                self::assertSame($press->id, $moved->folderId);
+                self::assertSame($volume->id, $moved->volumeId);
+                self::assertSame('Press/shinybrad.png', $moved->getPath());
+                self::assertSame($contents, $volume->read('Press/shinybrad.png'));
+                self::assertFalse($replacement->getVolume()->fileExists($replacement->getPath()));
+                return $saved;
+            };
+
+            $saved = $assertReplaced();
+            self::assertTrue(Craft::$app->getElements()->saveElement($saved));
+            $assertReplaced();
+        } finally {
+            $fields->deleteField($field);
+        }
     }
 
     public function testForcedMoveReplacesOnlyTheAssetWithTheNewFilename(): void

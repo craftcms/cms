@@ -6,6 +6,7 @@
 - Fixed a bug where the control panel didn’t show the number of failed sign-ins for locked accounts. ([#22393](https://github.com/craftcms/cms/pull/22393))
 - Fixed an error that occurred when querying a Checkboxes or Multi-select field, if any elements stored a single option value for it. ([#22380](https://github.com/craftcms/cms/pull/22380))
 - Fixed errors that occurred when saving or querying Number field values that were too large to store as integers. ([#22383](https://github.com/craftcms/cms/pull/22383))
+- Fixed an error that occurred when moving an asset to replace one selected in an Assets field restricted to the destination folder. ([#22391](https://github.com/craftcms/cms/pull/22391))
 
 ## 5.12.10 - 2026-12-30
 
