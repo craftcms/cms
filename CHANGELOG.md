@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Fixed an error that occurred when opening a field’s settings in a field layout designer after the field had been deleted. ([#22378](https://github.com/craftcms/cms/pull/22378))
-- Fixed a bug where the control panel didn’t show the number of failed sign-ins for locked accounts.
+- Fixed a bug where the control panel didn’t show the number of failed sign-ins for locked accounts. ([#22392](https://github.com/craftcms/cms/pull/22392))
 
 ## 6.0.0-beta.7 - 2026-12-30
 
