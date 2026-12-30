@@ -2242,6 +2242,9 @@ This is the interface implemented by all entries.
 | `prev`| `EntryInterface` | Returns the previous element relative to this one, from a given set of criteria.
 | `next`| `EntryInterface` | Returns the next element relative to this one, from a given set of criteria.
 | `enabledForSite`| `Boolean` | Whether the element is enabled for the site.
+| `jsonLd`| `String` | The [JSON-LD](json-ld.md#headless-sites) graph of the entry’s page, as JSON, or `null` if the entry has no URL.
+| `breadcrumbs`| `[Breadcrumb!]!` | The breadcrumb trail of the entry’s page, from the homepage to the entry. It’s empty when the trail has fewer than two items.
+| `openGraph`| `[MetaTag!]!` | The [Open Graph](open-graph.md) and X card tags for the entry’s page. It’s empty if the entry has no URL.
 
 
 ### The `GlobalSetInterface` interface
