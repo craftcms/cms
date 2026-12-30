@@ -6,6 +6,7 @@
 - Fixed a bug where users couldn’t preview images they didn’t have permission to edit. ([#22389](https://github.com/craftcms/cms/pull/22389))
 - Fixed an error that occurred when querying a Checkboxes or Multi-select field used by multiple field layouts, if any elements stored a single option value for it. ([#22381](https://github.com/craftcms/cms/pull/22381))
 - Fixed a bug where `eagerly()` ignored `orderByRaw()` without bindings and `inRandomOrder()`. ([#22386](https://github.com/craftcms/cms/pull/22386))
+- Fixed an error that occurred when a user who had been suspended or deactivated while signed in made their next control panel request. ([#22384](https://github.com/craftcms/cms/pull/22384))
 
 ## 6.0.0-beta.7 - 2026-12-30
 
