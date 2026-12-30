@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\FieldLayout\LayoutElements;
 
+use CraftCms\Cms\Cp\Cp;
 use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
 use CraftCms\Cms\Support\Html;
@@ -11,6 +12,7 @@ use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Controls\Checkbox;
 use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\Text;
+use CraftCms\Cms\Ui\Enums\ChoicePresentation;
 use CraftCms\Cms\Ui\Nodes\Action;
 use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Nodes\Group;
@@ -146,14 +148,20 @@ class LayoutGroupMarker extends BaseUiElement
                 ->actions(Action::make(
                     Checkbox::make('hideLabel')->label(t('Hide'))->value($this->hideLabel),
                 )),
-            Field::make(t('Style'), Choice::make('style')
-                ->options([
-                    ['label' => t('Plain'), 'value' => self::STYLE_PLAIN],
-                    ['label' => t('Box'), 'value' => self::STYLE_BOX],
-                    ['label' => t('Pane'), 'value' => self::STYLE_PANE],
-                ])
+            Field::make(t('View Mode'), Choice::make('style')
+                ->presentation(ChoicePresentation::Radios)
+                ->options(array_map(fn (array $mode): array => [
+                    'label' => $mode['label'],
+                    'value' => $mode['value'],
+                    'thumbnail' => Cp::illustration("images/content-block/{$mode['image']}.svg"),
+                ], [
+                    // The same as Content Block fields’
+                    ['label' => t('Grouped'), 'value' => self::STYLE_BOX, 'image' => 'grouped'],
+                    ['label' => t('In a pane'), 'value' => self::STYLE_PANE, 'image' => 'pane'],
+                    ['label' => t('Inline'), 'value' => self::STYLE_PLAIN, 'image' => 'inline'],
+                ]))
                 ->value($this->style))
-                ->instructions(t('How to show everything up to the next layout group, heading, or horizontal rule. Full-width plain groups get a line between them.')),
+                ->instructions(t('How to show everything up to the next layout group, heading, or horizontal rule. Full-width inline groups get a line between them.')),
             Field::make(t('Collapsible'), Choice::make('collapsible')
                 ->options([
                     ['label' => t('No, always open'), 'value' => ''],

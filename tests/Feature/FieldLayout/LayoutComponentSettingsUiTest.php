@@ -6,6 +6,7 @@ use CraftCms\Cms\Entry\Conditions\EntryCondition;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Conditions\TextFieldConditionRule;
+use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\FieldLayoutComponent;
 use CraftCms\Cms\FieldLayout\FieldLayoutTab;
@@ -19,6 +20,7 @@ use CraftCms\Cms\FieldLayout\LayoutElements\Template;
 use CraftCms\Cms\FieldLayout\LayoutElements\Tip;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
@@ -52,6 +54,7 @@ it('resolves, encodes and renders settings for every layout component', function
 })->with([
     'tab' => fn () => attachedTo(new FieldLayoutTab(['name' => 'Content', 'uid' => 'tab-uid'])),
     'heading' => fn () => attachedTo(new Heading(['heading' => 'Hi', 'uid' => 'heading-uid'])),
+    'layout group marker' => fn () => attachedTo(new LayoutGroupMarker(['label' => 'Hi', 'uid' => 'group-uid'])),
     'markdown' => fn () => attachedTo(new Markdown(['content' => '# Hi', 'uid' => 'md-uid'])),
     'tip' => fn () => attachedTo(new Tip(['tip' => 'Careful.', 'uid' => 'tip-uid'])),
     'template' => fn () => attachedTo(new Template(['template' => '_foo', 'uid' => 'tpl-uid'])),
@@ -80,6 +83,25 @@ it('edits settings that are rendered as Markdown with Markdown controls', functi
     'markdown' => fn () => [attachedTo(new Markdown(['content' => '# Hi', 'uid' => 'md-uid'])), ['content']],
     'tip' => fn () => [attachedTo(new Tip(['tip' => 'Careful.', 'uid' => 'tip-uid'])), ['tip']],
 ]);
+
+it('offers layout groups the same view modes as Content Block fields', function () {
+    $context = settingsContext();
+    $viewModes = function (Ui $ui) use ($context): array {
+        $props = collect(app(UiResolver::class)->resolve($ui, $context)->nodes)
+            ->firstWhere('props.label', 'View Mode')->control->props;
+
+        return [$props['presentation'], collect($props['options'])->map(fn (array $option) => [
+            $option['label'],
+            // The IDs in it are unique to each.
+            preg_replace('/(id="|#)[\w-]+/', '$1', (string) $option['thumbnail']['svg']),
+        ])->all()];
+    };
+
+    $marker = attachedTo(new LayoutGroupMarker(['uid' => 'group-uid']));
+
+    expect($viewModes($marker->settingsUi($context)))
+        ->toBe($viewModes((new ContentBlock)->settingsUi($context)));
+});
 
 it('separates settings from conditions, and omits the separator when there are no settings', function () {
     $withSettings = attachedTo(new Heading(['heading' => 'Hi', 'uid' => 'heading-uid']));
