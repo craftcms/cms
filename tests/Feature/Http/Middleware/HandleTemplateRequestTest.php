@@ -32,7 +32,9 @@ it('renders the homepage template through the frontend fallback route', function
 });
 
 it('requires a login before rendering protected Blade templates', function (string $directive) {
-    File::put($this->tempDir.'/members.blade.php', "$directive Members only");
+    view()->addLocation($this->tempDir);
+    File::put($this->tempDir.'/_access.blade.php', $directive);
+    File::put($this->tempDir.'/members.blade.php', "@include('_access') Members only");
 
     $this->get('/members')->assertUnauthorized();
 
@@ -43,6 +45,14 @@ it('requires a login before rendering protected Blade templates', function (stri
         ->assertOk()
         ->assertSeeText('Members only');
 })->with(['@craftRequireLogin', '@craftRequireAdmin']);
+
+it('requires a login before rendering protected Blade views from Laravel routes', function () {
+    view()->addLocation($this->tempDir);
+    File::put($this->tempDir.'/_members.blade.php', '@craftRequireLogin Members only');
+    Route::view('members-view', '_members')->middleware(['web', 'craft', 'craft.web']);
+
+    $this->get('/members-view')->assertUnauthorized();
+});
 
 it('returns 403 when a user lacks the permission required by a Blade template', function () {
     File::put($this->tempDir.'/members.blade.php', '@craftRequirePermission("editUsers") Members only');
