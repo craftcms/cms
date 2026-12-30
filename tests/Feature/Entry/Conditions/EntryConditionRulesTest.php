@@ -555,6 +555,8 @@ describe('AuthorGroupConditionRule', function () {
 
     it('keeps saved Author Group rules after every group is deleted', function () {
         $group = UserGroupModel::factory()->create();
+        EntryModel::factory()->create();
+        Sections::refreshSections();
         $condition = Entry::createCondition();
         $condition->addConditionRule(new AuthorGroupConditionRule(['values' => [$group->uid]]));
         $config = $condition->getConfig();
@@ -564,8 +566,12 @@ describe('AuthorGroupConditionRule', function () {
 
         $restored = Entry::createCondition();
         $restored->setConditionRules($config['conditionRules']);
+        $query = Entry::find();
+        $restored->modifyQuery($query);
 
-        expect($restored->getConditionRules()->getRules())->toHaveCount(1)
+        expect(Entry::find()->count())->toBeGreaterThan(0)
+            ->and($query->count())->toBe(0)
+            ->and($restored->getConditionRules()->getRules())->toHaveCount(1)
             ->and(array_map(fn (ConditionRuleInterface $rule) => $rule::class, $restored->getSelectableConditionRules()))
             ->not->toContain(AuthorGroupConditionRule::class);
     });

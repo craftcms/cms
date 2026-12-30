@@ -171,8 +171,12 @@ describe('GroupConditionRule', function () {
 
         $restored = User::createCondition();
         $restored->setConditionRules($config['conditionRules']);
+        $query = User::find();
+        $restored->modifyQuery($query);
 
-        expect($restored->getConditionRules()->getRules())->toHaveCount(1)
+        expect(User::find()->count())->toBeGreaterThan(0)
+            ->and($query->count())->toBe(0)
+            ->and($restored->getConditionRules()->getRules())->toHaveCount(1)
             ->and(array_map(fn (ConditionRuleInterface $rule) => $rule::class, $restored->getSelectableConditionRules()))
             ->not->toContain(GroupConditionRule::class);
     });

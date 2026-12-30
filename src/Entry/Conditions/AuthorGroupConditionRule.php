@@ -51,7 +51,16 @@ class AuthorGroupConditionRule extends BaseMultiSelectConditionRule implements E
 
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
-        EntryQuery::applyAuthorGroupId($query, $this->paramValue(fn ($uid): ?int => UserGroups::getGroupByUid($uid)->id ?? null));
+        $groupIds = $this->paramValue(fn ($uid): ?int => UserGroups::getGroupByUid($uid)->id ?? null);
+
+        // Match no entries when every selected group has been deleted, like matchElement().
+        if ($groupIds === null && $this->operator === self::OPERATOR_IN && $this->getValues() !== []) {
+            $query->whereRaw('0 = 1');
+
+            return;
+        }
+
+        EntryQuery::applyAuthorGroupId($query, $groupIds);
     }
 
     public function matchElement(ElementInterface $element): bool

@@ -53,7 +53,16 @@ class GroupConditionRule extends BaseMultiSelectConditionRule implements Element
 
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
-        UserQuery::applyGroupId($query, $this->paramValue(fn ($uid): ?int => UserGroups::getGroupByUid($uid)->id ?? null));
+        $groupIds = $this->paramValue(fn ($uid): ?int => UserGroups::getGroupByUid($uid)->id ?? null);
+
+        // Match no users when every selected group has been deleted, like matchElement().
+        if ($groupIds === null && $this->operator === self::OPERATOR_IN && $this->getValues() !== []) {
+            $query->whereRaw('0 = 1');
+
+            return;
+        }
+
+        UserQuery::applyGroupId($query, $groupIds);
     }
 
     /**
