@@ -39,6 +39,7 @@ test('toNumber', function (mixed $value, mixed $expected, ?string $locale = null
     [MoneyLibrary::USD('-1999'), '-19.99', null],
     [MoneyLibrary::JPY('123456'), '123,456', null],
     [MoneyLibrary::BHD('123456'), '123.456', null],
+    [MoneyLibrary::CLF('12345'), '1.2345', null],
     // Locales with different separators for currencies than for numbers
     [MoneyLibrary::USD('1999'), '19,99', 'fr-CH'],
     [MoneyLibrary::CHF('1999'), '19,99', 'fr-CH'],
@@ -60,6 +61,7 @@ test('toNumber round trip', function (string $locale, MoneyLibrary $money) {
     ['nl', MoneyLibrary::EUR('-123456')],
     ['nl', MoneyLibrary::JPY('123456')],
     ['nl', MoneyLibrary::BHD('123456')],
+    ['nl', MoneyLibrary::CLF('-12345')],
     ['de-AT', MoneyLibrary::USD('123456')],
     ['fr-CH', MoneyLibrary::USD('123456')],
     ['en-NL', MoneyLibrary::USD('123456')],
