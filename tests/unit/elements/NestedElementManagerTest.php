@@ -846,7 +846,7 @@ GQL);
         self::assertSame($before[1000], $after[1000]);
 
         $revision = Entry::find()->revisionOf($owner)->siteId(1)->status(null)->orderBy(['num' => SORT_DESC])->one();
-        $texts = array_map(fn (Entry $entry) => $entry->getFieldValue('nemText'), $revision->getFieldValue('nemMatrix')->status(null)->all());
+        $texts = array_map(fn (Entry $entry): mixed => $entry->getFieldValue('nemText'), $revision->getFieldValue('nemMatrix')->status(null)->all());
         self::assertSame(['First', 'Second, changed', 'Third'], $texts);
     }
 
