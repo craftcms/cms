@@ -486,12 +486,13 @@ JS;
             ];
         }
 
-        // Validate the number as the field would without a unit
         return [
             [
                 function (ElementInterface $element): void {
-                    $value = $element->getFieldValue($this->handle);
-                    $model = new DynamicModel(['value' => $this->splitUnit($value)[0]]);
+                    [$number, $unit] = $this->splitUnit($element->getFieldValue($this->handle));
+
+                    // Validate the number as the field would without a unit
+                    $model = new DynamicModel(['value' => $number]);
                     $model->setAttributeLabels(['value' => $this->getUiLabel()]);
                     $model->addRule('value', 'number', ['min' => $this->min, 'max' => $this->max]);
 
@@ -500,9 +501,32 @@ JS;
                             $element->addError("field:$this->handle", $error);
                         }
                     }
+
+                    // Units removed from the settings are only kept on values that already have them
+                    if ($unit !== null && !in_array($unit, $this->units, true) && $unit !== $this->savedUnit($element)) {
+                        $element->addError("field:$this->handle", Craft::t('yii', '{attribute} is invalid.', [
+                            'attribute' => Craft::t('app', '{label} unit', ['label' => $this->getUiLabel()]),
+                        ]));
+                    }
                 },
             ],
         ];
+    }
+
+    /**
+     * Returns the unit of the element’s saved value, if it has one.
+     */
+    private function savedUnit(ElementInterface $element): ?string
+    {
+        if (!$element->id) {
+            return null;
+        }
+
+        $saved = $element->isFieldDirty($this->handle)
+            ? Craft::$app->getElements()->getElementById($element->id, $element::class, $element->siteId)?->getFieldValue($this->handle)
+            : $element->getFieldValue($this->handle);
+
+        return $saved instanceof NumberData ? $saved->unit : null;
     }
 
     public function getElementConditionRuleType(): array|string|null

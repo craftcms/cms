@@ -208,7 +208,7 @@ class NumberTest extends TestCase
 
     public function testElementValidationChecksTheNumberOfValuesWithAUnit(): void
     {
-        $field = new Number(['handle' => 'weight', 'name' => 'Weight', 'showUnit' => true, 'min' => 1, 'max' => 10]);
+        $field = new Number(['handle' => 'weight', 'name' => 'Weight', 'showUnit' => true, 'unitType' => 'weight', 'min' => 1, 'max' => 10]);
         $errors = [];
         $element = $this->createPartialMock(Entry::class, ['getFieldValue', 'addError']);
         $element->method('getFieldValue')->willReturnCallback(fn (): mixed => $this->elementValue);
@@ -227,6 +227,39 @@ class NumberTest extends TestCase
     }
 
     private mixed $elementValue = null;
+
+    /**
+     * @param array{0:int|null,1:bool} $saved The element’s ID, and whether its value has changed since it was saved
+     */
+    #[DataProvider('unselectedUnitProvider')]
+    public function testElementValidationOnlyKeepsUnitsRemovedFromTheSettingsOnSavedValues(string $unit, array $saved, array $expected): void
+    {
+        $field = new Number(['handle' => 'distance', 'name' => 'Distance', 'showUnit' => true, 'unitType' => 'distance', 'units' => ['kilometer']]);
+        $errors = [];
+        $element = $this->createPartialMock(Entry::class, ['getFieldValue', 'isFieldDirty', 'addError']);
+        $element->id = $saved[0];
+        $element->method('getFieldValue')->willReturn(new NumberData(8, $unit));
+        $element->method('isFieldDirty')->willReturn($saved[1]);
+        $element->method('addError')->willReturnCallback(function (string $attribute, string $error) use (&$errors): void {
+            $errors[$attribute][] = $error;
+        });
+
+        foreach ($field->getElementValidationRules() as $rule) {
+            $rule[0]($element);
+        }
+
+        self::assertSame($expected !== [] ? ['field:distance' => $expected] : [], $errors);
+    }
+
+    public static function unselectedUnitProvider(): array
+    {
+        return [
+            'a selected unit' => ['kilometer', [null, true], []],
+            'a removed unit on a new element' => ['mile', [null, true], ['Distance unit is invalid.']],
+            'a removed unit the value was saved with' => ['mile', [1, false], []],
+            'a removed unit the saved value didn’t have' => ['mile', [999999999, true], ['Distance unit is invalid.']],
+        ];
+    }
 
     public function testInputShowsASingleUnitAsItsSuffixAndPostsIt(): void
     {
