@@ -114,7 +114,7 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
 
         $param = QueryParam::parse($value);
 
-        if (empty($param->values)) {
+        if ($param->values === []) {
             return;
         }
 

@@ -506,7 +506,7 @@ class ElementQueryConditionBuilder extends Component
                 // Users can belong to several groups, so the schema’s groups and each predicate are checked separately
                 $checks = [$allowedIds];
                 foreach ($predicates as $predicate) {
-                    if (empty($predicate->values) && $predicate->operator !== QueryParam::NOT) {
+                    if ($predicate->values === [] && $predicate->operator !== QueryParam::NOT) {
                         $arguments['id'] = ['and', 1, 2];
 
                         continue 2;

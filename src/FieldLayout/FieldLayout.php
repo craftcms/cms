@@ -370,7 +370,7 @@ class FieldLayout extends Component
 
         $generatedFields = $this->getGeneratedFields();
 
-        if (empty($generatedFields)) {
+        if ($generatedFields === []) {
             return;
         }
 
