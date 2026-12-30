@@ -180,6 +180,7 @@
 - Fixed a bug where control panel forms could be submitted again while the previous submission was still loading. Legacy forms that download a file can opt out with a `data-allow-resubmit` attribute. ([#1972](https://github.com/craftcms/cms/issues/1972))
 - Fixed a bug where UUID keys in project config YAML files weren’t sorted alphabetically. ([#12710](https://github.com/craftcms/cms/issues/12710))
 - Fixed an error that occurred when creating an entry before or after another entry in a Structure section. ([#22335](https://github.com/craftcms/cms/pull/22335))
+- Fixed a bug where Money fields could show and save incorrect amounts for users whose formatting locale had different separators for currencies than for numbers. ([#22366](https://github.com/craftcms/cms/issues/22366), [#22367](https://github.com/craftcms/cms/pull/22367))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
