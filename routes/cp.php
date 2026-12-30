@@ -95,9 +95,9 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\Response;
 use League\Flysystem\CorruptedPathDetected;
 use League\Flysystem\PathTraversalDetected;
+use Symfony\Component\HttpFoundation\Response;
 
 use function CraftCms\Cms\cp_url;
 

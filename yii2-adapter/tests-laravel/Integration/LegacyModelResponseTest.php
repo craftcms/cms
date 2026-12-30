@@ -41,6 +41,7 @@ class ModelResponseTestController extends \craft\web\Controller
 {
     public static int $entryId;
 
+    #[\Override]
     public $enableCsrfValidation = false;
 
     public function actionSuccess(): \yii\web\Response

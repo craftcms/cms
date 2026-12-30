@@ -11,9 +11,9 @@ namespace craft\gql\handlers;
 use craft\elements\Tag;
 use craft\gql\base\RelationArgumentHandler;
 use craft\gql\resolvers\elements\Tag as TagResolver;
-use Override;
 use craft\gql\types\input\criteria\TagRelation;
 use GraphQL\Type\Definition\InputObjectType;
+use Override;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -36,9 +36,6 @@ class RelatedTags extends RelationArgumentHandler
         return TagResolver::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function criteriaType(): ?InputObjectType
     {
         return TagRelation::getType();

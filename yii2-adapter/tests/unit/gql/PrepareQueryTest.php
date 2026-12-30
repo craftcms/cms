@@ -161,7 +161,7 @@ class PrepareQueryTest extends TestCase
                 $refused = true;
             }
 
-            self::assertTrue($refused, "The `$argument` argument wasn’t refused.");
+            $this->assertTrue($refused, "The `$argument` argument wasn’t refused.");
         }
     }
 
@@ -203,9 +203,9 @@ class PrepareQueryTest extends TestCase
             $argument => [['whereRaw' => 'not valid SQL (', 'limit' => 1]],
         ]);
 
-        self::assertArrayNotHasKey($argument, $arguments);
-        self::assertSame('and', $arguments['relatedTo'][0]);
-        self::assertArrayHasKey('element', $arguments['relatedTo'][1]);
+        $this->assertArrayNotHasKey($argument, $arguments);
+        $this->assertSame('and', $arguments['relatedTo'][0]);
+        $this->assertArrayHasKey('element', $arguments['relatedTo'][1]);
     }
 
     public static function relationArgumentProvider(): array
