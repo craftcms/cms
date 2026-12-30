@@ -193,6 +193,8 @@ Group::make('advanced-settings', [
 
 When a collapsible group divides up a long form, call `heading()` as well, so its label becomes a heading.
 
+To set a group apart from the fields around it, call `variant()` with `Group::VARIANT_BOX`, `Group::VARIANT_PANE`, or `Group::VARIANT_PLAIN`, which draws a line between adjacent full-width groups.
+
 ::: tip
 Containers can affect how their child nodes are nested in the resulting DOM or accessibility tree, but do not impact nested controls’ paths.
 :::
