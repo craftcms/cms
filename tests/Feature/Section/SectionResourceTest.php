@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Entry\Data\EntryType as EntryTypeData;
 use CraftCms\Cms\Entry\Events\EntryTypesResolving;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Section\Models\Section;
@@ -40,7 +41,7 @@ it('lists the entry types available in each site, as new entries would get them'
     Event::listen(function (EntryTypesResolving $event) use ($reviewsOnlySite, $closedSite, &$authorIds): void {
         $authorIds[] = $event->entry->getAuthorIds();
         $event->entryTypes = match ($event->entry->siteId) {
-            $reviewsOnlySite->id => array_values(array_filter($event->entryTypes, fn ($type) => $type->handle === 'review')),
+            $reviewsOnlySite->id => array_values(array_filter($event->entryTypes, fn (EntryTypeData $type) => $type->handle === 'review')),
             $closedSite->id => [],
             default => $event->entryTypes,
         };

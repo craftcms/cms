@@ -18,6 +18,7 @@ use Rector\TypeDeclaration\Rector\ClassLike\AddVoidReturnTypeWhereNoReturnRector
 use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\AddClosureVoidReturnTypeWhereNoReturnRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeForArrayMapRector;
 
 return RectorConfig::configure()
     ->withPaths([
@@ -68,6 +69,7 @@ return RectorConfig::configure()
     ->withRules([
         AddArrowFunctionReturnTypeRector::class,
         AddClosureNeverReturnTypeRector::class,
+        AddClosureParamTypeForArrayMapRector::class,
         AddClosureVoidReturnTypeWhereNoReturnRector::class,
         AddOverrideAttributeToOverriddenPropertiesRector::class,
         AddVoidReturnTypeWhereNoReturnRector::class,
