@@ -8,7 +8,9 @@ use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\View\TemplateMode;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
 beforeEach(function () {
@@ -49,9 +51,15 @@ it('requires a login before rendering protected Blade templates', function (stri
 it('requires a login before rendering protected Blade views from Laravel routes', function () {
     view()->addLocation($this->tempDir);
     File::put($this->tempDir.'/_members.blade.php', '@craftRequireLogin Members only');
-    Route::view('members-view', '_members')->middleware(['web', 'craft', 'craft.web']);
+    Route::view('members-view', '_members')->middleware('web');
+    $loggedLevels = [];
+    Log::listen(function (MessageLogged $message) use (&$loggedLevels) {
+        $loggedLevels[] = $message->level;
+    });
 
     $this->get('/members-view')->assertUnauthorized();
+
+    expect($loggedLevels)->not->toContain('error');
 });
 
 it('returns 403 when a user lacks the permission required by a Blade template', function () {

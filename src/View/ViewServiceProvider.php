@@ -15,8 +15,6 @@ use CraftCms\Cms\Blade\Directives\ResponseDirective;
 use CraftCms\Cms\Http\Middleware\HandleInertiaRequests;
 use CraftCms\Cms\View\Events\ViewAssetsRendering;
 use CraftCms\Cms\View\LegacyAssets\InternalAssetRegistry;
-use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\View\Factory as ViewFactory;
 use Illuminate\Foundation\Bootstrap\BootProviders;
@@ -29,9 +27,7 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\View\Compilers\BladeCompiler;
 use Illuminate\View\Factory;
-use Illuminate\View\ViewException;
 use Override;
-use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
@@ -89,22 +85,6 @@ class ViewServiceProvider extends ServiceProvider
             $handler = $this->app->make(ExceptionHandler::class);
 
             if ($handler instanceof Handler) {
-                // Blade wraps exceptions thrown by views, including included partials, so the `@craftRequire*` directives
-                // would otherwise get a 500 rather than a 401, 403, or login redirect.
-                $handler->renderable(function (ViewException $e, Request $request) use ($handler): ?Response {
-                    $cause = $e->getPrevious();
-
-                    while ($cause instanceof ViewException) {
-                        $cause = $cause->getPrevious();
-                    }
-
-                    if ($cause instanceof AuthenticationException || $cause instanceof AuthorizationException) {
-                        return $handler->render($request, $cause);
-                    }
-
-                    return null;
-                });
-
                 $handler->renderable(fn (Throwable $e, Request $request) => $this->app->make(ErrorPages::class)->render($e, $request, $handler));
             }
         });
