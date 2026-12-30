@@ -582,6 +582,7 @@ class DbHelperTest extends TestCase
             ['Oregon', 'Oregon'],
             ['\Oregon', '\Oregon'],
             ['this \or that', 'this \or that'],
+            ['\or-jazz', '\or-jazz'],
         ];
     }
 
@@ -615,6 +616,7 @@ class DbHelperTest extends TestCase
             [['foo' => 'Oregon'], 'Oregon'],
             [['foo' => 'Andy'], 'Andy'],
             [['foo' => 'nothing'], 'nothing'],
+            [['foo' => '\or-jazz'], '\or-jazz'],
         ];
     }
 
