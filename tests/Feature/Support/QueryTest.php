@@ -214,6 +214,78 @@ test('escapeParam', function (string $param, string $expected) {
     [':NOTEMPTY:', '\:NOTEMPTY:'],
     [':EMPTY:', '\:EMPTY:'],
     [':foo:', ':foo:'],
+    ['or', '\or'],
+    ['AND', '\AND'],
+    ['Not', '\Not'],
+    ['Or Jazz', '\Or Jazz'],
+    ['and then', '\and then'],
+    ['Not Jazz', '\Not Jazz'],
+    ['Or a, b', '\Or a\, b'],
+    ['Or, b', 'Or\, b'],
+    ['Oregon', 'Oregon'],
+    ['Andy', 'Andy'],
+    ['nothing', 'nothing'],
+    ['or-jazz', 'or-jazz'],
+    ['this or that', 'this or that'],
+]);
+
+test('whereParam matches escaped values', function (string $value) {
+    DB::table(Table::MIGRATIONS)->delete();
+
+    foreach ([$value, 'Jazz', 'then', 'bar', 'x'] as $i => $migration) {
+        DB::table(Table::MIGRATIONS)->insert([
+            'track' => 'test',
+            'migration' => $migration,
+            'batch' => $i + 1,
+        ]);
+    }
+
+    $param = Query::escapeParam($value);
+    $matches = fn (mixed $param) => DB::table(Table::MIGRATIONS)
+        ->whereParam('migration', $param)
+        ->orderBy('batch')
+        ->pluck('migration')
+        ->all();
+
+    expect($matches($param))->toBe([$value])
+        ->and($matches([$param]))->toBe([$value])
+        ->and($matches([$param, 'bar']))->toBe([$value, 'bar'])
+        ->and($matches(['or', 'bar', $param]))->toBe([$value, 'bar'])
+        ->and($matches(['not', $param]))->toBe(['Jazz', 'then', 'bar', 'x'])
+        ->and($matches("!=$param"))->toBe(['Jazz', 'then', 'bar', 'x'])
+        ->and($matches("$param*"))->toBe([$value]);
+})->with([
+    ['or'],
+    ['AND'],
+    ['Not'],
+    ['Or Jazz'],
+    ['and then'],
+    ['Not Jazz'],
+    ['Oregon'],
+    ['nothing'],
+    ['this or that'],
+]);
+
+test('whereParam treats unescaped logical operators as operators', function (mixed $param, array $expected) {
+    DB::table(Table::MIGRATIONS)->delete();
+
+    foreach (['or', 'and', 'not', 'a', 'b'] as $i => $migration) {
+        DB::table(Table::MIGRATIONS)->insert([
+            'track' => 'test',
+            'migration' => $migration,
+            'batch' => $i + 1,
+        ]);
+    }
+
+    expect(DB::table(Table::MIGRATIONS)->whereParam('migration', $param)->orderBy('batch')->pluck('migration')->all())
+        ->toBe($expected);
+})->with([
+    'or' => ['or', ['or', 'and', 'not', 'a', 'b']],
+    'and' => ['and', ['or', 'and', 'not', 'a', 'b']],
+    'not' => ['not', ['or', 'and', 'not', 'a', 'b']],
+    'or a, b' => ['or a, b', ['a', 'b']],
+    'OR array' => [['OR', 'a', 'b'], ['a', 'b']],
+    'not a, b' => ['not a, b', ['or', 'and', 'not']],
 ]);
 
 test('escapeCommas', function (string $param, string $expected) {
@@ -323,6 +395,14 @@ test('unescapeParam', function (string $param, string $expected) {
     'escaped operator >' => ['\>10', '>10'],
     'escaped not' => ['\not :empty:', 'not :empty:'],
     'no escaping needed' => ['hello', 'hello'],
+    'escaped or' => ['\or', 'or'],
+    'escaped AND' => ['\AND', 'AND'],
+    'escaped Not' => ['\Not', 'Not'],
+    'escaped leading or' => ['\Or Jazz', 'Or Jazz'],
+    'escaped leading or and comma' => ['\Or a\, b', 'Or a, b'],
+    'unescaped word' => ['Oregon', 'Oregon'],
+    'escaped word' => ['\Oregon', '\Oregon'],
+    'escaped or in the middle' => ['this \or that', 'this \or that'],
 ]);
 
 test('escapeParam and unescapeParam are inverse operations', function (string $value) {
@@ -335,6 +415,9 @@ test('escapeParam and unescapeParam are inverse operations', function (string $v
     ':notempty:' => [':notempty:'],
     ':empty:' => [':empty:'],
     'plain text' => ['hello world'],
+    'or' => ['or'],
+    'leading and' => ['And then'],
+    'not' => ['not'],
 ]);
 
 test('normalizeParam resolves values', function () {

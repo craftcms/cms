@@ -542,6 +542,28 @@ describe('LanguageConditionRule', function () {
         expect($query->count())->toBeGreaterThan(0);
     });
 
+    it('matches Odia, whose language code is also a query operator', function (string $operator, bool $matches) {
+        $odia = Site::factory()->create(['handle' => 'odia', 'language' => 'or']);
+        Sites::refreshSites();
+
+        $odiaEntry = EntryModel::factory()->create();
+        DB::table(Table::ELEMENTS_SITES)->where('elementId', $odiaEntry->id)->update(['siteId' => $odia->id]);
+        $otherEntry = EntryModel::factory()->create();
+
+        [, $rule] = createElementRule(LanguageConditionRule::class, [
+            'operator' => $operator,
+            'values' => ['or'],
+        ]);
+
+        $query = Entry::find()->status(null)->site('*')->unique(false);
+        $query->where(fn (Builder $builder) => $rule->modifyQuery($builder, $query));
+
+        expect($query->ids())->toBe($matches ? [$odiaEntry->id] : [$otherEntry->id]);
+    })->with([
+        'in' => ['in', true],
+        'not in' => ['ni', false],
+    ]);
+
     it('matches nothing when a saved condition names a language no site uses', function (string $operator, Closure $values) {
         Site::factory()->create(['handle' => 'german', 'language' => 'de']);
         Sites::refreshSites();

@@ -142,6 +142,10 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
                     continue;
                 }
 
+                if (is_string($value)) {
+                    $value = Query::unescapeParam($value);
+                }
+
                 is_string($valueSql)
                     ? $query->whereJsonContains($valueSql, $value, boolean: $param->operator)
                     : $query->where(new JsonContains($valueSql, $value), boolean: $param->operator);
