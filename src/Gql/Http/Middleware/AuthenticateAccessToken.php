@@ -13,6 +13,7 @@ use CraftCms\Cms\User\Models\User as OAuthUser;
 use Illuminate\Contracts\Foundation\MaintenanceMode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Laravel\Passport\Passport;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 use function CraftCms\Cms\craftAuth;
@@ -61,17 +62,26 @@ readonly class AuthenticateAccessToken
 
     private function authenticate(Request $request): OAuthUser
     {
-        $user = $request->user(Gql::AUTH_GUARD);
         $resource = $this->oauthResources->get('graphql');
+
+        // Registered only while the API accepts access tokens
+        if (! $resource) {
+            throw new HttpException(401, 'The GraphQL API doesn’t accept access tokens.', headers: [
+                'WWW-Authenticate' => 'Bearer error="invalid_token"',
+            ]);
+        }
+
+        $hasPublicKey = config('passport.public_key') || is_file(Passport::keyPath('oauth-public.key'));
+        $user = $hasPublicKey ? $request->user(Gql::AUTH_GUARD) : null;
 
         if (
             ! $user instanceof OAuthUser ||
             $user->asElement()->getStatus() !== UserElement::STATUS_ACTIVE ||
-            ! $resource ||
+            ! $resource->allows($user) ||
             ! array_any($resource->scopes(), $user->tokenCan(...))
         ) {
             throw new HttpException(401, 'Invalid access token.', headers: [
-                'WWW-Authenticate' => $resource?->challenge('invalid_token') ?? 'Bearer error="invalid_token"',
+                'WWW-Authenticate' => $resource->challenge('invalid_token'),
             ]);
         }
 

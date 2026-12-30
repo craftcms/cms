@@ -17,7 +17,6 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Assets;
 use CraftCms\Cms\Support\Facades\Folders;
 use CraftCms\Cms\Support\Facades\Volumes;
-use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Url;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -80,9 +79,7 @@ class AssetIndexViewModel extends ContentIndexViewModel
 
     public function includeSubfolders(): bool
     {
-        return $this->search() !== null
-            && $this->search() !== ''
-            && $this->request->boolean('includeSubfolders');
+        return $this->request->boolean('includeSubfolders') && $this->searchingOrFiltering();
     }
 
     /** @return array<string, mixed> */
@@ -92,10 +89,13 @@ class AssetIndexViewModel extends ContentIndexViewModel
         return $this->includeSubfolders() ? ['includeSubfolders' => true] : [];
     }
 
-    #[UnaffectedByFilters]
+    /**
+     * Whether a search or filters narrow a folder with subfolders, so they can reach into them.
+     */
     public function canSearchSubfolders(): bool
     {
-        return ($this->subfolder() ?? $this->rootFolder())?->getHasChildren() ?? false;
+        return $this->searchingOrFiltering()
+            && (($this->subfolder() ?? $this->rootFolder())?->getHasChildren() ?? false);
     }
 
     /** @return list<array<string, mixed>>|null */
@@ -255,10 +255,11 @@ class AssetIndexViewModel extends ContentIndexViewModel
 
             $isCurrent = $i === $lastIndex;
 
+            // Plain text, which the page escapes. The source path info’s labels are HTML-encoded for the legacy element index.
             $crumb = [
                 'label' => $folder->parentId
-                    ? $info['label']
-                    : Html::encode(t($folder->getVolume()->name, category: 'site')),
+                    ? (string) $folder->name
+                    : t($folder->getVolume()->name, category: 'site'),
                 'icon' => $info['icon'] ?? null,
                 'href' => $isCurrent ? null : Url::cpUrl($info['uri']),
             ];

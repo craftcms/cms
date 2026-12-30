@@ -70,7 +70,7 @@
           size="small"
           class="assistant-approvals__decision"
         >
-          <craft-icon slot="prefix" name="check"></craft-icon>
+          <craft-icon slot="prefix" name="circle-check"></craft-icon>
           {{ t('Approved') }}
         </craft-badge>
         <craft-badge

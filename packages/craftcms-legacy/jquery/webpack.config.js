@@ -13,7 +13,12 @@ module.exports = getConfig({
       new CopyWebpackPlugin({
         patterns: [
           {
-            from: require.resolve('jquery/dist/jquery.js'),
+            from: require.resolve('jquery'),
+          },
+          // Restores the APIs jQuery 4 removed, which bundled plugins such as
+          // blueimp File Upload and jquery.payment, and third-party plugins, still call.
+          {
+            from: require.resolve('jquery-migrate'),
           },
         ],
       }),

@@ -276,7 +276,7 @@ readonly class Addresses implements FieldLayoutProviderInterface
             'name' => $name,
             'label' => $address->getAttributeLabel($name),
             'type' => 'text',
-            'value' => $address->$name,
+            'value' => $address->{$name},
             'visible' => $visible,
             'required' => $required,
             'autocomplete' => $autocomplete,
@@ -311,7 +311,7 @@ readonly class Addresses implements FieldLayoutProviderInterface
             return $definition;
         }
 
-        $value = $address->$name;
+        $value = $address->{$name};
         if ($value && ! isset($options[$value])) {
             $options[$value] = $value;
         }

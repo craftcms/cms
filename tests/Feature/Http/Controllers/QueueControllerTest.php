@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use function CraftCms\Cms\action_url;
 use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\from;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\post;
@@ -37,7 +38,7 @@ it('runs the queue anonymously through the site action route', function () {
     Cms::config()->queue->runAutomatically(false);
     Auth::logout();
 
-    get(action_url('queue/run'))->assertOk();
+    get(action_url('queue/run'))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 });
 
 it('does not run the queue when automatic queue running is disabled', function () {
@@ -140,6 +141,7 @@ it('returns total jobs and job info without a limit', function () {
 
     getJson(action([QueueController::class, 'jobInfo']))
         ->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
         ->assertJsonPath('total', 2)
         ->assertJsonCount(2, 'jobs')
         ->assertJsonPath('jobs.0.uid', 'job-1')
@@ -207,10 +209,19 @@ it('requires Queue Manager utility access to page through jobs', function () {
 it('cancels a job', function () {
     app(JobProgress::class)->queued('job-1', 'Pending Job');
 
-    post(action([QueueController::class, 'cancel'], ['job-1']))
-        ->assertRedirectBack();
+    postJson(action([QueueController::class, 'cancel'], ['job-1']))
+        ->assertJsonPath('message', 'Job released.');
 
     expect(app(JobProgress::class)->getProgress('job-1'))->toBeNull();
+});
+
+it('leaves a released job’s page for the Queue Manager', function () {
+    app(JobProgress::class)->queued('job-1', 'Pending Job');
+    $queueManager = route('craft.cp.utilities.show', ['id' => 'queue-manager']);
+
+    from("$queueManager/job-1")
+        ->post(action([QueueController::class, 'cancel'], ['job-1']))
+        ->assertRedirect($queueManager);
 });
 
 it('cancels all jobs', function () {
@@ -226,14 +237,44 @@ it('cancels all jobs', function () {
     expect(app(JobProgress::class)->getTotalJobs())->toBe(0);
 });
 
+function failQueueJob(): string
+{
+    $queue = app(QueueManager::class)->connection('database');
+    $name = Cms::config()->queue->name;
+    $queue->push(new FindAndReplace('missing', 'replacement'), queue: $name);
+    $job = $queue->pop($name);
+    $error = new RuntimeException('Failed');
+    $job->fail($error);
+    app('queue.failer')->log('database', $name, $job->getRawBody(), $error);
+
+    return $job->uuid();
+}
+
+it('does not retry a released job when retrying all failed jobs', function () {
+    Cms::config()->queue->runAutomatically(false);
+    $released = failQueueJob();
+    $remaining = failQueueJob();
+    $progress = app(JobProgress::class);
+
+    post(action([QueueController::class, 'cancel'], [$released]))->assertRedirect();
+    expect($progress->getFailed()->sole()->uid)->toBe($remaining);
+
+    post(action([QueueController::class, 'retryAll']))->assertRedirectBack();
+
+    Artisan::call('queue:work', [
+        'connection' => 'database',
+        '--queue' => Cms::config()->queue->name,
+        '--stop-when-empty' => true,
+        '--sleep' => 0,
+    ]);
+
+    expect($progress->getProgress($remaining)?->status)->toBe(JobStatus::Done)
+        ->and($progress->getProgress($released))->toBeNull();
+});
+
 it('releases failed jobs when cancelling all jobs', function () {
     Cms::config()->queue->runAutomatically(false);
-    $queue = app(QueueManager::class)->connection('database');
-    $queue->push(new FindAndReplace('missing', 'replacement'), queue: Cms::config()->queue->name);
-    $job = $queue->pop(Cms::config()->queue->name);
-    app('queue.failer')->log('database', Cms::config()->queue->name, $job->getRawBody(), new RuntimeException('Failed'));
-    $job->delete();
-    app(JobProgress::class)->failed($job->uuid(), 'Failed Job', 'Failed');
+    failQueueJob();
 
     post(action([QueueController::class, 'cancelAll']))
         ->assertRedirectBack();
@@ -244,15 +285,10 @@ it('releases failed jobs when cancelling all jobs', function () {
 
 it('explicitly reactivates retried jobs with the same UID', function (string $method) {
     Cms::config()->queue->runAutomatically(false);
-    $queue = app(QueueManager::class)->connection('database');
-    $queue->push(new FindAndReplace('missing', 'replacement'), queue: Cms::config()->queue->name);
-    $job = $queue->pop(Cms::config()->queue->name);
-    $uid = $job->uuid();
-    $failedId = app('queue.failer')->log('database', Cms::config()->queue->name, $job->getRawBody(), new RuntimeException('Failed'));
-    $job->delete();
+    $uid = failQueueJob();
     app(JobProgress::class)->cancel($uid);
 
-    post(action([QueueController::class, $method], $method === 'retry' ? [$failedId] : []))
+    post(action([QueueController::class, $method], $method === 'retry' ? [$uid] : []))
         ->assertRedirectBack();
 
     expect(app(JobProgress::class)->getProgress($uid)?->status)->toBe(JobStatus::Pending);

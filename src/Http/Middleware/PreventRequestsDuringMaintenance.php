@@ -12,7 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Illuminate\Routing\RouteRegistrar;
-use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Gate;
 use Override;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -81,7 +80,7 @@ class PreventRequestsDuringMaintenance extends LaravelMiddleware
     public function allowsAccess(Request $request): bool
     {
         return $request->getHadToken()
-            || Context::getHidden(ResolveSite::HAD_SITE_TOKEN_KEY) === true
+            || $request->getHadSiteToken()
             || Gate::check($request->isCpRequest()
                 ? 'accessCpWhenSystemIsOff'
                 : 'accessSiteWhenSystemIsOff');
@@ -105,12 +104,14 @@ class PreventRequestsDuringMaintenance extends LaravelMiddleware
      */
     public static function routeExceptionTemplates(iterable $routes): array
     {
-        return collect($routes)
-            ->filter(fn (Route $route) => $route->getMetadata(self::ALLOW_DURING_MAINTENANCE_METADATA) === true)
-            ->map(fn (Route $route) => $route->uri())
-            ->unique()
-            ->values()
-            ->all();
+        $templates = [];
+        foreach ($routes as $route) {
+            if ($route->getMetadata(self::ALLOW_DURING_MAINTENANCE_METADATA) === true) {
+                $templates[] = $route->uri();
+            }
+        }
+
+        return array_values(array_unique($templates, SORT_REGULAR));
     }
 
     /**
@@ -118,11 +119,15 @@ class PreventRequestsDuringMaintenance extends LaravelMiddleware
      */
     public static function registerRouteExceptions(?array $templates = null): void
     {
-        self::$routeExceptions = collect($templates ?? self::routeExceptionTemplates(app(Router::class)->getRoutes()->getRoutes()))
-            ->map(fn (string $template) => self::exceptionPath($template))
-            ->unique()
-            ->values()
-            ->all();
+        $templates ??= self::routeExceptionTemplates(app(Router::class)->getRoutes()->getRoutes());
+        $routing = Cms::config()->routing;
+        $paths = str_replace(
+            ['{cpTrigger}', '{actionTrigger}'],
+            [trim((string) $routing->cpTrigger, '/'), trim($routing->actionTrigger, '/')],
+            $templates,
+        );
+        $paths = preg_replace('/\{[^}]+}/', '*', $paths) ?? $paths;
+        self::$routeExceptions = array_values(array_unique($paths, SORT_REGULAR));
 
         self::except(self::$routeExceptions);
     }
@@ -155,16 +160,5 @@ class PreventRequestsDuringMaintenance extends LaravelMiddleware
     private function isCraftRoute(Route $route): bool
     {
         return in_array('craft', $route->middleware(), true);
-    }
-
-    private static function exceptionPath(string $template): string
-    {
-        $path = str_replace(
-            ['{cpTrigger}', '{actionTrigger}'],
-            [trim((string) Cms::config()->routing->cpTrigger, '/'), trim(Cms::config()->routing->actionTrigger, '/')],
-            $template,
-        );
-
-        return preg_replace('/\{[^}]+}/', '*', $path) ?? $path;
     }
 }

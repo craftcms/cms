@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Asset\Conditions\AssetCondition;
+use CraftCms\Cms\Asset\Conditions\FilenameConditionRule;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Events\FolderActionsResolving;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
@@ -272,6 +274,42 @@ describe('asset folders', function () {
             ->and($ids($props))->not->toContain($nestedAsset->id);
     });
 
+    it('filters subfolders when asked to, listing only the matching files', function () {
+        $child = Folders::ensureFolderByFullPathAndVolume('parent/child', $this->volume);
+        $parent = Folders::findFolder(['volumeId' => $this->volume->id, 'path' => 'parent/']);
+        $nestedAsset = AssetModel::factory()->createElement([
+            'volumeId' => $this->volume->id,
+            'folderId' => $child->id,
+            'filename' => 'nested-needle.txt',
+            'kind' => 'text',
+        ]);
+
+        $folder = ['folderId' => $parent->id, 'includeSubfolders' => 1];
+        $filter = ['condition' => [
+            'class' => AssetCondition::class,
+            'conditionRules' => [[
+                'class' => FilenameConditionRule::class,
+                'operator' => 'bw',
+                'value' => 'nested',
+            ]],
+        ]];
+        $ids = fn (array $props) => collect($props['data'])->pluck('id')->all();
+
+        $props = ($this->postAssets)($folder);
+        expect($props['canSearchSubfolders'])->toBeFalse()
+            ->and($props['includeSubfolders'])->toBeFalse()
+            ->and($ids($props))->toBe(["folder:{$child->id}"]);
+
+        $props = ($this->postAssets)([...$folder, ...$filter]);
+        expect($props['canSearchSubfolders'])->toBeTrue()
+            ->and($props['includeSubfolders'])->toBeTrue()
+            ->and($ids($props))->toBe([$nestedAsset->id]);
+
+        // The folder picker still lists the subfolders
+        $props = ($this->postAssets)([...$folder, ...$filter, 'foldersOnly' => true]);
+        expect($ids($props))->toBe(["folder:{$child->id}"]);
+    });
+
     it('keeps a subfolder source within that subfolder', function () {
         $child = Folders::ensureFolderByFullPathAndVolume('restricted/child', $this->volume);
         Folders::ensureFolderByFullPathAndVolume('outside', $this->volume);
@@ -405,7 +443,7 @@ it('shows entry statuses on cards when their entry type shows the Status field',
     expect($cardContent)->toBeString();
 
     if ($showStatusField) {
-        expect($cardContent)->toContain('<craft-badge fill="teal" shape="circle">Live</craft-badge>');
+        expect($cardContent)->toContain('<craft-badge fill="live" shape="circle">Live</craft-badge>');
     } else {
         expect($cardContent)->not->toContain('<craft-badge');
     }

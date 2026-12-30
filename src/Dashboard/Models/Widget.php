@@ -17,6 +17,7 @@ class Widget extends BaseModel
         'colspan' => 'integer',
         'settings' => 'json',
         'enabled' => 'boolean',
+        'hidden' => 'boolean',
         'dateCreated' => 'immutable_datetime',
         'dateUpdated' => 'immutable_datetime',
     ];

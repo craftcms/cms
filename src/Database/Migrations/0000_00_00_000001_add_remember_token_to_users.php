@@ -15,7 +15,7 @@ return new class extends Migration
             return;
         }
 
-        Schema::table(Table::USERS, function (Blueprint $table) {
+        Schema::table(Table::USERS, function (Blueprint $table): void {
             $table->string('rememberToken', 100)->nullable();
         });
     }

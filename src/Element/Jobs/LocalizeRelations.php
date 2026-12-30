@@ -36,7 +36,7 @@ class LocalizeRelations extends Job
         $totalRelations = $relations->count();
         $primarySiteId = Sites::getPrimarySite()->id;
         $otherSiteIds = Sites::getAllSiteIds()
-            ->reject(fn (int $siteId) => $siteId === $primarySiteId)
+            ->reject(fn (int $siteId): bool => $siteId === $primarySiteId)
             ->all();
 
         $now = Query::prepareDateForDb(now());
@@ -67,7 +67,7 @@ class LocalizeRelations extends Job
                     return;
                 }
 
-                DB::table(Table::RELATIONS)->insert(array_map(fn (int $siteId) => [
+                DB::table(Table::RELATIONS)->insert(array_map(fn (int $siteId): array => [
                     'fieldId' => $this->fieldId,
                     'sourceId' => $relation->sourceId,
                     'sourceSiteId' => $siteId,

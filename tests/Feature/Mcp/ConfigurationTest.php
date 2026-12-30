@@ -2,15 +2,22 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Asset\Conditions\AssetCondition;
+use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\CustomNavigations;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\DeletionBlocker\BlockerRegistry;
+use CraftCms\Cms\DeletionBlocker\SubjectTypeRegistry;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\DeletionBlockers\Contracts\DeletionBlockerInterface;
 use CraftCms\Cms\Entry\Conditions\EntryCondition;
+use CraftCms\Cms\Entry\Conditions\SectionConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
+use CraftCms\Cms\Field\Assets as AssetsField;
+use CraftCms\Cms\Field\Conditions\TextFieldConditionRule;
 use CraftCms\Cms\Field\Entries as EntriesField;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
@@ -20,12 +27,15 @@ use CraftCms\Cms\Mcp\Capabilities\Configuration;
 use CraftCms\Cms\Mcp\Configuration\ConfigurationTypeInterface;
 use CraftCms\Cms\Mcp\Configuration\ConfigurationTypeRegistry;
 use CraftCms\Cms\Mcp\Enums\ConfigurationOperation;
+use CraftCms\Cms\Mcp\Schema\FieldLayoutConfig;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields as FieldsService;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Tests\Support\McpRequest;
+use CraftCms\Cms\Tests\TestClasses\Route\ConfiguredEntryController;
+use CraftCms\Cms\Tests\TestClasses\Route\ProjectConfigRouteController;
 use CraftCms\Cms\User\Conditions\AdminConditionRule;
 use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Models\User;
@@ -34,8 +44,9 @@ use CraftCms\Cms\Workflow\UserReview\UserReviewStage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Passport;
-use Mcp\Capability\Discovery\SchemaValidator;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Capability\Discovery\SchemaValidator;
+use Mcp\Server\Exception\ToolCallException;
 
 beforeEach(function (): void {
     Edition::set(Edition::Pro);
@@ -44,6 +55,7 @@ beforeEach(function (): void {
     McpTestNotes::$lockedDuringUpdate = null;
     McpTestNotes::$onRelease = null;
     McpTestBags::$created = null;
+    McpTestForms::$submissionLayoutId = null;
     $key = passportKey();
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
     Passport::actingAs(User::query()->firstOrFail(), ['mcp:admin'], 'craft-mcp');
@@ -158,6 +170,23 @@ it('manages workflows, keeping stages that aren’t replaced', function (): void
 
     expect(Section::query()->find($section['id'])->workflowId)->toBeNull()
         ->and(($this->operate)('delete', 'workflows', ['identifier' => ['uid' => $created['uid']]]))->toBe(['type' => 'workflows', 'deleted' => true]);
+});
+
+it('sets and returns section site settings routes', function (): void {
+    $entryType = ($this->operate)('create', 'entry-types', ['attributes' => ['name' => 'Article', 'handle' => 'article']])['item'];
+    $siteId = Sites::getPrimarySite()->id;
+    $section = ($this->operate)('create', 'sections', ['attributes' => [
+        'name' => 'News',
+        'handle' => 'news',
+        'entryTypes' => [$entryType['id']],
+        'siteSettings' => [['siteId' => $siteId, 'hasUrls' => true, 'uriFormat' => 'news/{slug}', 'route' => ConfiguredEntryController::class.'::show']],
+    ]])['item'];
+    $updated = ($this->operate)('update', 'sections', ['identifier' => ['id' => $section['id']], 'attributes' => [
+        'siteSettings' => [['siteId' => $siteId, 'hasUrls' => true, 'uriFormat' => 'news/{slug}', 'template' => 'news/_entry']],
+    ]])['item'];
+
+    expect($section['siteSettings'][0])->toMatchArray(['route' => ConfiguredEntryController::class.'@show', 'template' => null])
+        ->and($updated['siteSettings'][0])->toMatchArray(['route' => null, 'template' => 'news/_entry']);
 });
 
 it('explains that workflows require Craft Pro', function (): void {
@@ -377,6 +406,20 @@ it('accepts route URI lookups and preserves omitted route attributes while clear
         'siteUid' => null,
     ])->and($fetched)->toBe($updated);
 
+    $controller = ($this->operate)('update', 'routes', [
+        'identifier' => ['uri' => 'blog/{slug}'],
+        'attributes' => ['route' => ProjectConfigRouteController::class.'@archive'],
+    ])['item'];
+    $template = ($this->operate)('update', 'routes', [
+        'identifier' => ['uri' => 'blog/{slug}'],
+        'attributes' => ['template' => 'news/_entry'],
+    ])['item'];
+
+    expect($controller)->toMatchArray(['route' => ProjectConfigRouteController::class.'@archive', 'uriParts' => ['blog/', ['slug', '[^/]+']]])
+        ->and($controller)->not->toHaveKey('template')
+        ->and($template)->toMatchArray(['template' => 'news/_entry'])
+        ->and($template)->not->toHaveKey('route');
+
     ($this->operate)('delete', 'routes', ['identifier' => ['uri' => 'blog/{slug}']]);
     expect(($this->operate)('list', 'routes')['count'])->toBe(0);
 });
@@ -462,7 +505,7 @@ it('keeps read-only admin discovery usable while refusing configuration writes',
 });
 
 it('does not expose configuration to users without admin access', function (): void {
-    $user = User::factory()->withPermissions(['accessCp'])->create(['admin' => false]);
+    $user = User::factory()->withPermissions(['accessCp', 'accessMcp'])->create(['admin' => false]);
     Passport::actingAs($user, ['mcp:admin'], 'craft-mcp');
 
     McpRequest::send($this, 'tools/call', ['name' => 'configuration_list', 'arguments' => ['type' => 'sites']])
@@ -589,6 +632,15 @@ it('deletes configuration only once its deletion blockers are acknowledged', fun
     ]])['item'];
     $save = fn (string $title) => expect(Elements::saveElement(new EntryElement(['sectionId' => $section['id'], 'typeId' => $entryType['id'], 'title' => $title])))->toBeTrue();
     $save('First');
+    $related = FieldsService::createField([
+        'type' => EntriesField::class,
+        'name' => 'Related',
+        'handle' => 'related',
+        'selectionCondition' => ['class' => EntryCondition::class, 'elementType' => EntryElement::class, 'conditionRules' => [
+            ['class' => SectionConditionRule::class, 'operator' => 'in', 'values' => [$section['uid']]],
+        ]],
+    ]);
+    expect(FieldsService::saveField($related))->toBeTrue();
     $delete = fn (?string $acknowledgement = null): array => ($this->operate)('delete', 'sections', array_filter([
         'identifier' => ['handle' => 'blog'],
         'acknowledgement' => $acknowledgement,
@@ -601,6 +653,15 @@ it('deletes configuration only once its deletion blockers are acknowledged', fun
             'key' => 'elements',
             'summary' => 'The section contains 1 entry.',
             'items' => [['label' => 'Entries', 'count' => 1, 'description' => 'The section contains 1 entry.']],
+        ])
+        ->and(collect($refused['blockers'])->firstWhere('key', 'conditions'))->toBe([
+            'key' => 'conditions',
+            'summary' => '1 condition refers to it.',
+            'items' => [[
+                'label' => 'Related',
+                'description' => 'The field’s selection condition will no longer limit entries to Blog.',
+                'fix' => ['tool' => 'configuration_update', 'type' => 'fields', 'identifier' => ['uid' => $related->uid]],
+            ]],
         ])
         ->and($delete('made-up')['deleted'])->toBeFalse()
         ->and(Section::query()->where('handle', 'blog')->exists())->toBeTrue();
@@ -623,6 +684,108 @@ it('returns the deletion blockers that plugins register for image transforms', f
         ->and(($this->operate)('delete', 'image-transforms', ['identifier' => ['handle' => 'thumb'], 'acknowledgement' => $refused['acknowledgement']]))
         ->toBe(['type' => 'image-transforms', 'deleted' => true]);
 });
+
+it('returns the deletion blockers of plugin configuration types’ subjects', function (): void {
+    app(ConfigurationTypeRegistry::class)->register(new McpTestNotesType('test-blocked-notes', subjectType: 'test-note'));
+    app(SubjectTypeRegistry::class)->register('test-note', fn (int|string $uid) => McpTestNotes::$notes[1][$uid] ?? null);
+    app(BlockerRegistry::class)->register('test-note', fn (array $note): array => $note['uid'] === 'returns' ? [new McpTestNoteBlocker] : []);
+    McpTestNotes::$notes = [1 => ['returns' => ['uid' => 'returns', 'storeId' => 1, 'name' => 'Returns']]];
+    $arguments = ['scope' => ['storeId' => 1], 'identifier' => ['uid' => 'returns']];
+
+    $refused = ($this->operate)('delete', 'test-blocked-notes', $arguments);
+
+    expect($refused)->toMatchArray(['deleted' => false, 'blockers' => [['summary' => 'Orders use the note.']]])
+        ->and(McpTestNotes::$notes[1])->toHaveKey('returns')
+        ->and(($this->operate)('delete', 'test-blocked-notes', [...$arguments, 'acknowledgement' => $refused['acknowledgement']]))
+        ->toBe(['type' => 'test-blocked-notes', 'deleted' => true])
+        ->and(McpTestNotes::$notes[1])->toBe([]);
+});
+
+it('warns about conditions that refer to fields removed from any of a plugin configuration type’s layouts', function (): void {
+    // Forms have a layout for their own entries and another for submissions
+    app(ConfigurationTypeRegistry::class)->register(new McpTestNotesType('test-forms', McpTestForms::class, 'form', 'forms', [], layoutElementTypes: [
+        'fieldLayout' => EntryElement::class,
+        'submissionFieldLayout' => Asset::class,
+    ]));
+    $summary = FieldsService::createField(['type' => PlainText::class, 'name' => 'Form Summary', 'handle' => 'formSummary']);
+    expect(FieldsService::saveField($summary))->toBeTrue();
+    $layout = FieldsService::createLayout(['type' => Asset::class, 'tabs' => [
+        ['name' => 'Content', 'elements' => [['type' => CustomField::class, 'fieldUid' => $summary->uid]]],
+    ]]);
+    expect(FieldsService::saveLayout($layout))->toBeTrue();
+    McpTestForms::$submissionLayoutId = $layout->id;
+    $related = FieldsService::createField([
+        'type' => AssetsField::class,
+        'name' => 'Form Related',
+        'handle' => 'formRelated',
+        'selectionCondition' => ['class' => AssetCondition::class, 'elementType' => Asset::class, 'conditionRules' => [
+            ['class' => TextFieldConditionRule::class, 'fieldUid' => $summary->uid, 'operator' => '=', 'value' => 'Yes'],
+        ]],
+    ]);
+    expect(FieldsService::saveField($related))->toBeTrue();
+    $update = fn (string $attribute): array => ($this->operate)('update', 'test-forms', [
+        'identifier' => ['uid' => 'contact'],
+        'attributes' => [$attribute => ['tabs' => [['name' => 'Content', 'elements' => []]]]],
+    ]);
+
+    expect($update('fieldLayout'))->not->toHaveKey('warnings')
+        ->and($update('submissionFieldLayout')['warnings'] ?? null)->toBe([[
+            'label' => 'Form Related',
+            'description' => 'The field’s selection condition will no longer filter by Form Summary.',
+            'fix' => ['tool' => 'configuration_update', 'type' => 'fields', 'identifier' => ['uid' => $related->uid]],
+        ]]);
+});
+
+it('warns about conditions that refer to fields an entry type update removes from every entry layout', function (): void {
+    $summary = FieldsService::createField(['type' => PlainText::class, 'name' => 'Summary', 'handle' => 'summary']);
+    expect(FieldsService::saveField($summary))->toBeTrue();
+    $withSummary = ['tabs' => [['name' => 'Content', 'elements' => [['type' => CustomField::class, 'fieldUid' => $summary->uid]]]]];
+    $withoutSummary = ['tabs' => [['name' => 'Content', 'elements' => []]]];
+    ($this->operate)('create', 'entry-types', ['attributes' => ['name' => 'Article', 'handle' => 'article', 'fieldLayout' => $withSummary]]);
+    ($this->operate)('create', 'entry-types', ['attributes' => ['name' => 'Page', 'handle' => 'page', 'fieldLayout' => $withSummary]]);
+    $related = FieldsService::createField([
+        'type' => EntriesField::class,
+        'name' => 'Related',
+        'handle' => 'related',
+        'selectionCondition' => ['class' => EntryCondition::class, 'elementType' => EntryElement::class, 'conditionRules' => [
+            ['class' => TextFieldConditionRule::class, 'fieldUid' => $summary->uid, 'operator' => '=', 'value' => 'Yes'],
+        ]],
+    ]);
+    expect(FieldsService::saveField($related))->toBeTrue();
+    $update = fn (string $handle, array $attributes): array => ($this->operate)('update', 'entry-types', ['identifier' => ['handle' => $handle], 'attributes' => $attributes]);
+
+    // The condition still finds the field in the other entry type’s layout until it leaves that one too
+    expect($update('article', ['fieldLayout' => $withoutSummary]))->not->toHaveKey('warnings')
+        ->and($update('page', ['name' => 'Page 2']))->not->toHaveKey('warnings')
+        ->and($update('page', ['fieldLayout' => $withoutSummary])['warnings'] ?? null)->toBe([[
+            'label' => 'Related',
+            'description' => 'The field’s selection condition will no longer filter by Summary.',
+            'fix' => ['tool' => 'configuration_update', 'type' => 'fields', 'identifier' => ['uid' => $related->uid]],
+        ]]);
+});
+
+class McpTestNoteBlocker implements DeletionBlockerInterface
+{
+    public function isActive(): bool
+    {
+        return true;
+    }
+
+    public function getSummary(): string
+    {
+        return 'Orders use the note.';
+    }
+
+    public function getDetails(): ?string
+    {
+        return null;
+    }
+
+    public function getActions(): array
+    {
+        return [];
+    }
+}
 
 class McpTestTransformBlocker implements DeletionBlockerInterface
 {
@@ -652,6 +815,7 @@ class McpTestNotesType implements ConfigurationTypeInterface
     /**
      * @param  class-string  $capability
      * @param  list<string>  $scope
+     * @param  array<string, class-string<ElementInterface>>  $layoutElementTypes
      */
     public function __construct(
         private readonly string $handle = 'test-notes',
@@ -659,6 +823,8 @@ class McpTestNotesType implements ConfigurationTypeInterface
         private readonly string $itemKey = 'note',
         private readonly string $itemsKey = 'notes',
         private readonly array $scope = ['storeId'],
+        private readonly ?string $subjectType = null,
+        private readonly array $layoutElementTypes = [],
     ) {}
 
     public function handle(): string
@@ -718,6 +884,16 @@ class McpTestNotesType implements ConfigurationTypeInterface
     public function deletionEffects(): array
     {
         return ['Deletes the note.'];
+    }
+
+    public function deletionSubject(array $item): ?array
+    {
+        return $this->subjectType !== null ? ['type' => $this->subjectType, 'id' => $item['uid']] : null;
+    }
+
+    public function fieldLayoutElementTypes(): array
+    {
+        return $this->layoutElementTypes;
     }
 }
 
@@ -785,5 +961,26 @@ class McpTestBags
     public function update(string $attributes, ?string $uid = null): array
     {
         return ['bag' => ['uid' => $uid, 'attributes' => $attributes]];
+    }
+}
+
+/** A form with field layouts for two element types, standing in for a plugin record that has several. */
+class McpTestForms
+{
+    public static ?int $submissionLayoutId = null;
+
+    public function get(?string $uid = null): array
+    {
+        return ['form' => ['uid' => $uid, 'fieldLayout' => ['id' => null], 'submissionFieldLayout' => ['id' => self::$submissionLayoutId]]];
+    }
+
+    public function update(
+        ?string $uid = null,
+        #[Schema(definition: FieldLayoutConfig::Schema)]
+        ?array $fieldLayout = null,
+        #[Schema(definition: FieldLayoutConfig::Schema)]
+        ?array $submissionFieldLayout = null,
+    ): array {
+        return $this->get($uid);
     }
 }

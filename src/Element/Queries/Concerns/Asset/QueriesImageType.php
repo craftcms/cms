@@ -27,7 +27,7 @@ trait QueriesImageType
 
     protected function initQueriesImageType(): void
     {
-        $this->beforeQuery(static function (AssetQuery $assetQuery) {
+        $this->beforeQuery(static function (AssetQuery $assetQuery): void {
             static::applyImageType($assetQuery, $assetQuery->imageType);
         });
     }

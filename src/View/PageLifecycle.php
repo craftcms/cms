@@ -93,7 +93,14 @@ readonly class PageLifecycle
                 [self::BODY_BEGIN_PLACEHOLDER, Position::BodyBegin, $event->bodyBeginHtml],
                 [self::BODY_END_PLACEHOLDER, Position::BodyEnd, $event->bodyEndHtml],
             ] as [$placeholder, $position, $html]) {
-                if (str_contains($output, $placeholder)) {
+                if (($pos = strpos($output, $placeholder)) !== false) {
+                    /**
+                     * Keep only the first placeholder, so the HTML isn't output twice when
+                     * an include calls endBody() and its layout gets another before </body>.
+                     * (see https://github.com/craftcms/cms/issues/11533)
+                     */
+                    $pos += strlen($placeholder);
+                    $output = substr($output, 0, $pos).str_replace($placeholder, '', substr($output, $pos));
                     $replacements[$placeholder] = $html ?? $this->drain($position);
 
                     continue;

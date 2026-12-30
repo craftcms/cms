@@ -38,7 +38,7 @@ class GqlEntityRegistry
 
         $rootTypes = ['Query', 'Mutation', 'Subscription'];
 
-        if (Cms::config()->gql->prefixRootTypes || ! in_array($typeName, $rootTypes)) {
+        if (Cms::config()->gql->prefixRootTypes || ! in_array($typeName, $rootTypes, true)) {
             return $prefix.$typeName;
         }
 
@@ -78,7 +78,7 @@ class GqlEntityRegistry
         $entity->name = self::prefixTypeName($entity->name);
 
         self::$_entities[$entityName] = $entity;
-        TypeLoader::registerType($entityName, fn () => $entity);
+        TypeLoader::registerType($entityName, fn (): object => $entity);
 
         return $entity;
     }

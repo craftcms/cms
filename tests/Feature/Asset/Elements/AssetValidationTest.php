@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Asset\Enums\FileKind;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Validation\AssetRules;
+use Illuminate\Support\Facades\Context;
 
 describe('Required field validation', function () {
     test('filename validation', function (string $value, bool $expectError) {
@@ -47,18 +48,38 @@ describe('String length validation', function () {
     ]);
 });
 
-describe('Title validation on SCENARIO_CREATE', function () {
-    test('title length validation on create scenario', function (int $length, bool $expectError) {
+describe('Title validation', function () {
+    test('title length validation', function (string $scenario, int $length, bool $expectError) {
         $asset = AssetModel::factory()->createElement();
         $asset->title = str_repeat('a', $length);
-        $asset->ruleset->useScenario(AssetRules::SCENARIO_CREATE);
+        $asset->ruleset->useScenario($scenario);
 
         $asset->validate(['title']);
 
         expect($asset->errors()->has('title'))->toBe($expectError);
     })->with([
+        AssetRules::SCENARIO_CREATE,
+        AssetRules::SCENARIO_DEFAULT,
+        AssetRules::SCENARIO_LIVE,
+    ])->with([
         '255 chars is valid' => [255, false],
         '256 chars is invalid' => [256, true],
+    ]);
+
+    test('title rejects 4-byte characters when the database cannot store them', function (string $scenario) {
+        Context::addHidden('craft.supportsMb4', false);
+
+        $asset = AssetModel::factory()->createElement();
+        $asset->title = 'Launch 🚀';
+        $asset->ruleset->useScenario($scenario);
+
+        $asset->validate(['title']);
+
+        expect($asset->errors()->has('title'))->toBeTrue();
+    })->with([
+        AssetRules::SCENARIO_CREATE,
+        AssetRules::SCENARIO_DEFAULT,
+        AssetRules::SCENARIO_LIVE,
     ]);
 });
 

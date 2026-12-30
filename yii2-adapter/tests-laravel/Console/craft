@@ -1,0 +1,25 @@
+<?php
+
+/**
+ * Runs a command as `php craft` would, through Testbench’s skeleton and Craft’s console kernel.
+ */
+
+require getcwd() . '/vendor/autoload.php';
+
+define('TESTBENCH_CORE', true);
+define('TESTBENCH_WORKING_PATH', getcwd());
+
+$config = Orchestra\Testbench\Foundation\Config::loadFromYaml(getcwd(), defaults: [
+    'providers' => [],
+    'dont-discover' => [],
+]);
+
+new class($config, getcwd()) extends Orchestra\Testbench\Console\Commander {
+    public function laravel()
+    {
+        $app = parent::laravel();
+        $app->singleton(Illuminate\Contracts\Console\Kernel::class, CraftCms\Cms\Console\Kernel::class);
+
+        return $app;
+    }
+}->handle();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Config;
 
+use CraftCms\Cms\Element\Events\ElementStatusChanged;
 use CraftCms\Cms\Support\Config as ConfigHelper;
 use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Support\Facades\I18N;
@@ -132,6 +133,7 @@ class GeneralConfig extends BaseConfig
         'siteToken' => 'routing.siteToken',
         'slugWordSeparator' => 'slugs.wordSeparator',
         'softDeleteDuration' => 'garbageCollection.softDeleteDuration',
+        'statefulDomains' => 'security.statefulDomains',
         'storeUserIps' => 'security.storeUserIps',
         'systemTemplateCss' => 'cp.systemTemplateCss',
         'tempAssetUploadDisk' => 'assets.tempUploadDisk',
@@ -175,7 +177,7 @@ class GeneralConfig extends BaseConfig
      * - `onUpdate` – Whether to back up the database before applying a system update. (Default is `true`.)
      * - `command` – The shell command to run to back up the database, `null` to run `mysqldump`, `pg_dump`, or `sqlite3`, or `false` to disable backups. It can include the `{file}`, `{port}`, `{server}`, `{user}`, `{password}`, `{database}`, and `{schema}` tokens. (Default is `null`.)
      * - `commandFormat` – The output format PostgreSQL backups should use: `'custom'`, `'directory'`, `'tar'`, or `'plain'`. (Default is `null`.)
-     * - `restoreCommand` – The shell command to run to restore a backup, `null` to run `mysql`, `psql`, or `sqlite3`, or `false` to disable restores. It can include the `{path}`, `{port}`, `{server}`, `{user}`, `{database}`, and `{schema}` tokens. (Default is `null`.)
+     * - `restoreCommand` – The shell command to run to restore a backup, `null` to run `mysql`, `psql`, or `sqlite3`, or `false` to disable restores. It can include the `{file}`, `{port}`, `{server}`, `{user}`, `{database}`, and `{schema}` tokens. (Default is `null`.)
      * - `max` – The number of backups to keep before deleting the oldest ones, or `false` to keep them all. (Default is `20`.)
      *
      * ```php
@@ -572,7 +574,7 @@ class GeneralConfig extends BaseConfig
      *
      * Supported settings:
      *
-     * - `enabled` – Whether the GraphQL API should be enabled. It’s only available for Craft Pro. (Default is `true`.)
+     * - `enabled` – Deprecated. The GraphQL API’s status is set in Settings → GraphQL instead.
      * - `enableIntrospection` – Whether introspection queries are allowed. They’re always allowed in the control panel. (Default is `true`.)
      * - `enableCaching` – Whether Craft should cache the results of unique queries per access token. The cache is invalidated any time an element is saved, the site structure is updated, or a GraphQL schema is saved. (Default is `true`.)
      * - `setDatesToSystemTimeZone` – Whether dates should be set to the system time zone by default, rather than UTC. (Default is `false`.)
@@ -884,6 +886,7 @@ class GeneralConfig extends BaseConfig
      * - `preventUserEnumeration` – When `true`, Craft will always return a successful response in the “forgot password” flow, making it difficult to enumerate users. (Default is `true`.)
      * - `previewTokenDuration` – The amount of time content preview tokens can be used before expiring. (Default is `null`.)
      * - `rememberUsernameDuration` – The amount of time Craft will remember a username and pre-populate it on the control panel’s Login page. (Default is `31536000`.)
+     * - `statefulDomains` – The domains of first-party front ends, such as single-page apps, that can authenticate with Craft’s session cookie. (Default is `[]`.)
      * - `storeUserIps` – Whether user IP addresses should be stored/logged by the system. (Default is `false`.)
      *
      * ```php
@@ -935,14 +938,18 @@ class GeneralConfig extends BaseConfig
     public SlugsConfig $slugs;
 
     /**
-     * @var bool Whether entries’ statuses should be stored statically, and only get updated on entry save, or when the
-     *           `update-statuses` command is executed.
+     * @var bool Whether entry queries should filter by entries’ stored statuses rather than their dates. Stored
+     *           statuses only change when entries are saved, or when the `craft:update-statuses` command re-saves
+     *           entries whose dates passed.
      *
      * ```php
      * ->staticStatuses()
      * ```
      *
      * @group System
+     *
+     * @deprecated in 6.0.0. Turn it off and run Laravel’s scheduler. Entry queries then get statuses from post and
+     *             expiry dates, and Craft clears caches and dispatches {@see ElementStatusChanged} when those dates pass.
      */
     public bool $staticStatuses = false;
 
@@ -1990,8 +1997,8 @@ class GeneralConfig extends BaseConfig
     }
 
     /**
-     * Whether entries’ statuses should be stored statically, and only get updated on entry save, or when the
-     * `update-statuses` command is executed.
+     * Whether entry queries should filter by entries’ stored statuses rather than their dates. Stored statuses only
+     * change when entries are saved, or when the `craft:update-statuses` command re-saves entries whose dates passed.
      *
      * ```php
      * ->staticStatuses()
@@ -2000,6 +2007,8 @@ class GeneralConfig extends BaseConfig
      * @group System
      *
      * @see $staticStatuses
+     * @deprecated in 6.0.0. Turn it off and run Laravel’s scheduler. Entry queries then get statuses from post and
+     *             expiry dates, and Craft clears caches and dispatches {@see ElementStatusChanged} when those dates pass.
      */
     public function staticStatuses(bool $value = true): self
     {

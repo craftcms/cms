@@ -34,7 +34,7 @@ class DeleteUnsupportedSiteEntries extends GarbageCollectionAction
     {
         $this->components->task(
             'deleting entries in unsupported sites',
-            function () {
+            function (): void {
                 $siteIds = $this->sites->getAllSiteIds(true);
 
                 foreach (Sections::getAllSections() as $section) {

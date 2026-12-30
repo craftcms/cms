@@ -46,6 +46,12 @@ vi.mock('@craftcms/ui', async (importOriginal) => ({
   actionClient: {post: actionPost},
 }));
 
+const confirmInDialog = vi.hoisted(() => vi.fn());
+vi.mock('@craftcms/ui/utilities/confirm-dialog', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  confirmInDialog,
+}));
+
 vi.mock('@/modules/element-deletion-manager', () => ({
   ElementDeletionManager: vi.fn(function (
     this: unknown,
@@ -229,17 +235,14 @@ describe('useElementActionMenu', () => {
     });
   });
 
-  it('stops a submit behavior when its confirmation is dismissed', () => {
+  it('asks before a submit behavior in a dialog named for the item, and stops when it’s dismissed', async () => {
     const post = vi.spyOn(router, 'post').mockImplementation(() => undefined);
-    // happy-dom leaves `window.confirm` undefined, so there's nothing to spy on.
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => false)
-    );
+    confirmInDialog.mockResolvedValueOnce(false);
 
     const menu = mount([
       {
         label: 'Deactivate',
+        destructive: true,
         behavior: {
           type: 'submit',
           actionUrl: '/actions/users/deactivate-user',
@@ -250,7 +253,20 @@ describe('useElementActionMenu', () => {
 
     activate(menu);
 
+    expect(confirmInDialog).toHaveBeenCalledWith({
+      label: 'Deactivate',
+      message: 'Are you sure?',
+      confirmLabel: 'Deactivate',
+      variant: 'danger',
+    });
+    await new Promise((resolve) => setTimeout(resolve));
     expect(post).not.toHaveBeenCalled();
+
+    confirmInDialog.mockResolvedValueOnce(true);
+    activate(menu);
+    await vi.waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/actions/users/deactivate-user', {})
+    );
   });
 
   it('re-authenticates before a submit behavior that asks for it', async () => {

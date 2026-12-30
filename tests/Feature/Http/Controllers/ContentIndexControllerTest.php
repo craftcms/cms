@@ -5,22 +5,32 @@ declare(strict_types=1);
 use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Cp\Html\ElementHtml;
 use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\ElementSources;
+use CraftCms\Cms\Element\Events\ElementFieldLayoutsResolving;
+use CraftCms\Cms\Element\Events\ElementInlineAttributeInputHtmlResolving;
+use CraftCms\Cms\Element\Events\ElementSourceSortOptionsResolving;
 use CraftCms\Cms\Element\Events\ElementSourcesResolving;
+use CraftCms\Cms\Element\Events\ElementSourceTableAttributesResolving;
 use CraftCms\Cms\Element\Exporters\Raw;
+use CraftCms\Cms\Element\Queries\Events\ElementHydrated;
 use CraftCms\Cms\Entry\Conditions\SectionConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Assets;
+use CraftCms\Cms\Field\Link;
+use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\Field\Models\Field as FieldModel;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Users;
+use CraftCms\Cms\FieldLayout\FieldLayout as FieldLayoutConfig;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Http\Controllers\Elements\ElementIndex\ElementIndexViewStateController;
 use CraftCms\Cms\Http\Controllers\StructuresController;
 use CraftCms\Cms\Image\Data\ImageTransform;
@@ -32,11 +42,14 @@ use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Structure\Models\Structure;
+use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Folders;
 use CraftCms\Cms\Support\Facades\Sections as SectionsFacade;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Structures;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Tests\TestClasses\Field\ModeThumbnailField;
 use CraftCms\Cms\User\Contracts\CraftUser;
@@ -49,9 +62,9 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
-use Mockery\MockInterface;
 use Symfony\Component\DomCrawler\Crawler;
 
+use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
@@ -133,6 +146,56 @@ it('includes the field layout IDs of table rows that can be compared', function 
         );
 });
 
+it('leaves the Link column blank for entry types without the field', function () {
+    $target = EntryModel::factory()->title('Contact us')->createElement();
+    $fixture = EntryModel::factory()
+        ->withField('contactLink', Link::class, ['types' => ['entry']], value: [
+            'type' => 'entry',
+            'value' => "{entry:$target->id@$target->siteId:url}",
+        ])
+        ->createElementWithFields();
+    $column = 'field:'.$fixture->field('contactLink')->uid;
+
+    $rows = collect(get(route('craft.cp.content.index', [
+        'page' => 'entries',
+        'viewMode' => 'table',
+        'columns' => [$column],
+    ]), ['X-Inertia' => 'true'])->assertOk()->json('props.data'))->keyBy('id');
+
+    expect($rows[$fixture->element->id][$column])->toContain('Contact us')
+        ->and($rows[$target->id][$column])->toBe('');
+});
+
+it('shows nested entry authors as read-only when editing a custom source inline', function () {
+    $type = EntryType::factory()->create(['hasTitleField' => true]);
+    $owner = EntryModel::factory()
+        ->withField('blocks', Matrix::class, ['entryTypes' => [$type->id]], value: [
+            'new1' => ['type' => $type->handle, 'title' => 'Intro'],
+        ])
+        ->createElementWithFields()->element;
+    $nested = $owner->getFieldValue('blocks')->one();
+    $author = User::find()->one();
+    EntryModel::findOrFail($nested->id)->authors()->attach($author->id, ['sortOrder' => 1]);
+
+    app(ElementSources::class)->saveSources(EntryElement::class, [[
+        'type' => ElementSources::TYPE_CUSTOM,
+        'key' => 'custom:mine',
+        'label' => 'Mine',
+        'condition' => EntryElement::createCondition()->getConfig(),
+    ]]);
+
+    $response = get(route('craft.cp.content.index', [
+        'page' => 'entries',
+        'source' => 'custom:mine',
+        'viewMode' => 'table',
+        'columns' => ['authors'],
+        'editable' => true,
+    ]))->assertOk();
+    $rows = collect($response->inertiaProps('data'))->keyBy('id');
+    expect($rows[$nested->id]['inlineInputHtml']['authors'])->toContain($author->getUiLabel())->not->toContain('authorIds')
+        ->and($rows[$owner->id]['inlineInputHtml']['authors'])->toContain('authorIds');
+});
+
 it('renders page inline inputs only for explicitly editable table rows the user can save', function () {
     $fixture = EntryModel::factory()
         ->withField('inlineText', PlainText::class, value: 'Before save')
@@ -190,6 +253,27 @@ it('renders page inline inputs only for explicitly editable table rows the user 
             ->where('data.0.id', $entry->id)
             ->missing('data.0.inlineEditable')
             ->missing('data.0.inlineInputHtml')
+        );
+});
+
+it('namespaces inline input HTML from listeners where the index saves it', function () {
+    $entry = EntryModel::factory()->createElement(['slug' => 'before']);
+
+    Event::listen(function (ElementInlineAttributeInputHtmlResolving $event): void {
+        if ($event->attribute === 'slug') {
+            $event->html = '<input name="slug" id="slug">';
+        }
+    });
+
+    get(route('craft.cp.content.index', [
+        'page' => 'entries',
+        'viewMode' => 'table',
+        'columns' => ['slug'],
+        'editable' => true,
+    ]))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('data.0.id', $entry->id)
+            ->where('data.0.inlineInputHtml.slug', fn (string $html) => new Crawler($html)->filter('input')->attr('name') === "inline[element-{$entry->id}][slug]")
         );
 });
 
@@ -334,6 +418,10 @@ it('includes public URLs and only authorized edit URLs in every index view mode'
                 ? $url !== null && Url::removeParam($url, 'returnUrl') === $entry->getCpEditUrl()
                 : $url === null)
             ->where('data.0.viewUrl', 'https://localhost/'.$entry->uri)
+            // The title, card, or thumbnail links to the edit page only for someone who may view it.
+            ->where('data.0', fn ($row) => collect(Arr::dot($row))->contains(
+                fn ($value) => is_string($value) && str_contains($value, parse_url($entry->getCpEditUrl(), PHP_URL_PATH)),
+            ) === $canView)
         );
 })->with([
     'authorized table' => ['table', true],
@@ -522,20 +610,76 @@ it('paginates elements via query params', function () {
         );
 });
 
-it('does not render element chips when only pagination is requested', function () {
+it('returns page ranges and links without loading entries when only pagination is requested', function () {
     EntryModel::factory()->count(3)->create();
 
-    $this->partialMock(ElementHtml::class, fn (MockInterface $mock) => $mock
-        ->shouldReceive('elementChipHtml')->never());
+    $entries = [];
+    Event::listen(function (ElementHydrated $event) use (&$entries): void {
+        if ($event->element instanceof EntryElement) {
+            $entries[] = $event->element->id;
+        }
+    });
 
-    get("/{$this->cpTrigger}/content/entries", [
+    $page = Cms::config()->routing->getPageTriggerParam();
+    $url = route('craft.cp.content.index', ['page' => 'entries', 'per_page' => 2]);
+    $headers = [
         'X-Inertia' => 'true',
         'X-Inertia-Partial-Component' => 'content/Index',
         'X-Inertia-Partial-Data' => 'pagination',
-    ])
+    ];
+
+    get($url, $headers)
         ->assertOk()
         ->assertJsonPath('props.pagination.total', 3)
+        ->assertJsonPath('props.pagination.from', 1)
+        ->assertJsonPath('props.pagination.to', 2)
+        ->assertJsonPath('props.pagination.next_page_url', "$url&$page=2")
         ->assertJsonMissingPath('props.data');
+
+    get("$url&$page=99", $headers)
+        ->assertOk()
+        ->assertJsonPath('props.pagination.current_page', 2)
+        ->assertJsonPath('props.pagination.from', 3)
+        ->assertJsonPath('props.pagination.to', 3)
+        ->assertJsonPath('props.pagination.prev_page_url', "$url&$page=1")
+        ->assertJsonPath('props.pagination.next_page_url', null);
+
+    get("$url&status=trashed", $headers)
+        ->assertOk()
+        ->assertJsonPath('props.pagination.total', 0)
+        ->assertJsonPath('props.pagination.from', null)
+        ->assertJsonPath('props.pagination.to', null);
+
+    expect($entries)->toBeEmpty();
+});
+
+it('only resolves the source layouts when a partial reload needs field metadata', function () {
+    $fixture = EntryModel::factory()
+        ->withField('director', PlainText::class, value: 'Bong')
+        ->createElementWithFields();
+    $column = 'field:'.$fixture->field('director')->uid;
+    $layoutsResolved = false;
+    Event::listen(function (ElementFieldLayoutsResolving $event) use (&$layoutsResolved): void {
+        if ($event->elementType === EntryElement::class && $event->source === '*') {
+            $layoutsResolved = true;
+        }
+    });
+
+    $url = route('craft.cp.content.index', ['page' => 'entries']);
+    $headers = [
+        'X-Inertia' => 'true',
+        'X-Inertia-Partial-Component' => 'content/Index',
+        'X-Inertia-Partial-Data' => 'data,viewState',
+    ];
+    get($url, $headers)->assertOk()
+        ->assertJsonPath('props.data.0.id', $fixture->element->id)
+        ->assertJsonStructure(['props' => ['data' => [['postDate']]]]);
+    expect($layoutsResolved)->toBeFalse();
+
+    get($url.'?'.http_build_query(['columns' => ['id', $column]]), $headers)->assertOk()
+        ->assertJsonPath('props.viewState.tableColumns', ['id', $column])
+        ->assertJsonPath("props.data.0.$column", 'Bong');
+    expect($layoutsResolved)->toBeTrue();
 });
 
 it('selects identity presence with users without separate lookups when rendering entry pages', function (bool $showAuthors) {
@@ -689,6 +833,29 @@ it('sends a page that names no source to the source it shows', function () {
     get("/{$this->cpTrigger}/content/first")->assertOk();
 });
 
+it('sends a page with no source the user can open to the first page', function (?string $pageName, string $pageSlug, array $missingSlugs) {
+    $section = Section::factory()->create(['type' => SectionType::Channel]);
+
+    if ($pageName !== null) {
+        app(ProjectConfig::class)->set(ProjectConfig::PATH_ELEMENT_SOURCES.'.'.EntryElement::class, [
+            ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'page' => $pageName],
+            ['type' => ElementSources::TYPE_NATIVE, 'key' => "section:$section->uid", 'page' => $pageName],
+            ['type' => ElementSources::TYPE_HEADING, 'key' => 'heading:1', 'heading' => 'Channels', 'page' => 'Second'],
+        ]);
+    }
+
+    get("/{$this->cpTrigger}/content/$pageSlug")->assertOk();
+
+    foreach ($missingSlugs as $missingSlug) {
+        get("/{$this->cpTrigger}/content/$missingSlug?search=foo")->assertRedirect(cp_url("content/$pageSlug").'?search=foo');
+        get("/{$this->cpTrigger}/content/$missingSlug/{$section->handle}?search=foo")->assertRedirect(cp_url("content/$pageSlug/{$section->handle}").'?search=foo');
+    }
+})->with([
+    'no pages' => [null, 'entries', ['nope']],
+    'named page' => ['First', 'first', ['nope', 'entries', 'second']],
+    'numeric page' => ['2026', '2026', ['nope', 'entries', 'second']],
+]);
+
 it('sends a page to the source it shows, whatever its name', function (string $name) {
     $section = Section::factory()->create(['type' => SectionType::Channel]);
 
@@ -836,6 +1003,36 @@ it('emits a level and descendant flag per row in structure mode', function () {
         );
 });
 
+it('renders the ancestors and drafts columns in structure mode as in table mode', function (string $viewMode) {
+    $structure = Structure::factory()->create();
+    $section = Section::factory()->create([
+        'type' => SectionType::Structure,
+        'structureId' => $structure->id,
+    ]);
+
+    $parent = EntryModel::factory()->forSection($section)->title('Ancestor entry')->create();
+    $child = EntryModel::factory()->forSection($section)->create();
+
+    $parentElement = EntryElement::find()->id($parent->id)->one();
+    $childElement = EntryElement::find()->id($child->id)->one();
+    Structures::appendToRoot($structure->id, $parentElement);
+    Structures::append($structure->id, $childElement, $parentElement);
+    app(Drafts::class)->createDraft($childElement, auth()->id(), 'Pending rework');
+
+    get("/{$this->cpTrigger}/content/entries?".http_build_query([
+        'source' => "section:{$section->uid}",
+        'viewMode' => $viewMode,
+        'sort' => [['field' => 'structure', 'direction' => 'asc']],
+        'columns' => ['ancestors', 'drafts'],
+    ]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('data.1.id', $child->id)
+            ->where('data.1.ancestors', fn (string $html): bool => str_contains($html, 'Ancestor entry'))
+            ->where('data.1.drafts', fn (string $html): bool => str_contains($html, 'Pending rework'))
+        );
+})->with(['structure', 'table']);
+
 it('sends a plain-text label for every row in flat table mode', function () {
     $entry = EntryModel::factory()->createElement(['title' => 'Homepage']);
 
@@ -963,16 +1160,17 @@ it('drops the toggle from a parent once its visible children are gone', function
         'structureId' => $structure->id,
     ]);
 
-    [$parent, $child, $trashed] = EntryModel::factory()->forSection($section)->count(3)->create()->all();
-    $find = fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->one();
+    [$parent, $child, $disabled] = EntryModel::factory()->forSection($section)->count(3)->create()->all();
+    $find = fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->status(null)->one();
 
     Structures::appendToRoot($structure->id, $find($parent));
     Structures::append($structure->id, $find($child), $find($parent));
-    Structures::append($structure->id, $find($trashed), $find($parent));
+    Structures::append($structure->id, $find($disabled), $find($parent));
 
-    // Trashing leaves a gap in the parent's nested-set bounds, and moving the
-    // last visible child out leaves the parent with nothing to expand.
-    app(Elements::class)->deleteElement($find($trashed));
+    // The disabled child keeps the parent's nested-set bounds wide while the
+    // index filters it out, and moving the last visible child out leaves the
+    // parent with nothing to expand.
+    $disabled->element->update(['enabled' => false]);
     Structures::moveAfter($structure->id, $find($child), $find($parent));
 
     $bounds = DB::table(Table::STRUCTUREELEMENTS)->where('elementId', $parent->id)->first();
@@ -980,6 +1178,7 @@ it('drops the toggle from a parent once its visible children are gone', function
 
     get("/{$this->cpTrigger}/content/entries?".http_build_query([
         'source' => "section:{$section->uid}",
+        'status' => 'enabled',
         'viewMode' => 'structure',
         'collapsedElementIds' => $collapsed ? [$parent->id] : [],
     ]))
@@ -1339,6 +1538,111 @@ it('serializes sort options with string values and default directions', function
                         && $option['value'] !== ''
                         && in_array($option['defaultDir'], ['asc', 'desc'], true)
                 ))
+        );
+});
+
+it('offers only the fields of the sections All entries lists', function () {
+    $field = fn (string $handle) => FieldModel::factory()->create(['name' => Str::title($handle), 'handle' => $handle, 'type' => PlainText::class]);
+    $layout = fn (FieldModel $field, array ...$instances) => FieldLayout::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $field->uid]),
+        ...array_map(fn (array $config) => new CustomField(config: $config), $instances),
+    ]);
+    $summary = $field('summary');
+    $heading = $field('heading');
+    // Both sections use this field, but only Heading renames it, which gives that instance a column of its own
+    $shared = $field('shared');
+    $posts = Section::factory()->withEntryTypes(EntryType::factory()->withFieldLayout($layout($summary,
+        ['fieldUid' => $shared->uid],
+    ))->create())->create();
+    Section::factory()->withEntryTypes(EntryType::factory()->withFieldLayout($layout($heading,
+        ['fieldUid' => $shared->uid, 'handle' => 'privateText', 'label' => 'Private text'],
+    ))->create())->create();
+    // An entry type without a layout, which shouldn't take unsaved plugin layouts with it
+    Section::factory()->withEntryTypes(EntryType::factory()->create())->create();
+    $listenerField = $field('listener');
+    $pluginLayout = FieldLayoutConfig::createFromConfig(['type' => EntryElement::class, ...$layout($field('plugin'))->make()->config]);
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    // A plugin adds a layout to All entries, and a column it makes a default
+    Event::listen(function (ElementFieldLayoutsResolving $event) use ($pluginLayout): void {
+        if ($event->elementType === EntryElement::class && $event->source === '*') {
+            $event->fieldLayouts[] = $pluginLayout;
+        }
+    });
+    Event::listen(function (ElementSourceTableAttributesResolving $event) use ($listenerField): void {
+        $event->attributes['pluginColumn'] = ['label' => 'Plugin column'];
+        $event->attributes["field:$listenerField->uid"] = ['label' => 'Listener'];
+    });
+    // Its column and sort option for a field that's in no layout stay too
+    Event::listen(function (ElementSourceSortOptionsResolving $event) use ($listenerField): void {
+        $event->sortOptions->push(['label' => 'Listener', 'orderBy' => 'elements.id', 'attribute' => "field:$listenerField->uid"]);
+    });
+    app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, EntryElement::class), [
+        ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'tableAttributes' => ['pluginColumn', "field:$summary->uid", "field:$heading->uid"]],
+    ]);
+
+    actingAs(UserModel::factory()->withPermissions(['accessCp', "viewEntries:$posts->uid"])->createElement());
+    // Console requests can edit every section
+    new ReflectionProperty(app(), 'isRunningInConsole')->setValue(app(), false);
+
+    $labels = fn ($options) => collect($options)->pluck('label')->intersect(['Summary', 'Heading', 'Plugin', 'Shared', 'Private text', 'Listener'])->sort()->values()->all();
+
+    get(route('craft.cp.content.index', ['page' => 'entries']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('sortOptions', fn ($options) => $labels($options) === ['Listener', 'Plugin', 'Shared', 'Summary'])
+            ->where('tableColumns', fn ($columns) => $labels($columns) === ['Listener', 'Plugin', 'Shared', 'Summary'])
+            ->where('defaultTableColumns', ['pluginColumn', "field:$summary->uid"])
+        );
+});
+
+it('offers a renamed field instance column on All entries when a listed section shares it', function () {
+    $field = FieldModel::factory()->create(['name' => 'Shared', 'handle' => 'shared', 'type' => PlainText::class]);
+    $section = fn () => Section::factory()->withEntryTypes(EntryType::factory()->withFieldLayout(FieldLayout::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $field->uid, 'handle' => 'sharedText', 'label' => 'Shared text']),
+    ]))->create())->create();
+    // The column takes its key from the unlisted section's instance, which comes first
+    $section();
+    $listed = $section();
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    actingAs(UserModel::factory()->withPermissions(['accessCp', "viewEntries:$listed->uid"])->createElement());
+    // Console requests can edit every section
+    new ReflectionProperty(app(), 'isRunningInConsole')->setValue(app(), false);
+
+    get(route('craft.cp.content.index', ['page' => 'entries']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('tableColumns', fn ($columns) => collect($columns)->where('label', 'Shared text')->count() === 1)
+            ->where('sortOptions', fn ($options) => collect($options)->where('label', 'Shared text')->isNotEmpty())
+        );
+});
+
+it('labels a field with its own name where a layout hides its label', function () {
+    $field = FieldModel::factory()->create(['name' => 'Plain Text', 'handle' => 'plainText', 'type' => PlainText::class]);
+    $section = fn (?string $label) => Section::factory()->withEntryTypes(EntryType::factory()
+        ->withFieldLayout(FieldLayout::factory()->withContentTab([
+            new CustomField(config: ['fieldUid' => $field->uid, 'label' => $label]),
+        ]))
+        ->create())->create();
+    $hidden = $section('__blank__');
+    $section('Summary');
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    get(route('craft.cp.content.index', ['page' => 'entries', 'sectionHandle' => $hidden->handle]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('sortOptions', fn ($options) => collect($options)->firstWhere('value', "field:$field->uid")['label'] === 'Plain Text')
+        );
+
+    // Its layouts label it differently, so the All entries column goes by the field's name
+    get(route('craft.cp.content.index', ['page' => 'entries']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('tableColumns', fn ($columns) => collect($columns)->firstWhere('value', "field:$field->uid")['label'] === 'Plain Text')
         );
 });
 

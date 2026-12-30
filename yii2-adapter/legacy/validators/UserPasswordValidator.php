@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,8 +13,6 @@ use yii\validators\StringValidator;
 use function CraftCms\Cms\t;
 
 /**
- * Class UserPasswordValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -44,9 +43,6 @@ class UserPasswordValidator extends StringValidator
      */
     public ?string $sameAsCurrent = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct(array $config = [])
     {
         // Default min
@@ -62,9 +58,6 @@ class UserPasswordValidator extends StringValidator
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -74,9 +67,6 @@ class UserPasswordValidator extends StringValidator
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateAttribute($model, $attribute): void
     {
         parent::validateAttribute($model, $attribute);
@@ -86,7 +76,7 @@ class UserPasswordValidator extends StringValidator
         }
 
         if ($this->forceDifferent && $this->currentPassword) {
-            $newPassword = $model->$attribute;
+            $newPassword = $model->{$attribute};
             if (Hash::check($newPassword, $this->currentPassword)) {
                 $this->addError($model, $attribute, $this->sameAsCurrent);
             }
@@ -94,9 +84,6 @@ class UserPasswordValidator extends StringValidator
     }
 
 
-    /**
-     * @inheritdoc
-     */
     public function isEmpty($value): bool
     {
         if (isset($this->isEmpty)) {

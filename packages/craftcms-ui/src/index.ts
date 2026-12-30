@@ -5,7 +5,11 @@ import './types/globals.js';
 import './types/events.js';
 import './types/index.js';
 
-export type {ActionFeedback, BaseAction} from './actions/index.js';
+export type {
+  ActionConfirm,
+  ActionFeedback,
+  BaseAction,
+} from './actions/index.js';
 
 export {default as CraftActionItem} from './components/action-item/action-item.js';
 export {default as CraftActionMenu} from './components/action-menu/action-menu.js';
@@ -145,6 +149,8 @@ export * from './utilities/attrs.js';
 export * from './utilities/thumbnail-loader.js';
 export * from './utilities/create.js';
 export * from './utilities/copy-text-prompt.js';
+export * from './utilities/confirm-dialog.js';
+export * from './utilities/prompt-dialog.js';
 export * from './utilities/converters.js';
 export * from './utilities/focus-trap.js';
 export * from './core/element-selector/index.js';

@@ -20,7 +20,6 @@ use CraftCms\Cms\View\TemplateMode;
 use CraftCms\Cms\View\TemplateResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
 
 class TemplateManagerLifecycleTestRenderer implements TemplateRendererInterface
@@ -170,6 +169,35 @@ it('tracks nested rendering state without clearing the outer render', function (
         ->and($this->manager->isRenderingTemplate())->toBeFalse();
 });
 
+it('reports whether the page template itself is rendering, rather than one it includes', function () {
+    $states = [];
+    $this->renderer->renderTemplateUsing = function (string $template) use (&$states): string {
+        $states[$template] = $this->manager->isRenderingPageRootTemplate();
+
+        return match ($template) {
+            'page' => $this->manager->renderTemplate('include', renderer: 'test').$this->manager->renderString('string', renderer: 'test'),
+            'include' => $this->manager->renderPageTemplate('nested-page', renderer: 'test'),
+            default => '',
+        };
+    };
+    $this->renderer->renderStringUsing = function () use (&$states): string {
+        $states['string'] = $this->manager->isRenderingPageRootTemplate();
+
+        return '';
+    };
+
+    $this->manager->renderPageTemplate('page', renderer: 'test');
+    $this->manager->renderTemplate('standalone', renderer: 'test');
+
+    expect($states)->toBe([
+        'page' => true,
+        'include' => false,
+        'nested-page' => true,
+        'string' => false,
+        'standalone' => false,
+    ])->and($this->manager->isRenderingPageRootTemplate())->toBeFalse();
+});
+
 it('wraps page templates in the established lifecycle event order', function () {
     $events = [];
     $pageWasRendering = null;
@@ -295,15 +323,12 @@ it('renders inline strings without file lifecycle events', function () {
     Event::assertNotDispatched(PageTemplateRendered::class);
 });
 
-it('registers Live Preview assets on Live Preview page requests', function (?string $param, bool $hasToken, TemplateMode $templateMode, bool $expected) {
-    $param = match ($param) {
-        'encrypted' => Crypt::encrypt('x'),
-        default => $param,
-    };
+it('registers Live Preview assets on Live Preview page requests', function (?string $param, bool $hasPreviewToken, TemplateMode $templateMode, bool $expected) {
     app()->instance('request', Request::create('/', parameters: array_filter(['x-craft-live-preview' => $param])));
 
-    if ($hasToken) {
+    if ($hasPreviewToken) {
         Context::addHidden(HandleTokenRequest::TOKEN_KEY, 'token');
+        Context::addHidden(HandleTokenRequest::IS_PREVIEW_KEY, true);
     }
 
     $registry = Mockery::spy(InternalAssetRegistry::class);
@@ -322,9 +347,8 @@ it('registers Live Preview assets on Live Preview page requests', function (?str
         ? $registry->shouldHaveReceived('register')->with(TemplateManagerLifecycleTestAsset::class)->once()
         : $registry->shouldNotHaveReceived('register', [TemplateManagerLifecycleTestAsset::class]);
 })->with([
-    'live preview' => ['encrypted', true, TemplateMode::Site, true],
-    'control panel template' => ['encrypted', true, TemplateMode::Cp, false],
+    'live preview' => ['x', true, TemplateMode::Site, true],
+    'control panel template' => ['x', true, TemplateMode::Cp, false],
     'not live preview' => [null, true, TemplateMode::Site, false],
-    'param without a token' => ['encrypted', false, TemplateMode::Site, false],
-    'param that is not encrypted' => ['x', true, TemplateMode::Site, false],
+    'param without a preview token' => ['x', false, TemplateMode::Site, false],
 ]);

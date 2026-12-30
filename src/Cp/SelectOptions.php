@@ -11,7 +11,7 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Route\CurrentElement;
-use CraftCms\Cms\Route\ElementRoute;
+use CraftCms\Cms\Route\RouteDestination;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Env;
@@ -68,7 +68,7 @@ class SelectOptions
      *
      * @phpstan-return array{0: array{type: 'optgroup', label: string, options: list<SuggestionOption>}, 1?: array{type: 'optgroup', label: string, options: list<SuggestionOption>}}
      */
-    public static function getEnvSuggestions(bool $includeAliases = false, ?callable $filter = null)
+    public static function getEnvSuggestions(bool $includeAliases = false, ?callable $filter = null): array
     {
         $suggestions = [];
 
@@ -223,7 +223,7 @@ class SelectOptions
     public static function getEnvOptions(?array $allowedValues = null): array
     {
         if ($allowedValues !== null) {
-            if (empty($allowedValues)) {
+            if ($allowedValues === []) {
                 return [];
             }
 
@@ -247,7 +247,7 @@ class SelectOptions
                 $options[] = array_filter([
                     'label' => "$$var",
                     'value' => "$$var",
-                    'data' => ! empty($data) ? $data : null,
+                    'data' => $data !== [] ? $data : null,
                 ]);
             }
         }
@@ -311,9 +311,9 @@ class SelectOptions
     {
         $options = [];
         if ($appOnly) {
-            $allLanguages = I18N::getAppLocales()->map(fn (Locale $locale) => $locale->id);
+            $allLanguages = I18N::getAppLocales()->map(fn (Locale $locale): string => $locale->id);
         } else {
-            $allLanguages = I18N::getAllLocales()->map(fn (Locale $locale) => $locale->id);
+            $allLanguages = I18N::getAllLocales()->map(fn (Locale $locale): string => $locale->id);
         }
 
         foreach (array_keys($_SERVER) as $var) {
@@ -368,7 +368,7 @@ class SelectOptions
             $allLocales = I18N::getAllLocales();
         }
 
-        $allLocales = $allLocales->sortBy(fn (Locale $locale) => $locale->getDisplayName(app()->getLocale()));
+        $allLocales = $allLocales->sortBy(fn (Locale $locale): string => $locale->getDisplayName(app()->getLocale()));
 
         foreach ($allLocales as $locale) {
             $label = $locale->getDisplayName(app()->getLocale());
@@ -390,7 +390,7 @@ class SelectOptions
                 $hints[] = $name;
                 $option['data']['hintLang'] = $locale->id;
             }
-            if (! empty($hints)) {
+            if ($hints !== []) {
                 $option['data']['hint'] = implode(', ', $hints);
             }
 
@@ -415,11 +415,11 @@ class SelectOptions
 
                 return ! in_array($diskName, Volume::INTERNAL_DISK_NAMES, true);
             })
-            ->map(fn (string $diskName) => [
+            ->map(fn (string $diskName): array => [
                 'label' => $diskName,
                 'value' => $diskName,
             ])
-            ->sortBy(fn (array $option) => $option['label'])
+            ->sortBy(fn (array $option): string => $option['label'])
             ->values()
             ->all();
     }
@@ -431,7 +431,7 @@ class SelectOptions
     public static function getVolumeOptions(): array
     {
         return Volumes::getAllVolumes()
-            ->map(fn (Volume $volume) => [
+            ->map(fn (Volume $volume): array => [
                 'label' => $volume->name,
                 'value' => $volume->id,
             ])
@@ -481,7 +481,7 @@ class SelectOptions
             $options[] = array_filter([
                 'value' => $timezoneId,
                 'label' => $label,
-                'data' => ! empty($data) ? $data : null,
+                'data' => $data !== [] ? $data : null,
             ]);
         }
 
@@ -537,14 +537,11 @@ class SelectOptions
 
                 $directory = new RecursiveDirectoryIterator($basePath);
 
-                $filter = new RecursiveCallbackFilterIterator($directory, function ($current) {
-                    // Skip hidden files and directories, as well as node_modules/ folders
-                    if ($current->getFilename()[0] === '.' || $current->getFilename() === 'node_modules') {
-                        return false;
-                    }
-
-                    return true;
-                });
+                // Skip hidden files and directories, as well as node_modules/ folders
+                $filter = new RecursiveCallbackFilterIterator(
+                    $directory,
+                    fn ($current): bool => $current->getFilename()[0] !== '.' && $current->getFilename() !== 'node_modules',
+                );
 
                 $iterator = new RecursiveIteratorIterator($filter);
                 /** @var SplFileInfo[] $files */
@@ -636,7 +633,7 @@ class SelectOptions
                 ! in_array('GET', $route->methods(), true) ||
                 str_starts_with($name, 'craft.') ||
                 ! self::isAppRoute($route, $action, $appNamespace) ||
-                ! ElementRoute::isValid($name) ||
+                ! RouteDestination::isValid($name) ||
                 ($elementType !== null && ! self::routeAcceptsElementType($route, $action, $elementType))
             ) {
                 continue;
@@ -678,6 +675,30 @@ class SelectOptions
                 'label' => t('Routes'),
                 'type' => 'optgroup',
                 'options' => array_values(Arr::sort($suggestions, 'label')),
+            ],
+        ];
+    }
+
+    /**
+     * Returns the application’s controller actions, for Settings → Routes destination autosuggestions.
+     *
+     * @phpstan-return list<array{label: string, type: 'optgroup', options: list<array{label: string, value: string}>}>
+     */
+    public static function getControllerActionSuggestions(): array
+    {
+        $actions = self::controllerActions(app()->getNamespace());
+
+        if ($actions === []) {
+            return [];
+        }
+
+        sort($actions);
+
+        return [
+            [
+                'label' => t('Controllers'),
+                'type' => 'optgroup',
+                'options' => array_map(fn (string $action): array => ['label' => $action, 'value' => $action], $actions),
             ],
         ];
     }

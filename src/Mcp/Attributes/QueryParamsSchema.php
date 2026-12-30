@@ -8,7 +8,7 @@ use Attribute;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Attributes\ElementQueryParam;
 use CraftCms\Cms\Mcp\ElementQueryCriteria;
-use Mcp\Capability\Attribute\Schema;
+use Mcp\Server\Capability\Attribute\Schema;
 
 /**
  * Defines a tool parameter's object schema from element query params declared with

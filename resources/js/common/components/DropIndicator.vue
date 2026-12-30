@@ -52,6 +52,22 @@
     background-color: var(--c-color-accent-fill-loud, #2563eb);
   }
 
+  /* Forced colors would paint the line in the page color, so draw it in Highlight. */
+  @media (forced-colors: active) {
+    .drop-indicator {
+      forced-color-adjust: none;
+      background-color: Highlight;
+    }
+
+    .drop-indicator--inline {
+      background-color: transparent;
+    }
+
+    .drop-indicator--active {
+      background-color: Highlight;
+    }
+  }
+
   .drop-indicator--top {
     inset-block-start: -1px; // Account for border-collapse in tables
 

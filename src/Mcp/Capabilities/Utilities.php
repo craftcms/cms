@@ -15,10 +15,10 @@ use CraftCms\Cms\Utility\Utilities\ClearCaches;
 use CraftCms\Cms\Utility\Utilities\QueueManager;
 use CraftCms\Cms\Utility\Utility;
 use Illuminate\Support\Facades\Artisan;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 
 use function CraftCms\Cms\maxPowerCaptain;
 

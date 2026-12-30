@@ -1,7 +1,14 @@
 import {ConfigService} from '@craftcms/ui';
+import {useChat} from '@tanstack/ai-vue';
+import {effectScope} from 'vue';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {AssistantRequestError} from './assistant';
-import {renderMarkdown, streamFetch} from './chat';
+import {
+  assistantConnection,
+  CUT_OFF,
+  renderMarkdown,
+  streamFetch,
+} from './chat';
 
 describe('streamFetch', () => {
   beforeEach(() => {
@@ -55,6 +62,79 @@ describe('streamFetch', () => {
     await expect(request).rejects.toBeInstanceOf(AssistantRequestError);
     await expect(request).rejects.toThrow('The AI assistant is disabled.');
   });
+});
+
+describe('assistantConnection', () => {
+  beforeEach(() => {
+    vi.stubGlobal('Cp', {registeredAssetBundles: [], registeredJsFiles: []});
+    vi.stubGlobal('Craft', {});
+    ConfigService.getInstance().initialize({
+      actionUrl: 'https://example.test/admin/actions',
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    ConfigService.resetInstance();
+  });
+
+  /** Sends a message whose reply streams the given body, and returns the chat’s error. */
+  async function chatError(body: string): Promise<Error | undefined> {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(body, {headers: {'Content-Type': 'text/event-stream'}})
+      )
+    );
+    const scope = effectScope();
+    const chat = scope.run(() =>
+      useChat({
+        connection: assistantConnection(() => ({})),
+        threadId: 'thread-1',
+      })
+    )!;
+
+    await chat.sendMessage('Hi');
+    await vi.waitFor(() => expect(chat.isLoading.value).toBe(false));
+    scope.stop();
+
+    return chat.error.value;
+  }
+
+  const started =
+    'data: {"type":"RUN_STARTED","threadId":"thread-1","runId":"run-1"}\n\n' +
+    'data: {"type":"TOOL_CALL_START","toolCallId":"call_1","toolCallName":"elements_list"}\n\n';
+
+  it.each([
+    ['after an event', started],
+    ['partway through an event', `${started}data: {"type":"TOOL_CALL_ARGS",`],
+  ])(
+    'says the reply was cut off when its stream stops %s, before the run ends',
+    async (_, body) => {
+      const error = await chatError(body);
+
+      expect(error).toMatchObject({
+        code: CUT_OFF,
+        message:
+          'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.',
+      });
+    }
+  );
+
+  it.each([
+    ['finishes', 'RUN_FINISHED', undefined],
+    ['fails', 'RUN_ERROR', 'Boom'],
+  ])(
+    'doesn’t say the reply was cut off when its run %s',
+    async (_, type, message) => {
+      const error = await chatError(
+        `${started}data: {"type":"${type}","threadId":"thread-1","runId":"run-1","message":"Boom"}\n\n`
+      );
+
+      expect(error?.message).toBe(message);
+    }
+  );
 });
 
 describe('renderMarkdown', () => {

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Deprecator\Deprecator;
+use CraftCms\Cms\Deprecator\Models\DeprecationError;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Http\Controllers\PreviewController;
@@ -125,7 +127,7 @@ it('includes the legacy asset bundles on every control panel page', function () 
     }
 });
 
-it('drops cache headers queued before an exception on every request', function () {
+it('drops cache headers set before an exception on every request', function () {
     Route::middleware(['web', 'craft'])->get('/octane-error', function () {
         ResponseHeaders::setCache(3600);
         ResponseHeaders::add('X-Test', 'value');
@@ -162,4 +164,21 @@ it('gives later requests the worker’s starting memory limit', function () {
 
     expect($responses[0]->getContent())->toBe('5000M')
         ->and($responses[1]->getContent())->toBe($startingMemoryLimit);
+});
+
+it('stores the deprecation warnings each request logs', function () {
+    Deprecator::$logTarget = 'db';
+    Deprecator::$throwExceptions = false;
+
+    Route::get('/octane-deprecation', function () {
+        trigger_deprecation('twig/twig', '3.0', 'Octane deprecation warning.');
+
+        return 'ok';
+    });
+
+    serveFromOctaneWorker([
+        Request::create('/octane-deprecation'),
+    ]);
+
+    expect(DeprecationError::query()->where('message', 'Since twig/twig 3.0: Octane deprecation warning.')->exists())->toBeTrue();
 });

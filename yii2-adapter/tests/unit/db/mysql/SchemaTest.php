@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\db\mysql;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\mysql\Schema;
 use craft\test\TestCase;
@@ -19,11 +21,7 @@ use craft\test\TestCase;
  */
 class SchemaTest extends TestCase
 {
-    /**
-     * @dataProvider sslDirectivesFromPrintDefaultsDataProvider
-     * @param string $expected
-     * @param string $output
-     */
+    #[DataProvider('sslDirectivesFromPrintDefaultsDataProvider')]
     public function testSslDirectivesFromPrintDefaults(string $expected, string $output): void
     {
         $schema = Craft::$app->getDb()->getSchema();
@@ -31,7 +29,7 @@ class SchemaTest extends TestCase
             $this->markTestSkipped('The test database isn’t MySQL.');
         }
 
-        self::assertSame($expected, $this->invokeMethod($schema, '_sslDirectivesFromPrintDefaults', [$output]));
+        $this->assertSame($expected, $this->invokeMethod($schema, '_sslDirectivesFromPrintDefaults', [$output]));
     }
 
     public static function sslDirectivesFromPrintDefaultsDataProvider(): array

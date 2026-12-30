@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Cp\Components;
 
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Condition\Conditions;
 use CraftCms\Cms\Cp\Concerns\HasDisabled;
 use CraftCms\Cms\Cp\Concerns\HasId;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
@@ -524,7 +525,7 @@ class ElementSelect extends ViewComponent
             'elementType' => $this->elementType,
             'context' => $this->context,
             'sources' => $this->sources,
-            'condition' => $this->condition?->getConfig(),
+            'condition' => $this->condition ? app(Conditions::class)->configForRequest($this->condition) : null,
             'referenceElementId' => $reference?->id,
             'referenceElementOwnerId' => $reference instanceof NestedElementInterface ? $reference->getOwnerId() : null,
             'referenceElementSiteId' => $reference?->siteId,

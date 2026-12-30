@@ -13,6 +13,7 @@ use CraftCms\Cms\JsonLd\SchemaGraphResolver;
 use CraftCms\Cms\OpenGraph\Rendering\OpenGraphTags;
 use CraftCms\Cms\PageMeta\Breadcrumbs;
 use GraphQL\Type\Definition\ResolveInfo;
+use GraphQL\Type\Definition\Type;
 use Illuminate\Support\Facades\Gate;
 use Override;
 
@@ -42,6 +43,8 @@ class Entry extends Element
             'ownerId' => $source->ownerId,
             'sortOrder' => $source->sortOrder,
             'typeId' => $source->getTypeId(),
+            'sourceId' => $source->getCanonicalId(),
+            'sourceUid' => $source->getCanonicalUid(),
             'section' => $source->getSection(),
             'type' => $source->getType(),
             'sectionHandle' => $source->getSection()?->handle,
@@ -54,6 +57,11 @@ class Entry extends Element
             'jsonLd' => $source->getUrl() !== null ? app(SchemaGraphResolver::class)->resolve($source->getSite(), $source)->toJson() : null,
             'breadcrumbs' => $source->getUrl() !== null ? app(Breadcrumbs::class)->forElement($source->getSite(), $source) : [],
             'openGraph' => $source->getUrl() !== null ? OpenGraphTags::forElement($source) : [],
+            'drafts', 'revisions' => $resolveInfo->operation->operation === 'mutation'
+                && Type::getNamedType($resolveInfo->returnType) === EntryInterface::getType()
+                && ! $source->hasEagerLoadedElements($fieldName)
+                ? EntryResolver::resolveHistory($source, $arguments, $context, $resolveInfo)
+                : parent::resolve($source, $arguments, $context, $resolveInfo),
             default => parent::resolve($source, $arguments, $context, $resolveInfo),
         };
 

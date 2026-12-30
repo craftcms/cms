@@ -18,7 +18,7 @@ import type {InlineEditingSaveResult} from '@/modules/elements/index/composables
 import type {ElementIndexExportFormat} from '@/modules/elements/index/types/exporters';
 import {
   appendPayloadAssets,
-  markInvalidElements,
+  hasValidationErrors,
   nestedElementsErrorMessage,
   nestedIndexParams,
   type NestedContentIndexData,
@@ -32,6 +32,7 @@ type NestedColumns =
 
 export function useNestedElementsQuery(options: {
   props: () => NestedElementsProps;
+  invalidElementIds?: Ref<Set<number>>;
   busy: Ref<boolean>;
   error: Ref<string>;
   onLoaded: () => Promise<void>;
@@ -54,6 +55,8 @@ export function useNestedElementsQuery(options: {
   }
 
   const prevalidate = shallowRef(Boolean(manager.prevalidate));
+  const {invalidElementIds} = options;
+  let submittedIds: Set<number> | undefined;
   const renderedMode = initial.viewState.mode;
   const initialSort = normalizeSort(initial.sort, {withoutScore: true});
   let preferredSort = initialSort;
@@ -96,6 +99,10 @@ export function useNestedElementsQuery(options: {
     },
     requestParams: () => {
       const currentManager = options.props().manager;
+      submittedIds = invalidElementIds?.value;
+      if (submittedIds?.size) {
+        prevalidate.value = true;
+      }
 
       return currentManager
         ? {
@@ -130,6 +137,24 @@ export function useNestedElementsQuery(options: {
     },
   });
   const index = embedded.model;
+
+  // Only the latest request updates the payload. Reconcile it before onLoaded
+  // awaits assets, while submittedIds still belongs to that request.
+  watch(
+    index.payload,
+    ({data}) => {
+      const ids = submittedIds;
+      if (!ids?.size) {
+        return;
+      }
+      for (const row of data) {
+        if (!hasValidationErrors(row)) {
+          ids.delete(Number(row.id));
+        }
+      }
+    },
+    {flush: 'sync'}
+  );
 
   index.restore();
 
@@ -215,14 +240,6 @@ export function useNestedElementsQuery(options: {
     await index.load();
   }
 
-  function setInvalidElements(ids: number[]): void {
-    prevalidate.value = true;
-    index.payload.value = {
-      ...index.payload.value,
-      data: markInvalidElements(index.payload.value.data, ids),
-    };
-  }
-
   watch(
     () => options.props().manager?.prevalidate,
     (validate) => {
@@ -254,6 +271,6 @@ export function useNestedElementsQuery(options: {
     load,
     refresh: load,
     resetSearch,
-    setInvalidElements,
+    prevalidate,
   };
 }

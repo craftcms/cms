@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace CraftCms\Cms\GarbageCollection\Actions;
 
 use CraftCms\Cms\Database\Table;
-use CraftCms\Cms\Support\Query;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Passport;
@@ -20,7 +19,8 @@ class DeleteStaleOAuthData extends GarbageCollectionAction
     public function __invoke(): void
     {
         $this->components->task('deleting stale OAuth data', function (): void {
-            $now = Query::prepareDateForDb(now());
+            // Passport writes `expires_at` in the system time zone, not UTC
+            $now = Passport::token()->fromDateTime(now());
             $stale = fn (Builder $query) => $query->where('revoked', true)->orWhere('expires_at', '<', $now);
 
             DB::table(Table::OAUTH_AUTH_CODES)->where($stale)->delete();

@@ -1,4 +1,4 @@
-import {createApp, h, nextTick, provide} from 'vue';
+import {createApp, h, nextTick, provide, ref} from 'vue';
 import {afterEach, describe, expect, it, vi} from 'vite-plus/test';
 import type {ActionItemButton} from '@/common/types';
 import {
@@ -180,6 +180,7 @@ describe('NestedElementsIndex', () => {
     });
 
     const owner = {
+      invalidElementIds: ref(new Set<number>()),
       prepare: vi.fn<() => Promise<NestedOwnerContext>>(async () => ({
         ownerId: 91,
         ownerIsDerivative: true,
@@ -251,6 +252,58 @@ describe('NestedElementsIndex', () => {
       },
     };
   }
+
+  it.each(['table', 'cards'] as const)(
+    'marks only the latest invalid entries in %s view',
+    async (mode) => {
+      const {root} = mount({mode});
+      await nextTick();
+      for (const ids of [[12], [11], []]) {
+        root.dispatchEvent(
+          new CustomEvent('craft:nested-validation', {
+            bubbles: true,
+            detail: {ids},
+          })
+        );
+        await nextTick();
+        const items = [
+          ...root.querySelectorAll<HTMLElement>('[data-nested-id]'),
+        ];
+        expect(items).toHaveLength(2);
+        for (const item of items) {
+          const invalid = ids.includes(Number(item.dataset.nestedId));
+          expect(item.matches('.error')).toBe(invalid);
+          expect(!!item.querySelector('[role="img"][aria-label="Error"]')).toBe(
+            invalid
+          );
+        }
+      }
+    }
+  );
+
+  it('clears only corrected entries on a prevalidated refresh of a deferred tab', async () => {
+    const {root, owner} = mount({
+      pages: [
+        [element(11), element(12, {}, {cardAttributes: {class: ['error']}})],
+        [element(13)],
+      ],
+    });
+    owner.invalidElementIds.value = new Set([11, 12, 13]);
+    await nextTick();
+    expect(root.querySelectorAll('[data-nested-id].error')).toHaveLength(2);
+
+    button(root, 'Refresh').click();
+    await vi.waitFor(() => expect(indexRequests()).toHaveLength(1));
+    await waitForIdle(root);
+    expect(
+      root.querySelector('[data-nested-id="11"] [aria-label="Error"]')
+    ).toBeNull();
+    expect(
+      root.querySelector('[data-nested-id="12"] [aria-label="Error"]')
+    ).not.toBeNull();
+    expect([...owner.invalidElementIds.value]).toEqual([12, 13]);
+    expect(indexRequests()[0]?.prevalidate).toBe(true);
+  });
 
   it('selects visible table rows by their IDs and clears selection on page change', async () => {
     vi.stubGlobal(

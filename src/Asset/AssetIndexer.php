@@ -257,7 +257,7 @@ class AssetIndexer
         $lockName = "idx--{$indexingSession->id}--";
         $indexEntry = null;
 
-        Cache::lock($lockName, 3)->block(3, function () use ($indexingSession, &$indexEntry) {
+        Cache::lock($lockName, 3)->block(3, function () use ($indexingSession, &$indexEntry): void {
             $indexEntry = $this->getNextIndexEntry($indexingSession);
 
             if (! $indexEntry && ! $indexingSession->processIfRootEmpty) {
@@ -362,6 +362,11 @@ class AssetIndexer
         }
 
         $volumeList = array_keys($volumeList);
+        $pathPattern = strtr(rtrim($path, '/').'/', ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+        $whereInPath = fn (Builder $query) => $query->whereRaw(
+            $query->getGrammar()->wrap('folders.path')." like ? escape '!'",
+            [$pathPattern],
+        );
 
         $missingFolders = DB::table(Table::VOLUMEFOLDERS, 'folders')
             ->select([
@@ -380,19 +385,20 @@ class AssetIndexer
             ->whereNotNull('folders.parentId')
             ->when(
                 $path !== '',
-                fn (Builder $query) => $query->where('folders.path', 'like', "$path%"),
+                $whereInPath,
             )
             ->unless(
                 $session->listEmptyFolders,
                 fn (Builder $query) => $query
-                    ->leftJoin(Table::ASSETINDEXDATA.' as indexData', function (JoinClause $join) {
+                    ->leftJoin(Table::ASSETINDEXDATA.' as indexData', function (JoinClause $join) use ($session): void {
                         $join->whereColumn('folders.id', 'indexData.recordId')
+                            ->where('indexData.sessionId', $session->id)
                             ->where('indexData.isDir', true);
                     })
                     ->whereNull('indexData.id'),
             )
             ->get()
-            ->map(fn (object $row) => (array) $row);
+            ->map(fn (object $row): array => (array) $row);
 
         $missingFiles = DB::table(Table::ASSETS, 'assets')
             ->select([
@@ -404,8 +410,9 @@ class AssetIndexer
             ->leftJoin(Table::ELEMENTS.' as elements', 'elements.id', 'assets.id')
             ->leftJoin(Table::VOLUMEFOLDERS.' as folders', 'folders.id', 'assets.folderId')
             ->leftJoin(Table::VOLUMES.' as volumes', 'volumes.id', 'assets.volumeId')
-            ->leftJoin(Table::ASSETINDEXDATA.' as indexData', function (JoinClause $join) {
+            ->leftJoin(Table::ASSETINDEXDATA.' as indexData', function (JoinClause $join) use ($session): void {
                 $join->whereColumn('assets.id', 'indexData.recordId')
+                    ->where('indexData.sessionId', $session->id)
                     ->where('indexData.isDir', false);
             })
             ->where('assets.dateCreated', '<', $cutoff)
@@ -414,10 +421,10 @@ class AssetIndexer
             ->whereNull('indexData.id')
             ->when(
                 $path !== '',
-                fn (Builder $query) => $query->where('folders.path', 'like', "$path%"),
+                $whereInPath,
             )
             ->get()
-            ->map(fn (object $row) => (array) $row);
+            ->map(fn (object $row): array => (array) $row);
 
         foreach ($missingFolders as $folder) {
             $hasAssets = (int) $folder['assetCount'];
@@ -450,6 +457,7 @@ class AssetIndexer
         return $query
             ->leftJoin(Table::ASSETINDEXDATA.' as countedIndexData', fn (JoinClause $join) => $join
                 ->whereColumn('countedAssets.id', 'countedIndexData.recordId')
+                ->where('countedIndexData.sessionId', $session->id)
                 ->where('countedIndexData.isDir', false))
             ->where('countedAssets.dateCreated', '<', Query::prepareDateForDb($session->dateCreated))
             ->whereNull('countedElements.dateDeleted')
@@ -491,7 +499,7 @@ class AssetIndexer
         bool $analyzeImages = false,
     ): Asset {
         $dirname = dirname($path);
-        if (in_array($dirname, ['.', '/', '\\'])) {
+        if (in_array($dirname, ['.', '/', '\\'], true)) {
             $dirname = '';
         }
 
@@ -530,7 +538,7 @@ class AssetIndexer
 
         return $this->indexByListing(
             $indexEntry,
-            fn () => $this->indexFileByEntry($indexEntry, $createIfMissing, $analyzeImages),
+            fn (): Asset => $this->indexFileByEntry($indexEntry, $createIfMissing, $analyzeImages),
         );
     }
 
@@ -556,7 +564,7 @@ class AssetIndexer
 
         return $this->indexByListing(
             $indexEntry,
-            fn () => $this->indexFolderByEntry($indexEntry, $createIfMissing),
+            fn (): VolumeFolder => $this->indexFolderByEntry($indexEntry, $createIfMissing),
         );
     }
 
@@ -698,15 +706,18 @@ class AssetIndexer
                     $dimensions = ImageHelper::imageSize($transformSourcePath);
                     $localPath = $transformSourcePath;
                 } else {
-                    try {
-                        $stream = $asset->getStream();
+                    // An image that needs sampling is downloaded anyway, so its dimensions are read from the download
+                    if (! $needsSampling) {
+                        try {
+                            $stream = $asset->getStream();
 
-                        if (is_resource($stream)) {
-                            $dimensions = ImageHelper::imageSizeByStream($stream);
-                            fclose($stream);
+                            if (is_resource($stream)) {
+                                $dimensions = ImageHelper::imageSizeByStream($stream);
+                                fclose($stream);
+                            }
+                        } catch (VolumeException $e) {
+                            Log::info($e->getMessage());
                         }
-                    } catch (VolumeException $e) {
-                        Log::info($e->getMessage());
                     }
 
                     // A remote image is downloaded when its dimensions couldn't be read from a stream, or
@@ -715,6 +726,24 @@ class AssetIndexer
                         $tempPath = AssetsHelper::tempFilePath(pathinfo($filename, PATHINFO_EXTENSION));
                         AssetsHelper::downloadFile($volume->sourceDisk(), $indexEntry->uri, $tempPath);
                         $dimensions = ImageHelper::imageSize($tempPath);
+
+                        // The image driver can't load every image, such as GD with TIFFs, but the header may still have
+                        // its dimensions
+                        if ($dimensions === [0, 0] && ($stream = @fopen($tempPath, 'rb')) !== false) {
+                            try {
+                                $size = ImageHelper::imageSizeByStream($stream);
+
+                                // Asset dimensions are stored as signed 32-bit integers
+                                if (is_array($size) && count($size) === 2 && max($size) <= 0x7FFFFFFF) {
+                                    $dimensions = $size;
+                                }
+                            } catch (Throwable) {
+                                // Leave the dimensions unset, as they would've been without the header
+                            } finally {
+                                fclose($stream);
+                            }
+                        }
+
                         $localPath = $tempPath;
 
                         $asset->setMimeType(File::getMimeType($tempPath));
@@ -811,7 +840,7 @@ class AssetIndexer
     {
         $lockName = "idx--update-{$session->id}--";
 
-        Cache::lock($lockName, 5)->block(5, function () use ($session) {
+        Cache::lock($lockName, 5)->block(5, function () use ($session): void {
             $session->refresh();
             $session->increment('processedEntries');
         });

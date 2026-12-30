@@ -26,7 +26,7 @@ return new class extends Migration
             // fetch assets_sites.assetId so we know whether the row already exists
             ->select(['assets.id', 'elements_sites.siteId', 'assets.alt', 'assets_sites.assetId as assetSiteId'])
             ->join(Table::ELEMENTS_SITES, 'elements_sites.elementId', '=', 'assets.id')
-            ->leftJoin(Table::ASSETS_SITES, function ($join) {
+            ->leftJoin(Table::ASSETS_SITES, function ($join): void {
                 $join->on('assets_sites.assetId', '=', 'assets.id')
                     ->on('assets_sites.siteId', '=', 'elements_sites.siteId');
             })
@@ -51,7 +51,7 @@ return new class extends Migration
             }
         }
 
-        Schema::table(Table::ASSETS, function (Blueprint $table) {
+        Schema::table(Table::ASSETS, function (Blueprint $table): void {
             $table->dropColumn('alt');
         });
     }

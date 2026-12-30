@@ -50,7 +50,7 @@ class BulkOpDeferrals
             return;
         }
 
-        Event::listen($event, function () use ($event) {
+        Event::listen($event, function () use ($event): void {
             /**
              * @note We specifically use the Facade as otherwise the
              * scoped service would get locked in this singleton
@@ -67,7 +67,7 @@ class BulkOpDeferrals
 
     public function persistPending(): void
     {
-        if (empty($this->pending)) {
+        if ($this->pending === []) {
             return;
         }
 

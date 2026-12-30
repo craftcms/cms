@@ -90,6 +90,16 @@ it('validates userId is required for requireReset and removeResetRequirement', f
     [[PasswordController::class, 'removeResetRequirement']],
 ]);
 
+it('only lets admins change an admin’s password reset requirement', function (array $action) {
+    $admin = User::find()->admin()->first();
+    actingAs(UserModel::factory()->withPermissions(['accessCp', 'administrateUsers'])->create());
+
+    postJson(action($action), ['userId' => $admin->id])->assertForbidden();
+})->with([
+    [[PasswordController::class, 'requireReset']],
+    [[PasswordController::class, 'removeResetRequirement']],
+]);
+
 test('requireReset sets passwordResetRequired to true', function () {
     $user = User::findOne();
     $user->passwordResetRequired = false;
@@ -385,3 +395,18 @@ it('lists the recovery code download for users with active recovery codes', func
                     'download' => true,
                 ]]));
 });
+
+it('pads password reset requests to a random total time with preventUserEnumeration', function (bool $userExists) {
+    Notification::fake();
+    auth()->logout();
+    Cms::config()->security->preventUserEnumeration = true;
+    $padding = fakeResponsePadding();
+    $start = microtime(true) - 0.5;
+
+    $this->withServerVariables(['REQUEST_TIME_FLOAT' => $start])
+        ->postJson(action([PasswordController::class, 'sendPasswordResetEmail']), [
+            'loginName' => $userExists ? UserModel::factory()->createElement()->email : 'nobody@example.com',
+        ])->assertOk();
+
+    expect($padding->respondedAt - $start)->toBeGreaterThanOrEqual(1.0)->toBeLessThanOrEqual(2.0);
+})->with(['existing user' => true, 'unknown user' => false]);

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,8 +19,6 @@ use yii\base\ErrorException;
 use yii\test\ArrayFixture;
 
 /**
- * Class FsFixture.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 4.0.0
@@ -28,17 +27,11 @@ class FsFixture extends ArrayFixture
 {
     public const BASE_URL = 'https://cdn.test.craftcms.test/';
 
-    /**
-     * @inheritdoc
-     */
     public $dataFile = __DIR__ . '/data/fs.php';
 
     private ?array $_originalConfig = null;
     private Fs $_originalService;
 
-    /**
-     * @inheritdoc
-     */
     public function load(): void
     {
         $projectConfig = app(ProjectConfig::class);
@@ -51,7 +44,6 @@ class FsFixture extends ArrayFixture
     }
 
     /**
-     * @inheritdoc
      * @throws ErrorException
      */
     public function unload(): void

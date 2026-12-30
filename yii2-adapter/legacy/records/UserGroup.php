@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,10 +26,6 @@ use yii\db\ActiveQueryInterface;
  */
 class UserGroup extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     * @return string
-     */
     public static function tableName(): string
     {
         return Table::USERGROUPS;
@@ -36,8 +33,6 @@ class UserGroup extends ActiveRecord
 
     /**
      * Returns the group’s users.
-     *
-     * @return ActiveQueryInterface
      */
     public function getUsers(): ActiveQueryInterface
     {

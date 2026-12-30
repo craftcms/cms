@@ -44,8 +44,11 @@ use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
+use CraftCms\Cms\Search\Jobs\UpdateSearchIndex;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\ProjectConfig as ProjectConfigFacade;
+use CraftCms\Cms\Support\Facades\Updates;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Json as JsonHelper;
 use CraftCms\Cms\Support\MemoizableArray;
@@ -308,7 +311,7 @@ class Fields
     public function getFieldTypesWithContent(): Collection
     {
         return $this->getAllFieldTypes()
-            ->filter(fn (string $class) => $class::dbType() !== null)
+            ->filter(fn (string $class): bool => $class::dbType() !== null)
             ->values();
     }
 
@@ -393,7 +396,7 @@ class Fields
     public function getRelationalFieldTypes(): Collection
     {
         return $this->getAllFieldTypes()->filter(
-            fn (string $class) => is_subclass_of($class, BaseRelationField::class),
+            fn (string $class): bool => is_subclass_of($class, BaseRelationField::class),
         );
     }
 
@@ -441,12 +444,12 @@ class Fields
         $context ??= $this->fieldContext;
 
         if (! Cms::isInstalled()) {
-            return new MemoizableArray([], fn () => []);
+            return new MemoizableArray([]);
         }
 
         $this->_fields ??= new MemoizableArray(
             $this->_createFieldQuery()->get()->all(),
-            fn (object $config) => $this->createField((array) $config),
+            fn (object $config): FieldInterface => $this->createField((array) $config),
         );
 
         if ($context === false) {
@@ -482,7 +485,7 @@ class Fields
     public function getFieldsWithContent(mixed $context = null): Collection
     {
         return $this->getAllFields($context)
-            ->filter(fn (FieldInterface $field) => $field::dbType() !== null);
+            ->filter(fn (FieldInterface $field): bool => $field::dbType() !== null);
     }
 
     /**
@@ -500,7 +503,7 @@ class Fields
         // Types that no longer exist become missing fields, which don't store content either.
         $types = array_filter(
             array_unique(array_column($fields->raw(), 'type')),
-            fn (string $type) => ! is_subclass_of($type, FieldInterface::class) || $type::dbType() === null,
+            fn (string $type): bool => ! is_subclass_of($type, FieldInterface::class) || $type::dbType() === null,
         );
 
         return $fields->whereIn('type', array_values($types), true)->collect();
@@ -519,7 +522,7 @@ class Fields
     public function getFieldsByType(string $type, mixed $context = null): Collection
     {
         return $this->getAllFields($context)
-            ->filter(fn (FieldInterface $field) => $field instanceof $type);
+            ->filter(fn (FieldInterface $field): bool => $field instanceof $type);
     }
 
     /**
@@ -530,7 +533,7 @@ class Fields
      */
     public function getFieldById(int $fieldId): ?FieldInterface
     {
-        return $this->_fields(false)->firstWhere('id', $fieldId);
+        return $this->_fields(false)->findBy('id', $fieldId);
     }
 
     /**
@@ -541,7 +544,7 @@ class Fields
      */
     public function getFieldByUid(string $fieldUid): ?FieldInterface
     {
-        return $this->_fields(false)->firstWhere('uid', $fieldUid, true);
+        return $this->_fields(false)->findBy('uid', $fieldUid);
     }
 
     /**
@@ -590,13 +593,13 @@ class Fields
          * Normalize the settings as some fields still define their
          * attributes in a simple array instead of key => value.
          */
-        $settings = collect($field->getSettings())->mapWithKeys(function ($value, $key) use ($field) {
+        $settings = collect($field->getSettings())->mapWithKeys(function ($value, $key) use ($field): array {
             if (! is_int($key)) {
                 return [$key => $value];
             }
 
             if (property_exists($field, $value)) {
-                return [$value => $field->$value];
+                return [$value => $field->{$value}];
             }
 
             if (method_exists($field, 'get'.ucfirst($value))) {
@@ -623,8 +626,6 @@ class Fields
     }
 
     /**
-     * Saves a field.
-     *
      * @param  FieldInterface  $field  The Field to be saved
      * @param  bool  $runValidation  Whether the field should be validated
      * @return bool Whether the field was saved successfully
@@ -667,6 +668,10 @@ class Fields
                 value: $configData,
                 message: "Save field “{$field->handle}”",
             );
+
+            if (! $appliedConfig) {
+                $configData = ProjectConfigFacade::get($configPath);
+            }
         }
 
         if (! $appliedConfig) {
@@ -744,8 +749,6 @@ class Fields
     }
 
     /**
-     * Deletes a field.
-     *
      * @param  FieldInterface  $field  The field
      * @return bool Whether the field was deleted successfully
      *
@@ -801,10 +804,12 @@ class Fields
 
         try {
             $field->beforeApplyDelete();
+            $owners = $this->fieldOwners($field);
 
             // Soft-delete the row in `fields`
             DB::table(Table::FIELDS)->softDelete($fieldRecord->id);
 
+            $this->deleteFieldKeywords($fieldRecord->id);
             $field->afterDelete();
 
             DB::commit();
@@ -815,11 +820,58 @@ class Fields
 
         // Clear caches
         $this->invalidateCaches();
+        EntryTypes::refreshEntryTypes();
 
         event(new FieldDeleted($field));
 
         // Invalidate all element caches
         $this->elementCaches->invalidateAll();
+
+        foreach ($owners as $type => $ids) {
+            foreach (array_chunk($ids, 100) as $batch) {
+                dispatch(new UpdateSearchIndex($type, $batch))->onQueue(Cms::config()->queue->lowPriorityName)->afterCommit();
+            }
+        }
+    }
+
+    /** @return array<class-string<ElementInterface>, list<int>> */
+    private function fieldOwners(FieldInterface $field): array
+    {
+        $nested = DB::table(Table::ELEMENTS)
+            ->select('id')
+            ->whereIn('fieldLayoutId', $this->findFieldUsages($field)->pluck('id'))
+            ->union(DB::table(Table::SEARCHINDEX)
+                ->select('elementId')
+                ->where('attribute', 'field')
+                ->where('fieldId', $field->id));
+
+        $query = DB::table(Table::ELEMENTS);
+        $grammar = $query->getGrammar();
+        $ownership = $grammar->wrapTable(Table::ELEMENTS_OWNERS);
+        $ownerId = $grammar->wrap('ownerId');
+        $elementId = $grammar->wrap('elementId');
+
+        $owners = $query->whereRaw(<<<SQL
+            id IN (
+                WITH RECURSIVE owners AS (
+                    SELECT o.$ownerId AS id FROM $ownership o
+                    WHERE o.$elementId IN ({$nested->toSql()})
+                    UNION
+                    SELECT o.$ownerId FROM $ownership o
+                    JOIN owners ON owners.id = o.$elementId
+                )
+                SELECT id FROM owners
+            )
+            SQL, $nested->getBindings())->pluck('type', 'id');
+
+        $byType = [];
+        foreach ($owners as $id => $type) {
+            if (is_subclass_of($type, ElementInterface::class)) {
+                $byType[$type][] = (int) $id;
+            }
+        }
+
+        return $byType;
     }
 
     /**
@@ -855,8 +907,8 @@ class Fields
         }
 
         // Sorted by ID, since the layouts query doesn’t order its rows
-        return $this->_layouts()->whereIn('id', $layoutIds, true)->collect()->filter(fn (FieldLayout $layout) => ComponentHelper::validateComponentClass($layout->type, ElementInterface::class) &&
-            $layout->isFieldIncluded(fn (BaseField $layoutField) => (
+        return $this->_layouts()->whereIn('id', $layoutIds, true)->collect()->filter(fn (FieldLayout $layout): bool => ComponentHelper::validateComponentClass($layout->type, ElementInterface::class) &&
+            $layout->isFieldIncluded(fn (BaseField $layoutField): bool => (
                 $layoutField instanceof CustomField &&
                 $layoutField->getFieldUid() === $field->uid
             )))->sortBy('id')->values();
@@ -901,7 +953,7 @@ class Fields
                 'elements.canonicalId',
                 'elements.dateDeleted',
             ])
-            ->where(function (Builder $query) use ($contentConditions, $nestedFieldIds) {
+            ->where(function (Builder $query) use ($contentConditions, $nestedFieldIds): void {
                 foreach ($contentConditions as $condition) {
                     $query->orWhereRaw($condition);
                 }
@@ -962,7 +1014,7 @@ class Fields
                 }
 
                 if ($layout->uid) {
-                    $projectConfigOccurrences = $projectConfigService->find(fn (array $item) => (
+                    $projectConfigOccurrences = $projectConfigService->find(fn (array $item): bool => (
                         isset($item[$layout->uid]) ||
                         in_array($layout->uid, array_column($item[ProjectConfig::ASSOC_KEY] ?? [], 0), true)
                     ));
@@ -1094,7 +1146,7 @@ class Fields
          */
         $layouts = new MemoizableArray(
             elements: $layoutConfigs,
-            normalizer: fn (object $config) => $this->_layoutFromConfig((array) $config),
+            normalizer: fn (object $config): FieldLayout => $this->_layoutFromConfig((array) $config),
         );
 
         return $this->_layouts = $layouts;
@@ -1150,7 +1202,7 @@ class Fields
      */
     public function getLayoutById(int $layoutId, bool $withTrashed = false): ?FieldLayout
     {
-        $layout = $this->_layouts()->firstWhere('id', $layoutId);
+        $layout = $this->_layouts()->findBy('id', $layoutId);
 
         if ($layout === null && $withTrashed) {
             $config = $this->_createLayoutQuery(true)->where('id', $layoutId)->first();
@@ -1266,7 +1318,8 @@ class Fields
      */
     public function createLayoutElement(array $config): FieldLayoutElement
     {
-        $type = Arr::pull($config, 'type');
+        $type = $config['type'] ?? null;
+        unset($config['type']);
 
         if (! $type) {
             throw new InvalidArgumentException("Invalid field layout element class: $type");
@@ -1413,7 +1466,7 @@ class Fields
     /** @param array<string, array{string, string}> $replacedFields */
     private function updateFieldConditionRules(FieldLayout $layout, array $replacedFields): void
     {
-        if (empty($replacedFields)) {
+        if ($replacedFields === []) {
             return;
         }
 
@@ -1628,7 +1681,7 @@ class Fields
         if (! $isNewField) {
             // Set the old field handle and settings on the model in case the field type needs to do something with it
             $field->oldHandle = $fieldRecord->getOldHandle();
-            $field->oldSettings = is_string($oldSettings) ? JsonHelper::decode($oldSettings) : null;
+            $field->oldSettings = is_string($oldSettings) ? JsonHelper::decode($oldSettings) : $oldSettings;
         }
 
         $field->afterSave($isNewField);
@@ -1637,14 +1690,19 @@ class Fields
 
         // If we just dropped `searchable`, delete the field’s search indexes immediately.
         if ($deleteSearchIndexes) {
-            DB::table(Table::SEARCHINDEX)
-                ->where('attribute', 'field')
-                ->where('fieldId', $field->id)
-                ->delete();
+            $this->deleteFieldKeywords($fieldRecord->id);
         }
 
         // Invalidate all element caches
         $this->elementCaches->invalidateAll();
+    }
+
+    private function deleteFieldKeywords(int $fieldId): void
+    {
+        DB::table(Table::SEARCHINDEX)
+            ->where('attribute', 'field')
+            ->where('fieldId', $fieldId)
+            ->delete();
     }
 
     /**
@@ -1687,14 +1745,16 @@ class Fields
         }
 
         if ($searchTerm !== null && $searchTerm !== '') {
-            $searchParams = $this->_getSearchParams($searchTerm);
-            if (! empty($searchParams)) {
-                $query->where(function (Builder $query) use ($searchParams) {
-                    foreach ($searchParams as $param) {
-                        $query->orWhere($param[0], $param[1], $param[2]);
-                    }
-                });
-            }
+            $matchingTypes = $this->getAllFieldTypes()->filter(
+                fn (string $class): bool => Str::contains($class::displayName(), $searchTerm, ignoreCase: true),
+            );
+
+            $query->where(function (Builder $query) use ($searchTerm, $matchingTypes): void {
+                $query->whereLike('name', "%$searchTerm%")
+                    ->orWhereLike('handle', "%$searchTerm%")
+                    ->orWhereLike('instructions', "%$searchTerm%")
+                    ->orWhereIn('type', $matchingTypes);
+            });
         }
 
         $paginator = $query->paginate(
@@ -1748,28 +1808,6 @@ class Fields
         return [$pagination, $tableData];
     }
 
-    /**
-     * Returns the array of sql "like" params to be used in the 'where' param for the query.
-     */
-    /** @return list<array{string, 'ilike'|'like', string}> */
-    private function _getSearchParams(string $term): array
-    {
-        $searchParams = ['name', 'handle', 'instructions', 'type'];
-        $searchQueries = [];
-
-        if ($term === '') {
-            return $searchQueries;
-        }
-
-        $isPgqsl = DB::isPgsql();
-
-        foreach ($searchParams as $param) {
-            $searchQueries[] = [$param, $isPgqsl ? 'ilike' : 'like', '%'.$term.'%'];
-        }
-
-        return $searchQueries;
-    }
-
     private function _createFieldQuery(): Builder
     {
         return DB::table(Table::FIELDS)
@@ -1805,7 +1843,8 @@ class Fields
      */
     private function hasTipAndWarningColumns(): bool
     {
-        return DB::getReadSchemaBuilder()->hasColumn(Table::FIELDS, 'tip');
+        return (Cms::isInstalled() && ! Updates::isCraftUpdatePending())
+            || DB::getReadSchemaBuilder()->hasColumn(Table::FIELDS, 'tip');
     }
 
     private function _createLayoutQuery(bool $withTrashed = false): Builder

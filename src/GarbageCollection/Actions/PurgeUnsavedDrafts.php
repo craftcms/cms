@@ -29,7 +29,7 @@ class PurgeUnsavedDrafts extends GarbageCollectionAction
 
         $this->components->task(
             'purging unsaved drafts that have gone stale',
-            function () {
+            function (): void {
                 $this->drafts->purgeUnsavedDrafts();
             },
         );

@@ -9,6 +9,7 @@ use craft\services\Fields as LegacyFields;
 use CraftCms\Cms\Field\Field;
 use CraftCms\Cms\Field\FieldTypes;
 use CraftCms\Cms\Plugin\Contracts\PluginInterface;
+use CraftCms\Cms\Plugin\Events\RefreshingPlugin;
 use CraftCms\Cms\Plugin\Plugin as ModernPlugin;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Plugin\PluginSettings;
@@ -17,15 +18,15 @@ use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPluginSettings;
 use CraftCms\Yii2Adapter\Event\EventCompatibility;
 use CraftCms\Yii2Adapter\Yii2ServiceProvider;
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->app->register(Yii2ServiceProvider::class);
 });
 
-afterEach(function() {
+afterEach(function(): void {
     YiiEvent::off(LegacyFields::class, LegacyFields::EVENT_REGISTER_FIELD_TYPES);
 });
 
-it('creates and runs adapter plugins through the shared plugin interface', function() {
+it('creates and runs adapter plugins through the shared plugin interface', function(): void {
     $plugins = app(Plugins::class);
 
     new ReflectionProperty($plugins, 'composerPluginInfo')->setValue($plugins, [
@@ -54,7 +55,7 @@ it('creates and runs adapter plugins through the shared plugin interface', funct
     })->not()->toThrow(Throwable::class);
 });
 
-it('hydrates validates and saves plugin settings through the legacy service', function(?string $submitted, string $pluginClass) {
+it('hydrates validates and saves plugin settings through the legacy service', function(?string $submitted, string $pluginClass): void {
     $plugin = $pluginClass::create([
         'handle' => 'legacy-settings',
         'name' => 'Legacy Settings',
@@ -80,7 +81,7 @@ it('hydrates validates and saves plugin settings through the legacy service', fu
 })->with(['invalid' => null, 'valid' => 'Submitted'])
     ->with([AdapterSettingsTestPlugin::class, AdapterLegacySettingsTestPlugin::class]);
 
-it('reconciles legacy registrations after legacy and modern plugins register types', function() {
+it('reconciles legacy registrations after legacy and modern plugins register types', function(): void {
     $plugins = app(Plugins::class);
     AdapterRegistrationTestPlugin::$modernTypeWasVisible = false;
 
@@ -113,8 +114,40 @@ it('reconciles legacy registrations after legacy and modern plugins register typ
         ->and(AdapterRegistrationTestPlugin::$modernTypeWasVisible)->toBeTrue();
 });
 
+it('lets an adapter plugin’s config() override the config it’s refreshed with', function(): void {
+    $plugin = AdapterConfigTestPlugin::create([
+        'handle' => 'legacy-config',
+        'name' => 'Legacy Config',
+        'basePath' => __DIR__,
+    ]);
+
+    $event = new RefreshingPlugin($plugin, [
+        'edition' => 'standard',
+        'settings' => ['foo' => 'Changed elsewhere', 'bar' => 'Stored bar'],
+    ]);
+    event($event);
+
+    expect($event->config)->toBe([
+        'edition' => 'standard',
+        'settings' => ['foo' => 'Changed elsewhere', 'bar' => 'From config()'],
+    ]);
+});
+
 class AdapterLifecycleTestPlugin extends Plugin
 {
+}
+
+class AdapterConfigTestPlugin extends Plugin
+{
+    public static function config(): array
+    {
+        return ['settings' => ['bar' => 'From config()']];
+    }
+
+    protected function createSettingsModel(): PluginSettings
+    {
+        return new TestPluginSettings();
+    }
 }
 
 class AdapterSettingsTestPlugin extends Plugin
@@ -155,7 +188,7 @@ class AdapterRegistrationTestPlugin extends Plugin
     {
         parent::init();
 
-        YiiEvent::on(LegacyFields::class, LegacyFields::EVENT_REGISTER_FIELD_TYPES, function(RegisterComponentTypesEvent $event) {
+        YiiEvent::on(LegacyFields::class, LegacyFields::EVENT_REGISTER_FIELD_TYPES, function(RegisterComponentTypesEvent $event): void {
             self::$modernTypeWasVisible = in_array(AdapterModernRegistrationField::class, $event->types, true);
             $event->types[] = AdapterLegacyRegistrationField::class;
         });

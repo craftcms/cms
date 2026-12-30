@@ -12,6 +12,7 @@ use CraftCms\Cms\Element\Queries\Exceptions\QueryAbortedException;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Search;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @internal
@@ -38,7 +39,7 @@ trait SearchesElements
 
     protected function initSearchesElements(): void
     {
-        $this->beforeQuery(static function (ElementQuery $elementQuery) {
+        $this->beforeQuery(static function (ElementQuery $elementQuery): void {
             $elementQuery->applySearchParam($elementQuery);
         });
     }
@@ -57,7 +58,7 @@ trait SearchesElements
             return;
         }
 
-        $scoreOrder = Arr::first($elementQuery->query->orders ?? [], fn ($order) => ($order['column'] ?? '') === 'score');
+        $scoreOrder = Arr::first($elementQuery->query->orders ?? [], fn ($order): bool => ($order['column'] ?? '') === 'score');
 
         if ($scoreOrder || Search::shouldCallSearchElements($elementQuery)) {
             // Get the scored results up front
@@ -94,9 +95,9 @@ trait SearchesElements
                 $elementIdsBySiteId[$siteId][] = $elementId;
             }
 
-            $elementQuery->where(function (Builder $query) use ($elementIdsBySiteId) {
+            $elementQuery->where(function (Builder $query) use ($elementIdsBySiteId): void {
                 foreach ($elementIdsBySiteId as $siteId => $elementIds) {
-                    $query->orWhere(function (Builder $query) use ($siteId, $elementIds) {
+                    $query->orWhere(function (Builder $query) use ($siteId, $elementIds): void {
                         $query->where('elements_sites.siteId', $siteId)
                             ->whereIn('elements.id', $elementIds);
                     });
@@ -111,6 +112,12 @@ trait SearchesElements
 
         if ($searchQuery === false) {
             throw new QueryAbortedException;
+        }
+
+        // MySQL can skip matches when it runs MATCH once per element row.
+        // DISTINCT prevents it from merging the full-text search back into the correlated subquery.
+        if (DB::isMysql(true) && str_contains($searchQuery->toSql(), 'MATCH(')) {
+            $searchQuery = DB::query()->fromSub($searchQuery->select('elementId')->distinct(), Table::SEARCHINDEX);
         }
 
         $elementQuery->whereExists($searchQuery->whereColumn(Table::SEARCHINDEX.'.elementId', 'elements_sites.elementId'));

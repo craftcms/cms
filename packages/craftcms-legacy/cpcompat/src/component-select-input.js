@@ -442,7 +442,7 @@
 
         if (this.$addBtn.length) {
           actions.push({
-            icon: async () => await Craft.ui.icon('arrows-rotate'),
+            icon: async () => await Craft.ui.icon('arrow-right-arrow-left'),
             label: Craft.t('app', 'Replace'),
             callback: () => {
               // See the Move-forward comment above.

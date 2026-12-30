@@ -30,26 +30,27 @@ describe('broadcast()', () => {
     vi.stubGlobal('Craft', {broadcaster});
     const legacyEditor = vi.fn();
     broadcaster.addEventListener('message', legacyEditor);
-    const messageReceiver = vi.fn();
-    openChannel().addEventListener('message', messageReceiver);
+    const received = new Promise<MessageEvent>((resolve) => {
+      openChannel().addEventListener('message', resolve, {once: true});
+    });
     const {broadcast} = await importBroadcast();
 
     broadcast({event: 'saveElement', id: 7});
 
-    await vi.waitFor(() => expect(messageReceiver).toHaveBeenCalled());
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect((await received).data).toEqual({event: 'saveElement', id: 7});
     expect(legacyEditor).not.toHaveBeenCalled();
   });
 
   it('shares its channel as Craft.broadcaster when it opens one first', async () => {
     vi.stubGlobal('Craft', {});
     const {onBroadcast} = await importBroadcast();
-    const fromOtherTab = vi.fn();
+    const received = new Promise<unknown>((resolve) => {
+      onBroadcast('saveElement', resolve);
+    });
 
-    onBroadcast('saveElement', fromOtherTab);
     openChannel().postMessage({event: 'saveElement', id: 7});
 
-    await vi.waitFor(() => expect(fromOtherTab).toHaveBeenCalled());
+    expect(await received).toEqual({event: 'saveElement', id: 7});
     expect(window.Craft.broadcaster).toBeInstanceOf(BroadcastChannel);
   });
 });

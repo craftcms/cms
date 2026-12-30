@@ -86,6 +86,17 @@ it('allows edit users permission to save others', function () {
     expect($result)->toBeTrue();
 });
 
+it('only lets admins change other users’ usernames', function () {
+    $editor = createUserTestUser(id: 1, permissions: ['editUsers']);
+    $admin = createUserTestUser(id: 2, isAdmin: true);
+    $target = createUserTestUser(id: 3);
+
+    expect($this->policy->changeUsername($editor, $target->asElement()))->toBeFalse()
+        ->and($this->policy->changeUsername($editor, $editor->asElement()))->toBeTrue()
+        ->and($this->policy->changeUsername($admin, $target->asElement()))->toBeTrue()
+        ->and($this->policy->changeUsername($editor, createUserTestUser()->asElement()))->toBeTrue();
+});
+
 it('denies save without permission', function () {
     $currentUser = createUserTestUser(id: 1);
     $targetUser = createUserTestUser(id: 2);

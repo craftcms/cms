@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,9 +17,6 @@ use CraftCms\Cms\View\LegacyAssets\InternalAssetRegistry;
  */
 class InstallerAsset extends AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public function registerAssetFiles($view): void
     {
         app(InternalAssetRegistry::class)->register(\CraftCms\Cms\View\LegacyAssets\InstallerAsset::class);

@@ -41,18 +41,25 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\SendQueuedNotifications;
+use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Passport\Events\AccessTokenCreated;
+use Laravel\Passport\Exceptions\OAuthServerException;
+use Laravel\Passport\Http\Controllers\AuthorizationController as PassportAuthorizationController;
 use Laravel\Passport\Passport;
+use League\OAuth2\Server\Exception\OAuthServerException as LeagueException;
 use Override;
+
+use function CraftCms\Cms\craftAuth;
 
 /**
  * @since 6.0.0
@@ -88,6 +95,10 @@ class AuthServiceProvider extends ServiceProvider
 
         $this->app->bind(SendQueuedNotifications::class, SendQueuedUserNotifications::class);
 
+        // Passport enables the device authorization grant by default, but Craft has no views for it. Apps that want it
+        // can set this back to `true` from a service provider's `register()` method, and register the device views.
+        Passport::$deviceCodeGrantEnabled = false;
+
         $this->registerPermissions();
         $this->registerEvents();
     }
@@ -106,7 +117,7 @@ class AuthServiceProvider extends ServiceProvider
 
     private function bootRedirects(): void
     {
-        Authenticate::redirectUsing(function (Request $request) {
+        Authenticate::redirectUsing(function (Request $request): ?string {
             if ($request->isCpRequest()) {
                 return Cms::config()->routing->cpTrigger.'/login';
             }
@@ -124,7 +135,7 @@ class AuthServiceProvider extends ServiceProvider
          * This hooks our permission system into
          * Laravel's Gate authorization system
          */
-        Gate::after(function (Authenticatable $user, string $ability, ?bool $result) {
+        Gate::after(function (Authenticatable $user, string $ability, ?bool $result): ?bool {
             if (! $user instanceof CraftUser) {
                 return null;
             }
@@ -168,7 +179,22 @@ class AuthServiceProvider extends ServiceProvider
             ->toBase()
             ->update(['updated_at' => Passport::client()->freshTimestampString()]));
 
-        Event::listen(function (Authenticated $event) {
+        // League only requires a PKCE challenge from public clients and accepts the plain method, but every client needs
+        // an S256 challenge. Checking matched routes covers Passport’s own authorization route as well as Craft’s, which
+        // extend its controller. League trims the challenge and treats a blank one as missing.
+        Event::listen(function (RouteMatched $event): void {
+            if (! is_a((string) $event->route->getControllerClass(), PassportAuthorizationController::class, true)) {
+                return;
+            }
+
+            $challenge = $event->request->query('code_challenge');
+
+            if ($event->request->query('code_challenge_method') !== 'S256' || ! is_string($challenge) || trim($challenge) === '') {
+                throw new OAuthServerException(LeagueException::invalidRequest('code_challenge', 'Only S256 PKCE is supported.'));
+            }
+        });
+
+        Event::listen(function (Authenticated $event): void {
             if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }
@@ -178,7 +204,7 @@ class AuthServiceProvider extends ServiceProvider
             Cms::forgetTimezone();
         });
 
-        Event::listen(Login::class, function (Login $event) {
+        Event::listen(Login::class, function (Login $event): void {
             if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }
@@ -193,12 +219,20 @@ class AuthServiceProvider extends ServiceProvider
 
             app(AuthMethods::class)->setRememberedUsername($user);
 
-            Session::put(Cms::config()->security->getPasswordConfirmationKey(), now()->unix());
+            // A remember cookie doesn't prove the user knows their password, so it can't start an elevated session
+            $passwordConfirmationKey = Cms::config()->security->getPasswordConfirmationKey();
+            $guard = craftAuth();
+
+            if ($guard instanceof SessionGuard && $guard->viaRemember()) {
+                Session::forget($passwordConfirmationKey);
+            } else {
+                Session::put($passwordConfirmationKey, now()->unix());
+            }
 
             Theme::rememberPreference($user);
         });
 
-        Event::listen(Failed::class, function (Failed $event) {
+        Event::listen(Failed::class, function (Failed $event): void {
             if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }
@@ -212,7 +246,7 @@ class AuthServiceProvider extends ServiceProvider
             UsersFacade::handleInvalidLogin($user);
         });
 
-        Event::listen(Logout::class, function (Logout $event) {
+        Event::listen(Logout::class, function (Logout $event): void {
             if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }

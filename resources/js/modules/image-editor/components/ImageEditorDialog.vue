@@ -460,7 +460,7 @@
           >
             <craft-tab slot="tab">
               <div class="flex items-center gap-1">
-                <craft-icon name="rotate" />
+                <craft-icon name="rotate-right" />
                 {{ t('Rotate') }}
               </div>
             </craft-tab>
@@ -469,7 +469,7 @@
                 <div id="rotate-buttons" class="flex flex-wrap gap-1">
                   <craft-button
                     type="button"
-                    icon="arrow-rotate-left"
+                    icon="rotate-left"
                     align="start"
                     @click="editor.rotate(-90)"
                   >
@@ -477,7 +477,7 @@
                   </craft-button>
                   <craft-button
                     type="button"
-                    icon="arrow-rotate-right"
+                    icon="rotate-right"
                     align="start"
                     @click="editor.rotate(90)"
                   >

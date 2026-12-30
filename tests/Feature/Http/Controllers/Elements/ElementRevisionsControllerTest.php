@@ -4,20 +4,28 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Enums\ElementActivityType;
 use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Http\Controllers\Elements\ElementRevisionsController;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\EntryTypes;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Inertia\Testing\AssertableInertia;
 
@@ -107,6 +115,34 @@ describe('index', function () {
                 ->where('ui.nodes.0.props.rows.0.creator.html', fn (string $html) => str_contains($html, 'craft-chip'))
                 ->where('ui.nodes.0.props.pagination.total', 1));
     })->with('elementRevisionRoutes');
+
+    it('renders the revisions screen from the revisions URLs of an entry without a slug', function (Closure $url) {
+        $entryType = EntryType::factory()->create([
+            'hasTitleField' => false,
+            'titleFormat' => null,
+            'showSlugField' => false,
+        ]);
+        $section = Section::factory()->withEntryTypes($entryType)->create([
+            'handle' => 'untitled',
+            'enableVersioning' => true,
+        ]);
+
+        $entry = app(Entry::class);
+        $entry->siteId = Sites::getPrimarySite()->id;
+        $entry->sectionId = $section->id;
+        $entry->typeId = $entryType->id;
+        $entry->setAuthorIds([auth()->id()]);
+        Elements::saveElement($entry);
+
+        expect($entry->slug)->toBeNull();
+
+        app(Revisions::class)->createRevision($entry, auth()->id());
+
+        get($url($entry))->assertOk();
+    })->with([
+        'entry revisions URL' => [fn (Entry $entry) => $entry->getCpRevisionsUrl()],
+        'generic revisions URL' => [ElementHelper::elementRevisionsUrl(...)],
+    ]);
 
     it('pages through revisions', function () {
         $entry = EntryModel::factory()
@@ -215,6 +251,82 @@ describe('revert', function () {
             'revisionId' => $revision->revisionId,
             'siteId' => $revision->siteId,
         ])->assertForbidden();
+    });
+
+    it('doesn’t let a nested entry be reverted into a live owner the user can’t save', function () {
+        $blockType = EntryType::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
+        $matrixField = Field::factory()->create([
+            'handle' => 'blocks',
+            'type' => Matrix::class,
+            'settings' => ['entryTypes' => [$blockType->id]],
+        ]);
+        $ownerType = EntryType::factory()->withField($matrixField)->create(['handle' => 'owner']);
+        $section = Section::factory()->withEntryTypes($ownerType)->create(['handle' => 'owners', 'enableVersioning' => true]);
+        $otherSection = Section::factory()->withEntryTypes($ownerType)->create(['handle' => 'others', 'enableVersioning' => true]);
+        $owner = EntryModel::factory()->forSection($section)->forEntryType($ownerType)->createElement(['title' => 'Owner']);
+        $otherOwner = EntryModel::factory()->forSection($otherSection)->forEntryType($ownerType)->createElement(['title' => 'Other Owner']);
+        EntryTypes::refreshEntryTypes();
+        Fields::invalidateCaches();
+
+        // The nested entry starts out in the other owner
+        /** @var Entry $otherOwner */
+        $otherOwner = Entry::find()->id($otherOwner->id)->status(null)->one();
+        $blockUid = Str::uuid()->toString();
+        $otherOwner->setFieldValueFromRequest('blocks', [
+            'entries' => ["uid:$blockUid" => ['type' => 'block', 'title' => 'Block', 'enabled' => true]],
+            'sortOrder' => [$blockUid],
+        ]);
+        expect(Elements::saveElement($otherOwner))->toBeTrue();
+        /** @var Entry $block */
+        $block = Entry::find()->fieldId($matrixField->id)->ownerId($otherOwner->id)->status(null)->one();
+        /** @var Entry $revision */
+        $revisionId = app(Revisions::class)->createRevision($block, auth()->id());
+
+        // Revisions saved with their owner belong to the owner's revision, which reverting doesn't check.
+        // This one belongs to the live owner, which is what the revision check is for.
+        DB::table(Table::ENTRIES)->where('id', $revisionId)->update(['primaryOwnerId' => $otherOwner->id]);
+        DB::table(Table::ELEMENTS_OWNERS)->where('elementId', $revisionId)->update(['ownerId' => $otherOwner->id]);
+        $revision = Elements::getElementById($revisionId);
+        expect($revision->getPrimaryOwnerId())->toBe($otherOwner->id);
+
+        // Then it moves to the owner the editor can save
+        DB::table(Table::ENTRIES)->where('id', $block->id)->update(['primaryOwnerId' => $owner->id]);
+        DB::table(Table::ELEMENTS_OWNERS)->where('elementId', $block->id)->update(['ownerId' => $owner->id]);
+
+        $admin = auth()->user();
+        $editor = UserModel::factory()
+            ->withPermissions([
+                'accessCp',
+                sprintf('editSite:%s', Sites::getPrimarySite()->uid),
+                sprintf('viewEntries:%s', $section->uid),
+                sprintf('viewPeerEntries:%s', $section->uid),
+                sprintf('saveEntries:%s', $section->uid),
+                sprintf('savePeerEntries:%s', $section->uid),
+                sprintf('viewEntries:%s', $otherSection->uid),
+                sprintf('viewPeerEntries:%s', $otherSection->uid),
+            ])
+            ->createElement();
+        $movedBlock = Entry::find()->id($block->id)->status(null)->one();
+        expect(Gate::forUser($editor)->check('save', $movedBlock))->toBeTrue()
+            ->and(Gate::forUser($editor)->check('save', $otherOwner))->toBeFalse();
+
+        $params = [
+            'elementType' => Entry::class,
+            'revisionId' => $revision->revisionId,
+            'siteId' => $revision->siteId,
+        ];
+
+        actingAs($editor);
+        postJson(action([ElementRevisionsController::class, 'revert']), $params)->assertForbidden();
+
+        expect(Entry::find()->id($block->id)->status(null)->one()->getPrimaryOwnerId())->toBe($owner->id);
+
+        // Someone who can save both owners can still revert it
+        // (the route keeps its controller, and the request injected into it, from the request above)
+        Route::getRoutes()->getByAction(ElementRevisionsController::class.'@revert')->flushController();
+        app()->forgetScopedInstances();
+        actingAs($admin);
+        postJson(action([ElementRevisionsController::class, 'revert']), $params)->assertOk();
     });
 
     it('reverts a revision to its canonical element and tracks save activity', function () {

@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vite-plus/test';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 
 import {
   getDist,
@@ -11,6 +11,9 @@ import {getInputPostVal, getPostData, findInputs} from '../src/utils/forms';
 import {hasAttr, nearestSibling, closestRegistered} from '../src/utils/dom';
 
 describe('misc utils', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
   it('getDist computes Euclidean distance', () => {
     expect(getDist(0, 0, 3, 4)).toBe(5);
   });
@@ -34,7 +37,13 @@ describe('misc utils', () => {
   it('deferUntil polls test() at the given interval until it’s truthy', async () => {
     let calls = 0;
     const test = () => (++calls >= 3 ? calls : false);
-    expect(await deferUntil(test, 5)).toBe(3);
+    const result = deferUntil(test, 5);
+    await vi.advanceTimersByTimeAsync(4);
+    expect(calls).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(calls).toBe(2);
+    await vi.advanceTimersByTimeAsync(5);
+    expect(await result).toBe(3);
     expect(calls).toBe(3);
   });
   it('deferUntil awaits an async test() before checking truthiness', async () => {
@@ -43,7 +52,9 @@ describe('misc utils', () => {
       calls++;
       return calls >= 2;
     };
-    expect(await deferUntil(test, 5)).toBe(true);
+    const result = deferUntil(test, 5);
+    await vi.runAllTimersAsync();
+    expect(await result).toBe(true);
     expect(calls).toBe(2);
   });
   it('deferUntil rejects if test() throws', async () => {
@@ -62,16 +73,22 @@ describe('misc utils', () => {
   });
   it('deferUntil rejects if the signal aborts while waiting to poll again', async () => {
     const controller = new AbortController();
-    const test = () => false;
+    const test = vi.fn(() => false);
     const promise = deferUntil(test, 20, controller.signal);
-    setTimeout(() => controller.abort(new Error('cancelled')), 5);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(test).toHaveBeenCalledOnce();
+    controller.abort(new Error('cancelled'));
     await expect(promise).rejects.toThrow('cancelled');
+    await vi.advanceTimersByTimeAsync(20);
+    expect(test).toHaveBeenCalledOnce();
   });
   it('deferUntil stops polling once truthy, even with a signal attached', async () => {
     const controller = new AbortController();
     let calls = 0;
     const test = () => (++calls >= 2 ? calls : false);
-    expect(await deferUntil(test, 5, controller.signal)).toBe(2);
+    const result = deferUntil(test, 5, controller.signal);
+    await vi.runAllTimersAsync();
+    expect(await result).toBe(2);
   });
 });
 

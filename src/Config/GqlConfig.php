@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Config;
 
+use CraftCms\Cms\Support\Facades\Deprecator;
+
 /**
  * Settings for the GraphQL API.
  *
@@ -11,7 +13,12 @@ namespace CraftCms\Cms\Config;
  */
 class GqlConfig extends BaseConfig
 {
-    /** Whether the GraphQL API should be enabled. The GraphQL API is only available for Craft Pro. */
+    /**
+     * Whether the GraphQL API should be enabled.
+     *
+     * @deprecated in 6.0.0. The GraphQL API’s status is set in Settings → GraphQL instead. Craft only reads this
+     * setting once, when it migrates to that status.
+     */
     public bool $enabled = true;
 
     /** Whether GraphQL introspection queries are allowed. They’re always allowed in the control panel. */
@@ -49,8 +56,15 @@ class GqlConfig extends BaseConfig
     /** The maximum number of results a single query can return, or `0` for no limit. */
     public int $maxResults = 0;
 
+    /** @deprecated in 6.0.0. The GraphQL API’s status is set in Settings → GraphQL instead. */
     public function enabled(bool $value = true): self
     {
+        // Logged once the app has booted, as config objects are created before the deprecator is available
+        app()->booted(fn () => Deprecator::log(
+            self::class.'::enabled',
+            'The `gql.enabled` config setting is deprecated. Enable or disable the GraphQL API in Settings → GraphQL instead.',
+        ));
+
         $this->enabled = $value;
 
         return $this;

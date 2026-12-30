@@ -1,76 +1,83 @@
-
-{% tag 'div' with {
+{% tag 'table' with {
   id: 'auth-method-setup',
-  class: ['pane', 'fullwidth']|merge((paneClass ?? [])|explodeClass),
 } %}
-  {% for method in AuthMethods.getAvailableMethods() %}
-    {% set isActive = method.isActive() %}
-    {% set headingId = "auth-method-heading-#{loop.index0}" %}
+  <thead>
+    <tr>
+      <th scope="col">{{ 'Method'|t('app') }}</th>
+      <th scope="col">{{ 'Status'|t('app') }}</th>
+      <th scope="col"><span class="sr-only">{{ 'Actions'|t('app') }}</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for method in AuthMethods.getAvailableMethods() %}
+      {% set isActive = method.isActive() %}
+      {% set headingId = "auth-method-heading-#{loop.index0}" %}
 
-    {% tag 'div' with {
-      class: 'auth-method',
-      data: {
-        method: className(method),
-        active: isActive,
-      },
-    } %}
-      <div class="auth-method-details">
-        <h3 id="{{ headingId }}">{{ method.displayName() }}</h3>
-        <div class="instructions">
-          {{ method.description() }}
-        </div>
-        {% if isActive %}
-          {% set actionMenuItems = method.getActionMenuItems()
-            |push({type: 'hr'})
-            |push({
-            label: 'Remove'|t('app'),
-            icon: 'remove',
-            destructive: true,
-            action: 'auth/remove-method',
-            params: {method: className(method)},
-            confirm: 'Are you sure you want to remove {name} verification?'|t('app', {
-              name: method.displayName(),
-            }),
-            requireElevatedSession: true,
-          }) %}
-          <div class="auth-method-footer">
-            <div class="auth-method-active">
-              <craft-icon class="auth-method-active-icon" name="check"></craft-icon>
-              <div class="smalltext">{{ 'Active'|t('app') }}</div>
-            </div>
+      {% tag 'tr' with {
+        class: 'auth-method',
+        data: {
+          method: className(method),
+          active: isActive,
+        },
+      } %}
+        <th scope="row" class="auth-method-details">
+          <h3 id="{{ headingId }}">{{ method.displayName() }}</h3>
+          <div class="instructions">
+            {{ method.description() }}
+          </div>
+        </th>
+
+        <td class="auth-method-status">
+          <craft-badge fill="{{ isActive ? 'success' : 'gray' }}">
+            {{ isActive ? 'Active'|t('app') : 'Not active'|t('app') }}
+          </craft-badge>
+        </td>
+
+        <td class="auth-method-actions">
+          {% if isActive %}
+            {% set actionMenuItems = method.getActionMenuItems()
+              |push({type: 'hr'})
+              |push({
+              label: 'Remove'|t('app'),
+              icon: 'xmark',
+              destructive: true,
+              action: 'auth/remove-method',
+              params: {method: className(method)},
+              confirm: 'Are you sure you want to remove {name} verification?'|t('app', {
+                name: method.displayName(),
+              }),
+              requireElevatedSession: true,
+            }) %}
             {{ create('CraftCms\\Cms\\Cp\\Components\\ActionMenu')
               .menuItems(actionMenuItems)
-              .invoker(tag('craft-button', {
-                type: 'button',
-                variant: 'plain',
-                size: 'small',
-                icon: true,
-                html: tag('craft-icon', {name: 'ellipsis'}),
-                title: 'Actions'|t('app'),
-                'aria-label': 'Actions'|t('app'),
-                'aria-describedby': headingId,
-              }))
+              .invoker(create('CraftCms\\Cms\\Cp\\Components\\Button')
+                .id("#{headingId}-actions")
+                .variant('plain')
+                .size('small')
+                .icon('ellipsis')
+                .attributes({
+                  'aria-describedby': headingId,
+                }))
               .toHtml()|raw }}
-          </div>
-        {% endif %}
-      </div>
-
-      {% if not isActive %}
-        {{ ui('button', {
-          type: 'button',
-          label: 'Set up'|t('app'),
-          attributes: {
-            class: ['auth-method-setup-btn', 'hairline'],
-            data: {
-              method: className(method),
-            }
-          },
-        }) }}
-      {% endif %}
-    {% endtag %}
-
-    {% if not loop.last %}
-      <hr />
-    {% endif %}
-  {% endfor %}
+            <craft-tooltip for="{{ headingId }}-actions" invoker-relation="label">{{ 'Actions'|t('app') }}</craft-tooltip>
+          {% else %}
+            {# Named "Set up Authenticator App", so each method's button can be told apart #}
+            {{ create('CraftCms\\Cms\\Cp\\Components\\Button')
+              .id("#{headingId}-setup")
+              .type('button')
+              .size('small')
+              .label('Set up'|t('app'))
+              .attributes({
+                class: 'auth-method-setup-btn',
+                'aria-labelledby': "#{headingId}-setup #{headingId}",
+                data: {
+                  method: className(method),
+                },
+              })
+              .toHtml()|raw }}
+          {% endif %}
+        </td>
+      {% endtag %}
+    {% endfor %}
+  </tbody>
 {% endtag %}

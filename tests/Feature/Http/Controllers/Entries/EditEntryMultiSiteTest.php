@@ -22,8 +22,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 
+use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function Pest\Laravel\postJson;
 
 beforeEach(function () {
     actingAs(User::findOne());
@@ -97,6 +99,23 @@ it('points each site switcher link at the same element on that site', function (
             })
             ->etc()
         );
+});
+
+it('points the site switcher at the edit page when an autosave rebuilds the screen', function () {
+    $response = postJson(cp_url('actions/elements/save-draft'), [
+        'elementType' => Entry::class,
+        'elementId' => $this->entry->id,
+        'siteId' => $this->entry->siteId,
+        'provisional' => 1,
+        'title' => 'Autosaved Title',
+    ])->assertOk();
+
+    $items = collect($response->json('screen.crumbs'))->firstWhere('id', 'site-crumb')['items'] ?? [];
+
+    expect(array_column($items, 'href'))->toBe([
+        cp_url("content/entries/news/{$this->entry->id}-current-title", ['site' => Sites::getPrimarySite()->handle]),
+        cp_url("content/entries/news/{$this->entry->id}-current-title", ['site' => $this->secondSite->handle]),
+    ]);
 });
 
 it('renders a Sites pane with a status switch for each site', function () {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -51,9 +52,6 @@ class ContentBlockDraftNewSiteTest extends TestCase
     private EntryType $ownerEntryType;
     private Section $section;
 
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [
@@ -63,9 +61,6 @@ class ContentBlockDraftNewSiteTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -125,7 +120,7 @@ class ContentBlockDraftNewSiteTest extends TestCase
         $this->section->type = SectionType::Channel;
         $this->section->propagationMethod = PropagationMethod::Custom;
         $this->section->setEntryTypes([$this->ownerEntryType]);
-        $this->section->setSiteSettings(array_map(fn(int $siteId) => new Section_SiteSettings([
+        $this->section->setSiteSettings(array_map(fn (int $siteId): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $siteId,
             'enabledByDefault' => true,
             'hasUrls' => false,
@@ -135,9 +130,6 @@ class ContentBlockDraftNewSiteTest extends TestCase
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         Craft::$app->getEntries()->deleteSection($this->section);
@@ -159,7 +151,7 @@ class ContentBlockDraftNewSiteTest extends TestCase
         $fieldLayout = new FieldLayout(['type' => $type]);
         $tab = new FieldLayoutTab(['name' => 'Content']);
         $tab->setLayout($fieldLayout);
-        $tab->setElements(array_map(fn(FieldInterface $field) => new CustomField($field), $fields));
+        $tab->setElements(array_map(fn (FieldInterface $field): CustomField => new CustomField($field), $fields));
         $fieldLayout->setTabs([$tab]);
         return $fieldLayout;
     }
@@ -200,7 +192,7 @@ class ContentBlockDraftNewSiteTest extends TestCase
         /** @var ContentBlockElement $contentBlock */
         $contentBlock = $entry->getFieldValue('testBlock');
         $nestedEntry = $contentBlock->getFieldValue('testMatrix')->status(null)->one();
-        self::assertNotNull($nestedEntry);
+        $this->assertNotNull($nestedEntry);
 
         // 2. Create a draft, and enable it for the new site without touching its content block.
         /** @var Entry $draft */
@@ -215,15 +207,15 @@ class ContentBlockDraftNewSiteTest extends TestCase
 
         // 3. The draft's (still shared) content block should now have its own copy of the Matrix entry in the new site.
         $draftForNewSite = Entry::find()->draftId($draft->draftId)->siteId($newSiteId)->status(null)->one();
-        self::assertNotNull($draftForNewSite, 'Expected the draft to have propagated to the new site.');
+        $this->assertNotNull($draftForNewSite, 'Expected the draft to have propagated to the new site.');
 
         /** @var ContentBlockElement $contentBlockForNewSite */
         $contentBlockForNewSite = $draftForNewSite->getFieldValue('testBlock');
-        self::assertSame($contentBlock->id, $contentBlockForNewSite->id);
+        $this->assertSame($contentBlock->id, $contentBlockForNewSite->id);
 
         $nestedEntriesForNewSite = $contentBlockForNewSite->getFieldValue('testMatrix')->status(null)->all();
-        self::assertCount(1, $nestedEntriesForNewSite);
-        self::assertSame('Nested', $nestedEntriesForNewSite[0]->getFieldValue('blockText'));
-        self::assertNotSame($nestedEntry->id, $nestedEntriesForNewSite[0]->id);
+        $this->assertCount(1, $nestedEntriesForNewSite);
+        $this->assertSame('Nested', $nestedEntriesForNewSite[0]->getFieldValue('blockText'));
+        $this->assertNotSame($nestedEntry->id, $nestedEntriesForNewSite[0]->id);
     }
 }

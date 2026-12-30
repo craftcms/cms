@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,8 +17,6 @@ use yii\validators\Validator;
 use function CraftCms\Cms\t;
 
 /**
- * Class DateCompareValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.7.21
  */
@@ -61,9 +60,6 @@ class DateCompareValidator extends Validator
      */
     public $message;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -81,16 +77,13 @@ class DateCompareValidator extends Validator
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateAttribute($model, $attribute): void
     {
         if (!isset($this->compareValue) && !isset($this->compareAttribute)) {
             throw new InvalidConfigException('DateCompareValidator::compareValue or compareAttribute must be set.');
         }
 
-        $value = $model->$attribute;
+        $value = $model->{$attribute};
 
         if (isset($this->compareValue)) {
             if (is_callable($this->compareValue)) {
@@ -99,7 +92,8 @@ class DateCompareValidator extends Validator
             $compareValue = $this->compareValue;
         } else {
             $compareValue = $model->{$this->compareAttribute};
-            $compareLabel = $compareValueOrAttribute = $model->getAttributeLabel($this->compareAttribute);
+            $compareLabel = $model->getAttributeLabel($this->compareAttribute);
+            $compareValueOrAttribute = $compareLabel;
         }
 
         if (!$value instanceof DateTime || !$compareValue instanceof DateTime) {
@@ -116,9 +110,6 @@ class DateCompareValidator extends Validator
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function validateValue($value): ?array
     {
         if (!isset($this->compareValue)) {

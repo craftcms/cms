@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -56,7 +57,6 @@ class IpRateLimitIdentity extends BaseObject implements RateLimitInterface
      * <config5:defaultRateLimit> is disabled.
      *
      * @param string $keyPrefix The cache key prefix for storing allowance data
-     * @return self|null
      * @since 5.12.0
      */
     public static function createDefault(string $keyPrefix): ?self
@@ -68,9 +68,6 @@ class IpRateLimitIdentity extends BaseObject implements RateLimitInterface
         return new self(['keyPrefix' => $keyPrefix]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -84,17 +81,11 @@ class IpRateLimitIdentity extends BaseObject implements RateLimitInterface
         $this->ip ??= Craft::$app->getRequest()->getUserIP() ?? 'unknown';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getRateLimit($request, $action): array
     {
         return [$this->limit, $this->window];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function loadAllowance($request, $action): array
     {
         $key = $this->getCacheKey($action);
@@ -102,9 +93,6 @@ class IpRateLimitIdentity extends BaseObject implements RateLimitInterface
         return $data !== false ? $data : [$this->limit, time()];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function saveAllowance($request, $action, $allowance, $timestamp): void
     {
         $key = $this->getCacheKey($action);

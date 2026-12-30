@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,8 +13,6 @@ use CraftCms\Cms\Support\PHP;
 use yii\validators\UrlValidator as YiiUrlValidator;
 
 /**
- * Class UrlValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -30,9 +29,6 @@ class UrlValidator extends YiiUrlValidator
      */
     public bool $allowAlias = false;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct(array $config = [])
     {
         // Override the $pattern regex so that a TLD is not required, and the protocol may be relative.
@@ -48,9 +44,6 @@ class UrlValidator extends YiiUrlValidator
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateValue($value): ?array
     {
         if ($this->allowAlias && str_starts_with($value, '@')) {

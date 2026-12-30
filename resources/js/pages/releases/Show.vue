@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {router} from '@inertiajs/vue3';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {computed} from 'vue';
   import {t} from '@craftcms/ui';
   import {
@@ -20,6 +21,7 @@
     formatReleaseDate,
     type ReleasePreviewPayload,
   } from '@/modules/releases/types';
+  import type {FormAction} from '@/common/types';
   import type {UiPayload} from '@/modules/ui/types';
 
   type ReleaseViewModel = CraftCms.Cms.Http.ViewModels.ReleaseViewModel;
@@ -28,12 +30,13 @@
     release: ReleaseViewModel['release'];
     readOnly: boolean;
     actionMenu: ReleaseViewModel['actionMenu'];
-    formActions: ReleaseViewModel['formActions'];
+    formActions: FormAction[];
     readiness: ReleaseViewModel['readiness'];
     ui: UiPayload;
     editUi: UiPayload | null;
     metadataHtml: string | null;
     publishDisabledReason: ReleaseViewModel['publishDisabledReason'];
+    schedulerWarning: ReleaseViewModel['schedulerWarning'];
     previewUrl: ReleaseViewModel['previewUrl'];
     /** Set when the release preview is open over the screen. */
     preview?: ReleasePreviewPayload | null;
@@ -105,18 +108,24 @@
             'editUi',
             'metadataHtml',
             'publishDisabledReason',
+            'schedulerWarning',
             'previewUrl',
           ],
         }),
     });
   }
 
-  function publishRelease(): void {
+  async function publishRelease(): Promise<void> {
     if (
       !props.readiness?.ready ||
-      !window.confirm(
-        t('Publish this release now? Every entry will be published together.')
-      )
+      !(await confirmInDialog({
+        label: t('Publish release'),
+        message: t(
+          'Publish this release now? Every entry will be published together.'
+        ),
+        confirmLabel: t('Publish'),
+        variant: 'primary',
+      }))
     ) {
       return;
     }
@@ -124,13 +133,16 @@
     router.visit(publish({release: props.release.id}));
   }
 
-  function unschedule(): void {
+  async function unschedule(): Promise<void> {
     if (
-      window.confirm(
-        t(
+      await confirmInDialog({
+        label: t('Unschedule release'),
+        message: t(
           'Unschedule this release? It won’t publish until it’s scheduled again.'
-        )
-      )
+        ),
+        confirmLabel: t('Unschedule'),
+        variant: 'primary',
+      })
     ) {
       router.visit(unscheduleRelease({release: props.release.id}));
     }
@@ -239,7 +251,6 @@
     <craft-callout
       v-if="blockingSummary"
       variant="danger"
-      icon="triangle-exclamation"
       rounded="none"
       appearance="fill"
     >
@@ -247,9 +258,17 @@
     </craft-callout>
 
     <craft-callout
+      v-if="schedulerWarning"
+      variant="warning"
+      rounded="none"
+      appearance="fill"
+    >
+      {{ schedulerWarning }}
+    </craft-callout>
+
+    <craft-callout
       v-if="release.lastError"
       variant="danger"
-      icon="triangle-exclamation"
       rounded="none"
       appearance="fill"
     >

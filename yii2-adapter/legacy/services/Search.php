@@ -123,9 +123,6 @@ class Search extends Component
      */
     public int $maxPostgresKeywordLength = 2450;
 
-    /**
-     * {@inheritdoc}
-     */
     public function init(): void
     {
         parent::init();
@@ -293,7 +290,7 @@ class Search extends Component
 
     public static function registerEvents(): void
     {
-        Event::listen(KeywordsIndexing::class, function(KeywordsIndexing $event) {
+        Event::listen(KeywordsIndexing::class, function (KeywordsIndexing $event): void {
             if (Craft::$app->getSearch()->hasEventHandlers(self::EVENT_BEFORE_INDEX_KEYWORDS)) {
                 $yiiEvent = new IndexKeywordsEvent([
                     'element' => $event->element,
@@ -311,7 +308,7 @@ class Search extends Component
             }
         });
 
-        Event::listen(SearchStarting::class, function(SearchStarting $event) {
+        Event::listen(SearchStarting::class, function (SearchStarting $event): void {
             if (Craft::$app->getSearch()->hasEventHandlers(self::EVENT_BEFORE_SEARCH)) {
                 Craft::$app->getSearch()->trigger(self::EVENT_BEFORE_SEARCH, new SearchEvent([
                     'elementQuery' => $event->elementQuery,
@@ -321,7 +318,7 @@ class Search extends Component
             }
         });
 
-        Event::listen(SearchResultsResolving::class, function(SearchResultsResolving $event) {
+        Event::listen(SearchResultsResolving::class, function (SearchResultsResolving $event): void {
             if (Craft::$app->getSearch()->hasEventHandlers(self::EVENT_BEFORE_SCORE_RESULTS)) {
                 $yiiEvent = new SearchEvent([
                     'elementQuery' => $event->elementQuery,
@@ -342,7 +339,7 @@ class Search extends Component
             }
         });
 
-        Event::listen(SearchScoresResolving::class, function(SearchScoresResolving $event) {
+        Event::listen(SearchScoresResolving::class, function (SearchScoresResolving $event): void {
             if (isset(self::$legacyScores[$event->elementQuery])) {
                 $event->scores = self::$legacyScores[$event->elementQuery];
                 unset(self::$legacyScores[$event->elementQuery]);
@@ -437,12 +434,12 @@ class Search extends Component
         }
 
         // If we collected full-text words, combine them into one
-        if (!empty($words)) {
+        if ($words !== []) {
             $where[] = $this->_sqlFullText($words, true, $glue);
         }
 
         // If we have valid where clauses now, stringify them
-        if (!empty($where)) {
+        if ($where !== []) {
             // Implode WHERE clause to a string
             $where = implode($glue, $where);
 
@@ -606,7 +603,7 @@ class Search extends Component
     {
         if ($customFields !== null) {
             return array_map(
-                fn(FieldInterface $field) => $field->id,
+                fn (FieldInterface $field): int|string|null => $field->id,
                 $customFields->where('handle', $attribute)->all(),
             );
         }
@@ -699,7 +696,7 @@ class Search extends Component
             ->whereRaw($where)
             ->when(
                 $siteId !== null,
-                fn(Builder $query) => $query->whereIn('siteId', Arr::wrap($siteId)),
+                fn (Builder $query) => $query->whereIn('siteId', Arr::wrap($siteId)),
             )
             ->pluck('elementId');
 

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,8 +23,6 @@ if (false) {
     {
         /**
          * Returns the element’s expiration date/time.
-         *
-         * @return DateTime|null
          */
         public function getExpiryDate(): ?DateTime;
     }

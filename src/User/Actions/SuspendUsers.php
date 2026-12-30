@@ -30,7 +30,7 @@ class SuspendUsers extends ElementAction
 
     public function getTriggerHtml(): ?string
     {
-        HtmlStack::jsWithVars(fn ($type, $userId) => <<<JS
+        HtmlStack::jsWithVars(fn ($type, $userId): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,
@@ -62,8 +62,7 @@ JS, [
     #[Override]
     public function performAction(ElementQueryInterface $query): bool
     {
-        // Get the users that aren't already suspended
-        $query->status = UserQuery::STATUS_CREDENTIALED;
+        UserQuery::applyStatus($query, UserQuery::STATUS_CREDENTIALED, $query);
 
         /** @var User[] $users */
         $users = $query->all();
@@ -73,7 +72,7 @@ JS, [
             return false;
         }
 
-        $successCount = count(array_filter($users, function (User $user) use ($currentUser) {
+        $successCount = count(array_filter($users, function (User $user) use ($currentUser): bool {
             try {
                 if (! Users::canSuspend($currentUser, $user)) {
                     return false;

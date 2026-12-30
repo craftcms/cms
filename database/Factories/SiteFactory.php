@@ -33,7 +33,7 @@ class SiteFactory extends Factory
     #[Override]
     public function configure(): self
     {
-        return $this->afterCreating(function (Site $site) {
+        return $this->afterCreating(function (Site $site): void {
             app(Sites::class)->refreshSites();
         });
     }

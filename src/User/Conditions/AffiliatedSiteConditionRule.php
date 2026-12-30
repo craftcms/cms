@@ -24,11 +24,7 @@ class AffiliatedSiteConditionRule extends BaseMultiSelectConditionRule implement
 {
     public static function isSelectableForCondition(ConditionInterface $condition): bool
     {
-        if (! $condition instanceof UserCondition) {
-            return false;
-        }
-
-        return true;
+        return $condition instanceof UserCondition;
     }
 
     public function getLabel(): string
@@ -39,7 +35,7 @@ class AffiliatedSiteConditionRule extends BaseMultiSelectConditionRule implement
     protected function options(): array
     {
         return Sites::getAllSites()
-            ->map(fn (Site $site) => [
+            ->map(fn (Site $site): array => [
                 'label' => $site->getUiLabel(),
                 'value' => $site->uid,
             ])

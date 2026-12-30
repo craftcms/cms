@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,17 +22,11 @@ use yii\web\NotFoundHttpException;
  */
 class DeprecatedPanel extends Panel
 {
-    /**
-     * @inheritdoc
-     */
     public function getName(): string
     {
         return 'Deprecated';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSummary(): string
     {
         return Craft::$app->getView()->render('@app/views/debug/deprecated/summary', [
@@ -40,7 +35,6 @@ class DeprecatedPanel extends Panel
     }
 
     /**
-     * @inheritdoc
      * @throws NotFoundHttpException if a `trace` parameter is in the query string, but its value isn’t a valid deprecation warning’s ID
      */
     public function getDetail(): string
@@ -71,9 +65,6 @@ class DeprecatedPanel extends Panel
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function save()
     {
         return ArrayHelper::toArray(Deprecator::getRequestLogs());

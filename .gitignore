@@ -60,3 +60,7 @@ resources/build
 
 # Benchmark workbench and opcache
 .benchmarks/
+.vitest/
+
+# scripts/docs/preview.sh clones craftcms/docs here
+/.docs-preview/

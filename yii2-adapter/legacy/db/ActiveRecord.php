@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,6 +15,7 @@ use craft\helpers\DateTimeHelper;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Str;
 use DateTime;
+use yii\db\ActiveRecord as YiiActiveRecord;
 use yii\db\ExpressionInterface;
 
 /**
@@ -22,13 +24,11 @@ use yii\db\ExpressionInterface;
  * @property DateTime|string|null $dateCreated Date created
  * @property DateTime|string|null $dateUpdated Date updated
  * @property string $uid UUID
- * @method static ActiveQuery hasMany(string $class, array $link) See [[\yii\db\BaseActiveRecord::hasMany()]] for more info.
- * @method static ActiveQuery hasOne(string $class, array $link) See [[\yii\db\BaseActiveRecord::hasOne()]] for more info.
- * @method static ActiveQuery findBySql(string $sql, array $params) See [[\yii\db\ActiveRecord::findBySql()]] for more info.
+ * @method static ActiveQuery<static> findBySql(string $sql, array $params) See [[\yii\db\ActiveRecord::findBySql()]] for more info.
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-abstract class ActiveRecord extends \yii\db\ActiveRecord
+abstract class ActiveRecord extends YiiActiveRecord
 {
     use RejectsUnsafeConfigKeys;
 
@@ -40,8 +40,7 @@ abstract class ActiveRecord extends \yii\db\ActiveRecord
     public const EVENT_DEFINE_BEHAVIORS = 'defineBehaviors';
 
     /**
-     * @inheritdoc
-     * @return ActiveQuery the newly created [[ActiveQuery]] instance.
+     * @return ActiveQuery<static> the newly created [[ActiveQuery]] instance.
      */
     public static function find(): ActiveQuery
     {
@@ -49,10 +48,35 @@ abstract class ActiveRecord extends \yii\db\ActiveRecord
     }
 
     /**
-     * @inheritdoc
+     * @template T of YiiActiveRecord
+     *
+     * @param class-string<T> $class the class name of the related record.
+     * @return ActiveQuery<T> the relational query object.
+     */
+    public function hasMany($class, $link)
+    {
+        /** @var ActiveQuery<T> $query */
+        $query = parent::hasMany($class, $link);
+        return $query;
+    }
+
+    /**
+     * @template T of YiiActiveRecord
+     *
+     * @param class-string<T> $class the class name of the related record.
+     * @return ActiveQuery<T> the relational query object.
+     */
+    public function hasOne($class, $link)
+    {
+        /** @var ActiveQuery<T> $query */
+        $query = parent::hasOne($class, $link);
+        return $query;
+    }
+
+    /**
      * @since 3.4.0
      */
-    public function __set($name, $value)
+    public function __set($name, $value): void
     {
         $this->ensureConfigKeyIsSafe($name);
 
@@ -63,7 +87,6 @@ abstract class ActiveRecord extends \yii\db\ActiveRecord
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      */
     public function behaviors(): array
@@ -79,7 +102,6 @@ abstract class ActiveRecord extends \yii\db\ActiveRecord
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      */
     public function setAttribute($name, $value): void
@@ -88,9 +110,6 @@ abstract class ActiveRecord extends \yii\db\ActiveRecord
         parent::setAttribute($name, $value);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeSave($insert): bool
     {
         $this->prepareForDb();
@@ -121,8 +140,8 @@ abstract class ActiveRecord extends \yii\db\ActiveRecord
 
             // Unset any empty primary key values
             foreach (static::primaryKey() as $key) {
-                if ($this->hasAttribute($key) && empty($this->$key)) {
-                    unset($this->$key);
+                if ($this->hasAttribute($key) && empty($this->{$key})) {
+                    unset($this->{$key});
                 }
             }
         } elseif (

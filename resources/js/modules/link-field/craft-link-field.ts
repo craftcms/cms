@@ -118,6 +118,17 @@ const formValueKeys = [
   ...(Object.keys(emptyAttributes) as Array<keyof LinkAttributes>),
 ] as const;
 
+const advancedFieldNames: readonly LinkAdvancedField[] = [
+  'urlSuffix',
+  'target',
+  'title',
+  'class',
+  'id',
+  'rel',
+  'ariaLabel',
+  'download',
+];
+
 let advancedPanelIndex = 0;
 
 /** The narrowest a live field shows the link type and its destination side by side; narrower, it's a chip. */
@@ -536,10 +547,6 @@ class CraftLinkField extends LitElement {
 
   private get selectedType(): LinkTypeConfig | undefined {
     return this.types.find((type) => type.id === this.typeId);
-  }
-
-  private hasAdvancedField(field: LinkAdvancedField): boolean {
-    return this.advancedFields.includes(field);
   }
 
   private get showAdvancedFields(): boolean {
@@ -1169,34 +1176,42 @@ class CraftLinkField extends LitElement {
         @dblclick=${(event: MouseEvent) =>
           this.handleChipDoubleClick(type, event)}
       >
-        ${element.thumbHtml
-          ? html`<div slot="thumbnail" class="flex">
-              ${unsafeHTML(element.thumbHtml)}
-            </div>`
-          : nothing}
-        ${status
-          ? html`<div slot="status">
-              ${status.draft
-                ? html`<craft-icon
-                    name="scribble"
-                    label=${`${t('Status:')} ${status.label}`}
-                  ></craft-icon>`
-                : html`<craft-indicator
-                    fill=${status.fill}
-                    shape=${status.shape ?? nothing}
-                    label=${`${t('Status:')} ${status.label}`}
-                  ></craft-indicator>`}
-            </div>`
-          : nothing}
+        ${
+          element.thumbHtml
+            ? html`<div slot="thumbnail" class="flex">
+                ${unsafeHTML(element.thumbHtml)}
+              </div>`
+            : nothing
+        }
+        ${
+          status
+            ? html`<div slot="status">
+                ${
+                  status.draft
+                    ? html`<craft-icon
+                        name="scribble"
+                        label=${`${t('Status:')} ${status.label}`}
+                      ></craft-icon>`
+                    : html`<craft-indicator
+                        fill=${status.fill}
+                        shape=${status.shape ?? nothing}
+                        label=${`${t('Status:')} ${status.label}`}
+                      ></craft-indicator>`
+                }
+              </div>`
+            : nothing
+        }
         <craft-truncate>${label}</craft-truncate>
-        ${hasActions
-          ? html`<div slot="suffix" class="flex items-center">
-              <craft-action-menu
-                label=${this.buttonName(t('Actions'))}
-                .actions=${this.chipMenuProvider}
-              ></craft-action-menu>
-            </div>`
-          : nothing}
+        ${
+          hasActions
+            ? html`<div slot="suffix" class="flex items-center">
+                <craft-action-menu
+                  label=${this.buttonName(t('Actions'))}
+                  .actions=${this.chipMenuProvider}
+                ></craft-action-menu>
+              </div>`
+            : nothing
+        }
       </craft-chip>
     `;
   }
@@ -1213,22 +1228,26 @@ class CraftLinkField extends LitElement {
         <craft-field>
           ${this.renderLabel(type.label)}
           <div slot="input" class="craft-link-field__element">
-            ${this.chip
-              ? this.renderSelectedElement(type, this.chip)
-              : html`<craft-button
-                  type="button"
-                  variant="dashed"
-                  icon="plus"
-                  ?disabled=${this.disabled}
-                  aria-describedby=${this.valueError
-                    ? this.valueErrorId
-                    : nothing}
-                  aria-invalid=${this.valueError ? 'true' : nothing}
-                  @click=${(event: Event) =>
-                    void this.chooseElement(event.currentTarget as HTMLElement)}
-                >
-                  ${t('Choose')}
-                </craft-button>`}
+            ${
+              this.chip
+                ? this.renderSelectedElement(type, this.chip)
+                : html`<craft-button
+                    type="button"
+                    variant="dashed"
+                    icon="plus"
+                    ?disabled=${this.disabled}
+                    aria-describedby=${
+                      this.valueError ? this.valueErrorId : nothing
+                    }
+                    aria-invalid=${this.valueError ? 'true' : nothing}
+                    @click=${(event: Event) =>
+                      void this.chooseElement(
+                        event.currentTarget as HTMLElement
+                      )}
+                  >
+                    ${t('Choose')}
+                  </craft-button>`
+            }
           </div>
           ${this.renderValueError('feedback')}
         </craft-field>
@@ -1342,9 +1361,11 @@ class CraftLinkField extends LitElement {
               download,
             }))}
           ></craft-switch>
-          ${this.linkAttributes.download
-            ? this.renderTextAttribute('filename', t('Filename'))
-            : nothing}
+          ${
+            this.linkAttributes.download
+              ? this.renderTextAttribute('filename', t('Filename'))
+              : nothing
+          }
         `;
     }
   }
@@ -1372,35 +1393,29 @@ class CraftLinkField extends LitElement {
     `;
   }
 
-  /** The label and advanced attribute inputs. */
+  /** The label, then the advanced attribute inputs in the order the field's settings list them. */
   private renderAdvancedFieldGroup(slot?: string): TemplateResult {
-    const fields = (
-      [
-        'urlSuffix',
-        'target',
-        'title',
-        'class',
-        'id',
-        'rel',
-        'ariaLabel',
-        'download',
-      ] as const
-    ).filter((field) => this.hasAdvancedField(field));
+    const fields = this.advancedFields.filter(
+      (field): field is LinkAdvancedField =>
+        (advancedFieldNames as readonly string[]).includes(field)
+    );
 
     return html`
       <craft-field-group slot=${slot ?? nothing}>
-        ${this.showLabelField
-          ? html`
-              <craft-input
-                label=${t('Label')}
-                type="text"
-                placeholder=${this.chip?.label || this.defaultLabel || nothing}
-                .value=${this.label}
-                .disabled=${this.disabled}
-                @input=${this.handleLabelChange}
-              ></craft-input>
-            `
-          : nothing}
+        ${
+          this.showLabelField
+            ? html`
+                <craft-input
+                  label=${t('Label')}
+                  type="text"
+                  placeholder=${this.chip?.label || this.defaultLabel || nothing}
+                  .value=${this.label}
+                  .disabled=${this.disabled}
+                  @input=${this.handleLabelChange}
+                ></craft-input>
+              `
+            : nothing
+        }
         ${fields.map((field) => this.renderAdvancedField(field))}
       </craft-field-group>
     `;
@@ -1418,11 +1433,9 @@ class CraftLinkField extends LitElement {
         <input
           type="hidden"
           name=${`${this.name}[${key}]`}
-          .value=${typeof value === 'boolean'
-            ? value
-              ? '1'
-              : ''
-            : (value ?? '')}
+          .value=${
+            typeof value === 'boolean' ? (value ? '1' : '') : (value ?? '')
+          }
           ?disabled=${this.disabled}
         />
       `;
@@ -1505,9 +1518,9 @@ class CraftLinkField extends LitElement {
             variant="dashed"
             icon="plus"
             ?disabled=${this.disabled}
-            aria-label=${this.contextLabel
-              ? this.buttonName(t('Add link'))
-              : nothing}
+            aria-label=${
+              this.contextLabel ? this.buttonName(t('Add link')) : nothing
+            }
             @click=${this.openEditor}
           >
             ${t('Add link')}
@@ -1521,26 +1534,32 @@ class CraftLinkField extends LitElement {
 
     return html`
       <div class="craft-link-field--compact">
-        ${type && element
-          ? this.renderSelectedElement(type, element, 'xsmall')
-          : html`
-              <craft-chip size="xsmall" class="craft-link-field__chip">
-                <craft-truncate>${label}</craft-truncate>
-                ${this.disabled
-                  ? nothing
-                  : html`<div slot="suffix" class="flex items-center">
-                      <craft-action-menu
-                        label=${this.buttonName(t('Actions'))}
-                        .actions=${this.linkMenuProvider}
-                      ></craft-action-menu>
-                    </div>`}
-              </craft-chip>
-            `}
-        ${type
-          ? nothing
-          : html`<p class="craft-link-field__note">
-              ${t('This link type is no longer available.')}
-            </p>`}
+        ${
+          type && element
+            ? this.renderSelectedElement(type, element, 'xsmall')
+            : html`
+                <craft-chip size="xsmall" class="craft-link-field__chip">
+                  <craft-truncate>${label}</craft-truncate>
+                  ${
+                    this.disabled
+                      ? nothing
+                      : html`<div slot="suffix" class="flex items-center">
+                          <craft-action-menu
+                            label=${this.buttonName(t('Actions'))}
+                            .actions=${this.linkMenuProvider}
+                          ></craft-action-menu>
+                        </div>`
+                  }
+                </craft-chip>
+              `
+        }
+        ${
+          type
+            ? nothing
+            : html`<p class="craft-link-field__note">
+                ${t('This link type is no longer available.')}
+              </p>`
+        }
       </div>
     `;
   }
@@ -1740,14 +1759,16 @@ class CraftLinkField extends LitElement {
     `;
 
     return html`
-      ${this.live && !this.compact && this.showAdvancedFields
-        ? html`<craft-pane
-            class="craft-link-field__pane"
-            appearance="outline"
-            padding="lg"
-            >${content}</craft-pane
-          >`
-        : content}
+      ${
+        this.live && !this.compact && this.showAdvancedFields
+          ? html`<craft-pane
+              class="craft-link-field__pane"
+              appearance="outline"
+              padding="lg"
+              >${content}</craft-pane
+            >`
+          : content
+      }
       ${this.renderHiddenInputs()}
     `;
   }

@@ -1,5 +1,6 @@
-import {afterEach, expect, it, vi} from 'vitest';
+import {afterEach, expect, it, vi} from 'vite-plus/test';
 import './cp-messages';
+import type {CpMessages} from './cp-messages';
 
 vi.mock('@craftcms/ui/utilities/translate', () => ({
   t: (message: string) => message,
@@ -11,34 +12,46 @@ afterEach(() => {
   delete (window as {Craft?: unknown}).Craft;
 });
 
-it('builds the heading and both live regions when connected', () => {
+it('builds the heading, the stack and its live region when connected', async () => {
   document.body.innerHTML = '<cp-messages></cp-messages>';
   const element = document.querySelector('cp-messages')!;
+  await element.updateComplete;
 
   expect(element.id).toBe('messages');
   expect(element.classList.contains('cp-messages')).toBe(true);
-  expect(element.querySelector('h2')?.textContent).toBe('Messages');
+  expect(element.querySelector('h2')?.textContent?.trim()).toBe('Messages');
   expect(
     [...element.querySelectorAll('.messages-stack > .message-region')].map(
-      (region) => region.getAttribute('role')
+      (region) => [
+        region.getAttribute('data-type'),
+        region.getAttribute('role'),
+      ]
     )
-  ).toEqual(['alert', 'status']);
+  ).toEqual([
+    ['error', null],
+    ['notice', null],
+  ]);
+  expect(
+    element.querySelector('[data-messages-announcements]')?.getAttribute('role')
+  ).toBe('status');
 });
 
-it('moves messages added before it was upgraded into their regions', () => {
-  document.body.innerHTML = '<cp-messages></cp-messages>';
-  const element = document.querySelector('cp-messages')!;
-  element.remove();
-  element.innerHTML =
-    '<div class="notification" data-type="error"></div><div class="notification" data-type="success"></div>';
-  element.querySelector('.messages-stack')?.remove();
+it('moves messages added before it was upgraded into their regions', async () => {
+  // a document without a window doesn't upgrade custom elements
+  const inert = document.implementation.createHTMLDocument('');
+  inert.body.innerHTML =
+    '<cp-messages><div class="notification" data-type="error"></div><div class="notification" data-type="success"></div></cp-messages>';
+  const element = document.adoptNode(
+    inert.querySelector('cp-messages')!
+  ) as CpMessages;
   document.body.append(element);
+  await element.updateComplete;
 
   expect(
-    element.querySelector('[role="alert"] > .notification')
+    element.querySelector('[data-type="error"] > .notification')
   ).not.toBeNull();
   expect(
-    element.querySelector('[role="status"] > .notification')
+    element.querySelector('[data-type="notice"] > .notification')
   ).not.toBeNull();
   expect(document.documentElement.hasAttribute('data-cp-messages')).toBe(true);
 });

@@ -35,8 +35,8 @@ class Address extends ElementResolver
                     fn (string $uid) => UserGroups::getGroupByUid($uid)?->id,
                     $pairs['usergroups'],
                 ));
-                if (! empty($groupIds)) {
-                    $conditions[] = function (Builder $query) use ($groupIds) {
+                if ($groupIds !== []) {
+                    $conditions[] = function (Builder $query) use ($groupIds): void {
                         $query->whereExists(
                             DB::table(Table::USERGROUPS_USERS, 'ugu')
                                 ->whereColumn('ugu.userId', 'addresses.primaryOwnerId')
@@ -46,11 +46,11 @@ class Address extends ElementResolver
                 }
             }
 
-            if (empty($conditions)) {
+            if ($conditions === []) {
                 return ElementCollection::empty();
             }
 
-            $query->where(function (Builder $query) use ($conditions) {
+            $query->where(function (Builder $query) use ($conditions): void {
                 foreach ($conditions as $condition) {
                     $query->orWhere($condition);
                 }
@@ -58,7 +58,7 @@ class Address extends ElementResolver
         } else {
             // If not, get the prepared element query
             /** @var AddressQuery $query */
-            $query = $source->$fieldName;
+            $query = $source->{$fieldName};
         }
 
         // If it's preloaded, it's preloaded.
@@ -68,7 +68,7 @@ class Address extends ElementResolver
 
         foreach ($arguments as $key => $value) {
             try {
-                $query->$key($value);
+                $query->{$key}($value);
             } catch (BadMethodCallException $e) {
                 if ($value !== null) {
                     throw $e;

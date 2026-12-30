@@ -3,7 +3,11 @@
 use CraftCms\Cms\Element\Queries\AddressQuery;
 use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Models\Entry;
+use CraftCms\Cms\Section\Enums\SectionType;
+use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Structure\Models\Structure;
 use CraftCms\Cms\Support\Facades\Deprecator;
+use CraftCms\Cms\Support\Facades\Structures;
 use Illuminate\Support\Collection;
 
 test('inReverse', function () {
@@ -13,6 +17,26 @@ test('inReverse', function () {
 
     expect(entryQuery()->orderBy('id')->pluck('id')->all())->toBe([$element1->id, $element2->id, $element3->id]);
     expect(entryQuery()->orderBy('id')->inReverse()->pluck('id')->all())->toBe([$element3->id, $element2->id, $element1->id]);
+});
+
+test('inReverse keeps the order of multiple order columns', function () {
+    $structure = Structure::factory()->create();
+    $section = Section::factory()->create(['type' => SectionType::Structure, 'structureId' => $structure->id]);
+    [$a1, $b, $a2] = collect(['A', 'B', 'A'])
+        ->map(fn (string $title) => Entry::factory()->forSection($section)->title($title)->createElement())
+        ->all();
+
+    // Structure order differs from ID order
+    Structures::appendToRoot($structure->id, $a2);
+    Structures::appendToRoot($structure->id, $a1);
+    Structures::appendToRoot($structure->id, $b);
+
+    $query = fn () => entryQuery()->sectionId($section->id);
+
+    expect($query()->ids())->toBe([$a2->id, $a1->id, $b->id])
+        ->and($query()->inReverse()->ids())->toBe([$b->id, $a1->id, $a2->id])
+        ->and($query()->orderBy('title')->orderByDesc('id')->ids())->toBe([$a2->id, $a1->id, $b->id])
+        ->and($query()->orderBy('title')->orderByDesc('id')->inReverse()->ids())->toBe([$b->id, $a1->id, $a2->id]);
 });
 
 test('asArray', function () {

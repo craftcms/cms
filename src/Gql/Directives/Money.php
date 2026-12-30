@@ -29,7 +29,7 @@ class Money extends Directive
     {
         $typeName = static::name();
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn () => new self([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): self => new self([
             'name' => $typeName,
             'locations' => [
                 DirectiveLocation::FIELD,
@@ -57,7 +57,7 @@ class Money extends Directive
     }
 
     /** @param array<string, mixed> $arguments */
-    public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): \Money\Money|string|false
+    public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {
         if (! $value instanceof \Money\Money) {
             return $value;

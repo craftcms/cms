@@ -104,18 +104,18 @@ readonly class InstallController
 
                 return Str::markdown($license);
             }),
-            'localeOptions' => Inertia::defer(fn () => I18N::getAllLocales()->map(fn ($locale) => [
+            'localeOptions' => Inertia::defer(fn () => I18N::getAllLocales()->map(fn ($locale): array => [
                 'id' => $locale->id,
                 'value' => $locale->id,
                 'label' => $locale->getDisplayName(app()->getLocale()),
                 'selected' => $locale->id === $defaultSiteLanguage,
             ])),
-            'timezoneOptions' => Inertia::defer(function () {
+            'timezoneOptions' => Inertia::defer(function (): array {
                 $timezoneOptions = SelectOptions::getTimeZoneOptions();
                 $envOptions = SelectOptions::getEnvOptions(array_column($timezoneOptions, 'value'));
 
                 // Put the city in the label, so it can be searched for and still shows once selected
-                $timezoneOptions = array_map(fn (array $option) => [
+                $timezoneOptions = array_map(fn (array $option): array => [
                     'value' => $option['value'],
                     'label' => isset($option['data']['hint']) ? "{$option['label']} – {$option['data']['hint']}" : $option['label'],
                 ], $timezoneOptions);
@@ -162,7 +162,7 @@ readonly class InstallController
             $errors['database'][] = $e->getMessage();
         }
 
-        if (empty($errors)) {
+        if ($errors === []) {
             return new JsonResponse;
         }
 
@@ -274,6 +274,12 @@ readonly class InstallController
 
         // Run the install migration
         try {
+            $skeletonMigrations = $migrator->getSkeletonMigrationFiles();
+
+            if ($skeletonMigrations !== []) {
+                $migrator->track('content')->run($skeletonMigrations);
+            }
+
             $migrator->track('craft')->runMigration($migration, 'up');
             $migrator->getRepository()->log('install/Install', 1);
         } catch (Throwable $e) {
@@ -290,6 +296,14 @@ readonly class InstallController
         // Now save the new DB config values
         if ($dbData !== null) {
             $this->writeDbEnv($dbData, $path);
+        }
+
+        try {
+            $migrator->track('content')->run();
+        } catch (Throwable $e) {
+            return new JsonResponse([
+                'message' => "Craft was installed, but the app’s migrations failed: {$e->getMessage()}",
+            ], 400);
         }
 
         $redirect = Cms::config()->routing->postCpLoginRedirect;
@@ -334,7 +348,7 @@ readonly class InstallController
         $data['password'] ??= '';
         $data['prefix'] = ($data['prefix'] ?? null) ? Str::finish($data['prefix'], '_') : $defaults['prefix'];
 
-        return collect($data)->mapWithKeys(fn (mixed $value, string $key) => [$key => $value])->all();
+        return collect($data)->mapWithKeys(fn (mixed $value, string $key): array => [$key => $value])->all();
     }
 
     private function dbDriver(mixed $driver): string
@@ -350,7 +364,7 @@ readonly class InstallController
     private function dbDefaults(): array
     {
         return collect(self::DbDrivers)
-            ->mapWithKeys(fn (string $driver) => [$driver => $this->dbDefaultsForDriver($driver)])
+            ->mapWithKeys(fn (string $driver): array => [$driver => $this->dbDefaultsForDriver($driver)])
             ->all();
     }
 

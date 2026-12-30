@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, expect, it} from 'vite-plus/test';
 import {cdp, userEvent} from 'vite-plus/test/browser';
+import {scheduleMeasure} from '@src/utilities/frame';
 import type CraftRadio from '../radio/radio.js';
 import type CraftRadioGroup from './radio-group.js';
 import '../../styles/cp.css';
@@ -23,7 +24,29 @@ afterEach(async () => {
   await cdp().send('Emulation.setEmulatedMedia', {features: []});
 });
 
-const settle = () => new Promise((resolve) => setTimeout(resolve));
+async function settle() {
+  for (const element of document.querySelectorAll<CraftRadioGroup | CraftRadio>(
+    'craft-radio-group, craft-radio, craft-checkbox-group, craft-checkbox'
+  )) {
+    do {
+      await element.updateComplete;
+    } while (element.isUpdatePending);
+  }
+  await new Promise<void>((resolve) => scheduleMeasure(() => resolve));
+}
+
+async function resizeGroup(group: CraftRadioGroup, change: () => void) {
+  const resized = new Promise<void>((resolve) => {
+    const observer = new ResizeObserver(() => {
+      observer.disconnect();
+      resolve();
+    });
+    observer.observe(group.shadowRoot!.querySelector('.fit-probe')!);
+  });
+  change();
+  await resized;
+  await settle();
+}
 
 /** Moves the pointer to an empty corner, so nothing it was left over stays hovered. */
 async function parkPointer(): Promise<void> {
@@ -339,9 +362,9 @@ it('wraps the cards into separate cards when the row does not fit', async () => 
 it('rejoins the cards when the group widens again', async () => {
   const {group} = await renderCards('18rem');
 
-  group.style.inlineSize = '40rem';
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-  await settle();
+  await resizeGroup(group, () => {
+    group.style.inlineSize = '40rem';
+  });
 
   expect(group.hasAttribute('data-wrapped')).toBe(false);
 });
@@ -540,9 +563,9 @@ it('joins the cards once shown in a container that sizes to its content', async 
   );
   const container = group.parentElement!;
 
-  container.style.display = 'grid';
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-  await settle();
+  await resizeGroup(group, () => {
+    container.style.display = 'grid';
+  });
 
   expect(group.hasAttribute('data-wrapped')).toBe(false);
 });
@@ -604,9 +627,9 @@ it('draws a wrapped button group as separate buttons', async () => {
     expect(parseFloat(style.borderEndEndRadius)).toBeGreaterThan(0);
   }
 
-  group.style.inlineSize = '40rem';
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-  await settle();
+  await resizeGroup(group, () => {
+    group.style.inlineSize = '40rem';
+  });
 
   expect(group.hasAttribute('data-wrapped')).toBe(false);
   expect(rows(radios)).toBe(1);

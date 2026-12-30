@@ -7,7 +7,6 @@ namespace CraftCms\Cms\Config;
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Plugin\PluginSettings;
 use CraftCms\Cms\Support\Arr;
-use CraftCms\Cms\Support\Attributes\EnvName;
 use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\HtmlSanitizer\HtmlSanitizerManager;
@@ -35,7 +34,7 @@ class ConfigServiceProvider extends ServiceProvider
     #[Override]
     public function register(): void
     {
-        Env::extend(fn () => ConstAdapter::class, 'CraftConstAdapter');
+        Env::extend(fn (): string => ConstAdapter::class, 'CraftConstAdapter');
 
         $this->loadEnvironmentVariablesWhenConfigIsCached();
 
@@ -45,13 +44,13 @@ class ConfigServiceProvider extends ServiceProvider
 
         $this->normalizePluginSettings($this->app->make(ConfigRepository::class));
 
-        $this->app->singleton(GeneralConfig::class, function () {
+        $this->app->singleton(GeneralConfig::class, function (): GeneralConfig {
             $repository = $this->app->make(ConfigRepository::class);
 
             return $this->loadGeneralConfig($repository);
         });
 
-        collect($this->configFiles)->each(function (string $file) {
+        collect($this->configFiles)->each(function (string $file): void {
             if ($file === 'general') {
                 return;
             }
@@ -135,7 +134,7 @@ class ConfigServiceProvider extends ServiceProvider
             return;
         }
 
-        collect($this->configFiles)->each(function (string $file) {
+        collect($this->configFiles)->each(function (string $file): void {
             $source = $file === 'twig-sandbox'
                 ? __DIR__.'/../../stubs/twig-sandbox.php.stub'
                 : __DIR__."/../../config/$file.php";
@@ -199,7 +198,7 @@ class ConfigServiceProvider extends ServiceProvider
         foreach ($config::renamedSettings() as $setting => $newSetting) {
             $envName = 'CRAFT_'.$this->renamedSettingEnvName($config, $setting, $newSetting);
 
-            if ($envName === 'CRAFT_'.str($newSetting)->replace('.', '_')->snake()->upper()->value()) {
+            if ($envName === 'CRAFT_'.Env::nameForSetting(str_replace('.', '_', $newSetting))) {
                 continue;
             }
 
@@ -223,14 +222,10 @@ class ConfigServiceProvider extends ServiceProvider
         [$nested, $property] = array_pad(explode('.', $newSetting, 2), 2, null);
 
         if ($property === $setting) {
-            $attribute = Arr::first(new ReflectionProperty($config->{$nested}, $property)->getAttributes(EnvName::class));
-
-            if ($attribute) {
-                return $attribute->newInstance()->name;
-            }
+            return Env::nameForSetting(new ReflectionProperty($config->{$nested}, $property));
         }
 
-        return str($setting)->snake()->upper()->value();
+        return Env::nameForSetting($setting);
     }
 
     /**
@@ -245,7 +240,7 @@ class ConfigServiceProvider extends ServiceProvider
                 continue;
             }
 
-            $prefix = 'CRAFT_'.str($setting)->snake()->upper()->value().'_';
+            $prefix = 'CRAFT_'.Env::nameForSetting($setting).'_';
             $envConfig = Env::config($nested::class, $prefix);
 
             if ($envConfig === []) {
@@ -275,8 +270,7 @@ class ConfigServiceProvider extends ServiceProvider
     private function deprecateEnvironmentOverrides(string $class, string $prefix, #[\SensitiveParameter] array $settings, string $settingPrefix = ''): void
     {
         foreach (array_keys($settings) as $setting) {
-            $attribute = Arr::first(new ReflectionProperty($class, $setting)->getAttributes(EnvName::class));
-            $var = $prefix.($attribute?->newInstance()->name ?? str($setting)->snake()->upper()->value());
+            $var = $prefix.Env::nameForSetting(new ReflectionProperty($class, $setting));
 
             $this->deprecateEnvironmentOverride($var, $settingPrefix.$setting);
         }

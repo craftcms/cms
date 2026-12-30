@@ -138,7 +138,7 @@ class RegisteredClientAssets
             }
 
             $encoded = implode(', ', array_map(
-                fn (string $hash) => Json::encode($hash),
+                fn (string $hash): string|false => Json::encode($hash),
                 array_keys($hashes),
             ));
 

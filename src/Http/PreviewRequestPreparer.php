@@ -38,7 +38,8 @@ readonly class PreviewRequestPreparer
             ! is_null($tokenData->draftId) => $query->draftId($tokenData->draftId)->one(),
             ! is_null($tokenData->revisionId) => $query->revisionId($tokenData->revisionId)->one(),
             ! is_null($tokenData->userId) => $this->userPreviewElement($query, $tokenData),
-            default => null,
+            // Tokens without a user, such as from the elements_preview_url MCP tool, show the element as it’s saved
+            default => $query->id($tokenData->getCanonicalId())->one(),
         };
 
         if (! $element) {
@@ -49,6 +50,15 @@ readonly class PreviewRequestPreparer
             $this->setReleasePlaceholders($tokenData->releaseId, $tokenData->userId);
         }
 
+        $this->preparePreviewElement($element);
+    }
+
+    /**
+     * Marks an element as previewed and makes it the placeholder for its canonical element,
+     * so the page and anything that relates to it show the previewed version.
+     */
+    public function preparePreviewElement(ElementInterface $element): void
+    {
         $this->copyStructurePosition($element);
         $element->previewing = true;
         $this->elements->setPlaceholderElement($element);
@@ -113,7 +123,7 @@ readonly class PreviewRequestPreparer
         $canonicals = [];
 
         foreach ($elementType::find()
-            ->id(array_values(array_unique(array_map(fn (ElementInterface $element) => $element->getCanonicalId(), $elements))))
+            ->id(array_values(array_unique(array_map(fn (ElementInterface $element): ?int => $element->getCanonicalId(), $elements))))
             ->site('*')
             ->status(null)
             ->trashed(null)

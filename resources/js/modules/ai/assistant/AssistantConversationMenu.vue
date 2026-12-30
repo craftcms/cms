@@ -5,6 +5,7 @@
    * guidance and skills are edited.
    */
   import {actionClient, t} from '@craftcms/ui';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {usePage} from '@inertiajs/vue3';
   import {showError} from '@/modules/messages';
   import {computed, shallowRef} from 'vue';
@@ -140,9 +141,13 @@
   /** Deletes the conversation once the user confirms it. */
   async function remove(): Promise<void> {
     if (
-      !window.confirm(
-        t('Delete “{title}”? This can’t be undone.', {title: props.title})
-      )
+      !(await confirmInDialog({
+        label: t('Delete {name}', {name: props.title}),
+        message: t('Delete “{title}”? This can’t be undone.', {
+          title: props.title,
+        }),
+        confirmLabel: t('Delete'),
+      }))
     ) {
       return;
     }

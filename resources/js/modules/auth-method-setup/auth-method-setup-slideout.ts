@@ -68,7 +68,7 @@ export class AuthMethodSetupSlideout extends Slideout {
     for (const body of container.querySelectorAll('.slideout__body')) {
       body.classList.add('auth-method-setup-success');
       body.innerHTML = `
-        <craft-icon name="check"></craft-icon>
+        <craft-icon name="circle-check"></craft-icon>
         <h1 class="auth-method-setup-success-message" tabindex="-1">${message}</h1>
       `;
     }

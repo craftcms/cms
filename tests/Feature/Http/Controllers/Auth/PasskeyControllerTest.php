@@ -9,8 +9,13 @@ use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Sleep;
 
 use function Pest\Laravel\postJson;
+
+beforeEach(function () {
+    Sleep::fake();
+});
 
 test('requestOptions returns passkey request options', function () {
     postJson(action([PasskeyController::class, 'requestOptions']))
@@ -78,3 +83,24 @@ test('login is limited to five attempts per minute', function () {
         'authResponse' => Json::encode(['id' => 'non-existent-credential-id']),
     ])->assertTooManyRequests();
 });
+
+test('login pads failures that do not identify a user with preventUserEnumeration', function (bool $hasRequestOptions) {
+    Cms::config()->security->preventUserEnumeration = true;
+    $padding = fakeResponsePadding();
+    $start = microtime(true);
+
+    if ($hasRequestOptions) {
+        $this->withSession([
+            app(Passkeys::class)->passkeyRequestOptionsParam => Json::encode(['challenge' => 'test']),
+        ]);
+    }
+
+    $this->withServerVariables(['REQUEST_TIME_FLOAT' => $start])
+        ->postJson(action([PasskeyController::class, 'login']), [
+            'requestOptions' => Json::encode(['challenge' => 'test']),
+            'authResponse' => Json::encode(['id' => 'unknown-credential-id']),
+        ])->assertStatus(400);
+
+    // The fake sleep reads the clock after the padding does, so the total can pass 2 seconds by a few microseconds.
+    expect($padding->respondedAt - $start)->toBeGreaterThanOrEqual(1.0)->toBeLessThanOrEqual(2.1);
+})->with(['missing request options' => false, 'unknown credential' => true]);

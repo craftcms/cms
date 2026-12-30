@@ -38,7 +38,12 @@ interface PluginInterface
     public ?string $name { get; set; }
 
     /**
-     * @var string The plugin’s schema version number
+     * @var string The plugin’s schema version number.
+     *
+     * Craft detects the plugin’s pending migrations from its migration files, so plugins don’t need to change this.
+     * Raising it still makes Craft run the plugin’s update.
+     *
+     * @deprecated in 6.0.0. Craft detects pending migrations from the plugin’s migration files.
      */
     public string $schemaVersion { get; set; }
 
@@ -295,11 +300,8 @@ interface PluginInterface
      *     ]);
      * ```
      *
-     * Control panel templates can specify which subnav item is selected by defining a `selectedSubnavItem` variable.
-     *
-     * ```twig
-     * {% set selectedSubnavItem = 'orders' %}
-     * ```
+     * The nav selects the subnav item whose URL best matches the current page’s path: the item itself, or a page beneath it,
+     * such as `commerce/orders/123` for Orders. The subnav’s keys and the `selectedSubnavItem` variable don’t affect selection.
      *
      * @see PluginTrait::$hasCpSection
      * @see Navigation::getItems()

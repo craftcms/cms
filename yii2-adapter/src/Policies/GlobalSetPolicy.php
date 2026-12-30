@@ -7,7 +7,9 @@ namespace CraftCms\Yii2Adapter\Policies;
 use craft\elements\GlobalSet;
 use CraftCms\Cms\Element\Policies\ElementPolicy;
 use CraftCms\Cms\User\Contracts\CraftUser;
+use Illuminate\Container\Attributes\Scoped;
 
+#[Scoped]
 class GlobalSetPolicy extends ElementPolicy
 {
     public function view(CraftUser $user, GlobalSet $globalSet): bool

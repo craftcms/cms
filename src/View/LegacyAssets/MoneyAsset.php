@@ -42,7 +42,7 @@ class MoneyAsset implements LegacyAssetInterface
         $currencies = new ISOCurrencies;
         $subUnitsByCurrencyCode = Arr::mapWithKeys(
             iterator_to_array($currencies),
-            static fn (Currency $currency) => [$currency->getCode() => $currencies->subunitFor($currency)],
+            static fn (Currency $currency): array => [$currency->getCode() => $currencies->subunitFor($currency)],
         );
 
         return Json::encode($subUnitsByCurrencyCode);

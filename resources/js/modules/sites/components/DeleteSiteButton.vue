@@ -24,7 +24,7 @@
       .disabled="site.primary"
       @click="modalActive = true"
     >
-      <craft-icon name="xmark-large" :label="t('Delete site')"></craft-icon>
+      <craft-icon name="trash" :label="t('Delete site')"></craft-icon>
     </craft-button>
 
     <DeleteSiteModal

@@ -284,6 +284,7 @@ export function defineEntryFieldLayoutUiHost(
                 this.#payload.value
                   ? [
                       h(UiRenderer, {
+                        layout: 'none',
                         ref: this.#renderer,
                         payload: this.#payload.value,
                         refresh: this.#refresh.bind(this),

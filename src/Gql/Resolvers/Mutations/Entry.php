@@ -19,6 +19,7 @@ use CraftCms\Cms\Support\Facades\Drafts;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sites;
 use Error;
+use GraphQL\Error\UserError;
 use GraphQL\Type\Definition\ResolveInfo;
 use Override;
 use Throwable;
@@ -111,6 +112,16 @@ class Entry extends ElementMutationResolver
 
         $entry = $this->populateElementWithData($entry, $arguments, $resolveInfo);
 
+        if ($entry->fieldId) {
+            $ownerId = $entry->getOwnerId();
+            if (! $ownerId) {
+                throw new UserError('Nested entries require an owner.');
+            }
+            if (! Elements::getElementTypeById($ownerId)) {
+                throw new UserError('No such owner exists');
+            }
+        }
+
         if (array_key_exists('asUnpublishedDraft', $arguments) && $arguments['asUnpublishedDraft']) {
             $entry->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
             $this->requireUserAuthorization($entry, 'save');
@@ -174,9 +185,9 @@ class Entry extends ElementMutationResolver
     public function createDraft(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         $entryId = $arguments['id'];
-        $siteIds = array_map(fn (Site $site) => $site->id, GqlHelper::getAllowedSites());
+        $siteIds = array_map(fn (Site $site): ?int => $site->id, GqlHelper::getAllowedSites());
 
-        if (empty($siteIds)) {
+        if ($siteIds === []) {
             throw new Error('Unable to perform the action.');
         }
 
@@ -282,7 +293,7 @@ class Entry extends ElementMutationResolver
             if (isset($arguments['siteId'])) {
                 $siteId = $arguments['siteId'];
             } else {
-                $siteId = array_map(fn (Site $site) => $site->id, GqlHelper::getAllowedSites());
+                $siteId = array_map(fn (Site $site): ?int => $site->id, GqlHelper::getAllowedSites());
                 $primarySiteId = Sites::getPrimarySite()->id;
                 if (in_array($primarySiteId, $siteId)) {
                     $siteId = $primarySiteId;
@@ -298,7 +309,7 @@ class Entry extends ElementMutationResolver
             $entry = $entryQuery->one();
 
             if (! $entry) {
-                throw new Error('No such entry exists');
+                throw new UserError('No such entry exists');
             }
         } else {
             /** @var EntryElement $entry */
@@ -354,7 +365,7 @@ class Entry extends ElementMutationResolver
                 $entryQuery->provisionalDrafts($arguments['provisional']);
             }
         } elseif ($section?->type === SectionType::Single) {
-            $entryQuery->typeId($entryType->id);
+            $entryQuery->sectionId($section->id)->typeId($entryType->id);
         } elseif (! empty($arguments['uid'])) {
             $entryQuery->uid($arguments['uid']);
         } elseif (! empty($arguments['id'])) {

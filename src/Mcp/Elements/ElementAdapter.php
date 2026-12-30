@@ -7,7 +7,7 @@ namespace CraftCms\Cms\Mcp\Elements;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\User\Contracts\CraftUser;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * Exposes an element type through the `elements_*` MCP tools.

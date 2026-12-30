@@ -186,7 +186,7 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
             ->whereNumericParam('id', $value)
             ->whereNull('dateDeleted')
             ->pluck('id')
-            ->map(fn ($id) => (int) $id)
+            ->map(fn ($id): int => (int) $id)
             ->all();
     }
 

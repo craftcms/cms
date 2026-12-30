@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Ui;
 
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Ui\Contracts\Control;
+use CraftCms\Cms\Ui\Contracts\FieldGridItem;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Contracts\ReadableValueControl;
 use CraftCms\Cms\Ui\Contracts\WritableValueControl;
@@ -53,6 +54,8 @@ class UiResolver
             values: $this->values,
             errors: $errors,
             globalErrors: $globalErrors,
+            gap: $ui->getGap()?->value,
+            alwaysShowTabs: $ui->getAlwaysShowTabs(),
         );
 
         Json::encode($payload, JSON_THROW_ON_ERROR);
@@ -137,6 +140,7 @@ class UiResolver
                     $children,
                 )
                 : null,
+            gridItem: $node instanceof FieldGridItem,
         );
     }
 
@@ -195,7 +199,8 @@ class UiResolver
         $this->set($this->values, $path, $value);
         $this->controlPathIndex[$pathKey] = true;
 
-        $nestedContext = new UiContext(
+        $nestedDefinitions = $control->nestedUis($value);
+        $nestedContext = $nestedDefinitions === [] ? $context : new UiContext(
             values: array_replace_recursive($context->values, $this->values),
             mode: $context->mode,
             preview: $context->preview,
@@ -240,7 +245,7 @@ class UiResolver
                     $definition['ui']->nodes(),
                 ),
             );
-        }, $control->nestedUis($value));
+        }, $nestedDefinitions);
 
         return new ControlPayload(
             type: $type,
@@ -251,6 +256,9 @@ class UiResolver
             deltaGroup: $deltaGroup,
             uis: $uis,
             reactive: $control->isReactive(),
+            reloadsScreen: $control instanceof Controls\Control && $control->getReloadsScreen(),
+            hasInitialValue: $control instanceof Controls\Control && $control->hasInitialValue(),
+            initialValue: $control instanceof Controls\Control ? $control->getInitialValue() : null,
             emptyValue: $control->emptyValue(),
             nestsUis: $control->nestsUis(),
             omitNullValue: $control->omitNullValue(),

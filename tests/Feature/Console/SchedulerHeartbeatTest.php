@@ -28,6 +28,17 @@ it('reports the scheduler as running until three minutes after its last run, and
         ->and(app(SchedulerHeartbeat::class)->lastRanAt()?->toDateTimeString())->toBe('2026-10-01 12:00:00');
 });
 
+it('keeps reporting the scheduler as running after the cache is cleared', function () {
+    Date::setTestNow('2026-10-01 12:00:00');
+    $this->artisan('schedule:run')->assertSuccessful();
+
+    $this->artisan('cache:clear')->assertSuccessful();
+
+    Date::setTestNow('2026-10-01 12:01:30');
+    expect(app(SchedulerHeartbeat::class)->isRunning())->toBeTrue()
+        ->and(app(SchedulerHeartbeat::class)->lastRanAt()?->toDateTimeString())->toBe('2026-10-01 12:00:00');
+});
+
 it('keeps reporting the scheduler as running while the system is offline or the scheduler is paused', function () {
     app()->maintenanceMode()->activate([]);
     $this->artisan('schedule:pause')->assertSuccessful();

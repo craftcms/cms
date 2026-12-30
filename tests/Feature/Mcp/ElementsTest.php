@@ -4,22 +4,35 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\DeletionBlockers\Contracts\DeletionBlockerInterface;
+use CraftCms\Cms\Element\DeletionBlockers\Contracts\ReplaceableDeletionBlockerInterface;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Element as BaseElement;
+use CraftCms\Cms\Element\Elements as ElementService;
 use CraftCms\Cms\Element\ElementTypes;
+use CraftCms\Cms\Element\Events\DefineDeletionBlockers;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
 use CraftCms\Cms\Field\Entries as EntriesField;
+use CraftCms\Cms\Http\PreviewRequestPreparer;
+use CraftCms\Cms\Http\Routing\ActionRoute;
 use CraftCms\Cms\Mcp\Elements\BaseElementAdapter;
 use CraftCms\Cms\Mcp\Elements\ElementAdapterRegistry;
+use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Section\Models\Section as SectionModel;
+use CraftCms\Cms\Section\Models\SectionSiteSettings;
+use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Passport;
 
@@ -123,7 +136,7 @@ it('deletes elements only once the deletion blockers are acknowledged', function
         ->assertJsonPath('result.isError', false)
         ->json('result.structuredContent');
 
-    expect($refused)->toMatchArray(['deleted' => false, 'blockers' => [['summary' => 'The entry is related by 1 other entry.']]])
+    expect($refused)->toMatchArray(['deleted' => false, 'blockers' => [['summary' => 'The entry is related by 1 other entry.', 'replaceable' => true]]])
         ->and(($this->call)('elements_delete', ['type' => 'entries', 'id' => $target->id, 'acknowledgement' => 'made-up'])->json('result.structuredContent.deleted'))->toBeFalse()
         ->and(Entry::find()->id($target->id)->status(null)->exists())->toBeTrue();
 
@@ -151,6 +164,37 @@ it('replaces relations to a deleted element with another element the user can ed
         ->assertJsonPath('result.structuredContent', ['deleted' => true]);
 
     expect($relatedIds())->toBe([$replacement->id]);
+});
+
+it('resolves every replaceable blocker when replacing references, and dispatches their jobs after the delete', function (): void {
+    $target = EntryModel::factory()->createElement();
+    $replacement = EntryModel::factory()->createElement();
+    McpTestReplaceFormReferences::$replaced = [];
+
+    // A plugin keeps references to entries in its own table, and other plugin data refers to them too
+    Event::listen(function (DefineDeletionBlockers $event) use ($target): void {
+        if ($event->elements->ids()->all() === [$target->id]) {
+            $event->blockers[] = new McpTestFormReferencesBlocker([$target->id]);
+            $event->blockers[] = new McpTestReportsBlocker;
+        }
+    });
+
+    expect(($this->call)('elements_delete', ['type' => 'entries', 'id' => $target->id])->json('result.structuredContent.blockers'))->toBe([
+        ['summary' => '1 form redirects to the entry.', 'replaceable' => true],
+        ['summary' => 'Reports include the entry.'],
+    ]);
+
+    // Replacing references takes care of the plugin’s blocker, but not of blockers it can’t replace
+    $refused = ($this->call)('elements_delete', ['type' => 'entries', 'id' => $target->id, 'replaceRelationsWith' => $replacement->id])
+        ->json('result.structuredContent');
+
+    expect($refused['blockers'])->toBe([['summary' => 'Reports include the entry.']])
+        ->and(McpTestReplaceFormReferences::$replaced)->toBe([]);
+
+    ($this->call)('elements_delete', ['type' => 'entries', 'id' => $target->id, 'replaceRelationsWith' => $replacement->id, 'acknowledgement' => $refused['acknowledgement']])
+        ->assertJsonPath('result.structuredContent', ['deleted' => true]);
+
+    expect(McpTestReplaceFormReferences::$replaced)->toBe([[[$target->id], $replacement->id, false]]);
 });
 
 it('transfers a deleted user’s entries to another user when asked', function (): void {
@@ -296,3 +340,162 @@ it('explains when the edition’s user limit prevents creating users', function 
     expect(McpRequest::send($this, 'tools/call', ['name' => 'info_get'])->json('result.structuredContent.instructions'))
         ->toContain('- More than 5 users (Craft Pro): elements_create with type: users');
 });
+
+it('gets preview URLs that show disabled entries and drafts as they are saved', function (): void {
+    $entryType = EntryTypeModel::factory()->create();
+    $section = SectionModel::factory()->withEntryTypes($entryType)->create([
+        'previewTargets' => [['label' => 'Primary entry page', 'urlFormat' => '{url}', 'refresh' => '1']],
+    ]);
+    SectionSiteSettings::query()->where('sectionId', $section->id)->update(['hasUrls' => true, 'uriFormat' => 'news/{slug}']);
+    Sections::refreshSections();
+    $entry = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => 'MCP preview', 'slug' => 'mcp-preview']);
+    $entry->enabled = false;
+    app(ElementService::class)->saveElement($entry);
+    $draft = app(Drafts::class)->createDraft($entry, User::query()->firstOrFail()->id, name: 'MCP draft');
+
+    $tokenRoute = function (string $url): array|false {
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $params);
+
+        return app(RouteTokens::class)->getTokenRoute($params[Cms::config()->routing->tokenParam]);
+    };
+    $previewRoute = ActionRoute::uriForSegments(['preview', 'preview'], false);
+
+    $result = ($this->call)('elements_preview_url', ['type' => 'entries', 'id' => $entry->id])
+        ->assertJsonPath('result.isError', false)
+        ->json('result.structuredContent');
+
+    expect($result['targets'][0]['label'])->toBe('Primary entry page')
+        ->and($result['targets'][0]['url'])->toStartWith($entry->getUrl().'?')
+        ->and($tokenRoute($result['targets'][0]['url']))->toBe([$previewRoute, [
+            'elementType' => Entry::class,
+            'canonicalId' => $entry->id,
+            'siteId' => $entry->siteId,
+            'draftId' => null,
+        ]])
+        ->and(strtotime($result['expires_at']))->toBeGreaterThan(time());
+
+    // With no user in the token, the preview shows the disabled entry as it's saved
+    app(PreviewRequestPreparer::class)->prepare($tokenRoute($result['targets'][0]['url'])[1]);
+    expect(app(ElementService::class)->getPlaceholderElement($entry->id, $entry->siteId)?->id)->toBe($entry->id);
+
+    // A draft's URL previews the draft, not its canonical entry
+    $draftUrl = ($this->call)('elements_preview_url', ['type' => 'entries', 'id' => $draft->id])
+        ->json('result.structuredContent.targets.0.url');
+    expect($tokenRoute($draftUrl)[1]['draftId'])->toBe($draft->draftId);
+
+    // Users have no URLs
+    ($this->call)('elements_preview_url', ['type' => 'users', 'id' => User::query()->firstOrFail()->id])
+        ->assertJsonPath('result.isError', true)
+        ->assertJsonPath('result.content.0.text', 'This user has no URL to preview.');
+
+    // Users who can't view the entry can't get a URL for it
+    Passport::actingAs(User::factory()->withPermissions(['accessCp', 'accessMcp'])->create(['admin' => false]), ['mcp:admin'], 'craft-mcp');
+    ($this->call)('elements_preview_url', ['type' => 'entries', 'id' => $entry->id])
+        ->assertJsonPath('result.isError', true)
+        ->assertJsonPath('result.content.0.text', 'Entry not found.');
+});
+
+it('limits an admin’s client without full access to the user attributes non-admins may set', function (): void {
+    Edition::set(Edition::Pro);
+    $admin = User::query()->where('admin', true)->firstOrFail();
+    $target = User::factory()->create();
+    Passport::actingAs($admin, ['mcp:read', 'mcp:write'], 'craft-mcp');
+
+    foreach ([['admin' => true], ['newPassword' => 'Changed-password-1'], ['username' => 'renamed'], ['email' => 'renamed@example.com']] as $attributes) {
+        ($this->call)('elements_update', ['type' => 'users', 'id' => $target->id, 'attributes' => $attributes])
+            ->assertJsonPath('result.isError', true)
+            ->assertJsonPath('result.content.0.text', 'You are not authorized to set restricted user attributes: '.array_key_first($attributes).'.');
+    }
+
+    ($this->call)('elements_create', ['type' => 'users', 'attributes' => ['email' => 'mcp-admin@example.com', 'username' => 'mcp-admin', 'admin' => true]])
+        ->assertJsonPath('result.isError', true)
+        ->assertJsonPath('result.content.0.text', 'You are not authorized to set restricted user attributes: admin.');
+
+    $saved = User::query()->findOrFail($target->id);
+    expect($saved->admin)->toBeFalsy()
+        ->and($saved->password)->toBe($target->password)
+        ->and($saved->username)->toBe($target->username)
+        ->and($saved->email)->toBe($target->email)
+        ->and(User::query()->where('username', 'mcp-admin')->exists())->toBeFalse();
+
+    // Attributes any user with the right permissions may set still work
+    ($this->call)('elements_update', ['type' => 'users', 'id' => $target->id, 'attributes' => ['firstName' => 'Renamed']])
+        ->assertJsonPath('result.isError', false)
+        ->assertJsonPath('result.structuredContent.element.firstName', 'Renamed');
+
+    // With full access, the admin can set them
+    Passport::actingAs($admin, ['mcp:admin'], 'craft-mcp');
+    ($this->call)('elements_update', ['type' => 'users', 'id' => $target->id, 'attributes' => ['admin' => true]])
+        ->assertJsonPath('result.isError', false);
+    expect(User::query()->findOrFail($target->id)->admin)->toBeTruthy();
+});
+
+/** References to entries that a plugin keeps in its own table, which it can move to another entry. */
+class McpTestFormReferencesBlocker implements ReplaceableDeletionBlockerInterface
+{
+    /** @param  int[]  $elementIds */
+    public function __construct(private readonly array $elementIds) {}
+
+    public function getReplacementJobs(ElementInterface $replacement): array
+    {
+        return [new McpTestReplaceFormReferences($this->elementIds, $replacement->id)];
+    }
+
+    public function isActive(): bool
+    {
+        return true;
+    }
+
+    public function getSummary(): string
+    {
+        return '1 form redirects to the entry.';
+    }
+
+    public function getDetails(): ?string
+    {
+        return null;
+    }
+
+    public function getActions(): array
+    {
+        return [];
+    }
+}
+
+class McpTestReplaceFormReferences
+{
+    /** @var list<array{int[], int, bool}> */
+    public static array $replaced = [];
+
+    /** @param  int[]  $oldIds */
+    public function __construct(private readonly array $oldIds, private readonly int $newId) {}
+
+    public function handle(): void
+    {
+        // Records whether the target still exists, as jobs run once it's deleted
+        self::$replaced[] = [$this->oldIds, $this->newId, Entry::find()->id($this->oldIds)->status(null)->exists()];
+    }
+}
+
+class McpTestReportsBlocker implements DeletionBlockerInterface
+{
+    public function isActive(): bool
+    {
+        return true;
+    }
+
+    public function getSummary(): string
+    {
+        return 'Reports include the entry.';
+    }
+
+    public function getDetails(): ?string
+    {
+        return null;
+    }
+
+    public function getActions(): array
+    {
+        return [];
+    }
+}

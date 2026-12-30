@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -40,8 +41,6 @@ class RevisionBehavior extends BaseRevisionBehavior
 
     /**
      * Returns the revision label.
-     *
-     * @return string
      */
     public function getRevisionLabel(): string
     {

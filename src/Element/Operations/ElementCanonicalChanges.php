@@ -7,7 +7,9 @@ namespace CraftCms\Cms\Element\Operations;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\BulkOp\BulkOps;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\ElementHelper;
+use CraftCms\Cms\Element\ElementLocks;
 use CraftCms\Cms\Element\Events\CanonicalChangesMerged;
 use CraftCms\Cms\Element\Events\CanonicalChangesMerging;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -19,6 +21,8 @@ use CraftCms\Cms\Support\Query;
 use Exception;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+
+use function CraftCms\Cms\currentUser;
 
 /**
  * @internal
@@ -51,10 +55,16 @@ readonly class ElementCanonicalChanges
         event(new CanonicalChangesMerging($element));
 
         try {
-            $this->bulkOps->ensure(function () use ($element, $supportedSites) {
-                DB::transaction(function () use ($element, $supportedSites) {
+            // Keep the canonical element from changing between reading its values and stamping dateLastMerged
+            app(ElementLocks::class)->withLock($element->getCanonicalId(), fn (): mixed => $this->bulkOps->ensure(function () use ($element, $supportedSites): void {
+                // The canonical element may have been saved since the draft loaded it
+                if ($element instanceof Element) {
+                    $element->forgetCanonicalState();
+                }
+
+                DB::transaction(function () use ($element, $supportedSites): void {
                     $otherSiteIds = array_keys(Arr::except($supportedSites, $element->siteId));
-                    if (! empty($otherSiteIds)) {
+                    if ($otherSiteIds !== []) {
                         $siteElements = $element->getLocalizedQuery()
                             ->siteId($otherSiteIds)
                             ->status(null)
@@ -89,7 +99,7 @@ readonly class ElementCanonicalChanges
 
                     $this->elementWrites->afterPropagate($element, false, [...$siteElements, $element]);
                 });
-            });
+            }), waitSeconds: 5);
         } finally {
             $element->mergingCanonicalChanges = false;
         }
@@ -106,16 +116,41 @@ readonly class ElementCanonicalChanges
             throw new InvalidArgumentException('Element was already canonical');
         }
 
+        $canonical = $element->getCanonical();
+
+        // Only `entries/move-to-section` can change an entry’s section, and it moves the entry’s drafts and revisions too
+        if ($canonical instanceof Entry && $element instanceof Entry && $element->sectionId !== $canonical->sectionId) {
+            throw new InvalidArgumentException('Entry drafts and revisions can’t change the entry’s section.');
+        }
+
         if (method_exists($element, 'isEntryTypeCompatible') && ! $element->isEntryTypeCompatible()) {
             throw new InvalidArgumentException('Entry Type is no longer allowed in this section.');
         }
-
-        $canonical = $element->getCanonical();
 
         $changedAttributes = DB::table(Table::CHANGEDATTRIBUTES)
             ->select(['siteId', 'attribute', 'propagated', 'userId'])
             ->where('elementId', $element->id)
             ->get();
+
+        if (
+            $element instanceof Entry && $element->sectionId && $element->getIsRevision() &&
+            $canonical instanceof Entry && $element->getAuthorIds() !== $canonical->getAuthorIds()
+        ) {
+            if ($element->getAuthorIds() === [] && $element->getSection()->minAuthors > 0) {
+                $newAttributes['authorIds'] ??= $canonical->getAuthorIds();
+            } else {
+                $siteIds = array_column(ElementHelper::supportedSitesForElement($canonical), 'siteId');
+                $authorChanges = $changedAttributes->where('attribute', 'authorIds')->pluck('siteId');
+                foreach (array_diff($siteIds, $authorChanges->all()) as $siteId) {
+                    $changedAttributes->push((object) [
+                        'siteId' => $siteId,
+                        'attribute' => 'authorIds',
+                        'propagated' => $siteId !== $element->siteId,
+                        'userId' => $newAttributes['revisionCreatorId'] ?? currentUser()?->getCraftUserId(),
+                    ]);
+                }
+            }
+        }
 
         $changedFields = DB::table(Table::CHANGEDFIELDS)
             ->select(['siteId', 'fieldId', 'layoutElementUid', 'propagated', 'userId'])
@@ -162,7 +197,7 @@ readonly class ElementCanonicalChanges
 
         if ($element->getIsRevision()) {
             $newAttributes['dirtyFields'] = array_map(
-                fn (FieldInterface $field) => $field->handle,
+                fn (FieldInterface $field): ?string => $field->handle,
                 $element->getFieldLayout()?->getCustomFields() ?? [],
             );
         }
@@ -176,7 +211,7 @@ readonly class ElementCanonicalChanges
             $updatedCanonical,
             $changedAttributes,
             $changedFields
-        ) {
+        ): void {
             foreach ($changedAttributes as $attribute) {
                 DB::table(Table::CHANGEDATTRIBUTES)
                     ->upsert([

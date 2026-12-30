@@ -152,7 +152,7 @@ class CpModalResponse implements Responsable
     public function contentTemplate(string $template, array $variables = []): self
     {
         return $this->contentHtml(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp)
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp)
         );
     }
 
@@ -173,7 +173,7 @@ class CpModalResponse implements Responsable
     public function errorSummaryTemplate(string $template, array $variables = []): self
     {
         return $this->errorSummary(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp)
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp)
         );
     }
 
@@ -186,10 +186,10 @@ class CpModalResponse implements Responsable
 
             abort_unless((bool) $containerId, 400, 'Request missing the X-Craft-Container-Id header.');
 
-            InputNamespace::with($namespace, fn () => call_user_func($this->prepareModal, $this, $containerId));
+            InputNamespace::with($namespace, fn (): mixed => call_user_func($this->prepareModal, $this, $containerId));
         }
 
-        $content = InputNamespace::namespaceInputs(function () {
+        $content = InputNamespace::namespaceInputs(function (): string {
             $components = [];
             if ($this->contentHtml) {
                 $components[] = ! is_string($this->contentHtml) && is_callable($this->contentHtml) ? call_user_func($this->contentHtml) : $this->contentHtml;

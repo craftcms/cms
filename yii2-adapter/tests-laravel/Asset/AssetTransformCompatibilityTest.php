@@ -32,6 +32,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Models\Element;
 use CraftCms\Cms\Image\Data\ImageTransform;
 use CraftCms\Cms\Image\Data\ImageTransformIndex;
+use CraftCms\Cms\Image\Events\AssetTransformsInvalidating;
 use CraftCms\Cms\Image\Events\DeletingTransformedImage;
 use CraftCms\Cms\Image\Events\ImageTransforming;
 use CraftCms\Cms\Image\ImageTransforms;
@@ -54,10 +55,10 @@ uses(DatabaseTestCase::class);
 
 beforeEach(function(): void {
     $this->driver = $driver = new CompatibilityAssetTransformDriver();
-    app(AssetTransformers::class)->extend('compatibility-test', fn() => $driver);
+    app(AssetTransformers::class)->extend('compatibility-test', fn(): CompatibilityAssetTransformDriver => $driver);
     // The default transformer stands in for `craft` without the volume choosing a transformer, which would take
     // precedence over legacy transformers.
-    app(AssetTransformers::class)->extend('compatibility-default', fn() => $driver);
+    app(AssetTransformers::class)->extend('compatibility-default', fn(): CompatibilityAssetTransformDriver => $driver);
     Cms::config()->assets
         ->addTransformer('compatibility-test', ['driver' => 'compatibility-test'])
         ->addTransformer('compatibility-default', ['driver' => 'compatibility-default'])
@@ -227,7 +228,7 @@ it('accepts the legacy immediate URL argument', function(): void {
 
 it('reports legacy URL failures and returns null', function(): void {
     Exceptions::fake();
-    app(AssetTransformers::class)->forgetTransformers()->extend('compatibility-default', fn() => new FailingCompatibilityAssetTransformDriver());
+    app(AssetTransformers::class)->forgetTransformers()->extend('compatibility-default', fn(): FailingCompatibilityAssetTransformDriver => new FailingCompatibilityAssetTransformDriver());
     $asset = ($this->asset)();
 
     expect($asset->getUrl(['width' => 320]))->toBeNull();
@@ -236,7 +237,7 @@ it('reports legacy URL failures and returns null', function(): void {
 
 it('returns the source URL for assets the transformer can’t transform', function(): void {
     Exceptions::fake();
-    app(AssetTransformers::class)->forgetTransformers()->extend('compatibility-default', fn() => new UnsupportedCompatibilityAssetTransformDriver());
+    app(AssetTransformers::class)->forgetTransformers()->extend('compatibility-default', fn(): UnsupportedCompatibilityAssetTransformDriver => new UnsupportedCompatibilityAssetTransformDriver());
     config()->set('filesystems.disks.uploads', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/asset-transform-compatibility'),
@@ -415,19 +416,24 @@ it('does not use the legacy selector for typed calls from URL listeners', functi
     }
 });
 
-it('lazily bridges a selected legacy transformer that was not registered', function(): void {
+it('lazily bridges a selected legacy transformer that was not registered', function(bool $cancel): void {
     $asset = ($this->asset)();
     $transform = new LegacyImageTransform(['width' => 320]);
     $transform->setTransformer(UnregisteredLegacyImageTransformer::class);
 
     expect($asset->getUrl($transform))->toBe('/legacy/320%20image.jpg');
+    if ($cancel) {
+        EventFacade::listen(AssetTransformsInvalidating::class, function(AssetTransformsInvalidating $event): void {
+            $event->isValid = false;
+        });
+    }
     app(AssetTransformers::class)->invalidate($asset);
 
     expect(app(ImageTransformers::class)->types())->toContain(UnregisteredLegacyImageTransformer::class)
         ->and($this->driver->request)->toBeNull()
         ->and(Craft::$app->getImageTransforms()->getImageTransformer(UnregisteredLegacyImageTransformer::class)->asset)->toBe($asset)
-        ->and(Craft::$app->getImageTransforms()->getImageTransformer(UnregisteredLegacyImageTransformer::class)->invalidatedAsset)->toBe($asset);
-});
+        ->and(Craft::$app->getImageTransforms()->getImageTransformer(UnregisteredLegacyImageTransformer::class)->invalidatedAsset)->toBe($cancel ? null : $asset);
+})->with(['invalidation allowed' => [false], 'invalidation canceled' => [true]]);
 
 it('triggers legacy generate transform events for asset transform drivers', function(): void {
     $asset = ($this->asset)([
@@ -720,7 +726,7 @@ it('provides deprecated Volume transform filesystem methods through the adapter'
 });
 
 it('creates legacy editor thumbnails from remote originals and cleans temporary copies', function(): void {
-    Storage::extend('legacy-thumbnail-remote', function($app, array $config) {
+    Storage::extend('legacy-thumbnail-remote', function($app, array $config): FilesystemAdapter {
         $adapter = new LocalFilesystemAdapter($config['root']);
 
         return new FilesystemAdapter(new Flysystem($adapter), $adapter, $config);

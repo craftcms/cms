@@ -76,7 +76,7 @@ class EloquentElement extends Query
     {
         return array_find(
             app(EloquentElements::class)->types(),
-            fn (string $elementType) => in_array($name, self::queryNames($elementType), true),
+            fn (string $elementType): bool => in_array($name, self::queryNames($elementType), true),
         );
     }
 

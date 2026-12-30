@@ -8,13 +8,16 @@ import {
   shallowRef,
   type Component,
 } from 'vue';
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {computeAccessibleName} from 'dom-accessibility-api';
 import type {ScreenPageProps} from '@/common/composables/screen';
 import type {UiPayload} from '@/modules/ui/types';
 import {registerPreview} from '@/modules/elements/live-preview/previews';
 import type {LivePreviewController} from '@/modules/elements/live-preview/useLivePreview';
 import {standInCheckVisibility} from '@/test/check-visibility';
+
+const confirmInDialog = vi.hoisted(() => vi.fn());
+vi.mock('@craftcms/ui/utilities/confirm-dialog', () => ({confirmInDialog}));
 
 const fetchSlideoutPage = vi.fn();
 
@@ -58,6 +61,7 @@ const {
   reloadSlideout,
   setSlideoutPageLoader,
   setSlideoutDirtyCheck,
+  setSlideoutBusy,
   slideoutPanels,
 } = await import('./store');
 const {registerPanel, stackedPanels, unregisterPanel} =
@@ -115,6 +119,8 @@ function openerInPanel(panelId: string): HTMLElement {
 }
 
 describe('slideout store', () => {
+  standInCheckVisibility();
+
   it('nests a panel opened from inside another', async () => {
     fetchSlideoutPage.mockResolvedValue({
       component: defineComponent({render: () => h('div')}),
@@ -214,9 +220,36 @@ describe('slideout store', () => {
     const first = (await openSlideout('/a'))!;
     await openSlideout('/b', {opener: openerInPanel(first.id)});
 
-    closeSlideout(first.id);
+    void closeSlideout(first.id);
 
     // The nested panel has nowhere to sit once its parent is gone.
+    expect(slideoutPanels()).toHaveLength(0);
+  });
+
+  it('stays open while busy, unless forced', async () => {
+    fetchSlideoutPage.mockResolvedValue({
+      component: defineComponent({render: () => h('div')}),
+      props: {},
+      url: '/a',
+    });
+
+    const panel = (await openSlideout('/a'))!;
+    setSlideoutBusy(panel.id, true);
+
+    void closeSlideout(panel.id);
+    expect(slideoutPanels()).toHaveLength(1);
+
+    // Nor does opening another panel replace it.
+    await openSlideout('/b');
+    expect(slideoutPanels().map((p) => p.href)).toEqual(['/a']);
+
+    setSlideoutBusy(panel.id, false);
+    void closeSlideout(panel.id);
+    expect(slideoutPanels()).toHaveLength(0);
+
+    const forced = (await openSlideout('/a'))!;
+    setSlideoutBusy(forced.id, true);
+    void closeSlideout(forced.id, {force: true});
     expect(slideoutPanels()).toHaveLength(0);
   });
 
@@ -247,7 +280,7 @@ describe('slideout store', () => {
     const focus = vi.spyOn(opener, 'focus');
 
     const panel = (await openSlideout('/a', {opener}))!;
-    closeSlideout(panel.id);
+    void closeSlideout(panel.id);
 
     expect(focus).toHaveBeenCalled();
     expect(slideoutPanels()).toHaveLength(0);
@@ -270,7 +303,7 @@ describe('slideout store', () => {
     const returnFocus = vi.fn(() => target);
 
     const panel = (await openSlideout('/a', {opener, returnFocus}))!;
-    closeSlideout(panel.id);
+    void closeSlideout(panel.id);
 
     expect(returnFocus).toHaveBeenCalledWith(opener);
     expect(document.activeElement).toBe(target);
@@ -289,7 +322,7 @@ describe('slideout store', () => {
       opener,
       returnFocus: () => null,
     }))!;
-    closeSlideout(panel.id);
+    void closeSlideout(panel.id);
 
     expect(document.activeElement).toBe(opener);
   });
@@ -315,7 +348,7 @@ describe('slideout store', () => {
 
     const panel = (await openSlideout('/a', {opener: item}))!;
     container.querySelector<HTMLElement>('[slot="content"]')!.hidden = true;
-    closeSlideout(panel.id);
+    void closeSlideout(panel.id);
 
     expect(document.activeElement).toBe(invoker);
     container.remove();
@@ -342,11 +375,11 @@ describe('slideout store', () => {
 
     const panel = (await openSlideout('/a', {opener: item}))!;
     origin.querySelector('craft-action-menu')!.remove();
-    closeSlideout(panel.id);
+    void closeSlideout(panel.id);
 
     expect(document.activeElement).toBe(origin);
     origin.remove();
-    closeSlideout(outer.id, {force: true});
+    void closeSlideout(outer.id, {force: true});
   });
 
   it('surfaces a load failure on the panel instead of throwing', async () => {
@@ -362,8 +395,8 @@ describe('slideout store', () => {
 describe('locally-built panels', () => {
   const Local = defineComponent({render: () => h('div', 'local')});
 
-  it('opens without fetching a screen', () => {
-    const panel = openSlideoutWith(Local, {foo: 'bar'});
+  it('opens without fetching a screen', async () => {
+    const panel = await openSlideoutWith(Local, {foo: 'bar'});
 
     expect(fetchSlideoutPage).not.toHaveBeenCalled();
     expect(panel).not.toBeNull();
@@ -380,7 +413,7 @@ describe('locally-built panels', () => {
       url: '/one',
     });
     const first = await openSlideout('/one');
-    openSlideoutWith(
+    void openSlideoutWith(
       Local,
       {},
       {
@@ -400,7 +433,7 @@ describe('locally-built panels', () => {
       url: '/one',
     });
     await openSlideout('/one');
-    openSlideoutWith(Local);
+    void openSlideoutWith(Local);
 
     expect(slideoutPanels()).toHaveLength(1);
   });
@@ -416,17 +449,11 @@ describe('locally-built panels', () => {
       required(first, 'Expected the first slideout.').id,
       () => true
     );
-    // happy-dom doesn't implement confirm(), so install one to spy on.
-    const confirmSpy = vi.fn(() => false);
-    Object.defineProperty(window, 'confirm', {
-      configurable: true,
-      writable: true,
-      value: confirmSpy,
-    });
+    confirmInDialog.mockResolvedValue(false);
 
-    const panel = openSlideoutWith(Local);
+    const panel = await openSlideoutWith(Local);
 
-    expect(confirmSpy).toHaveBeenCalled();
+    expect(confirmInDialog).toHaveBeenCalled();
     expect(panel).toBeNull();
     expect(slideoutPanels()).toHaveLength(1);
   });
@@ -467,7 +494,7 @@ describe('reporting a save to the opener', () => {
     const onSaved = vi.fn();
     const panel = (await openSlideout('/a', {onSaved}))!;
 
-    closeSlideout(panel.id, {force: true});
+    void closeSlideout(panel.id, {force: true});
 
     expect(notifySlideoutSaved(panel.id)).toBe(false);
     expect(onSaved).not.toHaveBeenCalled();
@@ -489,7 +516,7 @@ describe('telling the opener the panel closed', () => {
 
     expect(onClosed).not.toHaveBeenCalled();
 
-    closeSlideout(panel.id, {force: true});
+    void closeSlideout(panel.id, {force: true});
 
     expect(onClosed).toHaveBeenCalledTimes(1);
   });
@@ -499,23 +526,17 @@ describe('telling the opener the panel closed', () => {
     const first = (await openSlideout('/a'))!;
     await openSlideout('/b', {opener: openerInPanel(first.id), onClosed});
 
-    closeSlideout(first.id, {force: true});
+    void closeSlideout(first.id, {force: true});
 
     expect(onClosed).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('discarding unsaved changes', () => {
-  let confirmSpy: ReturnType<typeof vi.fn>;
+  let confirmSpy: typeof confirmInDialog;
 
   beforeEach(() => {
-    confirmSpy = vi.fn(() => true);
-    // happy-dom doesn't implement confirm(), so install one to spy on.
-    Object.defineProperty(window, 'confirm', {
-      configurable: true,
-      writable: true,
-      value: confirmSpy,
-    });
+    confirmSpy = confirmInDialog.mockReset().mockResolvedValue(true);
 
     fetchSlideoutPage.mockResolvedValue({
       component: defineComponent({render: () => h('div')}),
@@ -535,7 +556,7 @@ describe('discarding unsaved changes', () => {
   it('does not prompt when nothing is dirty', async () => {
     const panel = (await openSlideout('/a'))!;
 
-    closeSlideout(panel.id);
+    void closeSlideout(panel.id);
 
     expect(confirmSpy).not.toHaveBeenCalled();
     expect(slideoutPanels()).toHaveLength(0);
@@ -544,17 +565,22 @@ describe('discarding unsaved changes', () => {
   it('prompts before closing a dirty panel, and closes when confirmed', async () => {
     const panel = await openDirty();
 
-    closeSlideout(panel.id);
+    await closeSlideout(panel.id);
 
-    expect(confirmSpy).toHaveBeenCalled();
+    expect(confirmSpy).toHaveBeenCalledWith({
+      label: 'Discard changes',
+      message:
+        'Are you sure you want to close this screen? Any changes will be lost.',
+      confirmLabel: 'Discard',
+    });
     expect(slideoutPanels()).toHaveLength(0);
   });
 
   it('keeps the panel open when the prompt is declined', async () => {
-    confirmSpy.mockReturnValue(false);
+    confirmSpy.mockResolvedValue(false);
     const panel = await openDirty();
 
-    closeSlideout(panel.id);
+    await closeSlideout(panel.id);
 
     expect(slideoutPanels().map((p) => p.id)).toEqual([panel.id]);
   });
@@ -562,7 +588,7 @@ describe('discarding unsaved changes', () => {
   it('prompts before a dirty panel is replaced', async () => {
     // The silent-loss case: double-clicking a second row on an index replaces
     // whatever is open, with no close button involved.
-    confirmSpy.mockReturnValue(false);
+    confirmSpy.mockResolvedValue(false);
     const first = await openDirty('/a', {
       opener: document.createElement('button'),
     });
@@ -598,7 +624,7 @@ describe('discarding unsaved changes', () => {
     }))!;
     setSlideoutDirtyCheck(nested.id, () => true);
 
-    closeSlideout(first.id);
+    await closeSlideout(first.id);
 
     // One prompt for the whole subtree, not one per panel.
     expect(confirmSpy).toHaveBeenCalledTimes(1);
@@ -608,7 +634,7 @@ describe('discarding unsaved changes', () => {
   it('skips the prompt for a forced close, as used after a save', async () => {
     const panel = await openDirty();
 
-    closeSlideout(panel.id, {force: true});
+    void closeSlideout(panel.id, {force: true});
 
     expect(confirmSpy).not.toHaveBeenCalled();
     expect(slideoutPanels()).toHaveLength(0);
@@ -616,11 +642,11 @@ describe('discarding unsaved changes', () => {
 
   it('forgets a panel dirty check once it closes', async () => {
     const panel = await openDirty();
-    closeSlideout(panel.id, {force: true});
+    void closeSlideout(panel.id, {force: true});
 
     // Ids aren't reused, but a stale predicate would wrongly guard later panels.
     const next = (await openSlideout('/c'))!;
-    closeSlideout(next.id);
+    void closeSlideout(next.id);
 
     expect(confirmSpy).not.toHaveBeenCalled();
   });
@@ -768,7 +794,7 @@ describe('SlideoutHost', () => {
     const panel = (await openSlideout('/a'))!;
     await nextTick();
 
-    closeSlideout(panel.id, {force: true});
+    void closeSlideout(panel.id, {force: true});
     await nextTick();
 
     const shade = document.querySelector('.cp-slideout-shade')!;
@@ -988,6 +1014,7 @@ describe('SlideoutPanel', () => {
     );
 
     expect(region?.getAttribute('role')).toBe('status');
+    expect(region?.getAttribute('aria-atomic')).toBe('false');
   });
 
   it('keeps the page component out of the reactive store', async () => {
@@ -1408,7 +1435,7 @@ describe('SlideoutPanel', () => {
     });
   });
 
-  it('offers the same Save menu as a full page', async () => {
+  it('offers only "Save and continue editing" in the Save menu', async () => {
     const onSave = vi.fn();
 
     const Page = defineComponent({
@@ -1421,7 +1448,11 @@ describe('SlideoutPanel', () => {
           errors: [],
           globalErrors: [],
         };
-        useAppLayout({form, onSave});
+        useAppLayout({
+          form,
+          onSave,
+          formActions: [{label: 'Save and add another', onClick: vi.fn()}],
+        });
 
         return () => h('div');
       },
@@ -1430,16 +1461,109 @@ describe('SlideoutPanel', () => {
     const {instance} = await mountPanel(Page);
     await nextTick();
 
-    const continueEditing = saveMenu.actions?.find(
-      (action) => action.label === 'Save and continue editing'
-    );
-
-    expect(continueEditing).toBeDefined();
+    expect(saveMenu.actions?.map((action) => action.label)).toEqual([
+      'Save and continue editing',
+    ]);
 
     // Saves without closing: in a slideout, that's what `redirect: false` means.
-    continueEditing!.onClick!();
+    saveMenu.actions?.[0]?.onClick?.();
 
     expect(onSave).toHaveBeenCalledWith({redirect: false});
     expect(slideoutPanels().map((panel) => panel.id)).toContain(instance.id);
+  });
+});
+
+describe('overlapping reloads', () => {
+  it('keeps the newest screen when an older reload finishes last', async () => {
+    const component = defineComponent({render: () => h('div')});
+    fetchSlideoutPage.mockResolvedValue({
+      component,
+      props: {page: 1},
+      url: '/q',
+    });
+    const panel = required(await openSlideout('/q'), 'Expected the slideout.');
+
+    let finishOld!: (page: object) => void;
+    fetchSlideoutPage.mockReturnValueOnce(
+      new Promise((resolve) => (finishOld = resolve))
+    );
+    const old = reloadSlideout(panel.id, {preserveState: true});
+    fetchSlideoutPage.mockResolvedValueOnce({
+      component,
+      props: {page: 2},
+      url: '/q?p=2',
+    });
+    const newer = reloadSlideout(panel.id, {
+      href: '/q?p=2',
+      preserveState: true,
+    });
+    await newer;
+
+    finishOld({component, props: {page: 1}, url: '/q'});
+    await old;
+
+    const current = slideoutPanels().find((p) => p.id === panel.id);
+    expect(current?.props).toEqual({page: 2});
+    expect(current?.href).toBe('/q?p=2');
+  });
+});
+
+describe('a kept-state reload over a spinner', () => {
+  it('clears the spinner it supersedes', async () => {
+    const component = defineComponent({render: () => h('div')});
+    fetchSlideoutPage.mockResolvedValue({
+      component,
+      props: {page: 1},
+      url: '/q',
+    });
+    const panel = required(await openSlideout('/q'), 'Expected the slideout.');
+
+    let finishOld!: (page: object) => void;
+    fetchSlideoutPage.mockReturnValueOnce(
+      new Promise((resolve) => (finishOld = resolve))
+    );
+    const old = reloadSlideout(panel.id);
+    fetchSlideoutPage.mockResolvedValueOnce({
+      component,
+      props: {page: 2},
+      url: '/q',
+    });
+    await reloadSlideout(panel.id, {preserveState: true});
+    finishOld({component, props: {page: 1}, url: '/q'});
+    await old;
+
+    const current = slideoutPanels().find((p) => p.id === panel.id);
+    expect(current?.loading).toBe(false);
+    expect(current?.props).toEqual({page: 2});
+  });
+});
+
+describe('a superseded kept-state reload that fails', () => {
+  it('waits for the newer reload instead of rejecting', async () => {
+    const component = defineComponent({render: () => h('div')});
+    fetchSlideoutPage.mockResolvedValue({
+      component,
+      props: {page: 1},
+      url: '/q',
+    });
+    const panel = required(await openSlideout('/q'), 'Expected the slideout.');
+
+    let failOld!: (error: Error) => void;
+    fetchSlideoutPage.mockReturnValueOnce(
+      new Promise((_resolve, reject) => (failOld = reject))
+    );
+    const old = reloadSlideout(panel.id, {preserveState: true});
+    fetchSlideoutPage.mockResolvedValueOnce({
+      component,
+      props: {page: 2},
+      url: '/q?p=2',
+    });
+    await reloadSlideout(panel.id, {href: '/q?p=2', preserveState: true});
+
+    failOld(new Error('boom'));
+    await expect(old).resolves.toBeUndefined();
+
+    const current = slideoutPanels().find((p) => p.id === panel.id);
+    expect(current?.props).toEqual({page: 2});
   });
 });

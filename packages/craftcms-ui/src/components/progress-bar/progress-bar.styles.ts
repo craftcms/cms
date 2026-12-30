@@ -2,7 +2,7 @@ import {css} from 'lit';
 
 export default css`
   :host {
-    --_height: var(--c-progress-bar-height, 0.375rem);
+    --_height: var(--c-progress-bar-height, 0.25rem);
     --_radius: var(--c-progress-bar-radius, var(--c-radius-full));
     --_track-color: var(
       --c-progress-bar-track-color,

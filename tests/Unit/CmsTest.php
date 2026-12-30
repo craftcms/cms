@@ -39,7 +39,8 @@ function createInfoTable(): void
     Schema::create(Table::INFO, function (Blueprint $table) {
         $table->integer('id', true);
         $table->string('version', 50);
-        $table->string('schemaVersion', 15);
+        $table->string('migrationsHash', 40)->nullable();
+        $table->string('newestMigration')->nullable();
         $table->char('configVersion', 12)->default('000000000000');
         $table->dateTime('dateCreated')->nullable();
         $table->dateTime('dateUpdated')->nullable();
@@ -54,7 +55,6 @@ function createInfoRow(string $uid = 'system-uid'): void
     Info::create([
         'id' => 1,
         'version' => Cms::VERSION,
-        'schemaVersion' => Cms::SCHEMA_VERSION,
         'configVersion' => 'abcdefghijkl',
         'uid' => $uid,
     ]);

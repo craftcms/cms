@@ -42,7 +42,7 @@ class SetPasswordCommand extends Command implements PromptsForMissingInput
 
         $this->components->task(
             'Saving the user',
-            function () use ($elements, $user, &$saved) {
+            function () use ($elements, $user, &$saved): bool {
                 return $saved = $elements->saveElement($user);
             },
         );

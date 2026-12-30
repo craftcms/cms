@@ -74,6 +74,6 @@ class IconPicker extends Control implements ReadableValueControl, WritableValueC
         return array_filter([
             'freeOnly' => $this->freeOnly,
             'sets' => $this->sets,
-        ], fn (mixed $prop) => $prop !== null);
+        ], fn (mixed $prop): bool => $prop !== null);
     }
 }

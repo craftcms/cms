@@ -19,8 +19,8 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Gate;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Request\CallToolRequest;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 
 /**

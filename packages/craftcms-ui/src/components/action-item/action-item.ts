@@ -19,7 +19,7 @@ import '../spinner/spinner.js';
 import {
   type ActionFeedback,
   type BaseAction,
-  type FeedbackData,
+  type ActionStateData,
   normalizeAction,
   runAction,
 } from '@src/actions';
@@ -103,7 +103,8 @@ function renderWaitingItems(deadline?: IdleDeadline): void {
  *
  * @fires {CustomEvent} craft-state-change - Emitted whenever the item's
  *   action moves between idle, loading, success, and error. `detail` carries
- *   the new `state`, the action's `actionType`, and any feedback data.
+ *   the new `state`, the action's `actionType`, and any feedback data. On
+ *   success, an `http` action's response body is in `data`.
  */
 export default class CraftActionItem extends HasShortcut(LitElement) {
   static override styles = [
@@ -136,8 +137,8 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
   @property({attribute: 'icon-color'}) iconColor: string | null = null;
 
   /**
-   * The icon's color: the color's loud tone, which stays vibrant in both
-   * themes. Black and white are the same in both themes, so one of them would
+   * The icon's color: the color's mark color, which keeps 3:1 against the
+   * surface. Black and white are the same in both themes, so one of them would
    * vanish against the surface; they take the default text color instead.
    */
   #iconColorValue(color: string): string {
@@ -147,7 +148,7 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
 
     return color === 'black' || color === 'white'
       ? 'var(--c-text-default)'
-      : `var(--c-color-${color}-fill-loud, currentColor)`;
+      : `var(--c-color-${color}-border-normal, currentColor)`;
   }
 
   /** Renders the item as a link to this URL instead of as a button. */
@@ -338,7 +339,7 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
 
    */
 
-  setState(state: AsyncState, detail: FeedbackData = {}) {
+  setState(state: AsyncState, detail: ActionStateData = {}) {
     this.state = state;
     this.feedbackMessage = detail.message ?? null;
 
@@ -371,14 +372,18 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
     const action = normalizeAction(this.action);
 
     if (event.type === 'click' && action) {
-      // Only show loading spinner for http requests
-      if (action.type === 'http') {
-        this.setState(AsyncStates.Loading);
-      }
-
       try {
-        await runAction(action, {trigger: this, sourceEvent: event});
-        this.setState(AsyncStates.Success, this.feedback?.success);
+        // Loading lasts only while a request is in flight, not while a
+        // confirm dialog waits for an answer.
+        const data = await runAction(action, {
+          trigger: this,
+          sourceEvent: event,
+          onRequest: () => this.setState(AsyncStates.Loading),
+        });
+        this.setState(AsyncStates.Success, {
+          ...this.feedback?.success,
+          ...(data ? {data} : {}),
+        });
       } catch (error: any) {
         this.setState(AsyncStates.Error, {
           message: error.message,
@@ -405,28 +410,36 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
   protected renderIcon() {
     switch (this.state) {
       case AsyncStates.Loading:
-        return html`<craft-spinner style="--size: 0.8em"></craft-spinner>`;
+        // Inert, so a click on it focuses the item's button, not the spinner.
+        return html`<craft-spinner
+          style="--size: 0.8em"
+          inert
+        ></craft-spinner>`;
       case AsyncStates.Success:
         return html`<craft-icon
-          name="check"
+          name="circle-check"
           style="color: var(--c-color-success-on-normal)"
         ></craft-icon>`;
       case AsyncStates.Error:
         return html`<craft-icon
-          name="xmark-large"
+          name="xmark"
           style="color: var(--c-color-danger-on-normal)"
         ></craft-icon>`;
       default:
         return html`
           <slot name="icon">
-            ${this.icon
-              ? html`<craft-icon
-                  name="${this.icon}"
-                  style="${this.iconColor
-                    ? `color: ${this.#iconColorValue(this.iconColor)}`
-                    : nothing}"
-                ></craft-icon>`
-              : nothing}
+            ${
+              this.icon
+                ? html`<craft-icon
+                    name="${this.icon}"
+                    style="${
+                      this.iconColor
+                        ? `color: ${this.#iconColorValue(this.iconColor)}`
+                        : nothing
+                    }"
+                  ></craft-icon>`
+                : nothing
+            }
           </slot>
         `;
     }
@@ -439,9 +452,11 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
     return html`
       ${this.type === 'checkbox' ? this.renderCheckbox() : nothing}
       ${hasPrefix ? html`<slot name="prefix" part="prefix"></slot>` : nothing}
-      ${hasIcon
-        ? html`<div class="action-item__icon">${this.renderIcon()}</div>`
-        : nothing}
+      ${
+        hasIcon
+          ? html`<div class="action-item__icon">${this.renderIcon()}</div>`
+          : nothing
+      }
     `;
   }
 
@@ -487,13 +502,15 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
         })}"
       >
         <slot name="suffix"></slot>
-        ${this.shortcutKeys
-          ? html`<craft-shortcut
-              ?alt="${this.shortcutKeys.alt}"
-              ?shift="${this.shortcutKeys.shift}"
-              >${this.shortcutKeys.key}</craft-shortcut
-            >`
-          : nothing}
+        ${
+          this.shortcutKeys
+            ? html`<craft-shortcut
+                ?alt="${this.shortcutKeys.alt}"
+                ?shift="${this.shortcutKeys.shift}"
+                >${this.shortcutKeys.key}</craft-shortcut
+              >`
+            : nothing
+        }
       </span>
     `;
   }
@@ -518,9 +535,11 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
               this.rel ?? (target === '_blank' ? 'noopener' : null) ?? undefined
             )}"
           >
-            ${this.renderBody()}${!this.target && target
-              ? html`<span class="cp-visually-hidden">${newTabCue()}</span>`
-              : nothing}
+            ${this.renderBody()}${
+              !this.target && target
+                ? html`<span class="cp-visually-hidden">${newTabCue()}</span>`
+                : nothing
+            }
           </a>
         `
       : html`

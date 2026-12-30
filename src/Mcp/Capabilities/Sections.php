@@ -17,12 +17,12 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\Workflow\Models\Workflow;
-use Mcp\Capability\Attribute\McpResource;
-use Mcp\Capability\Attribute\McpResourceTemplate;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ResourceReadException;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Request\CallToolRequest;
+use Mcp\Server\Capability\Attribute\McpResource;
+use Mcp\Server\Capability\Attribute\McpResourceTemplate;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ResourceReadException;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 
 /**
@@ -46,7 +46,8 @@ readonly class Sections
             'enabledByDefault' => ['type' => 'boolean', 'description' => 'Whether entries are enabled by default.'],
             'hasUrls' => ['type' => 'boolean', 'description' => 'Whether entries have URLs on this site.'],
             'uriFormat' => ['type' => ['string', 'null'], 'description' => 'URI format for entries on this site.'],
-            'template' => ['type' => ['string', 'null'], 'description' => 'Template path.'],
+            'template' => ['type' => ['string', 'null'], 'description' => 'Template path. Leave null when route is set.'],
+            'route' => ['type' => ['string', 'null'], 'description' => 'Named route or controller action to route entry URLs to instead of a template, such as App\\Http\\Controllers\\BlogController@show.'],
         ],
         'required' => ['siteId'],
         'additionalProperties' => false,
@@ -346,6 +347,7 @@ readonly class Sections
                     'hasUrls' => $settings->hasUrls,
                     'uriFormat' => $settings->uriFormat,
                     'template' => $settings->template,
+                    'route' => $settings->route,
                 ],
                 $section->getSiteSettings(),
             )),

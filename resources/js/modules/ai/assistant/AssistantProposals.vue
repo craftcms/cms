@@ -127,7 +127,7 @@
     >
       <template v-if="isApplied(proposal)" #badge>
         <craft-badge fill="success" size="small">
-          <craft-icon slot="prefix" name="check"></craft-icon>
+          <craft-icon slot="prefix" name="circle-check"></craft-icon>
           {{ t('Applied') }}
         </craft-badge>
       </template>

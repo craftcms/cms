@@ -141,7 +141,7 @@ class AddressRules extends ElementRules
             }
 
             $rules[$attribute] ??= [];
-            $rules[$attribute][] = Rule::requiredIf(fn () => $this->isRequiredByAddressFormat($attribute));
+            $rules[$attribute][] = Rule::requiredIf(fn (): bool => $this->isRequiredByAddressFormat($attribute));
         }
 
         return $rules;

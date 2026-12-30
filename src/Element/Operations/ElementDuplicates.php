@@ -12,6 +12,7 @@ use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Structure\Enums\Mode;
 use CraftCms\Cms\Structure\Structures;
@@ -66,6 +67,9 @@ readonly class ElementDuplicates
         }
 
         $element->getFieldValues();
+        if ($element instanceof Entry && $element->sectionId && ! isset($newAttributes['id'])) {
+            $element->getAuthorIds();
+        }
 
         $mainClone = clone $element;
         $mainClone->id = null;
@@ -110,7 +114,7 @@ readonly class ElementDuplicates
             abort(403, 'User not authorized to duplicate this element.');
         }
 
-        if ($mainClone->draftId && $mainClone->draftId === $element->draftId) {
+        if (! $asUnpublishedDraft && $mainClone->draftId && $mainClone->draftId === $element->draftId) {
             if ($element->getIsDerivative()) {
                 $mainClone->draftName = $this->drafts->generateDraftName($element->getCanonicalId());
             } else {
@@ -118,9 +122,10 @@ readonly class ElementDuplicates
             }
             $mainClone->draftNotes = null;
             $mainClone->setCanonicalId($element->getCanonicalId());
+            $mainClone->draftCreatorId = currentUser()?->getCraftUserId();
             $mainClone->draftId = $this->drafts->insertDraftRow(
                 name: $mainClone->draftName,
-                creatorId: currentUser()?->getCraftUserId(),
+                creatorId: $mainClone->draftCreatorId,
                 canonicalId: $element->getCanonicalId(),
                 trackChanges: $mainClone->trackDraftChanges,
             );
@@ -130,9 +135,10 @@ readonly class ElementDuplicates
             $mainClone->draftName = t('First draft');
             $mainClone->draftNotes = null;
             $mainClone->setCanonicalId(null);
+            $mainClone->draftCreatorId = currentUser()?->getCraftUserId();
             $mainClone->draftId = $this->drafts->insertDraftRow(
                 name: $mainClone->draftName,
-                creatorId: currentUser()?->getCraftUserId(),
+                creatorId: $mainClone->draftCreatorId,
                 trackChanges: $mainClone->trackDraftChanges,
             );
         }
@@ -159,7 +165,7 @@ readonly class ElementDuplicates
             $newAttributes,
             $siteAttributes,
             $asUnpublishedDraft,
-        ) {
+        ): void {
             DB::beginTransaction();
             try {
                 $savedSiteElements = [$mainClone->siteId => $mainClone];
@@ -198,7 +204,7 @@ readonly class ElementDuplicates
                 $mainClone->newSiteIds = [];
 
                 $otherSiteIds = array_keys(Arr::except($supportedSites, $mainClone->siteId));
-                if ($element->id && ! empty($otherSiteIds)) {
+                if ($element->id && $otherSiteIds !== []) {
                     $siteElements = $this->elementWrites->otherSiteElements($element)
                         ->siteId($otherSiteIds)
                         ->all();
@@ -231,6 +237,11 @@ readonly class ElementDuplicates
                         // (see https://github.com/craftcms/cms/issues/20151)
                         $siteClone->propagating = true;
                         $siteClone->propagatingFrom = $mainClone;
+
+                        if ($asUnpublishedDraft) {
+                            $siteClone->draftId = $mainClone->draftId;
+                            $siteClone->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
+                        }
 
                         $dirtyFields = $siteClone->getDirtyFields();
                         foreach ($siteClone->getFieldValues() as $handle => $value) {
@@ -349,7 +360,7 @@ readonly class ElementDuplicates
 
         $userId = currentUser()?->getCraftUserId();
 
-        if (! empty($modifiedAttributes)) {
+        if ($modifiedAttributes !== []) {
             $data = [];
 
             foreach ($modifiedAttributes as $attribute) {
@@ -366,7 +377,7 @@ readonly class ElementDuplicates
             DB::table(Table::CHANGEDATTRIBUTES)->insert($data);
         }
 
-        if (! empty($modifiedFields)) {
+        if ($modifiedFields !== []) {
             $data = [];
             $fieldLayout = $to->getFieldLayout();
 

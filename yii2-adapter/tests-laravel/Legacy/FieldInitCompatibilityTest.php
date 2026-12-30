@@ -38,7 +38,7 @@ class FieldInitCompatibilityTest extends TestCase
             }
         };
 
-        self::assertSame('hours', $field->initializedHandle);
-        self::assertSame('related', $relationField->initializedHandle);
+        $this->assertSame('hours', $field->initializedHandle);
+        $this->assertSame('related', $relationField->initializedHandle);
     }
 }

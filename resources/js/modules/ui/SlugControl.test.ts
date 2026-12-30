@@ -4,6 +4,12 @@ import type CraftInput from '@craftcms/ui/components/input/input';
 import SlugControl from './SlugControl.vue';
 import type {UiControlPayload, TextControlProps} from './types';
 
+const confirmInDialog = vi.hoisted(() => vi.fn());
+vi.mock('@craftcms/ui/utilities/confirm-dialog', () => ({confirmInDialog}));
+
+/** Lets a confirm dialog's mocked answer arrive. */
+const answered = () => new Promise((resolve) => setTimeout(resolve));
+
 type SlugControlProps = TextControlProps & {
   source?: string[];
   charMap?: Record<string, string>;
@@ -71,9 +77,7 @@ describe('SlugControl', () => {
   });
 
   it('confirms before regenerating an established slug', async () => {
-    const confirm = vi.fn();
     const update = vi.fn();
-    vi.stubGlobal('confirm', confirm);
     vi.stubGlobal('Craft', {
       allowUppercaseInSlug: false,
       limitAutoSlugsToAscii: true,
@@ -107,13 +111,16 @@ describe('SlugControl', () => {
     const button = container.querySelector('craft-button')!;
     expect(button.getAttribute('aria-label')).toBe('Regenerate slug');
 
-    confirm.mockReturnValueOnce(false);
+    confirmInDialog.mockResolvedValueOnce(false);
     button.click();
+    await answered();
     expect(update).not.toHaveBeenCalled();
 
-    confirm.mockReturnValueOnce(true);
+    confirmInDialog.mockResolvedValueOnce(true);
     button.click();
-    expect(update).toHaveBeenCalledWith('updated-title', 'discrete');
+    await vi.waitFor(() =>
+      expect(update).toHaveBeenCalledWith('updated-title', 'discrete')
+    );
   });
 
   it('offers regeneration when auto-generation is disabled after saving', async () => {

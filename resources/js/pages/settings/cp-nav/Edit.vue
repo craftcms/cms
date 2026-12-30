@@ -1,14 +1,15 @@
 <script setup lang="ts">
   import {computed, ref} from 'vue';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {ButtonVariant, t} from '@craftcms/ui';
   import {router, useForm} from '@inertiajs/vue3';
   import {useAnnouncer} from '@/common/composables/useAnnouncer';
   import {useAppLayout} from '@/common/composables/useAppLayout';
+  import {confirmTabDiscardingChanges} from '@/common/composables/useUnsavedChangesGuard';
   import {useSettingsSave} from '@/modules/settings/composables/useSettingsSave';
   import CpContainer from '@/common/components/CpContainer.vue';
   import LayoutSlot from '@/common/components/LayoutSlot.vue';
   import AdminTableNode from '@/modules/ui/AdminTableNode.vue';
-  import CreateActionButton from '@/modules/admin-table/components/CreateActionButton.vue';
   import type {TableNodePayload} from '@/modules/ui/table-types';
   import type {UiPayload} from '@/modules/ui/types';
   import NavBuilder from '@/modules/cp-nav/components/NavBuilder.vue';
@@ -34,24 +35,6 @@
   );
 
   /**
-   * The table without its create menu, which is shown below it instead, the
-   * way the builder's Add button is.
-   */
-  const groupsTableWithoutCreate = computed((): TableNodePayload | null =>
-    groupsTableNode.value
-      ? {
-          ...groupsTableNode.value,
-          props: {
-            ...groupsTableNode.value.props,
-            createLabel: null,
-            createUrl: null,
-            createMenuItems: null,
-          },
-        }
-      : null
-  );
-
-  /**
    * Whether the User Groups tab is showing, which has nothing to save, so the
    * builder's Save and Reset buttons are left out of the footer. The strip
    * picks its tab from the hash on load without announcing it.
@@ -59,6 +42,13 @@
   const showingGroups = ref(
     Boolean(props.groupsTable) && window.location.hash === '#cp-nav-groups'
   );
+
+  /** The User Groups tab has no Save button, so changes would be left behind. */
+  function onBeforeTabShow(event: Event): void {
+    if (form.isDirty) {
+      confirmTabDiscardingChanges(event, () => (form.nav = props.tree));
+    }
+  }
 
   function onTabShow(event: Event): void {
     showingGroups.value =
@@ -108,12 +98,14 @@
   }));
 
   /** Only resets the builder; nothing changes until the navigation is saved. */
-  function reset(): void {
+  async function reset(): Promise<void> {
     if (
       form.isDirty &&
-      !window.confirm(
-        t('Reset the navigation? Your unsaved changes will be lost.')
-      )
+      !(await confirmInDialog({
+        label: t('Reset navigation'),
+        message: t('Reset the navigation? Your unsaved changes will be lost.'),
+        confirmLabel: t('Reset'),
+      }))
     ) {
       return;
     }
@@ -126,7 +118,11 @@
 <template>
   <div :class="groupsTableNode ? 'pb-3' : 'py-3'">
     <LayoutSlot v-if="groupsTableNode" name="content-tabs">
-      <craft-tabs :label="t('CP Navigation')" @craft-tab-show="onTabShow">
+      <craft-tabs
+        :label="t('CP Navigation')"
+        @craft-before-tab-show="onBeforeTabShow"
+        @craft-tab-show="onTabShow"
+      >
         <craft-tab slot="tab" controls="cp-nav-default">{{
           t('Default')
         }}</craft-tab>
@@ -163,17 +159,9 @@
         </p>
 
         <AdminTableNode
-          :node="groupsTableWithoutCreate!"
+          :node="groupsTableNode"
           :on-refresh="refreshGroupsTable"
         />
-
-        <div v-if="groupsTableNode.props.createMenuItems?.length" class="mt-lg">
-          <CreateActionButton
-            :label="groupsTableNode.props.createLabel"
-            :menu-items="groupsTableNode.props.createMenuItems"
-            variant="dashed"
-          />
-        </div>
       </section>
     </CpContainer>
   </div>

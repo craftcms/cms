@@ -131,6 +131,32 @@ test('cleanup config', function (array $inputData, array $expectedResult) {
             ],
         ],
     ],
+    // UUID keys are sorted as plain strings, other keys naturally
+    // https://github.com/craftcms/cms/issues/12710
+    [
+        [
+            'fields' => [
+                '2cc6b037-6ca4-4630-9fe7-de5b378f0df3' => 'c',
+                '02ca3d69-1712-42eb-96c5-0ae464813a71' => 'a',
+                '2c8583df-4694-4762-8568-3b5f5efd1a3a' => 'b',
+            ],
+            'settings' => [
+                'option10' => true,
+                'option2' => true,
+            ],
+        ],
+        [
+            'fields' => [
+                '02ca3d69-1712-42eb-96c5-0ae464813a71' => 'a',
+                '2c8583df-4694-4762-8568-3b5f5efd1a3a' => 'b',
+                '2cc6b037-6ca4-4630-9fe7-de5b378f0df3' => 'c',
+            ],
+            'settings' => [
+                'option2' => true,
+                'option10' => true,
+            ],
+        ],
+    ],
 ]);
 
 test('split into components', function (array $inputData, array $expectedResult) {
@@ -542,6 +568,23 @@ test('traverse data array supports escaped periods in paths', function () {
     ProjectConfigHelper::traverseDataArray($data, 'foo\.bar.baz\.qux', delete: true);
 
     expect($data['foo.bar'])->toBe([]);
+});
+
+test('diff reflects YAML changes made after it was cached', function () {
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->set('diffTest.value', 'loaded');
+    $projectConfig->regenerateExternalConfig();
+    $projectConfig->reset();
+
+    expect(ProjectConfigHelper::diff())->not->toContain('diffTest');
+
+    $path = Path::projectConfigFile();
+    File::put($path, str_replace('value: loaded', 'value: pending', File::get($path)));
+    $projectConfig->reset();
+
+    expect(ProjectConfigHelper::diff())
+        ->toMatch('/^-\s+loaded$/m')
+        ->toMatch('/^\+\s+pending$/m');
 });
 
 test('path claims prevent recursive processing and reset every category', function (string $method, array $paths) {

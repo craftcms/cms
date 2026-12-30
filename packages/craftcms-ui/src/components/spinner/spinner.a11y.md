@@ -14,15 +14,19 @@
 - [ ] A spinner with no `label` or slotted text still has a text alternative. Per WCAG 1.1.1 (Non-text Content). Known gap: there is no default text such as "Loading", so an empty spinner is silent.
 - [ ] Showing the spinner is announced as a status message. Per WCAG 4.1.3 (Status Messages). Known gap: there is no `role="status"` or live region, so the slotted text is only read when a screen reader reaches it. `show()` doesn't announce, although its JSDoc says it does.
 
+### Keyboard and focus
+
+- [x] When it takes focus from the keyboard, the spinner shows the control panel's focus ring rather than the browser's default. Per WCAG 2.4.7 (Focus Visible). Verified by `shows the focus ring when it takes focus from the keyboard` in `spinner.browser.test.ts`.
+
 ### Color and contrast
 
-- [ ] The arc (`currentcolor` at 80% opacity) reaches 3:1 against the surface. Per WCAG 1.4.11 (Non-text Contrast). Not yet verified.
-- [ ] In forced-colors mode, the arc stays visible and still reads as a partial ring. Per WCAG 1.4.11 (Non-text Contrast). Not yet verified. The ring is two colored and two transparent borders, which forced colors may recolor.
+- [x] The arc (`currentcolor` at 80% opacity) reaches 3:1 against the surface, in default and quiet text, in both themes. Per WCAG 1.4.11 (Non-text Contrast). Verified by `draws its arc at 3:1 on %s in %s` in `spinner.browser.test.ts`.
+- [x] In forced colors mode (Windows High Contrast), the arc stays visible and still reads as a partial ring. Verified by `keeps the gap in its ring in forced colors` in `spinner.browser.test.ts`, and in Windows High Contrast, light and dark.
 
 ### Motion
 
-- [ ] With `prefers-reduced-motion: reduce`, the spinner stops rotating. Per WCAG 2.3.3 (Animation from Interactions). Known gap: the stylesheet has no reduced-motion rule.
-- [ ] The rotation, which loops for as long as the spinner shows, can be stopped. Per WCAG 2.2.2 (Pause, Stop, Hide). Known gap: nothing stops it but hiding the spinner.
+- [x] With `prefers-reduced-motion: reduce`, the spinner stops rotating. Per WCAG 2.3.3 (Animation from Interactions). Verified by `stops rotating when reduced motion is preferred` in `spinner.browser.test.ts`.
+- [ ] The rotation, which loops for as long as the spinner shows, can be stopped. Per WCAG 2.2.2 (Pause, Stop, Hide). Known gap: only the reduced-motion preference stops it, besides hiding the spinner.
 
 ## Depends on usage
 

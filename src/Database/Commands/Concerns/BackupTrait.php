@@ -26,7 +26,7 @@ trait BackupTrait
         }
 
         $result = spin(
-            callback: function () {
+            callback: function (): bool {
                 try {
                     $this->backupPath = app(Backups::class)->backup();
                 } catch (Throwable $e) {

@@ -46,13 +46,22 @@ class ImagesConfig extends BaseConfig
         '3:2' => 1.5,
     ];
 
-    /** Whether Craft should favor reduced file sizes over lossless encoding where supported. */
+    /**
+     * Whether Craft should favor reduced file sizes over lossless encoding where supported.
+     *
+     * When enabled, PNG images are saved with the highest compression level.
+     */
     public bool $optimizeFilesize = true;
 
     /** Whether CMYK should be preserved as the colorspace when manipulating images. */
     public bool $preserveCmykColorspace = false;
 
-    /** Whether EXIF data should be preserved when manipulating and uploading images. */
+    /**
+     * Whether EXIF data should be preserved when manipulating and uploading images.
+     *
+     * If `rotateOnUploadByExifData` is disabled, uploaded images also keep their EXIF orientation, so browsers or image
+     * services can rotate them instead.
+     */
     public bool $preserveExifData = false;
 
     /**

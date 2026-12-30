@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Mcp\Configuration;
 
+use CraftCms\Cms\DeletionBlocker\BlockerRegistry;
+use CraftCms\Cms\DeletionBlocker\SubjectTypeRegistry;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Mcp\Enums\ConfigurationOperation;
 use CraftCms\Cms\Mcp\Enums\ConfigurationType;
+use CraftCms\Cms\Mcp\Schema\FieldLayoutConfig;
 
 /**
  * A configuration type exposed through the `configuration_*` MCP tools.
@@ -112,4 +116,28 @@ interface ConfigurationTypeInterface
      * @return list<string>
      */
     public function deletionEffects(): array;
+
+    /**
+     * Returns the deletion blocker subject for a record, or `null` if its deletion has no blockers.
+     *
+     * The type must be registered with {@see SubjectTypeRegistry}. Before `configuration_delete` deletes the record,
+     * it returns the subject’s blockers from {@see BlockerRegistry}, as the control panel shows them, and waits for
+     * them to be acknowledged.
+     *
+     * @param  array<string, mixed>  $item  The record as {@see capability()} returns it
+     * @return array{type: string, id: int|string}|null
+     */
+    public function deletionSubject(array $item): ?array;
+
+    /**
+     * Returns the element types of the record’s field layouts, indexed by the attributes that hold them, such as
+     * `['fieldLayout' => Product::class, 'variantFieldLayout' => Variant::class]`.
+     *
+     * When an update removes fields from one of these layouts, `configuration_update` warns about conditions that
+     * still refer to them. The record must include each layout’s ID under its attribute, such as `fieldLayout.id`, and
+     * `update` must take a parameter for each attribute with the {@see FieldLayoutConfig::Schema} schema.
+     *
+     * @return array<string, class-string<ElementInterface>>
+     */
+    public function fieldLayoutElementTypes(): array;
 }

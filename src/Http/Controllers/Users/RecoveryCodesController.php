@@ -67,7 +67,7 @@ readonly class RecoveryCodesController
         $account = $username ? sprintf('%s (%s)', $username, $userElement->email) : $userElement->email;
         $generated = $i18N->getFormatter()->asDate($dateCreated, Locale::LENGTH_SHORT);
         $codeContent = implode('', array_map(
-            fn (string $code) => $code ? "- $code\n" : "- ~~~~~~~~~~~~~\n",
+            fn (string $code): string => $code ? "- $code\n" : "- ~~~~~~~~~~~~~\n",
             $codes,
         ));
 

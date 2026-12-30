@@ -6,7 +6,7 @@
    * lately.
    */
   import {router} from '@inertiajs/vue3';
-  import {useNow} from '@vueuse/core';
+  import {useIntervalFn, useNow} from '@vueuse/core';
   import {
     computed,
     nextTick,
@@ -161,7 +161,9 @@
   });
 
   // Kept current, so “Checked 5 minutes ago” doesn't go stale on screen
-  const now = useNow({interval: 60_000});
+  const now = useNow({
+    scheduler: (callback) => useIntervalFn(callback, 60_000),
+  });
 
   /** When the updates were last checked, such as “5 minutes ago”. */
   const checkedAgo = computed(() => {

@@ -15,7 +15,7 @@ return new class extends Migration
             return;
         }
 
-        Schema::create(Table::ACTIVITYEVENTS, function (Blueprint $table) {
+        Schema::create(Table::ACTIVITYEVENTS, function (Blueprint $table): void {
             $table->id();
             $table->string('eventType');
             $table->string('source');

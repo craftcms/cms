@@ -107,6 +107,8 @@ export type ElementSelectProps = {
    */
   maintainHierarchy?: boolean;
   branchLimit?: number | null;
+  /** Opens the elements' editors with their validation errors showing. */
+  prevalidate?: boolean;
   /** Lower-cased, for "Edit entry" / "Copy entry". */
   elementDisplayName: string;
   /** Lower-cased, for "2 entries selected". */

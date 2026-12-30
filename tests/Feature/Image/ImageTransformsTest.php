@@ -7,6 +7,7 @@ use CraftCms\Cms\Asset\Contracts\AssetTransformDriver;
 use CraftCms\Cms\Asset\Data\AssetTransformDriverDefinition;
 use CraftCms\Cms\Asset\Data\AssetTransformRequest;
 use CraftCms\Cms\Asset\Data\AssetTransformResult;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Image\Data\ImageTransform;
 use CraftCms\Cms\Image\Events\TransformDeleted;
 use CraftCms\Cms\Image\Events\TransformDeleting;
@@ -17,7 +18,10 @@ use CraftCms\Cms\Image\ImageTransforms;
 use CraftCms\Cms\Image\Models\ImageTransform as ImageTransformModel;
 use CraftCms\Cms\Support\Facades\ImageTransforms as ImageTransformsFacade;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 function registerNamedTransformTestDriver(string $driver = 'namedTransformTest'): string
@@ -289,6 +293,41 @@ describe('saveTransform', function () {
 
         expect($this->service->getTransformById($transform->id)
             ->getParametersForDriver($driver))->toBe(['blur' => 2]);
+    });
+
+    it('updates the parameter change time only when the project config changes custom parameters', function () {
+        $parameters = [
+            'cloudflare' => ['fit' => 'cover', 'dpr' => 2],
+            'imgix' => ['auto' => 'format', 'fm' => 'webp'],
+        ];
+        $transform = new ImageTransform([
+            'name' => 'Custom',
+            'handle' => 'custom',
+            'width' => 500,
+            'parameters' => $parameters,
+        ]);
+        $this->service->saveTransform($transform, runValidation: false);
+
+        // MySQL and PostgreSQL return JSON object keys ordered by length, then alphabetically.
+        DB::table(Table::IMAGETRANSFORMS)->where('uid', $transform->uid)->update([
+            'parameters' => Json::encode([
+                'imgix' => ['fm' => 'webp', 'auto' => 'format'],
+                'cloudflare' => ['dpr' => 2, 'fit' => 'cover'],
+            ]),
+            'parameterChangeTime' => '2020-01-01 00:00:00',
+        ]);
+        ProjectConfig::regenerateExternalConfig();
+
+        expect(Artisan::call('craft:project-config:apply', ['--force' => true]))->toBe(0)
+            ->and(DB::table(Table::IMAGETRANSFORMS)->where('uid', $transform->uid)->value('parameterChangeTime'))
+            ->toStartWith('2020-01-01');
+
+        $transform = $this->service->getTransformById($transform->id);
+        $transform->setParameters([...$parameters, 'imgix' => ['auto' => 'compress', 'fm' => 'webp']]);
+        $this->service->saveTransform($transform, runValidation: false);
+
+        expect(DB::table(Table::IMAGETRANSFORMS)->where('uid', $transform->uid)->value('parameterChangeTime'))
+            ->not->toStartWith('2020-01-01');
     });
 
     it('saves a new transform', function () {

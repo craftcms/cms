@@ -19,8 +19,11 @@ use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Sleep;
 use Laravel\Passport\Passport;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 use function Pest\Laravel\actingAs;
 
@@ -172,7 +175,7 @@ it('requires entry permissions to create and edit drafts', function (): void {
     ], ['summary' => 'Canonical summary'])['element'];
     $draft = app(Drafts::class)->create(type: 'entries', id: $entry['id'])['draft'];
     $viewPermissions = [
-        'accessCp',
+        'accessCp', 'accessMcp',
         "viewEntries:{$this->section->uid}", "viewPeerEntries:{$this->section->uid}", "viewPeerEntryDrafts:{$this->section->uid}",
     ];
     $viewer = User::factory()->withPermissions($viewPermissions)->create(['admin' => false]);
@@ -256,4 +259,46 @@ it('validates unpublished drafts as live entries before applying them', function
 
     expect(fn () => app(Drafts::class)->apply(type: 'entries', id: $draft['id']))->toThrow(ToolCallException::class, 'field is required.')
         ->and(Entry::find()->drafts()->id($draft['id'])->status(null)->one()?->getIsUnpublishedDraft())->toBeTrue();
+});
+
+it('waits outside its transaction for the canonical element’s lock before applying a draft', function (): void {
+    $entry = app(ElementCapabilities::class)->create('entries', [
+        'sectionId' => $this->section->id,
+        'title' => 'Canonical title',
+        'enabled' => true,
+    ], ['summary' => 'Canonical summary'])['element'];
+    $drafts = app(Drafts::class);
+    $created = $drafts->create(type: 'entries', id: $entry['id'])['draft'];
+    $drafts->update(draftId: $created['draftId'], fields: ['summary' => 'Draft summary']);
+
+    $lock = Cache::lock("element:{$entry['id']}", 15, 'other-process');
+    expect($lock->get())->toBeTrue();
+    $baseTransactionLevel = DB::transactionLevel();
+    $transactionLevelsWhileWaiting = [];
+    Sleep::fake(syncWithCarbon: true);
+    Sleep::whenFakingSleep(function () use ($lock, &$transactionLevelsWhileWaiting) {
+        $transactionLevelsWhileWaiting[] = DB::transactionLevel();
+        $lock->release();
+    });
+
+    $applied = $drafts->apply(type: 'entries', uid: $created['uid'])['element'];
+
+    expect($applied['id'])->toBe($entry['id'])
+        ->and(Entry::find()->id($entry['id'])->status(null)->one()->getFieldValue('summary'))->toBe('Draft summary')
+        ->and($transactionLevelsWhileWaiting)->toBe([$baseTransactionLevel]);
+});
+
+it('reports a held canonical element lock as a tool error when applying a draft', function (): void {
+    $entry = app(ElementCapabilities::class)->create('entries', [
+        'sectionId' => $this->section->id,
+        'title' => 'Canonical title',
+        'enabled' => true,
+    ], ['summary' => 'Canonical summary'])['element'];
+    $drafts = app(Drafts::class);
+    $created = $drafts->create(type: 'entries', id: $entry['id'])['draft'];
+    expect(Cache::lock("element:{$entry['id']}", 15, 'other-process')->get())->toBeTrue();
+    Sleep::fake(syncWithCarbon: true);
+
+    expect(fn () => $drafts->apply(type: 'entries', uid: $created['uid']))
+        ->toThrow(ToolCallException::class, 'Could not acquire a lock to apply the draft.');
 });

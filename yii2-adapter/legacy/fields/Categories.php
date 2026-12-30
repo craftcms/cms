@@ -49,9 +49,6 @@ class Categories extends BaseRelationField
         return 'sitemap';
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public static function elementType(): string
     {
         return Category::class;
@@ -84,14 +81,8 @@ class Categories extends BaseRelationField
         return sprintf('\\%1$s<\\%3$s>|\\%2$s<int, \\%3$s>', CategoryQuery::class, ElementCollection::class, Category::class);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public bool $allowMultipleSources = false;
 
-    /**
-     * {@inheritdoc}
-     */
     public function __construct(array $config = [])
     {
         // allow categories to limit selection if `maintainHierarchy` isn't checked
@@ -127,7 +118,7 @@ class Categories extends BaseRelationField
                 app(Structures::class)->applyBranchLimitToElements($categories, $this->branchLimit);
             }
 
-            $value = array_map(fn(Category $category) => $category->id, $categories);
+            $value = array_map(fn (Category $category): ?int => $category->id, $categories);
         }
 
         return parent::normalizeValue($value, $element);
@@ -177,7 +168,7 @@ class Categories extends BaseRelationField
         // now for each source, fill the gaps and apply branch limit
         foreach ($targetIdsBySource as $sourceId => $targetIds) {
             $categories = array_values(array_filter(array_map(
-                fn($id) => $categoriesById[$id] ?? null,
+                fn ($id) => $categoriesById[$id] ?? null,
                 $targetIds,
             )));
 
@@ -255,7 +246,7 @@ class Categories extends BaseRelationField
         }
 
         $categoriesService = Craft::$app->getCategories();
-        $groupIds = array_filter(array_map(function(string $uid) use ($categoriesService) {
+        $groupIds = array_filter(array_map(function (string $uid) use ($categoriesService) {
             $group = $categoriesService->getGroupByUid($uid);
 
             return $group->id ?? null;

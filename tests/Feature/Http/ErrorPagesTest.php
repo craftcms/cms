@@ -94,7 +94,7 @@ it('renders site error templates for exceptions outside debug mode', function ()
         ->assertJson(['message' => 'Server Error']);
 });
 
-it('drops cache headers queued before an exception', function (bool $debug) {
+it('drops cache headers set before an exception', function (bool $debug) {
     config(['app.debug' => $debug]);
 
     Route::middleware(['web', 'craft', 'craft.web'])->get('throws', function () {
@@ -114,7 +114,7 @@ it('drops cache headers queued before an exception', function (bool $debug) {
     'debug mode on' => true,
 ]);
 
-it('drops cache headers queued before Laravel renders an exception', function (Throwable $e) {
+it('drops cache headers set before Laravel renders an exception', function (Throwable $e) {
     Route::middleware(['web', 'craft', 'craft.web'])->get('throws', function () use ($e) {
         ResponseHeaders::setCache(3600);
 
@@ -129,7 +129,7 @@ it('drops cache headers queued before Laravel renders an exception', function (T
     'validation' => fn () => ValidationException::withMessages(['email' => 'Invalid']),
 ]);
 
-it('drops cache headers queued before an exception that renders its own response', function () {
+it('drops cache headers set before an exception that renders its own response', function () {
     Route::middleware(['web', 'craft', 'craft.web'])->get('throws', function () {
         ResponseHeaders::setCache(3600);
 
@@ -147,7 +147,7 @@ it('drops cache headers queued before an exception that renders its own response
     expect($response->headers->get('Cache-Control'))->toBe('no-cache, private');
 });
 
-it('applies cache headers queued by the error template', function () {
+it('applies cache headers set by the error template', function () {
     config(['app.debug' => false]);
     File::ensureDirectoryExists("{$this->tempDir}/errors");
     File::put("{$this->tempDir}/errors/404.twig", '{% expires in 1 hour %}Not found');
@@ -162,7 +162,7 @@ it('applies cache headers queued by the error template', function () {
     expect($response->headers->get('Cache-Control'))->toBe('max-age=3600, public');
 });
 
-it('drops cache headers queued by an error template that fails', function () {
+it('drops cache headers set by an error template that fails', function () {
     config(['app.debug' => false]);
     File::ensureDirectoryExists("{$this->tempDir}/errors");
     File::put("{$this->tempDir}/errors/500.twig", '{% expires in 1 hour %}{% exit 500 %}');

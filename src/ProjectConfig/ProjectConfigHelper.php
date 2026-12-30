@@ -11,7 +11,7 @@ use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Json as JsonHelper;
 use CraftCms\Cms\Support\Str;
-use CraftCms\DependencyAwareCache\Dependency\AllDependencies;
+use CraftCms\DependencyAwareCache\Dependency\AnyDependency;
 use CraftCms\DependencyAwareCache\Dependency\CallbackDependency;
 use CraftCms\DependencyAwareCache\Facades\DependencyCache;
 use Illuminate\Support\Facades\Log;
@@ -207,12 +207,14 @@ class ProjectConfigHelper
             $value = self::_cleanupConfigValue($value);
 
             // Ignore empty arrays
-            if (! is_array($value) || ! empty($value)) {
+            if (! is_array($value) || $value !== []) {
                 $cleanConfig[$key] = $value;
             }
         }
 
-        ksort($cleanConfig, SORT_NATURAL);
+        // Natural sorting reads the leading digits of a UUID as a number, so 02ca… would come after 2c8…
+        $allUuids = array_all(array_keys($cleanConfig), fn (int|string $key): bool => Str::isUuid($key));
+        ksort($cleanConfig, $allUuids ? SORT_STRING : SORT_NATURAL);
 
         return $cleanConfig;
     }
@@ -251,7 +253,7 @@ class ProjectConfigHelper
                     }
                 }
 
-                if (! empty($cleanPackedArray)) {
+                if ($cleanPackedArray !== []) {
                     ksort($cleanPackedArray, SORT_NATURAL);
                     $value[ProjectConfig::ASSOC_KEY] = $cleanPackedArray;
                 } else {
@@ -541,11 +543,11 @@ class ProjectConfigHelper
     /** @param array<string|int, mixed> $item */
     private static function isComponentArray(array $item): bool
     {
-        if (empty($item)) {
+        if ($item === []) {
             return false;
         }
 
-        return array_all($item, fn ($value, $key) => ! (! is_array($value) || ! is_string($key) || ! Str::isUuid($key)));
+        return array_all($item, fn ($value, $key): bool => ! (! is_array($value) || ! is_string($key) || ! Str::isUuid($key)));
     }
 
     /**
@@ -567,7 +569,7 @@ class ProjectConfigHelper
             }
 
             return Diff::diff($currentConfig, $pendingConfig);
-        }, new AllDependencies([
+        }, new AnyDependency([
             $projectConfig->getCacheDependency(),
             new CallbackDependency(fn (): string => md5(JsonHelper::encode(app(ProjectConfig::class)->get(null, true)))),
         ]));
@@ -702,7 +704,7 @@ class ProjectConfigHelper
         if (str_contains($path, '\.')) {
             $segments = preg_split('/(?<!\\\)\./', $path);
 
-            return array_map(fn (string $segment) => str_replace('\.', '.', $segment), $segments);
+            return array_map(fn (string $segment): string => str_replace('\.', '.', $segment), $segments);
         }
 
         return explode('.', $path);
@@ -743,11 +745,11 @@ class ProjectConfigHelper
 
         array_pop($segments);
 
-        if (empty($segments)) {
+        if ($segments === []) {
             return null;
         }
 
-        $segments = array_map(fn (string $segment) => str_replace('.', '\.', $segment), $segments);
+        $segments = array_map(fn (string $segment): string => str_replace('.', '\.', $segment), $segments);
 
         return implode('.', $segments);
     }

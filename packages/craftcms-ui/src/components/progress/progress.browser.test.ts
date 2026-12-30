@@ -35,12 +35,14 @@ it('keeps an indeterminate indicator moving after it is moved', async () => {
 
 it('finishes the complete animation when moved partway through it', async () => {
   const {element, move} = await moveAfterRender('40');
-  let completed = false;
-  element.addEventListener('craft-complete', () => (completed = true));
+  const completed = new Promise<Event>((resolve) =>
+    element.addEventListener('craft-complete', resolve, {once: true})
+  );
 
-  void element.complete();
+  const animation = element.complete();
   await nextFrame();
   move();
 
-  await vi.waitFor(() => expect(completed).toBe(true), {timeout: 3000});
+  await animation;
+  expect((await completed).target).toBe(element);
 });

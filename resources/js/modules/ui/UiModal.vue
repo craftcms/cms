@@ -79,12 +79,13 @@
     :submit-label="modal?.submitLabel ?? submitLabel"
     :loading="loading"
     :submit-disabled="modal?.submitDisabled"
+    :submit-disabled-reason="modal?.submitDisabledReason"
     :width="width"
     @close="emit('close')"
     @submit="submit"
   >
-    <craft-field-group v-if="modal" ref="body">
+    <div v-if="modal" ref="body">
       <UiRenderer ref="renderer" :payload="modal.ui" :errors="errors" />
-    </craft-field-group>
+    </div>
   </ModalForm>
 </template>

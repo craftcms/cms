@@ -336,7 +336,7 @@ class SecurityPolicy implements SecurityPolicyInterface
             return true;
         }
 
-        return array_any($this->allowedClasses, fn ($class) => $obj instanceof $class);
+        return array_any($this->allowedClasses, fn ($class): bool => $obj instanceof $class);
     }
 
     /** @param object|class-string|ReflectionClass<object> $obj */

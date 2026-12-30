@@ -13,11 +13,13 @@ use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Data\UserGroup;
 use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\UserPermissions;
+use Illuminate\Container\Attributes\Scoped;
 use Override;
 
 /**
  * @since 6.0.0
  */
+#[Scoped]
 class UserPolicy extends ElementPolicy
 {
     public function __construct(
@@ -48,6 +50,18 @@ class UserPolicy extends ElementPolicy
         return $user->can('editUsers');
     }
 
+    /**
+     * Only admins can change other users’ usernames, except while the user is being created.
+     */
+    public function changeUsername(CraftUser $user, UserElement $target): bool
+    {
+        if (! $target->id || $target->getIsUnpublishedDraft()) {
+            return true;
+        }
+
+        return $user->getCraftUserId() === $target->getCanonicalId() || $user->isAdmin();
+    }
+
     #[Override]
     protected function shouldCheckSiteAuthorization(ElementInterface $element): bool
     {
@@ -70,11 +84,7 @@ class UserPolicy extends ElementPolicy
         }
 
         // Non-admins cannot delete admins
-        if ($target->admin && ! $user->isAdmin()) {
-            return false;
-        }
-
-        return true;
+        return ! $target->admin || $user->isAdmin();
     }
 
     public function duplicate(CraftUser $user, UserElement $target): bool
@@ -139,11 +149,7 @@ class UserPolicy extends ElementPolicy
         }
 
         // Even if they have administrateUsers permissions, only an admin should be able to activate another admin
-        if ($target->admin && ! $user->isAdmin()) {
-            return false;
-        }
-
-        return true;
+        return ! $target->admin || $user->isAdmin();
     }
 
     public function deactivate(CraftUser $user, UserElement $target): bool
@@ -156,11 +162,7 @@ class UserPolicy extends ElementPolicy
             return false;
         }
 
-        if ($target->admin && ! $user->isAdmin()) {
-            return false;
-        }
-
-        return true;
+        return ! $target->admin || $user->isAdmin();
     }
 
     public function sendActivationEmail(CraftUser $user, UserElement $target): bool
@@ -223,10 +225,6 @@ class UserPolicy extends ElementPolicy
             return false;
         }
 
-        if ($target->getHasSsoIdentity()) {
-            return false;
-        }
-
-        return true;
+        return ! $target->getHasSsoIdentity();
     }
 }

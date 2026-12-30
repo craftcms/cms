@@ -7,8 +7,10 @@ namespace CraftCms\Cms\Http\Middleware;
 use Closure;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Shared\Models\Info;
 use CraftCms\Cms\Support\Facades\Path;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Update\Updates;
 use CraftCms\Cms\View\CompiledViews;
@@ -29,11 +31,12 @@ readonly class CheckForUpdates
         private GeneralConfig $generalConfig,
         private Updates $updates,
         private HandleActionRequest $handleActionRequest,
+        private ProjectConfig $projectConfig,
     ) {}
 
     public function handle(Request $request, Closure $next): mixed
     {
-        $this->ensureSchemaVersionIsCompatible($request);
+        $this->ensureDatabaseIsCompatible($request);
 
         if (! Cms::isInstalled()) {
             return $next($request);
@@ -44,7 +47,10 @@ readonly class CheckForUpdates
         }
 
         if ($this->updates->hasCraftVersionChanged()) {
-            $this->updates->updateCraftVersionInfo();
+            // Saving the project config at the end of the request would write over YAML changes that haven’t been applied
+            $this->updates->updateCraftVersionInfo(
+                updateProjectConfig: ! $this->projectConfig->areChangesPending(force: true),
+            );
 
             if (! File::cleanDirectory(Path::compiledTemplates(create: false))) {
                 Log::error('Could not delete compiled templates');
@@ -60,9 +66,9 @@ readonly class CheckForUpdates
         return $next($request);
     }
 
-    private function ensureSchemaVersionIsCompatible(Request $request): void
+    private function ensureDatabaseIsCompatible(Request $request): void
     {
-        if ($this->updates->isCraftSchemaVersionCompatible()) {
+        if ($this->updates->isCraftDatabaseCompatible()) {
             return;
         }
 
@@ -96,7 +102,7 @@ readonly class CheckForUpdates
 
             TemplateMode::set(TemplateMode::Cp);
 
-            return response()->view('_special/dbupdate');
+            return ResponseHeaders::preventCaching(response()->view('_special/dbupdate'));
         }
 
         if ($request->isActionRequest()) {

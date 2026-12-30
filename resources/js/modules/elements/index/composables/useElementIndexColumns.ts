@@ -68,12 +68,20 @@ export function useElementIndexColumns(
     () => viewState.value.sources?.[sourceKey.value]
   );
 
-  // The source's configured columns (custom sources only).
-  const sourceTableAttributes = computed<Array<string> | undefined>(() =>
-    props.source && 'tableAttributes' in props.source
-      ? props.source.tableAttributes
-      : undefined
-  );
+  // The source's configured columns (custom sources only). A stored non-array
+  // value such as `'-'` means the source shows no columns.
+  const sourceTableAttributes = computed<Array<string> | undefined>(() => {
+    const attributes =
+      props.source && 'tableAttributes' in props.source
+        ? props.source.tableAttributes
+        : undefined;
+
+    if (attributes == null) {
+      return undefined;
+    }
+
+    return Array.isArray(attributes) ? attributes : [];
+  });
 
   // Default visible set when the user hasn't customized this source: the
   // source's own `tableAttributes` win over the element-type defaults.
@@ -108,12 +116,16 @@ export function useElementIndexColumns(
     ...(pinned ? [columnHelper.html(pinned.key, {header: pinned.label})] : []),
     ...visibleOrderedColumns.value.map((column) =>
       // Read the key as-is: Content Block keys such as `contentBlock:X.field:Y`
-      // contain dots, which TanStack would treat as a nested path.
-      columnHelper.html((row) => row[column.value], {
-        id: column.value,
-        header: column.label,
-        meta: {align: column.align ?? 'start'},
-      })
+      // contain dots, which TanStack would treat as a nested path. A cell whose
+      // key the row also uses for its own data, like `id`, comes in `cells`.
+      columnHelper.html(
+        (row) => row.cells?.[column.value] ?? row[column.value],
+        {
+          id: column.value,
+          header: column.label,
+          meta: {align: column.align ?? 'start'},
+        }
+      )
     ),
   ]);
 

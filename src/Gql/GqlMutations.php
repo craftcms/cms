@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Gql;
 
 use CraftCms\Cms\Component\TypeRegistry;
+use CraftCms\Cms\Gql\Mutations\Address;
 use CraftCms\Cms\Gql\Mutations\Asset;
 use CraftCms\Cms\Gql\Mutations\Entry;
 use CraftCms\Cms\Gql\Mutations\Mutation;
@@ -34,5 +35,6 @@ class GqlMutations extends TypeRegistry
         Ping::class,
         Entry::class,
         Asset::class,
+        Address::class,
     ];
 }

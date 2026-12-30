@@ -1,3 +1,4 @@
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {
   createApp,
   defineComponent,
@@ -41,7 +42,7 @@ import type {TextExpanderTriggers} from '@craftcms/ui/components/text-expander/t
 import Cp from '@/bootstrap/cp';
 import UiRenderer from './UiRenderer.vue';
 import {registerUiComponents} from './register';
-import {valueAt} from './runtime';
+import {UiActiveTab, valueAt} from './runtime';
 import {
   nestedBlockHeading,
   nestedBlocksPayload,
@@ -52,6 +53,7 @@ import type {
   UiChange,
   UiControlPayload,
   UiControlOverrideProps,
+  UiNodePayload,
   UiPayload,
   UiProperties,
   UiValue,
@@ -1678,7 +1680,7 @@ describe('UiRenderer', () => {
       'Expected the name combobox.'
     );
     await name.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve));
+    await flushPromises();
     const input = required(
       name.querySelector<HTMLInputElement>('input'),
       'Expected the combobox input.'
@@ -1686,7 +1688,7 @@ describe('UiRenderer', () => {
     input.value = 'My Site';
     input.dispatchEvent(new Event('input', {bubbles: true}));
     await name.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve));
+    await flushPromises();
     await nextTick();
 
     expect(onChange).toHaveBeenCalledOnce();
@@ -1954,7 +1956,7 @@ describe('UiRenderer', () => {
     expect(disclosure?.label).toBe('Field Limit');
     expect(disclosure?.classList).toContain('width-25');
     expect(
-      disclosure?.querySelector('craft-field-group[slot="content"]')
+      disclosure?.querySelector(':scope > [slot="content"] > craft-field-group')
     ).not.toBeNull();
   });
 
@@ -2158,6 +2160,36 @@ describe('UiRenderer', () => {
     expect(panel('tab-meta')?.querySelector('craft-input')).toBe(metaInput);
   });
 
+  it('reports its selected tab, starting from the one the hash names', async () => {
+    vi.stubGlobal('requestIdleCallback', vi.fn());
+    history.replaceState(null, '', `${location.pathname}#ui-tab-tab-meta-tab`);
+    app.unmount();
+    const activeTab = ref<string | null>(null);
+    await mount(sidebarTabsPayload(), {activeTab});
+
+    expect(activeTab.value).toBe('tab-meta');
+    expect(
+      container
+        .querySelector('section[data-ui-tab="tab-meta"]')
+        ?.querySelector('craft-field')
+    ).not.toBeNull();
+
+    container.querySelectorAll<HTMLElement>('craft-tab')[0]!.click();
+    await selectionSettled();
+
+    expect(activeTab.value).toBe('tab-content');
+    history.replaceState(null, '', location.pathname);
+  });
+
+  it('reports its tab when it has only one', async () => {
+    app.unmount();
+    const activeTab = ref<string | null>(null);
+    const payload = sidebarTabsPayload();
+    await mount({...payload, nodes: payload.nodes.slice(0, 1)}, {activeTab});
+
+    expect(activeTab.value).toBe('tab-content');
+  });
+
   it('renders the other tabs’ fields when the browser is idle', async () => {
     const idle: Array<() => void> = [];
     vi.stubGlobal(
@@ -2238,6 +2270,56 @@ describe('UiRenderer', () => {
         )
       ).not.toBeNull();
     }
+  });
+
+  it('renders a labelled group under a heading, or as a fieldset when asked', async () => {
+    app.unmount();
+    const group = (
+      uid: string,
+      props: Record<string, unknown>,
+      children: UiNodePayload[] = []
+    ): UiNodePayload => ({
+      type: 'CraftCms\\Cms\\Ui\\Nodes\\Group',
+      component: 'craft:group',
+      props: {label: uid, ...props},
+      uid,
+      children,
+    });
+    app = createApp({
+      render: () =>
+        h(UiRenderer, {
+          payload: {
+            scope: [],
+            refreshable: false,
+            nodes: [
+              group('section', {}, [group('nested', {})]),
+              group('inputs', {fieldset: true}),
+            ],
+            values: {},
+            errors: [],
+            globalErrors: [],
+          },
+        }),
+    });
+    const components = createCpComponentRegistry();
+    registerUiComponents(components);
+    components.install(app);
+    app.mount(container);
+    await nextTick();
+
+    const heading = (uid: string, tag: string) =>
+      container
+        .querySelector(`[data-ui-node="${uid}"] > ${tag}`)
+        ?.textContent?.trim();
+    expect(container.querySelector('[data-ui-node="section"]')!.tagName).toBe(
+      'DIV'
+    );
+    expect(heading('section', 'h2')).toBe('section');
+    expect(heading('nested', 'h3')).toBe('nested');
+    expect(container.querySelector('[data-ui-node="inputs"]')!.tagName).toBe(
+      'FIELDSET'
+    );
+    expect(heading('inputs', 'legend')).toBe('inputs');
   });
 
   const resolvedCardError = {
@@ -2881,7 +2963,7 @@ describe('UiRenderer', () => {
       {path: ['settings', 'placeholder'], value: 'First', refreshable: true},
       {path: ['settings', 'summary'], value: 'Second', refreshable: true},
     ]);
-    await new Promise((resolve) => setTimeout(resolve));
+    await flushPromises();
 
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(refresh).toHaveBeenCalledWith(
@@ -2919,7 +3001,7 @@ describe('UiRenderer', () => {
       expect(combobox.value).toBe('enlarged');
       expect(container.querySelectorAll('craft-option')).toHaveLength(2);
     });
-    await new Promise((resolve) => setTimeout(resolve));
+    await flushPromises();
     const normal = required(
       [...container.querySelectorAll<HTMLElement>('craft-option')].find(
         (option) => option.textContent?.trim() === 'Normal'
@@ -2927,7 +3009,7 @@ describe('UiRenderer', () => {
       'Expected the Normal option.'
     );
     normal.click();
-    await new Promise((resolve) => setTimeout(resolve));
+    await flushPromises();
     await nextTick();
 
     expect(refresh.mock.calls).toEqual([
@@ -4040,12 +4122,8 @@ describe('UiRenderer', () => {
     ): Promise<void> => {
       // `openSelector` reaches the factory through a dynamic `import()`, so the
       // call lands a few microtasks after the click.
-      for (let i = 0; i < 20; i++) {
-        if (selectorModal.createElementSelectorModal.mock.calls.length > 0) {
-          break;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 0));
-      }
+      await vi.dynamicImportSettled();
+      expect(selectorModal.createElementSelectorModal).toHaveBeenCalled();
 
       const [, settings] =
         selectorModal.createElementSelectorModal.mock.calls[0]!;
@@ -5777,6 +5855,7 @@ describe('UiRenderer', () => {
       sidebarTabOutlets?: Map<string, HTMLElement>;
       tabsOutlet?: HTMLElement;
       fieldOutlets?: (layoutUid: string) => HTMLElement | undefined;
+      activeTab?: Ref<string | null>;
     } = {}
   ): Promise<void> {
     currentPayload = shallowRef(uiPayload);
@@ -5800,6 +5879,9 @@ describe('UiRenderer', () => {
           options.slots
         ),
     });
+    if (options.activeTab) {
+      app.provide(UiActiveTab, options.activeTab);
+    }
     const components = createCpComponentRegistry();
     registerUiComponents(components);
     options.registerComponents?.(components);

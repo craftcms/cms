@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -29,8 +30,6 @@ use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
 
 /**
- * Class ErrorHandler
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -47,9 +46,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
      */
     public const EVENT_BEFORE_REDIRECT = 'beforeRedirect';
 
-    /**
-     * @inheritdoc
-     */
     public function handleException($exception): void
     {
         // Fire a 'beforeHandleException' event
@@ -104,9 +100,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
         parent::handleException($exception);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function handleError($code, $message, $file, $line): bool
     {
         // Because: https://bugs.php.net/bug.php?id=74980
@@ -117,9 +110,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
         return parent::handleError($code, $message, $file, $line);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExceptionName($exception): ?string
     {
         // Yii isn't translating its own exceptions' names, so meh
@@ -140,9 +130,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
         return parent::getExceptionName($exception);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isCoreFile($file): bool
     {
         if (parent::isCoreFile($file)) {
@@ -156,9 +143,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
             $file === __DIR__ . DIRECTORY_SEPARATOR . 'twig' . DIRECTORY_SEPARATOR . 'Template.php';
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function renderException($exception): void
     {
         $request = Craft::$app->has('request', true) ? Craft::$app->getRequest() : null;
@@ -219,18 +203,17 @@ class ErrorHandler extends \yii\web\ErrorHandler
     /**
      * Returns an array representation of the given throwable.
      *
-     * @param Throwable $e
      * @return array
      * @since 4.9.0
      */
     public function exceptionAsArray(Throwable $e)
     {
         $array = [
-            'exception' => get_class($e),
+            'exception' => $e::class,
             'message' => $e->getMessage(),
             'file' => $e->getFile(),
             'line' => $e->getLine(),
-            'trace' => array_map(function($step) {
+            'trace' => array_map(function (array $step): array {
                 unset($step['args']);
                 return $step;
             }, $e->getTrace()),
@@ -244,9 +227,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
         return $array;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function getTypeUrl($class, $method): ?string
     {
         $url = parent::getTypeUrl($class, $method);
@@ -268,9 +248,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
         return $url;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function renderCallStackItem($file, $line, $class, $method, $args, $index): string
     {
         $templateInfo = app(TwigExceptionMapper::class)->resolveTemplatePathAndLine($file ?? '', $line);
@@ -285,7 +262,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
     /**
      * Returns whether full exception details should be shown for the current user.
      *
-     * @return bool
      * @since 4.9.0
      */
     public function showExceptionDetails(): bool
@@ -303,7 +279,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.10
      */
     protected function shouldRenderSimpleHtml(): bool

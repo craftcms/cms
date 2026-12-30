@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Http\Controllers\Elements;
 use CraftCms\Cms\Element\Data\ElementActivity as ElementActivityData;
 use CraftCms\Cms\Element\ElementActivity;
 use CraftCms\Cms\Element\Enums\ElementActivityType;
+use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Http\Controllers\Elements\Concerns\ElementCrumbs;
 use CraftCms\Cms\Http\Requests\ElementRequest;
@@ -27,6 +28,7 @@ readonly class ElementActivityController
     public function __construct(
         private ElementRequest $request,
         private ElementActivity $elementActivity,
+        private ElementWrites $elementWrites,
     ) {}
 
     public function __invoke(): Response
@@ -51,9 +53,11 @@ readonly class ElementActivityController
         $this->elementActivity->trackActivity($element, ElementActivityType::View, $user->asElement());
 
         return new JsonResponse([
-            'activity' => $activity->map(fn (ElementActivityData $record) => $record->toActivityRow($element))->all(),
+            'activity' => $activity->map(fn (ElementActivityData $record): array => $record->toActivityRow($element))->all(),
             'updatedTimestamp' => $element->dateUpdated->getTimestamp(),
             'canonicalUpdatedTimestamp' => $element->getCanonical()->dateUpdated->getTimestamp(),
+            'updatedBySelf' => $this->elementWrites->isTouchedByUser($element, $user->getCraftUserId()),
+            'canonicalUpdatedBySelf' => $this->elementWrites->isTouchedByUser($element->getCanonical(), $user->getCraftUserId()),
         ]);
     }
 

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,6 +13,7 @@ use craft\web\View;
 use CraftCms\Cms\Cp\Cp;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\View\LegacyAssets\InternalAssetRegistry;
+use CraftCms\Yii2Adapter\View\LegacyAssets\CraftJsAsset;
 
 /**
  * Asset bundle for the control panel
@@ -19,11 +21,11 @@ use CraftCms\Cms\View\LegacyAssets\InternalAssetRegistry;
  */
 class CpAsset extends AssetBundle
 {
-    public function registerAssetFiles($view)
+    public function registerAssetFiles($view): void
     {
         $registry = app(InternalAssetRegistry::class);
         $registry->register(\CraftCms\Cms\View\LegacyAssets\CpAsset::class);
-        $registry->register(\CraftCms\Yii2Adapter\View\LegacyAssets\CraftJsAsset::class);
+        $registry->register(CraftJsAsset::class);
         $registry->flush();
 
         // Control panel documents write the config themselves, from their layout.

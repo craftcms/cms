@@ -163,9 +163,9 @@ function normalizeVersion(string $version): string
     // Return the highest version
     preg_match_all("/$versionPattern/i", $version, $matches, PREG_SET_ORDER);
 
-    $versions = array_map(fn (array $match) => $match[0], $matches);
+    $versions = array_map(fn (array $match): string => $match[0], $matches);
 
-    usort($versions, fn ($a, $b) => match (true) {
+    usort($versions, fn ($a, $b): int => match (true) {
         version_compare($a, $b, '<') => 1,
         version_compare($a, $b, '>') => -1,
         default => 0,

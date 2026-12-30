@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Support;
 
 use BackedEnum;
+use Closure;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Translation\Locale;
 use Exception;
@@ -15,6 +16,7 @@ use Normalizer;
 use Override;
 use Ramsey\Uuid\Validator\GenericValidator;
 use ReflectionClass;
+use ReflectionMethod;
 use RuntimeException;
 use Spoofchecker;
 use Throwable;
@@ -203,13 +205,13 @@ class Str extends \Illuminate\Support\Str
         $dl = '__MB4_DL__';
         $dr = '__MB4_DR__';
 
-        $str = static::replaceMb4($str, fn ($char) => sprintf('%s%s%s', $dl, $char, $dr));
+        $str = static::replaceMb4($str, fn ($char): string => sprintf('%s%s%s', $dl, $char, $dr));
 
         // Strip out consecutive delimiters
         $str = str_replace(sprintf('%s%s', $dr, $dl), '', $str);
 
         // Replace all 4-byte sequences individually
-        return preg_replace_callback("/$dl(.+?)$dr/", fn ($m) => LitEmoji::unicodeToShortcode($m[1]), $str);
+        return preg_replace_callback("/$dl(.+?)$dr/", fn ($m): string => LitEmoji::unicodeToShortcode($m[1]), $str);
     }
 
     /**
@@ -241,7 +243,7 @@ class Str extends \Illuminate\Support\Str
         // UTF-32's hex encoding is the same as HTML's hex encoding.
         // So, by converting from UTF-8 to UTF-32, we magically
         // get the correct hex encoding.
-        return Str::replaceMb4($str, static function ($char) {
+        return Str::replaceMb4($str, static function ($char): string {
             $unpacked = unpack('H*', mb_convert_encoding($char, 'UTF-32', 'UTF-8'));
 
             return isset($unpacked[1]) ? '&#x'.ltrim((string) $unpacked[1], '0').';' : '';
@@ -260,13 +262,11 @@ class Str extends \Illuminate\Support\Str
     }
 
     /**
-     * Escapes shortcodes.
-     *
      * @since 4.5.0
      */
     public static function escapeShortcodes(string $str): string
     {
-        if (! str_contains($str, ':')) {
+        if (! self::containsShortcode($str, self::shortcodeEscapeMap(...))) {
             return $str;
         }
 
@@ -330,7 +330,7 @@ class Str extends \Illuminate\Support\Str
      */
     public static function indent(string $str, string $indent = '    '): string
     {
-        return implode("\n", array_map(fn (string $line) => $indent.$line, static::lines($str)));
+        return implode("\n", array_map(fn (string $line): string => $indent.$line, static::lines($str)));
     }
 
     /**
@@ -387,7 +387,7 @@ class Str extends \Illuminate\Support\Str
 
         array_walk(
             $invisibleCharCodes,
-            fn (&$charCode) => $charCode = preg_replace('/[0-9a-f]{4}/', '\\x{$0}', $charCode)
+            fn (string &$charCode): ?string => $charCode = preg_replace('/[0-9a-f]{4}/', '\\x{$0}', $charCode)
         );
 
         return sprintf('/[%s]/iu', implode('', $invisibleCharCodes));
@@ -490,6 +490,11 @@ class Str extends \Illuminate\Support\Str
     #[Override]
     public static function lower($value, ?string $language = null): string
     {
+        // I is the only ASCII letter whose lowercase form depends on the language (Turkish and Azerbaijani).
+        if (preg_match('/[I\x80-\xff]/', $value) === 0) {
+            return strtolower($value);
+        }
+
         return self::modifyCase($value, $language, 'Lower') ?? parent::lower($value);
     }
 
@@ -568,6 +573,36 @@ class Str extends \Illuminate\Support\Str
         return $r;
     }
 
+    /**
+     * Returns whether a string contains a known shortcode, such as `:fire:`, or an escaped one, such as `\:fire\:`.
+     *
+     * Replacing shortcodes runs `str_replace()` with every known shortcode over the whole string, which takes
+     * milliseconds for long text. Finding the candidates with one regex and looking them up is far cheaper, so the
+     * replacement only runs when it has something to replace. The list is only loaded when the string has a candidate.
+     *
+     * @param  Closure(): array<string, string>  $shortcodes  Returns the shortcodes to look for, keyed by `:name:`
+     */
+    private static function containsShortcode(string $str, Closure $shortcodes, bool $escaped = false): bool
+    {
+        // The lookahead leaves the closing colon unmatched, so `:10:fire:` yields both `10` and `fire`. The possessive
+        // quantifier keeps a long run after a colon, such as a `data:` URI, from exhausting the backtracking limit.
+        $pattern = $escaped ? '/\\\\:([^\s:\\\\]++)(?=\\\\:)/' : '/:([^\s:\\\\]++)(?=:)/';
+        $count = preg_match_all($pattern, $str, $matches);
+
+        if ($count === false) {
+            // A regex error can't rule out a shortcode
+            return true;
+        }
+
+        if ($count === 0) {
+            return false;
+        }
+
+        $shortcodes = $shortcodes();
+
+        return array_any($matches[1], fn (string $name): bool => isset($shortcodes[":$name:"]));
+    }
+
     /** @return array<string, string> */
     private static function shortcodeEscapeMap(): array
     {
@@ -580,8 +615,8 @@ class Str extends \Illuminate\Support\Str
         $shortcodes = array_keys($reflectionMethod->invoke(null));
 
         self::$shortcodeEscapeMap = array_combine(
-            array_map(fn (string $shortcode) => ":$shortcode:", $shortcodes),
-            array_map(fn (string $shortcode) => "\\:$shortcode\\:", $shortcodes),
+            array_map(fn (string $shortcode): string => ":$shortcode:", $shortcodes),
+            array_map(fn (string $shortcode): string => "\\:$shortcode\\:", $shortcodes),
         );
 
         return self::$shortcodeEscapeMap;
@@ -592,7 +627,10 @@ class Str extends \Illuminate\Support\Str
      */
     public static function shortcodesToEmoji(string $str): string
     {
-        if (! str_contains($str, ':')) {
+        // Check LitEmoji's current list, which includes any aliases registered with `LitEmoji::config()`
+        $codepoints = fn (): array => new ReflectionMethod(LitEmoji::class, 'getShortcodeCodepoints')->invoke(null);
+
+        if (! self::containsShortcode($str, $codepoints)) {
             return $str;
         }
 
@@ -724,7 +762,7 @@ class Str extends \Illuminate\Support\Str
      */
     public static function unescapeShortcodes(string $str): string
     {
-        if (! str_contains($str, ':')) {
+        if (! self::containsShortcode($str, self::shortcodeEscapeMap(...), escaped: true)) {
             return $str;
         }
 

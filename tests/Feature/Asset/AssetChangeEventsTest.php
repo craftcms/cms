@@ -15,6 +15,7 @@ use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
 use CraftCms\Cms\Asset\Validation\AssetRules;
+use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Image\Data\ImageTransform;
 use CraftCms\Cms\Image\Events\DeletingTransformedImage;
@@ -138,15 +139,18 @@ it('reports nothing when a new asset is saved with its folder already set', func
         ->and(($this->of)(AssetFileChanged::class))->toHaveCount(0);
 });
 
-it('does not report a move that was rolled back', function () {
+it('moves the file back without reporting the move when the move is rolled back', function () {
     $asset = ($this->image)();
     $root = app(Folders::class)->getFolderById($this->rootId);
 
     DB::beginTransaction();
-    app(Assets::class)->moveAsset($asset, $root);
+    expect(app(Assets::class)->moveAsset($asset, $root))->toBeTrue()
+        ->and($this->disk->exists('a-b.jpg'))->toBeTrue();
     DB::rollBack();
 
-    expect(($this->of)(AssetFileChanged::class))->toHaveCount(0);
+    expect(($this->of)(AssetFileChanged::class))->toHaveCount(0)
+        ->and($this->disk->exists('My Photos/a b.jpg'))->toBeTrue()
+        ->and($this->disk->exists('a-b.jpg'))->toBeFalse();
 });
 
 it('reports deleted files unless the file is kept', function () {
@@ -227,6 +231,26 @@ it('reports a transform file deleted because its transform’s settings changed'
     expect($deleted)->toHaveCount(1)
         ->and($deleted[0]->urls())->toBe([$url, strtok($url, '?')]);
 });
+
+it('deletes transform files even if a cache invalidation listener throws', function (bool $staleIndex) {
+    $asset = ($this->image)();
+    $transform = new ImageTransform(['width' => 100]);
+    app(AssetTransformers::class)->withImmediateTransforms(fn () => $asset->getUrl($transform));
+    $path = collect($this->disk->allFiles('_'.$this->volume->uid))->sole();
+
+    Event::listen(CacheTagsInvalidated::class, fn () => throw new RuntimeException('Invalidation failed'));
+    $transformer = app(ImageTransformer::class);
+    $asset->dateModified = now()->addMinute();
+    expect(fn () => $staleIndex
+        ? $transformer->getTransformIndex($asset, $transform)
+        : $transformer->invalidateAssetTransforms($asset)
+    )->toThrow(RuntimeException::class, 'Invalidation failed');
+
+    $deleted = ($this->of)(DeletingTransformedImage::class);
+    expect($this->disk->exists($path))->toBeFalse()
+        ->and($deleted)->toHaveCount(1)
+        ->and($deleted[0]->path)->toBe($path);
+})->with(['asset invalidation' => [false], 'stale index' => [true]]);
 
 it('reports a renamed folder’s old URL prefixes, including its transforms’', function () {
     // Disks put characters such as parentheses in URLs as they are, and only spaces get encoded

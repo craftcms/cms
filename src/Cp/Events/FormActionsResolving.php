@@ -4,8 +4,16 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Cp\Events;
 
+use CraftCms\Cms\Element\Events\ElementAltActionsResolving;
+use CraftCms\Cms\Http\Responses\CpScreenResponse;
+
 /**
  * @event FormActionsResolving The event that is triggered when preparing the page’s form actions.
+ *
+ * It fires for control panel screens built with {@see CpScreenResponse},
+ * including their slideouts, for release pages, and for templates that extend `_layouts/cp`.
+ *
+ * The event carries only the actions, so check the request’s route to target a page:
  *
  * ```php
  * use CraftCms\Cms\Cp\Events\FormActionsResolving;
@@ -13,14 +21,17 @@ namespace CraftCms\Cms\Cp\Events;
  * use Illuminate\Support\Facades\Event;
  *
  * Event::listen(function(FormActionsResolving $event) {
- *     if (request()->craftPath() == 'entries/edit-entry') {
+ *     if (request()->routeIs('craft.cp.settings.fields.edit')) {
  *         $event->formActions[] = [
- *             'label' => 'Save and view entry',
- *             'redirect' => Crypt::encrypt('{url}'),
+ *             'label' => 'Save and view usages',
+ *             'redirect' => Crypt::encrypt('settings/fields/edit/{id}#usages'),
  *         ];
  *     }
  * });
  * ```
+ *
+ * Element editors don’t fire it. Listen for {@see ElementAltActionsResolving}
+ * to change their Save menus, since it receives the element.
  *
  * @since 6.0.0
  */

@@ -10,7 +10,6 @@ use CraftCms\Cms\Asset\Elements\Asset as AssetElement;
 use CraftCms\Cms\Asset\Enums\FileKind;
 use CraftCms\Cms\Asset\Events\AssetReplaced;
 use CraftCms\Cms\Asset\Events\AssetReplacing;
-use CraftCms\Cms\Asset\Exceptions\AssetDisallowedExtensionException;
 use CraftCms\Cms\Asset\Validation\AssetRules;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
@@ -89,9 +88,11 @@ class Asset extends ElementMutationResolver
         }
 
         if (empty($newFolderId)) {
-            if (! $canIdentify) {
-                /** @var AssetElement $asset */
-                $asset->newFolderId = Folders::getRootFolderByVolumeId($volume->id)->id;
+            // Assets saved with another volume’s mutation are moved to its root folder. (Set in the arguments too, so
+            // an explicit `newFolderId: null` doesn’t overwrite it when the asset is populated.)
+            /** @var AssetElement $asset */
+            if (! $canIdentify || $asset->getVolumeId() !== $volume->id) {
+                $asset->newFolderId = $arguments['newFolderId'] = Folders::getRootFolderByVolumeId($volume->id)->id;
             }
         } else {
             $folder = Folders::getFolderById($newFolderId);
@@ -218,7 +219,7 @@ class Asset extends ElementMutationResolver
                 }
 
                 if (! in_array($extension, $allowedExtensions, true)) {
-                    throw new AssetDisallowedExtensionException(t('“{extension}” is not an allowed file extension.', [
+                    throw new UserError(t('“{extension}” is not an allowed file extension.', [
                         'extension' => $extension,
                     ]));
                 }
@@ -239,7 +240,7 @@ class Asset extends ElementMutationResolver
 
             $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
             if (! in_array($extension, $allowedExtensions, true)) {
-                throw new AssetDisallowedExtensionException(t('“{extension}” is not an allowed file extension.', [
+                throw new UserError(t('“{extension}” is not an allowed file extension.', [
                     'extension' => $extension,
                 ]));
             }

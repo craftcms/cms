@@ -7,7 +7,6 @@ namespace CraftCms\Cms\Http\Controllers\Elements;
 use CraftCms\Cms\Cp\Enums\Appearance;
 use CraftCms\Cms\Cp\Html\ElementHtml;
 use CraftCms\Cms\Element\ElementHelper;
-use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Http\Requests\ElementIndexRequest;
 use CraftCms\Cms\Support\Search;
@@ -20,10 +19,6 @@ use Illuminate\Http\JsonResponse;
 class SearchController
 {
     private ElementIndexRequest $request;
-
-    public function __construct(
-        private readonly Elements $elements,
-    ) {}
 
     public function __invoke(ElementIndexRequest $request): JsonResponse
     {
@@ -115,22 +110,7 @@ class SearchController
             return;
         }
 
-        if ($referenceElementId = $this->request->input('referenceElementId')) {
-            $ownerId = $this->request->input('referenceElementOwnerId');
-            $siteId = $this->request->input('referenceElementSiteId');
-            $criteria = [];
-
-            if ($ownerId) {
-                $criteria['ownerId'] = $ownerId;
-            }
-
-            $condition->referenceElement = $this->elements->getElementById(
-                (int) $referenceElementId,
-                siteId: $siteId,
-                criteria: $criteria,
-            );
-        }
-
+        // ElementIndexRequest::condition() has set its reference element
         $condition->modifyQuery($query);
     }
 }

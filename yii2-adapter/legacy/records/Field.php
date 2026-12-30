@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -36,14 +37,8 @@ class Field extends ActiveRecord
 {
     use SoftDeleteTrait;
 
-    /**
-     * @var string|null
-     */
     private ?string $_oldHandle = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -62,18 +57,12 @@ class Field extends ActiveRecord
 
     /**
      * Returns the old handle.
-     *
-     * @return string|null
      */
     public function getOldHandle(): ?string
     {
         return $this->_oldHandle;
     }
 
-    /**
-     * @inheritdoc
-     * @return string
-     */
     public static function tableName(): string
     {
         return Table::FIELDS;

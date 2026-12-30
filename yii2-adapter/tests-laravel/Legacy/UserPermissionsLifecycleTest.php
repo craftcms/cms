@@ -30,7 +30,7 @@ class UserPermissionsLifecycleTest extends TestCase
 
         $legacyService->reset();
 
-        self::assertCount(2, $services);
-        self::assertNotSame($services[0], $services[1]);
+        $this->assertCount(2, $services);
+        $this->assertNotSame($services[0], $services[1]);
     }
 }

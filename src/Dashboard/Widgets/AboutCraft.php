@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Dashboard\Widgets;
 
+use CraftCms\Cms\Component\Contracts\ProjectConfigCompatible;
 use CraftCms\Cms\Cp\AboutCraft as AboutCraftInfo;
 use Override;
 
@@ -15,7 +16,7 @@ use function CraftCms\Cms\t;
  *
  * @since 6.0.0
  */
-class AboutCraft extends Widget
+class AboutCraft extends Widget implements ProjectConfigCompatible
 {
     /** @param array<string, mixed> $config */
     public function __construct(

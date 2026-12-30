@@ -113,7 +113,6 @@
     addToRelease,
     discardDraft,
     errorPaths,
-    errors,
     form,
     uiPayload,
     onMutation,
@@ -123,9 +122,10 @@
     refreshUi,
     refreshLayout,
     save,
-    sidebarErrors,
     sidebarPayload,
     sidebarRenderer,
+    fieldErrors,
+    sidebarFieldErrors,
     startEditingDraft,
     releaseDraftLocked,
     submitAction,
@@ -153,16 +153,6 @@
     provide(AssistantEditorKey, assistantEditor);
     onBeforeUnmount(registerAssistantEditor(assistantEditor));
   }
-
-  /**
-   * Fields outside of a tab — in a field layout whose tab was never saved,
-   * say — need the spacing a tab would otherwise give them.
-   */
-  const hasUntabbedFields = computed(
-    () =>
-      uiPayload.value?.nodes.some((node) => node.component !== 'craft:tab') ??
-      false
-  );
 
   /** Field layout tabs that render as details panels, rather than tabs. */
   const sidebarTabs = computed(
@@ -299,7 +289,8 @@
   }
 
   function primaryAction(options?: FormSaveOptions): void {
-    if (payload.editorActions.primary.panelId) {
+    // A slideout's "Save and continue editing" saves, as Cmd/Ctrl+S does.
+    if (payload.editorActions.primary.panelId && options?.redirect !== false) {
       detailsPanels.value?.select(payload.editorActions.primary.panelId);
       return;
     }
@@ -514,7 +505,7 @@
             id: `editor-button-${index}`,
             label: button.label,
             description,
-            icon: 'pen-to-square',
+            icon: 'floppy-disk',
             run: button.onClick,
           }))
       );
@@ -561,7 +552,7 @@
         id: 'editor-copy-id',
         label: t('Copy ID'),
         description,
-        icon: 'clipboard',
+        icon: 'custom-icons/clone-dashed',
         action: {type: 'clipboard', value: String(id)},
       });
 
@@ -570,7 +561,7 @@
           id: 'editor-copy-reference-tag',
           label: t('Copy reference tag'),
           description,
-          icon: 'clipboard',
+          icon: 'custom-icons/clone-dashed',
           action: {type: 'clipboard', value: `{${payload.refHandle}:${id}}`},
         });
       }
@@ -581,7 +572,7 @@
         id: 'editor-copy-url',
         label: t('Copy URL'),
         description,
-        icon: 'clipboard',
+        icon: 'custom-icons/clone-dashed',
         action: {type: 'clipboard', value: payload.elementUrl},
       });
     }
@@ -605,7 +596,8 @@
     submitButtonLabel: payload.editorActions.primary.label,
     // The element supplies its own full set of alternate saves — including its
     // own "Save and continue editing" — so the layout's default would duplicate.
-    defaultFormActions: [],
+    // A slideout leaves the element's out, so it gets the layout's instead.
+    defaultFormActions: isSlideout && !workflowActionsOnly ? undefined : [],
     formActions: workflowActionsOnly ? [] : formActionItems.value,
     formAdditionalButtons: workflowActionsOnly ? [] : saveButtons.value,
     editUrl: payload.cpEditUrl,
@@ -669,7 +661,7 @@
       :key="button.label"
       type="button"
       :variant="button.variant ?? 'outline'"
-      @click="dispatchBehavior(button.behavior, false, $event)"
+      @click="dispatchBehavior(button.behavior, false, $event, button.label)"
     >
       <craft-icon
         v-if="button.icon"
@@ -759,7 +751,6 @@
         <craft-callout
           v-if="payload.workflow.convertedToDraft && !workflowReviewLocked"
           variant="warning"
-          icon="triangle-exclamation"
           rounded="none"
           appearance="fill"
         >
@@ -848,7 +839,6 @@
         <craft-callout
           v-if="activity.isStale.value"
           variant="warning"
-          icon="triangle-exclamation"
           appearance="fill"
           rounded="none"
         >
@@ -921,7 +911,6 @@
         <craft-callout
           v-if="payload.mergeNotice"
           variant="warning"
-          icon="triangle-exclamation"
           rounded="none"
           appearance="fill"
         >
@@ -946,21 +935,18 @@
           :is="formWrapper ?? 'div'"
           v-bind="formWrapper ? {editor, region: 'content'} : {}"
         >
-          <component
-            :is="hasUntabbedFields ? 'craft-field-group' : 'div'"
-            v-if="uiPayload"
-          >
+          <div v-if="uiPayload">
             <UiRenderer
               ref="renderer"
               :payload="uiPayload"
-              :errors="errors"
+              :errors="fieldErrors"
               :refresh="uiPayload.refreshable ? refreshLayout : undefined"
               :modified="autosave.modified.value"
               :read-only="fieldsLocked"
               :sidebar-tab-outlets="sidebarTabOutlets"
               @update:mutation="onMutation"
             />
-          </component>
+          </div>
         </component>
 
         <slot :payload="payload" />
@@ -1053,16 +1039,16 @@
               :is="formWrapper ?? 'div'"
               v-bind="formWrapper ? {editor, region: 'sidebar'} : {}"
             >
-              <craft-field-group v-if="sidebarPayload">
+              <div v-if="sidebarPayload">
                 <UiRenderer
                   ref="sidebarRenderer"
                   :payload="sidebarPayload"
-                  :errors="sidebarErrors"
+                  :errors="sidebarFieldErrors"
                   :modified="autosave.modified.value"
                   :read-only="fieldsLocked"
                   @update:mutation="onSidebarMutation"
                 />
-              </craft-field-group>
+              </div>
             </component>
           </template>
         </MetadataDetailsContent>

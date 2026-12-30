@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -28,7 +29,6 @@ use yii\db\Exception;
 use function CraftCms\Cms\normalizeVersion;
 
 /**
- * @inheritdoc
  * @method TableSchema|null getTableSchema($name, $refresh = false) Obtains the schema information for the named table.
  * @property Connection $db
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -41,9 +41,6 @@ class Schema extends \yii\db\mysql\Schema
     public const TYPE_LONGTEXT = 'longtext';
     public const TYPE_ENUM = 'enum';
 
-    /**
-     * @inheritdoc
-     */
     public $columnSchemaClass = ColumnSchema::class;
 
     /**
@@ -56,9 +53,6 @@ class Schema extends \yii\db\mysql\Schema
      */
     public ?string $tempMyCnfPath = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -73,7 +67,6 @@ class Schema extends \yii\db\mysql\Schema
      * Returns whether a table supports 4-byte characters.
      *
      * @param string $table The table to check
-     * @return bool
      * @throws InvalidArgumentException if $table is invalid
      * @since 5.0.0
      */
@@ -94,9 +87,6 @@ class Schema extends \yii\db\mysql\Schema
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function findTableNames($schema = ''): array
     {
         $sql = 'SHOW FULL TABLES';
@@ -127,8 +117,6 @@ class Schema extends \yii\db\mysql\Schema
     /**
      * Quotes a database name for use in a query.
      *
-     * @param string $name
-     * @return string
      * @deprecated in 5.4.0
      */
     public function quoteDatabaseName(string $name): string
@@ -337,7 +325,6 @@ class Schema extends \yii\db\mysql\Schema
 
     /**
      * @param array $info
-     * @return ColumnSchema
      */
     protected function loadColumnSchema($info): ColumnSchema
     {
@@ -521,7 +508,6 @@ SQL;
      * once `--defaults-file` is passed to `mysqldump`/`mysql`.
      *
      * @param string $program The program whose defaults should be checked (`mysqldump` or `mysql`)
-     * @return string
      */
     private function _sslDefaultsFromConfigFiles(string $program): string
     {
@@ -541,9 +527,6 @@ SQL;
 
     /**
      * Returns SSL/TLS my.cnf directives from the given `--print-defaults` output.
-     *
-     * @param string $output
-     * @return string
      */
     private function _sslDirectivesFromPrintDefaults(string $output): string
     {
@@ -597,8 +580,6 @@ SQL;
     /**
      * Returns the row format for the given table, if known.
      *
-     * @param string $table
-     * @return string|null
      * @throws Exception
      * @since 5.9.6
      */
@@ -615,8 +596,6 @@ SQL;
     /**
      * Sets the row format for the given table.
      *
-     * @param string $table
-     * @param string $rowFormat
      * @throws Exception
      * @since 5.9.6
      */

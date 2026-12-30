@@ -14,7 +14,7 @@ use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Arr;
 use LogicException;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 6.0.0

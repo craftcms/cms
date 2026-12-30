@@ -40,14 +40,14 @@ readonly class CommandPaletteController
 
         return new JsonResponse([
             'providers' => array_values(array_map(
-                fn (SearchProvider $provider) => [
+                fn (SearchProvider $provider): array => [
                     'handle' => $provider->getHandle(),
                     'label' => $provider->getLabel(),
                 ],
                 $this->commandPalette->getAvailableSearchProviders($user),
             )),
             'actions' => collect($this->actions->all($user))
-                ->reject(fn (CommandPaletteItem $action) => $action->searchOnly)
+                ->reject(fn (CommandPaletteItem $action): bool => $action->searchOnly)
                 ->values()
                 ->toArray(),
         ]);

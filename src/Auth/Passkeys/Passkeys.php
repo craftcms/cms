@@ -13,6 +13,7 @@ use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
+use InvalidArgumentException;
 use ParagonIE\ConstantTime\Base64UrlSafe;
 use Throwable;
 use Webauthn\AuthenticatorAssertionResponse;
@@ -20,6 +21,7 @@ use Webauthn\AuthenticatorAttestationResponse;
 use Webauthn\CredentialRecord;
 use Webauthn\PublicKeyCredential;
 use Webauthn\PublicKeyCredentialCreationOptions;
+use Webauthn\PublicKeyCredentialDescriptor;
 use Webauthn\PublicKeyCredentialOptions;
 use Webauthn\PublicKeyCredentialRequestOptions;
 use Webauthn\PublicKeyCredentialRpEntity;
@@ -104,7 +106,7 @@ class Passkeys
         $credentialRepository = $this->webauthnServer()->getCredentialRepository();
 
         $excludeCredentials = array_map(
-            fn (CredentialRecord $credential) => $credential->getPublicKeyCredentialDescriptor(),
+            fn (CredentialRecord $credential): PublicKeyCredentialDescriptor => $credential->getPublicKeyCredentialDescriptor(),
             $credentialRepository->findAllForUserEntity($userEntity),
         );
 
@@ -168,8 +170,13 @@ class Passkeys
             return false;
         }
 
-        $credentialRepository = $this->webauthnServer()->getCredentialRepository();
-        $credentialRepository->savedNamedCredentialSource($credentialRecord, $credentialName);
+        try {
+            $this->webauthnServer()->getCredentialRepository()->savedNamedCredentialSource($credentialRecord, $credentialName);
+        } catch (InvalidArgumentException $e) {
+            Log::warning('Passkey registration failed: '.$e->getMessage());
+
+            return false;
+        }
 
         return true;
     }

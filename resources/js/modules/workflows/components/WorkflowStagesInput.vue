@@ -114,7 +114,7 @@
     return [
       {
         label: t('Remove stage'),
-        icon: 'trash',
+        icon: 'xmark',
         variant: 'danger',
         disabled: props.modelValue.length === 1,
         onClick: () => removeStage(index),
@@ -182,6 +182,7 @@
           </CraftInput>
 
           <UiRenderer
+            layout="none"
             v-if="stageUi(modelValue[index]!)"
             :key="modelValue[index]!.type"
             :payload="stageUi(modelValue[index]!)!"

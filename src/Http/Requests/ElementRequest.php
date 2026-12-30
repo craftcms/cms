@@ -252,7 +252,7 @@ class ElementRequest extends FormRequest
         $provisional = Arr::get($this->overrides, 'isProvisionalDraft', $this->input('provisional'));
         [$siteId, $preferSites] = $this->site();
 
-        $createQuery = function (bool $withNestedContext = true) use ($draftId, $revisionId, $hasExplicitProvisional, $provisional, $siteId, $preferSites) {
+        $createQuery = function (bool $withNestedContext = true) use ($draftId, $revisionId, $hasExplicitProvisional, $provisional, $siteId, $preferSites): ElementQueryInterface {
             $elementQuery = $this->elementQuery($withNestedContext)
                 ->draftId($draftId ? (int) $draftId : null)
                 ->revisionId($revisionId ? (int) $revisionId : null)
@@ -326,6 +326,22 @@ class ElementRequest extends FormRequest
             ->drafts(null)
             ->provisionalDrafts(null)
             ->revisions(null)
+            ->status(null)
+            ->one();
+
+        if ($element) {
+            return $element;
+        }
+
+        // A revision is still there to view once its element is deleted, as when it was nested in an owner revision
+        // and removed since, as it is when requested by its revision ID
+        $element = $this->elementQuery()
+            ->id($elementId)
+            ->siteId($siteId)
+            ->preferSites($preferSites)
+            ->unique()
+            ->revisions()
+            ->trashed(null)
             ->status(null)
             ->one();
 

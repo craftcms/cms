@@ -85,9 +85,9 @@ export default {
       .filter((sf) => globs.find((glob) => sf.fileName.includes(glob)));
   },
   plugins: [
-    // Expand type aliases into `parsedTypes`, which `.storybook/preview.ts`
-    // reads via `setStorybookHelpersConfig({typeRef: 'parsedTypes'})`.
-    typeParserPlugin({propertyName: 'parsedTypes'}),
+    // Expand type aliases into `parsedType`, which Storybook reads in place
+    // of `type` to build controls.
+    typeParserPlugin({propertyName: 'parsedType'}),
 
     // Add a plugin to prevent inheritance tree analysis errors
     {

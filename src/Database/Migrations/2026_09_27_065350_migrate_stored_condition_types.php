@@ -130,7 +130,7 @@ return new class extends Migration
 
         foreach ([Table::FIELDLAYOUTS => 'config', Table::FIELDS => 'settings'] as $table => $column) {
             foreach (DB::table($table)->whereNotNull($column)->lazyById() as $row) {
-                $config = json_decode($row->$column, flags: JSON_THROW_ON_ERROR);
+                $config = json_decode($row->{$column}, flags: JSON_THROW_ON_ERROR);
                 $updated = $this->updateConfig($config);
 
                 if ($updated !== $config) {

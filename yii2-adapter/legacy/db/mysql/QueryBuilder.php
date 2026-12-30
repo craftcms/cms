@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,16 +15,12 @@ use CraftCms\Cms\Support\Json;
 use Illuminate\Support\Facades\DB as DbFacade;
 
 /**
- * @inheritdoc
  * @property Connection $db Connection the DB connection that this command is associated with.
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
 class QueryBuilder extends \yii\db\mysql\QueryBuilder
 {
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -33,7 +30,6 @@ class QueryBuilder extends \yii\db\mysql\QueryBuilder
     }
 
     /**
-     * @inheritdoc
      * @param string $table the name of the table to be created. The name will be properly quoted by the method.
      * @param array $columns the columns (name => definition) in the new table.
      * @param string|null $options additional SQL fragment that will be appended to the generated SQL.
@@ -163,14 +159,13 @@ class QueryBuilder extends \yii\db\mysql\QueryBuilder
      *
      * @param string $column The column name to extract from
      * @param string[] $path The path to the value to extract
-     * @return string
      * @since 5.0.0
      */
     public function jsonExtract(string $column, array $path): string
     {
         $column = $this->db->quoteColumnName($column);
         $path = $this->db->quoteValue(
-            sprintf('$.%s', implode('.', array_map(fn(string $seg) => sprintf('"%s"', $seg), $path)))
+            sprintf('$.%s', implode('.', array_map(fn (string $seg): string => sprintf('"%s"', $seg), $path)))
         );
 
         // Maria doesn't support ->/->> operators :(
@@ -186,7 +181,6 @@ class QueryBuilder extends \yii\db\mysql\QueryBuilder
      *
      * @param string $targetSql SQL that expresses the JSON value
      * @param mixed $value The value to check for (**not** JSON-encoded)
-     * @return string
      * @since 5.0.0
      */
     public function jsonContains(string $targetSql, mixed $value): string

@@ -200,8 +200,10 @@ readonly class JobProgress
     /**
      * Returns whether a worker is running a job.
      *
-     * Jobs reserved for longer than the queue's `retry_after` don't count. Their worker died
-     * without reporting back, and the queue gives those jobs to another worker.
+     * Jobs reserved for longer than the longest `retry_after` of any queue connection, and at least
+     * 360 seconds, don't count. Their worker died without reporting back, and the queue gives those
+     * jobs to another worker. Drivers such as SQS have no `retry_after` and redeliver jobs after the
+     * queue's visibility timeout, so set `retry_after` on those connections to that timeout.
      */
     public function hasReservedJobs(): bool
     {
@@ -210,9 +212,11 @@ readonly class JobProgress
 
     private function reservedClaim(): Claim
     {
-        $retryAfter = config(sprintf('queue.connections.%s.retry_after', config('queue.default')));
+        /** @var array<string, array<string, mixed>> $connections */
+        $connections = config('queue.connections', []);
+        $retryAfter = max([360, ...array_map(fn (array $connection): int => (int) ($connection['retry_after'] ?? 0), $connections)]);
 
-        return new Claim('status', JobStatus::Reserved, JobStatus::Pending, ttl: is_numeric($retryAfter) ? (int) $retryAfter : 360);
+        return new Claim('status', JobStatus::Reserved, JobStatus::Pending, ttl: $retryAfter);
     }
 
     /**

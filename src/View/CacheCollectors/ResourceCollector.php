@@ -64,7 +64,7 @@ readonly class ResourceCollector implements CacheCollectorInterface
             'html' => $buffer['html'],
             'metaTags' => $this->resourceArguments($buffer['metaTags']),
             'jsImports' => $buffer['jsImports'],
-        ], fn (mixed $payload) => $payload !== [] && $payload !== null);
+        ], fn (mixed $payload): bool => $payload !== [] && $payload !== null);
     }
 
     public function apply(mixed $payload, TemplateCacheContext $context): void
@@ -139,6 +139,6 @@ readonly class ResourceCollector implements CacheCollectorInterface
      */
     private function resourceArguments(array $entries): array
     {
-        return array_map(fn (ResourceEntry $entry) => $entry->arguments, $entries);
+        return array_map(fn (ResourceEntry $entry): array => $entry->arguments, $entries);
     }
 }

@@ -215,6 +215,8 @@ export class Modal extends Base<ModalSettings> {
     this.$liveRegion = document.createElement('span');
     this.$liveRegion.className = 'sr-only';
     this.$liveRegion.setAttribute('role', 'status');
+    // Reads each line as it's added, not every line still in the region
+    this.$liveRegion.setAttribute('aria-atomic', 'false');
 
     // Create the shade.
     this.$shade = document.createElement('div');

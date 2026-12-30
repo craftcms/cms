@@ -16,11 +16,11 @@ use Illuminate\Support\Str;
 
 uses(DatabaseTestCase::class);
 
-afterEach(function() {
+afterEach(function(): void {
     DeprecatedConcepts::resetSupport();
 });
 
-it('runs the legacy categories controller action when support tables are enabled', function() {
+it('runs the legacy categories controller action when support tables are enabled', function(): void {
     $this->artisan('craft:add-categories-support --force --no-interaction')->assertSuccessful();
     $this->artisan('craft:add-tags-support --force --no-interaction')->assertSuccessful();
     DeprecatedConcepts::resetSupport();
@@ -77,7 +77,7 @@ it('runs the legacy categories controller action when support tables are enabled
         ->toBe('Category Title');
 });
 
-it('rejects non-positive queue batch sizes', function(int $batchSize) {
+it('rejects non-positive queue batch sizes', function(int $batchSize): void {
     Queue::fake();
 
     $controller = new ResaveController('resave', Craft::$app);

@@ -20,7 +20,7 @@ class Ping extends Query
         return [
             'ping' => [
                 'type' => Type::string(),
-                'resolve' => fn () => 'pong',
+                'resolve' => fn (): string => 'pong',
             ],
         ];
     }

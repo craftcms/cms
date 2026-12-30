@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,14 +25,8 @@ class IdpAttributeUserMapper extends Component implements UserMapInterface
 {
     use SetUserValueTrait;
 
-    /**
-     * @var string
-     */
     public string $idpProperty;
 
-    /**
-     * @inheritDoc
-     */
     public function __invoke(User $user, mixed $data): User
     {
         $value = Arr::get($data, $this->idpProperty);

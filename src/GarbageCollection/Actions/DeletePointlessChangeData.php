@@ -21,11 +21,11 @@ class DeletePointlessChangeData extends GarbageCollectionAction
         ] as $table) {
             $this->components->task(
                 sprintf('deleting pointless rows in the %s table', $table),
-                function () use ($table) {
+                function () use ($table): void {
                     // fetch any rows in the table for canonical elements that don't have any drafts
                     DB::table($table, 't')
                         ->join(Table::ELEMENTS.' as e', 'e.id', 't.elementId')
-                        ->leftJoin(Table::ELEMENTS.' as d', function (JoinClause $join) {
+                        ->leftJoin(Table::ELEMENTS.' as d', function (JoinClause $join): void {
                             $join->whereColumn('d.canonicalId', 'e.id')
                                 ->whereNotNull('d.draftId');
                         })
@@ -35,7 +35,7 @@ class DeletePointlessChangeData extends GarbageCollectionAction
                         ->select('t.elementId')
                         ->cursor()
                         ->chunk(100)
-                        ->each(function ($chunk) use ($table) {
+                        ->each(function ($chunk) use ($table): void {
                             DB::table($table)
                                 ->whereIn('elementId', $chunk->pluck('elementId'))
                                 ->delete();

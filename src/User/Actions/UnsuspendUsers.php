@@ -6,6 +6,7 @@ namespace CraftCms\Cms\User\Actions;
 
 use CraftCms\Cms\Element\Actions\ElementAction;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
+use CraftCms\Cms\Element\Queries\UserQuery;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\User\Contracts\CraftUser;
@@ -29,7 +30,7 @@ class UnsuspendUsers extends ElementAction
 
     public function getTriggerHtml(): ?string
     {
-        HtmlStack::jsWithVars(fn ($type) => <<<JS
+        HtmlStack::jsWithVars(fn ($type): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,
@@ -59,8 +60,8 @@ JS, [
     #[Override]
     public function performAction(ElementQueryInterface $query): bool
     {
-        // Get the users that are suspended
-        $query->status(User::STATUS_SUSPENDED);
+        UserQuery::applyStatus($query, User::STATUS_SUSPENDED, $query);
+
         /** @var User[] $users */
         $users = $query->all();
         $currentUser = currentUser();
@@ -69,7 +70,7 @@ JS, [
             return false;
         }
 
-        $successCount = count(array_filter($users, function (User $user) use ($currentUser) {
+        $successCount = count(array_filter($users, function (User $user) use ($currentUser): bool {
             if (! Users::canSuspend($currentUser, $user)) {
                 return false;
             }

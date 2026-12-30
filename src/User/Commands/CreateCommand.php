@@ -117,6 +117,8 @@ class CreateCommand extends Command
                 : $defaultActivate;
         }
 
+        $user->pending = ! $user->active;
+
         if (! $user->validate(['email', 'username'])) {
             $this->components->error('Failed to save the user.');
             $this->components->error(implode(PHP_EOL, $user->errors()->all()));
@@ -127,7 +129,7 @@ class CreateCommand extends Command
         $failed = false;
         $this->components->task(
             description: 'Saving the user',
-            task: function () use ($elements, $user, &$failed) {
+            task: function () use ($elements, $user, &$failed): bool {
                 $failed = ! $elements->saveElement($user, false);
 
                 return $failed;
@@ -144,7 +146,7 @@ class CreateCommand extends Command
         $groupIds = array_merge(
             $this->option('groupIds'),
             array_map(
-                fn ($handle) => UserGroups::getGroupByHandle($handle)->id ?? null,
+                fn ($handle): ?int => UserGroups::getGroupByHandle($handle)->id ?? null,
                 $this->option('groups')
             ),
         );
@@ -152,17 +154,17 @@ class CreateCommand extends Command
         if ($groupIds) {
             $this->components->task(
                 description: 'Assigning the user to groups',
-                task: function () use ($users, $user, $groupIds) {
+                task: function () use ($users, $user, $groupIds): void {
                     $users->assignUserToGroups($user->id, $groupIds);
                 }
             );
         }
 
         if (! $user->active) {
-            if ($this->option('send-activation-email') || confirm('Send an activation email now?')) {
+            if ($this->option('send-activation-email') || ($this->input->isInteractive() && confirm('Send an activation email now?'))) {
                 $this->components->task(
                     'Sending activation email...',
-                    function () use ($users, $user) {
+                    function () use ($users, $user): void {
                         $users->sendActivationEmail($user);
                     }
                 );
@@ -170,7 +172,7 @@ class CreateCommand extends Command
                 return self::SUCCESS;
             }
 
-            $this->call('craft:users:activation-url', ['user' => $user->id]);
+            return $this->call('craft:users:activation-url', ['user' => $user->id]);
         }
 
         return self::SUCCESS;

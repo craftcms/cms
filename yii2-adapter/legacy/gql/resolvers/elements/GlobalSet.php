@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,24 +15,19 @@ use CraftCms\Cms\Element\ElementCollection;
 use yii\base\UnknownMethodException;
 
 /**
- * Class GlobalSet
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  * @deprecated in 6.0.0
  */
 class GlobalSet extends ElementResolver
 {
-    /**
-     * @inheritdoc
-     */
     public static function prepareQuery(mixed $source, array $arguments, ?string $fieldName = null): mixed
     {
         $query = GlobalSetElement::find();
 
         foreach ($arguments as $key => $value) {
             try {
-                $query->$key($value);
+                $query->{$key}($value);
             } catch (UnknownMethodException $e) {
                 if ($value !== null) {
                     throw $e;

@@ -1,4 +1,5 @@
 import {actionClient, getActionUrl, t, isHttpError} from '@craftcms/ui';
+import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
 import {useEventListener} from '@vueuse/core';
 import {computed, shallowRef} from 'vue';
 import {router} from '@inertiajs/vue3';
@@ -190,13 +191,16 @@ export function useAssetFolderActions(
       t('Untitled');
     if (
       !ids.length ||
-      !confirm(
-        ids.length === 1
-          ? t('Really delete folder “{folder}”?', {
-              folder: label,
-            })
-          : t('Really delete the selected folders?')
-      )
+      !(await confirmInDialog({
+        label: t('Delete folder'),
+        message:
+          ids.length === 1
+            ? t('Really delete folder “{folder}”?', {
+                folder: label,
+              })
+            : t('Really delete the selected folders?'),
+        confirmLabel: t('Delete'),
+      }))
     ) {
       return;
     }

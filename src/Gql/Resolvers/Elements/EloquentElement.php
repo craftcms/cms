@@ -30,7 +30,7 @@ class EloquentElement extends ElementResolver
             $query = $elementType::find();
         } else {
             // If not, get the prepared element query
-            $query = $source->$fieldName;
+            $query = $source->{$fieldName};
         }
 
         // If it's preloaded, it's preloaded.
@@ -40,7 +40,7 @@ class EloquentElement extends ElementResolver
 
         foreach ($arguments as $key => $value) {
             try {
-                $query->$key($value);
+                $query->{$key}($value);
             } catch (BadMethodCallException $e) {
                 if ($value !== null) {
                     throw $e;

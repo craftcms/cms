@@ -6,8 +6,8 @@ namespace CraftCms\Cms\Mcp\Schema;
 
 use CraftCms\Cms\Mcp\Configuration\ConfigurationTypeInterface;
 use CraftCms\Cms\Mcp\Enums\ConfigurationOperation;
-use Mcp\Capability\Discovery\SchemaGenerator;
 use Mcp\Schema\Tool;
+use Mcp\Server\Capability\Discovery\SchemaGenerator;
 use ReflectionMethod;
 
 /**

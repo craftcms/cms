@@ -6,6 +6,11 @@ import WorkflowReviewPanel from './WorkflowReviewPanel.vue';
 import WorkflowUserReviewActions from '../user-review/WorkflowUserReviewActions.vue';
 import WorkflowUserReviewSummary from '../user-review/WorkflowUserReviewSummary.vue';
 
+const reviewer = (name: string) => ({
+  name,
+  avatar: {label: name, src: null, srcset: null, animated: null, style: ''},
+});
+
 const messages = vi.hoisted(() => ({
   showMessage: vi.fn(),
   notice: vi.fn(),
@@ -92,7 +97,7 @@ function workflowRun(overrides: Partial<WorkflowRun> = {}): WorkflowRun {
           approvalMode: 'total',
           approvalsRequired: 1,
           approvals: 0,
-          remainingReviewers: [{name: 'Ada'}],
+          remainingReviewers: [reviewer('Ada')],
         },
         events: [],
       },
@@ -367,14 +372,14 @@ describe('WorkflowReviewPanel', () => {
                     {
                       name: 'Editorial',
                       approvals: 2,
-                      carriedReviewers: [{name: 'Ada'}],
+                      carriedReviewers: [reviewer('Ada')],
                       remainingReviewers: [],
                     },
                     {
                       name: 'Legal',
                       approvals: 1,
-                      carriedReviewers: [{name: 'Ada'}],
-                      remainingReviewers: [{name: 'Lin'}],
+                      carriedReviewers: [reviewer('Ada')],
+                      remainingReviewers: [reviewer('Lin')],
                     },
                   ],
                 },
@@ -440,7 +445,7 @@ describe('WorkflowReviewPanel', () => {
                 approvalMode: 'total',
                 approvalsRequired: 2,
                 approvals: 1,
-                remainingReviewers: [{name: 'Grace'}],
+                remainingReviewers: [reviewer('Grace')],
               },
             },
           ],
@@ -620,6 +625,11 @@ describe('WorkflowReviewPanel', () => {
         {
           message:
             'Every stage needs enough eligible reviewers to meet its approval threshold.',
+          errors: {
+            workflow: [
+              'Every stage needs enough eligible reviewers to meet its approval threshold.',
+            ],
+          },
         },
         422
       )
@@ -699,7 +709,7 @@ describe('WorkflowReviewPanel', () => {
                   approvalMode: 'total',
                   approvalsRequired: 2,
                   approvals: 1,
-                  remainingReviewers: [{name: 'Grace'}, {name: 'Lin'}],
+                  remainingReviewers: [reviewer('Grace'), reviewer('Lin')],
                 },
                 events: [
                   timelineItem({
@@ -712,7 +722,7 @@ describe('WorkflowReviewPanel', () => {
                   }),
                   timelineItem({
                     id: 'change-request',
-                    icon: 'xmark-large',
+                    icon: 'xmark',
                     description: 'requested changes',
                     actor: activityTarget('Grace'),
                     decision: 'rejected',
@@ -729,7 +739,7 @@ describe('WorkflowReviewPanel', () => {
                   }),
                   timelineItem({
                     id: 'automated-failure',
-                    icon: 'xmark-large',
+                    icon: 'xmark',
                     description: 'failed the stage',
                     actor: activityTarget('Craft CMS'),
                     decision: 'failed',
@@ -776,7 +786,7 @@ describe('WorkflowReviewPanel', () => {
                   approvalMode: 'total',
                   approvalsRequired: 1,
                   approvals: 1,
-                  approvedReviewers: [{name: 'Ada'}],
+                  approvedReviewers: [reviewer('Ada')],
                   remainingReviewers: [],
                 },
                 events: [
@@ -799,7 +809,7 @@ describe('WorkflowReviewPanel', () => {
                   approvalMode: 'total',
                   approvalsRequired: 2,
                   approvals: 0,
-                  remainingReviewers: [{name: 'Grace'}, {name: 'Lin'}],
+                  remainingReviewers: [reviewer('Grace'), reviewer('Lin')],
                 },
                 events: [],
               },

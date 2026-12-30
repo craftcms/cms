@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Controllers\PluginStore;
 
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Http\Controllers\BaseUpdaterController;
+use CraftCms\Cms\License\LicenseInfoRefresh;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Support\Composer;
 use CraftCms\Cms\Update\Updates;
@@ -50,7 +51,9 @@ class InstallController extends BaseUpdaterController
         [$success, $errorDetails] = $this->installPluginInternal($this->data['handle'], $this->data['edition']);
 
         if ($success) {
-            return $this->sendFinished();
+            $this->setLicenseKey();
+
+            return $this->sendUpdateLicenseInfo();
         }
 
         $info = $this->plugins->getComposerPluginInfo($this->data['handle']);
@@ -80,6 +83,9 @@ class InstallController extends BaseUpdaterController
     {
         $this->plugins->enablePlugin($this->data['handle']);
 
+        // The license info step after the migrations reports the enabled plugin
+        app(LicenseInfoRefresh::class)->cancel();
+
         return $this->sendNextAction(self::ACTION_MIGRATE);
     }
 
@@ -89,7 +95,13 @@ class InstallController extends BaseUpdaterController
      */
     public function migrate(): Response
     {
-        return $this->runMigrations([$this->data['handle']]) ?? $this->sendFinished();
+        if ($response = $this->runMigrations([$this->data['handle']])) {
+            return $response;
+        }
+
+        $this->setLicenseKey();
+
+        return $this->sendUpdateLicenseInfo();
     }
 
     #[Override]
@@ -188,10 +200,11 @@ class InstallController extends BaseUpdaterController
         return $this->actionState(self::ACTION_CRAFT_INSTALL);
     }
 
-    #[Override]
-    protected function sendFinished(array $state = []): Response
+    /**
+     * Sets the plugin’s license key, if one was provided, before the license info is updated.
+     */
+    private function setLicenseKey(): void
     {
-        // Set the license key
         if ($this->data['licenseKey'] !== null) {
             try {
                 $this->plugins->setPluginLicenseKey($this->data['handle'], $this->data['licenseKey']);
@@ -200,8 +213,6 @@ class InstallController extends BaseUpdaterController
                 report($e);
             }
         }
-
-        return parent::sendFinished($state);
     }
 
     #[Override]

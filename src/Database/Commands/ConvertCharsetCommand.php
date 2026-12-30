@@ -77,7 +77,7 @@ class ConvertCharsetCommand extends Command
 
         try {
             foreach ($tableNames as $tableName) {
-                $this->components->task("Converting $tableName", function () use ($charset, $collation, $connection, $tableName) {
+                $this->components->task("Converting $tableName", function () use ($charset, $collation, $connection, $tableName): void {
                     $wrappedTable = $connection->getSchemaGrammar()->wrapTable($tableName);
                     $connection->statement("ALTER TABLE $wrappedTable CONVERT TO CHARACTER SET $charset COLLATE $collation");
                 });

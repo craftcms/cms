@@ -10,9 +10,9 @@ use CraftCms\Cms\Asset\Models\AssetIndexingSession;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-beforeEach(function() {
+beforeEach(function(): void {
     Schema::dropIfExists('assetindexdata');
-    Schema::create('assetindexdata', function(Blueprint $table) {
+    Schema::create('assetindexdata', function(Blueprint $table): void {
         $table->integer('id', true);
         $table->integer('sessionId');
         $table->integer('volumeId');
@@ -36,7 +36,7 @@ beforeEach(function() {
     $this->indexer = Craft::$app->getAssetIndexer();
 });
 
-it('returns computed legacy status flags', function() {
+it('returns computed legacy status flags', function(): void {
     $entry = $this->indexer->getNextIndexEntry($this->session);
 
     expect($this->indexer)->toBeInstanceOf(AssetIndexer::class)
@@ -46,7 +46,7 @@ it('returns computed legacy status flags', function() {
         ->and($entry->isSkipped)->toBeFalse();
 });
 
-it('translates legacy status writes', function() {
+it('translates legacy status writes', function(): void {
     $this->indexer->updateIndexEntry($this->entry->id, ['inProgress' => true]);
 
     expect($this->entry->refresh()->status)->toBe(AssetIndexStatus::Processing);
@@ -76,7 +76,7 @@ it('translates legacy status writes', function() {
     expect($skippedEntry->refresh()->status)->toBe(AssetIndexStatus::Skipped);
 });
 
-it('rejects contradictory legacy status writes', function() {
+it('rejects contradictory legacy status writes', function(): void {
     $this->indexer->updateIndexEntry($this->entry->id, [
         'inProgress' => true,
         'completed' => true,

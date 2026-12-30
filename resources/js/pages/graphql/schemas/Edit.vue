@@ -1,25 +1,16 @@
 <script setup lang="ts">
   import {t} from '@craftcms/ui';
   import {useAppLayout} from '@/common/composables/useAppLayout';
-  import LayoutSlot from '@/common/components/LayoutSlot.vue';
   import CraftInput from '@craftcms/ui/vue/CraftInput.vue';
-  import CraftSwitch from '@craftcms/ui/vue/CraftSwitch.vue';
   import PermissionTree from '@craftcms/ui/vue/CraftPermissionTree.vue';
   import {useSettingsSave} from '@/modules/settings/composables/useSettingsSave';
   import {store, update} from '@actions/Gql/SchemasController';
   import {useForm} from '@inertiajs/vue3';
   import CpContainer from '@/common/components/CpContainer.vue';
 
-  type TokenData = Pick<
-    CraftCms.Cms.Gql.Data.GqlToken,
-    'id' | 'enabled' | 'expiryDate'
-  >;
-
   interface SchemaForm {
     name: string;
     permissions: Array<string>;
-    enabled: boolean;
-    expiryDate: string;
   }
 
   type PermissionGroup = Omit<
@@ -31,7 +22,6 @@
 
   const props = defineProps<{
     schema: CraftCms.Cms.Gql.Data.GqlSchema;
-    token: TokenData | null;
     permissions: Array<PermissionGroup>;
     readOnly?: boolean;
   }>();
@@ -39,8 +29,6 @@
   const form = useForm<SchemaForm>({
     name: props.schema.name ?? '',
     permissions: props.schema.scope ?? [],
-    enabled: props.token?.enabled ?? true,
-    expiryDate: props.token?.expiryDate ?? '',
   });
   const initialPermissions = new Set(form.permissions);
 
@@ -49,9 +37,7 @@
       return store();
     }
 
-    return update({
-      schemaId: props.schema.isPublic ? 'public' : props.schema.id,
-    });
+    return update({schemaId: props.schema.id});
   };
 
   const {save} = useSettingsSave(form, routeAction, {
@@ -69,7 +55,6 @@
   <CpContainer>
     <div class="grid gap-3">
       <CraftInput
-        v-if="!schema.isPublic"
         :label="t('Name')"
         :help-text="t('What this schema will be called in the control panel.')"
         id="name"
@@ -81,7 +66,7 @@
         autofocus
       />
 
-      <hr v-if="!schema.isPublic" />
+      <hr />
 
       <section class="grid gap-3">
         <h2 class="cp-h3">
@@ -96,29 +81,4 @@
       </section>
     </div>
   </CpContainer>
-
-  <LayoutSlot v-if="schema.isPublic" name="content-details">
-    <div class="p-lg">
-      <craft-field-group>
-        <CraftSwitch
-          :label="t('Enabled')"
-          id="enabled"
-          name="enabled"
-          v-model="form.enabled"
-          :disabled="readOnly"
-          :error="form.errors.enabled"
-        />
-
-        <CraftInput
-          :label="t('Expiry Date')"
-          id="expiryDate"
-          name="expiryDate"
-          type="datetime-local"
-          v-model="form.expiryDate"
-          :disabled="readOnly"
-          :error="form.errors.expiryDate"
-        />
-      </craft-field-group>
-    </div>
-  </LayoutSlot>
 </template>

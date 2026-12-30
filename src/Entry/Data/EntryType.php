@@ -35,6 +35,7 @@ use CraftCms\RulesetValidation\Attributes\Ruleset;
 use Override;
 use RuntimeException;
 use Stringable;
+use Yiisoft\Html\Tag\Ul;
 
 use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
@@ -186,7 +187,7 @@ class EntryType extends Component implements Actionable, Chippable, Colorable, C
             $this->description !== $this->original->description ? t('Description') : null,
         ]));
 
-        if (! empty($attributes)) {
+        if ($attributes !== []) {
             array_unshift($indicators, [
                 'label' => t('This entry type’s {attributes} {totalAttributes, plural, =1{has} other{have}} been overridden.', [
                     'attributes' => mb_strtolower(collect($attributes)->sentence()),
@@ -238,9 +239,9 @@ class EntryType extends Component implements Actionable, Chippable, Colorable, C
     {
         return [
             t('ID') => $this->id,
-            t('Used by') => function () {
+            t('Used by') => function (): string|Ul {
                 $usages = $this->findUsages();
-                if (empty($usages)) {
+                if ($usages === []) {
                     return Html::tag('i', t('No usages'));
                 }
 

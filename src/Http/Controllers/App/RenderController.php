@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http\Controllers\App;
 
-use CraftCms\Cms\Asset\Data\Volume;
-use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Component\Contracts\Chippable;
 use CraftCms\Cms\Component\Contracts\Iconic;
 use CraftCms\Cms\Cp\Html\ElementHtml;
@@ -15,10 +13,12 @@ use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Queries\Contracts\NestedElementQueryInterface;
 use CraftCms\Cms\Element\Validation\Rules\ElementTypeRule;
+use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Data\MarkdownData;
 use CraftCms\Cms\Field\Markdown as MarkdownField;
 use CraftCms\Cms\Markdown\Markdown as MarkdownService;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\HtmlSanitizers;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use CraftCms\Cms\Support\Typecast;
@@ -37,7 +37,6 @@ readonly class RenderController
         private Drafts $drafts,
         private ElementHtml $elementHtml,
         private MenuHtml $menuHtml,
-        private Volumes $volumes,
     ) {}
 
     public function elements(Request $request): JsonResponse
@@ -154,7 +153,7 @@ readonly class RenderController
             'components.*.id' => ['required'],
             'components.*.instances' => ['required', 'array'],
             'withMenuItems' => ['nullable', 'boolean'],
-            'menuId' => ['nullable'],
+            'menuId' => [Rule::requiredIf($request->boolean('withMenuItems')), 'nullable', 'string'],
         ]);
 
         $components = $validated['components'];
@@ -169,15 +168,13 @@ readonly class RenderController
             $componentType = $componentInfo['type'];
             $id = $componentInfo['id'];
 
-            $component = null;
-            if (is_a($componentType, Chippable::class, true) && is_callable([$componentType, 'get'])) {
-                $component = $componentType::get($id);
-            } elseif (is_a($componentType, Volume::class, true)) {
-                $component = $this->volumes->getVolumeById((int) $id);
-            } else {
+            if (! is_a($componentType, Chippable::class, true) || ! is_callable([$componentType, 'get'])) {
                 abort(400, 'Invalid component type');
             }
 
+            $component = is_a($componentType, FieldInterface::class, true)
+                ? Fields::getFieldById((int) $id)
+                : $componentType::get($id);
             if ($component) {
                 foreach ($componentInfo['instances'] as $config) {
                     $instance = $component;
@@ -186,7 +183,7 @@ readonly class RenderController
                         array_intersect_key($config['overrides'], array_flip(['name', 'handle', 'description'])),
                         is_string(...),
                     ) : [];
-                    if (! empty($overrides)) {
+                    if ($overrides !== []) {
                         $instance = clone $component;
                         Typecast::configure($instance, $overrides);
                     }
@@ -230,7 +227,23 @@ readonly class RenderController
             'inlineOnly' => ['boolean'],
             'sanitizeHtml' => ['boolean'],
             'htmlSanitizer' => ['nullable', 'string', Rule::in(HtmlSanitizers::names())],
+            'fieldId' => ['nullable', 'integer'],
         ]);
+
+        // A field's own settings decide how it renders, including its HTML sanitizer input limit, which requests can't set.
+        $field = isset($validated['fieldId']) ? Fields::getFieldById((int) $validated['fieldId']) : null;
+
+        if ($field instanceof MarkdownField) {
+            // The preview goes straight into the page, so sanitize it when asked to even if the field doesn't sanitize its output.
+            if ($request->boolean('sanitizeHtml') && ! $field->sanitizeHtml) {
+                $field = clone $field;
+                $field->sanitizeHtml = true;
+            }
+
+            return new JsonResponse([
+                'html' => $field->normalizeValueFromRequest($validated['markdown'] ?? '', null)?->getHtml() ?? '',
+            ]);
+        }
 
         $encode = $request->boolean('encode');
 

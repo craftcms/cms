@@ -91,12 +91,18 @@ class Search
         return true;
     }
 
-    /** @param list<string>|null $fieldHandles */
-    private function writeKeywords(ElementInterface $element, ?array $fieldHandles): void
+    /**
+     * The caller must hold the search index lock for this element and site.
+     *
+     * @param  list<string>|null  $fieldHandles
+     *
+     * @internal
+     */
+    public function writeKeywords(ElementInterface $element, ?array $fieldHandles): void
     {
         $customFields = array_values(array_filter(
             $element->getFieldLayout()?->getCustomFields() ?? [],
-            fn (FieldInterface $field) => $field->searchable && $field->layoutElement !== null,
+            fn (FieldInterface $field): bool => $field->searchable && $field->layoutElement !== null,
         ));
 
         // Reindex every instance of a field when any of its instances is being reindexed, so rows
@@ -135,14 +141,14 @@ class Search
             ->where('elementId', $element->id)
             ->where('siteId', $element->siteId)
             ->unless(
-                empty($ignoreFields),
+                $ignoreFields === [],
                 fn (Builder $query) => $query->whereNotIn('layoutElementUid', array_keys($ignoreFields)),
             )
             ->unless(
-                empty($ignoreFieldIds),
+                $ignoreFieldIds === [],
                 fn (Builder $query) => $query->whereNot(fn (Builder $query) => $query
                     ->where('layoutElementUid', '0')
-                    ->whereIn('fieldId', array_map(fn (int $fieldId) => (string) $fieldId, $ignoreFieldIds))),
+                    ->whereIn('fieldId', array_map(fn (int $fieldId): string => (string) $fieldId, $ignoreFieldIds))),
             )
             ->delete();
 
@@ -159,10 +165,11 @@ class Search
             $rows[] = $this->keywordsRow($element, $keywords, fieldId: $field->id, layoutElementUid: $layoutElementUid);
         }
 
+        $attempts = DB::transactionLevel() === 0 ? 3 : 1;
         foreach (array_chunk(array_values(array_filter($rows)), 100) as $chunk) {
-            retry(3, function () use ($chunk) {
+            retry($attempts, function () use ($chunk): void {
                 DB::table(Table::SEARCHINDEX)->insert($chunk);
-            }, 1_000, fn (Throwable $e) => $e instanceof QueryException && str_contains($e->getMessage(), 'deadlock'));
+            }, 1_000, fn (Throwable $e): bool => $e instanceof QueryException && stripos($e->getPrevious()?->getMessage() ?? '', 'deadlock') !== false);
         }
     }
 
@@ -205,7 +212,7 @@ class Search
         $jobId = $this->pendingIndexJobId($element->id, $element->siteId);
 
         if ($jobId) {
-            if (empty($fieldHandles)) {
+            if ($fieldHandles === []) {
                 return;
             }
 
@@ -230,14 +237,14 @@ class Search
             }
         }
 
-        DB::transaction(function () use ($element, $fieldHandles) {
+        DB::transaction(function () use ($element, $fieldHandles): void {
             $jobId = DB::table(Table::SEARCHINDEXQUEUE)
                 ->insertGetId([
                     'elementId' => $element->id,
                     'siteId' => $element->siteId,
                 ]);
 
-            $fieldData = array_map(fn (string $fieldHandle) => [
+            $fieldData = array_map(fn (string $fieldHandle): array => [
                 'jobId' => $jobId,
                 'fieldHandle' => $fieldHandle,
             ], $fieldHandles);
@@ -281,14 +288,14 @@ class Search
                 ->value('type');
 
             if ($elementType && is_a($elementType, ElementInterface::class, true)) {
-                $element = $elementType::find()
+                $query = $elementType::find()
                     ->drafts(null)
                     ->provisionalDrafts(null)
                     ->id($elementId)
                     ->siteId($siteId)
-                    ->status(null)
-                    ->one();
+                    ->status(null);
 
+                $element = $query->one() ?? $query->archived()->one();
                 if ($element) {
                     $this->indexElementAttributes($element, $fieldHandles);
                 }
@@ -366,7 +373,7 @@ class Search
         $results = $query
             ->whereIn('elementId', $ids)
             ->get()
-            ->map(fn ($row) => (array) $row)
+            ->map(fn ($row): array => (array) $row)
             ->all();
 
         event($event = new SearchResultsResolving($elementQuery, $searchQuery, $results));
@@ -592,6 +599,11 @@ class Search
         $haystack = $row['keywords'];
         $wordCount = count(array_filter(explode(' ', (string) $haystack)));
 
+        // `array_filter()` drops `0` words, so a row made only of them has no word count to divide by
+        if (! $wordCount) {
+            return 0;
+        }
+
         $score = Str::substrCount($haystack, $keywords);
 
         if ($score) {
@@ -624,7 +636,7 @@ class Search
     {
         $where = [];
 
-        if (! empty($terms)) {
+        if ($terms !== []) {
             $condition = $this->processTokens($terms, true, $siteId, $customFields);
 
             if ($condition === false) {
@@ -679,7 +691,7 @@ class Search
             }
         }
 
-        if (! empty($words)) {
+        if ($words !== []) {
             $where[] = $this->sqlFullText($words, true, $glue);
         }
 
@@ -709,7 +721,7 @@ class Search
         if ($term->attribute !== null) {
             $fields = $this->getFieldsFromAttribute($term->attribute, $customFields);
 
-            if (! empty($fields)) {
+            if ($fields !== []) {
                 $subSelect = $this->sqlFieldInstances($fields);
             } else {
                 $subSelect = $this->sqlWhere('attribute', '=', strtolower($term->attribute));
@@ -723,7 +735,7 @@ class Search
 
             if ($keywords !== '' || ($term->term === '' && $term->subLeft)) {
                 $pgsqlPhrase = $this->isPgsql && $term->phrase;
-                if ($pgsqlPhrase && $term->exact) {
+                if ($pgsqlPhrase && $term->exact && ! $term->subLeft && ! $term->subRight) {
                     $sql = $this->sqlPhraseExactMatch($keywords);
                 } elseif (! $pgsqlPhrase && $this->doFullTextSearch($keywords, $term)) {
                     if ($term->subRight) {
@@ -814,8 +826,8 @@ class Search
         // A field can be added to a layout more than once, with a different handle each time,
         // so look for every instance with this handle.
         return app(Fields::class)->getAllLayouts()
-            ->flatMap(fn (FieldLayout $layout) => $layout->getCustomFields())
-            ->filter(fn (FieldInterface $field) => $field->handle === $attribute)
+            ->flatMap(fn (FieldLayout $layout): array => $layout->getCustomFields())
+            ->filter(fn (FieldInterface $field): bool => $field->handle === $attribute)
             ->values()
             ->all();
     }
@@ -831,14 +843,14 @@ class Search
     private function sqlFieldInstances(array $fields): array
     {
         $layoutElementUids = array_values(array_unique(array_filter(
-            array_map(fn (FieldInterface $field) => $field->layoutElement?->uid, $fields),
+            array_map(fn (FieldInterface $field): ?string => $field->layoutElement?->uid, $fields),
         )));
-        $fieldIds = array_values(array_unique(array_map(fn (FieldInterface $field) => $field->id, $fields)));
+        $fieldIds = array_values(array_unique(array_map(fn (FieldInterface $field): int|string|null => $field->id, $fields)));
 
-        $conditions = array_map(fn (string $uid) => $this->sqlWhere('layoutElementUid', '=', $uid), $layoutElementUids);
+        $conditions = array_map(fn (string $uid): array => $this->sqlWhere('layoutElementUid', '=', $uid), $layoutElementUids);
 
         $legacyFieldIds = $this->combineSqlConditions(
-            array_map(fn (int $fieldId) => $this->sqlWhere('fieldId', '=', $fieldId), $fieldIds),
+            array_map(fn (int $fieldId): array => $this->sqlWhere('fieldId', '=', $fieldId), $fieldIds),
             ' OR ',
         );
 
@@ -923,7 +935,7 @@ class Search
 
         if ($elementIds->isNotEmpty()) {
             $ids = $elementIds
-                ->map(fn (int|string $id) => (int) $id)
+                ->map(fn (int|string $id): int => (int) $id)
                 ->all();
             $placeholders = implode(', ', array_fill(0, count($ids), '?'));
 
@@ -967,7 +979,7 @@ class Search
      */
     private function combineSqlConditions(array $conditions, string $glue): ?array
     {
-        if (empty($conditions)) {
+        if ($conditions === []) {
             return null;
         }
 
@@ -987,11 +999,11 @@ class Search
         if ($cleanKeywordsLength > $maxSize) {
             $keywords = mb_strcut($keywords, 0, $maxSize);
 
-            if ($keywords[mb_strlen($keywords) - 1] !== ' ') {
-                $position = mb_strrpos($keywords, ' ');
+            if (! str_ends_with($keywords, ' ')) {
+                $position = strrpos($keywords, ' ');
 
                 if ($position) {
-                    $keywords = mb_substr($keywords, 0, $position + 1);
+                    $keywords = substr($keywords, 0, $position + 1);
                 }
             }
         }

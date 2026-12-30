@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {DeletionBlockersModal} from '@/modules/deletion-blockers-modal/deletion-blockers-modal';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {t} from '@craftcms/ui';
   import type {TextExpanderTriggers} from '@craftcms/ui/components/text-expander/text-expander';
   import FieldTip from '@/common/components/FieldTip.vue';
@@ -76,8 +77,11 @@
     if (
       result &&
       (result !== true ||
-        // @TODO custom confirmation dialog?
-        confirm(t('Are you sure you want to delete this group?')))
+        (await confirmInDialog({
+          label: t('Delete group'),
+          message: t('Are you sure you want to delete this group?'),
+          confirmLabel: t('Delete'),
+        })))
     ) {
       router.delete(destroy({groupId: props.group.id}));
     }

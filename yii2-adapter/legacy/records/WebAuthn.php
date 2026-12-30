@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,7 +20,7 @@ use yii\db\ActiveQueryInterface;
  * @property string $credentialId Credential ID
  * @property string $credential Credential JSON
  * @property string $credentialName Name of the credential
- * @property string $dateLastUsed Date last used
+ * @property string|null $dateLastUsed Date last used
  * @property string $uid uid
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.0.0
@@ -27,18 +28,11 @@ use yii\db\ActiveQueryInterface;
  */
 class WebAuthn extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     * @return string
-     */
     public static function tableName(): string
     {
         return Table::WEBAUTHN;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function rules(): array
     {
         return [

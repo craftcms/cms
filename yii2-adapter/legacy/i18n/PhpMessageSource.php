@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,8 +13,6 @@ use CraftCms\Aliases\Aliases;
 use yii\base\Exception;
 
 /**
- * Class PhpMessageSource
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  * @deprecated 6.0.0
@@ -25,9 +24,6 @@ class PhpMessageSource extends \yii\i18n\PhpMessageSource
      */
     public bool $allowOverrides = false;
 
-    /**
-     * @inheritdoc
-     */
     protected function loadMessages($category, $language): array
     {
         $messages = parent::loadMessages($category, $language);
@@ -40,9 +36,6 @@ class PhpMessageSource extends \yii\i18n\PhpMessageSource
         return $messages;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function getMessageFilePath($category, $language): string
     {
         if ($category === 'yii') {
@@ -58,9 +51,6 @@ class PhpMessageSource extends \yii\i18n\PhpMessageSource
         return parent::getMessageFilePath($category, $language);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function loadMessagesFromFile($messageFile): ?array
     {
         $messages = parent::loadMessagesFromFile($messageFile);
@@ -76,9 +66,6 @@ class PhpMessageSource extends \yii\i18n\PhpMessageSource
     /**
      * Returns the override methods defined in the site’s translations folder.
      *
-     * @param string $category
-     * @param string $language
-     * @return array
      * @throws Exception
      */
     private function _loadOverrideMessages(string $category, string $language): array

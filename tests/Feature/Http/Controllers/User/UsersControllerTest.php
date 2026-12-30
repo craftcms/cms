@@ -5,8 +5,15 @@ declare(strict_types=1);
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Factories\UserFactory;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\Events\ElementEditorPayloadResolving;
+use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Http\Controllers\Users\UsersController;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Testing\AssertableInertia;
 
@@ -97,6 +104,19 @@ describe('edit', function () {
                 ->where('title', $other->getUiLabel()));
     });
 
+    test('edit lets listeners modify the payload', function () {
+        $other = UserFactory::new()->createElement();
+
+        Event::listen(function (ElementEditorPayloadResolving $event) {
+            $event->data['title'] = "Changed for {$event->element->id} in {$event->containerId}";
+        });
+
+        get(cp_url("users/$other->id"))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('users/Edit')
+                ->where('title', "Changed for $other->id in main-form"));
+    });
+
     test('edit posts to the user save action', function () {
         get(action([UsersController::class, 'edit']))
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -106,4 +126,21 @@ describe('edit', function () {
                 // Their status follows from the account actions, not a switch.
                 ->where('sidebarUi', null));
     });
+});
+
+it('shows a prevalidated user’s errors on their fields', function () {
+    $bio = Field::factory()->create(['name' => 'Bio', 'handle' => 'bio', 'type' => PlainText::class]);
+    FieldLayout::factory()->forField($bio, required: true)->create(['type' => User::class]);
+    Fields::refreshFields();
+    $user = UserFactory::new()->create();
+
+    // As a relation field that validates related elements opens them.
+    get(cp_url('users/'.$user->id, ['prevalidate' => 1]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('userId', $user->id)
+            ->where('ui.errors', fn (Collection $errors) => $errors->contains(
+                fn (array $error) => $error['path'] === ['fields', 'bio'],
+            ))
+        );
 });

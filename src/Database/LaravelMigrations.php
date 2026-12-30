@@ -33,7 +33,7 @@ class LaravelMigrations
             return;
         }
 
-        Schema::create(Table::PASSWORD_RESET_TOKENS, function (Blueprint $table) {
+        Schema::create(Table::PASSWORD_RESET_TOKENS, function (Blueprint $table): void {
             $table->string('email')->primary();
             $table->string('token');
             $table->timestamp('created_at')->nullable();
@@ -43,7 +43,7 @@ class LaravelMigrations
     public function ensureCacheTables(): void
     {
         if (! Schema::hasTable(Table::CACHE)) {
-            Schema::create(Table::CACHE, function (Blueprint $table) {
+            Schema::create(Table::CACHE, function (Blueprint $table): void {
                 $table->string('key')->primary();
                 $table->mediumText('value');
                 $table->bigInteger('expiration')->index();
@@ -51,7 +51,7 @@ class LaravelMigrations
         }
 
         if (! Schema::hasTable('cache_locks')) {
-            Schema::create('cache_locks', function (Blueprint $table) {
+            Schema::create('cache_locks', function (Blueprint $table): void {
                 $table->string('key')->primary();
                 $table->string('owner');
                 $table->bigInteger('expiration')->index();
@@ -62,7 +62,7 @@ class LaravelMigrations
     public function ensureQueueTables(): void
     {
         if (! Schema::hasTable('jobs')) {
-            Schema::create('jobs', function (Blueprint $table) {
+            Schema::create('jobs', function (Blueprint $table): void {
                 $table->id();
                 $table->string('queue')->index();
                 $table->longText('payload');
@@ -74,7 +74,7 @@ class LaravelMigrations
         }
 
         if (! Schema::hasTable('job_batches')) {
-            Schema::create('job_batches', function (Blueprint $table) {
+            Schema::create('job_batches', function (Blueprint $table): void {
                 $table->string('id')->primary();
                 $table->string('name');
                 $table->integer('total_jobs');
@@ -89,7 +89,7 @@ class LaravelMigrations
         }
 
         if (! Schema::hasTable('failed_jobs')) {
-            Schema::create('failed_jobs', function (Blueprint $table) {
+            Schema::create('failed_jobs', function (Blueprint $table): void {
                 $table->id();
                 $table->string('uuid')->unique();
                 $table->text('connection');
@@ -104,7 +104,7 @@ class LaravelMigrations
     public function ensurePassportTables(): void
     {
         if (! Schema::hasTable(Table::OAUTH_DEVICE_CODES)) {
-            Schema::create(Table::OAUTH_DEVICE_CODES, function (Blueprint $table) {
+            Schema::create(Table::OAUTH_DEVICE_CODES, function (Blueprint $table): void {
                 $table->char('id', 80)->primary();
                 $table->foreignId('user_id')->nullable()->index();
                 $table->foreignUuid('client_id')->index();
@@ -118,7 +118,7 @@ class LaravelMigrations
         }
 
         if (! Schema::hasTable(Table::OAUTH_AUTH_CODES)) {
-            Schema::create(Table::OAUTH_AUTH_CODES, function (Blueprint $table) {
+            Schema::create(Table::OAUTH_AUTH_CODES, function (Blueprint $table): void {
                 $table->char('id', 80)->primary();
                 $table->foreignId('user_id')->index();
                 $table->foreignUuid('client_id');
@@ -129,7 +129,7 @@ class LaravelMigrations
         }
 
         if (! Schema::hasTable(Table::OAUTH_ACCESS_TOKENS)) {
-            Schema::create(Table::OAUTH_ACCESS_TOKENS, function (Blueprint $table) {
+            Schema::create(Table::OAUTH_ACCESS_TOKENS, function (Blueprint $table): void {
                 $table->char('id', 80)->primary();
                 $table->foreignId('user_id')->nullable()->index();
                 $table->foreignUuid('client_id');
@@ -142,7 +142,7 @@ class LaravelMigrations
         }
 
         if (! Schema::hasTable(Table::OAUTH_REFRESH_TOKENS)) {
-            Schema::create(Table::OAUTH_REFRESH_TOKENS, function (Blueprint $table) {
+            Schema::create(Table::OAUTH_REFRESH_TOKENS, function (Blueprint $table): void {
                 $table->char('id', 80)->primary();
                 $table->char('access_token_id', 80)->index();
                 $table->boolean('revoked');
@@ -151,7 +151,7 @@ class LaravelMigrations
         }
 
         if (! Schema::hasTable(Table::OAUTH_CLIENTS)) {
-            Schema::create(Table::OAUTH_CLIENTS, function (Blueprint $table) {
+            Schema::create(Table::OAUTH_CLIENTS, function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->nullableMorphs('owner');
                 $table->string('name');
@@ -171,7 +171,7 @@ class LaravelMigrations
     public function ensureAgentConversationTables(): void
     {
         if (! Schema::hasTable(Table::AGENT_CONVERSATIONS)) {
-            Schema::create(Table::AGENT_CONVERSATIONS, function (Blueprint $table) {
+            Schema::create(Table::AGENT_CONVERSATIONS, function (Blueprint $table): void {
                 $table->string('id', 36)->primary();
                 $table->string('participant_type')->nullable();
                 $table->unsignedBigInteger('participant_id')->nullable();
@@ -183,7 +183,7 @@ class LaravelMigrations
         }
 
         if (! Schema::hasTable(Table::AGENT_CONVERSATION_MESSAGES)) {
-            Schema::create(Table::AGENT_CONVERSATION_MESSAGES, function (Blueprint $table) {
+            Schema::create(Table::AGENT_CONVERSATION_MESSAGES, function (Blueprint $table): void {
                 $table->string('id', 36)->primary();
                 $table->string('conversation_id', 36)->index();
                 $table->string('participant_type')->nullable();
@@ -211,7 +211,7 @@ class LaravelMigrations
             return;
         }
 
-        Schema::create('notifications', function (Blueprint $table) {
+        Schema::create('notifications', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('type');
             $table->morphs('notifiable');
@@ -227,7 +227,7 @@ class LaravelMigrations
             return;
         }
 
-        Schema::create(Table::SESSIONS, function (Blueprint $table) {
+        Schema::create(Table::SESSIONS, function (Blueprint $table): void {
             $table->string('id')->primary();
             $table->foreignId('user_id')->nullable()->index();
             $table->string('ip_address', 45)->nullable();
@@ -243,7 +243,7 @@ class LaravelMigrations
             return;
         }
 
-        Schema::table(Table::MIGRATIONS, function (Blueprint $table) {
+        Schema::table(Table::MIGRATIONS, function (Blueprint $table): void {
             $table->string('track')->nullable()->after('id');
         });
     }

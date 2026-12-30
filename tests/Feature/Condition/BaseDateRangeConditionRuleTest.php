@@ -20,7 +20,7 @@ function createDateRangeRule(array $attributes = []): DateCreatedConditionRule
     $rule = $condition->createConditionRule(DateCreatedConditionRule::class);
 
     foreach ($attributes as $key => $value) {
-        $rule->$key = $value;
+        $rule->{$key} = $value;
     }
 
     return $rule;
@@ -32,7 +32,7 @@ function createExpiryDateRule(array $attributes = []): ExpiryDateConditionRule
     $rule = $condition->createConditionRule(ExpiryDateConditionRule::class);
 
     foreach ($attributes as $key => $value) {
-        $rule->$key = $value;
+        $rule->{$key} = $value;
     }
 
     return $rule;
@@ -242,6 +242,23 @@ describe('getConfig', function () {
 });
 
 describe('config round-trip', function () {
+    it('restores legacy relative date periods', function (string $period, DateRangePeriod $expected) {
+        $condition = new ElementCondition(Entry::class);
+        $rule = $condition->createConditionRule([
+            'class' => DateCreatedConditionRule::class,
+            'rangeType' => DateRangeType::After->value,
+            'periodType' => $period,
+            'periodValue' => 2,
+        ]);
+
+        expect($rule->validate())->toBeTrue()
+            ->and($rule->getConfig()['periodType'])->toBe($expected->value);
+    })->with([
+        ['minutes', DateRangePeriod::MinutesAgo],
+        ['hours', DateRangePeriod::HoursAgo],
+        ['days', DateRangePeriod::DaysAgo],
+    ]);
+
     it('can restore a rule from config', function (array $attributes, array $expectedProperties) {
         $rule = createDateRangeRule($attributes);
 
@@ -254,7 +271,7 @@ describe('config round-trip', function () {
         expect($restoredRule->uid)->toBe($rule->uid);
 
         foreach ($expectedProperties as $property) {
-            expect($restoredRule->$property)->toBe($rule->$property);
+            expect($restoredRule->{$property})->toBe($rule->{$property});
         }
     })->with([
         'TYPE_RANGE with dates' => [

@@ -18,14 +18,13 @@ use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Typecast;
 use CraftCms\Yii2Adapter\LooseEnds\LegacyUsage;
 use GuzzleHttp\Client;
+use GuzzleHttp\Utils;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\VarDumper\Cloner\VarCloner;
 use yii\base\ExitException;
 use yii\base\InvalidConfigException;
 use yii\helpers\VarDumper;
 use yii\web\Request;
-
-use function GuzzleHttp\default_user_agent;
 
 /**
  * Craft is helper class serving common Craft and Yii framework functionality.
@@ -79,8 +78,6 @@ class Craft extends Yii
     private static array $_baseCookieConfig;
 
     /**
-     * {@inheritdoc}
-     *
      * @deprecated 6.0.0 use {@see Aliases::get()} instead.
      */
     public static function getAlias($alias, $throwException = true)
@@ -147,8 +144,6 @@ class Craft extends Yii
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @template T
      *
      * @param  class-string<T>|array{class:class-string<T>}|array{__class:class-string<T>}|callable():T  $type
@@ -207,9 +202,6 @@ class Craft extends Yii
     }
 
     /**
-     * @param $object
-     * @param $properties
-     *
      * @return object
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Support\Typecast::configure()} instead.
      */
@@ -241,7 +233,7 @@ class Craft extends Yii
 
         $data = (new VarCloner())->cloneVar($var)->withMaxDepth($depth);
 
-        return Craft::$app->getDumper()->dump($data, $return ? true : null);
+        return self::$app->getDumper()->dump($data, $return ? true : null);
     }
 
     /**
@@ -327,7 +319,7 @@ class Craft extends Yii
         // Set the Craft header by default.
         $defaultConfig = [
             'headers' => [
-                'User-Agent' => 'Craft/' . static::$app->getVersion() . ' ' . default_user_agent(),
+                'User-Agent' => 'Craft/' . static::$app->getVersion() . ' ' . Utils::defaultUserAgent(),
             ],
         ];
 

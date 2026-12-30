@@ -30,6 +30,7 @@ Follows the WAI-ARIA APG [Button](https://www.w3.org/WAI/ARIA/apg/patterns/butto
 - [x] A disabled button kept focusable with `focusable-when-disabled` stays reachable by the pointer, so a tooltip can say why it's disabled, and still ignores clicks. Per WCAG 2.1.1 (Keyboard) and 1.4.13 (Content on Hover or Focus). Verified by `keeps a focusable disabled button hoverable without letting clicks through` in `button.browser.test.ts`.
 - [x] Enter and Space activate a button, and Space doesn't scroll the page. Enter activates a link, which is a native `<a href>`. Per WCAG 2.1.1 (Keyboard). Verified by the `keyboard` tests in `button.browser.test.ts`.
 - [ ] A keyboard-focused button shows a `:focus-visible` outline, colored with `--c-color-focus-outline`, at 3:1 against the surface in the light and dark themes. Per WCAG 2.4.7 (Focus Visible) and 1.4.11 (Non-text Contrast). Not yet verified.
+- [x] While loading, focus stays on the button and its own outline shows: the spinner never takes focus, even from a click on it. Per WCAG 2.4.7 (Focus Visible). Verified by `keeps focus and its focus ring on the button when it is clicked` in `button.browser.test.ts`.
 - [x] The outline is offset from the button, or drawn just inside the edge of a plain button, which has no fill or border of its own to set it off from. Verified by `draws plain buttons’ focus rings just inside their edges, and others’ outside them` in `button.browser.test.ts`.
 
 ### Status

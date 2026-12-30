@@ -52,9 +52,6 @@ class SectionSiteSettings extends ElementSiteSettings
         return $this->section;
     }
 
-    /**
-     * Sets the section.
-     */
     public function setSection(Section $section): void
     {
         $this->section = $section;

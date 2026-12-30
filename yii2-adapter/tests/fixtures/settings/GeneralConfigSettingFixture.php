@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,8 +12,6 @@ use Craft;
 use yii\test\Fixture;
 
 /**
- * Class GeneralConfigSettingFixture.
- *
  * Used to set and unset specific config values.
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -35,7 +34,7 @@ class GeneralConfigSettingFixture extends Fixture
      */
     public mixed $originalValue;
 
-    public function load()
+    public function load(): void
     {
         parent::load();
 
@@ -48,7 +47,7 @@ class GeneralConfigSettingFixture extends Fixture
         $generalConfig->{$this->setting} = $this->value;
     }
 
-    public function unload()
+    public function unload(): void
     {
         parent::unload();
 

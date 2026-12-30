@@ -45,6 +45,31 @@ it('links each error to its field, and leaves the rest as text', async () => {
   expect(items[1]!.textContent?.trim()).toBe('Something else went wrong.');
 });
 
+it('links to the prevalidated translation without rendering message markup', async () => {
+  const summary = await mount({
+    global:
+      '<a class="cross-site-validate" href="/edit?site=french&amp;draftId=9&amp;prevalidate=1" target="_blank">Français<img src="x"><craft-icon name="external"></craft-icon></a>',
+    title: '<a href="/elsewhere">Title</a>',
+  });
+
+  const links = summary.querySelectorAll('a');
+  expect(links).toHaveLength(1);
+  expect(links[0]!.getAttribute('href')).toBe(
+    '/edit?site=french&draftId=9&prevalidate=1'
+  );
+  expect(links[0]!.textContent?.trim()).toBe('Français');
+  expect(links[0]!.target).toBe('_blank');
+  expect(summary.querySelector('img')).toBeNull();
+});
+
+it('leaves a non-site destination as text', async () => {
+  const summary = await mount({
+    global:
+      '<a class="cross-site-validate" href="https://elsewhere.example/">Elsewhere</a>',
+  });
+  expect(summary.querySelector('a')).toBeNull();
+});
+
 it('links a field error by the path its screen resolves the key to, with the field name in bold', async () => {
   document.body.innerHTML = `
     <craft-field id="ui-fields-a11yDate"><input></craft-field>

@@ -33,14 +33,20 @@ afterEach(() => {
 
 describe('ElementStatus', () => {
   it.each([
-    ['live', 'teal'],
-    ['enabled', 'teal'],
-    ['expired', 'red'],
-    ['suspended', 'red'],
-    ['pending', 'sky'],
-    ['warning', 'amber'],
-  ])('fills a %s dot with its status color, %s', async (value, fill) => {
+    ['live', 'live'],
+    ['enabled', 'enabled'],
+    ['active', 'enabled'],
+    ['expired', 'expired'],
+    ['suspended', 'expired'],
+    ['pending', 'pending'],
+    ['disabled', 'disabled'],
+    ['inactive', 'disabled'],
+  ])('fills a %s dot with the %s status colors', async (value, fill) => {
     expect((await indicatorFor({value})).fill).toBe(fill);
+  });
+
+  it('fills a warning dot with the warning variant', async () => {
+    expect((await indicatorFor({value: 'warning'})).fill).toBe('warning');
   });
 
   it.each(['success', 'danger', 'info'])(
@@ -63,16 +69,9 @@ describe('ElementStatus', () => {
     expect(indicator.fill).toBe('violet');
   });
 
-  it('draws a disabled status as an empty ring', async () => {
-    const indicator = await indicatorFor({value: 'disabled'});
-
-    expect(indicator.appearance).toBe('outline');
-    expect(indicator.fill).toBe('var(--c-color-fill-loud)');
-  });
-
   it('leaves an unrecognized status on the default fill', async () => {
     expect((await indicatorFor({value: 'archived'})).fill).toBe(
-      'var(--c-color-fill-loud)'
+      'var(--c-color-border-normal)'
     );
   });
 

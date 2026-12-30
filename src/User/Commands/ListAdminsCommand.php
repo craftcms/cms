@@ -50,7 +50,7 @@ class ListAdminsCommand extends Command
                 $generalConfig->users->useEmailAsUsername ? null : 'Email',
                 'Status',
             ]),
-            rows: $users->map(fn (User $user) => array_filter([
+            rows: $users->map(fn (User $user): array => array_filter([
                 $generalConfig->users->useEmailAsUsername ? $user->email : $user->username,
                 $generalConfig->users->useEmailAsUsername ? null : $user->email,
                 match ($user->getStatus()) {

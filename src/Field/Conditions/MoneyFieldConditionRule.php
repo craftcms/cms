@@ -14,6 +14,7 @@ use CraftCms\Cms\Support\Money as MoneyHelper;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Controls\Money as MoneyControl;
 use CraftCms\Cms\Ui\Nodes\Field;
+use Money\Exception\ParserException;
 use Money\Money as MoneyLibrary;
 use Override;
 use RuntimeException;
@@ -46,7 +47,7 @@ class MoneyFieldConditionRule extends BaseNumberConditionRule implements Element
         return array_filter(
             parent::operators(),
             // Remove IN/NOT IN operators as they don't fit with the implementation of money inputs
-            fn (string $operator) => ! in_array($operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN])
+            fn (string $operator): bool => ! in_array($operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN])
         );
     }
 
@@ -143,16 +144,20 @@ class MoneyFieldConditionRule extends BaseNumberConditionRule implements Element
             'currency' => $value->getCurrency(),
         ]));
 
-        if ($this->operator === self::OPERATOR_BETWEEN) {
-            return ($this->value === '' || $compare($this->value) >= 0)
-                && ($this->maxValue === '' || $compare($this->maxValue) <= 0);
-        }
+        try {
+            if ($this->operator === self::OPERATOR_BETWEEN) {
+                return ($this->value === '' || $compare($this->value) >= 0)
+                    && ($this->maxValue === '' || $compare($this->maxValue) <= 0);
+            }
 
-        if ($this->value === '') {
-            return true;
-        }
+            if ($this->value === '') {
+                return true;
+            }
 
-        $comparison = $compare($this->value);
+            $comparison = $compare($this->value);
+        } catch (ParserException) {
+            return false;
+        }
 
         return match ($this->operator) {
             self::OPERATOR_EQ => $comparison === 0,

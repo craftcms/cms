@@ -1,4 +1,5 @@
 import {createApp, h, nextTick, reactive, type App} from 'vue';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {afterEach, expect, it, vi} from 'vite-plus/test';
 import {router} from '@inertiajs/vue3';
 import {setUrlDefaults} from '@/wayfinder';
@@ -97,9 +98,7 @@ function mount(props: Props): HTMLElement {
 }
 
 async function settle(): Promise<void> {
-  for (let i = 0; i < 5; i++) {
-    await Promise.resolve();
-  }
+  await flushPromises();
   await nextTick();
 }
 
@@ -124,22 +123,27 @@ it('keeps the tab in the URL when the plugin has it', async () => {
 });
 
 it('shows the plugin a new handle loads, even after the previous request is cancelled', async () => {
-  getPlugin.mockImplementation(
-    (handle: string, signal: AbortSignal) =>
-      new Promise((resolve, reject) => {
-        if (handle === 'first') {
-          signal.addEventListener('abort', () => reject(new Error('canceled')));
-        } else {
-          setTimeout(() => resolve(makePlugin(handle, [null])), 0);
-        }
-      })
-  );
+  let resolveSecond!: (plugin: Plugin) => void;
+  const second = new Promise<Plugin>((resolve) => {
+    resolveSecond = resolve;
+  });
+  getPlugin.mockImplementation((handle: string, signal: AbortSignal) => {
+    if (handle === 'first') {
+      return new Promise((_, reject) => {
+        signal.addEventListener('abort', () => reject(new Error('canceled')));
+      });
+    }
+    return second;
+  });
 
   const props = reactive<Props>({handle: 'first', tab: 'overview'});
   const root = mount(props);
   props.handle = 'second';
 
-  await vi.waitFor(() => expect(root.textContent).toContain('overview panel'));
+  await settle();
+  resolveSecond(makePlugin('second', [null]));
+  await settle();
+  expect(root.textContent).toContain('overview panel');
   expect(root.textContent).not.toContain('Couldn’t find that plugin.');
 });
 

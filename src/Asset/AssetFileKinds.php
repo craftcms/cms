@@ -64,8 +64,8 @@ class AssetFileKinds
     public function fileKinds(): array
     {
         $fileKinds = collect(FileKind::cases())
-            ->filter(fn (FileKind $kind) => $kind !== FileKind::Unknown)
-            ->mapWithKeys(fn (FileKind $kind) => [$kind->value => $kind->toArray()])
+            ->filter(fn (FileKind $kind): bool => $kind !== FileKind::Unknown)
+            ->mapWithKeys(fn (FileKind $kind): array => [$kind->value => $kind->toArray()])
             ->all();
 
         $fileKinds = Arr::merge($fileKinds, $this->generalConfig->assets->extraFileKinds);
@@ -82,7 +82,7 @@ class AssetFileKinds
             if (! isset($definition['label'], $definition['extensions']) ||
                 ! is_string($definition['label']) ||
                 ! is_array($definition['extensions']) ||
-                array_any($definition['extensions'], fn (mixed $extension) => ! is_string($extension))
+                array_any($definition['extensions'], fn (mixed $extension): bool => ! is_string($extension))
             ) {
                 throw new InvalidArgumentException("Invalid file kind definition [$kind].");
             }

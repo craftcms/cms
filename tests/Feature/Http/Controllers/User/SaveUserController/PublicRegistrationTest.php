@@ -10,6 +10,7 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Http\Controllers\Users\SaveUserController;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Events\UserPhotoSaving;
 use CraftCms\Cms\User\Models\UserGroup;
 use CraftCms\Cms\User\Notifications\ActivationNotification;
 use CraftCms\Cms\User\UserGroups;
@@ -18,6 +19,7 @@ use CraftCms\Cms\User\Users;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -190,6 +192,37 @@ it('does not expose or modify an inactive user when registration fails', functio
         ->and(app(UserPermissions::class)->getPermissionsByUserId($inactiveUser->id)->all())->toBe(['accessCp']);
 });
 
+it('responds to an inactive user’s registration with the saved status but none of its identity', function (bool $requireEmailVerification, string $expectedStatus) {
+    Notification::fake();
+    Edition::set(Edition::Pro);
+    ProjectConfig::set('users.requireEmailVerification', $requireEmailVerification);
+
+    $inactiveUser = UserFactory::new()->createElement([
+        'email' => 'inactive-registered@example.com',
+        'fullName' => 'Existing Person',
+        'active' => false,
+        'pending' => false,
+    ]);
+
+    $response = postJson(action(SaveUserController::class), [
+        'email' => $inactiveUser->email,
+        'password' => 'newPassword123!',
+        'fullName' => 'New Registrant',
+    ])->assertOk();
+
+    expect(User::find()->id($inactiveUser->id)->status(null)->one()->getStatus())->toBe($expectedStatus)
+        ->and($response->json('user.status'))->toBe($expectedStatus)
+        ->and($response->json('user.fullName'))->toBe('New Registrant')
+        ->and($response->json())->not->toHaveKey('id')
+        ->and($response->json('modelId'))->toBeNull()
+        ->and($response->json('user.id'))->toBeNull()
+        ->and($response->getContent())->not->toContain('Existing')
+        ->not->toContain((string) $inactiveUser->uid);
+})->with([
+    'verification required' => [true, User::STATUS_PENDING],
+    'no verification' => [false, User::STATUS_ACTIVE],
+]);
+
 it('does not remove an inactive user’s groups when registration fails', function () {
     Edition::set(Edition::Pro);
 
@@ -263,12 +296,14 @@ it('removes an inactive user’s groups before processing the registrant’s pho
     ]);
     app(Users::class)->assignUserToGroups($inactiveUser->id, [$staffGroup->id]);
 
+    Event::listen(UserPhotoSaving::class, fn () => throw new RuntimeException('Photo processing failed.'));
+
     post(action(SaveUserController::class), [
         'email' => $inactiveUser->email,
         'password' => 'newPassword123!',
         'photo' => [
-            'data' => 'data:text/plain;base64,'.base64_encode('not an image'),
-            'filename' => 'photo.txt',
+            'data' => 'data:image/png;base64,'.base64_encode(UploadedFile::fake()->image('photo.png')->getContent()),
+            'filename' => 'photo.png',
         ],
     ])->assertServerError();
 

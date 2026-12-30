@@ -43,7 +43,7 @@ class Remove2faCommand extends Command implements PromptsForMissingInput
         }
 
         $activeMethods = array_combine(
-            $activeMethods->map(fn (AuthMethodInterface $method) => $method::displayName())->all(),
+            $activeMethods->map(fn (AuthMethodInterface $method): string => $method::displayName())->all(),
             $activeMethods->all(),
         );
 
@@ -80,7 +80,7 @@ class Remove2faCommand extends Command implements PromptsForMissingInput
     {
         $this->components->task(
             "Removing “{$method::displayName()}” two-step verification method for the user ...",
-            function () use ($method) {
+            function () use ($method): void {
                 $method->remove();
             }
         );

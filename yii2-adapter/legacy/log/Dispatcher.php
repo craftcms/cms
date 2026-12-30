@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,8 +14,6 @@ use Illuminate\Support\Collection;
 use Psr\Log\LogLevel;
 
 /**
- * Class Dispatcher
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.0
  * @deprecated 6.0.0
@@ -40,7 +39,6 @@ class Dispatcher extends \yii\log\Dispatcher
      * Gets the active default target, or one specified by key.
      *
      * @param string|null $key The target key to use (`web`, `console`, or `queue`).
-     * @return MonologTarget|null
      * @since 5.0.0
      */
     public function getDefaultTarget(?string $key = null): ?MonologTarget
@@ -48,7 +46,7 @@ class Dispatcher extends \yii\log\Dispatcher
         $defaultTargets = $this->getDefaultTargets();
 
         return $key === null
-            ? $defaultTargets->first(fn(MonologTarget $target) => $target->enabled)
+            ? $defaultTargets->first(fn (MonologTarget $target) => $target->enabled)
             : $defaultTargets->get($key);
     }
 
@@ -72,7 +70,7 @@ class Dispatcher extends \yii\log\Dispatcher
             static::TARGET_WEB,
             static::TARGET_CONSOLE,
             static::TARGET_QUEUE,
-        ])->mapWithKeys(function($name) use ($isConsoleRequest) {
+        ])->mapWithKeys(function ($name) use ($isConsoleRequest): array {
             $allowLineBreaks = Env::normalizeBooleanValue(Env::get('CRAFT_LOG_ALLOW_LINE_BREAKS') ?? app()->hasDebugModeEnabled());
             $config = $this->monologTargetConfig + [
                 'class' => MonologTarget::class,

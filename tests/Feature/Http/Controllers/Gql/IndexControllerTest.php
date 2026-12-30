@@ -31,16 +31,12 @@ it('requires admin access for the graphql cp index', function () {
     get(cp_url('graphql'))->assertForbidden();
 });
 
-it('redirects the graphql cp index to schemas when admin changes are allowed', function () {
-    Cms::config()->allowAdminChanges = true;
-
-    get(action(IndexController::class))
-        ->assertRedirect(Url::cpUrl('graphql/schemas'));
-});
-
-it('redirects the graphql cp index to tokens when admin changes are disabled', function () {
-    Cms::config()->allowAdminChanges = false;
+it('redirects the graphql cp index to tokens', function (bool $allowAdminChanges) {
+    Cms::config()->allowAdminChanges = $allowAdminChanges;
 
     get(action(IndexController::class))
         ->assertRedirect(Url::cpUrl('graphql/tokens'));
-});
+})->with([
+    'admin changes allowed' => [true],
+    'admin changes disabled' => [false],
+]);

@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Controllers\Auth;
 
 use CraftCms\Cms\Auth\AuthenticationViews;
 use CraftCms\Cms\Auth\AuthMethods;
+use CraftCms\Cms\Auth\Concerns\PadsEnumerationSensitiveResponses;
 use CraftCms\Cms\Auth\Enums\AuthError;
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Auth\Events\InvalidUserToken;
@@ -34,6 +35,7 @@ use function CraftCms\Cms\craftAuth;
  */
 abstract readonly class AuthenticationController
 {
+    use PadsEnumerationSensitiveResponses;
     use RespondsWithFlash;
 
     public function __construct(
@@ -75,7 +77,11 @@ abstract readonly class AuthenticationController
         if (! $skipTwoFactor && ! $this->generalConfig->security->disable2fa && $this->auth->hasActiveMethod($user)) {
             $this->auth->setUser($user, $remember, $loginUser);
 
-            if (! $request->isCpRequest() && ! $request->wantsJson()) {
+            if ($request->isCpRequest()) {
+                return cp_redirect(CpAuthPath::TwoFactorChallenge->value);
+            }
+
+            if (! $request->wantsJson()) {
                 if (! $loginPath = $this->generalConfig->routing->getLoginPath()) {
                     $this->auth->setUser(null);
                     throw new RuntimeException('User requires two-step verification, but the loginPath config setting is disabled.');
@@ -103,6 +109,10 @@ abstract readonly class AuthenticationController
             credentials: $request->only('loginName', 'password'),
         ));
 
+        // Pad the response time after the `Failed` listeners have run, so it doesn't reveal whether the account
+        // exists, or whether this attempt locked it and sent an email
+        $this->padEnumerationSensitiveResponse($request);
+
         return $this->asFailure($message, ['errorCode' => $authError?->value]);
     }
 
@@ -124,8 +134,8 @@ abstract readonly class AuthenticationController
     protected function processTokenRequest(Request $request): Response|array
     {
         $request->validate([
-            'uid' => ['required'],
-            'code' => ['required'],
+            'uid' => ['required', 'string'],
+            'code' => ['required', 'string'],
         ]);
 
         /** @var User|null $user */
@@ -146,15 +156,24 @@ abstract readonly class AuthenticationController
 
         event(new UserEmailVerifying($user));
 
-        /** @var PasswordBroker $broker */
-        $broker = Password::broker(Cms::config()->security->getAuthPasswordBroker());
-        if (! $broker->tokenExists($user, $request->input('code'))) {
+        if (! $this->isValidCode($user, $request->input('code'))) {
             return $this->processInvalidToken($request, $user);
         }
 
         event(new EmailVerified($user));
 
         return [$user, $request->input('uid'), $request->input('code')];
+    }
+
+    /**
+     * Returns whether a code from a token request is valid for the user.
+     */
+    protected function isValidCode(User $user, string $code): bool
+    {
+        /** @var PasswordBroker $broker */
+        $broker = Password::broker(Cms::config()->security->getAuthPasswordBroker());
+
+        return $broker->tokenExists($user, $code);
     }
 
     protected function processInvalidToken(Request $request, ?User $user = null): Response
@@ -170,11 +189,10 @@ abstract readonly class AuthenticationController
             return redirect(URL::returnUrl());
         }
 
-        // If the invalidUserTokenPath config setting is set, send them there
         if (! $request->isCpRequest()) {
-            $url = Cms::config()->routing->getInvalidUserTokenPath() ?? Cms::config()->routing->getLoginPath();
+            $path = Cms::config()->routing->getInvalidUserTokenPath() ?? Cms::config()->routing->getLoginPath();
 
-            return redirect(\CraftCms\Cms\Support\Url::siteUrl($url));
+            return redirect(\CraftCms\Cms\Support\Url::siteUrl(is_string($path) ? $path : ''));
         }
 
         return cp_redirect(CpAuthPath::Login->value);

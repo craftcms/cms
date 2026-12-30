@@ -10,9 +10,9 @@ use CraftCms\Cms\Mcp\McpActor;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Utility\Utilities;
 use CraftCms\Cms\Utility\Utilities\AiGuidance;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * The guidance the site’s team wrote for AI: for every site, for each site, and the authenticated user’s own.

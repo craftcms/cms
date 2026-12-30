@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -50,17 +51,13 @@ use yii\db\ActiveQueryInterface;
  */
 class User extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     * @return string
-     */
     public static function tableName(): string
     {
         return Table::USERS;
     }
 
     /**
-     * @return ActiveQuery
+     * @return ActiveQuery<static>
      */
     public static function find(): ActiveQuery
     {
@@ -70,7 +67,7 @@ class User extends ActiveRecord
     }
 
     /**
-     * @return ActiveQuery
+     * @return ActiveQuery<static>
      */
     public static function findWithTrashed(): ActiveQuery
     {
@@ -78,7 +75,7 @@ class User extends ActiveRecord
     }
 
     /**
-     * @return ActiveQuery
+     * @return ActiveQuery<static>
      */
     public static function findTrashed(): ActiveQuery
     {
@@ -107,8 +104,6 @@ class User extends ActiveRecord
 
     /**
      * Returns the user’s groups.
-     *
-     * @return ActiveQueryInterface
      */
     public function getGroups(): ActiveQueryInterface
     {

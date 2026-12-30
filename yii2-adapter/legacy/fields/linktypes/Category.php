@@ -6,6 +6,7 @@ namespace craft\fields\linktypes;
 
 use Craft;
 use craft\elements\Category as CategoryElement;
+use CraftCms\Cms\Field\LinkTypes\BaseElementLinkType;
 use CraftCms\Cms\Support\Facades\Sites;
 use Override;
 
@@ -13,7 +14,7 @@ use Override;
  * Category link type.
  * @deprecated in 6.0.0
  */
-class Category extends \CraftCms\Cms\Field\LinkTypes\BaseElementLinkType
+class Category extends BaseElementLinkType
 {
     protected static function elementType(): string
     {
@@ -39,7 +40,7 @@ class Category extends \CraftCms\Cms\Field\LinkTypes\BaseElementLinkType
 
         $sources = array_values(array_unique($sources));
 
-        if (!empty($sources)) {
+        if ($sources !== []) {
             array_unshift($sources, '*');
         }
 

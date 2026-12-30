@@ -1,11 +1,12 @@
 import {afterAll, beforeAll} from 'vite-plus/test';
 
 /**
- * The checks `Element.checkVisibility()` makes, for happy-dom, which doesn't
- * implement it. Like the real method, an element isn't visible when it has no
- * box: it isn't in the document, it's `display: contents`, or it or something
- * it renders inside is `display: none`, it's in a closed `<details>` other than
- * its summary, or an ancestor has `content-visibility: hidden`. The options add
+ * The checks `Element.checkVisibility()` makes, for happy-dom, whose own
+ * method makes only some of them. Like the real method, an element isn't
+ * visible when it has no box: it isn't in the document, it's `display:
+ * contents`, or it or something it renders inside is `display: none`, it's in
+ * a closed `<details>` other than its summary, or an ancestor has
+ * `content-visibility: hidden`. The options add
  * the same optional checks: `visibility` and `opacity`. It follows the
  * flattened tree, through slots and shadow hosts, as rendering does: a shadow
  * host's child that no slot takes isn't rendered.
@@ -143,30 +144,30 @@ function flatParent(element: Element): Element | null {
 
 /**
  * Installs {@link checkVisibility} as `Element.prototype.checkVisibility` for
- * the test file (or `describe` block) that calls it, when the environment
- * doesn't provide one.
+ * the test file (or `describe` block) that calls it. happy-dom's own method
+ * skips the browser default styles for `hidden` and the flattened tree, so
+ * this replaces it and puts it back afterwards.
  */
 export function standInCheckVisibility(): void {
   const proto: object = Element.prototype;
-  let added = false;
+  let original: PropertyDescriptor | undefined;
 
   beforeAll(() => {
-    if ('checkVisibility' in proto) {
-      return;
-    }
+    original = Object.getOwnPropertyDescriptor(proto, 'checkVisibility');
     Object.defineProperty(proto, 'checkVisibility', {
       configurable: true,
+      writable: true,
       value(this: Element, options?: CheckVisibilityOptions) {
         return checkVisibility(this, options);
       },
     });
-    added = true;
   });
 
   afterAll(() => {
-    if (added) {
+    if (original) {
+      Object.defineProperty(proto, 'checkVisibility', original);
+    } else {
       delete (proto as {checkVisibility?: unknown}).checkVisibility;
-      added = false;
     }
   });
 }

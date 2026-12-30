@@ -674,7 +674,13 @@ export default class CraftBreadcrumbs extends LitElement {
       </nav>
 
       <span hidden aria-hidden="true">
-        <slot name="separator"><span class="separator">/</span></slot>
+        <slot name="separator"
+          ><craft-icon
+            class="separator"
+            name="angle-right"
+            variant="light"
+          ></craft-icon
+        ></slot>
       </span>
     `;
   }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\gql\mutations;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub\Expected;
 use craft\gql\base\ElementMutationResolver;
 use craft\gql\base\Mutation;
@@ -20,6 +22,7 @@ use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Gql\Resolvers\MutationResolver;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Str;
 use crafttests\fixtures\SectionsFixture;
@@ -33,14 +36,8 @@ use yii\base\InvalidConfigException;
 
 class GeneralMutationResolverTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var MutationResolver
-     */
     protected MutationResolver $resolver;
 
     protected function _before(): void
@@ -64,33 +61,33 @@ class GeneralMutationResolverTest extends TestCase
             'three' => ['four', 'five'],
         ];
         $valueNormalizers = [
-            'reverseArgument' => fn(string $value) => strrev($value),
-            'allCaps' => fn(string $value) => strtoupper($value),
+            'reverseArgument' => fn (string $value): string => strrev($value),
+            'allCaps' => fn (string $value): string => strtoupper($value),
         ];
 
         $this->resolver = new EntryMutationResolver($testData, $valueNormalizers);
 
         // Test constructor storage for values and normalizers
         foreach ($testData as $key => $value) {
-            self::assertSame($this->resolver->getResolutionData($key), $value);
+            $this->assertSame($this->resolver->getResolutionData($key), $value);
         }
 
         foreach ($valueNormalizers as $argument => $valueNormalizer) {
-            self::assertSame($this->invokeMethod($this->resolver, 'normalizeValue', [$argument, $testString]), $valueNormalizer($testString));
+            $this->assertSame($this->invokeMethod($this->resolver, 'normalizeValue', [$argument, $testString]), $valueNormalizer($testString));
         }
 
         // Test setting resolution data and normalizes after construction
         $this->resolver->setResolutionData($testKey, $testString);
-        self::assertSame($this->resolver->getResolutionData($testKey), $testString);
-        self::assertNull($this->resolver->getResolutionData(uniqid('test', true)));
+        $this->assertSame($this->resolver->getResolutionData($testKey), $testString);
+        $this->assertNull($this->resolver->getResolutionData(uniqid('test', true)));
 
-        $normalizer = fn($value) => strlen($value);
+        $normalizer = fn ($value): int => strlen($value);
 
         $this->resolver->setValueNormalizer($testKey, $normalizer);
-        self::assertSame($this->invokeMethod($this->resolver, 'normalizeValue', [$testKey, $testString]), $normalizer($testString));
+        $this->assertSame($this->invokeMethod($this->resolver, 'normalizeValue', [$testKey, $testString]), $normalizer($testString));
 
         $this->resolver->setValueNormalizer($testKey, null);
-        self::assertNotSame($this->invokeMethod($this->resolver, 'normalizeValue', [$testKey, $testString]), $normalizer($testString));
+        $this->assertNotSame($this->invokeMethod($this->resolver, 'normalizeValue', [$testKey, $testString]), $normalizer($testString));
     }
 
     /**
@@ -115,11 +112,9 @@ class GeneralMutationResolverTest extends TestCase
     /**
      * Test whether populating an element with data behaves as expected.
      *
-     * @param array $contentFields
-     * @param array $arguments
      * @throws ReflectionException
-     * @dataProvider populatingElementWithDataProvider
      */
+    #[DataProvider('populatingElementWithDataProvider')]
     public function testPopulatingElementWithData(array $contentFields, array $arguments): void
     {
         $entry = $this->make(Entry::class, [
@@ -132,7 +127,7 @@ class GeneralMutationResolverTest extends TestCase
 
         foreach ($arguments as $argument => $value) {
             if (!array_key_exists($argument, $contentFields)) {
-                self::assertSame($value, $entry->{$argument});
+                $this->assertSame($value, $entry->{$argument});
             }
         }
     }
@@ -163,13 +158,13 @@ class GeneralMutationResolverTest extends TestCase
         $this->setInaccessibleProperty($this->resolver, 'immutableAttributes', ['id', 'uid', 'title']);
         $this->invokeMethod($this->resolver, 'populateElementWithData', [$entry, $arguments]);
 
-        self::assertSame($entry->id, $testId);
-        self::assertSame($entry->uid, $testUid);
-        self::assertSame($entry->title, $testTitle);
+        $this->assertSame($entry->id, $testId);
+        $this->assertSame($entry->uid, $testUid);
+        $this->assertSame($entry->title, $testTitle);
 
-        self::assertNotSame($entry->id, $arguments['id']);
-        self::assertNotSame($entry->uid, $arguments['uid']);
-        self::assertNotSame($entry->title, $arguments['title']);
+        $this->assertNotSame($entry->id, $arguments['id']);
+        $this->assertNotSame($entry->uid, $arguments['uid']);
+        $this->assertNotSame($entry->title, $arguments['title']);
     }
 
     public static function populatingElementWithDataProvider(): array
@@ -210,7 +205,7 @@ class GeneralMutationResolverTest extends TestCase
             'sections' => SectionsFixture::class,
         ]);
 
-        \CraftCms\Cms\Support\Facades\Elements::partialMock()
+        Elements::partialMock()
             ->shouldReceive('saveElement')
             ->andReturn(false);
 
@@ -225,13 +220,13 @@ class GeneralMutationResolverTest extends TestCase
         $this->invokeMethod($this->resolver, 'saveElement', [$entry]);
 
         // Ensure scenario unchanged for disabled elements
-        self::assertSame($scenario, $entry->ruleset->getScenario());
+        $this->assertSame($scenario, $entry->ruleset->getScenario());
 
         $entry->enabled = true;
         $this->invokeMethod($this->resolver, 'saveElement', [$entry]);
 
         // Ensure scenario changed for enabled elements with the default scenario
-        self::assertNotSame($scenario, $entry->ruleset->getScenario());
+        $this->assertNotSame($scenario, $entry->ruleset->getScenario());
     }
 
     public function testNestedNormalizers(): void
@@ -242,13 +237,13 @@ class GeneralMutationResolverTest extends TestCase
 
         /// Setting values on an entry will store this for us.
         $entry = $this->make(Entry::class, [
-            'setFieldValueFromRequest' => function($name, $value) use (&$values) {
+            'setFieldValueFromRequest' => function ($name, $value) use (&$values): void {
                 $values[$name] = $value;
             },
         ]);
 
         // Set up the normalizer to make some measurable impact
-        $normalizer = function($value) {
+        $normalizer = function ($value) {
             $value['normalized'] = true;
             return $value;
         };
@@ -280,7 +275,7 @@ class GeneralMutationResolverTest extends TestCase
             'one' => $entry,
         ]);
 
-        \CraftCms\Cms\Support\Facades\Elements::partialMock()
+        Elements::partialMock()
             ->shouldReceive('saveElement')->andReturn(true)
             ->shouldReceive('createElementQuery')->andReturn($query);
 
@@ -288,7 +283,7 @@ class GeneralMutationResolverTest extends TestCase
         // Also mock our input type definitions
         $mutationResolver = $this->make(EntryMutationResolver::class, [
             'getEntryElement' => $entry,
-            'saveElement' => fn($entry) => $entry,
+            'saveElement' => fn ($entry) => $entry,
             'performStructureOperations' => true,
             'argumentTypeDefsByName' => [
                 'parentField' => $parentObjectType,
@@ -323,6 +318,6 @@ class GeneralMutationResolverTest extends TestCase
         $expected = $normalizer($expected);
 
         // And validate all the normalizers have executed
-        self::assertEquals($expected, $values['parentField']);
+        $this->assertEquals($expected, $values['parentField']);
     }
 }

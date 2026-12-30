@@ -7,8 +7,12 @@ namespace CraftCms\Cms\Http\Mixins;
 use Closure;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Middleware\HandleTokenRequest;
+use CraftCms\Cms\Http\Middleware\ResolveSite;
+use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Http\Routing\ActionRoute;
 use CraftCms\Cms\Http\Routing\ActionRouteResolver;
+use CraftCms\Cms\Support\Facades\Deprecator;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use Illuminate\Auth\AuthenticationException;
@@ -93,7 +97,7 @@ class RequestMixin
              *
              * @phpstan-ignore-next-line
              */
-            $userAgent = $this->userAgent();
+            $userAgent = $this->userAgent() ?? '';
 
             if (str_contains($userAgent, 'Linux')) {
                 return 'Linux';
@@ -160,6 +164,19 @@ class RequestMixin
         return fn (): bool => Context::getHidden(HandleTokenRequest::HAD_TOKEN_KEY) === true;
     }
 
+    /**
+     * Returns whether a site token selected the request's site.
+     *
+     * Cache integrations should check {@see ResponseCacheability::isCacheable()} instead, which is `false` for these
+     * responses.
+     *
+     * @internal
+     */
+    public function getHadSiteToken(): Closure
+    {
+        return fn (): bool => Context::getHidden(ResolveSite::HAD_SITE_TOKEN_KEY) === true;
+    }
+
     public function siteToken(): Closure
     {
         return function (): ?string {
@@ -170,7 +187,10 @@ class RequestMixin
              */
             $request = $this;
 
-            return $request->query(Cms::config()->routing->siteToken, $request->header('X-Craft-Site-Token'));
+            $token = $request->query(Cms::config()->routing->siteToken, $request->header('X-Craft-Site-Token'));
+            abort_if($token !== null && ! is_string($token), 400, 'Invalid site token');
+
+            return $token;
         };
     }
 
@@ -185,6 +205,55 @@ class RequestMixin
             $request = $this;
 
             return ! $request->isCpRequest();
+        };
+    }
+
+    /**
+     * Returns whether the request comes from a first-party front end listed in the `security.statefulDomains` config
+     * setting.
+     *
+     * Requests match by their `Origin` header, or their `Referer` header if they have no `Origin`.
+     */
+    public function isFromStatefulDomain(): Closure
+    {
+        return function (): bool {
+            /**
+             * @var Request $request
+             *
+             * @phpstan-ignore-next-line
+             */
+            $request = $this;
+
+            $patterns = Cms::config()->security->statefulDomains;
+
+            if ($patterns === []) {
+                return false;
+            }
+
+            $origin = $request->headers->get('Origin');
+
+            if ($origin === null || $origin === 'null') {
+                $origin = $request->headers->get('Referer');
+            }
+
+            $parts = $origin ? parse_url($origin) : false;
+
+            if (! is_array($parts) || empty($parts['host'])) {
+                return false;
+            }
+
+            $domain = strtolower($parts['host'].(isset($parts['port']) ? ":{$parts['port']}" : ''));
+
+            foreach ($patterns as $pattern) {
+                // Ignore any scheme or trailing slash, so full URLs work too
+                $pattern = strtolower(trim((string) preg_replace('/^[a-z][a-z\d+.-]*:\/\//i', '', trim((string) $pattern)), '/'));
+
+                if ($pattern !== '' && Str::is($pattern, $domain)) {
+                    return true;
+                }
+            }
+
+            return false;
         };
     }
 
@@ -232,6 +301,9 @@ class RequestMixin
         };
     }
 
+    /**
+     * @deprecated in 6.0.0. Use the `isPreview()` macro to tell whether this is a preview request.
+     */
     public function previewParam(): Closure
     {
         return function (): ?string {
@@ -242,33 +314,17 @@ class RequestMixin
              */
             $request = $this;
 
-            return $request->input('x-craft-preview') ?? $request->input('x-craft-live-preview') ?? $request->header('X-Craft-Preview-Token');
+            Deprecator::log('Request::previewParam()', 'The `Request::previewParam()` macro is deprecated. Use `Request::isPreview()` to tell whether this is a preview request.');
+
+            $value = $request->input('x-craft-preview') ?? $request->input('x-craft-live-preview') ?? $request->header('X-Craft-Preview-Token');
+
+            return is_string($value) ? $value : null;
         };
     }
 
     public function isPreview(): Closure
     {
-        return function (): bool {
-            /**
-             * @var Request $request
-             *
-             * @phpstan-ignore-next-line
-             */
-            $request = $this;
-            $previewParamValue = $request->previewParam();
-
-            if ($previewParamValue === null || $previewParamValue === '') {
-                return false;
-            }
-
-            try {
-                Crypt::decrypt($previewParamValue);
-            } catch (DecryptException) {
-                return false;
-            }
-
-            return Context::hasHidden(HandleTokenRequest::TOKEN_KEY);
-        };
+        return fn (): bool => Context::getHidden(HandleTokenRequest::IS_PREVIEW_KEY) === true;
     }
 
     public function actionSegments(): Closure

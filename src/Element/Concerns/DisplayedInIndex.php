@@ -229,7 +229,8 @@ trait DisplayedInIndex
             }
         }
 
-        if ($viewState['mode'] === 'table') {
+        // Structure view shows the same columns as table view
+        if (in_array($viewState['mode'], [ElementIndexViewMode::Table->value, ElementIndexViewMode::Structure->value], true)) {
             // Get the table columns
             $variables['attributes'] = ElementSources::getTableAttributes(
                 elementType: static::class,
@@ -538,11 +539,11 @@ trait DisplayedInIndex
             ],
             'id' => [
                 'label' => t('ID'),
-                'placeholder' => fn () => 4321,
+                'placeholder' => fn (): int => 4321,
             ],
             'uid' => [
                 'label' => t('UID'),
-                'placeholder' => fn () => 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+                'placeholder' => fn (): string => 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
             ],
         ];
 
@@ -554,7 +555,7 @@ trait DisplayedInIndex
                 ],
                 'slug' => [
                     'label' => t('Slug'),
-                    'placeholder' => fn () => t('Slug'),
+                    'placeholder' => fn (): string => t('Slug'),
                 ],
                 'uri' => [
                     'label' => t('URI'),

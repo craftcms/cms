@@ -34,8 +34,8 @@ class EntryTitleField extends \CraftCms\Cms\FieldLayout\LayoutElements\Entries\E
 
         $node = app(LegacyHtml::class)->capture(
             path: $this->name ?? $this->attribute(),
-            hook: fn(): ?string => $mode === ControlMode::Disabled
-                ? Html::disableInputs(fn(): ?string => $this->inputHtml($context->element, true))
+            hook: fn (): ?string => $mode === ControlMode::Disabled
+                ? Html::disableInputs(fn (): ?string => $this->inputHtml($context->element, true))
                 : $this->inputHtml($context->element, $mode !== ControlMode::Editable),
             namespace: LegacyHtml::namespace($context->ui->namespace),
             mode: match ($mode) {

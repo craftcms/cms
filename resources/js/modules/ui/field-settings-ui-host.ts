@@ -30,6 +30,7 @@ export function defineFieldSettingsUiHost(
         );
         this.#mount = mountUiHost(this, components, () =>
           h(UiRenderer, {
+            layout: 'none',
             payload,
             refresh: payload.refreshable
               ? async (settings: UiPayload['values']) => {

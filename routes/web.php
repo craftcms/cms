@@ -15,6 +15,8 @@ use CraftCms\Cms\Http\Middleware\RequireEdition;
 use CraftCms\Cms\Route\Routes as CraftRoutes;
 use CraftCms\Cms\Site\Sites;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Route;
 
 $routes = app(CraftRoutes::class);
@@ -33,38 +35,39 @@ if (Edition::get()->registersFrontendUserRoutes()) {
         foreach ($routes->localizedConfigPaths('getLoginPath') as $path) {
             Route::allowDuringMaintenance()->get($path, [LoginController::class, 'showLogin']);
             Route::allowDuringMaintenance()->post($path, [LoginController::class, 'attemptLogin'])
-                ->middleware('throttle:'.LoginRateLimiter::NAME);
+                ->middleware('throttle:'.LoginRateLimiter::NAME)
+                ->allowDuring2faSetup();
         }
 
         foreach ($routes->localizedConfigPaths('getVerifyEmailPath') as $path) {
-            Route::allowDuringMaintenance()->get($path, [VerifyEmailController::class, 'show']);
-            Route::allowDuringMaintenance()->post($path, [VerifyEmailController::class, 'store']);
+            Route::allowDuringMaintenance()->allowDuring2faSetup()->get($path, [VerifyEmailController::class, 'show']);
+            Route::allowDuringMaintenance()->allowDuring2faSetup()->post($path, [VerifyEmailController::class, 'store']);
         }
 
         foreach ($routes->localizedConfigPaths('getSetPasswordPath') as $path) {
-            Route::allowDuringMaintenance()->get($path, [SetPasswordController::class, 'show']);
-            Route::allowDuringMaintenance()->post($path, [SetPasswordController::class, 'store']);
+            Route::allowDuringMaintenance()->allowDuring2faSetup()->get($path, [SetPasswordController::class, 'show']);
+            Route::allowDuringMaintenance()->allowDuring2faSetup()->post($path, [SetPasswordController::class, 'store']);
         }
 
         foreach ($routes->localizedConfigPaths('getLogoutPath') as $path) {
-            Route::allowDuringMaintenance()->match(['get', 'post'], $path, [LoginController::class, 'logout']);
+            Route::allowDuringMaintenance()->match(['get', 'post'], $path, [LoginController::class, 'logout'])->allowDuring2faSetup();
         }
     }
 }
 
 if (OAuth::isAvailable()) {
-    Route::allowDuringMaintenance()->middleware([RequireEdition::class.':'.Edition::Pro->value])->group(function () use ($routes) {
+    Route::allowDuringMaintenance()->allowDuring2faSetup()->middleware([RequireEdition::class.':'.Edition::Pro->value])->group(function () use ($routes): void {
         Route::get('oauth/{provider}/redirect', [OAuthController::class, 'redirect'])->name('oauth.redirect');
         Route::get('oauth/{provider}/callback', [OAuthController::class, 'callback'])->name('oauth.callback');
 
-        Route::prefix($routes->cpTriggerRoutePrefix())->middleware('craft.cp')->group(function () {
+        Route::prefix($routes->cpTriggerRoutePrefix())->middleware('craft.cp')->group(function (): void {
             Route::get('oauth/{provider}/redirect', [OAuthController::class, 'redirect']);
         });
     });
 }
 
 if (! is_null(Cms::config()->routing->setPasswordRequestPath)) {
-    Route::allowDuringMaintenance()->rootOnly()->get('.well-known/change-password', function (Sites $sites) {
+    Route::allowDuringMaintenance()->rootOnly()->get('.well-known/change-password', function (Sites $sites): Redirector|RedirectResponse {
         $uri = Cms::config()->routing->getSetPasswordRequestPath($sites->getCurrentSite()->handle);
 
         abort_if(is_null($uri), 404);
@@ -74,7 +77,7 @@ if (! is_null(Cms::config()->routing->setPasswordRequestPath)) {
 }
 
 // Signals support for passkeys without leaking the CP URL, per https://www.w3.org/TR/passkey-endpoints/.
-Route::rootOnly()->get('.well-known/passkey-endpoints', fn () => new JsonResponse((object) []));
+Route::rootOnly()->get('.well-known/passkey-endpoints', fn (): JsonResponse => new JsonResponse((object) []));
 
 // Route::fallback() only registers GET/HEAD by default
 Route::any('{fallbackPlaceholder}', SiteRouteController::class)

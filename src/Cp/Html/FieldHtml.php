@@ -16,6 +16,7 @@ use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Html;
 use Illuminate\Container\Attributes\Singleton;
+use Yiisoft\Html\Tag\Li;
 
 use function CraftCms\Cms\t;
 
@@ -38,7 +39,7 @@ readonly class FieldHtml
     {
         return $this->contentHtml->metadataHtml([
             t('ID') => $field->id,
-            t('Used by') => fn () => $this->usagesHtml($field),
+            t('Used by') => fn (): string => $this->usagesHtml($field),
         ]);
     }
 
@@ -53,7 +54,7 @@ readonly class FieldHtml
         /** @var FieldLayout[][] $layoutsByType */
         $layoutsByType = $layouts
             ->keyBy('uid')
-            ->groupBy(fn (FieldLayout $layout) => $layout->type ?? '__UNKNOWN__', preserveKeys: true)
+            ->groupBy(fn (FieldLayout $layout): string => $layout->type ?? '__UNKNOWN__', preserveKeys: true)
             ->map->all()
             ->all();
 
@@ -78,7 +79,7 @@ readonly class FieldHtml
         unset($typeLayouts);
 
         $labels = [];
-        $items = array_map(function (FieldLayout $layout) use (&$labels) {
+        $items = array_map(function (FieldLayout $layout) use (&$labels): string {
             /** @var FieldLayoutProviderInterface&Chippable $provider */
             $provider = $layout->provider;
             $label = $labels[] = $provider->getUiLabel();
@@ -128,7 +129,7 @@ readonly class FieldHtml
             ]);
         }
 
-        $items = array_map(fn ($item) => Html::li($item)->encode(false), $items);
+        $items = array_map(fn ($item): Li => Html::li($item)->encode(false), $items);
 
         return Html::ul()->items(...$items)->render();
     }

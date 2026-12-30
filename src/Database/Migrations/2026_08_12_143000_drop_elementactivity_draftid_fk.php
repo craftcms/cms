@@ -15,13 +15,13 @@ return new class extends Migration
     public function up(): void
     {
         $foreignKey = collect(Schema::getForeignKeys(Table::ELEMENTACTIVITY))
-            ->first(fn (array $foreignKey) => in_array('draftId', $foreignKey['columns'], true));
+            ->first(fn (array $foreignKey): bool => in_array('draftId', $foreignKey['columns'], true));
 
         if (! $foreignKey) {
             return;
         }
 
-        Schema::table(Table::ELEMENTACTIVITY, fn (Blueprint $table) => $table->dropForeign($foreignKey['name']));
+        Schema::table(Table::ELEMENTACTIVITY, fn (Blueprint $table) => $table->dropForeign($foreignKey['name'] ?? $foreignKey['columns']));
     }
 
     /**

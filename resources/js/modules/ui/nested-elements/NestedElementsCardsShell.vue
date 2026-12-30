@@ -25,7 +25,7 @@
   const owner = inject(NestedOwnerEditorKey, null);
   const controlContext = useNestedElementsControl();
   const container = ref<HTMLElement>();
-  const invalidElementIds = ref<number[]>([]);
+  const invalidElementIds = owner?.invalidElementIds ?? ref(new Set<number>());
   const manager = computed(() => props.control.manager);
   /**
    * A reorder being saved, shown until it's done. Payloads that arrive in the
@@ -138,9 +138,9 @@
       event.target instanceof Element &&
       event.target.contains(container.value ?? null)
     ) {
-      invalidElementIds.value = (
-        event as CustomEvent<{ids: number[]}>
-      ).detail.ids;
+      invalidElementIds.value = new Set(
+        (event as CustomEvent<{ids: number[]}>).detail.ids
+      );
     }
   });
 </script>

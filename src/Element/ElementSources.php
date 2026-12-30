@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Element;
 
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Condition\Conditions as ConditionsService;
+use CraftCms\Cms\Condition\Contracts\ConditionComponentInterface;
+use CraftCms\Cms\Condition\Contracts\ConditionGroupInterface;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
+use CraftCms\Cms\Condition\Enums\GroupOperator;
 use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Cp\Navigation;
 use CraftCms\Cms\Database\Expressions\JsonExtract;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
+use CraftCms\Cms\Element\Conditions\Contracts\FieldLayoutConditionRuleInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Events\ElementSourceSortOptionsResolving;
 use CraftCms\Cms\Element\Events\ElementSourcesResolving;
@@ -21,6 +26,7 @@ use CraftCms\Cms\Field\Contracts\SortableFieldInterface;
 use CraftCms\Cms\Field\Exceptions\FieldNotFoundException;
 use CraftCms\Cms\Field\Field;
 use CraftCms\Cms\FieldLayout\FieldLayout;
+use CraftCms\Cms\FieldLayout\FieldLayoutComponent;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Site\Exceptions\SiteNotFoundException;
@@ -30,9 +36,12 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Container\Attributes\Scoped;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+use RuntimeException;
 use Tpetry\QueryExpressions\Function\Conditional\Coalesce;
 
 use function CraftCms\Cms\currentUserElement;
@@ -80,6 +89,9 @@ class ElementSources
      */
     private array $fieldLayouts;
 
+    /** @var array<class-string, array<string, array<string, Collection<string, array<string, mixed>>>>> */
+    private array $sourceTableAttributes = [];
+
     public function __construct(
         private readonly ProjectConfig $projectConfig,
     ) {}
@@ -93,7 +105,7 @@ class ElementSources
     public static function filterExtraHeadings(array|Collection $sources): Collection
     {
         return collect($sources)
-            ->filter(function (array $source, int $i) use ($sources) {
+            ->filter(function (array $source, int $i) use ($sources): bool {
                 if ($source['type'] !== self::TYPE_HEADING) {
                     return true;
                 }
@@ -144,6 +156,26 @@ class ElementSources
     }
 
     /**
+     * Creates a custom source's condition for the source's element type.
+     *
+     * Conditions saved without an element type can have rules that the type doesn't allow, such as Site rules for
+     * users. Those are created as saved, so their rules stay editable instead of being dropped.
+     *
+     * @param  class-string<ElementInterface>  $elementType
+     * @param  array<string, mixed>  $config
+     */
+    public function createSourceCondition(string $elementType, array $config): ConditionInterface
+    {
+        $conditions = app(ConditionsService::class);
+
+        try {
+            return $conditions->createCondition([...$config, 'elementType' => $elementType]);
+        } catch (InvalidArgumentException) {
+            return $conditions->createCondition($config);
+        }
+    }
+
+    /**
      * Returns the element index sources in the custom groupings/order.
      *
      * @param  class-string<ElementInterface>  $elementType  The element type class
@@ -184,7 +216,7 @@ class ElementSources
             ($sources[0]['page'] !== '' || count($this->getPages($elementType, $context)) !== 1)
         ) {
             $pageNameId = $this->pageNameId($page);
-            $sources = $sources->filter(fn (array $source) => (
+            $sources = $sources->filter(fn (array $source): bool => (
                 isset($source['page']) &&
                 $this->pageNameId($source['page']) === $pageNameId
             ));
@@ -230,7 +262,7 @@ class ElementSources
             // first page with an enabled source, which is the first one shown.
             $firstPage = Arr::first(
                 $sourceConfigs,
-                fn (array $source) => $source['type'] !== self::TYPE_HEADING && ! ($source['disabled'] ?? false),
+                fn (array $source): bool => $source['type'] !== self::TYPE_HEADING && ! ($source['disabled'] ?? false),
             )['page'] ?? $sourceConfigs[0]['page'] ?? null;
 
             foreach ($sourceConfigs as $source) {
@@ -259,15 +291,15 @@ class ElementSources
             }
 
             // Make sure all native sources are accounted for
-            $missingSources = array_filter($nativeSources, fn ($s) => (
+            $missingSources = array_filter($nativeSources, fn (array $s): bool => (
                 $s['type'] === self::TYPE_NATIVE &&
                 isset($indexedNativeSources[$s['key']]) &&
                 ! isset($nativeSourceKeys[$s['key']])
             ));
 
-            if (! empty($missingSources)) {
+            if ($missingSources !== []) {
                 // If there are any headings, add a blank heading
-                if (Arr::first($sources, fn (array $source) => $source['type'] === self::TYPE_HEADING)) {
+                if (Arr::first($sources, fn (array $source): bool => $source['type'] === self::TYPE_HEADING)) {
                     $sources[] = [
                         'type' => self::TYPE_HEADING,
                         'heading' => '',
@@ -275,7 +307,7 @@ class ElementSources
                     ];
                 }
 
-                array_push($sources, ...array_map(fn (array $source) => [
+                array_push($sources, ...array_map(fn (array $source): array => [
                     ...$source,
                     'page' => $firstPage,
                 ], $missingSources));
@@ -339,7 +371,7 @@ class ElementSources
         ?string $page = null,
     ): bool {
         return $this->getSources($elementType, $context, $withDisabled, $page)->contains(
-            fn (array $source) => ($source['key'] ?? null) === $sourceKey,
+            fn (array $source): bool => ($source['key'] ?? null) === $sourceKey,
         );
     }
 
@@ -355,7 +387,9 @@ class ElementSources
         ?string $page = null,
     ): ?array {
         $path = explode('/', $sourceKey);
-        $sources = $this->getSources($elementType, $context, $withDisabled, $page)->all();
+
+        // Only page filtering needs the first enabled source. Otherwise check just the matching root.
+        $sources = $this->getSources($elementType, $context, $withDisabled || $page === null, $page)->all();
         $rootSource = null;
 
         while ($path) {
@@ -363,17 +397,23 @@ class ElementSources
             $source = null;
 
             foreach ($sources as $candidate) {
-                if (($candidate['key'] ?? null) === $key) {
-                    $source = $candidate;
-                    break;
+                if (($candidate['key'] ?? null) !== $key) {
+                    continue;
                 }
+
+                if ($rootSource === null && ! $withDisabled && ($candidate['disabled'] ?? false)) {
+                    continue;
+                }
+
+                $source = $candidate;
+                break;
             }
 
             if ($source === null) {
                 break;
             }
 
-            if (empty($path)) {
+            if ($path === []) {
                 if ($rootSource !== null) {
                     $source['type'] = $rootSource['type'];
                     $source['keyPath'] = $sourceKey;
@@ -419,11 +459,11 @@ class ElementSources
         // Remove pages that only have disabled sources
         $pages = array_filter(
             $pages,
-            fn (array $sources) => collect($sources)->contains(fn (array $source) => ! ($source['disabled'] ?? false)),
+            fn (array $sources) => collect($sources)->contains(fn (array $source): bool => ! ($source['disabled'] ?? false)),
         );
 
         // Remove pages that only have headings, disabled sources, and sources not available for the user
-        $pages = array_filter($pages, fn (array $sources) => collect($sources)->contains(function (array $source) {
+        $pages = array_filter($pages, fn (array $sources) => collect($sources)->contains(function (array $source): bool {
             if ($source['type'] === self::TYPE_HEADING) {
                 return false;
             }
@@ -432,14 +472,11 @@ class ElementSources
                 return false;
             }
 
-            if (! $this->showCustomSource($source)) {
-                return false;
-            }
-
-            return true;
+            return $this->showCustomSource($source);
         }));
 
-        return collect($pages)->keys();
+        // Numeric page names, such as “2026”, are integer array keys.
+        return collect(array_keys($pages))->map(fn (int|string $page): string => (string) $page);
     }
 
     /**
@@ -472,7 +509,7 @@ class ElementSources
         $nameId = $this->pageNameId($page);
 
         return $this->getSources($elementType, $context, $withDisabled)
-            ->contains(fn (array $source) => isset($source['page']) && $nameId === $this->pageNameId($source['page']));
+            ->contains(fn (array $source): bool => isset($source['page']) && $nameId === $this->pageNameId($source['page']));
     }
 
     /**
@@ -525,7 +562,7 @@ class ElementSources
 
         return array_any(
             $user->getGroups(),
-            fn ($group) => in_array($group->uid, $source['userGroups'], true),
+            fn ($group): bool => in_array($group->uid, $source['userGroups'], true),
         );
     }
 
@@ -599,7 +636,7 @@ class ElementSources
 
         // config cleanup
         $sources = new Collection($sources)
-            ->map(fn (array $s) => array_filter([
+            ->map(fn (array $s): array => array_filter([
                 'type' => $s['type'] ?? self::TYPE_NATIVE,
                 'key' => $s['key'] ?? null,
                 'page' => $s['page'] ?? null,
@@ -625,7 +662,7 @@ class ElementSources
                         'showBadgeCount' => isset($s['showBadgeCount']) ? filter_var($s['showBadgeCount'], FILTER_VALIDATE_BOOLEAN) : null,
                     ],
                 },
-            ], fn ($val) => $val !== null))
+            ], fn ($val): bool => $val !== null))
             ->all();
 
         $path = sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, $elementType);
@@ -633,7 +670,26 @@ class ElementSources
 
         // Resolved sources are memoized per request; drop them so anything read
         // after saving — the URL to land on, say — sees what was just saved.
-        unset($this->sources[$elementType]);
+        $this->clearSourceCaches($elementType);
+    }
+
+    /**
+     * Forgets the memoized sources of an element type, along with the native sources they're built from, so sources
+     * read later in the request include records saved since, such as a new section.
+     *
+     * @param  class-string<ElementInterface>  $elementType
+     *
+     * @internal
+     */
+    public function forgetSources(string $elementType): void
+    {
+        $elementType::forgetSources();
+        $this->clearSourceCaches($elementType);
+    }
+
+    private function clearSourceCaches(string $elementType): void
+    {
+        unset($this->sources[$elementType], $this->fieldLayouts[$elementType], $this->sourceTableAttributes[$elementType]);
     }
 
     /**
@@ -663,13 +719,30 @@ class ElementSources
     }
 
     /**
+     * Returns the source’s default column keys before checking which ones are available.
+     *
+     * @param  class-string<ElementInterface>  $elementType
+     * @return string[]
+     *
+     * @internal
+     */
+    public function getDefaultTableAttributeKeys(string $elementType, string $sourceKey): array
+    {
+        $sourceKey = Str::before($sourceKey, '/');
+        $keys = $this->sourceConfig($elementType, $sourceKey)['tableAttributes']
+            ?? $elementType::defaultTableAttributes($sourceKey);
+
+        return is_array($keys) ? $keys : [];
+    }
+
+    /**
      * Returns the attributes that should be shown for a given element type source.
      *
      * @param  class-string<ElementInterface>  $elementType  The element type class
      * @param  string  $sourceKey  The element type source key
      * @param  string[]|null  $customAttributes  Custom attributes to show rather than the defaults
      * @param  FieldLayout[]|null  $fieldLayouts  The field layouts that should be factored in
-     * @return Collection<int,array{0:mixed,1:array<string,mixed>}>
+     * @return Collection<int,array{0:string,1:array<string,mixed>}>
      */
     public function getTableAttributes(
         string $elementType,
@@ -677,10 +750,7 @@ class ElementSources
         ?array $customAttributes = null,
         ?array $fieldLayouts = null,
     ): Collection {
-        // If this is a source path, use the first segment
-        if (($slash = strpos($sourceKey, '/')) !== false) {
-            $sourceKey = substr($sourceKey, 0, $slash);
-        }
+        $sourceKey = Str::before($sourceKey, '/');
 
         $sourceAttributes = match (true) {
             $fieldLayouts !== null => $this->getTableAttributesForFieldLayouts($fieldLayouts),
@@ -690,20 +760,16 @@ class ElementSources
 
         $availableAttributes = $this->getAvailableTableAttributes($elementType)->merge($sourceAttributes);
 
-        $attributeKeys = $customAttributes
-            ?? $this->sourceConfig($elementType, $sourceKey)['tableAttributes']
-            ?? $elementType::defaultTableAttributes($sourceKey);
+        $attributeKeys = $customAttributes ?? $this->getDefaultTableAttributeKeys($elementType, $sourceKey);
 
         $attributes = [
             // Start with the element type’s display name
             ['title', ['label' => $elementType::displayName()]],
         ];
 
-        if (is_array($attributeKeys)) {
-            foreach ($attributeKeys as $key) {
-                if (isset($availableAttributes[$key])) {
-                    $attributes[] = [$key, $availableAttributes[$key]];
-                }
+        foreach ($attributeKeys as $key) {
+            if (isset($availableAttributes[$key])) {
+                $attributes[] = [$key, $availableAttributes[$key]];
             }
         }
 
@@ -736,10 +802,47 @@ class ElementSources
         /** @var ElementConditionInterface $condition */
         $condition = Conditions::createCondition($source['condition']);
         $condition->forQuery = true;
-        $query = $elementType::find();
-        $condition->modifyQuery($query);
+        $fieldLayouts = null;
 
-        return collect($this->fieldLayouts[$elementType][$sourceKey] = $query->getFieldLayouts());
+        // Each rule gets its own query, since a query only applies one of its section and entry type params
+        foreach ($this->fieldLayoutRules($condition->getConditionRules()) as $rule) {
+            $query = $elementType::find();
+
+            try {
+                $ruleFieldLayouts = collect($rule->modifyFieldLayoutQuery($query) ? $query->getFieldLayouts() : [])->keyBy('uid');
+            } catch (RuntimeException) {
+                // The rule is misconfigured
+                continue;
+            }
+
+            $fieldLayouts = $fieldLayouts?->intersectByKeys($ruleFieldLayouts) ?? $ruleFieldLayouts;
+        }
+
+        return collect($this->fieldLayouts[$elementType][$sourceKey] = ($fieldLayouts?->values() ?? collect($elementType::find()->getFieldLayouts()))->all());
+    }
+
+    /**
+     * Returns the rules in a condition group that limit field layouts and that every matching element must match.
+     *
+     * Rules in an “or” group with other rules don’t count, since elements can match one of the others instead.
+     *
+     * @return FieldLayoutConditionRuleInterface[]
+     */
+    private function fieldLayoutRules(ConditionGroupInterface $group): array
+    {
+        $rules = $group->getRules();
+
+        if ($group->operator !== GroupOperator::And && count($rules) > 1) {
+            return [];
+        }
+
+        return collect($rules)
+            ->flatMap(fn (ConditionComponentInterface $rule): array => match (true) {
+                $rule instanceof ConditionGroupInterface => $this->fieldLayoutRules($rule),
+                $rule instanceof FieldLayoutConditionRuleInterface => [$rule],
+                default => [],
+            })
+            ->all();
     }
 
     /**
@@ -770,8 +873,8 @@ class ElementSources
         $sortOptions = $event->sortOptions;
 
         // Combine duplicate attributes. If any attributes map to multiple sort
-        // options and each option has a string orderBy value, cmobine them
-        // with a CoalesceColumnsExpression.
+        // options and each option's orderBy value is a column name or an SQL
+        // expression, combine them with a Coalesce expression.
         return $sortOptions
             ->groupBy('attribute')
             ->map($this->combineSortOptionGroup(...));
@@ -786,7 +889,7 @@ class ElementSources
         $orderBys = $group->pluck('orderBy');
         $option = $group->firstOrFail();
 
-        if ($orderBys->count() === 1 || $orderBys->doesntContain(fn ($orderBy) => is_string($orderBy))) {
+        if ($orderBys->count() === 1 || $orderBys->contains(fn ($orderBy): bool => ! is_string($orderBy) && ! $orderBy instanceof Expression)) {
             return $option;
         }
 
@@ -851,12 +954,21 @@ class ElementSources
         }
 
         $fieldLayouts = $this->getFieldLayoutsForSource($elementType, $sourceKey);
-        $attributes = $this->getTableAttributesForFieldLayouts($fieldLayouts);
+        $user = currentUserElement();
+        $context = app()->getLocale().':'.($user && ! $user->isAdmin() ? $user->id : 'all');
+        $attributes = $this->sourceTableAttributes[$elementType][$sourceKey][$context] ?? null;
+        if ($attributes === null) {
+            $cacheable = true;
+            $attributes = $this->buildTableAttributes($fieldLayouts, $cacheable);
+            if ($cacheable) {
+                $this->sourceTableAttributes[$elementType][$sourceKey][$context] = $attributes;
+            }
+        }
 
         event($event = new ElementSourceTableAttributesResolving(
             elementType: $elementType,
             source: $sourceKey,
-            attributes: $attributes,
+            attributes: clone $attributes,
         ));
 
         return $event->attributes;
@@ -871,18 +983,37 @@ class ElementSources
      */
     public function getTableAttributesForFieldLayouts(array|Collection $fieldLayouts): Collection
     {
+        return $this->buildTableAttributes($fieldLayouts);
+    }
+
+    /**
+     * @param  FieldLayout[]|Collection<int,FieldLayout>  $fieldLayouts
+     * @return Collection<string,array<string,mixed>>
+     */
+    private function buildTableAttributes(array|Collection $fieldLayouts, bool &$cacheable = true): Collection
+    {
         $user = currentUserElement();
+        $visible = function (FieldLayoutComponent $component) use ($user, &$cacheable): bool {
+            if (! $user || $user->isAdmin() || ! ($condition = $component->getUserCondition())) {
+                return true;
+            }
+
+            $cacheable = false;
+
+            return $condition->matchElement($user);
+        };
 
         $attributes = [];
         /** @var CustomField[][] $groupedFieldElements */
         $groupedFieldElements = [];
+        /** @var CustomField[] $groupedFieldInstances */
+        $groupedFieldInstances = [];
         /** @var CustomField[] $groupedContentBlocks */
         $groupedContentBlocks = [];
 
         foreach ($fieldLayouts as $fieldLayout) {
             foreach ($fieldLayout->getTabs() as $tab) {
-                // Factor in the user condition for non-admins
-                if ($user && ! $user->isAdmin() && ! ($tab->getUserCondition()?->matchElement($user) ?? true)) {
+                if (! $visible($tab)) {
                     continue;
                 }
 
@@ -897,7 +1028,7 @@ class ElementSources
                         continue;
                     }
 
-                    if (! $user || $user->isAdmin() || ($layoutElement->getUserCondition()?->matchElement($user) ?? true)) {
+                    if ($visible($layoutElement)) {
                         if ($field instanceof ContentBlock) {
                             // Combine it with any other instances of the same Content Block field
                             // (from other layouts) that share the same handle, so its nested fields
@@ -910,11 +1041,9 @@ class ElementSources
                                 // where the handle also wasn't overridden
                                 $groupedFieldElements[$field->id][] = $layoutElement;
                             } else {
-                                // The handle was overridden, so it gets its own table attribute
-                                $attributes["fieldInstance:$layoutElement->uid"] = [
-                                    'label' => t($layoutElement->label(), category: 'site'),
-                                    'align' => $field instanceof Field ? $field->tableAttributeAlignment() : 'start',
-                                ];
+                                // The handle was overridden, so combine it with any other instances of the same field
+                                // (from other layouts) that share its label and handle
+                                $groupedFieldInstances[$this->fieldInstanceColumnKey($layoutElement)] ??= $layoutElement;
                             }
                         }
                     }
@@ -933,21 +1062,48 @@ class ElementSources
         foreach ($groupedContentBlocks as $layoutElement) {
             /** @var ContentBlock $field */
             $field = $layoutElement->getField();
-            foreach ($this->getTableAttributesForFieldLayouts([$field->getFieldLayout()]) as $key => $attribute) {
+            foreach ($this->buildTableAttributes([$field->getFieldLayout()], $cacheable) as $key => $attribute) {
                 $attributes["contentBlock:$layoutElement->uid.$key"] = $attribute;
             }
         }
 
         foreach ($groupedFieldElements as $fieldElements) {
             $field = $fieldElements[0]->getField();
-            $labels = array_unique(array_map(fn (CustomField $layoutElement) => $layoutElement->label(), $fieldElements));
+            $labels = array_unique(array_map(fn (CustomField $layoutElement): CustomField|string|null => $layoutElement->label(), $fieldElements));
             $attributes["field:$field->uid"] = [
-                'label' => count($labels) === 1 ? $labels[0] : t($field->name, category: 'site'),
+                // The field's own name, as the layout's copy carries its layout's label (or `__blank__`)
+                'label' => count($labels) === 1 ? $labels[0] : t(Fields::getFieldById($field->id)->name ?? $field->name, category: 'site'),
+                'align' => $field instanceof Field ? $field->tableAttributeAlignment() : 'start',
+            ];
+        }
+
+        foreach ($groupedFieldInstances as $layoutElement) {
+            $field = $layoutElement->getField();
+            $attributes["fieldInstance:$layoutElement->uid"] = [
+                'label' => t($layoutElement->label(), category: 'site'),
                 'align' => $field instanceof Field ? $field->tableAttributeAlignment() : 'start',
             ];
         }
 
         return collect($attributes);
+    }
+
+    /**
+     * Returns the key that combines a custom field instance with an overridden handle with the instances in other
+     * field layouts that share one table column: the same field, label, and handle.
+     *
+     * The label is untranslated, so the grouping doesn't depend on the control panel language.
+     *
+     * @internal
+     */
+    public function fieldInstanceColumnKey(CustomField $layoutElement): string
+    {
+        $field = $layoutElement->getField();
+        $label = in_array($layoutElement->label, [null, '', '__blank__'], true)
+            ? (Fields::getFieldByUid($field->uid)->name ?? $field->name)
+            : $layoutElement->label;
+
+        return "$field->uid - $label - $layoutElement->handle";
     }
 
     /**
@@ -1019,7 +1175,7 @@ class ElementSources
 
         return Arr::first(
             $sourceConfigs,
-            fn ($s) => $s['type'] !== self::TYPE_HEADING && $s['key'] === $sourceKey,
+            fn ($s): bool => $s['type'] !== self::TYPE_HEADING && $s['key'] === $sourceKey,
         );
     }
 

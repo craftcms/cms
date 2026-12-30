@@ -31,7 +31,7 @@ class GenerateCustomFieldsCommand extends Command
 
         $this->components->task(
             t('Generating custom field IDE helper'),
-            function () use ($generator) {
+            function () use ($generator): void {
                 $generator->generate();
             },
         );

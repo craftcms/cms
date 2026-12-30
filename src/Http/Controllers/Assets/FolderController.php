@@ -7,8 +7,10 @@ namespace CraftCms\Cms\Http\Controllers\Assets;
 use CraftCms\Cms\Asset\AssetsHelper;
 use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Asset\Exceptions\AssetOperationException;
 use CraftCms\Cms\Asset\Exceptions\VolumeException;
 use CraftCms\Cms\Asset\Folders;
+use CraftCms\Cms\Filesystem\Exceptions\FsObjectExistsException;
 use CraftCms\Cms\Http\Requests\CreateAssetFolderRequest;
 use CraftCms\Cms\Http\Requests\DeleteAssetFolderRequest;
 use CraftCms\Cms\Http\Requests\MoveAssetFolderRequest;
@@ -74,7 +76,12 @@ readonly class FolderController
 
         Gate::authorize('renameFolder', $folder);
 
-        $newName = $this->folders->renameFolderById($request->folderId(), $request->newName());
+        try {
+            $newName = $this->folders->renameFolderById($request->folderId(), $request->newName());
+        } catch (AssetOperationException|FsObjectExistsException $exception) {
+            return $this->asFailure($exception->getMessage());
+        }
+
         $folder = $this->folders->getFolderById($request->folderId()) ?? abort(500);
 
         return $this->asSuccess(data: [

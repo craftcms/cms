@@ -21,10 +21,16 @@ abstract class Control implements ControlContract
 
     protected bool $reactive = false;
 
+    private bool $reloadsScreen = false;
+
     private ?string $valueScope = null;
 
     /** @var string|list<string>|null */
     protected string|array|null $deltaGroup = null;
+
+    private bool $hasInitialValue = false;
+
+    private mixed $initialValue = null;
 
     /**
      * Creates a Control bound to a path relative to its Ui context.
@@ -117,6 +123,37 @@ abstract class Control implements ControlContract
     }
 
     /**
+     * Sets the value the server holds, for a Control that shows another one in its place,
+     * such as a default option in place of a value that no longer matches an option.
+     *
+     * The client then treats the shown value as an unsaved change, so it's submitted with
+     * the next save even if the user doesn't touch the Control.
+     */
+    final public function initialValue(mixed $value): static
+    {
+        $this->hasInitialValue = true;
+        $this->initialValue = $value;
+
+        return $this;
+    }
+
+    /**
+     * Returns whether {@see initialValue()} was set.
+     */
+    final public function hasInitialValue(): bool
+    {
+        return $this->hasInitialValue;
+    }
+
+    /**
+     * Returns the value set with {@see initialValue()}.
+     */
+    final public function getInitialValue(): mixed
+    {
+        return $this->initialValue;
+    }
+
+    /**
      * Declares this Control's mode within an otherwise editable Ui.
      *
      * UiResolver combines this value with the broader UiContext mode to
@@ -147,6 +184,22 @@ abstract class Control implements ControlContract
     final public function isReactive(): bool
     {
         return $this->reactive;
+    }
+
+    /**
+     * Fetches the screen again when the value changes, with the value in the query
+     * string under the path’s last segment. Unsaved changes are discarded, after confirming.
+     */
+    final public function reloadsScreen(bool $reloadsScreen = true): static
+    {
+        $this->reloadsScreen = $reloadsScreen;
+
+        return $this;
+    }
+
+    final public function getReloadsScreen(): bool
+    {
+        return $this->reloadsScreen;
     }
 
     /**

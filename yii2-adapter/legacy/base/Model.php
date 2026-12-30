@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -96,9 +97,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
         parent::__construct();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __set($name, $value)
     {
         $this->ensureConfigKeyIsSafe($name);
@@ -106,9 +104,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
         parent::__set($name, $value);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -118,9 +113,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         $behaviors = $this->defineBehaviors();
@@ -136,7 +128,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
     }
 
     /*
-     * @inheritdoc
      */
     public function getScenario(): string
     {
@@ -153,9 +144,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
         return parent::scenarios();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function rules(): array
     {
         $rules = $this->defineRules();
@@ -176,15 +164,13 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
 
     /**
      * Normalizes a validation rule.
-     *
-     * @param array|Validator $rule
      */
     private function _normalizeRule(array|Validator &$rule): void
     {
         if (is_array($rule) && isset($rule[1]) && $rule[1] instanceof Closure) {
             // Wrap the closure in another one, so InlineValidator doesn’t bind it to the model
             $method = $rule[1];
-            $rule[1] = function($attribute, $params, $validator, $current) use ($method) {
+            $rule[1] = function ($attribute, $params, $validator, $current) use ($method): void {
                 $method($attribute, $params, $validator, $current);
             };
         }
@@ -198,7 +184,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
      * Models should override this method instead of [[behaviors()]] so [[EVENT_DEFINE_BEHAVIORS]] handlers can modify the
      * class-defined behaviors.
      *
-     * @return array
      * @since 4.0.0
      */
     protected function defineBehaviors(): array
@@ -214,7 +199,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
      * Models should override this method instead of [[rules()]] so [[EVENT_DEFINE_RULES]] handlers can modify the
      * class-defined rules.
      *
-     * @return array
      * @since 3.4.0
      */
     protected function defineRules(): array
@@ -254,7 +238,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
     }
 
     /**
-     * @inheritdoc
      * @since 4.0.0
      */
     public function setAttributes($values, $safeOnly = false): void
@@ -324,9 +307,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
         parent::clearErrors($attribute);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -335,13 +315,13 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
 
         // Have all DateTime attributes converted to ISO-8601 strings
         foreach ($datetimeAttributes as $attribute) {
-            $fields[$attribute] = function($model, $attribute) {
-                $date = $model->$attribute;
+            $fields[$attribute] = function ($model, $attribute) {
+                $date = $model->{$attribute};
                 if ($date) {
                     return DateTimeHelper::toIso8601($date, true);
                 }
 
-                return $model->$attribute;
+                return $model->{$attribute};
             };
         }
 
@@ -355,9 +335,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function extraFields(): array
     {
         $fields = parent::extraFields();
@@ -398,25 +375,16 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
         return parent::activeAttributes();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function getFirstErrors(): array
     {
         return parent::getFirstErrors();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function getErrors($attribute = null): array
     {
         return parent::getErrors($attribute);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function getErrorSummary($showAllErrors): array
     {
         return parent::getErrorSummary($showAllErrors);
@@ -438,9 +406,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
         return parent::validate($attributeNames, $clearErrors);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function hasErrors($attribute = null): bool
     {
         $includeNested = $attribute !== null && str_ends_with($attribute, '.*');

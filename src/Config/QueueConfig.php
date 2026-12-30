@@ -30,6 +30,11 @@ class QueueConfig extends BaseConfig
     /** @var list<string> The names of the queues whose jobs have their progress tracked. */
     public array $trackedNames = ['default'];
 
+    public function tracks(string $queue): bool
+    {
+        return in_array($queue, $this->trackedNames, true);
+    }
+
     public function runAutomatically(bool $value = true): self
     {
         $this->runAutomatically = $value;

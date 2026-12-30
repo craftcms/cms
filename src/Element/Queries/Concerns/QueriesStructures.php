@@ -601,7 +601,7 @@ trait QueriesStructures
      */
     private function usesStructureParams(): bool
     {
-        return $this->leaves || array_any(self::STRUCTURE_PARAMS, fn (string $param) => ! in_array($this->$param, [null, false], true));
+        return $this->leaves || array_any(self::STRUCTURE_PARAMS, fn (string $param): bool => ! in_array($this->{$param}, [null, false], true));
     }
 
     private function shouldJoinStructureData(): bool
@@ -615,7 +615,7 @@ trait QueriesStructures
         if (! $elementQuery->shouldJoinStructureData()) {
             // `leaves` only narrows the results when structure data is joined
             foreach (self::STRUCTURE_PARAMS as $param) {
-                if (! in_array($elementQuery->$param, [null, false], true)) {
+                if (! in_array($elementQuery->{$param}, [null, false], true)) {
                     throw new QueryAbortedException("Unable to apply the '$param' param because 'structureId' isn't set");
                 }
             }
@@ -638,7 +638,7 @@ trait QueriesStructures
                 ->where('structureelements.root', $ancestorOf->root)
                 ->when(
                     $elementQuery->ancestorDist,
-                    fn (ElementQuery $q) => $q->where('structureelements.level', '>=', $ancestorOf->level - $elementQuery->ancestorDist)
+                    fn (ElementQuery $q): ElementQuery => $q->where('structureelements.level', '>=', $ancestorOf->level - $elementQuery->ancestorDist)
                 );
         }
 
@@ -651,12 +651,12 @@ trait QueriesStructures
                 ->where('structureelements.root', $descendantOf->root)
                 ->when(
                     $elementQuery->descendantDist,
-                    fn (ElementQuery $q) => $q->where('structureelements.level', '<=', $descendantOf->level + $elementQuery->descendantDist)
+                    fn (ElementQuery $q): ElementQuery => $q->where('structureelements.level', '<=', $descendantOf->level + $elementQuery->descendantDist)
                 );
         }
 
         foreach (['siblingOf', 'prevSiblingOf', 'nextSiblingOf'] as $param) {
-            if ($elementQuery->$param === null) {
+            if ($elementQuery->{$param} === null) {
                 continue;
             }
 
@@ -807,8 +807,8 @@ trait QueriesStructures
 
         $query->when(
             value: $allowNull,
-            callback: fn (BuilderContract $q) => $q->where(function (Builder $q) use ($value) {
-                $q->whereNumericParam('structureelements.level', array_filter($value, fn ($v) => $v !== null))
+            callback: fn (BuilderContract $q) => $q->where(function (Builder $q) use ($value): void {
+                $q->whereNumericParam('structureelements.level', array_filter($value, fn ($v): bool => $v !== null))
                     ->orWhereNull('structureelements.level');
             }),
             default: fn (BuilderContract $q) => $q->whereNumericParam('structureelements.level', $value),
@@ -825,7 +825,7 @@ trait QueriesStructures
      */
     private function normalizeStructureParamValue(string $property): ElementInterface
     {
-        $element = $this->$property;
+        $element = $this->{$property};
 
         if ($element === false) {
             throw new QueryAbortedException;
@@ -845,7 +845,7 @@ trait QueriesStructures
             ]);
 
             if ($element === null) {
-                $this->$property = false;
+                $this->{$property} = false;
                 throw new QueryAbortedException;
             }
         }
@@ -856,11 +856,11 @@ trait QueriesStructures
             }
 
             if (! $element->lft) {
-                $this->$property = false;
+                $this->{$property} = false;
                 throw new QueryAbortedException;
             }
         }
 
-        return $this->$property = $element;
+        return $this->{$property} = $element;
     }
 }

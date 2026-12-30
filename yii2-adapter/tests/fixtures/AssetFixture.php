@@ -1,6 +1,6 @@
 <?php
+
 /**
- *
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
  * @license https://craftcms.github.io/license/
@@ -19,13 +19,7 @@ use craft\test\fixtures\elements\AssetFixture as BaseAssetFixture;
  */
 class AssetFixture extends BaseAssetFixture
 {
-    /**
-     * @inheritdoc
-     */
     public $dataFile = __DIR__ . '/data/assets.php';
 
-    /**
-     * @inheritdoc
-     */
     public $depends = [VolumesFixture::class, VolumesFolderFixture::class];
 }

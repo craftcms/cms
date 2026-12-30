@@ -93,10 +93,11 @@ readonly class PasteableElementsController
                 criteria: $criteria,
             )['query'];
 
+            // A separate clause, rather than `id()`, so it doesn't replace an ID restriction from the criteria
             array_push($matchedIds, ...$query
+                ->whereIn('elements.id', $remainingIds)
                 ->siteId($siteId)
                 ->status($source['criteria']['status'] ?? null)
-                ->id($remainingIds)
                 ->ids());
         }
 

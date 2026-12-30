@@ -37,6 +37,7 @@ use CraftCms\Cms\Site\Events\SiteDeleted;
 use CraftCms\Cms\Structure\Data\Structure;
 use CraftCms\Cms\Structure\Enums\Mode;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\ElementSources;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -48,7 +49,6 @@ use CraftCms\Cms\Update\Updates;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\Workflow\Workflows;
 use Exception;
-use Illuminate\Auth\AuthenticationException;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
@@ -57,6 +57,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\LazyCollection;
 use RuntimeException;
 use Throwable;
 
@@ -170,7 +171,7 @@ class Sections
         /** @var MemoizableArray<Section> $sections */
         $sections = new MemoizableArray(
             elements: $results->all(),
-            normalizer: function (object $result) use (&$siteSettingsBySection) {
+            normalizer: function (object $result) use (&$siteSettingsBySection): Section {
                 if (! empty($result->previewTargets) && is_string($result->previewTargets)) {
                     $result->previewTargets = Json::decode($result->previewTargets);
                 } else {
@@ -185,7 +186,7 @@ class Sections
 
                 if ($siteSettings = Arr::pull($siteSettingsBySection, $section->id)) {
                     $section->setSiteSettings(
-                        array_map(fn ($data) => new SectionSiteSettings($data), $siteSettings),
+                        array_map(fn ($data): SectionSiteSettings => new SectionSiteSettings($data), $siteSettings),
                     );
                 }
 
@@ -213,14 +214,17 @@ class Sections
                 'sections.uid',
                 'structures.maxLevels',
             ])
-            ->leftJoin(Table::STRUCTURES.' as structures', function (JoinClause $join) {
+            ->leftJoin(Table::STRUCTURES.' as structures', function (JoinClause $join): void {
                 $join->whereColumn('structures.id', 'sections.structureId')
                     ->whereNull('structures.dateDeleted');
             })
             ->whereNull('sections.dateDeleted')
             ->orderBy('sections.name');
 
-        if (DB::getReadSchemaBuilder()->hasColumn(Table::SECTIONS, 'minAuthors')) {
+        if (
+            (Cms::isInstalled() && ! app(Updates::class)->isCraftUpdatePending()) ||
+            DB::getReadSchemaBuilder()->hasColumn(Table::SECTIONS, 'minAuthors')
+        ) {
             $query->addSelect('sections.minAuthors');
         }
 
@@ -262,31 +266,38 @@ class Sections
      */
     public function getEditableSections(): Collection
     {
+        return $this->editableSections()->collect();
+    }
+
+    /** @internal */
+    public function hasEditableSections(): bool
+    {
+        return $this->editableSections()->isNotEmpty();
+    }
+
+    /** @return LazyCollection<int, Section> */
+    private function editableSections(): LazyCollection
+    {
         if (app()->runningInConsole()) {
-            return $this->getAllSections();
+            return $this->getAllSections()->lazy();
         }
 
         $user = currentUser();
 
         if (! $user) {
-            return collect();
+            return LazyCollection::empty();
         }
 
-        return $this->getAllSections()->filter(
+        return $this->getAllSections()->lazy()->filter(
             fn (Section $section) => $user->can("viewEntries:$section->uid"),
         );
     }
 
     /**
-     * Returns all sections the given user is able to publish.
+     * Returns the sections where the current user can create entries.
      *
-     * Returned as plain arrays rather than a Collection: array shapes are
-     * covariant under static analysis, so branch-narrowed member types stay
-     * assignable — Collection's TValue is invariant and rejects them.
-     *
-     * @throws AuthenticationException
+     * @return Collection<int, Section>
      */
-    /** @return Collection<int, Section> */
     public function getPublishableSections(): Collection
     {
         $currentUser = currentUser();
@@ -295,12 +306,8 @@ class Sections
             return Collection::empty();
         }
 
-        if ($this->getEditableSections()->isEmpty()) {
-            return Collection::empty();
-        }
-
-        return collect($this->getEditableSections())
-            ->filter(fn (Section $section) => $section->type !== SectionType::Single && $currentUser->can("createEntries:$section->uid"));
+        return $this->getEditableSections()
+            ->filter(fn (Section $section): bool => $section->type !== SectionType::Single && $currentUser->can("createEntries:$section->uid"));
     }
 
     /**
@@ -319,8 +326,8 @@ class Sections
         }
 
         return $this->getEditableSections()
-            ->filter(fn (Section $section) => $this->canUseSectionAsEntryMoveTarget($user, $section, $entryTypeIds, $siteId, $currentSectionUid))
-            ->sortBy(fn (Section $section) => $section->getUiLabel())
+            ->filter(fn (Section $section): bool => $this->canUseSectionAsEntryMoveTarget($user, $section, $entryTypeIds, $siteId, $currentSectionUid))
+            ->sortBy(fn (Section $section): string => $section->getUiLabel())
             ->all();
     }
 
@@ -406,9 +413,9 @@ class Sections
             return false;
         }
 
-        $sectionEntryTypeIds = array_map(fn ($entryType) => $entryType->id, $section->getEntryTypes());
+        $sectionEntryTypeIds = array_map(fn (EntryType $entryType): ?int => $entryType->id, $section->getEntryTypes());
 
-        return ! empty($entryTypeIds) && empty(array_diff($entryTypeIds, $sectionEntryTypeIds));
+        return $entryTypeIds !== [] && array_diff($entryTypeIds, $sectionEntryTypeIds) === [];
     }
 
     /**
@@ -425,7 +432,7 @@ class Sections
      */
     public function getSectionById(int $sectionId): ?Section
     {
-        return $this->_sections()->firstWhere('id', $sectionId);
+        return $this->_sections()->findBy('id', $sectionId);
     }
 
     /**
@@ -492,7 +499,7 @@ class Sections
                 'sections_sites.template',
                 'sections_sites.route',
             ])
-            ->join(Table::SITES.' as sites', function (JoinClause $join) {
+            ->join(Table::SITES.' as sites', function (JoinClause $join): void {
                 $join->whereColumn('sections_sites.siteId', 'sites.id')
                     ->whereNull('sites.dateDeleted');
             })
@@ -500,8 +507,6 @@ class Sections
     }
 
     /**
-     * Saves a section.
-     *
      * ---
      *
      * ```php
@@ -563,7 +568,9 @@ class Sections
         // Do everything that follows in a transaction so no DB changes will be
         // saved if an exception occurs that ends up preventing the project config
         // changes from getting saved
+        $restoreConfig = $this->projectConfig->createRestorePoint();
         DB::beginTransaction();
+        $level = DB::transactionLevel();
 
         try {
             // Save the section config
@@ -587,7 +594,16 @@ class Sections
 
             DB::commit();
         } catch (Throwable $e) {
+            if (DB::transactionLevel() < $level) {
+                throw $e;
+            }
+
             DB::rollBack();
+            $restoreConfig();
+            EntryTypes::refreshEntryTypes();
+            if ($isNewSection) {
+                $section->id = null;
+            }
             throw $e;
         }
 
@@ -693,7 +709,7 @@ class Sections
                 ->insert(Collection::wrap($data['entryTypes'] ?? [])
                     ->map(fn ($entryType) => EntryTypes::getEntryType($entryType))
                     ->filter()
-                    ->map(fn (EntryType $entryType, int $i) => [
+                    ->map(fn (EntryType $entryType, int $i): array => [
                         'sectionId' => $sectionModel->id,
                         'typeId' => $entryType->id,
                         'sortOrder' => $i + 1,
@@ -813,7 +829,7 @@ class Sections
                     $entriesByType = $entries->groupBy('typeId');
                     foreach ($entriesByType as $typeEntries) {
                         try {
-                            $typeEntries->each(function (Entry $entry) {
+                            $typeEntries->each(function (Entry $entry): void {
                                 $entry->deletedWithSection = false;
                             });
 
@@ -873,7 +889,7 @@ class Sections
         }
 
         // If this is a Single, ensure that the section has its one and only entry
-        if (! $isNewSection && $section->type === SectionType::Single) {
+        if ($section->type === SectionType::Single) {
             $this->ensureSingleEntry($section, $siteSettingData);
         }
 
@@ -881,6 +897,7 @@ class Sections
 
         // Invalidate entry caches
         $this->elementCaches->invalidateForElementType(Entry::class);
+        ElementSources::forgetSources(Entry::class);
     }
 
     public function refreshSections(): void
@@ -911,7 +928,7 @@ class Sections
             ->withStructure(false)
             ->orderBy('id')
             ->cursor()
-            ->each(function (Entry $entry) use ($sectionModel) {
+            ->each(function (Entry $entry) use ($sectionModel): void {
                 Structures::appendToRoot($sectionModel->structureId, $entry, Mode::Insert);
             });
     }
@@ -942,7 +959,7 @@ class Sections
         }
 
         $siteIds = Sites::getAllSites()
-            ->filter(fn (Site $site) => isset($siteSettings[$site->uid]))
+            ->filter(fn (Site $site): bool => isset($siteSettings[$site->uid]))
             ->pluck('id')
             ->values()
             ->all();
@@ -1055,7 +1072,7 @@ class Sections
             ->id(['not', $entry->id])
             ->status(null);
 
-        $otherEntriesQuery->cursor()->each(function (Entry $entryToDelete) use ($entry) {
+        $otherEntriesQuery->cursor()->each(function (Entry $entryToDelete) use ($entry): void {
             if (! $entryToDelete->getIsDraft() || $entry->canonicalId !== $entry->id) {
                 $this->elements->deleteElement($entryToDelete, true);
             }
@@ -1088,14 +1105,11 @@ class Sections
     }
 
     /**
-     * Deletes a section.
-     *
      * ---
      *
      * ```php
      * $success = \CraftCms\Cms\Support\Facades\Sections::deleteSection($section);
      * ```
-     *
      *
      * @return bool Whether the section was deleted successfully
      *
@@ -1232,7 +1246,7 @@ class Sections
 
         /** @var Collection<int, Section> $sections */
         $sections = $results
-            ->map(fn (object $result) => $this->_sections()->firstWhere('id', $result->id))
+            ->map(fn (object $result): ?Section => $this->getSectionById((int) $result->id))
             ->filter()
             ->values();
 
@@ -1286,8 +1300,8 @@ class Sections
 
         if ($searchTerm !== null && $searchTerm !== '') {
             $searchParams = $this->_getSearchParams($searchTerm);
-            if (! empty($searchParams)) {
-                $query->where(function (Builder $query) use ($searchParams) {
+            if ($searchParams !== []) {
+                $query->where(function (Builder $query) use ($searchParams): void {
                     foreach ($searchParams as $param) {
                         $query->orWhere($param[0], $param[1], $param[2]);
                     }

@@ -12,6 +12,7 @@ use CraftCms\Cms\Http\Requests\ElementRequest;
 use CraftCms\Cms\Http\ViewModels\EntryEditViewModel;
 use CraftCms\Cms\Release\Data\ReleaseSummaryData;
 use CraftCms\Cms\Workflow\Data\WorkflowStageContext;
+use CraftCms\Cms\Workflow\Data\WorkflowStageResult;
 use CraftCms\Cms\Workflow\Enums\WorkflowTransition;
 use CraftCms\Cms\Workflow\Exceptions\WorkflowException;
 use CraftCms\Cms\Workflow\Models\WorkflowRun;
@@ -47,12 +48,12 @@ class UserReviewController
 
     public function requestReview(WorkflowRun $workflowRun, string $stage): JsonResponse
     {
-        $draft = $this->draft();
+        $draft = $this->draft($workflowRun);
 
         $this->workflows->reportStageResult(
             runId: $workflowRun->id,
             stageUid: $stage,
-            result: function (WorkflowStageContext $context) {
+            result: function (WorkflowStageContext $context): WorkflowStageResult {
                 $component = $context->stage->component();
                 if (! $component instanceof UserReviewStage) {
                     throw new WorkflowException('The current workflow stage does not accept user reviews.');
@@ -69,7 +70,7 @@ class UserReviewController
 
     private function decide(WorkflowRun $workflowRun, string $stage, UserReviewDecision $decision): JsonResponse
     {
-        $draft = $this->draft();
+        $draft = $this->draft($workflowRun);
         $data = $this->request->validate([
             'message' => [
                 Rule::when($decision === UserReviewDecision::Rejected, 'required', 'nullable'),
@@ -87,7 +88,7 @@ class UserReviewController
         $this->workflows->reportStageResult(
             runId: $workflowRun->id,
             stageUid: $stage,
-            result: function (WorkflowStageContext $context) use ($decision, $message) {
+            result: function (WorkflowStageContext $context) use ($decision, $message): WorkflowStageResult {
                 $component = $context->stage->component();
                 if (! $component instanceof UserReviewStage) {
                     throw new WorkflowException('The current workflow stage does not accept user reviews.');
@@ -103,10 +104,14 @@ class UserReviewController
         return $this->response($draft, t('Review updated.'));
     }
 
-    private function draft(): ElementInterface
+    private function draft(WorkflowRun $workflowRun): ElementInterface
     {
         $element = $this->request->element();
         abort_unless($element instanceof ElementInterface && $element->getIsDraft(), Response::HTTP_BAD_REQUEST, 'A draft element is required.');
+
+        if ($workflowRun->draftId !== $element->draftId) {
+            throw new WorkflowException('This review could not be found.');
+        }
 
         return $element;
     }

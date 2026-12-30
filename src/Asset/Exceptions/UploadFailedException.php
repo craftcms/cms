@@ -14,9 +14,6 @@ use function CraftCms\Cms\t;
  */
 class UploadFailedException extends FilesystemException
 {
-    /**
-     * Constructor
-     */
     public function __construct(public int $errorCode = 0, ?string $message = null, ?Throwable $previous = null)
     {
         $message ??= match ($this->errorCode) {

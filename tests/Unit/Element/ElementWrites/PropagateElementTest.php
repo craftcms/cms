@@ -294,7 +294,7 @@ it('adds a plain validation error when a propagated save fails', function () {
 
     expect($result)->toBeFalse()
         ->and($element->errors()->get('global'))->toHaveCount(1)
-        ->and($element->errors()->first('global'))->toContain('Validation errors for site: “Secondary“');
+        ->and($element->errors()->first('global'))->toContain('Validation errors for site: “Secondary”');
 });
 
 it('adds a linked validation error when the current user can fix the propagated site', function () {
@@ -334,7 +334,7 @@ it('adds a linked validation error when the current user can fix the propagated 
         ->and($message)->toContain('class="cross-site-validate"')
         ->and($message)->toContain('target="_blank"')
         ->and($message)->toContain(str_replace('&', '&amp;', Url::url('/admin/entries/108', ['foo' => 'bar', 'prevalidate' => 1])))
-        ->and($message)->toContain('Validation errors for site: “Secondary“');
+        ->and($message)->toContain('Validation errors for site: “Secondary”');
 });
 
 it('logs site errors and throws when the propagated save fails without validation messages', function () {

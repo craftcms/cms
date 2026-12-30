@@ -49,7 +49,7 @@ class Uploads
         $name = $event->uploader ?? $this->uploaders->getDefaultDriver($disk);
         $uploader = $this->uploaders->driver($name);
 
-        $session = UploadSession::create([
+        $session = new UploadSession([
             'id' => (string) Str::uuid(),
             'owner' => $this->owner($request),
             'handler' => $handler,
@@ -65,8 +65,19 @@ class Uploads
         $setup = $uploader->start($session);
         $session->chunkSize = $setup->chunkSize;
         $session->state = $setup->state;
-        abort_unless($session->chunkSize > 0, 500, 'The uploader returned an invalid chunk size.');
-        $session->save();
+
+        try {
+            abort_unless($session->chunkSize > 0, 500, 'The uploader returned an invalid chunk size.');
+            $session->save();
+        } catch (Throwable $exception) {
+            try {
+                $uploader->abort($session);
+            } catch (Throwable $abortException) {
+                report($abortException);
+            }
+
+            throw $exception;
+        }
 
         return UploadSessionData::fromSession($session, $setup);
     }
@@ -76,7 +87,7 @@ class Uploads
         return $this->withSession(
             $request,
             $id,
-            fn (UploadSession $session, Uploader $uploader) => $uploader->handleRequest($request, $session),
+            fn (UploadSession $session, Uploader $uploader): Response => $uploader->handleRequest($request, $session),
             authorize: ! $request->isMethod('DELETE'),
             allowExpired: $request->isMethod('DELETE'),
         );
@@ -85,14 +96,14 @@ class Uploads
     /** @return array{uploaded: bool} */
     public function status(Request $request, string $id): array
     {
-        return $this->withSession($request, $id, fn (UploadSession $session, Uploader $uploader) => [
+        return $this->withSession($request, $id, fn (UploadSession $session, Uploader $uploader): array => [
             'uploaded' => $session->result !== null || $uploader->isUploaded($session),
         ]);
     }
 
     public function complete(Request $request, string $id): JsonResponse
     {
-        $result = $this->withSession($request, $id, function (UploadSession $session, Uploader $uploader) use ($request) {
+        $result = $this->withSession($request, $id, function (UploadSession $session, Uploader $uploader) use ($request): JsonResponse {
             if ($session->result !== null) {
                 return new JsonResponse($session->result['data'], $session->result['status']);
             }
@@ -111,7 +122,7 @@ class Uploads
         });
 
         try {
-            $this->withSession($request, $id, function (UploadSession $session, Uploader $uploader) {
+            $this->withSession($request, $id, function (UploadSession $session, Uploader $uploader): void {
                 $this->clean($session, $uploader);
             }, authorize: false);
         } catch (Throwable $exception) {
@@ -124,7 +135,7 @@ class Uploads
     public function cancel(Request $request, string $id): void
     {
         try {
-            $this->withSession($request, $id, function (UploadSession $session, Uploader $uploader) {
+            $this->withSession($request, $id, function (UploadSession $session, Uploader $uploader): void {
                 $this->clean($session, $uploader);
                 $session->delete();
             }, authorize: false, allowExpired: true);
@@ -142,7 +153,7 @@ class Uploads
 
         foreach (UploadSession::query()->where('expiresAt', '<=', Query::prepareDateForDb(now()))->lazyById(100) as $expired) {
             try {
-                $removed += DB::transaction(function () use ($expired) {
+                $removed += DB::transaction(function () use ($expired): int {
                     $session = UploadSession::query()->lockForUpdate()->find($expired->id);
 
                     if ($session === null || $session->expiresAt->isFuture()) {

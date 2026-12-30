@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Controllers\Utilities;
 
 use CraftCms\Cms\Http\RespondsWithFlash;
+use CraftCms\Cms\ProjectConfig\Exceptions\BusyResourceException;
 use CraftCms\Cms\ProjectConfig\Exceptions\ProjectConfigWriteException;
+use CraftCms\Cms\ProjectConfig\Exceptions\StaleResourceException;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Support\Flash;
@@ -34,11 +36,6 @@ readonly class ProjectConfigController
         }
     }
 
-    public function diff(Request $request): string
-    {
-        return ProjectConfigHelper::diff($request->boolean('invert'));
-    }
-
     public function rebuild(ProjectConfig $projectConfig, Request $request): Response
     {
         abort_if($projectConfig->readOnly, 403, 'Rebuilding the project config is not allowed while it’s in read-only mode.');
@@ -56,10 +53,12 @@ readonly class ProjectConfigController
 
     public function discard(ProjectConfig $projectConfig): Response
     {
-        abort_if($projectConfig->readOnly, 403, 'Rebuilding the project config is not allowed while it’s in read-only mode.');
+        abort_if($projectConfig->readOnly, 403, 'Discarding external project config changes is not allowed while the project config is in read-only mode.');
 
         try {
             $projectConfig->regenerateExternalConfig();
+        } catch (BusyResourceException|StaleResourceException $e) {
+            return $this->asFailure($e->getMessage());
         } catch (ProjectConfigWriteException $exception) {
             report($exception);
 
@@ -93,7 +92,7 @@ readonly class ProjectConfigController
 
         Storage::disk('craft-tmp')->delete($filename);
 
-        return response()->streamDownload(function () use ($contents) {
+        return response()->streamDownload(function () use ($contents): void {
             echo $contents;
         }, 'project.zip', [
             'content-type' => 'application/zip',

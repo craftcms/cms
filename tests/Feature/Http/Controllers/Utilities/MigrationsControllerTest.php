@@ -13,6 +13,7 @@ use Mockery\MockInterface;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\mock;
 use function Pest\Laravel\post;
+use function Pest\Laravel\postJson;
 
 beforeEach(function () {
     actingAs(User::findOne());
@@ -41,4 +42,14 @@ test('migration handles exceptions', function () {
         ->assertRedirect(Url::cpUrl('utilities/migrations'))
         ->assertCpMessage('error', 'Couldn’t apply new migrations.')
         ->assertNoCpMessages('success');
+});
+
+test('a JSON request gets the migration’s outcome in the response', function () {
+    mock(Migrator::class, function (MockInterface $migrator) {
+        $migrator->expects('track')->with('content')->andReturnSelf();
+        $migrator->expects('run')->andThrow(new RuntimeException('Migration failed'));
+    });
+
+    postJson(action(MigrationsController::class))->assertBadRequest()
+        ->assertJsonPath('message', 'Couldn’t apply new migrations.');
 });

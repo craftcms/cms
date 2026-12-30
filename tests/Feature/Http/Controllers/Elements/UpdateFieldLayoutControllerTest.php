@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\FieldLayoutTab;
 use CraftCms\Cms\FieldLayout\LayoutElements\Entries\EntryTitleField;
@@ -16,6 +18,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\Fluent\AssertableJson;
 
 use function Pest\Laravel\actingAs;
@@ -124,6 +127,32 @@ it('returns updated field layout data for existing elements', function () {
             ->has('bodyHtml')
             ->etc()
         );
+});
+
+it('prevalidates posted Matrix titles rather than their stored values', function () {
+    $type = $this->entryType;
+    $owner = EntryModel::factory()
+        ->withField('blocks', Matrix::class, ['entryTypes' => [$type->id]], value: [
+            'new1' => ['type' => $type->handle, 'title' => 'Intro'],
+            'new2' => ['type' => $type->handle, 'title' => 'Outro'],
+        ])
+        ->createElementWithFields()->element;
+    [$intro, $outro] = $owner->getFieldValue('blocks')->all();
+    DB::table(Table::ELEMENTS_SITES)->where('elementId', $intro->id)->update(['title' => null]);
+
+    postJson(action(UpdateFieldLayoutController::class), [
+        'elementType' => Entry::class,
+        'elementId' => $owner->id,
+        'siteId' => $owner->siteId,
+        'prevalidate' => true,
+        'fields' => ['blocks' => [
+            'entries' => [
+                "uid:$intro->uid" => ['type' => $type->handle, 'title' => 'Opening'],
+                "uid:$outro->uid" => ['type' => $type->handle, 'title' => ''],
+            ],
+            'sortOrder' => ["uid:$intro->uid", "uid:$outro->uid"],
+        ]],
+    ])->assertOk()->assertJsonPath('invalidNestedElementIds', [$outro->id]);
 });
 
 it('returns field layout data for new elements', function () {

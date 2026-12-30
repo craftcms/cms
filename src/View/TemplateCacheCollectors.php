@@ -6,13 +6,12 @@ namespace CraftCms\Cms\View;
 
 use CraftCms\Cms\Component\TypeRegistry;
 use CraftCms\Cms\PageMeta\PageMetaCacheCollector;
-use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use CraftCms\Cms\View\CacheCollectors\ResourceCollector;
 use CraftCms\Cms\View\Contracts\CacheCollectorInterface;
 use Illuminate\Container\Attributes\Singleton;
 
 /**
- * Registers collectors that contribute dependencies to template caches.
+ * Registers collectors that replay rendering side effects, such as scripts, on template cache hits.
  *
  * ```php
  * public function boot(TemplateCacheCollectors $collectors): void
@@ -31,12 +30,17 @@ class TemplateCacheCollectors extends TypeRegistry
     protected const string CONTRACT = CacheCollectorInterface::class;
 
     protected const array DEFAULT_TYPES = [
-        DependencyCollector::class,
         ResourceCollector::class,
         PageMetaCacheCollector::class,
     ];
 
     protected const array PROTECTED_TYPES = self::DEFAULT_TYPES;
+
+    #[\Override]
+    protected function reservedIdentities(): array
+    {
+        return ['dependencies'];
+    }
 
     /** @param class-string<CacheCollectorInterface> $type */
     #[\Override]

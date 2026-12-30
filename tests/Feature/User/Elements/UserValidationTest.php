@@ -114,6 +114,18 @@ describe('String max length validation (255 chars)', function () {
     ]);
 });
 
+describe('Protocol validation', function () {
+    test('name fields reject values containing a protocol', function (string $field) {
+        Cms::config()->users->useEmailAsUsername = false;
+        $user = UserModel::factory()->createElement();
+        $user->{$field} = 'http://x';
+
+        $user->validate([$field]);
+
+        expect($user->errors()->first($field))->toBe('Invalid value “http://x”.');
+    })->with(['fullName', 'firstName', 'lastName', 'username']);
+});
+
 describe('Email required validation', function () {
     test('email required validation', function (mixed $email, ?int $draftId, bool $expectError) {
         $user = UserModel::factory()->createElement();
@@ -413,6 +425,27 @@ describe('Password validation', function () {
 
         expect($user->errors()->has('newPassword'))->toBeTrue();
         expect($user->errors()->first('newPassword'))->toContain('must be set to a new password');
+    });
+
+    test('errors name newPassword by its attribute label', function () {
+        $user = UserModel::factory()->createElement();
+        $user->ruleset->useScenario(UserRules::SCENARIO_PASSWORD);
+
+        $user->validate(['newPassword']);
+
+        expect($user->errors()->first('newPassword'))->toBe('The New Password field is required.');
+    });
+
+    test('newPassword is still required in SCENARIO_PASSWORD when deferPublicRegistrationPassword is enabled', function () {
+        Cms::config()->users->deferPublicRegistrationPassword = true;
+
+        $user = UserModel::factory()->createElement();
+        $user->ruleset->useScenario(UserRules::SCENARIO_PASSWORD);
+        $user->newPassword = '';
+
+        $user->validate(['newPassword']);
+
+        expect($user->errors()->first('newPassword'))->toBe('The New Password field is required.');
     });
 });
 

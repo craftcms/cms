@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,8 +13,6 @@ use Throwable;
 use yii\base\Exception;
 
 /**
- * Class UserLockedException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.1.7
  */
@@ -24,14 +23,6 @@ class UserLockedException extends Exception
      */
     public User $user;
 
-    /**
-     * Constructor
-     *
-     * @param User $user
-     * @param string $message
-     * @param int $code
-     * @param Throwable|null $previous
-     */
     public function __construct(User $user, string $message = '', int $code = 0, ?Throwable $previous = null)
     {
         $this->user = $user;

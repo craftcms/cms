@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
@@ -32,6 +33,20 @@ beforeEach(function () {
 it('is a singleton', function () {
     expect($this->sites)->toBe(app(Sites::class));
     expect($this->sites)->toBe(SitesFacade::getFacadeRoot());
+});
+
+it('reuses the installation check until the sites are refreshed', function () {
+    $uid = Cms::systemUid();
+    $newUid = 'c540871a-4d7e-4333-ae1a-4a470e5aa38f';
+    DB::table(Table::INFO)->where('id', 1)->update(['uid' => $newUid]);
+
+    app()->forgetInstance(Sites::class);
+    $sites = app(Sites::class);
+    expect($sites->getAllSiteIds())->toHaveCount(1)
+        ->and(Cms::systemUid())->toBe($uid);
+
+    $sites->refreshSites();
+    expect(Cms::systemUid())->toBe($newUid);
 });
 
 it('can determine if its multisite', function () {
@@ -425,6 +440,50 @@ it('rejects invalid content transfer targets before mutating site data', functio
         ->and($entry->element->siteSettings()->pluck('siteId')->all())->toBe([$site->id])
         ->and($this->projectConfig->get(ProjectConfig::PATH_SITES.'.'.$site->uid))->not->toBeNull();
 })->with(['missing', 'self', 'deleted']);
+
+it('moves the search indexes of transferred entries to the new site', function () {
+    $this->sites->saveSite($site = new SiteData([
+        'name' => 'Site to delete',
+        'handle' => 'siteToDelete',
+        'language' => 'nl',
+        'groupId' => SiteGroup::first()->id,
+    ]));
+    $primarySiteId = $this->sites->getPrimarySite()->id;
+
+    $section = Section::factory()->create();
+    $section->siteSettings()->update(['siteId' => $site->id]);
+    $entry = Entry::factory()->forSection($section)->create();
+    $entry->element->siteSettings()->update(['siteId' => $site->id]);
+    $nestedEntry = Entry::factory()->forSection($section)->create();
+    $nestedEntry->element->siteSettings()->update(['siteId' => $site->id]);
+    DB::table(Table::ENTRIES)->where('id', $nestedEntry->id)->update(['sectionId' => null, 'primaryOwnerId' => $entry->id]);
+    DB::table(Table::SEARCHINDEX)->whereIn('elementId', [$entry->id, $nestedEntry->id])->delete();
+
+    foreach ([
+        [$entry->id, $site->id, ' orchard '],
+        [$nestedEntry->id, $primarySiteId, ' stale '],
+        [$nestedEntry->id, $site->id, ' pear '],
+    ] as [$elementId, $siteId, $keywords]) {
+        DB::table(Table::SEARCHINDEX)->insert([
+            'elementId' => $elementId,
+            'attribute' => 'title',
+            'fieldId' => 0,
+            'siteId' => $siteId,
+            'keywords' => $keywords,
+            ...(DB::connection()->isPgsql() ? ['keywords_vector' => $keywords] : []),
+        ]);
+    }
+
+    $jobId = DB::table(Table::SEARCHINDEXQUEUE)->insertGetId(['elementId' => $entry->id, 'siteId' => $site->id]);
+
+    $this->projectConfig->rebuild();
+
+    expect($this->sites->deleteSite($site, $primarySiteId))->toBeTrue()
+        ->and(DB::table(Table::SEARCHINDEX)->where('siteId', $site->id)->exists())->toBeFalse()
+        ->and(DB::table(Table::SEARCHINDEX)->where('elementId', $entry->id)->where('siteId', $primarySiteId)->exists())->toBeTrue()
+        ->and(DB::table(Table::SEARCHINDEX)->where('elementId', $nestedEntry->id)->pluck('keywords', 'siteId')->all())->toBe([$primarySiteId => ' pear '])
+        ->and(DB::table(Table::SEARCHINDEXQUEUE)->where('id', $jobId)->exists())->toBeFalse();
+});
 
 it('can restore a site by id', function () {
     $this->sites->saveSite($newSite = new SiteData([

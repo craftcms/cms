@@ -9,7 +9,7 @@ use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Component\Contracts\Renderable;
 use CraftCms\Cms\Component\Exceptions\UnknownPropertyException;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
-use CraftCms\Cms\Support\Facades\ElementCaches;
+use CraftCms\Cms\Support\Facades\CacheDependencyCollector;
 use CraftCms\Cms\Support\Facades\Entries;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use CraftCms\Cms\Support\Facades\Twig;
@@ -89,7 +89,7 @@ class Template
         int $lineno = -1,
     ): mixed {
         if ($object instanceof ElementInterface) {
-            ElementCaches::collectCacheInfoForElement($object);
+            CacheDependencyCollector::addElement($object);
         }
 
         if ($type !== TwigTemplate::METHOD_CALL) {
@@ -103,9 +103,9 @@ class Template
                 }
 
                 try {
-                    return $object->$item;
+                    return $object->{$item};
                 } catch (UnknownPropertyException) {
-                    return $object->$item();
+                    return $object->{$item}();
                 }
             }
         }
@@ -133,10 +133,10 @@ class Template
                     return $object->hasAttribute($item)
                         || $object->relationLoaded($item)
                         || (! method_exists(Model::class, $item) && $object->isRelation($item))
-                        || isset($object->$item);
+                        || isset($object->{$item});
                 }
 
-                return $object->$item;
+                return $object->{$item};
             }
 
             if ($object instanceof ViewErrorBag) {
@@ -240,7 +240,7 @@ class Template
      */
     public static function contextWithoutTemplate(array $context): array
     {
-        return array_filter($context, fn ($value) => ! $value instanceof TwigTemplate && ! $value instanceof TemplateWrapper);
+        return array_filter($context, fn ($value): bool => ! $value instanceof TwigTemplate && ! $value instanceof TemplateWrapper);
     }
 
     /**
@@ -254,7 +254,7 @@ class Template
         $globals = Twig::get()->getGlobals();
         $handles = array_diff($handles, array_keys($globals));
 
-        if (empty($handles)) {
+        if ($handles === []) {
             return;
         }
 

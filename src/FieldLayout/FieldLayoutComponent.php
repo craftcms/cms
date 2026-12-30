@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\FieldLayout;
 
 use CraftCms\Cms\Component\Component;
+use CraftCms\Cms\Condition\ConditionBuilder as ConditionBuilderService;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -202,8 +203,6 @@ abstract class FieldLayoutComponent extends Component
     }
 
     /**
-     * Normalizes a condition.
-     *
      * @template T of ConditionInterface
      *
      * @param  ConditionInterface|class-string<T>|array{class:class-string<T>}|null  $condition
@@ -219,7 +218,9 @@ abstract class FieldLayoutComponent extends Component
             return null;
         }
 
-        if (! $condition instanceof ConditionInterface) {
+        if (is_array($condition) && is_array($condition['conditionRules'] ?? null)) {
+            $condition = app(ConditionBuilderService::class)->createCondition($condition, []);
+        } elseif (! $condition instanceof ConditionInterface) {
             $condition = Conditions::createCondition($condition);
         }
 
@@ -235,8 +236,8 @@ abstract class FieldLayoutComponent extends Component
     {
         $fields = parent::fields();
         unset($fields['elementType']);
-        $fields['userCondition'] = fn () => $this->getUserCondition()?->getConfig();
-        $fields['elementCondition'] = fn () => $this->getElementCondition()?->getConfig();
+        $fields['userCondition'] = fn (): ?array => $this->getUserCondition()?->getConfig();
+        $fields['elementCondition'] = fn (): ?array => $this->getElementCondition()?->getConfig();
 
         return $fields;
     }
@@ -334,6 +335,7 @@ abstract class FieldLayoutComponent extends Component
                 t('{type} Condition', ['type' => $elementType::displayName()]),
                 ConditionBuilder::make($elementPath)
                     ->conditionClass($conditionClass)
+                    ->elementType($elementType)
                     ->fieldLayouts($layoutConfig === null ? [] : [$layoutConfig])
                     ->forProjectConfig()
                     ->value($elementCondition?->getConfig() ?? []),

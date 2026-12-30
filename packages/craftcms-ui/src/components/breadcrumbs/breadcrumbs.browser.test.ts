@@ -16,18 +16,22 @@ beforeEach(() => {
 
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
-/** Long enough for the trail to collapse fully and measure once more. */
-const SETTLE_MS = 100;
-
 /** Partly collapsed, with the root kept. */
 const PARTLY_COLLAPSED = '520px';
 
 /** Resizes a container, then waits for the trail inside to settle. */
 async function resize(container: HTMLElement, width: string) {
+  const resized = new Promise<void>((resolve) => {
+    const observer = new ResizeObserver(() => {
+      observer.disconnect();
+      resolve();
+    });
+    observer.observe(container);
+  });
   container.style.inlineSize = width;
-  await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+  await resized;
   await frame();
-  await frame();
+  await container.querySelector('craft-breadcrumbs')!.updateComplete;
 }
 
 const TRAIL = `

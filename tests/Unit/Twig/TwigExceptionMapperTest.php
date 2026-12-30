@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\File;
 it('ignores missing compiled template files', function () {
     $path = storage_path('runtime/compiled_templates/missing.php');
 
-    @unlink($path);
+    File::delete($path);
 
     expect((new TwigExceptionMapper)->resolveTemplatePathAndLine($path, 1))->toBeFalse();
 });

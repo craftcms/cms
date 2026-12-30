@@ -90,7 +90,7 @@ class CreateTokenCommand extends Command implements PromptsForMissingInput
             $expiry = text(
                 label: 'Expiry date:',
                 required: true,
-                validate: fn (string $value) => DateTimeHelper::toDateTime($value) !== false
+                validate: fn (string $value): ?string => DateTimeHelper::toDateTime($value) !== false
                     ? null
                     : 'Please enter a valid expiry date.',
             );
@@ -122,7 +122,7 @@ class CreateTokenCommand extends Command implements PromptsForMissingInput
             'schemaUid' => function () {
                 $options = collect(app(Gql::class)->getSchemas())
                     ->mapWithKeys(
-                        fn (GqlSchema $schema) => ["{$schema->name} ({$schema->uid})" => $schema->uid],
+                        fn (GqlSchema $schema): array => ["{$schema->name} ({$schema->uid})" => $schema->uid],
                     )
                     ->all();
 

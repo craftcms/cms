@@ -89,7 +89,7 @@ readonly class Cp
         $fingerprint = self::stableDataFingerprint();
 
         return collect(self::stableData())
-            ->map(fn (Closure $resolve, string $key) => Inertia::once(fn () => self::stableValues()[$key])
+            ->map(fn (Closure $resolve, string $key) => Inertia::once(fn (): mixed => self::stableValues()[$key])
                 ->as("craft.general.$key.$fingerprint"))
             ->merge(self::requestData())
             ->all();
@@ -109,8 +109,6 @@ readonly class Cp
 
             return [
                 ...self::craftData(),
-                'cpTrigger' => $generalConfig->routing->cpTrigger,
-                'baseCpUrl' => Url::cpUrl(),
                 'defaultCpLocale' => $generalConfig->cp->defaultLocale,
                 'rememberedUserSessionDuration' => (int) config(sprintf('auth.guards.%s.remember', Cms::config()->security->getAuthGuard()), 20160) * 60,
                 'runQueueAutomatically' => $generalConfig->queue->runAutomatically,
@@ -127,10 +125,10 @@ readonly class Cp
     private static function stableData(): array
     {
         $data = [
-            'asciiCharMap' => fn () => Str::asciiCharMap(true, app()->getLocale()),
-            'datepickerOptions' => fn () => self::datepickerOptions(I18N::getFormattingLocale(), I18N::getLocale()),
+            'asciiCharMap' => fn (): array => Str::asciiCharMap(true, app()->getLocale()),
+            'datepickerOptions' => fn (): array => self::datepickerOptions(I18N::getFormattingLocale(), I18N::getLocale()),
             'fileKinds' => AssetsHelper::getFileKinds(...),
-            'timepickerOptions' => fn () => self::timepickerOptions(I18N::getFormattingLocale(), I18N::getLocale()->getOrientation()),
+            'timepickerOptions' => fn (): array => self::timepickerOptions(I18N::getFormattingLocale(), I18N::getLocale()->getOrientation()),
             'translations' => fn () => I18N::getAllTranslationsForLocale(app()->getLocale()) ?: new stdClass,
         ];
 

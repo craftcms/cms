@@ -27,6 +27,7 @@ use CraftCms\Cms\Http\ViewModels\EmbeddedIndexViewModel;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Drafts as DraftsFacade;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\I18N;
@@ -151,8 +152,9 @@ class NestedElementManager extends Component
 
         $result = $query->getResultOverride();
 
+        // Widen a clone, so the owner's field value keeps returning only live nested elements (e.g. for search keywords)
         if ($fetchAll && $result === null) {
-            $query
+            $query = (clone $query)
                 ->drafts(null)
                 ->canonicalsOnly()
                 ->savedDraftsOnly()
@@ -248,7 +250,7 @@ class NestedElementManager extends Component
         /** @var Site[] $allSites */
         $allSites = Sites::getAllSites()->keyBy('id')->all();
         $ownerSiteIds = array_map(
-            fn (array $siteInfo) => $siteInfo['siteId'],
+            fn (array $siteInfo): int => $siteInfo['siteId'],
             ElementHelper::supportedSitesForElement($owner),
         );
         $siteIds = [];
@@ -1004,7 +1006,7 @@ class NestedElementManager extends Component
                 )
             ) {
                 $ownerSiteIds = array_map(
-                    fn (array $siteInfo) => $siteInfo['siteId'],
+                    fn (array $siteInfo): int => $siteInfo['siteId'],
                     ElementHelper::supportedSitesForElement($owner),
                 );
                 $fieldSiteIds = $this->getSupportedSiteIds($owner);
@@ -1017,7 +1019,7 @@ class NestedElementManager extends Component
                     $preexistingOtherSiteIds = [];
                 }
 
-                if (! empty($otherSiteIds)) {
+                if ($otherSiteIds !== []) {
                     $ownerQuery = $owner::find()
                         ->drafts($owner->getIsDraft())
                         ->provisionalDrafts($owner->isProvisionalDraft)
@@ -1043,6 +1045,7 @@ class NestedElementManager extends Component
                     $handledSiteIds = [];
 
                     if ($value instanceof ElementQueryInterface) {
+                        $originalValue = $this->getValue($owner);
                         $cachedQuery = (clone $value)->status(null);
                         $cachedQuery->setResultOverride($elements);
                         $this->setValue($owner, $cachedQuery);
@@ -1056,7 +1059,7 @@ class NestedElementManager extends Component
                         $sourceSupportedSiteIds = $this->getSupportedSiteIds($localizedOwner);
 
                         if (
-                            ! empty($preexistingOtherSiteIds) &&
+                            $preexistingOtherSiteIds !== [] &&
                             ! empty($sharedPreexistingOtherSiteIds = array_intersect($preexistingOtherSiteIds, $sourceSupportedSiteIds)) &&
                             $preexistingLocalizedOwner = (clone $ownerQuery)
                                 ->siteId($sharedPreexistingOtherSiteIds)
@@ -1076,8 +1079,8 @@ class NestedElementManager extends Component
                         }
                     }
 
-                    if ($value instanceof ElementQueryInterface) {
-                        $this->setValue($owner, $value);
+                    if (isset($originalValue)) {
+                        $this->setValue($owner, $originalValue);
                     }
                 }
             }
@@ -1141,7 +1144,7 @@ class NestedElementManager extends Component
         }
 
         $elements = $elements
-            ->filter(fn (ElementInterface $element) => isset($element->id))
+            ->filter(fn (ElementInterface $element): bool => isset($element->id))
             ->values()
             ->all();
 
@@ -1297,13 +1300,13 @@ class NestedElementManager extends Component
 
         if ($checkOtherSites && $this->propagationMethod !== PropagationMethod::All) {
             $targetSiteIds = array_map(
-                fn (array $siteInfo) => $siteInfo['siteId'],
+                fn (array $siteInfo): int => $siteInfo['siteId'],
                 ElementHelper::supportedSitesForElement($target),
             );
             $fieldSiteIds = $this->getSupportedSiteIds($target);
             $otherSiteIds = array_diff($targetSiteIds, $fieldSiteIds);
 
-            if (! empty($otherSiteIds)) {
+            if ($otherSiteIds !== []) {
                 $otherSources = $target::find()
                     ->drafts($source->getIsDraft())
                     ->provisionalDrafts($source->isProvisionalDraft)
@@ -1384,7 +1387,7 @@ class NestedElementManager extends Component
     private function createRevisions(ElementInterface $canonical, ElementInterface $revision): void
     {
         $siteIds = array_map(
-            fn (array $siteInfo) => $siteInfo['siteId'],
+            fn (array $siteInfo): int => $siteInfo['siteId'],
             ElementHelper::supportedSitesForElement($canonical),
         );
 
@@ -1421,12 +1424,13 @@ class NestedElementManager extends Component
         }
 
         $revisionsService = app(Revisions::class);
+        $unchangedRevisionIds = $this->unchangedRevisionIds($elements);
         $elementRevisionIds = [];
         $ownershipData = [];
         $map = [];
 
         foreach ($elements as $element) {
-            $elementRevisionId = $elementRevisionIds[] = $revisionsService->createRevision($element, null, null, [
+            $elementRevisionId = $elementRevisionIds[] = $unchangedRevisionIds[$element->id] ?? $revisionsService->createRevision($element, null, null, [
                 'primaryOwnerId' => $revision->id,
                 'saveOwnership' => false,
             ]);
@@ -1445,7 +1449,7 @@ class NestedElementManager extends Component
 
         DB::table(Table::ELEMENTS_OWNERS)->insert($ownershipData);
 
-        if (! empty($map)) {
+        if ($map !== []) {
             event(new NestedElementRevisionsCreated(
                 manager: $this,
                 source: $canonical,
@@ -1453,6 +1457,72 @@ class NestedElementManager extends Component
                 newElementIds: $map,
             ));
         }
+    }
+
+    /**
+     * Returns the IDs of the latest revisions of the given nested elements which haven’t changed since then,
+     * indexed by the nested elements’ IDs.
+     *
+     * This makes the same check as {@see Revisions::createRevision()} does before reusing an element’s
+     * latest revision, for all the elements at once.
+     *
+     * @param  NestedElementInterface[]  $elements
+     * @return array<int, int>
+     */
+    private function unchangedRevisionIds(array $elements): array
+    {
+        if ($elements === []) {
+            return [];
+        }
+
+        $elementsById = Arr::keyBy($elements, 'id');
+
+        // Ignore orphaned revision rows, like createRevision() does
+        $latestNums = DB::table(Table::REVISIONS, 'r')
+            ->select('r.canonicalId')
+            ->selectRaw('MAX('.DB::getQueryGrammar()->wrap('r.num').') as num')
+            ->join(Table::ELEMENTS.' as e', 'e.revisionId', 'r.id')
+            ->whereIn('r.canonicalId', array_keys($elementsById))
+            ->groupBy('r.canonicalId');
+
+        $latestRevisions = DB::useWriteConnectionWhenReading()
+            ->table(Table::ELEMENTS, 'e')
+            ->select(['e.id', 'r.canonicalId', 'e.dateCreated'])
+            ->join(Table::REVISIONS.' as r', 'r.id', 'e.revisionId')
+            ->joinSub($latestNums, 'l', fn ($join) => $join
+                ->on('l.canonicalId', 'r.canonicalId')
+                ->on('l.num', 'r.num'))
+            ->get();
+
+        // Group the revisions that are as recent as their elements by element type and site
+        $candidates = [];
+        foreach ($latestRevisions as $row) {
+            $element = $elementsById[$row->canonicalId];
+            if (DateTimeHelper::toDateTime($row->dateCreated)->getTimestamp() === $element->dateUpdated->getTimestamp()) {
+                $candidates[$element::class][$element->siteId][$row->id] = $element->id;
+            }
+        }
+
+        // Make sure all their data is intact
+        $revisionIds = [];
+        /** @var class-string<ElementInterface> $elementType */
+        foreach ($candidates as $elementType => $candidatesBySite) {
+            foreach ($candidatesBySite as $siteId => $elementIdsByRevisionId) {
+                $existingIds = $elementType::find()
+                    ->id(array_keys($elementIdsByRevisionId))
+                    ->revisions()
+                    ->status(null)
+                    ->siteId($siteId)
+                    ->offset(null)
+                    ->limit(null)
+                    ->ids();
+                foreach ($existingIds as $revisionId) {
+                    $revisionIds[$elementIdsByRevisionId[$revisionId]] = (int) $revisionId;
+                }
+            }
+        }
+
+        return $revisionIds;
     }
 
     private function mergeCanonicalChanges(ElementInterface $owner): void
@@ -1491,8 +1561,11 @@ class NestedElementManager extends Component
                 ->ignorePlaceholders()
                 ->all();
 
+            // The query factory may scope the query to the owner's site, so use the owner from that site
+            $localizedOwner = $localizedOwners[$canonicalOwner->siteId];
+
             /** @var NestedElementInterface[] $derivativeElements */
-            $derivativeElements = $this->nestedElementQuery($owner)
+            $derivativeElements = $this->nestedElementQuery($localizedOwner)
                 ->siteId($canonicalOwner->siteId)
                 ->status(null)
                 ->trashed(null)
@@ -1500,9 +1573,31 @@ class NestedElementManager extends Component
                 ->indexBy('canonicalId')
                 ->all();
 
+            // Keep the derivative's own sort order if it was modified for any of the sites that share these nested elements
+            $siteIds = $this->getSupportedSiteIds($canonicalOwner);
+            $mergeSortOrder = true;
+            foreach ($siteIds as $siteId) {
+                if (isset($localizedOwners[$siteId]) && $this->isModified($localizedOwners[$siteId])) {
+                    $mergeSortOrder = false;
+                    break;
+                }
+            }
+
             foreach ($canonicalElements as $canonicalElement) {
                 if (isset($derivativeElements[$canonicalElement->id])) {
                     $derivativeElement = $derivativeElements[$canonicalElement->id];
+
+                    if (
+                        $mergeSortOrder &&
+                        ! $canonicalElement->trashed &&
+                        $derivativeElement->getSortOrder() !== $canonicalElement->getSortOrder()
+                    ) {
+                        DB::table(Table::ELEMENTS_OWNERS)
+                            ->where('elementId', $derivativeElement->id)
+                            ->where('ownerId', $owner->id)
+                            ->update(['sortOrder' => $canonicalElement->getSortOrder()]);
+                        $derivativeElement->setSortOrder($canonicalElement->getSortOrder());
+                    }
 
                     if ($canonicalElement->trashed) {
                         if ($derivativeElement->dateUpdated == $derivativeElement->dateCreated) {
@@ -1516,11 +1611,23 @@ class NestedElementManager extends Component
                     } elseif (
                         ! $derivativeElement->trashed &&
                         $derivativeElement::trackChanges() &&
-                        ElementHelper::isOutdated($derivativeElement)
+                        ElementHelper::needsMergeBeforePublishing($derivativeElement)
                     ) {
                         Elements::mergeCanonicalChanges($derivativeElement);
                     }
-                } elseif (! $canonicalElement->trashed && $canonicalElement->dateCreated > $owner->dateCreated) {
+                } elseif (
+                    ! $canonicalElement->trashed &&
+                    (
+                        $canonicalElement->dateCreated > $owner->dateCreated ||
+                        // Dates are stored to the second, so for a tie, compare the IDs. The draft got its ID when it
+                        // was created, so a higher ID means the element was added after that. Otherwise, the draft
+                        // removed it.
+                        (
+                            $canonicalElement->dateCreated == $owner->dateCreated &&
+                            $canonicalElement->id > $owner->id
+                        )
+                    )
+                ) {
                     // This is a new nested element, so duplicate its ownership into the derivative
                     DB::table(Table::ELEMENTS_OWNERS)->upsert(
                         values: [
@@ -1535,7 +1642,6 @@ class NestedElementManager extends Component
             }
 
             // Keep track of the sites we've already covered
-            $siteIds = $this->getSupportedSiteIds($canonicalOwner);
             foreach ($siteIds as $siteId) {
                 $handledSiteIds[$siteId] = true;
             }
@@ -1556,6 +1662,7 @@ class NestedElementManager extends Component
                 ->revisions(null)
                 ->trashed(null)
                 ->status(null)
+                ->archived($owner->archived)
                 ->indexBy('siteId')
                 ->all();
         }
@@ -1608,6 +1715,12 @@ class NestedElementManager extends Component
         }
     }
 
+    /**
+     * Restores the nested elements that were trashed along with the given owner.
+     *
+     * @throws RuntimeException if they can't be restored, so the owner's restore rolls back rather than leaving
+     *                          the owner without them
+     */
     public function restoreNestedElements(ElementInterface $owner): void
     {
         foreach (ElementHelper::supportedSitesForElement($owner) as $siteInfo) {
@@ -1620,7 +1733,9 @@ class NestedElementManager extends Component
             $query->{$this->ownerIdParam} = null;
             $query->{$this->primaryOwnerIdParam} = $owner->id;
 
-            Elements::restoreElements($query->all());
+            if (! Elements::restoreElements($query->all())) {
+                throw new RuntimeException("Unable to restore the nested elements of element $owner->id for site {$siteInfo['siteId']}.");
+            }
         }
     }
 }

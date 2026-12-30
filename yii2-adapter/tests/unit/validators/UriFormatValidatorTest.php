@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\test\mockclasses\models\ExampleModel;
 use craft\test\TestCase;
 use craft\validators\UriFormatValidator;
@@ -21,26 +23,15 @@ use UnitTester;
  */
 class UriFormatValidatorTest extends TestCase
 {
-    /**
-     * @var UriFormatValidator
-     */
     protected UriFormatValidator $uriFormatValidator;
 
-    /**
-     * @var ExampleModel
-     */
     protected ExampleModel $model;
     /*
      * @var UnitTester
      */
     protected UnitTester $tester;
 
-    /**
-     * @dataProvider validateAttributeDataProvider
-     * @param bool $mustValidate
-     * @param string $input
-     * @param bool $requireSlug
-     */
+    #[DataProvider('validateAttributeDataProvider')]
     public function testValidateAttribute(bool $mustValidate, string $input, bool $requireSlug = false): void
     {
         $this->model->exampleParam = $input;
@@ -49,15 +40,12 @@ class UriFormatValidatorTest extends TestCase
         $this->uriFormatValidator->validateAttribute($this->model, 'exampleParam');
 
         if ($mustValidate) {
-            self::assertArrayNotHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayNotHasKey('exampleParam', $this->model->getErrors());
         } else {
-            self::assertArrayHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayHasKey('exampleParam', $this->model->getErrors());
         }
     }
 
-    /**
-     * @return array
-     */
     public static function validateAttributeDataProvider(): array
     {
         return [
@@ -75,9 +63,6 @@ class UriFormatValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->model = new ExampleModel();

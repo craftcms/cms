@@ -36,6 +36,7 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Markdown;
 use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Support\Facades\Updates;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\MemoizableArray;
@@ -114,7 +115,7 @@ class EntryTypes
             ->all();
 
         return collect($this->sectionEntryTypes[$sectionId] ?? [])
-            ->map(fn (array $entryType) => $this->getEntryType($entryType))
+            ->map(fn (array $entryType): ?EntryType => $this->getEntryType($entryType))
             ->filter()
             ->values();
     }
@@ -133,7 +134,7 @@ class EntryTypes
         /** @var MemoizableArray<EntryType> $entryTypes */
         $entryTypes = new MemoizableArray(
             $this->_createEntryTypeQuery()->get()->all(),
-            function (object $result) {
+            function (object $result): EntryType {
                 $result->color = $result->color ? Color::from($result->color) : null;
 
                 return new EntryType($result);
@@ -168,24 +169,13 @@ class EntryTypes
             ])
             ->whereNull('dateDeleted');
 
-        // `craft:up` reads entry types (to diff project config) before running
-        // pending migrations, so a DB that hasn't been migrated yet doesn't
-        // have these columns.
-        $columns = DB::getReadSchemaBuilder()->getColumnListing(Table::ENTRYTYPES);
-
-        if (in_array('showPostDateField', $columns, true)) {
-            $query->addSelect('showPostDateField');
+        // `craft:up` reads entry types to diff project config before running migrations.
+        $newerColumns = ['showPostDateField', 'showExpiryDateField', 'schema'];
+        if (! Cms::isInstalled() || Updates::isCraftUpdatePending()) {
+            $newerColumns = array_intersect($newerColumns, DB::getReadSchemaBuilder()->getColumnListing(Table::ENTRYTYPES));
         }
 
-        if (in_array('showExpiryDateField', $columns, true)) {
-            $query->addSelect('showExpiryDateField');
-        }
-
-        if (in_array('schema', $columns, true)) {
-            $query->addSelect('schema');
-        }
-
-        return $query;
+        return $query->addSelect($newerColumns);
     }
 
     /**
@@ -215,7 +205,7 @@ class EntryTypes
      */
     public function getEntryTypeById(int $entryTypeId, bool $withTrashed = false): ?EntryType
     {
-        $entryType = $this->entryTypes()->firstWhere('id', $entryTypeId);
+        $entryType = $this->entryTypes()->findBy('id', $entryTypeId);
 
         if (! $entryType && $withTrashed) {
             $record = $this->getEntryTypeModel($entryTypeId, true);
@@ -308,8 +298,6 @@ class EntryTypes
     }
 
     /**
-     * Saves an entry type.
-     *
      * @param  EntryType  $entryType  The entry type to be saved
      * @param  bool  $runValidation  Whether the entry type should be validated
      * @return bool Whether the entry type was saved successfully
@@ -433,7 +421,7 @@ class EntryTypes
         if ($wasTrashed) {
             // Restore the entries at the end of the request in case the section isn't restored yet
             // (see https://github.com/craftcms/cms/issues/15787)
-            Event::listen(RequestHandled::class, function () use ($entryTypeModel) {
+            Event::listen(RequestHandled::class, function () use ($entryTypeModel): void {
                 $entries = Entry::find()
                     ->typeId($entryTypeModel->id)
                     ->drafts(null)
@@ -505,14 +493,11 @@ class EntryTypes
     }
 
     /**
-     * Deletes an entry type.
-     *
      * ---
      *
      * ```php
      * $success = \CraftCms\Cms\Support\Facades\EntryTypes::deleteEntryType($entryType);
      * ```
-     *
      *
      * @return bool Whether the entry type was deleted successfully
      *
@@ -639,8 +624,10 @@ class EntryTypes
         );
 
         /** @var Collection<int, EntryType> $entryTypes */
-        $entryTypes = $results->map(fn (object $result) => $this->entryTypes()->firstWhere('id',
-            $result->id))->filter()->values();
+        $entryTypes = $results
+            ->map(fn (object $result): ?EntryType => $this->getEntryTypeById((int) $result->id))
+            ->filter()
+            ->values();
 
         $tableData = [];
         $usages = $this->allEntryTypeUsages();
@@ -702,8 +689,8 @@ class EntryTypes
 
         if ($searchTerm !== null && $searchTerm !== '') {
             $searchParams = $this->getSearchParams($searchTerm);
-            if (! empty($searchParams)) {
-                $query->where(function (Builder $query) use ($searchParams) {
+            if ($searchParams !== []) {
+                $query->where(function (Builder $query) use ($searchParams): void {
                     foreach ($searchParams as $param) {
                         $query->orWhere($param[0], $param[1], $param[2]);
                     }

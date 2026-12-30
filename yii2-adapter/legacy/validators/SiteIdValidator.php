@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,12 +26,9 @@ class SiteIdValidator extends Validator
      */
     public ?bool $allowDisabled = null;
 
-    /**
-     * @inheritdoc
-     */
     public function validateAttribute($model, $attribute): void
     {
-        $siteId = $model->$attribute;
+        $siteId = $model->{$attribute};
 
         if ($siteId && !Sites::getAllSiteIds($this->allowDisabled)->contains($siteId)) {
             $message = t('Your system isn’t set up to save content for the site “{site}”.', ['site' => $siteId]);

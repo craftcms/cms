@@ -23,17 +23,17 @@ class Matrix extends InputObjectType
     {
         $typeName = $context->handle.'_MatrixInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn () => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'description' => sprintf('Defines a block within the “%s” Matrix field’s data.', $context->name),
-            'fields' => function () use ($context) {
+            'fields' => function () use ($context): array {
                 // All the different field entry types now get wrapped in a container input that accepts one of them.
                 $entryTypeContainerName = $context->handle.'_MatrixEntryContainerInput';
                 $entryContainerInputType = GqlEntityRegistry::createEntity($entryTypeContainerName, new InputObjectType([
                     'name' => $entryTypeContainerName,
                     'description' => sprintf('An entry within the “%s” Matrix field, keyed by its entry type handle.', $context->name),
                     'isOneOf' => true,
-                    'fields' => function () use ($context) {
+                    'fields' => function () use ($context): array {
                         $entryInputTypes = [];
                         foreach ($context->getEntryTypes() as $entryType) {
                             $entryTypeGqlName = $context->handle.'_'.$entryType->handle.'_MatrixEntryInput';
@@ -41,7 +41,7 @@ class Matrix extends InputObjectType
                                 'name' => $entryType->handle,
                                 'type' => GqlEntityRegistry::createEntity($entryTypeGqlName, new InputObjectType([
                                     'name' => $entryTypeGqlName,
-                                    'fields' => function () use ($entryType) {
+                                    'fields' => function () use ($entryType): array {
                                         $entryTypeFields = [
                                             'id' => [
                                                 'name' => 'id',

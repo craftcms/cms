@@ -229,7 +229,7 @@ it('shows statuses on relation cards unless the element has none to show', funct
         ->props([$asset->id])['elements'][0]['cardContentHtml'];
 
     if ($showStatusField) {
-        expect($entryCard)->toContainTag('craft-badge', ['fill' => 'teal'])->toContain('>Live</craft-badge>');
+        expect($entryCard)->toContainTag('craft-badge', ['fill' => 'live'])->toContain('>Live</craft-badge>');
     } else {
         expect($entryCard)->not->toContain('<craft-badge');
     }

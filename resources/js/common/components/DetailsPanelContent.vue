@@ -4,6 +4,7 @@
    * and the `header-actions` slot, above the default slot's content.
    */
   import {t} from '@craftcms/ui';
+  import {provideHeadingLevel} from '@/common/composables/useHeadingLevel';
   import type {DetailsPanel} from './detailsPanels';
 
   defineProps<{
@@ -12,6 +13,9 @@
   const emit = defineEmits<{
     (event: 'close'): void;
   }>();
+
+  // The panel's content nests its headings under the panel's own `h3`.
+  provideHeadingLevel(3);
 </script>
 
 <template>
@@ -19,7 +23,7 @@
     class="py-1 px-(--cp-container-padding) border-b border-b-quiet flex justify-between items-center gap-4 min-h-[calc(var(--cp-header-height)+1px)]"
   >
     <div class="flex items-center gap-1 shrink-0">
-      <h3 :id="panel.headingId" class="text-md/4" tabindex="-1">
+      <h3 :id="panel.headingId" class="cp-h3" tabindex="-1">
         {{ panel.label }}
       </h3>
     </div>

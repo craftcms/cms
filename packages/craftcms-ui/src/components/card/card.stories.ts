@@ -1,8 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html, nothing} from 'lit';
-
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 import {Color} from '../../constants/colors';
 
 import type CraftCard from './card.js';
@@ -13,11 +11,11 @@ import '../icon/icon.js';
 import type {Luminance} from './cover.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `card.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `card.ts` surfaces it here without touching this file.
  */
-const {args, argTypes, template} = getStorybookHelpers<CraftCard>('craft-card');
+type CardArgs = Partial<CraftCard> & Record<`${string}-slot`, string>;
 
 const BODY =
   'Cards group related content into a bordered surface, with optional header, footer, and thumbnail regions.';
@@ -262,20 +260,12 @@ const coverGrid = (...cards: unknown[]) => html`
 `;
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories
-/**
- * The helpers add slot and CSS-property args alongside the element's own
- * properties, so stories are typed against both.
- */
-type CardArgs = CraftCard & typeof args;
-
 const meta = {
   title: 'Components/Card',
   component: 'craft-card',
-  args: {...args, label: 'Card label', 'default-slot': BODY},
-  argTypes,
-  // Render from args alone so every control — attributes and slots — drives
-  // the story. Stories below vary the args, not the template.
-  render: (args) => template(args),
+  // The default render binds every arg — attributes and slots — so every
+  // control drives the story. Stories below vary the args, not the render.
+  args: {label: 'Card label', 'default-slot': BODY},
 } satisfies Meta<CardArgs>;
 
 export default meta;

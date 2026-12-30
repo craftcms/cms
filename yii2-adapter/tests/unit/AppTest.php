@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\mail\Mailer;
@@ -25,30 +27,25 @@ use yii\base\InvalidConfigException;
 class AppTest extends TestCase
 {
     /**
-     * @dataProvider craftAppGetMethodsDataProvider
-     * @param string $instance
-     * @param array $map
      * @throws InvalidConfigException
      */
+    #[DataProvider('craftAppGetMethodsDataProvider')]
     public function testCraftAppGetMethods(string $instance, array $map): void
     {
         $func = $map[0];
-        self::assertInstanceOf($instance, Craft::$app->$func());
-        self::assertInstanceOf($instance, Craft::$app->get($map[1]));
+        $this->assertInstanceOf($instance, Craft::$app->{$func}());
+        $this->assertInstanceOf($instance, Craft::$app->get($map[1]));
         // http://www.php.net/manual/en/language.variables.variable.php#example-107
-        self::assertInstanceOf($instance, Craft::$app->{$map[1]});
+        $this->assertInstanceOf($instance, Craft::$app->{$map[1]});
     }
 
-    /**
-     * @return array
-     */
     public static function craftAppGetMethodsDataProvider(): array
     {
         $content = TestSetup::getCraftServiceMap();
 
         // Dont test mailer. The test get's all fussy about it being a mock.
         return Collection::make($content)
-            ->reject(fn($value) => $value === [Mailer::class, ['getMailer', 'mailer']])
+            ->reject(fn ($value): bool => $value === [Mailer::class, ['getMailer', 'mailer']])
             ->all();
     }
 }

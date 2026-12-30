@@ -20,11 +20,33 @@ describe('statusIndicatorHtml', function () {
             'label' => 'Enabled',
         ]);
 
-        expect($html)->toContain('fill="teal"')
+        expect($html)->toContain('fill="enabled"')
             ->and($html)->toContain('label="Status: Enabled"')
             ->and($html)->toContain('shape="circle"')
             ->and($html)->not->toContain('appearance=');
     });
+
+    it('fills each state with its status colors', function (string $status, string $fill) {
+        expect(app(StatusHtml::class)->statusIndicatorHtml($status))->toContain("fill=\"$fill\"");
+    })->with([
+        ['live', 'live'],
+        ['active', 'enabled'],
+        ['pending', 'pending'],
+        ['suspended', 'expired'],
+        ['disabled', 'disabled'],
+        ['inactive', 'disabled'],
+        ['warning', 'warning'],
+        ['amber', 'amber'],
+    ]);
+
+    it('fills any other state with the color it names, or gray', function (string $status, string $fill) {
+        expect(app(StatusHtml::class)->statusIndicatorHtml($status))->toContain("fill=\"$fill\"");
+    })->with([
+        ['turquoise', 'teal'],
+        ['grey', 'gray'],
+        ['red', 'red'],
+        ['unknown', 'gray'],
+    ]);
 
     it('passes an appearance through to the indicator', function () {
         $html = app(StatusHtml::class)->statusIndicatorHtml('enabled', appearance: 'solid');
@@ -53,6 +75,23 @@ describe('component status helpers', function () {
         expect($html)->toContain('fill="yellow"')
             ->and($html)->toContain('label="Status: Pending"')
             ->and($html)->toContain('shape="triangle"');
+    });
+
+    it('renders no status indicator for components without a status', function () {
+        $component = new class implements Statusable
+        {
+            public static function statuses(): array
+            {
+                return ['pending' => ['label' => 'Pending', 'color' => Color::Yellow]];
+            }
+
+            public function getStatus(): ?string
+            {
+                return null;
+            }
+        };
+
+        expect(app(StatusHtml::class)->componentStatusIndicatorHtml($component))->toBeNull();
     });
 
     it('renders component status label and edited status label', function () {

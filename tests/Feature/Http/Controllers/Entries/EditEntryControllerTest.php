@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Revisions;
@@ -33,6 +34,7 @@ use CraftCms\Cms\Workflow\UserReview\UserReviewStage;
 use CraftCms\Cms\Workflow\Workflows;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia;
 use Workbench\App\Workflow\AutomaticApprovalStage;
@@ -373,6 +375,44 @@ it('ends the breadcrumbs with a revision switcher instead of naming the draft in
         );
 });
 
+it('lists the section switcher’s options when the user can’t edit every section', function () {
+    // Sorts first, so the user's sections don't start at the first position.
+    Section::factory()->withEntryTypes($this->entryType)->create(['name' => 'Aardvarks', 'handle' => 'aardvarks']);
+    $pages = Section::factory()->withEntryTypes($this->entryType)->create(['name' => 'Pages', 'handle' => 'pages']);
+    Sections::refreshSections();
+
+    actingAs(UserModel::factory()->withPermissions([
+        'accessCp',
+        "viewEntries:{$this->section->uid}",
+        "viewPeerEntries:{$this->section->uid}",
+        "viewEntries:$pages->uid",
+    ])->createElement());
+    // Console requests get every section as editable.
+    (fn () => $this->isRunningInConsole = false)->call(app());
+
+    $sectionCrumb = collect(get($this->entry->getCpEditUrl())->assertOk()->inertiaProps('crumbs'))
+        ->firstWhere('label', $this->section->name);
+
+    expect($sectionCrumb['items'])->toBeList()
+        ->and(array_column($sectionCrumb['items'], 'label'))->toEqualCanonicalizing([$this->section->name, 'Pages']);
+});
+
+it('describes Current by the entry’s save time while a draft saved later is open', function () {
+    // The entry has no revision from its own save time, and the draft is saved days after it.
+    DB::table(Table::ELEMENTS)->where('id', $this->entry->id)->update(['dateUpdated' => now()->subDays(3)]);
+    $draft = app(Drafts::class)->createDraft($this->entry, auth()->id(), name: 'Working Draft');
+    $draft->title = 'Draft Title';
+    Elements::saveElement($draft);
+    $current = function (string $url): string {
+        app()->forgetScopedInstances();
+
+        return collect(get($url)->assertOk()->inertiaProps('contextMenu.items'))->firstWhere('label', 'Current')['description'];
+    };
+
+    expect($current(cp_url(sprintf('entries/news/%d-%s?draftId=%d', $this->entry->id, $this->entry->slug, $draft->draftId))))
+        ->toBe($current($this->entry->getCpEditUrl()));
+});
+
 it('caps the context menu at ten revisions, listing every draft', function () {
     foreach (range(1, 12) as $i) {
         app(Drafts::class)->createDraft($this->entry, auth()->id(), name: "Draft $i");
@@ -587,7 +627,7 @@ it('creates a workflow entry as a draft before offering review', function () {
             ->where('editorActions.primary.actionUrl', fn (string $url) => str_contains($url, 'elements/save-draft'))
             ->where('editorActions.primary.params.dropProvisional', 1)
             ->where('editorActions.primary.params.workflowSave', 1)
-            ->where('workflow.current.canSubmit', true)
+            ->where('workflow.current.canSubmit', false)
             ->where('editorActions.menu', function (Collection $actions) {
                 $save = $actions->firstWhere('label', 'Save draft');
                 $duplicate = $actions->firstWhere('label', 'Save as a new entry');
@@ -756,7 +796,7 @@ it('reports whether a released draft blocks its release', function () {
 
     get($draft->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('release.blockers', ['The title field is required.'])->etc());
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('release.blockers', ['The Title field is required.'])->etc());
 });
 
 it('keeps draft actions visible and disables applying until workflow approval', function () {

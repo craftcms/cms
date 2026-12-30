@@ -14,7 +14,7 @@ beforeEach(function(): void {
     $this->actingAs(User::first());
 });
 
-it('keeps a built-in widget’s new color and colspan once it’s loaded again', function(string $type) {
+it('keeps a built-in widget’s new color and colspan once it’s loaded again', function(string $type): void {
     $dashboard = app(Dashboard::class);
     $widget = $dashboard->createWidget(['type' => $type, 'settings' => ['url' => 'https://example.com/feed', 'title' => 'News']]);
     $dashboard->saveWidget($widget);

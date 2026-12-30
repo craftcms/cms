@@ -13,12 +13,19 @@ use League\OAuth2\Server\Entities\ScopeEntityInterface;
  * GraphQL API.
  *
  * Its scopes are access levels, ordered from narrowest to broadest. Each level includes the ones before it, and the
- * user chooses one on the consent screen. Scopes only narrow what the user’s permissions already allow.
+ * user chooses one on the consent screen. Scopes only narrow what the user’s permissions already allow, and users
+ * without the resource’s permissions can’t authorize clients for it or use its tokens.
  *
  * @since 6.0.0
  */
 readonly class OAuthResource
 {
+    /**
+     * How clients can authenticate with the token endpoint. Public clients use `none`, and confidential clients send
+     * their secret in the request body or an HTTP basic auth header.
+     */
+    public const array TOKEN_ENDPOINT_AUTH_METHODS = ['none', 'client_secret_basic', 'client_secret_post'];
+
     /**
      * @param  string  $handle  The resource’s handle, which its OAuth route names include.
      * @param  array<string, array{label: string, description: string}>  $levels  The scopes, narrowest first.
@@ -27,6 +34,7 @@ readonly class OAuthResource
      * @param  string  $baseUrl  The URL that `$authorizationRoute` and the endpoints are relative to.
      * @param  (Closure(CraftUser): list<string>)|null  $userLevels  Returns the scopes a user may grant. All of them by default.
      * @param  string  $routeName  The prefix for the OAuth route names.
+     * @param  list<string>  $permissions  The permissions users need to use the resource. Admins have them all.
      */
     public function __construct(
         public string $handle,
@@ -36,7 +44,14 @@ readonly class OAuthResource
         public string $baseUrl,
         public ?Closure $userLevels = null,
         public string $routeName = '',
+        public array $permissions = [],
     ) {}
+
+    /** Whether the user has the permissions the resource requires. */
+    public function allows(CraftUser $user): bool
+    {
+        return array_all($this->permissions, fn (string $permission): bool => $user->can($permission));
+    }
 
     /** @return list<string> */
     public function scopes(): array
@@ -57,6 +72,10 @@ readonly class OAuthResource
      */
     public function choices(array $requested, CraftUser $user): array
     {
+        if (! $this->allows($user)) {
+            return [];
+        }
+
         $allowed = $this->userLevels ? ($this->userLevels)($user) : $this->scopes();
 
         return array_values(array_filter(
@@ -186,7 +205,7 @@ readonly class OAuthResource
             'authorization_endpoint' => $this->routeUrl('authorize'),
             'token_endpoint' => $this->url(route('passport.token', absolute: false)),
             'registration_endpoint' => $this->routeUrl('register'),
-            'token_endpoint_auth_methods_supported' => ['none', 'client_secret_basic', 'client_secret_post'],
+            'token_endpoint_auth_methods_supported' => self::TOKEN_ENDPOINT_AUTH_METHODS,
             'response_types_supported' => ['code'],
             'grant_types_supported' => ['authorization_code', 'refresh_token'],
             'scopes_supported' => $this->scopes(),

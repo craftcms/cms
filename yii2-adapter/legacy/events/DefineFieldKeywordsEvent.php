@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -29,8 +30,5 @@ class DefineFieldKeywordsEvent extends Event
      */
     public ElementInterface $element;
 
-    /**
-     * @var string $keywords
-     */
     public string $keywords = '';
 }

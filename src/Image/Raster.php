@@ -59,6 +59,8 @@ class Raster extends Image
 
     private string $_fill = 'ffffff00';
 
+    private bool $_letterboxed = false;
+
     public function __construct($config = [])
     {
         $generalConfig = Cms::config();
@@ -141,6 +143,7 @@ class Raster extends Image
 
         $this->_imageSourcePath = $path;
         $this->_extension = mb_strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        $this->_letterboxed = false;
 
         return $this;
     }
@@ -189,6 +192,7 @@ class Raster extends Image
         $this->scaleToFit($targetWidth, $targetHeight, $upscale);
         $this->setFill($fill);
         $this->_image->resizeCanvas($targetWidth, $targetHeight, $this->_fill, $position);
+        $this->_letterboxed = true;
 
         return $this;
     }
@@ -291,7 +295,7 @@ class Raster extends Image
 
     public function rotate(float $degrees): self
     {
-        $this->_image->rotate((int) $degrees);
+        $this->_image->rotate($degrees);
 
         return $this;
     }
@@ -326,7 +330,7 @@ class Raster extends Image
 
     public function setFill(?string $fill = null): self
     {
-        $this->_fill = $fill ?? 'ffffff00';
+        $this->_fill = $fill === null || $fill === 'transparent' ? 'ffffff00' : $fill;
 
         return $this;
     }
@@ -388,7 +392,9 @@ class Raster extends Image
         }
 
         // PNG should be the best fit for SVGs.
+        $this->_imageSourcePath = null;
         $this->_extension = 'png';
+        $this->_letterboxed = false;
 
         return $this;
     }
@@ -477,7 +483,7 @@ class Raster extends Image
     public function setFontProperties(string $fontFile, int $size, string $color): void
     {
         $this->_font = FontFactory::build(
-            fn (FontFactory $font) => $font
+            fn (FontFactory $font): FontFactory => $font
                 ->filepath($fontFile)
                 ->size($size)
                 ->color($color),
@@ -671,9 +677,11 @@ class Raster extends Image
     {
         $native = $this->_image->core()->native();
 
-        // Valid PNG quality settings are 0-9, so normalize and flip, because we're talking about compression
-        // levels, not quality, like jpg and gif.
-        $compression = max(0, min(9, 9 - (int) round(($quality * 9) / 100)));
+        // PNG compression is lossless, so optimized PNGs always get the highest compression level. Otherwise,
+        // normalize the 0-100 quality to a 0-9 compression level and flip it, since higher levels mean smaller files.
+        $compression = Cms::config()->images->optimizeFilesize
+            ? 9
+            : max(0, min(9, 9 - (int) round(($quality * 9) / 100)));
 
         if ($native instanceof Imagick) {
             $this->encodeImagickPng($targetPath, $compression);
@@ -723,7 +731,12 @@ class Raster extends Image
         // So 2 channel PNGs get converted to 4 channel.
         $format = $channels === 2 ? 'PNG32' : 'PNG'.(8 * $channels);
 
-        if (is_array($pngInfo) && in_array($pngInfo['color'], [0, 4], true)) {
+        if ($this->_letterboxed && is_array($pngInfo)) {
+            // The canvas may add colors or transparency the source PNG could not encode. Keep the source
+            // depth instead of the new canvas's depth, using at least 8 bits so PNG can write truecolor.
+            $output->setImageFormat('PNG');
+            $output->setOption('png:bit-depth', (string) max(8, $pngInfo['bit-depth']));
+        } elseif (is_array($pngInfo) && in_array($pngInfo['color'], [0, 4], true)) {
             // PNG8 would quantize greyscale images and PNG32 has 8 bits per sample, so let Imagick keep their
             // color type and bit depth.
             $output->setImageFormat('PNG');

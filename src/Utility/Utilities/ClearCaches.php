@@ -6,12 +6,26 @@ namespace CraftCms\Cms\Utility\Utilities;
 
 use Closure;
 use CraftCms\Aliases\Aliases;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
-use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Gql\Settings as GqlSettings;
+use CraftCms\Cms\Http\Controllers\Utilities\ClearCachesController;
+use CraftCms\Cms\Image\ImageTransformer;
+use CraftCms\Cms\Image\PreloadedTransformIndexes;
 use CraftCms\Cms\Support\File;
-use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\Ui\Contracts\Node;
+use CraftCms\Cms\Ui\Controls\Choice;
+use CraftCms\Cms\Ui\Enums\Direction;
+use CraftCms\Cms\Ui\Enums\Spacing;
+use CraftCms\Cms\Ui\Nodes\Button;
+use CraftCms\Cms\Ui\Nodes\Field;
+use CraftCms\Cms\Ui\Nodes\Form;
+use CraftCms\Cms\Ui\Nodes\Group;
+use CraftCms\Cms\Ui\Nodes\Heading;
+use CraftCms\Cms\Ui\Nodes\Separator;
+use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Utility\Utility;
 use CraftCms\Cms\View\CompiledViews;
 use Illuminate\Support\Facades\Cache;
@@ -77,32 +91,44 @@ class ClearCaches extends Utility
     }
 
     #[Override]
-    public static function contentHtml(): string
+    public static function ui(): Ui
     {
-        $cacheOptions = [];
-        $tagOptions = [];
-
-        foreach (self::cacheOptions() as $cacheOption) {
-            $cacheOptions[] = [
-                'label' => $cacheOption['label'],
-                'value' => $cacheOption['key'],
-                'info' => isset($cacheOption['info']) ? Str::markdown($cacheOption['info']) : null,
-            ];
-        }
-
-        foreach (self::tagOptions() as $tagOption) {
-            $tagOptions[] = [
-                'label' => $tagOption['label'],
-                'value' => $tagOption['tag'],
-            ];
-        }
-
-        $cacheOptions = Arr::sort($cacheOptions, 'label');
-
-        return Html::tag('ClearCaches', attributes: [
-            ':cacheOptions' => $cacheOptions,
-            ':tagOptions' => $tagOptions,
+        return Ui::make([
+            self::section('clear-caches', t('Clear Caches'), action([ClearCachesController::class, 'clearCaches']), [
+                Field::make(t('Caches'), Choice::make('caches')
+                    ->multiple()
+                    ->options(array_map(fn (array $option): array => [
+                        'label' => $option['label'],
+                        'value' => $option['key'],
+                        ...(isset($option['info']) ? ['info' => Str::markdown($option['info'])] : []),
+                    ], self::cacheOptions()))
+                    ->allOption()
+                    ->value([Choice::ALL_VALUE])),
+            ], t('Clear caches')),
+            Separator::make('separator'),
+            self::section('invalidate-tags', t('Invalidate Data Caches'), action([ClearCachesController::class, 'invalidateTags']), [
+                Field::make(t('Data Caches'), Choice::make('tags')
+                    ->multiple()
+                    ->options(array_map(fn (array $option): array => [
+                        'label' => $option['label'],
+                        'value' => $option['tag'],
+                    ], self::tagOptions()))
+                    ->allOption()
+                    ->value([Choice::ALL_VALUE])),
+            ], t('Invalidate caches')),
         ]);
+    }
+
+    /** @param list<Node> $nodes */
+    private static function section(string $uid, string $heading, string $action, array $nodes, string $submitLabel): Form
+    {
+        return Form::make($uid, [
+            Heading::make("$uid-heading", $heading),
+            ...$nodes,
+            Group::make("$uid-buttons", [
+                Button::make("$uid-submit", $submitLabel)->variant('accent')->submit(),
+            ])->direction(Direction::Horizontal),
+        ])->action($action)->gap(Spacing::Medium);
     }
 
     /**
@@ -133,7 +159,7 @@ class ClearCaches extends Utility
             $options = app()->call(self::$optionTransformer, ['options' => $options]);
         }
 
-        usort($options, fn (array $a, array $b) => $a['label'] <=> $b['label']);
+        usort($options, fn (array $a, array $b): int => $a['label'] <=> $b['label']);
 
         return $options;
     }
@@ -235,7 +261,7 @@ class ClearCaches extends Utility
                 'key' => 'asset',
                 'label' => t('Asset caches'),
                 'info' => t('Local copies of remote images, generated thumbnails'),
-                'action' => function () use ($pathService) {
+                'action' => function () use ($pathService): void {
                     $dirs = [
                         $pathService->assetSources(create: false),
                         $pathService->assetsIcons(create: false),
@@ -282,14 +308,17 @@ class ClearCaches extends Utility
                 'key' => 'transform-indexes',
                 'label' => t('Asset transform index'),
                 'info' => t('Record of generated image transforms'),
-                'action' => function () {
-                    DB::table(Table::IMAGETRANSFORMINDEX)->truncate();
+                'action' => function (): void {
+                    // Truncating resets the sequence and can make an old private URL point to another asset.
+                    DB::table(Table::IMAGETRANSFORMINDEX)->delete();
+                    app(PreloadedTransformIndexes::class)->clear();
+                    app(CacheInvalidator::class)->invalidateTagsOrFail(ImageTransformer::INDEX_CACHE_TAG);
                 },
             ],
             [
                 'key' => 'asset-indexing-data',
                 'label' => t('Asset indexing data'),
-                'action' => function () {
+                'action' => function (): void {
                     DB::table(Table::ASSETINDEXDATA)->truncate();
                 },
             ],
@@ -299,7 +328,7 @@ class ClearCaches extends Utility
                 'info' => t('Contents of {path}', [
                     'path' => sprintf('`%s/`', Cms::config()->ideHelperPath),
                 ]),
-                'action' => function () {
+                'action' => function (): void {
                     $configPath = Cms::config()->ideHelperPath;
                     $path = Path::isAbsolute($configPath) ? $configPath : base_path($configPath);
                     if (File::isDirectory($path)) {
@@ -320,7 +349,7 @@ class ClearCaches extends Utility
             'template' => t('Template caches'),
         ];
 
-        if (Cms::config()->gql->enabled) {
+        if (app(GqlSettings::class)->enabled) {
             $options['graphql'] = t('GraphQL queries');
         }
 
@@ -335,7 +364,7 @@ class ClearCaches extends Utility
         }
 
         $options = collect($options)
-            ->map(fn (string $label, string $tag) => compact('tag', 'label'))
+            ->map(fn (string $label, string $tag): array => compact('tag', 'label'))
             ->values()
             ->all();
 
@@ -343,7 +372,7 @@ class ClearCaches extends Utility
             $options = app()->call(self::$tagTransformer, ['options' => $options]);
         }
 
-        usort($options, fn (array $a, array $b) => $a['label'] <=> $b['label']);
+        usort($options, fn (array $a, array $b): int => $a['label'] <=> $b['label']);
 
         return $options;
     }

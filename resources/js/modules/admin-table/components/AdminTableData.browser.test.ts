@@ -9,6 +9,7 @@ import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import {page, userEvent} from 'vite-plus/test/browser/context';
 import AdminTable from './AdminTable.vue';
 import AdminTableNode from '@/modules/ui/AdminTableNode.vue';
+import {SlideoutControllerKey} from '@/common/slideouts/types';
 import '@/modules/messages/components/cp-messages';
 import {actionClient} from '@craftcms/ui';
 import type {TableProps} from '@/modules/ui/table-types';
@@ -38,6 +39,12 @@ const {reload, get, visit} = vi.hoisted(() => ({
 }));
 const slideout = vi.hoisted(() => vi.fn().mockResolvedValue(null));
 let inertiaPage: {url: string; props: {readOnly: boolean}};
+
+const confirmInDialog = vi.hoisted(() => vi.fn());
+vi.mock('@craftcms/ui/utilities/confirm-dialog', () => ({confirmInDialog}));
+beforeEach(() => {
+  confirmInDialog.mockReset();
+});
 
 vi.mock('@/common/slideouts', async () => ({
   ...(await vi.importActual('@/common/slideouts')),
@@ -74,6 +81,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   teardown?.();
+  vi.useRealTimers();
   ConfigService.resetInstance();
   document.body.innerHTML = '';
   vi.restoreAllMocks();
@@ -109,7 +117,8 @@ function mountTable(options: Record<string, unknown> = {}) {
 
 function mountNode(
   options: Partial<TableProps> = {},
-  nodeProps: {onRefresh?: () => void} = {}
+  nodeProps: {onRefresh?: () => void} = {},
+  slideoutController?: object
 ) {
   const host = document.createElement('div');
   document.body.append(host);
@@ -131,7 +140,7 @@ function mountNode(
           createLabel: null,
           createUrl: null,
           createMenuItems: null,
-          createActionInPageHeader: false,
+          createActionPosition: 'toolbar',
           reorderUrl: null,
           reorderSuccessMessage: null,
           reorderFailMessage: null,
@@ -153,6 +162,9 @@ function mountNode(
       ...nodeProps,
     })
   );
+  if (slideoutController) {
+    app.provide(SlideoutControllerKey, slideoutController as never);
+  }
   app.mount(host);
   teardown = () => app.unmount();
   return host;
@@ -260,9 +272,27 @@ it('renders HTML icon descriptions and hides only their column header text', asy
     .toBeInTheDocument();
 });
 
-it.each([false, true])(
-  'offers creation in the empty state with page-header placement %s',
-  async (createActionInPageHeader) => {
+it('makes a row header column’s cells headers for their rows', async () => {
+  mountNode({
+    columns: [
+      {key: 'name', label: 'Name', headerSrOnly: true, rowHeader: true},
+      {key: 'value', label: 'Value', headerSrOnly: true},
+    ],
+    rows: [{id: 1, name: 'memory_limit', value: '512M'}],
+  });
+  await nextTick();
+
+  await expect
+    .element(page.getByRole('rowheader', {name: 'memory_limit'}))
+    .toBeInTheDocument();
+  await expect
+    .element(page.getByRole('cell', {name: '512M'}))
+    .toBeInTheDocument();
+});
+
+it.each(['toolbar', 'header'] as const)(
+  'offers creation in the empty state with the create action in the %s',
+  async (createActionPosition) => {
     const host = mountNode({
       columns: [
         'Name',
@@ -276,7 +306,7 @@ it.each([false, true])(
       emptyMessage: 'No image transforms exist yet.',
       createLabel: 'New image transform',
       createUrl: '/settings/assets/transforms/new',
-      createActionInPageHeader,
+      createActionPosition,
     });
     host.style.width = '320px';
     await nextTick();
@@ -307,6 +337,32 @@ it.each([false, true])(
     expect(link.shadowRoot!.activeElement).toBe(anchor);
   }
 );
+
+it('puts the create button below the table instead of in its toolbar', async () => {
+  const host = mountNode({
+    columns: [{key: 'name', label: 'Name'}],
+    rows: [{id: 1, name: 'Headless front end'}],
+    createLabel: 'New schema',
+    createUrl: '/settings/graphql/schemas/new',
+    createActionPosition: 'end',
+  });
+  await nextTick();
+
+  const buttons = [
+    ...host.querySelectorAll<HTMLElement>('craft-button[href]'),
+  ].filter((button) => button.textContent?.trim() === 'New schema');
+  const table = host.querySelector('.admin-table__body')!;
+
+  expect(buttons).toHaveLength(1);
+  expect(buttons[0]!.getAttribute('href')).toBe(
+    '/settings/graphql/schemas/new'
+  );
+  expect(
+    table.compareDocumentPosition(buttons[0]!) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy();
+  expect(table.contains(buttons[0]!)).toBe(false);
+});
 
 it('shows the empty state right under the column headers, without an empty row', async () => {
   const host = mountNode({
@@ -466,7 +522,7 @@ it.each([
   'keeps a row after failed deletion, reports $message, and permits a retry',
   async ({error, message}) => {
     vi.stubGlobal('Craft', {cp: {}});
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmInDialog.mockResolvedValue(true);
     let rejectDelete!: (error: unknown) => void;
     const request = vi
       .spyOn(actionClient, 'delete')
@@ -486,8 +542,9 @@ it.each([
     await button.updateComplete;
     button.focus();
     button.click();
-    await nextTick();
-    expect(button.getAttribute('aria-disabled')).toBe('true');
+    await vi.waitFor(() =>
+      expect(button.getAttribute('aria-disabled')).toBe('true')
+    );
     expect(document.activeElement).toBe(button);
     button.click();
     expect(request).toHaveBeenCalledOnce();
@@ -505,10 +562,9 @@ it.each([
 );
 
 it('deletes through a row-specific resource route without offering bulk deletion', async () => {
-  const confirmDelete = vi
-    .spyOn(window, 'confirm')
-    .mockReturnValueOnce(false)
-    .mockReturnValue(true);
+  const confirmDelete = confirmInDialog
+    .mockResolvedValueOnce(false)
+    .mockResolvedValue(true);
   const post = vi
     .spyOn(actionClient, 'post')
     .mockResolvedValue({data: {}} as never);
@@ -531,7 +587,9 @@ it('deletes through a row-specific resource route without offering bulk deletion
   expect(host.querySelector('tbody craft-checkbox')).toBeNull();
   host.querySelector<HTMLElement>('tbody craft-button')!.click();
   expect(confirmDelete).toHaveBeenCalledWith(
-    'Are you sure you want to delete "Group"?'
+    expect.objectContaining({
+      message: 'Are you sure you want to delete "Group"?',
+    })
   );
   expect(remove).not.toHaveBeenCalled();
   expect(rowNames(host)).toEqual(['Group']);
@@ -579,7 +637,7 @@ it('rolls back a refused static reorder and saves array IDs after a retry', asyn
 
 it('retains bulk selection when deletion is refused and removes the rows after a retry', async () => {
   vi.stubGlobal('Craft', {cp: {}});
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  confirmInDialog.mockResolvedValue(true);
   const request = vi
     .spyOn(actionClient, 'delete')
     .mockRejectedValueOnce({response: {data: {message: 'Deletion refused.'}}})
@@ -622,7 +680,7 @@ it('retains bulk selection when deletion is refused and removes the rows after a
 });
 
 it('uses independent endpoints and confirmations for row and bulk deletion', async () => {
-  const confirmDelete = vi.spyOn(window, 'confirm').mockReturnValue(true);
+  const confirmDelete = confirmInDialog.mockResolvedValue(true);
   const request = vi
     .spyOn(actionClient, 'delete')
     .mockResolvedValue({data: {}} as never);
@@ -638,7 +696,9 @@ it('uses independent endpoints and confirmations for row and bulk deletion', asy
   host.querySelector<HTMLElement>('tbody craft-button')!.click();
   await vi.waitFor(() => expect(rowNames(host)).toEqual(['Alpha', 'Gamma']));
   expect(request).toHaveBeenCalledWith('/settings/delete-one', {data: {id: 1}});
-  expect(confirmDelete).toHaveBeenLastCalledWith('Delete this record?');
+  expect(confirmDelete).toHaveBeenLastCalledWith(
+    expect.objectContaining({message: 'Delete this record?'})
+  );
   expect(host.querySelectorAll('tbody craft-checkbox')).toHaveLength(2);
 
   for (const row of host.querySelectorAll('tbody tr')) {
@@ -658,11 +718,13 @@ it('uses independent endpoints and confirmations for row and bulk deletion', asy
   expect(request).toHaveBeenLastCalledWith('/settings/delete-many', {
     data: {ids: [2, 3]},
   });
-  expect(confirmDelete).toHaveBeenLastCalledWith('Delete these records?');
+  expect(confirmDelete).toHaveBeenLastCalledWith(
+    expect.objectContaining({message: 'Delete these records?'})
+  );
 });
 
 it('shows the messages a deletion responds with, and nothing when there are none', async () => {
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  confirmInDialog.mockResolvedValue(true);
   vi.spyOn(actionClient, 'delete')
     .mockResolvedValueOnce({
       data: {
@@ -706,7 +768,7 @@ it('shows the messages a deletion responds with, and nothing when there are none
 });
 
 it('names rows in their delete buttons and confirmations, and counts the rows a bulk deletion takes', async () => {
-  const confirmDelete = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  const confirmDelete = confirmInDialog.mockResolvedValue(false);
   const request = vi.spyOn(actionClient, 'delete');
   const host = mountNode({
     deletable: true,
@@ -722,9 +784,11 @@ it('names rows in their delete buttons and confirmations, and counts the rows a 
     .element(page.getByRole('button', {name: 'Remove Gamma'}))
     .toBeInTheDocument();
   await page.getByRole('button', {name: 'Delete Alpha'}).click();
-  expect(confirmDelete).toHaveBeenLastCalledWith(
-    'Are you sure you want to delete “Alpha”?'
-  );
+  expect(confirmDelete).toHaveBeenLastCalledWith({
+    label: 'Delete Alpha',
+    message: 'Are you sure you want to delete “Alpha”?',
+    confirmLabel: 'Delete',
+  });
 
   const rows = host.querySelectorAll('tbody tr');
   const deleteSelected = async () => {
@@ -739,7 +803,9 @@ it('names rows in their delete buttons and confirmations, and counts the rows a 
   await nextTick();
   await deleteSelected();
   expect(confirmDelete).toHaveBeenLastCalledWith(
-    'Are you sure you want to delete 1 item?'
+    expect.objectContaining({
+      message: 'Are you sure you want to delete 1 item?',
+    })
   );
 
   for (const row of [rows[1]!, rows[2]!]) {
@@ -748,7 +814,9 @@ it('names rows in their delete buttons and confirmations, and counts the rows a 
   await nextTick();
   await deleteSelected();
   expect(confirmDelete).toHaveBeenLastCalledWith(
-    'Are you sure you want to delete 3 items?'
+    expect.objectContaining({
+      message: 'Are you sure you want to delete 3 items?',
+    })
   );
   expect(request).not.toHaveBeenCalled();
 });
@@ -903,7 +971,39 @@ it('loads the requested page and returns to page one when the page size changes'
   await vi.waitFor(() => expect(rowNames(host)).toEqual(['Page 1']));
 });
 
+it('pages a table in a slideout through the panel’s screen, not the page behind', async () => {
+  ConfigService.getInstance().initialize({pageTrigger: 'p'});
+  inertiaPage.url = '/settings/sections';
+  const options = reactive<Partial<TableProps>>({
+    rows: [{id: 1, name: 'Loaded'}],
+    pagination: result('Loaded').pagination,
+  });
+  const panel = {
+    instance: {containerId: 'slideout-1', href: '/utilities/queue-manager?p=1'},
+    reload: vi.fn(async () => {
+      options.rows = [{id: 3, name: 'Reloaded'}];
+      options.pagination = {...result('Reloaded').pagination, per_page: 100};
+    }),
+  };
+  const host = mountNode(options, {}, panel);
+  await nextTick();
+
+  const pageSize = host.querySelector<HTMLSelectElement>(
+    '.admin-table__footer select'
+  )!;
+  pageSize.value = '100';
+  pageSize.dispatchEvent(new Event('change', {bubbles: true}));
+
+  await vi.waitFor(() => expect(rowNames(host)).toEqual(['Reloaded']));
+  expect(panel.reload).toHaveBeenCalledExactlyOnceWith({
+    href: '/utilities/queue-manager?p=1&per_page=100',
+    preserveState: true,
+  });
+  expect(get).not.toHaveBeenCalled();
+});
+
 it('renders the initial server page and updates it through Inertia without echoing restored state', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
   vi.stubGlobal('Craft', {systemUid: 'admin-table-test'});
   ConfigService.getInstance().initialize({pageTrigger: 'p'});
   const originalPageUrl =
@@ -945,6 +1045,7 @@ it('renders the initial server page and updates it through Inertia without echoi
     void visit.onSuccess().then(() => visit.onFinish());
   });
   await setControl(host, 'craft-input-search[name=search]', 'Filtered');
+  await vi.runOnlyPendingTimersAsync();
   await vi.waitFor(() => expect(rowNames(host)).toEqual(['Filtered']));
 
   expect(get).toHaveBeenCalledExactlyOnceWith(
@@ -983,7 +1084,7 @@ it('renders the initial server page and updates it through Inertia without echoi
       'craft-input-search[name=search]'
     )?.value
   ).toBe('Article');
-  await new Promise((resolve) => setTimeout(resolve, 350));
+  await vi.runOnlyPendingTimersAsync();
   expect(get).toHaveBeenCalledTimes(1);
 });
 
@@ -1044,7 +1145,7 @@ it('refreshes through Inertia after deletion and returns from an emptied final p
   const remove = vi
     .spyOn(actionClient, 'delete')
     .mockResolvedValue({data: {}} as never);
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  confirmInDialog.mockResolvedValue(true);
   const options = reactive<Partial<TableProps>>({
     rows: [{id: 51, name: 'Last', _deleteUrl: '/settings/entry-types/51'}],
     pagination: {...result('Last', 2).pagination, total: 51, from: 51, to: 51},

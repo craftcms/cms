@@ -67,6 +67,17 @@ class SandboxSecretsTarget
     }
 }
 
+class SandboxFiberPause
+{
+    #[AllowedInSandbox]
+    public function pause(): string
+    {
+        Fiber::suspend();
+
+        return '';
+    }
+}
+
 class AllowedSandboxPropertyTarget
 {
     #[AllowedInSandbox]
@@ -147,6 +158,27 @@ it('doesn’t let sandboxed templates replace the content of safe strings', func
     'HtmlString constructor' => [new HtmlString('original'), '{% set x = safe.__construct("<script>") %}{{ safe }}'],
 ]);
 
+it('keeps the sandbox enabled for a sandboxed render while another one finishes', function () {
+    $vars = ['pause' => new SandboxFiberPause, 'target' => new AllowedSandboxMethodTarget];
+    $first = new Fiber(fn () => Template::renderSandboxedString('{{ pause.pause() }}', $vars));
+    $second = new Fiber(fn () => Template::renderSandboxedString('{{ pause.pause() }}{{ target.blockedMethod() }}', $vars));
+
+    $level = ob_get_level();
+
+    try {
+        $first->start();
+        $second->start();
+        $first->resume();
+
+        expect(fn () => $second->resume())->toThrow(SecurityNotAllowedMethodError::class);
+    } finally {
+        // Renders interleaved in one process can't nest their output buffers, so the failed render leaves one open
+        while (ob_get_level() > $level) {
+            ob_end_clean();
+        }
+    }
+});
+
 it('lets sandboxed templates test values without converting them to strings', function (string $template, string $expected) {
     $vars = [
         'stringable' => new class implements Stringable
@@ -225,7 +257,7 @@ it('doesn’t let allowed filters and functions expose object data the sandbox d
     };
     $fingerprint = function (mixed $value) use (&$fingerprint): string {
         if (is_array($value)) {
-            return '['.implode(',', array_map(fn ($k) => "$k:".$fingerprint($value[$k]), array_keys($value))).']';
+            return '['.implode(',', array_map(fn (int|string $k) => "$k:".$fingerprint($value[$k]), array_keys($value))).']';
         }
 
         return is_object($value) ? 'object#'.spl_object_id($value) : var_export($value, true);
@@ -277,7 +309,7 @@ it('doesn’t let allowed filters and functions expose object data the sandbox d
 
                 // The result must not depend on whether a value matches a secret
                 foreach ($secrets as $key => $secret) {
-                    [$a, $b, $c] = array_map(fn ($value) => $fingerprint($call($input, $key, $value)), [$secret, 'SECRET_X', 'SECRET_Y']);
+                    [$a, $b, $c] = array_map(fn (string $value) => $fingerprint($call($input, $key, $value)), [$secret, 'SECRET_X', 'SECRET_Y']);
 
                     if ($b === $c && $a !== $b) {
                         $failures["$type $name"] ??= "input $i: reveals whether \"$key\" matches";

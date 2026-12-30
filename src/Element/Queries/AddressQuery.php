@@ -346,7 +346,6 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
         parent::__construct(Address::class, $config);
 
         $this->query->addSelect([
-            'addresses.id as id',
             'addresses.fieldId as fieldId',
             'addresses.primaryOwnerId as primaryOwnerId',
             'addresses.countryCode as countryCode',
@@ -367,7 +366,7 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
             'addresses.longitude as longitude',
         ]);
 
-        $this->beforeQuery(static function (self $addressQuery) {
+        $this->beforeQuery(static function (self $addressQuery): void {
             self::normalizeNestedElementParams($addressQuery);
 
             $outsideFields = ! isset($addressQuery->fieldId) || $addressQuery->fieldId === false;

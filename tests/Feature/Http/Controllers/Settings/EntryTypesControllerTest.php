@@ -278,6 +278,29 @@ it('refreshes fields that depend on the entry type settings', function () {
         ->toContain(['slugTranslationKeyFormat']);
 });
 
+it('keeps custom field suggestions when the title translation method changes', function () {
+    Site::factory()->create();
+    app(Sites::class)->refreshSites();
+    $field = Field::factory()->create(['handle' => 'subtitle']);
+    Fields::refreshFields();
+    $entryType = EntryType::factory()->withField($field)->create();
+    $ui = get(action([EntryTypesController::class, 'edit'], [$entryType->id]))
+        ->assertOk()->inertiaProps('ui');
+    $title = collect(flattenUiNodes($ui['nodes']))->firstWhere('control.path', ['titleFormat']);
+    expect(data_get($title, 'control.props.textExpanderTriggers.0.options.*.value'))->toContain('{subtitle}');
+
+    $response = postJson(action([EntryTypesController::class, 'renderUi']), [
+        'values' => [...$ui['values'], 'titleTranslationMethod' => 'custom'],
+        'scope' => [],
+    ])->assertOk();
+
+    $nodes = collect(flattenUiNodes($response->json('ui.nodes')));
+    foreach (['titleFormat', 'titleTranslationKeyFormat', 'uiLabelFormat'] as $path) {
+        $node = $nodes->firstWhere('control.path', [$path]);
+        expect(data_get($node, 'control.props.textExpanderTriggers.0.options.*.value'))->toContain('{subtitle}');
+    }
+});
+
 it('refreshes a single-site UI without translation controls', function () {
     postJson(action([EntryTypesController::class, 'renderUi']), [
         'values' => [
@@ -323,7 +346,9 @@ test('it ignores stale flashed field layouts when editing an entry type', functi
 });
 
 it('404s when an entry type does not exist', function () {
-    get(action([EntryTypesController::class, 'edit'], [999]))
+    $missingId = EntryType::withTrashed()->max('id') + 1;
+
+    get(action([EntryTypesController::class, 'edit'], [$missingId]))
         ->assertNotFound();
 });
 
@@ -362,6 +387,17 @@ it('can save an entry type', function () {
     $response->assertRedirect($entryType->getCpEditUrl());
 });
 
+it('restores the default UI label format when the format is cleared', function () {
+    $entryType = EntryType::factory()->create(['handle' => 'article', 'uiLabelFormat' => '{slug}']);
+
+    postJson(action([EntryTypesController::class, 'store']), [
+        'entryTypeId' => $entryType->id,
+        'uiLabelFormat' => '',
+    ])->assertOk();
+
+    expect($entryType->refresh()->uiLabelFormat)->toBe('{title}');
+});
+
 test('values are validated', function (string $attribute, string $value = '') {
     post(action([EntryTypesController::class, 'store']), validEntryTypeData([
         $attribute => $value,
@@ -379,6 +415,8 @@ test('values are validated', function (string $attribute, string $value = '') {
     ['handle', 'uid'],
     ['handle', 'title'],
     ['handle', Str::repeat('a', 256)],
+
+    ['color', 'not-a-color'],
 ]);
 
 test('handle needs to be unique', function () {
@@ -556,4 +594,17 @@ it('rejects a schema type that isn’t in the schema.org vocabulary, and propert
             ['property' => 'name', 'field' => 'summary'],
         ]],
     ]))->assertSessionDoesntHaveErrors();
+});
+
+it('validates the applied override settings', function () {
+    postJson(action([EntryTypesController::class, 'applyOverrideSettings']), [
+        'id' => EntryType::first()->id,
+        'settings' => http_build_query([
+            'namespace' => [
+                'handle' => 'bad handle!',
+            ],
+        ]),
+        'settingsNamespace' => 'namespace',
+    ])->assertBadRequest()
+        ->assertJsonValidationErrors('handle', 'errors');
 });

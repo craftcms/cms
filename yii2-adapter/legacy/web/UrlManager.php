@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,7 +23,6 @@ use yii\web\UrlRule as YiiUrlRule;
 use function CraftCms\Cms\backTraceAsString;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -87,11 +87,6 @@ class UrlManager extends \yii\web\UrlManager
      */
     private array $_routeParams = [];
 
-    /**
-     * Constructor.
-     *
-     * @param array $config
-     */
     public function __construct(array $config = [])
     {
         $config['showScriptName'] = false;
@@ -99,9 +94,6 @@ class UrlManager extends \yii\web\UrlManager
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parseRequest($request)
     {
         // Now we can define the full list of rules
@@ -128,12 +120,14 @@ class UrlManager extends \yii\web\UrlManager
         // Merge in any additional route params
         $route[1] = $this->_routeParams = Arr::merge($route[1], $this->_routeParams);
 
+        // Template variables can only come from the route, never the query string
+        if ($route[0] === 'templates/render' && !isset($route[1]['variables'])) {
+            $route[1]['variables'] = [];
+        }
+
         return $route;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createUrl($params): string
     {
         if (!Craft::$app->getIsInitialized()) {
@@ -149,9 +143,6 @@ class UrlManager extends \yii\web\UrlManager
         return Url::actionUrl($route, $params, null);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createAbsoluteUrl($params, $scheme = null): string
     {
         if (!Craft::$app->getIsInitialized()) {
@@ -172,8 +163,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Returns the route params, or null if we haven't parsed the URL yet.
-     *
-     * @return array|null
      */
     public function getRouteParams(): ?array
     {
@@ -213,7 +202,6 @@ class UrlManager extends \yii\web\UrlManager
      * }
      * ```
      *
-     * @return ElementInterface|false
      * @deprecated 6.0.0 use {@see MatchedElement::get()} instead.
      */
     public function getMatchedElement(): ElementInterface|false
@@ -224,7 +212,6 @@ class UrlManager extends \yii\web\UrlManager
     /**
      * Sets the matched element for the request.
      *
-     * @param ElementInterface|false|null $element
      * @since 3.2.3
      * @deprecated 6.0.0 use {@see MatchedElement::set()} instead.
      */
@@ -233,9 +220,6 @@ class UrlManager extends \yii\web\UrlManager
         MatchedElement::set($element);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function buildRules($ruleDeclarations): array
     {
         // Add support for patterns in keys even if the value is an array
@@ -290,8 +274,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Returns the rules that should be used for the current request.
-     *
-     * @return array
      */
     private function _getRules(): array
     {
@@ -324,9 +306,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Returns the request's route.
-     *
-     * @param Request $request
-     * @return mixed
      */
     private function _getRequestRoute(Request $request): mixed
     {
@@ -340,9 +319,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Attempts to match a path with the registered URL routes.
-     *
-     * @param Request $request
-     * @return array|false
      */
     private function _getMatchedUrlRoute(Request $request): array|false
     {

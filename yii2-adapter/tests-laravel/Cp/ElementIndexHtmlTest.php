@@ -10,13 +10,13 @@ use CraftCms\Yii2Adapter\Tests\DatabaseTestCase;
 
 uses(DatabaseTestCase::class);
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->actingAs(User::findOne());
 
     app(RequireCpRequest::class)->registerCpTemplateHooks();
 });
 
-it('renders an element index shell with toolbar and elements container', function() {
+it('renders an element index shell with toolbar and elements container', function(): void {
     $html = app(ElementIndexHtml::class)->html(Entry::class, [
         'registerJs' => false,
     ]);
@@ -26,7 +26,7 @@ it('renders an element index shell with toolbar and elements container', functio
         ->and($html)->toContain('class="elements"');
 });
 
-it('renders a sidebar-less index when sources are disabled', function() {
+it('renders a sidebar-less index when sources are disabled', function(): void {
     // The site menu resolves to `true` here (entries are localized), which used
     // to take the site-ID filtering path with a plain array of sources.
     $html = app(ElementIndexHtml::class)->html(Entry::class, [
@@ -38,7 +38,7 @@ it('renders a sidebar-less index when sources are disabled', function() {
         ->and($html)->toContain('__IMP__');
 });
 
-it('restricts the source list to the given source keys', function() {
+it('restricts the source list to the given source keys', function(): void {
     $html = app(ElementIndexHtml::class)->html(Entry::class, [
         'sources' => ['*'],
         'registerJs' => false,
@@ -47,7 +47,7 @@ it('restricts the source list to the given source keys', function() {
     expect($html)->toContain('data-key="*"');
 });
 
-it('includes footer in administrative contexts and omits it otherwise', function() {
+it('includes footer in administrative contexts and omits it otherwise', function(): void {
     $indexHtml = app(ElementIndexHtml::class)->html(Entry::class, [
         'context' => 'index',
         'registerJs' => false,

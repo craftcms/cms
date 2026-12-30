@@ -15,7 +15,7 @@ class DeleteOrphanedSearchIndexes extends GarbageCollectionAction
     {
         $this->components->task(
             'deleting orphaned search indexes',
-            function () {
+            function (): void {
                 Search::deleteOrphanedIndexes();
             },
         );

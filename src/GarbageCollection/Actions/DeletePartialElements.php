@@ -32,14 +32,14 @@ class DeletePartialElements extends GarbageCollectionAction
     {
         $this->components->task(
             sprintf('deleting partial %s data', $this->elementType::lowerDisplayName()),
-            function () {
+            function (): void {
                 DB::table(Table::ELEMENTS, 'e')
                     ->leftJoin($this->table.' as t', "t.{$this->foreignKey}", 'e.id')
                     ->where('e.type', $this->elementType)
                     ->whereNull("t.{$this->foreignKey}")
                     ->pluck('e.id')
                     ->chunk($this->garbageCollection::CHUNK_SIZE)
-                    ->each(function ($idsChunk) {
+                    ->each(function ($idsChunk): void {
                         DB::table(Table::ELEMENTS)
                             ->whereIn('id', $idsChunk)
                             ->delete();

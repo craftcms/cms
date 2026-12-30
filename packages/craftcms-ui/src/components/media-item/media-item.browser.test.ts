@@ -80,8 +80,15 @@ describe('craft-media-item', () => {
     const suffix = document.createElement('span');
     suffix.slot = 'suffix';
     suffix.textContent = 'PR';
+    const mutated = new Promise<void>((resolve) => {
+      const observer = new MutationObserver(() => {
+        observer.disconnect();
+        resolve();
+      });
+      observer.observe(item, {childList: true});
+    });
     item.append(suffix);
-    await new Promise((resolve) => setTimeout(resolve));
+    await mutated;
     await item.updateComplete;
 
     expect(part(item, 'suffix')).not.toBeNull();

@@ -79,7 +79,8 @@ it('records normalized entry content changes', function () {
         ->withField('bodyField', PlainText::class, value: 'Old body')
         ->createElementWithFields(['title' => 'Old title']);
     $entry = $result->element;
-    $field = $entry->getFieldLayout()->getFieldByHandle('bodyField');
+    $field = $result->fields->get('bodyField');
+    $entry->getFieldLayout()->getFieldByHandle('bodyField')->layoutElement->labelHidden();
     DB::table(Table::ACTIVITYEVENTS)->delete();
 
     $entry->title = 'New title';
@@ -237,6 +238,33 @@ it('records edits to nested Matrix entries as an entry update', function (bool $
         ->and($change->new[$block->id]['fields']['innerText'])->toBe('New heading');
 })->with([
     'direct save' => false,
+    'provisional draft' => true,
+]);
+
+it('does not record draft creation for nested Matrix entries forked into a draft', function (bool $provisional) {
+    $fixture = MatrixControllerFixture::create();
+    $owner = MatrixControllerFixture::saveBlocks($fixture, [['title' => 'Block', 'innerText' => 'Old heading']]);
+    $block = $owner->getFieldValue('matrixField')->one();
+    $draft = app(Drafts::class)->createDraft($owner, User::findOne()->id, provisional: $provisional);
+    DB::table(Table::ACTIVITYEVENTS)->delete();
+
+    $draft->setFieldValueFromRequest('matrixField', [
+        'entries' => ["uid:$block->uid" => [
+            'type' => $fixture['entryType']->handle,
+            'title' => 'Block',
+            'fields' => ['innerText' => 'New heading'],
+        ]],
+        'sortOrder' => [$block->uid],
+    ]);
+    expect(Elements::saveElement($draft, updateSearchIndex: false))->toBeTrue();
+
+    $forkedBlock = $draft->getFieldValue('matrixField')->status(null)->one();
+
+    expect($forkedBlock->id)->not->toBe($block->id)
+        ->and($forkedBlock->getCanonicalId())->toBe($block->id)
+        ->and($this->activities->query()->eventTypes(DraftCreated::class)->get())->toBeEmpty();
+})->with([
+    'named draft' => false,
     'provisional draft' => true,
 ]);
 
