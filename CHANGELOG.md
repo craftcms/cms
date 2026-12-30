@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Fixed an error that occurred when opening a field’s settings in a field layout designer after the field had been deleted. ([#22378](https://github.com/craftcms/cms/pull/22378))
-- Fixed a bug where the `@craftRequireLogin`, `@craftRequireAdmin`, and `@craftRequirePermission` Blade directives could return a 500 error when denying access.
+- Fixed a bug where the `@craftRequireLogin`, `@craftRequireAdmin`, and `@craftRequirePermission` Blade directives could return a 500 error when denying access. ([#22388](https://github.com/craftcms/cms/pull/22388))
 
 ## 6.0.0-beta.7 - 2026-12-30
 
