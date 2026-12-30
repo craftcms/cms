@@ -21,7 +21,6 @@ use craft\errors\ExitException;
 use craft\helpers\App;
 use craft\helpers\ArrayHelper;
 use craft\helpers\DateTimeHelper;
-use craft\helpers\Db;
 use craft\helpers\FileHelper;
 use craft\helpers\Json;
 use craft\helpers\Path;
@@ -426,7 +425,7 @@ class Application extends \yii\web\Application
             return;
         }
 
-        $user = Craft::$app->getUsers()->getUserByUsernameOrEmail(Db::escapeParam($username));
+        $user = Craft::$app->getUsers()->getUserByUsernameOrEmail($username);
 
         if (!$user) {
             throw new UnauthorizedHttpException('Your request was made with invalid credentials.');

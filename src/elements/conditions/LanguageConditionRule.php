@@ -7,6 +7,7 @@ use craft\base\conditions\BaseMultiSelectConditionRule;
 use craft\base\ElementInterface;
 use craft\elements\db\ElementQueryInterface;
 use craft\helpers\ArrayHelper;
+use craft\helpers\Db;
 use craft\i18n\Locale;
 use yii\base\InvalidArgumentException;
 
@@ -46,7 +47,8 @@ class LanguageConditionRule extends BaseMultiSelectConditionRule implements Elem
         }
 
         try {
-            $query->language($value);
+            // Languages are compared as is, and Odia’s is `or`
+            $query->language(array_map(Db::unescapeParam(...), (array)$value));
         } catch (InvalidArgumentException) {
             // No site uses the selected languages anymore, so the rule matches nothing.
             $query->andWhere(['in', 'elements.id', []]);

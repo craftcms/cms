@@ -1429,7 +1429,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * Escapes commas and asterisks in a string so they are not treated as special characters in
+     * Escapes commas, asterisks, and leading operators in a string so they are not treated as special characters in
      * [[Db::parseParam()]].
      *
      * @param mixed $value The param value.
