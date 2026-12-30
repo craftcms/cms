@@ -790,7 +790,7 @@ readonly class Query
      */
     private static function unescapeLogicalOperator(string $value): string
     {
-        return preg_replace('/^\s*\K\\\\((?:and|or|not)\b)/i', '$1', $value);
+        return preg_replace('/^\s*\K\\\\((?:and|or|not)(?=[\s*\/]|$))/i', '$1', $value);
     }
 
     /**

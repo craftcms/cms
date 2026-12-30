@@ -403,6 +403,7 @@ test('unescapeParam', function (string $param, string $expected) {
     'unescaped word' => ['Oregon', 'Oregon'],
     'escaped word' => ['\Oregon', '\Oregon'],
     'escaped or in the middle' => ['this \or that', 'this \or that'],
+    'backslash before or and punctuation' => ['\or-jazz', '\or-jazz'],
 ]);
 
 test('escapeParam and unescapeParam are inverse operations', function (string $value) {
