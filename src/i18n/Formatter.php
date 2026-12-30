@@ -278,7 +278,7 @@ class Formatter extends \yii\i18n\Formatter
      */
     public function asCurrency($value, $currency = null, $options = [], $textOptions = [], bool $stripZeros = false): string
     {
-        $omitDecimals = ($stripZeros && (int)$value == $value);
+        $omitDecimals = ($stripZeros && floor((float)$value) == $value);
 
         if ($omitDecimals) {
             $options[NumberFormatter::MAX_FRACTION_DIGITS] = 0;
