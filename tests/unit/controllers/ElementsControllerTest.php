@@ -246,6 +246,61 @@ class ElementsControllerTest extends TestCase
         return $response;
     }
 
+    public function testRevertToRevisionWithUnavailableEntryType(): void
+    {
+        $elementsService = Craft::$app->getElements();
+        $siteId = (int)Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
+
+        $entry = new Entry([
+            'sectionId' => $this->section->id,
+            'typeId' => $this->entryType->id,
+            'siteId' => $siteId,
+            'title' => 'Original Title',
+        ]);
+        self::assertTrue($elementsService->saveElement($entry), implode(', ', $entry->getFirstErrors()));
+        $revisionId = Craft::$app->getRevisions()->createRevision($entry);
+        $revision = Entry::find()->id($revisionId)->revisions()->siteId($siteId)->status(null)->one();
+
+        // The section now only offers another entry type, which the entry has switched to
+        $newEntryType = new EntryType(['name' => 'New Type', 'handle' => 'newType']);
+        self::assertTrue(Craft::$app->getEntries()->saveEntryType($newEntryType));
+
+        try {
+            $this->section->setEntryTypes([$newEntryType]);
+            self::assertTrue(Craft::$app->getEntries()->saveSection($this->section));
+
+            $entry = Entry::find()->id($entry->id)->siteId($siteId)->status(null)->one();
+            $entry->setTypeId($newEntryType->id);
+            self::assertTrue($elementsService->saveElement($entry), implode(', ', $entry->getFirstErrors()));
+
+            $_SERVER['REQUEST_METHOD'] = 'POST';
+            $request = Craft::$app->getRequest();
+            $request->setBodyParams([
+                'elementId' => $entry->id,
+                'revisionId' => $revision->revisionId,
+                'siteId' => $siteId,
+            ]);
+            $request->getHeaders()->set('Accept', 'application/json');
+
+            $controller = new ElementsController('elements', Craft::$app);
+            $controller->enableCsrfValidation = false;
+            self::assertTrue($controller->beforeAction($controller->createAction('revert')));
+            $response = $controller->actionRevert();
+
+            self::assertSame(400, $response->getStatusCode());
+            self::assertSame(
+                Craft::t('app', 'This revision’s entry type is no longer available. You can still view it, but not revert to it.'),
+                $response->data['message'],
+            );
+
+            self::assertSame($newEntryType->id, Entry::find()->id($entry->id)->siteId($siteId)->status(null)->one()->typeId);
+        } finally {
+            $this->section->setEntryTypes([$this->entryType]);
+            Craft::$app->getEntries()->saveSection($this->section);
+            Craft::$app->getEntries()->deleteEntryType($newEntryType);
+        }
+    }
+
     #[DataProvider('saveResultDataProvider')]
     public function testSaveOmitsEditUrlForUsersWithoutControlPanelAccess(array $fields, int $statusCode): void
     {

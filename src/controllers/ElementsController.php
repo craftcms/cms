@@ -19,6 +19,7 @@ use craft\db\Query;
 use craft\db\Table;
 use craft\elements\db\ElementQueryInterface;
 use craft\elements\db\NestedElementQueryInterface;
+use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\MenuItemType;
 use craft\errors\InvalidElementException;
@@ -2401,7 +2402,7 @@ JS, [
      * @throws ForbiddenHttpException
      * @since 4.0.0
      */
-    public function actionRevert(): Response
+    public function actionRevert(): ?Response
     {
         $this->requirePostRequest();
 
@@ -2421,6 +2422,10 @@ JS, [
 
         if (!Craft::$app->getElements()->canSaveCanonical($element, $user)) {
             throw new ForbiddenHttpException('User not authorized to save this element.');
+        }
+
+        if ($element instanceof Entry && !$element->isEntryTypeCompatible()) {
+            return $this->_asFailure($element, Craft::t('app', 'This revision’s entry type is no longer available. You can still view it, but not revert to it.'));
         }
 
         $canonical = Craft::$app->getRevisions()->revertToRevision($element, $user->id);
