@@ -88,7 +88,6 @@
     "larastan/larastan": "^3.13",
     "laravel/boost": "^2.11.0",
     "laravel/octane": "^2.24",
-    "laravel/pao": "^1.0",
     "laravel/pint": "^1.22",
     "laravel/socialite": "^5.23",
     "league/flysystem-aws-s3-v3": "^3.35",
