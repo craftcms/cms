@@ -75,11 +75,11 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     private array $_fieldLayouts;
 
     /**
-     * @var array{layouts: FieldLayout[], fields: array<string, list<array{field: FieldInterface, label: string|null}>>, labels: array<int, string|null>}
+     * @var array{layouts: FieldLayout[], fields: array<string, list<array{field: FieldInterface, label: string|null}>>, labels: array<int, string|null>}|null
      *
      * @see customFieldIndex()
      */
-    private array $_customFieldIndex;
+    private ?array $_customFieldIndex = null;
 
     /** @var array<FieldLayout|array<string, mixed>> */
     public array $fieldLayouts {
@@ -90,8 +90,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     }
 
     /**
-     * Constructor.
-     *
      * @param  class-string<ElementInterface>|null  $elementType
      */
     public function __construct(?string $elementType = null, array $config = [])
@@ -160,6 +158,13 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         return $this->customFieldIndex()['fields'];
     }
 
+    #[Override]
+    public function resetSelectableConditionRules(): void
+    {
+        parent::resetSelectableConditionRules();
+        $this->_customFieldIndex = null;
+    }
+
     /**
      * @return array{layouts: FieldLayout[], fields: array<string, list<array{field: FieldInterface, label: string|null}>>, labels: array<int, string|null>}
      */
@@ -193,6 +198,10 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     #[Override]
     protected function isConditionRuleSelectable(ConditionRuleInterface $rule): bool
     {
+        if ($rule instanceof SiteConditionRule && ! Sites::isMultiSite() && ! $rule->getValues()) {
+            return false;
+        }
+
         $contract = $this->forQuery
             ? ElementQueryConditionRuleInterface::class
             : ElementConditionRuleInterface::class;
@@ -237,12 +246,15 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
             SlugConditionRule::class,
         ];
 
-        if (Sites::isMultiSite() && ($this->elementType === null || $this->elementType::isLocalized())) {
+        if ($this->elementType === null || $this->elementType::isLocalized()) {
             $types[] = SiteConditionRule::class;
-            $types[] = LanguageConditionRule::class;
 
-            if (SiteGroups::getAllGroups()->count() > 1) {
-                $types[] = SiteGroupConditionRule::class;
+            if (Sites::isMultiSite()) {
+                $types[] = LanguageConditionRule::class;
+
+                if (SiteGroups::getAllGroups()->count() > 1) {
+                    $types[] = SiteGroupConditionRule::class;
+                }
             }
         }
 
@@ -346,7 +358,7 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         $config['sourceKey'] = $this->sourceKey;
 
         if (isset($this->_fieldLayouts)) {
-            $config['fieldLayouts'] = array_map(fn (FieldLayout $layout) => $layout->getConfig(), $this->_fieldLayouts);
+            $config['fieldLayouts'] = array_map(fn (FieldLayout $layout): ?array => $layout->getConfig(), $this->_fieldLayouts);
         }
 
         return $config;
@@ -364,8 +376,8 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
 
     public function modifyQuery(ElementQueryInterface $elementQuery): void
     {
-        $elementQuery->beforeQuery(function (ElementQueryInterface $elementQuery) {
-            $elementQuery->where(function (Builder $query) use ($elementQuery) {
+        $elementQuery->beforeQuery(function (ElementQueryInterface $elementQuery): void {
+            $elementQuery->where(function (Builder $query) use ($elementQuery): void {
                 /** @var ElementConditionGroup $group */
                 $group = $this->getConditionRules();
                 $group->modifyQuery($query, $elementQuery);

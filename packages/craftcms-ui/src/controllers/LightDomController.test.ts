@@ -3,6 +3,7 @@ import {html, LitElement} from 'lit';
 import {customElement} from 'lit/decorators.js';
 
 import {hasSlotted, LightDomController} from './LightDomController';
+import {mutate} from '../../test/mutations';
 
 @customElement('light-dom-host')
 class LightDomHost extends LitElement {
@@ -76,9 +77,7 @@ describe('LightDomController', () => {
 
     const child = document.createElement('p');
     child.slot = 'footer';
-    host.append(child);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    await host.updateComplete;
+    await mutate(host, () => host.append(child));
 
     expect(host.renders).toBeGreaterThan(before);
     expect(hasSlotted(host, 'footer')).toBe(true);
@@ -91,9 +90,9 @@ describe('LightDomController', () => {
     await host.updateComplete;
     const before = host.renders;
 
-    host.querySelector('p')!.slot = 'header';
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    await host.updateComplete;
+    await mutate(host, () => {
+      host.querySelector('p')!.slot = 'header';
+    });
 
     expect(host.renders).toBeGreaterThan(before);
     expect(hasSlotted(host, 'footer')).toBe(false);
@@ -105,8 +104,7 @@ describe('LightDomController', () => {
     host.remove();
     const after = host.changes;
 
-    host.append(document.createElement('p'));
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await mutate(host, () => host.append(document.createElement('p')));
 
     expect(host.changes).toBe(after);
   });

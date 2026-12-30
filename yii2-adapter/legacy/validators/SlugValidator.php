@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,8 +17,6 @@ use yii\validators\Validator;
 use function CraftCms\Cms\t;
 
 /**
- * Class SlugValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -39,9 +38,6 @@ class SlugValidator extends Validator
      */
     public ?string $language = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -51,16 +47,14 @@ class SlugValidator extends Validator
         }
 
         if (!isset($this->limitAutoSlugsToAscii)) {
-            $this->limitAutoSlugsToAscii = Cms::config()->limitAutoSlugsToAscii;
+            $this->limitAutoSlugsToAscii = Cms::config()->slugs->limitAutoToAscii;
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateAttribute($model, $attribute): void
     {
-        $slug = $originalSlug = (string)$model->$attribute;
+        $slug = (string)$model->{$attribute};
+        $originalSlug = $slug;
         $isTemp = ElementHelper::isTempSlug($slug);
         $isDraft = $model instanceof ElementInterface && $model->getIsDraft();
 
@@ -72,7 +66,7 @@ class SlugValidator extends Validator
             }
 
             if ($slug === '') {
-                $model->$attribute = ElementHelper::tempSlug();
+                $model->{$attribute} = ElementHelper::tempSlug();
                 return;
             }
         }
@@ -86,7 +80,7 @@ class SlugValidator extends Validator
         }
 
         if ($slug !== '') {
-            $model->$attribute = $slug;
+            $model->{$attribute} = $slug;
         } elseif (!$isTemp) {
             if ($originalSlug !== '') {
                 $this->addError($model, $attribute, t('{attribute} is invalid.'));
@@ -94,9 +88,6 @@ class SlugValidator extends Validator
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function validateValue($value): ?array
     {
         $value = (string)$value;

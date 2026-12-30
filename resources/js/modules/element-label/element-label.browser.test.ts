@@ -49,10 +49,17 @@ it('shows the full text of a clipped label in a tooltip on the link', async () =
 });
 
 it('adds no tooltip when the label fits', async () => {
-  const {label} = mount('1000px');
+  const {label, link} = mount('1000px');
+  await new Promise<void>((resolve) => {
+    const observer = new ResizeObserver(() => {
+      observer.disconnect();
+      resolve();
+    });
+    observer.observe(label);
+  });
 
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-  await new Promise((resolve) => requestAnimationFrame(resolve));
+  expect(link.clientWidth).toBeGreaterThan(0);
+  expect(link.scrollWidth).toBeLessThanOrEqual(link.clientWidth);
 
   expect(label.querySelector('craft-tooltip')).toBeNull();
 });

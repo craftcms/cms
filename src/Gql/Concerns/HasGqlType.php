@@ -18,7 +18,7 @@ trait HasGqlType
      */
     public static function getType(?array $fields = null): Type
     {
-        return GqlEntityRegistry::getOrCreate(static::class, fn () => new GqlObjectType([
+        return GqlEntityRegistry::getOrCreate(static::class, fn (): GqlObjectType => new GqlObjectType([
             /** @phpstan-ignore-next-line */
             'name' => static::getName(),
             'fields' => $fields ?: (static::class.'::getFieldDefinitions'),

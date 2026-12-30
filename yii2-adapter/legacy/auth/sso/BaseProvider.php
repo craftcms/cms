@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,10 +23,6 @@ abstract class BaseProvider extends Component implements ProviderInterface
 {
     use ProviderTrait;
 
-    /**
-     * Constructor
-     * @param array $config
-     */
     public function __construct(array $config = [])
     {
         Edition::require(Edition::Enterprise);

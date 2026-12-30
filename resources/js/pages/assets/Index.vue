@@ -55,7 +55,11 @@
     } else {
       url.searchParams.delete('includeSubfolders');
     }
-    router.visit(url.href, {preserveState: true, preserveScroll: true});
+    router.visit(url.href, {
+      only: page.props.filterProps,
+      preserveState: true,
+      preserveScroll: true,
+    });
   }
 
   // Preserve the current view query in each real href while leaving CpLink in
@@ -146,7 +150,7 @@
     >
       <template #search-options>
         <craft-checkbox
-          v-if="page.props.search && page.props.canSearchSubfolders"
+          v-if="page.props.canSearchSubfolders"
           class="mt-md"
           .checked="page.props.includeSubfolders"
           @change="setIncludeSubfolders"

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace craft\web;
 
+use craft\config\GeneralConfig;
 use craft\errors\ExitException;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Str;
@@ -31,10 +33,9 @@ class TemplateResponseFormatter extends Component implements ResponseFormatterIn
     public const FORMAT = 'template';
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException if the response doesn’t have a TemplateResponseBehavior
      */
-    public function format($response)
+    public function format($response): void
     {
         /** @var TemplateResponseBehavior|null $behavior */
         $behavior = $response->getBehavior(TemplateResponseBehavior::NAME);
@@ -43,7 +44,7 @@ class TemplateResponseFormatter extends Component implements ResponseFormatterIn
             throw new InvalidConfigException('TemplateResponseFormatter can only be used on responses with a TemplateResponseBehavior.');
         }
 
-        $generalConfig = \craft\config\GeneralConfig::current();
+        $generalConfig = GeneralConfig::current();
 
         $templateMode = $behavior->templateMode ? TemplateMode::from($behavior->templateMode) : null;
 

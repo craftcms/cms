@@ -31,7 +31,7 @@ class ElementSerializer
         $data = ['type' => $element::class, 'id' => $element->id, 'uid' => $element->uid];
 
         foreach (array_keys(ElementProperty::readable($element::class)) as $name) {
-            $value = $element->$name;
+            $value = $element->{$name};
             $data[$name] = $value instanceof DateTimeInterface ? $this->date($value) : $value;
         }
 

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Gql\Handlers;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Queries\ElementQuery;
+use CraftCms\Cms\Gql\Resolvers\ElementResolver;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Typecast;
@@ -26,15 +28,54 @@ abstract class RelationArgumentHandler extends ArgumentHandler
      */
     protected function getIds(string $elementType, array $criteriaList = []): array
     {
+        $resolverClass = $this->elementResolverClass();
         $idSets = [];
 
         foreach ($criteriaList as $criteria) {
-            /** @var ElementQuery<ElementInterface> $elementQuery */
-            $elementQuery = Typecast::configure(Elements::createElementQuery($elementType), $criteria);
+            // ArgumentManager parsed orderBy into [column, direction] pairs, which orderBy() can't take as one array
+            $orderBy = Arr::pull($criteria, 'orderBy');
+
+            // Drop any query builder keys (`where`, `join`, `orders`, etc.) before configuring the query,
+            // so relation arguments can't set raw SQL on it. The eager loader cleanses its criteria the same way.
+            $criteria = ElementHelper::cleanseQueryCriteria($criteria);
+
+            if ($resolverClass !== null) {
+                $elementQuery = $resolverClass::prepareRootQuery($criteria);
+
+                if (! $elementQuery instanceof ElementQuery) {
+                    $idSets[] = [];
+
+                    continue;
+                }
+            } else {
+                /** @var ElementQuery<ElementInterface> $elementQuery */
+                $elementQuery = Typecast::configure(Elements::createElementQuery($elementType), $criteria);
+            }
+
+            if (is_array($orderBy)) {
+                foreach ($orderBy as [$column, $direction]) {
+                    $elementQuery->orderBy($column, $direction);
+                }
+            }
+
             $idSets[] = $elementQuery->ids();
         }
 
         return $idSets;
+    }
+
+    /**
+     * Returns the [[ElementResolver]] class whose top-level query each relation criterion
+     * should run through, so criteria only match elements the active schema can read.
+     *
+     * Handlers that don’t override this (the default) query the element type without the
+     * schema’s restrictions, for backwards compatibility.
+     *
+     * @return class-string<ElementResolver>|null
+     */
+    protected function elementResolverClass(): ?string
+    {
+        return null;
     }
 
     #[Override]
@@ -51,7 +92,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
         foreach ($argumentValue as &$value) {
             $relationParams[] = array_filter([
                 'field' => is_array($value) ? Arr::pull($value, 'relatedViaField') : null,
-                'site' => is_array($value) ? Arr::pull($value, 'relatedViaSite') : null,
+                'sourceSite' => is_array($value) ? Arr::pull($value, 'relatedViaSite') : null,
             ]);
         }
 
@@ -71,13 +112,12 @@ abstract class RelationArgumentHandler extends ArgumentHandler
 
         $relatedTo = $this->prepareRelatedTo($argumentList['relatedTo'] ?? []);
 
-        if (empty($relatedTo)) {
+        if ($relatedTo === []) {
             $relatedTo = ['and'];
         }
 
-        foreach ($idSets as $idSet) {
-            $relationParams = array_shift($relationParams) ?? [];
-            $relatedTo[] = ['element' => $idSet] + $relationParams;
+        foreach ($idSets as $i => $idSet) {
+            $relatedTo[] = ['element' => $idSet] + ($relationParams[$i] ?? []);
         }
 
         $argumentList['relatedTo'] = $relatedTo;
@@ -114,7 +154,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
     {
         // Convert numeric arrays to ['and', ['element' => [...]]]
 
-        if (empty($relatedTo)) {
+        if ($relatedTo === []) {
             return [];
         }
 

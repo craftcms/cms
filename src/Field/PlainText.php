@@ -138,7 +138,7 @@ class PlainText extends Field implements InlineEditableFieldInterface, InputSche
         return Ui::make([
             UiField::make(t('UI Mode'))
                 ->instructions(t('How the field should be presented in the control panel.'))
-                ->control(Choice::make('uiMode')->value($this->uiMode)->options([
+                ->control(Choice::make('uiMode')->value($this->uiMode)->withoutPlaceholder()->options([
                     ['label' => t('Normal'), 'value' => 'normal'],
                     ['label' => t('Enlarged'), 'value' => 'enlarged'],
                 ])),
@@ -172,7 +172,7 @@ class PlainText extends Field implements InlineEditableFieldInterface, InputSche
                         ->value($this->multiline)
                         ->reactive()),
             ]),
-        ])->when($this->multiline, fn (Ui $ui) => $ui->add(
+        ])->when($this->multiline, fn (Ui $ui): Ui => $ui->add(
             Group::make('plain-text-multiline-settings', [
                 UiField::make(t('Initial Rows'))
                     ->control(Number::make('initialRows')
@@ -192,8 +192,10 @@ class PlainText extends Field implements InlineEditableFieldInterface, InputSche
         return $control
             ->value($context->value)
             ->maxLength($this->charLimit)
+            ->showCharsLeft($this->charLimit !== null)
             ->placeholder($this->placeholder === null ? null : t($this->placeholder, category: 'site'))
-            ->monospace($this->code);
+            ->monospace($this->code)
+            ->enlarged($this->uiMode === 'enlarged');
     }
 
     #[Override]
@@ -210,13 +212,15 @@ class PlainText extends Field implements InlineEditableFieldInterface, InputSche
 
     private function _normalizeValueInternal(mixed $value, bool $fromRequest): mixed
     {
-        if ($value !== null) {
-            if (! $fromRequest) {
-                $value = Str::unescapeShortcodes(Str::shortcodesToEmoji($value));
-            }
-
-            $value = trim(Str::convertLineBreaks($value));
+        if (! is_string($value)) {
+            return null;
         }
+
+        if (! $fromRequest) {
+            $value = Str::unescapeShortcodes(Str::shortcodesToEmoji($value));
+        }
+
+        $value = trim(Str::convertLineBreaks($value));
 
         return $value !== '' ? $value : null;
     }
@@ -228,10 +232,10 @@ class PlainText extends Field implements InlineEditableFieldInterface, InputSche
         $rules = ['string'];
 
         if ($this->byteLimit) {
-            $rules[] = function ($attribute, $value, $fail) {
+            $rules[] = function ($attribute, $value, $fail): void {
                 if (mb_strlen($value, '8bit') > $this->byteLimit) {
                     $fail(t('{attribute} should contain at most {max, number} {max, plural, one{character} other{characters}}.', [
-                        'attribute' => $this->getUiLabel(),
+                        'attribute' => ':attribute',
                         'max' => $this->byteLimit,
                     ]));
                 }

@@ -6,6 +6,7 @@ import {
   type GarnishBaseSettings,
 } from '@craftcms/garnish';
 import {create} from '@craftcms/ui/utilities/create';
+import {promptInDialog} from '@/common/utils/prompt-dialog';
 import {isRtl} from '@/common/craft/direction';
 import {toHtmlElement} from '@craftcms/garnish/compat';
 import type {ReorderDirection} from '@craftcms/ui';
@@ -205,8 +206,9 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
       this.groupSort?.addItems(el);
     }
 
-    // Selected ids aren't complete until every select has booted.
-    this.whenSelectsReady(() => this.refresh());
+    // Selected ids aren't complete until every select has booted. Booting
+    // isn't an edit, so it mustn't mark the settings form as changed.
+    this.whenSelectsReady(() => this.refresh(false));
   }
 
   /** Titlebar wiring stays in the DOM and resolves the live Group. */
@@ -286,7 +288,7 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
   }
 
   handleAddGroupClick = (): void => {
-    this.addGroup();
+    void this.addGroup();
   };
 
   /** On touch there's no sorter; the reorder button's menu handles moves. */
@@ -326,13 +328,17 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
     this.chipSort.on('sortChange', () => this.refresh());
   }
 
-  addGroup(): void {
+  async addGroup(): Promise<void> {
     if (!this.groupsList || !this.settings.entryTypeSelectHtml) {
       return;
     }
 
-    const name = prompt(t('Group Name'));
-    if (name === null || name === '') {
+    const name = await promptInDialog({
+      label: t('New group'),
+      inputLabel: t('Group Name'),
+      submitLabel: t('Add'),
+    });
+    if (!name) {
       return;
     }
 
@@ -390,8 +396,12 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
     void this.updateDefaultColumns();
   };
 
-  /** An entry type selected in any group is hidden from every Choose menu. */
-  refresh(): void {
+  /**
+   * An entry type selected in any group is hidden from every Choose menu.
+   *
+   * @param announce Whether to fire a `change` event for the update.
+   */
+  refresh(announce = true): void {
     const groups = this.groups;
     groups.forEach((group, index) => group.refresh(index, groups.length));
 
@@ -417,7 +427,9 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
       }
     }
 
-    this.announceChange();
+    if (announce) {
+      this.announceChange();
+    }
   }
 
   /** Chip values are rewritten in place, which fires no event of its own. */
@@ -630,12 +642,12 @@ export class Group extends Base {
             label: t('Rename'),
             onClick: (ev: Event) => {
               close(ev);
-              groupData.get(container)?.rename();
+              void groupData.get(container)?.rename();
             },
           },
           {type: 'hr'},
           {
-            icon: 'trash',
+            icon: 'xmark',
             label: t('Remove'),
             variant: 'danger',
             onClick: (ev: Event) => {
@@ -661,9 +673,14 @@ export class Group extends Base {
     `;
   }
 
-  rename(): void {
-    const name = prompt(t('Group Name'), this.name);
-    if (name === null || name === '') {
+  async rename(): Promise<void> {
+    const name = await promptInDialog({
+      label: t('Rename group'),
+      inputLabel: t('Group Name'),
+      value: this.name,
+      submitLabel: t('Save'),
+    });
+    if (!name) {
       return;
     }
 

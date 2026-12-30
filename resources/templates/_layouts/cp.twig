@@ -165,7 +165,7 @@ window.LOCATION_HASH = document.location.hash ? decodeURIComponent(document.loca
                                     {% endif %}
                                     <div class="flex-grow">
                                         <div>{{ currentUser.username }}</div>
-                                        {% if not config('craft.general.useEmailAsUsername') %}
+                                        {% if not config('craft.general.users.useEmailAsUsername') %}
                                             <div class="smalltext">{{ currentUser.email }}</div>
                                         {% endif %}
                                     </div>
@@ -297,7 +297,7 @@ window.LOCATION_HASH = document.location.hash ? decodeURIComponent(document.loca
                                                             <span
                                                                 aria-hidden="true"
                                                                 class="cp-icon"
-                                                            >{{ iconSvg('angle-right') }}</span>
+                                                            >{{ iconSvg('chevron-right') }}</span>
                                                             <span class="visually-hidden">{{ 'Toggle details sidebar'|t('app') }}</span>
                                                         </span>
                                                     {% endblock %}

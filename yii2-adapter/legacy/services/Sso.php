@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,6 +12,7 @@ use Craft;
 use craft\auth\sso\ProviderInterface;
 use craft\errors\AuthProviderNotFoundException;
 use craft\errors\SsoFailedException;
+use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Auth\Models\SsoIdentity;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
@@ -91,10 +93,6 @@ class Sso extends Component
      */
     private ?MemoizableArray $_providers = null;
 
-    /**
-     * Constructor
-     * @param array $config
-     */
     public function __construct(array $config = [])
     {
         Edition::require(Edition::Enterprise);
@@ -134,13 +132,12 @@ class Sso extends Component
     }
 
     /**
-     * @param array $configs
      * @return MemoizableArray<ProviderInterface>
      * @throws InvalidConfigException
      */
     private function initProviders(array $configs = []): MemoizableArray
     {
-        $providers = array_map(function(string $handle, array $config) {
+        $providers = array_map(function (string $handle, array $config): ProviderInterface {
             $config['handle'] = $handle;
             return $this->createAuthProvider($config);
         }, array_keys($configs), $configs);
@@ -151,8 +148,6 @@ class Sso extends Component
     /**
      * Creates an auth provider from a given config.
      *
-     * @param mixed $config
-     * @return ProviderInterface
      * @throws InvalidConfigException
      */
     public function createAuthProvider(mixed $config): ProviderInterface
@@ -187,9 +182,6 @@ class Sso extends Component
 
     /**
      * Returns an auth provider by its handle.
-     *
-     * @param string $handle
-     * @return ProviderInterface|null
      */
     public function findProviderByHandle(string $handle): ?ProviderInterface
     {
@@ -199,8 +191,6 @@ class Sso extends Component
     /**
      * Returns an auth provider by its handle.
      *
-     * @param string $handle
-     * @return ProviderInterface
      * @throws AuthProviderNotFoundException
      */
     public function getProviderByHandle(string $handle): ProviderInterface
@@ -215,10 +205,6 @@ class Sso extends Component
 
     /**
      * Find a user based on the identity provider and identity id
-     *
-     * @param ProviderInterface $provider
-     * @param string $idpIdentifier
-     * @return User|null
      */
     public function findUser(ProviderInterface $provider, string $idpIdentifier): ?User
     {
@@ -231,11 +217,6 @@ class Sso extends Component
 
     /**
      * Assigns a user to an identity
-     *
-     * @param User $user
-     * @param ProviderInterface $provider
-     * @param string $idpIdentifier
-     * @return bool
      */
     public function linkUserToIdentity(User $user, ProviderInterface $provider, string $idpIdentifier): bool
     {
@@ -249,11 +230,6 @@ class Sso extends Component
     }
 
     /**
-     * @param ProviderInterface $provider
-     * @param User $user
-     * @param int|null $sessionDuration
-     * @param bool $rememberMe
-     * @return bool
      * @throws SsoFailedException
      */
     public function loginUser(ProviderInterface $provider, User $user, ?int $sessionDuration = null, bool $rememberMe = false): bool
@@ -262,7 +238,7 @@ class Sso extends Component
             return true;
         }
 
-        $authError = app(\CraftCms\Cms\Auth\AuthMethods::class)->getAuthError($user);
+        $authError = app(AuthMethods::class)->getAuthError($user);
 
         if ($authError !== null) {
             throw new SsoFailedException($provider, $user, $authError->value);
@@ -272,7 +248,7 @@ class Sso extends Component
         try {
             /** @var SessionGuard $guard */
             $guard = craftAuth();
-            $guard->setRememberDuration($sessionDuration ?? config(sprintf('auth.guards.%s.remember', Cms::config()->getAuthGuard()), 576000))->login($user, $rememberMe);
+            $guard->setRememberDuration($sessionDuration ?? config(sprintf('auth.guards.%s.remember', Cms::config()->security->getAuthGuard()), 576000))->login($user, $rememberMe);
         } catch (Throwable $e) {
             throw new SsoFailedException($provider, $user, t("Unable to login", category: 'auth'), previous: $e);
         }
@@ -283,8 +259,6 @@ class Sso extends Component
     /**
      * Returns whether the given user ID has an associated SSO identity.
      *
-     * @param int $userId
-     * @return bool
      * @since 5.7.8
      */
     public function identityExists(int $userId): bool

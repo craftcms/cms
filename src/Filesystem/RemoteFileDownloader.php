@@ -79,8 +79,8 @@ readonly class RemoteFileDownloader
 
         try {
             $ips = $this->urls->validate($url);
-        } catch (UrlValidationException) {
-            throw new RuntimeException('The file URL must resolve to a public HTTP or HTTPS address.');
+        } catch (UrlValidationException $e) {
+            throw new RuntimeException('The file URL must resolve to a public HTTP or HTTPS address.', previous: $e);
         }
 
         $host = $parts['host'];
@@ -115,12 +115,11 @@ readonly class RemoteFileDownloader
                             static fn (string $ip): string => str_contains($ip, ':') ? "[$ip]" : $ip,
                             $ips,
                         ))],
-                        CURLOPT_MAXFILESIZE_LARGE => $maxBytes,
                     ],
                 ])
                 ->get($url);
-        } catch (ConnectionException|RequestException) {
-            throw new RuntimeException('The file could not be downloaded. Request a fresh file reference and try again.');
+        } catch (ConnectionException|RequestException $e) {
+            throw new RuntimeException('The file could not be downloaded. Request a fresh file reference and try again.', previous: $e);
         }
     }
 }

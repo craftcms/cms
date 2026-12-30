@@ -1,5 +1,6 @@
 import {createApp, h, nextTick, provide, reactive, shallowRef} from 'vue';
 import {afterEach, describe, expect, it, vi} from 'vite-plus/test';
+import {openActionMenus} from '@/test/action-menus';
 import {ConfigService} from '@craftcms/ui/services/Config';
 import {useAnnouncer} from '@/common/composables/useAnnouncer';
 import type {Selectable} from '@/common/composables/useSelectable';
@@ -8,6 +9,8 @@ import {
   NestedOwnerEditorKey,
   type NestedOwnerContext,
 } from '@/modules/elements/nested-owner';
+import {registerPreview} from '@/modules/elements/live-preview/previews';
+import type {LivePreviewController} from '@/modules/elements/live-preview/useLivePreview';
 import type {UiControlPayload} from '../types';
 import type {NestedElementsProps, NestedElement} from './nested-elements';
 import NestedElementsControl from './NestedElementsControl.vue';
@@ -179,7 +182,6 @@ describe('NestedElementsControl', () => {
     vi.stubGlobal('Craft', {
       openSlideout: vi.fn(),
       cp: {},
-      Preview: {refresh: vi.fn()},
       broadcaster: new EventTarget(),
     });
     root = document.createElement('div');
@@ -251,7 +253,10 @@ describe('NestedElementsControl', () => {
     };
   }
 
-  function action(label: string): HTMLElement | undefined {
+  async function action(label: string): Promise<HTMLElement | undefined> {
+    openActionMenus(root);
+    await nextTick();
+
     return [...root.querySelectorAll<HTMLElement>('craft-action-item')].find(
       (item) => item.textContent?.trim() === label
     );
@@ -261,7 +266,7 @@ describe('NestedElementsControl', () => {
     const prepare = vi.fn().mockResolvedValue(null);
     mount({prepare});
 
-    action('Delete entry')!.click();
+    (await action('Delete entry'))!.click();
     await vi.waitFor(() =>
       expect(root.textContent).toContain('No nested elements were changed')
     );
@@ -280,7 +285,7 @@ describe('NestedElementsControl', () => {
     });
     mount({prepare});
 
-    action('Delete entry')!.click();
+    (await action('Delete entry'))!.click();
     await vi.waitFor(() =>
       expect(root.textContent).toContain('Could not prepare the owner draft')
     );
@@ -310,7 +315,7 @@ describe('NestedElementsControl', () => {
 
     expect(prepare).not.toHaveBeenCalled();
 
-    action('Delete entry')!.click();
+    (await action('Delete entry'))!.click();
     await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce());
 
     expect(prepare).toHaveBeenCalledOnce();
@@ -394,9 +399,9 @@ describe('NestedElementsControl', () => {
       ],
     });
 
-    expect(action('Delete entry')).toBeUndefined();
-    expect(action('Duplicate')).toBeUndefined();
-    const item = action('Open in plugin')!;
+    expect(await action('Delete entry')).toBeUndefined();
+    expect(await action('Duplicate')).toBeUndefined();
+    const item = (await action('Open in plugin'))!;
     expect(item).toHaveProperty('icon', 'star');
     item.click();
     await vi.waitFor(() => expect(opened).toHaveBeenCalledOnce());
@@ -432,7 +437,7 @@ describe('NestedElementsControl', () => {
 
       const target =
         presentation === 'menu'
-          ? action('Quote')!
+          ? (await action('Quote'))!
           : [
               ...root.querySelectorAll<HTMLElement>('[data-create-element]'),
             ].find((button) => button.textContent?.trim() === 'Add Quote')!;
@@ -593,6 +598,34 @@ describe('NestedElementsControl', () => {
     expect(slideout).not.toHaveBeenCalled();
   });
 
+  it('reloads Live Preview on each nested editor save', async () => {
+    const preview = {refresh: vi.fn(async () => {})};
+    const unregister = registerPreview(
+      preview as unknown as LivePreviewController
+    );
+    mount({
+      cards: [
+        nestedElement({
+          id: 41,
+          editUrl: '/admin/actions/elements/edit?elementId=41',
+          cardAttributes: {data: {editable: true}},
+        }),
+      ],
+    });
+    await nextTick();
+    root
+      .querySelector('[data-nested-id="41"] span')!
+      .dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
+    await vi.waitFor(() => expect(slideout).toHaveBeenCalledOnce());
+    const {onSaved} = slideout.mock.lastCall![1];
+
+    onSaved({draft: true});
+    expect(preview.refresh).toHaveBeenCalledOnce();
+    onSaved();
+    expect(preview.refresh).toHaveBeenCalledTimes(2);
+    unregister();
+  });
+
   it('refreshes the owner once a nested editor’s draft saves settle', async () => {
     const {refresh} = mount({
       cards: [
@@ -634,7 +667,7 @@ describe('NestedElementsControl', () => {
   it('announces deletion and passes the standard confirmation to the action runner', async () => {
     const {refresh} = mount();
 
-    action('Delete entry')!.click();
+    (await action('Delete entry'))!.click();
     expect(useAnnouncer().announcement.value).toBe('Loading');
     await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce());
 
@@ -703,8 +736,8 @@ describe('NestedElementsControl', () => {
     });
 
     expect(root.querySelector('[aria-label="Select 14"]')).toBeNull();
-    expect(action('Delete entry')).toBeUndefined();
-    expect(action('Duplicate')).toBeUndefined();
+    expect(await action('Delete entry')).toBeUndefined();
+    expect(await action('Duplicate')).toBeUndefined();
 
     await nextTick();
     root.querySelector<HTMLElement>('[data-edit-element]')!.click();

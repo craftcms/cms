@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Operations;
 
+use Closure;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
@@ -11,6 +13,7 @@ use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Elements;
+use CraftCms\Cms\Element\ElementStatuses;
 use CraftCms\Cms\Element\Events\ElementPersisted;
 use CraftCms\Cms\Element\Events\ElementPropagated;
 use CraftCms\Cms\Element\Events\ElementPropagating;
@@ -49,6 +52,7 @@ use CraftCms\Cms\Support\Url;
 use Exception;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -71,15 +75,34 @@ readonly class ElementWrites
     /** @var WeakMap<ElementInterface, array<int, ElementInterface>> */
     private WeakMap $propagationSites;
 
+    /** @var WeakMap<ElementInterface, list<Closure(): void>> */
+    private WeakMap $saveFailureCallbacks;
+
     public function __construct(
         private Elements $elements,
         private Drafts $drafts,
         private ElementUris $elementUris,
         private ElementCaches $elementCaches,
+        private CacheInvalidator $cacheInvalidator,
         private Search $search,
         private Sites $sites,
     ) {
         $this->propagationSites = new WeakMap;
+        $this->saveFailureCallbacks = new WeakMap;
+    }
+
+    /**
+     * Registers a callback that undoes something done for an element while it’s being saved, such as saving a file
+     * uploaded with it as an asset, in case the save doesn’t succeed.
+     *
+     * The callback runs once the element’s current save returns `false` or throws before it’s committed, and is
+     * discarded once it’s committed. A callback that throws is reported, and the remaining callbacks still run.
+     *
+     * @param  Closure(): void  $callback
+     */
+    public function onSaveFailure(ElementInterface $element, Closure $callback): void
+    {
+        $this->saveFailureCallbacks[$element] = [...$this->saveFailureCallbacks[$element] ?? [], $callback];
     }
 
     /** @param array<int, ElementInterface> $siteElements */
@@ -121,7 +144,7 @@ readonly class ElementWrites
 
             foreach ($generatedFields as $field) {
                 $template = $field['template'] ?? '';
-                $value = I18N::withLocale($language, $language, fn () => renderObjectTemplate(
+                $value = I18N::withLocale($language, $language, fn (): string => renderObjectTemplate(
                     $template,
                     $siteElement,
                     ElementHelper::objectTemplateDateVariables($siteElement, $template),
@@ -219,11 +242,11 @@ readonly class ElementWrites
     ): void {
         event(new ElementsResaving($query));
 
-        BulkOps::ensure(function () use ($query, $skipRevisions, $touch, $updateSearchIndex, $continueOnError) {
+        BulkOps::ensure(function () use ($query, $skipRevisions, $touch, $updateSearchIndex, $continueOnError): void {
             $position = 0;
 
             try {
-                $query->cursor()->each(function (ElementInterface $element) use ($continueOnError, $query, &$position, $skipRevisions, $touch, $updateSearchIndex) {
+                $query->cursor()->each(function (ElementInterface $element) use ($continueOnError, $query, &$position, $skipRevisions, $touch, $updateSearchIndex): void {
                     $position++;
 
                     $element->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
@@ -240,7 +263,7 @@ readonly class ElementWrites
                             try {
                                 $isRevision = ElementHelper::isRevision($element);
                             } catch (Throwable $rootException) {
-                                throw new InvalidElementException($element, "Skipped resaving $label due to an error obtaining its root element: ".$rootException->getMessage());
+                                throw new InvalidElementException($element, "Skipped resaving $label due to an error obtaining its root element: ".$rootException->getMessage(), previous: $rootException);
                             }
 
                             if ($isRevision) {
@@ -286,54 +309,56 @@ readonly class ElementWrites
             $siteIds = array_map(fn ($siteId) => $siteId, (array) $siteIds);
         }
 
-        BulkOps::ensure(function () use ($query, $siteIds, $continueOnError) {
+        BulkOps::ensure(function () use ($query, $siteIds, $continueOnError): void {
             $position = 0;
 
             try {
-                $query->cursor()->each(function (ElementInterface $element) use ($continueOnError, $query, &$position, $siteIds) {
-                    $position++;
+                // A regular closure, so the inner closure's &$position refers to the shared counter rather than a copy
+                $query->cursor()->each(function (ElementInterface $element) use ($continueOnError, $query, &$position, $siteIds): void {
+                    $this->cacheInvalidator->deferInvalidations(function () use ($element, $continueOnError, $query, &$position, $siteIds): void {
+                        $position++;
 
-                    event(new ElementPropagating($query, $element, $position));
+                        event(new ElementPropagating($query, $element, $position));
 
-                    $element->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
-                    $supportedSites = Arr::keyBy(ElementHelper::supportedSitesForElement($element), 'siteId');
-                    $supportedSiteIds = array_keys($supportedSites);
-                    $elementSiteIds = $siteIds !== null ? array_intersect($siteIds,
-                        $supportedSiteIds) : $supportedSiteIds;
-                    $elementType = $element::class;
+                        $element->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
+                        $supportedSites = Arr::keyBy(ElementHelper::supportedSitesForElement($element), 'siteId');
+                        $supportedSiteIds = array_keys($supportedSites);
+                        $elementSiteIds = $siteIds !== null ? array_intersect($siteIds,
+                            $supportedSiteIds) : $supportedSiteIds;
 
-                    $throwable = null;
-                    try {
-                        $element->newSiteIds = [];
-                        $siteElements = [];
+                        $throwable = null;
+                        try {
+                            $element->newSiteIds = [];
+                            $siteElements = [];
 
-                        foreach ($elementSiteIds as $siteId) {
-                            if ($siteId === $element->siteId) {
-                                continue;
+                            foreach ($elementSiteIds as $siteId) {
+                                if ($siteId === $element->siteId) {
+                                    continue;
+                                }
+
+                                $siteElement = $this->siteElement($element, $siteId, $element->archived);
+                                if ($this->shouldPropagateToSite($element, $siteElement)) {
+                                    $siteElement ??= false;
+                                    $this->propagate($element, $supportedSites, $siteId, $siteElement);
+                                    $siteElements[$siteId] = $siteElement;
+                                }
                             }
 
-                            $siteElement = $this->elements->getElementById($element->id, $elementType, $siteId);
-                            if ($siteElement === null || $siteElement->dateUpdated < $element->dateUpdated) {
-                                $siteElement ??= false;
-                                $this->propagate($element, $supportedSites, $siteId, $siteElement);
-                                $siteElements[$siteId] = $siteElement;
+                            $element->markAsDirty();
+                            $this->afterPropagate($element, false, $siteElements);
+                        } catch (Throwable $throwable) {
+                            if (! $continueOnError) {
+                                throw $throwable;
                             }
+
+                            report($throwable);
                         }
 
-                        $element->markAsDirty();
-                        $this->afterPropagate($element, false, $siteElements);
-                    } catch (Throwable $throwable) {
-                        if (! $continueOnError) {
-                            throw $throwable;
-                        }
+                        event(new ElementPropagated($query, $element, $position, $throwable));
 
-                        report($throwable);
-                    }
-
-                    event(new ElementPropagated($query, $element, $position, $throwable));
-
-                    BulkOps::trackElement($element);
-                    $this->elementCaches->invalidateForElement($element);
+                        BulkOps::trackElement($element);
+                        $this->elementCaches->invalidateForElement($element);
+                    });
                 });
             } catch (QueryAbortedException) {
                 // Fail silently
@@ -343,6 +368,41 @@ readonly class ElementWrites
         event(new ElementsPropagated($query));
     }
 
+    /** @param int[]|int|null $siteIds */
+    public function propagateToSites(ElementInterface $element, array|int|null $siteIds): void
+    {
+        $element->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
+        $element->newSiteIds = [];
+        $supportedSiteIds = array_column(ElementHelper::supportedSitesForElement($element), 'siteId');
+        $elementSiteIds = $siteIds !== null ? array_intersect((array) $siteIds, $supportedSiteIds) : $supportedSiteIds;
+        $siteElements = [];
+
+        foreach ($elementSiteIds as $siteId) {
+            if ($siteId === $element->siteId) {
+                continue;
+            }
+
+            $siteElement = $this->siteElement($element, $siteId, $element->archived);
+            if ($this->shouldPropagateToSite($element, $siteElement)) {
+                $siteElements[$siteId] = $this->propagateElement($element, $siteId, $siteElement ?? false);
+            }
+        }
+
+        $element->markAsDirty();
+        $this->afterPropagate($element, false, $siteElements);
+    }
+
+    private function shouldPropagateToSite(ElementInterface $element, ?ElementInterface $siteElement): bool
+    {
+        if ($siteElement === null || $siteElement->dateUpdated < $element->dateUpdated) {
+            return true;
+        }
+
+        $enabled = $element->getEnabledForSite($siteElement->siteId);
+
+        return $siteElement->dateUpdated == $element->dateUpdated && $enabled !== null && $enabled !== $siteElement->getEnabledForSite();
+    }
+
     public function propagateElement(
         ElementInterface $element,
         int $siteId,
@@ -350,7 +410,7 @@ readonly class ElementWrites
     ): ElementInterface {
         $supportedSites = Arr::keyBy(ElementHelper::supportedSitesForElement($element), 'siteId');
 
-        BulkOps::ensure(function () use ($element, $supportedSites, $siteId, &$siteElement) {
+        BulkOps::ensure(function () use ($element, $supportedSites, $siteId, &$siteElement): void {
             $this->propagate($element, $supportedSites, $siteId, $siteElement);
             BulkOps::trackElement($element);
         });
@@ -414,7 +474,7 @@ readonly class ElementWrites
             $saveContent,
             &$siteSettingsRecord,
             $inheritedUpdateSearchIndex,
-        ) {
+        ): bool {
             return $this->saveInScope(
                 $element,
                 $runValidation,
@@ -450,6 +510,10 @@ readonly class ElementWrites
         ?bool $inheritedUpdateSearchIndex,
     ): bool {
         $originalScenario = $element->ruleset->getScenario();
+        $saved = false;
+        $outerSaveFailureCallbacks = $this->saveFailureCallbacks[$element] ?? null;
+        unset($this->saveFailureCallbacks[$element]);
+
         try {
             $isNewElement = ! $element->id;
             $trackChanges = ElementHelper::shouldTrackChanges($element);
@@ -527,9 +591,15 @@ readonly class ElementWrites
                     ! $element->getCanonical()->getEnabledForSite()
                 )) {
                     $names = array_map(
-                        fn (string $handle) => "field:$handle",
+                        fn (string $handle): string => "field:$handle",
                         array_unique(array_merge($dirtyFields, $element->getModifiedFields())),
                     );
+
+                    // Applying the draft saves the canonical element without validation, which would replace an
+                    // invalid title with a placeholder.
+                    if ($element::hasTitles() && $element->propagatingFrom?->applyingDraft) {
+                        $names[] = 'title';
+                    }
                 } else {
                     $names = null;
                 }
@@ -563,11 +633,12 @@ readonly class ElementWrites
                 $draftIdsToLock,
                 &$dirtyAttributes,
                 &$siteSettingsRecord,
-            ) {
+            ): bool {
                 $resolvedUpdateSearchIndex = $updateSearchIndex ?? $inheritedUpdateSearchIndex ?? true;
                 $newSiteIds = $element->newSiteIds;
                 $element->newSiteIds = [];
 
+                $levelBeforeCommit = null;
                 DB::beginTransaction();
 
                 try {
@@ -672,11 +743,10 @@ readonly class ElementWrites
                     if ($propagate) {
                         $otherSiteIds = array_keys(Arr::except($supportedSites, $element->siteId));
 
-                        if (! empty($otherSiteIds)) {
+                        if ($otherSiteIds !== []) {
                             if (! $isNewElement) {
-                                $siteElements = $element->getLocalizedQuery()
+                                $siteElements = $this->otherSiteElements($element)
                                     ->siteId($otherSiteIds)
-                                    ->status(null)
                                     ->indexBy('siteId')
                                     ->all();
                             }
@@ -719,8 +789,19 @@ readonly class ElementWrites
 
                     event(new ElementPersisted($element, $isNewElement));
 
+                    $levelBeforeCommit = DB::transactionLevel();
                     DB::commit();
+
+                    // The element is saved now, so nothing done for it may be undone, even if something below throws
+                    unset($this->saveFailureCallbacks[$element]);
                 } catch (Throwable $throwable) {
+                    // An after-commit callback threw once the element was committed, so there's nothing to roll back
+                    if ($levelBeforeCommit !== null && DB::transactionLevel() < $levelBeforeCommit) {
+                        unset($this->saveFailureCallbacks[$element]);
+
+                        throw $throwable;
+                    }
+
                     $connection = DB::connection();
                     if ($connection->getPdo()->inTransaction()) {
                         $connection->rollBack();
@@ -753,12 +834,12 @@ readonly class ElementWrites
                 if ($resolvedUpdateSearchIndex && ! $element->getIsRevision() && ! ElementHelper::isRevision($element)) {
                     $searchableDirtyFields = array_filter(
                         $dirtyFields,
-                        fn (string $handle) => $fieldLayout?->getFieldByHandle($handle)?->searchable,
+                        fn (string $handle): ?bool => $fieldLayout?->getFieldByHandle($handle)?->searchable,
                     );
 
                     if (
                         ! $trackChanges ||
-                        ! empty($searchableDirtyFields) ||
+                        $searchableDirtyFields !== [] ||
                         ! empty(array_intersect($dirtyAttributes, ElementHelper::searchableAttributes($element)))
                     ) {
                         event($event = new ElementSearchIndexUpdating($element));
@@ -773,9 +854,11 @@ readonly class ElementWrites
                 // `dateUpdated` (e.g. whether a new revision needs to be created for an ancestor) notice that
                 // something changed, even if this nested element was saved independently of its owner.
                 // Unpublished drafts are canonical too, but they aren't part of their owner's content until
-                // they're published — which touches the owners then.
+                // they're published — which touches the owners then. Resaves that keep the element’s timestamp
+                // don’t change anything, so they leave the owners alone too.
                 if (
                     ! $element->propagating &&
+                    (! $element->resaving || $forceTouch) &&
                     $element instanceof NestedElementInterface &&
                     $element->getIsCanonical() &&
                     ! $element->getIsDraft() &&
@@ -825,9 +908,32 @@ readonly class ElementWrites
             if (! $success) {
                 return false;
             }
+
+            $saved = true;
         } finally {
             $element->ruleset->useScenario($originalScenario);
+            $saveFailureCallbacks = $this->saveFailureCallbacks[$element] ?? [];
+
+            if ($outerSaveFailureCallbacks !== null) {
+                $this->saveFailureCallbacks[$element] = $outerSaveFailureCallbacks;
+            } else {
+                unset($this->saveFailureCallbacks[$element]);
+            }
+
+            if (! $saved) {
+                app(ElementStatuses::class)->forgetSave($element);
+
+                foreach ($saveFailureCallbacks as $callback) {
+                    try {
+                        $callback();
+                    } catch (Throwable $e) {
+                        report($e);
+                    }
+                }
+            }
         }
+
+        $this->cacheInvalidator->flushBeforeFinalEvent();
 
         event(new ElementSaved($element, $isNewElement));
 
@@ -835,6 +941,33 @@ readonly class ElementWrites
         $this->resetElement($element, $originalFirstSave, $originalIsNewForSite, $originalPropagateAll);
 
         return true;
+    }
+
+    /**
+     * Returns a query for the element’s copies in its other sites, whatever their status.
+     *
+     * Every site shares the `elements` row that stores the archived and trashed states. `archived()` can’t match both
+     * states, so it follows this element’s; `trashed(null)` matches either.
+     */
+    public function otherSiteElements(ElementInterface $element): ElementQueryInterface
+    {
+        return $element->getLocalizedQuery()
+            ->status(null)
+            ->archived($element->archived)
+            ->trashed(null);
+    }
+
+    /**
+     * Returns the element’s copy in another site, whatever its status, if it has the given archived state.
+     *
+     * @see otherSiteElements()
+     */
+    private function siteElement(ElementInterface $element, int $siteId, bool $archived): ?ElementInterface
+    {
+        return $this->elements->getElementById($element->id, $element::class, $siteId, [
+            'archived' => $archived,
+            'trashed' => null,
+        ]);
     }
 
     /**
@@ -859,8 +992,37 @@ readonly class ElementWrites
 
         $siteInfo = $supportedSites[$siteId];
 
+        // Returns the element in another site that has the given translation key for this site, if it exists.
+        // (Used to copy translatable values to a new site, see https://github.com/craftcms/cms/issues/6455)
+        $otherSiteElements = null;
+        $translationSource = function (callable $translationKey) use ($element, $supportedSites, $siteId, &$siteElement, &$otherSiteElements): ?ElementInterface {
+            $key = $translationKey($siteElement);
+            if ($element->firstSave || $element->propagateAll || $key === $translationKey($element)) {
+                return null;
+            }
+            if ($otherSiteElements === null) {
+                $otherSiteIds = array_values(array_diff(array_keys($supportedSites), [$element->siteId, $siteId]));
+                if ($otherSiteIds !== []) {
+                    // The element’s archived state may not be saved yet, so also check the other one
+                    $query = $this->otherSiteElements($element)->siteId($otherSiteIds);
+                    $otherSiteElements = $query->all() ?: $query->archived(! $element->archived)->all();
+                } else {
+                    $otherSiteElements = [];
+                }
+            }
+            foreach ($otherSiteElements as $otherSiteElement) {
+                if ($translationKey($otherSiteElement) === $key) {
+                    return $otherSiteElement;
+                }
+            }
+
+            return null;
+        };
+
         if ($siteElement === null && $element->id) {
-            $siteElement = $this->elements->getElementById($element->id, $element::class, $siteInfo['siteId']);
+            // The element’s archived state may not be saved yet, so also check the other one
+            $siteElement = $this->siteElement($element, $siteInfo['siteId'], $element->archived)
+                ?? $this->siteElement($element, $siteInfo['siteId'], ! $element->archived);
         } elseif (! $siteElement) {
             $siteElement = null;
         }
@@ -899,6 +1061,12 @@ readonly class ElementWrites
             )
         ) {
             $siteElement->title = $element->title;
+        } elseif (
+            $element::hasTitles() &&
+            $siteElement->isNewForSite &&
+            ($source = $translationSource(fn (ElementInterface $e): string => $e->getTitleTranslationKey()))
+        ) {
+            $siteElement->title = $source->title;
         }
 
         if (
@@ -909,22 +1077,11 @@ readonly class ElementWrites
             )
         ) {
             $siteElement->slug = $element->slug;
-        }
-
-        if (
-            $element::hasUris() &&
-            (
-                $siteElement->isNewForSite ||
-                in_array('uri', $element->getDirtyAttributes()) ||
-                $element->resaving ||
-                ElementHelper::containsTempSlug($siteElement->uri)
-            )
+        } elseif (
+            $siteElement->isNewForSite &&
+            ($source = $translationSource(fn (ElementInterface $e): string => $e->getSlugTranslationKey()))
         ) {
-            try {
-                $this->elementUris->setElementUri($siteElement);
-            } catch (OperationAbortedException) {
-                // carry on
-            }
+            $siteElement->slug = $source->slug;
         }
 
         $siteElement->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
@@ -943,6 +1100,14 @@ readonly class ElementWrites
         if ($saveContent) {
             if ($siteElement->isNewForSite) {
                 $siteElement->setFieldValues($element->getFieldValues());
+
+                // Translatable fields should get their values from a site that shares the new site’s translation key
+                foreach ($element->getFieldLayout()?->getCustomFields() ?? [] as $field) {
+                    $source = $translationSource(fn (ElementInterface $e) => $field->getTranslationKey($e));
+                    if ($source) {
+                        $field->propagateValue($source, $siteElement);
+                    }
+                }
             } else {
                 $fieldLayout = $element->getFieldLayout();
 
@@ -964,6 +1129,22 @@ readonly class ElementWrites
                         }
                     }
                 }
+            }
+        }
+
+        if (
+            $element::hasUris() &&
+            (
+                $siteElement->isNewForSite ||
+                in_array('uri', $element->getDirtyAttributes()) ||
+                $element->resaving ||
+                ElementHelper::containsTempSlug($siteElement->uri)
+            )
+        ) {
+            try {
+                $this->elementUris->setElementUri($siteElement);
+            } catch (OperationAbortedException) {
+                // carry on
             }
         }
 
@@ -1009,7 +1190,7 @@ readonly class ElementWrites
         $propagateToSite = $this->sites->getSiteById($siteElement->siteId);
 
         $user = currentUser()?->asElement();
-        $message = t('Validation errors for site: “{siteName}“', [
+        $message = t('Validation errors for site: “{siteName}”', [
             'siteName' => $propagateToSite?->getName(),
         ]);
 
@@ -1125,6 +1306,14 @@ readonly class ElementWrites
         $element->dateCreated = $dateCreated;
         $element->dateUpdated = $dateUpdated;
 
+        // This save could land in the same second as a nested element save that touched this element,
+        // so the new timestamp isn’t that user’s change. Forget it before the transaction commits, so
+        // activity checks never see the timestamp attributed to them. (Resaves that keep the timestamp
+        // leave it alone.)
+        if (! $isNewElement && (! $element->resaving || $forceTouch)) {
+            Cache::forget($this->ownerTouchKey($element->id, $dateUpdated->getTimestamp()));
+        }
+
         if ($isNewElement) {
             $element->id = $elementModel->id;
 
@@ -1149,13 +1338,29 @@ readonly class ElementWrites
      */
     private function touchOwners(NestedElementInterface $element): void
     {
-        $timestamp = Query::prepareDateForDb($element->dateUpdated ?? now());
+        $date = $element->dateUpdated ?? now();
+        $timestamp = Query::prepareDateForDb($date);
+        $userId = currentUser()?->getCraftUserId();
         $owner = $element->getOwner();
 
         while ($owner !== null) {
-            DB::table(Table::ELEMENTS)
-                ->where('id', $owner->id)
-                ->update(['dateUpdated' => $timestamp]);
+            // An owner that hasn't been saved yet (e.g. a new Commerce cart that a nested
+            // address was just copied onto) has no `elements` row to touch. Skip it, but
+            // keep walking up the chain in case a saved ancestor still needs touching.
+            if ($owner->id) {
+                // Record who made the change before it becomes visible to activity checks
+                $key = $this->ownerTouchKey($owner->id, $date->getTimestamp());
+                if ($userId) {
+                    // Keep it long enough to outlast an editor left open in a background tab, which stops polling
+                    Cache::put($key, $userId, 86400);
+                } else {
+                    Cache::forget($key);
+                }
+
+                DB::table(Table::ELEMENTS)
+                    ->where('id', $owner->id)
+                    ->update(['dateUpdated' => $timestamp]);
+            }
 
             if (! $owner instanceof NestedElementInterface) {
                 return;
@@ -1163,6 +1368,34 @@ readonly class ElementWrites
 
             $owner = $owner->getOwner();
         }
+    }
+
+    /**
+     * Returns the cache key that records which user bumped an owner’s `dateUpdated` timestamp via
+     * [[touchOwners()]], so element editors don’t report the user’s own nested element saves as someone
+     * else’s changes.
+     */
+    private function ownerTouchKey(int $ownerId, int $timestamp): string
+    {
+        return "ownerTouch:$ownerId:$timestamp";
+    }
+
+    /**
+     * Returns whether an element’s current `dateUpdated` timestamp came from the given user saving one of
+     * its nested elements.
+     *
+     * @internal
+     */
+    public function isTouchedByUser(ElementInterface $element, int $userId): bool
+    {
+        if (! $element->id || ! $element->dateUpdated) {
+            return false;
+        }
+
+        // Some cache stores return integers as strings
+        $touchedBy = Cache::get($this->ownerTouchKey($element->id, $element->dateUpdated->getTimestamp()));
+
+        return $touchedBy !== null && (int) $touchedBy === $userId;
     }
 
     /**

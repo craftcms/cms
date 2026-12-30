@@ -10,7 +10,10 @@ import {
 } from 'vue';
 import {afterEach, describe, expect, it, vi} from 'vite-plus/test';
 import type {UiChangeKind, UiPayload, UiValue, UiValues} from './types';
-import {useInertiaUiRenderer} from './useInertiaUiRenderer';
+import {
+  useInertiaUiRenderer,
+  type UiRendererInstance,
+} from './useInertiaUiRenderer';
 
 const payload: UiPayload = {
   scope: ['settings'],
@@ -37,8 +40,10 @@ const rootPayload: UiPayload = {
 
 interface TestIntegration {
   advanceBaseline(): void;
+  errorPath(key: string): string[] | null;
   errors: ComputedRef<Array<{path: string[]; messages: string[]}>>;
   onMutation(mutation: UiValues): boolean;
+  rebase(savedValues: UiValues, kept?: string[][]): void;
   renderer: ShallowRef<{
     advanceBaseline(): void;
     currentValues(): UiValues;
@@ -233,6 +238,7 @@ describe('useInertiaUiRenderer', () => {
     expect(integration.errors.value).toEqual([
       {path: ['fields', 'assets'], messages: ['Choose a valid asset.']},
     ]);
+    expect(integration.errorPath('assets')).toEqual(['fields', 'assets']);
   });
 
   it('resolves an error key through structural children and Control-owned UI definitions', async () => {
@@ -376,6 +382,302 @@ describe('useInertiaUiRenderer', () => {
     expect('title' in form).toBe(false);
     expect('enabled' in form).toBe(false);
     expect('introducedByRefresh' in form).toBe(false);
+    expect(form.isDirty).toBe(false);
+  });
+
+  it('submits a value shown in place of the one the server holds, without reading as an edit', async () => {
+    const control = (path: string[], initial?: {initialValue: UiValue}) => ({
+      control: {path, deltaGroup: path, mode: 'editable', ...initial},
+    });
+    const seededPayload: UiPayload = {
+      ...rootPayload,
+      nodes: [
+        control(['title']),
+        control(['fields', 'ink'], {initialValue: 'gone'}),
+      ] as unknown as UiPayload['nodes'],
+      values: {title: 'Original', fields: {ink: 'base64:dGVhbA=='}},
+    };
+    let form!: InertiaForm<{fields?: Record<string, string>; slug?: string}>;
+    let integration!: TestIntegration;
+    let sidebar!: TestIntegration;
+
+    mount(() => {
+      form = useForm<{fields?: Record<string, string>; slug?: string}>({});
+      integration = useInertiaUiRenderer(form, seededPayload);
+      // A second bridge on the same form leaves the first one's values alone
+      sidebar = useInertiaUiRenderer(form, {...rootPayload, values: {}});
+    });
+
+    expect(form.data()).toEqual({fields: {ink: 'base64:dGVhbA=='}});
+    expect(form.isDirty).toBe(false);
+
+    sidebar.onMutation({slug: 'changed'});
+    expect(form.data()).toEqual({
+      fields: {ink: 'base64:dGVhbA=='},
+      slug: 'changed',
+    });
+    sidebar.onMutation({});
+
+    // The renderer reporting the same mutation once it mounts isn't an edit
+    expect(integration.onMutation({fields: {ink: 'base64:dGVhbA=='}})).toBe(
+      false
+    );
+
+    // Once edited away from it, going back to the default is an edit too, as
+    // an autosave may already have stored the other value.
+    expect(integration.onMutation({fields: {ink: 'base64:cmVk'}})).toBe(true);
+    expect(integration.onMutation({fields: {ink: 'base64:dGVhbA=='}})).toBe(
+      true
+    );
+    await nextTick();
+    expect(form.isDirty).toBe(true);
+
+    expect(
+      integration.onMutation({
+        title: 'Changed',
+        fields: {ink: 'base64:dGVhbA=='},
+      })
+    ).toBe(true);
+  });
+
+  it('takes values shown on a deferred tab in place of the server’s as defaults, not edits', async () => {
+    const ink = {
+      control: {
+        path: ['fields', 'ink'],
+        deltaGroup: ['fields', 'ink'],
+        mode: 'editable',
+        initialValue: null,
+      },
+    };
+    const currentPayload = ref<UiPayload>({...rootPayload, values: {}});
+    let form!: InertiaForm<{fields?: Record<string, string>}>;
+    let integration!: TestIntegration;
+
+    mount(() => {
+      form = useForm<{fields?: Record<string, string>}>({});
+      integration = useInertiaUiRenderer(form, currentPayload);
+    });
+
+    currentPayload.value = {
+      ...rootPayload,
+      nodes: [ink] as unknown as UiPayload['nodes'],
+      values: {fields: {ink: 'base64:dGVhbA=='}},
+    };
+    await nextTick();
+
+    expect(integration.onMutation({fields: {ink: 'base64:dGVhbA=='}})).toBe(
+      false
+    );
+    await nextTick();
+    expect(form.data()).toEqual({fields: {ink: 'base64:dGVhbA=='}});
+    expect(form.isDirty).toBe(false);
+
+    expect(integration.onMutation({fields: {ink: 'base64:cmVk'}})).toBe(true);
+  });
+
+  it('leaves a seeded root delta group out of its change check', async () => {
+    const seededPayload: UiPayload = {
+      ...rootPayload,
+      nodes: [
+        {
+          control: {
+            path: ['ink'],
+            deltaGroup: [],
+            mode: 'editable',
+            initialValue: null,
+          },
+        },
+      ] as unknown as UiPayload['nodes'],
+      values: {ink: 'base64:dGVhbA=='},
+    };
+    let integration!: TestIntegration;
+
+    mount(() => {
+      integration = useInertiaUiRenderer(
+        useForm<{ink?: string}>({}),
+        seededPayload
+      );
+    });
+
+    expect(integration.onMutation({ink: 'base64:dGVhbA=='})).toBe(false);
+    expect(integration.onMutation({ink: 'base64:cmVk'})).toBe(true);
+  });
+
+  it('takes defaults in UIs the renderer fills in itself as defaults, not edits', async () => {
+    const ink = (initialValue?: null) => ({
+      control: {
+        path: ['fields', 'ink'],
+        deltaGroup: ['fields', 'ink'],
+        mode: 'editable',
+        ...(initialValue === null ? {initialValue} : {}),
+      },
+    });
+    const placeholder: UiPayload = {
+      ...rootPayload,
+      nodes: [ink()] as unknown as UiPayload['nodes'],
+      values: {},
+    };
+    const filled: UiPayload = {
+      ...rootPayload,
+      nodes: [ink(null)] as unknown as UiPayload['nodes'],
+      values: {fields: {ink: 'base64:dGVhbA=='}},
+    };
+    let form!: InertiaForm<{fields?: Record<string, string>}>;
+    let integration!: TestIntegration;
+
+    mount(() => {
+      form = useForm<{fields?: Record<string, string>}>({});
+      integration = useInertiaUiRenderer(form, placeholder);
+      integration.renderer.value = {
+        payload: () => filled,
+        advanceBaseline: vi.fn(),
+        currentValues: () => structuredClone(filled.values),
+        resetValues: vi.fn(),
+        setValue: vi.fn(),
+      } as unknown as UiRendererInstance;
+    });
+
+    expect(integration.onMutation({fields: {ink: 'base64:dGVhbA=='}})).toBe(
+      false
+    );
+    await nextTick();
+    expect(form.data()).toEqual({fields: {ink: 'base64:dGVhbA=='}});
+    expect(form.isDirty).toBe(false);
+    expect(integration.onMutation({fields: {ink: 'base64:cmVk'}})).toBe(true);
+  });
+
+  it('clears a default once the server holds it, so the form isn’t left dirty', async () => {
+    const ink = (initialValue?: null) => ({
+      control: {
+        path: ['fields', 'ink'],
+        deltaGroup: ['fields', 'ink'],
+        mode: 'editable',
+        ...(initialValue === null ? {initialValue} : {}),
+      },
+    });
+    const values = {fields: {ink: 'base64:dGVhbA=='}};
+    const currentPayload = ref<UiPayload>({
+      ...rootPayload,
+      nodes: [ink(null)] as unknown as UiPayload['nodes'],
+      values,
+    });
+    let form!: InertiaForm<{fields?: Record<string, string>}>;
+    let integration!: TestIntegration;
+
+    mount(() => {
+      form = useForm<{fields?: Record<string, string>}>({});
+      integration = useInertiaUiRenderer(form, currentPayload);
+    });
+
+    // A refresh that doesn't save renders the default it was sent, so it no
+    // longer seeds it, though the server still doesn't hold it
+    currentPayload.value = {
+      ...rootPayload,
+      nodes: [ink()] as unknown as UiPayload['nodes'],
+      values,
+    };
+    await nextTick();
+
+    expect(integration.onMutation(structuredClone(values))).toBe(false);
+    await nextTick();
+    expect(form.data()).toEqual(values);
+    expect(form.isDirty).toBe(false);
+
+    // An autosave stored another value
+    integration.rebase({fields: {ink: 'base64:cmVk'}});
+    integration.onMutation({});
+    await nextTick();
+
+    expect(form.data()).toEqual({});
+    expect(form.isDirty).toBe(false);
+  });
+
+  it('keeps a default in a nested UI a save left alone', async () => {
+    type MatrixForm = {
+      fields?: {
+        matrix: {entries: Record<string, {fields: Record<string, string>}>};
+      };
+    };
+    const group = ['fields', 'matrix'];
+    const values = {
+      fields: {matrix: {entries: {block1: {fields: {ink: 'base64:dGVhbA=='}}}}},
+    };
+    const seededPayload: UiPayload = {
+      ...rootPayload,
+      nodes: [
+        {
+          control: {
+            path: group,
+            deltaGroup: group,
+            mode: 'editable',
+            uis: [
+              {
+                nodes: [
+                  {
+                    control: {
+                      path: [...group, 'entries', 'block1', 'fields', 'ink'],
+                      deltaGroup: group,
+                      mode: 'editable',
+                      initialValue: null,
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ] as unknown as UiPayload['nodes'],
+      values,
+    };
+    let form!: InertiaForm<MatrixForm>;
+    let integration!: TestIntegration;
+
+    mount(() => {
+      form = useForm<MatrixForm>({});
+      integration = useInertiaUiRenderer(form, seededPayload);
+    });
+
+    // An autosave of another field left the block as a placeholder
+    integration.rebase(structuredClone(values), [
+      [...group, 'entries', 'block1'],
+    ]);
+
+    expect(integration.onMutation(structuredClone(values))).toBe(false);
+    await nextTick();
+    expect(form.isDirty).toBe(false);
+  });
+
+  it('takes defaults arriving on a deferred tab as the scoped form’s defaults', async () => {
+    const currentPayload = ref<UiPayload>({...payload, values: {}});
+    let form!: InertiaForm<{title: string; settings: TestSettings}>;
+    let integration!: TestIntegration;
+
+    mount(() => {
+      form = useForm({title: 'Example', settings: {}});
+      integration = useInertiaUiRenderer(form, currentPayload, {
+        mutationKey: 'settings',
+      });
+    });
+
+    currentPayload.value = {
+      ...payload,
+      nodes: [
+        {
+          control: {
+            path: ['settings', 'ink'],
+            deltaGroup: ['settings', 'ink'],
+            mode: 'editable',
+            initialValue: null,
+          },
+        },
+      ] as unknown as UiPayload['nodes'],
+      values: {settings: {ink: 'teal'}},
+    };
+    await nextTick();
+
+    expect(integration.onMutation({settings: {ink: 'teal'}})).toBe(false);
+    await nextTick();
+    expect(form.settings).toEqual({ink: 'teal'});
     expect(form.isDirty).toBe(false);
   });
 

@@ -68,7 +68,7 @@ readonly class ElementActivity
 
                 if ($newerRecord->type === ElementActivityType::View) {
                     if ($result->type !== ElementActivityType::View->value) {
-                        $activity = $activity->filter(fn (ElementActivityData $record) => $record !== $newerRecord);
+                        $activity = $activity->filter(fn (ElementActivityData $record): bool => $record !== $newerRecord);
                         unset($activityByUserId[$result->userId]);
                     } else {
                         continue;

@@ -6,9 +6,11 @@ namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
 use CraftCms\Cms\Ai\Tasks\Assistant;
+use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Cp\AboutCraft;
+use CraftCms\Cms\Cp\Alerts;
 use CraftCms\Cms\Cp\Cp;
 use CraftCms\Cms\Cp\Data\NavItem;
 use CraftCms\Cms\Cp\Enums\Theme;
@@ -18,10 +20,12 @@ use CraftCms\Cms\Cp\RequestedSite;
 use CraftCms\Cms\Cp\SiteSwitcher;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\ElementIndexViewStates;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Queue\QueueState;
 use CraftCms\Cms\Support\Api;
+use CraftCms\Cms\Support\Facades\Assets;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Flash;
@@ -30,6 +34,7 @@ use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Update\Updates;
 use CraftCms\Cms\User\EditUserScreens;
+use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\Utility\Utilities;
 use CraftCms\Cms\Utility\Utilities\AiGuidance;
 use CraftCms\Cms\View\HtmlStack;
@@ -39,6 +44,7 @@ use CraftCms\Cms\View\ViewServiceProvider;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
+use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Middleware;
 use Inertia\OnceProp;
@@ -86,7 +92,9 @@ class HandleInertiaRequests extends Middleware
          * code in cp.ts that figures out when we need a full refresh or not.
          * That check relies on `x-redirect` which is usually set by Yii, but
          * sometimes we need to redirect from within laravel. This adds the
-         * header so our cp.ts code still works.
+         * header so our cp.ts code still works. An `x-redirect` that Yii set
+         * for a redirect is kept, since the request's own URL would run the
+         * action again.
          *
          * Once everything is inertia, this should be able to be removed.
          */
@@ -94,6 +102,7 @@ class HandleInertiaRequests extends Middleware
             $request->isMethod('GET') &&
             $request->inertia() &&
             ! $response->headers->has(Header::INERTIA) &&
+            ! $response->headers->has('X-Redirect') &&
             str_contains((string) $response->headers->get('Content-Type'), 'text/html')
         ) {
             $response->headers->set('X-Redirect', $request->fullUrl());
@@ -153,6 +162,16 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * The page URL exactly as requested. Inertia only carries a link's `#fragment` over to the page when the URL
+     * matches, and the default resolver re-sorts and re-encodes the query string.
+     */
+    #[Override]
+    public function urlResolver(): Closure
+    {
+        return fn (Request $request): string => $request->getRequestUri();
+    }
+
+    /**
      * Define the props that are shared by default.
      *
      * @see https://inertiajs.com/shared-data
@@ -168,7 +187,7 @@ class HandleInertiaRequests extends Middleware
             return [
                 ...parent::share($request),
                 // The CP boot reads its config from here, as it does once Craft is installed.
-                'craft' => fn () => ['general' => Cp::inertiaConfig()],
+                'craft' => fn (): array => ['general' => Cp::inertiaConfig()],
             ];
         }
 
@@ -193,17 +212,17 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             // Always included, so a partial reload can't consume the flashed
             // messages without delivering them.
-            'messages' => Inertia::always(fn () => Flash::all()),
+            'messages' => Inertia::always(fn (): array => Flash::all()),
             // Messages for the page to broadcast to every open control panel
             // tab, such as an element save. Always included for the same reason.
             'broadcasts' => Inertia::always(fn () => session()->getBroadcasts()),
             // @deprecated Read `messages`, which also carries notices, message
             // settings and ids.
-            'flash' => fn () => [
+            'flash' => fn (): array => [
                 'success' => Flash::getSuccess(),
                 'error' => Flash::getError(),
             ],
-            'queue' => fn () => Schema::hasTable(Table::JOBPROGRESS) ? new QueueState($progressService) : [
+            'queue' => fn (): QueueState|array => Schema::hasTable(Table::JOBPROGRESS) ? new QueueState($progressService) : [
                 'displayedJob' => null,
                 'hasReservedJobs' => false,
                 'hasWaitingJobs' => false,
@@ -213,15 +232,19 @@ class HandleInertiaRequests extends Middleware
             // settings screens are read-only for it. Other screens that can be
             // read-only, such as releases, pass their own `readOnly` prop.
             'readOnly' => function () use ($request, $generalConfig): bool {
-                $settingsPath = ltrim(trim((string) $generalConfig->cpTrigger, '/').'/settings', '/');
+                $settingsPath = ltrim(trim((string) $generalConfig->routing->cpTrigger, '/').'/settings', '/');
 
                 return ! $generalConfig->allowAdminChanges && $request->is($settingsPath, "$settingsPath/*");
             },
             'locale' => fn () => app()->getLocale(),
+            // Alerts link to control panel pages, which site pages mustn't reveal.
+            ...($currentUser !== null && $request->isCpRequest() ? [
+                'alerts' => $this->alertsProp($request),
+            ] : []),
             ...($currentUser !== null && $nav->hasSourceBadges() ? [
                 'navSourceBadges' => Inertia::defer(fn (): object => (object) $nav->getSourceBadgeCounts()),
             ] : []),
-            'craft' => fn () => [
+            'craft' => fn (): array => [
                 'csrfTokenValue' => csrf_token(),
                 'csrfTokenName' => '_token',
                 'general' => Cp::inertiaConfig(),
@@ -247,22 +270,25 @@ class HandleInertiaRequests extends Middleware
                     'email' => $currentUser->email,
                     // Not `->name`, which would load the user's field layout to check that `name` isn't a field
                     'name' => $currentUser->getName(),
-                    'thumbHtml' => $currentUser->getThumbHtml(30),
+                    ...$this->thumbProps($currentUser),
                     // The colors of the user’s default photo, which their own messages and comments are tinted with.
                     'photoColors' => $currentUser->photoColors(),
                     'admin' => $currentUser->admin,
                     'useShapes' => (bool) ($currentUser->getPreference('useShapes')
-                        ?? $generalConfig->accessibilityDefaults['useShapes']
+                        ?? $generalConfig->cp->accessibilityDefaults['useShapes']
                         ?? false),
                     'underlineLinks' => (bool) ($currentUser->getPreference('underlineLinks')
-                        ?? $generalConfig->accessibilityDefaults['underlineLinks']
+                        ?? $generalConfig->cp->accessibilityDefaults['underlineLinks']
                         ?? false),
                     'aiAssistant' => Assistant::isAvailable(),
+                    // Whether the browser has pushed its element index view states this session (see `view-state-sync.ts`).
+                    'elementIndexViewStatesSynced' => app(ElementIndexViewStates::class)->synced(),
                     'showPermissions' => app(EditUserScreens::class)->showPermissionsScreen(),
                     'showTokens' => app(EditUserScreens::class)->showTokensScreen($currentUser),
-                    // Where the AI assistant’s guidance and skills are edited, for its chat to link to.
-                    'personalGuidanceUrl' => Assistant::isAvailable() ? Url::cpUrl('myaccount/'.EditUserScreens::AI_ASSISTANT) : null,
-                    ...app(Utilities::class)->checkAuthorization(AiGuidance::class) ? [
+                    // Where the AI assistant’s guidance and skills are edited, for its chat to link to. Only on
+                    // control panel requests, since they're control panel URLs.
+                    'personalGuidanceUrl' => $request->isCpRequest() && Assistant::isAvailable() ? Url::cpUrl('myaccount/'.EditUserScreens::AI_ASSISTANT) : null,
+                    ...$request->isCpRequest() && app(Utilities::class)->checkAuthorization(AiGuidance::class) ? [
                         'aiGuidanceUrl' => Url::cpUrl('utilities/'.AiGuidance::id()),
                         'aiSkillsUrl' => AiGuidance::skillsUrl(),
                     ] : ['aiGuidanceUrl' => null, 'aiSkillsUrl' => null],
@@ -275,10 +301,11 @@ class HandleInertiaRequests extends Middleware
                 'devMode' => app()->hasDebugModeEnabled(),
                 'allowAdminChanges' => $generalConfig->allowAdminChanges,
                 'orientation' => I18N::getLocale()->getOrientation(),
-                'baseCpUrl' => cp_url(),
+                // Site pages, such as the front-end login fallback, mustn't reveal the `cpTrigger`.
+                'baseCpUrl' => $request->isCpRequest() ? cp_url() : null,
                 'actionUrl' => action_url(),
                 'baseApiUrl' => Api::craftApiEndpoint(),
-                'nav' => $this->navProp($nav, $updatePending),
+                'nav' => $request->isCpRequest() ? $this->navProp($nav, $updatePending) : [],
                 // The site switcher that leads the breadcrumbs. Per-request
                 // rather than `once`, since its links point at whichever page
                 // you're currently on.
@@ -288,6 +315,21 @@ class HandleInertiaRequests extends Middleware
                     : (object) $nav->getBadgeCounts(),
             ],
         ];
+    }
+
+    /**
+     * The control panel alerts: resolved with the page once what they come from is cached, and otherwise deferred,
+     * so fetching it from Craft Console doesn't hold up the page.
+     */
+    private function alertsProp(Request $request): Closure|DeferProp
+    {
+        $path = $request->craftPath();
+
+        if (app(Alerts::class)->areCached()) {
+            return fn (): array => app(Alerts::class)->get($path);
+        }
+
+        return Inertia::defer(fn (): array => app(Alerts::class)->get($path, fetch: true));
     }
 
     /**
@@ -301,5 +343,27 @@ class HandleInertiaRequests extends Middleware
         $tree = $updatePending ? [] : array_map(fn (NavItem $item): array => $item->toArray(), $nav->getTree());
 
         return Inertia::once(fn (): array => $tree)->as('craft.nav.'.md5(Json::encode($tree)));
+    }
+
+    /**
+     * The user's thumbnail, for the account menu:
+     *
+     * - `thumbHtml`: the thumbnail's HTML.
+     * - `avatar`: the `<craft-avatar>` attributes that show the user, as [[User::getAvatar()]] returns them, at the
+     *   menu's 40px item size.
+     * - `customThumb`: whether the thumbnail comes from the user field layout's thumb sources but isn't an image the
+     *   avatar can show, such as an Icon field's icon, so `thumbHtml` should be shown instead.
+     *
+     * @return array{thumbHtml: string|null, avatar: array{label: string, src: string|null, srcset: string|null, animated: true|null, style: string}, customThumb: bool}
+     */
+    private function thumbProps(User $user): array
+    {
+        $avatar = $user->getAvatar(40);
+
+        return [
+            'thumbHtml' => $user->getThumbHtml(30),
+            'avatar' => $avatar,
+            'customThumb' => $avatar['src'] === null && $user->hasFieldLayoutThumb(),
+        ];
     }
 }

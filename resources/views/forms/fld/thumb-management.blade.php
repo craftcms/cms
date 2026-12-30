@@ -17,6 +17,7 @@
      *
      * @var array $options
      * @var array{label: string, value: string}|null $iconOption The entry type icon option, which the JS keeps only while an icon is selected
+     * @var list<string> $iconSources The thumb sources that are Icon fields, whose thumbnails never cover the card
      * @var list<string> $thumbSources
      * @var string $thumbAlignment
      * @var string $thumbStyle
@@ -26,7 +27,11 @@
      * @var array $styleOptions
      */
 @endphp
-<div class="thumb-management" @if ($iconOption) data-icon-option="{{ json_encode($iconOption) }}" @endif>
+<div
+    class="thumb-management"
+    @if ($iconOption) data-icon-option="{{ json_encode($iconOption) }}" @endif
+    data-icon-sources="{{ json_encode($iconSources) }}"
+>
     <h2 class="sr-only">{{ \CraftCms\Cms\t('Manage element thumbnails') }}</h2>
 
     {{-- All thumbable fields, in the order they're tried --}}

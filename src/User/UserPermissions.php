@@ -12,6 +12,7 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Edition\Exceptions\WrongEditionException;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
@@ -148,7 +149,7 @@ class UserPermissions
             return $this->getAllPermissions();
         }
 
-        return $this->getAllPermissions()->map(function (PermissionGroup $group) use ($user) {
+        return $this->getAllPermissions()->map(function (PermissionGroup $group) use ($user): ?PermissionGroup {
             $group->permissions = $this->filterUnassignablePermissions($group->permissions, $user);
 
             if ($group->permissions->isEmpty()) {
@@ -174,7 +175,7 @@ class UserPermissions
                 ->join(Table::USERPERMISSIONS_USERGROUPS.' as p_g', 'p_g.permissionId', 'p.id')
                 ->where('p_g.groupId', $groupId)
                 ->pluck('p.name')
-                ->pipe(fn (Collection $permissions) => collect($this->canonicalPermissionNames($permissions->all()))),
+                ->pipe(fn (Collection $permissions): Collection => collect($this->canonicalPermissionNames($permissions->all()))),
         );
     }
 
@@ -191,28 +192,23 @@ class UserPermissions
             return $this->getPermissionsByGroupId($group->id);
         }
 
-        return collect($this->canonicalPermissionNames($this->storedGroupPermissionsByUserId($userId)));
+        $permissions = $this->groupPermissionsQuery($userId)->pluck('p.name')->all();
+
+        return collect($this->canonicalPermissionNames($permissions));
     }
 
-    /**
-     * The names of the group permissions a given user has, as they're stored.
-     *
-     * @return string[]
-     */
-    private function storedGroupPermissionsByUserId(int $userId): array
+    private function groupPermissionsQuery(int $userId): Builder
     {
         $query = $this->createUserPermissionsQuery()
             ->join(Table::USERPERMISSIONS_USERGROUPS.' as p_g', 'p_g.permissionId', 'p.id');
 
         if (Edition::get() === Edition::Team) {
-            $query->where('p_g.groupId', UserGroups::getTeamGroup()->id);
-        } else {
-            $query
-                ->join(Table::USERGROUPS_USERS.' as g_u', 'g_u.groupId', 'p_g.groupId')
-                ->where('g_u.userId', $userId);
+            return $query->where('p_g.groupId', UserGroups::getTeamGroup()->id);
         }
 
-        return $query->pluck('p.name')->all();
+        return $query
+            ->join(Table::USERGROUPS_USERS.' as g_u', 'g_u.groupId', 'p_g.groupId')
+            ->where('g_u.userId', $userId);
     }
 
     /**
@@ -262,7 +258,7 @@ class UserPermissions
     public function doesGroupHavePermission(int $groupId, string $checkPermission): bool
     {
         return $this->getPermissionsByGroupId($groupId)
-            ->contains(fn (string $permission) => strcasecmp($permission, $checkPermission) === 0);
+            ->contains(fn (string $permission): bool => strcasecmp($permission, $checkPermission) === 0);
     }
 
     /**
@@ -317,7 +313,7 @@ class UserPermissions
         return $this->permissionsByUserId->getOrPut(
             $userId,
             // Canonicalized together, so the list of all permissions is only built once
-            fn () => collect($this->canonicalPermissionNames($this->storedPermissionsByUserId($userId))),
+            fn (): Collection => collect($this->canonicalPermissionNames($this->storedPermissionsByUserId($userId))),
         );
     }
 
@@ -332,25 +328,16 @@ class UserPermissions
             return collect();
         }
 
-        return collect($this->canonicalPermissionNames($this->storedDirectPermissionsByUserId($userId)));
+        $permissions = $this->directPermissionsQuery($userId)->pluck('p.name')->all();
+
+        return collect($this->canonicalPermissionNames($permissions));
     }
 
-    /**
-     * The names of the permissions assigned directly to a given user, as they're stored.
-     *
-     * @return string[]
-     */
-    private function storedDirectPermissionsByUserId(int $userId): array
+    private function directPermissionsQuery(int $userId): Builder
     {
-        if (Edition::get()->value < Edition::Pro->value) {
-            return [];
-        }
-
         return $this->createUserPermissionsQuery()
             ->join(Table::USERPERMISSIONS_USERS.' as p_u', 'p_u.permissionId', 'p.id')
-            ->where('p_u.userId', $userId)
-            ->pluck('p.name')
-            ->all();
+            ->where('p_u.userId', $userId);
     }
 
     public function validatePermission(string $permission): bool
@@ -411,12 +398,17 @@ class UserPermissions
      */
     private function permissionMap(int $userId): array
     {
-        return $this->permissionMapsByUserId[$userId] ??= array_fill_keys(
-            array_map(Str::lower(...), isset($this->permissionsByUserId[$userId])
-                ? $this->permissionsByUserId[$userId]->all()
-                : $this->storedPermissionsByUserId($userId)),
-            true,
-        );
+        if (isset($this->permissionMapsByUserId[$userId])) {
+            return $this->permissionMapsByUserId[$userId];
+        }
+
+        $permissions = $this->permissionsByUserId[$userId] ?? $this->storedPermissionsByUserId($userId);
+        $map = [];
+        foreach ($permissions as $permission) {
+            $map[Str::lower($permission)] = true;
+        }
+
+        return $this->permissionMapsByUserId[$userId] = $map;
     }
 
     /**
@@ -426,10 +418,13 @@ class UserPermissions
      */
     private function storedPermissionsByUserId(int $userId): array
     {
-        return [
-            ...$this->storedGroupPermissionsByUserId($userId),
-            ...$this->storedDirectPermissionsByUserId($userId),
-        ];
+        $query = $this->groupPermissionsQuery($userId);
+
+        if (Edition::get()->value >= Edition::Pro->value) {
+            $query->unionAll($this->directPermissionsQuery($userId));
+        }
+
+        return $query->pluck('p.name')->all();
     }
 
     /**
@@ -442,7 +437,7 @@ class UserPermissions
     {
         Edition::require(Edition::Pro);
 
-        $storedPermissions = $this->storedDirectPermissionsByUserId($userId);
+        $storedPermissions = $this->directPermissionsQuery($userId)->pluck('p.name')->all();
 
         // Delete any existing user permissions
         DB::table(Table::USERPERMISSIONS_USERS)
@@ -456,7 +451,7 @@ class UserPermissions
             ...$this->storedUnregisteredPermissions($permissions, $storedPermissions),
         ];
 
-        if (! empty($permissions)) {
+        if ($permissions !== []) {
             $userPermissionVals = [];
 
             foreach ($permissions as $permissionName) {
@@ -581,6 +576,19 @@ class UserPermissions
                 break;
         }
 
+        $generalPermissions->add(new Permission(
+            key: 'accessMcp',
+            label: t('Access the authenticated MCP server'),
+        ));
+
+        if (app(GqlSettings::class)->enabled) {
+            $generalPermissions->add(new Permission(
+                key: 'accessGraphql',
+                label: t('Access the authenticated GraphQL API'),
+                info: t('Lets users query the GraphQL API with access tokens tied to their account. GraphQL tokens aren’t affected.'),
+            ));
+        }
+
         $permissions->add(new PermissionGroup(
             handle: 'general',
             heading: t('General'),
@@ -657,7 +665,7 @@ class UserPermissions
         $permissions->add(new PermissionGroup(
             handle: 'sites',
             heading: t('Sites'),
-            permissions: Sites::getAllSites(true)->map(fn (Site $site) => new Permission(
+            permissions: Sites::getAllSites(true)->map(fn (Site $site): Permission => new Permission(
                 key: "editSite:$site->uid",
                 label: t('Edit “{title}”', [
                     'title' => t($site->getName(), category: 'site'),
@@ -678,7 +686,7 @@ class UserPermissions
         // Each kind of section's permissions are only labeled once, since the labels don't vary by section
         $templates = [];
 
-        $entryPermissions = $sections->map(function (Section $section) use (&$templates) {
+        $entryPermissions = $sections->map(function (Section $section) use (&$templates): array {
             if ($section->type === SectionType::Single) {
                 $templates['single'] ??= $this->singleSectionPermission();
 
@@ -689,7 +697,7 @@ class UserPermissions
             $template = $templates[$hasCustomPropagation ? 'customPropagation' : 'multi'] ??= $this->multiSectionPermission($hasCustomPropagation);
 
             return [$section, $this->sectionPermission($template, $section->uid)];
-        })->map(function (array $result) {
+        })->map(function (array $result): PermissionGroup {
             /** @var array{Section, Permission} $result */
             [$section, $sectionPermission] = $result;
 
@@ -866,7 +874,7 @@ class UserPermissions
             label: $template->label,
             info: $template->info,
             warning: $template->warning,
-            nested: $template->nested->map(fn (Permission $permission) => $this->sectionPermission($permission, $uid)),
+            nested: $template->nested->map(fn (Permission $permission): Permission => $this->sectionPermission($permission, $uid)),
         );
     }
 
@@ -924,7 +932,7 @@ class UserPermissions
         $permissions->add(new PermissionGroup(
             handle: 'utilities',
             heading: t('Utilities'),
-            permissions: app(Utilities::class)->getAllUtilityTypes()->map(function (string $class) {
+            permissions: app(Utilities::class)->getAllUtilityTypes()->map(function (string $class): ?Permission {
                 /** @var class-string<Utility> $class */
                 // Admins only
                 if (in_array($class::id(), [
@@ -968,12 +976,11 @@ class UserPermissions
             return new Collection;
         }
 
-        return $permissions->map(function (Permission $permission) use ($currentUser, $user) {
-            if ($currentUser !== null && ! Gate::check($permission->key)) {
-                return null;
-            }
-
-            if ($user !== null && ! $user->can($permission->key)) {
+        return $permissions->map(function (Permission $permission) use ($currentUser, $user): ?Permission {
+            if (
+                ! ($currentUser !== null && Gate::check($permission->key)) &&
+                ! ($user !== null && $user->can($permission->key))
+            ) {
                 return null;
             }
 
@@ -999,7 +1006,7 @@ class UserPermissions
         $groupPermissions = $this->canonicalPermissionNames($groupPermissions);
         $filteredPermissions = [];
 
-        if (! empty($postedPermissions)) {
+        if ($postedPermissions !== []) {
             foreach ($this->getAllPermissions() as $group) {
                 $this->findSelectedPermissions(
                     permissionsGroup: $group->permissions,
@@ -1026,7 +1033,7 @@ class UserPermissions
         $storedPermissions = array_map(Str::lower(...), $storedPermissions);
 
         return collect($postedPermissions)
-            ->filter(fn (string $permission) => ! $this->validatePermission($permission)
+            ->filter(fn (string $permission): bool => ! $this->validatePermission($permission)
                 && in_array(Str::lower($permission), $storedPermissions, true))
             ->unique(Str::lower(...))
             ->values()
@@ -1100,8 +1107,8 @@ class UserPermissions
     private function permissionNamesByLowercase(): Collection
     {
         return $this->getAllPermissions()
-            ->flatMap(fn (PermissionGroup $group) => $this->collectPermissionNames($group->permissions))
-            ->mapWithKeys(fn (string $permission) => [Str::lower($permission) => $permission]);
+            ->flatMap(fn (PermissionGroup $group): Collection => $this->collectPermissionNames($group->permissions))
+            ->mapWithKeys(fn (string $permission): array => [Str::lower($permission) => $permission]);
     }
 
     /**

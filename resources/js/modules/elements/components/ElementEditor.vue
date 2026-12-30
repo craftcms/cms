@@ -16,6 +16,7 @@
     provide,
     ref,
     shallowReactive,
+    useId,
     useTemplateRef,
     watch,
     type Component,
@@ -70,7 +71,9 @@
   import {openSlideout} from '@/common/slideouts';
   import {registerActions} from '@/modules/command-palette/registry';
   import type {CommandPaletteItem} from '@/modules/command-palette/types';
+  import {menuShortcutHotkey} from '@/modules/command-palette/keys';
   import {firstFocusableWithin} from '@/common/utils/dom';
+  import {UiFieldIdScope} from '@/modules/ui/runtime';
 
   interface CreatedReleaseResponse {
     release?: {
@@ -101,13 +104,15 @@
     root: () => contentEl.value,
   });
 
+  provide(UiFieldIdScope, `element-editor-${useId()}`);
+
   const {
     activity,
     activityTimelineVersion,
     autosave,
     addToRelease,
     discardDraft,
-    errors,
+    errorPaths,
     form,
     uiPayload,
     onMutation,
@@ -117,9 +122,10 @@
     refreshUi,
     refreshLayout,
     save,
-    sidebarErrors,
     sidebarPayload,
     sidebarRenderer,
+    fieldErrors,
+    sidebarFieldErrors,
     startEditingDraft,
     releaseDraftLocked,
     submitAction,
@@ -147,24 +153,6 @@
     provide(AssistantEditorKey, assistantEditor);
     onBeforeUnmount(registerAssistantEditor(assistantEditor));
   }
-
-  /**
-   * Fields outside of a tab — in a field layout whose tab was never saved,
-   * say — need the spacing a tab would otherwise give them.
-   */
-  const hasUntabbedFields = computed(
-    () =>
-      uiPayload.value?.nodes.some((node) => node.component !== 'craft:tab') ??
-      false
-  );
-
-  /** Whether the content starts with a tab strip, which sits flush with its top. */
-  const hasContentTabs = computed(
-    () =>
-      (uiPayload.value?.nodes.filter(
-        (node) => node.component === 'craft:tab' && !isSidebarTab(node)
-      ).length ?? 0) > 1
-  );
 
   /** Field layout tabs that render as details panels, rather than tabs. */
   const sidebarTabs = computed(
@@ -301,7 +289,8 @@
   }
 
   function primaryAction(options?: FormSaveOptions): void {
-    if (payload.editorActions.primary.panelId) {
+    // A slideout's "Save and continue editing" saves, as Cmd/Ctrl+S does.
+    if (payload.editorActions.primary.panelId && options?.redirect !== false) {
       detailsPanels.value?.select(payload.editorActions.primary.panelId);
       return;
     }
@@ -384,8 +373,9 @@
       Boolean(livePreviewTarget.value)
   );
 
-  // The AI assistant's panel goes in the screen the editor is shown in, such
-  // as a slideout, and in Live Preview's pane while it holds the content.
+  // The AI assistant's panel goes in the slideout the editor is shown in, and
+  // in Live Preview's pane while it holds the content. On a page, Ask AI stays
+  // in the global footer.
   const screenPanels = useScreenPanels();
   onBeforeUnmount(
     registerAssistantScreen(
@@ -393,7 +383,8 @@
         contentInPreview.value
           ? (livePreviewPane.value?.panels ?? null)
           : screenPanels,
-      Boolean(assistantParams)
+      Boolean(assistantParams),
+      () => isSlideout || contentInPreview.value
     )
   );
   // The content's height, kept while it's away so the page doesn't collapse
@@ -505,6 +496,7 @@
           label: action.label,
           description,
           icon: 'floppy-disk',
+          shortcut: menuShortcutHotkey(action.shortcut),
           run: action.onClick,
         })),
         ...saveButtons.value
@@ -513,7 +505,7 @@
             id: `editor-button-${index}`,
             label: button.label,
             description,
-            icon: 'pen-to-square',
+            icon: 'floppy-disk',
             run: button.onClick,
           }))
       );
@@ -560,7 +552,7 @@
         id: 'editor-copy-id',
         label: t('Copy ID'),
         description,
-        icon: 'clipboard',
+        icon: 'custom-icons/clone-dashed',
         action: {type: 'clipboard', value: String(id)},
       });
 
@@ -569,7 +561,7 @@
           id: 'editor-copy-reference-tag',
           label: t('Copy reference tag'),
           description,
-          icon: 'clipboard',
+          icon: 'custom-icons/clone-dashed',
           action: {type: 'clipboard', value: `{${payload.refHandle}:${id}}`},
         });
       }
@@ -580,7 +572,7 @@
         id: 'editor-copy-url',
         label: t('Copy URL'),
         description,
-        icon: 'clipboard',
+        icon: 'custom-icons/clone-dashed',
         action: {type: 'clipboard', value: payload.elementUrl},
       });
     }
@@ -604,7 +596,8 @@
     submitButtonLabel: payload.editorActions.primary.label,
     // The element supplies its own full set of alternate saves — including its
     // own "Save and continue editing" — so the layout's default would duplicate.
-    defaultFormActions: [],
+    // A slideout leaves the element's out, so it gets the layout's instead.
+    defaultFormActions: isSlideout && !workflowActionsOnly ? undefined : [],
     formActions: workflowActionsOnly ? [] : formActionItems.value,
     formAdditionalButtons: workflowActionsOnly ? [] : saveButtons.value,
     editUrl: payload.cpEditUrl,
@@ -614,7 +607,11 @@
 <template>
   <!-- The shell's own summary is worded for settings screens. -->
   <LayoutSlot v-if="form.hasErrors" name="error-summary">
-    <ErrorSummary :errors="form.errors" :title="t('Couldn’t save changes')" />
+    <ErrorSummary
+      :errors="form.errors"
+      :error-paths="errorPaths"
+      :title="t('Couldn’t save changes')"
+    />
   </LayoutSlot>
 
   <LayoutSlot
@@ -664,7 +661,7 @@
       :key="button.label"
       type="button"
       :variant="button.variant ?? 'outline'"
-      @click="dispatchBehavior(button.behavior, false, $event)"
+      @click="dispatchBehavior(button.behavior, false, $event, button.label)"
     >
       <craft-icon
         v-if="button.icon"
@@ -754,7 +751,6 @@
         <craft-callout
           v-if="payload.workflow.convertedToDraft && !workflowReviewLocked"
           variant="warning"
-          icon="triangle-exclamation"
           rounded="none"
           appearance="fill"
         >
@@ -843,7 +839,6 @@
         <craft-callout
           v-if="activity.isStale.value"
           variant="warning"
-          icon="triangle-exclamation"
           appearance="fill"
           rounded="none"
         >
@@ -916,7 +911,6 @@
         <craft-callout
           v-if="payload.mergeNotice"
           variant="warning"
-          icon="triangle-exclamation"
           rounded="none"
           appearance="fill"
         >
@@ -935,27 +929,24 @@
     <craft-spinner :label="t('Loading')"></craft-spinner>
   </div>
   <Teleport :to="livePreviewTarget" :disabled="!contentInPreview" defer>
-    <div ref="content" :class="hasContentTabs ? 'pb-lg' : 'py-lg'">
-      <CpContainer>
+    <div ref="content" class="element-editor__content">
+      <CpContainer class="pt-md pb-lg">
         <component
           :is="formWrapper ?? 'div'"
           v-bind="formWrapper ? {editor, region: 'content'} : {}"
         >
-          <component
-            :is="hasUntabbedFields ? 'craft-field-group' : 'div'"
-            v-if="uiPayload"
-          >
+          <div v-if="uiPayload">
             <UiRenderer
               ref="renderer"
               :payload="uiPayload"
-              :errors="errors"
+              :errors="fieldErrors"
               :refresh="uiPayload.refreshable ? refreshLayout : undefined"
               :modified="autosave.modified.value"
               :read-only="fieldsLocked"
               :sidebar-tab-outlets="sidebarTabOutlets"
               @update:mutation="onMutation"
             />
-          </component>
+          </div>
         </component>
 
         <slot :payload="payload" />
@@ -1048,16 +1039,16 @@
               :is="formWrapper ?? 'div'"
               v-bind="formWrapper ? {editor, region: 'sidebar'} : {}"
             >
-              <craft-field-group v-if="sidebarPayload">
+              <div v-if="sidebarPayload">
                 <UiRenderer
                   ref="sidebarRenderer"
                   :payload="sidebarPayload"
-                  :errors="sidebarErrors"
+                  :errors="sidebarFieldErrors"
                   :modified="autosave.modified.value"
                   :read-only="fieldsLocked"
                   @update:mutation="onSidebarMutation"
                 />
-              </craft-field-group>
+              </div>
             </component>
           </template>
         </MetadataDetailsContent>

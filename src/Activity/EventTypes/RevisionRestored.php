@@ -18,7 +18,7 @@ class RevisionRestored extends ActivityEventType
 {
     protected const string LABEL = 'Restored a revision';
 
-    protected const string ICON = 'rotate-left';
+    protected const string ICON = 'arrow-rotate-left';
 
     public function __construct(
         ElementInterface $subject,

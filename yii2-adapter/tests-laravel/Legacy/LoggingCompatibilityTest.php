@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+use craft\log\ContextProcessor;
+use craft\log\MonologTarget;
 use CraftCms\Yii2Adapter\Log\LogTarget;
 use Illuminate\Support\Facades\Log;
+use Monolog\Level;
+use Monolog\LogRecord;
 use yii\log\Target;
 
 it('dispatches legacy log messages to configured targets', function(): void {
@@ -41,6 +45,25 @@ it('forwards legacy log messages to Laravel without legacy default targets', fun
             && $context['category'] === 'custom-module')
         ->atLeast()
         ->once();
+});
+
+it('masks authorization headers in Monolog request context', function(): void {
+    $server = $_SERVER;
+    $_SERVER['HTTP_AUTHORIZATION'] = 'Basic ' . base64_encode('client-id:client-secret');
+    $_SERVER['HTTP_X_CRAFT_AUTHORIZATION'] = 'Bearer access-token';
+    $_SERVER['HTTP_X_FORWARDED_FOR'] = '203.0.113.1';
+
+    try {
+        $processor = new ContextProcessor(vars: ['_SERVER'], maskVars: (new MonologTarget(['name' => 'test']))->maskVars);
+        $record = $processor(new LogRecord(new DateTimeImmutable(), 'test', Level::Error, 'Message'));
+    } finally {
+        $_SERVER = $server;
+    }
+
+    expect($record->context['vars']['_SERVER'])
+        ->HTTP_AUTHORIZATION->toBe('***')
+        ->HTTP_X_CRAFT_AUTHORIZATION->toBe('***')
+        ->HTTP_X_FORWARDED_FOR->toBe('203.0.113.1');
 });
 
 class CapturingLegacyLogTarget extends Target

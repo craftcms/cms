@@ -57,8 +57,12 @@ type Site = {
 /** Shape of the legacy global `Craft` object that this package relies on. */
 export interface CraftGlobal {
   setCookie(name: string, value: string): void;
+  /** The control panel's language, which picks plural forms in translated messages. */
+  language?: string;
   /** The user's formatting locale, as a BCP 47 language tag. */
   formattingLocale?: string;
+  /** Scopes local storage keys to this install. */
+  systemUid?: string;
 }
 
 /**

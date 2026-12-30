@@ -147,7 +147,7 @@ it('stays closed when an item is chosen while it is still opening', async () => 
 
   invoker.click();
   item.click();
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await menu.updateComplete;
 
   expect(menu.open).toBe(false);
   expect(item.checkVisibility()).toBe(false);

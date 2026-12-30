@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -9,18 +10,23 @@ namespace craft\web;
 
 use Craft;
 use craft\events\DefineBehaviorsEvent;
+use craft\helpers\App;
 use CraftCms\Cms\Auth\Concerns\ConfirmsPasswords;
 use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Component\Contracts\Chippable;
 use CraftCms\Cms\Component\Contracts\Identifiable;
 use CraftCms\Cms\Cp\Html\ElementHtml;
+use CraftCms\Cms\Http\Middleware\AuthenticateStatefulRequest;
+use CraftCms\Cms\Http\Middleware\PreventRequestForgery;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 use yii\base\Action;
+use yii\base\InlineAction;
 use yii\base\InvalidConfigException;
 use yii\base\Model;
 use yii\web\BadRequestHttpException;
@@ -89,7 +95,6 @@ abstract class Controller extends \yii\web\Controller
      * Controllers should override this method instead of [[behaviors()]] so [[EVENT_DEFINE_BEHAVIORS]] handlers can
      * modify the class-defined behaviors.
      *
-     * @return array
      * @since 4.5.0
      */
     protected function defineBehaviors(): array
@@ -97,9 +102,6 @@ abstract class Controller extends \yii\web\Controller
         return [];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         $behaviors = $this->defineBehaviors();
@@ -115,7 +117,6 @@ abstract class Controller extends \yii\web\Controller
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException if [[$allowAnonymous]] is set to an invalid value
      */
     public function init(): void
@@ -142,6 +143,11 @@ abstract class Controller extends \yii\web\Controller
         }
 
         parent::init();
+    }
+
+    public function createAction($id)
+    {
+        return App::createAction($this, $id, fn (string $id) => parent::createAction($id));
     }
 
     /**
@@ -206,10 +212,26 @@ abstract class Controller extends \yii\web\Controller
         $isLive = !app()->isDownForMaintenance();
         $test = $isLive ? self::ALLOW_ANONYMOUS_LIVE : self::ALLOW_ANONYMOUS_OFFLINE;
 
+        // Controllers may set $allowAnonymous to a bool after init(), such as in beforeAction()
+        if (is_bool($this->allowAnonymous)) {
+            $this->allowAnonymous = (int)$this->allowAnonymous;
+        }
+
         if (is_int($this->allowAnonymous)) {
             $allowAnonymous = $this->allowAnonymous;
         } else {
             $allowAnonymous = $this->allowAnonymous[$action->id] ?? self::ALLOW_ANONYMOUS_NEVER;
+
+            // Also honor keys that name an inline action the way Yii 2.0.55 and earlier allowed, such as `step-2`
+            // for `step2`, unless that key is an action of its own
+            if ($action instanceof InlineAction) {
+                $actionMap = $this->actions();
+                foreach ($this->allowAnonymous as $key => $value) {
+                    if (!isset($actionMap[$key]) && $key !== $action->id && App::normalizeActionId($key) === $action->id) {
+                        $allowAnonymous |= $value;
+                    }
+                }
+            }
         }
 
         if (!($test & $allowAnonymous)) {
@@ -245,8 +267,6 @@ abstract class Controller extends \yii\web\Controller
     /**
      * Returns the currently logged-in user.
      *
-     * @param bool $autoRenew
-     * @return User|null
      * @see \yii\web\User::getIdentity()
      * @since 4.3.0
      */
@@ -261,7 +281,6 @@ abstract class Controller extends \yii\web\Controller
      * @param string $template The name of the template to load
      * @param array $variables The variables that should be available to the template
      * @param string|null $templateMode The template mode to use
-     * @return YiiResponse
      * @throws InvalidArgumentException if the view file does not exist.
      */
     public function renderTemplate(string $template, array $variables = [], ?string $templateMode = null): YiiResponse
@@ -280,7 +299,6 @@ abstract class Controller extends \yii\web\Controller
     /**
      * Sends a control panel screen response.
      *
-     * @return Response
      * @since 4.0.0
      */
     public function asCpScreen(): Response
@@ -298,7 +316,6 @@ abstract class Controller extends \yii\web\Controller
     /**
      * Sends a control panel modal response.
      *
-     * @return Response
      * @since 5.0.0
      */
     public function asCpModal(): Response
@@ -316,10 +333,8 @@ abstract class Controller extends \yii\web\Controller
     /**
      * Sends a failure response.
      *
-     * @param string|null $message
      * @param array $data Additional data to include in the JSON response
      * @param array $routeParams The route params to send back to the template
-     * @return YiiResponse|null
      * @since 4.0.0
      */
     public function asFailure(
@@ -336,7 +351,7 @@ abstract class Controller extends \yii\web\Controller
 
         $this->setFailFlash($message);
 
-        if (!empty($routeParams)) {
+        if ($routeParams !== []) {
             Craft::$app->getUrlManager()->setRouteParams($routeParams);
         }
 
@@ -346,11 +361,9 @@ abstract class Controller extends \yii\web\Controller
     /**
      * Sends a success response.
      *
-     * @param string|null $message
      * @param array $data Additional data to include in the JSON response
      * @param string|null $redirect The URL to redirect the request
      * @param array $notificationSettings Control panel notification settings
-     * @return YiiResponse|null
      * @since 4.0.0
      */
     public function asSuccess(
@@ -389,11 +402,9 @@ abstract class Controller extends \yii\web\Controller
      * Sends a failure response for a model.
      *
      * @param object $model The model that was being operated on
-     * @param string|null $message
      * @param string|null $modelName The route param name that the model should be set to
      * @param array $data Additional data to include in the JSON response
      * @param array $routeParams Additional route params that should be set for the next controller action
-     * @return YiiResponse|null
      * @since 4.0.0
      */
     public function asModelFailure(
@@ -422,11 +433,9 @@ abstract class Controller extends \yii\web\Controller
      * Sends a success response for a model.
      *
      * @param object $model The model that was being operated on
-     * @param string|null $message
      * @param string|null $modelName The route param name that the model should be set to
      * @param array $data Additional data to include in the JSON response
      * @param string|null $redirect The default URL to redirect the request
-     * @return YiiResponse
      * @since 4.0.0
      */
     public function asModelSuccess(
@@ -577,6 +586,31 @@ abstract class Controller extends \yii\web\Controller
     }
 
     /**
+     * Returns whether the request authenticates with the session, as a request from a first-party front end listed in
+     * the `security.statefulDomains` config setting, for actions whose clients otherwise send tokens.
+     *
+     * Those actions disable CSRF validation, as token requests can’t send a CSRF token. Requests from stateful domains
+     * that don’t send a bearer token use the session instead, so their CSRF token is validated, as it is for any other
+     * session request that changes data. Guests that send no CSRF token are treated like any other request.
+     *
+     * @throws BadRequestHttpException if the CSRF token is invalid
+     * @since 5.13.0
+     */
+    public function authenticateStatefulRequest(): bool
+    {
+        $request = request();
+
+        try {
+            // Craft’s own middleware, as the bound one skips verification for actions that disable CSRF validation
+            (new AuthenticateStatefulRequest(app(PreventRequestForgery::class)))->handle($request, fn (): \Illuminate\Http\Response => new \Illuminate\Http\Response());
+        } catch (TokenMismatchException $e) {
+            throw new BadRequestHttpException(Craft::t('yii', 'Unable to verify your data submission.'), previous: $e);
+        }
+
+        return $request->attributes->get(AuthenticateStatefulRequest::ATTRIBUTE) === true;
+    }
+
+    /**
      * Throws a 400 error if the current request doesn’t have a valid Craft token.
      *
      * @throws BadRequestHttpException if the request does not have a valid Craft token
@@ -654,7 +688,6 @@ abstract class Controller extends \yii\web\Controller
      * Gets the `redirect` param specified in the POST data.
      *
      * @param object|null $object Object containing properties that should be parsed for in the URL.
-     * @return string|null
      * @throws BadRequestHttpException if the redirect param was tampered with
      * @since 4.0.0
      */
@@ -686,7 +719,6 @@ abstract class Controller extends \yii\web\Controller
      * @param object|null $object Object containing properties that should be parsed for in the URL.
      * @param string|null $default The default URL to redirect them to, if no 'redirect' parameter exists. If this is left
      * null, then the current request’s path will be used.
-     * @return YiiResponse
      * @throws BadRequestHttpException if the redirect param was tampered with
      */
     public function redirectToPostedUrl(?object $object = null, ?string $default = null): YiiResponse
@@ -741,7 +773,6 @@ abstract class Controller extends \yii\web\Controller
      * Responds to the request with a JSON error message.
      *
      * @param string $error The error message.
-     * @return YiiResponse
      * @deprecated in 4.0.0. [[asFailure()]] should be used instead.
      */
     public function asErrorJson(string $error): YiiResponse
@@ -750,10 +781,8 @@ abstract class Controller extends \yii\web\Controller
     }
 
     /**
-     * @inheritdoc
      * @param string|array|null $url
      * @param int $statusCode
-     * @return YiiResponse
      */
     public function redirect($url, $statusCode = 302): YiiResponse
     {

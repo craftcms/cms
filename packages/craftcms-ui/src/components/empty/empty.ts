@@ -13,12 +13,18 @@ import '../icon/icon';
  * @slot - Content shown after the message, usually the action to take.
  * @slot graphic - Artwork shown above the message, replacing the `icon`.
  * @slot content - The message region, replacing the `label`.
+ *
+ * @cssproperty [--c-empty-min-height] - Minimum height of the empty state, border included.
  */
 export default class CraftEmpty extends LitElement {
   static override styles = [
     css`
       .cp-empty {
-        min-height: calc(120rem / 16);
+        box-sizing: border-box;
+        min-height: var(
+          --c-empty-min-height,
+          calc(120rem / 16 + var(--c-spacing-lg) * 2 + 2px)
+        );
         display: grid;
         place-items: center;
         border-radius: var(--c-radius-md);
@@ -65,15 +71,17 @@ export default class CraftEmpty extends LitElement {
       <div class="cp-empty">
         <div class="cp-empty__content">
           <slot name="graphic">
-            ${this.icon
-              ? html`
-                  <craft-icon
-                    class="cp-empty__icon"
-                    name="${this.icon}"
-                    style="font-size: calc(48rem / 16)"
-                  ></craft-icon>
-                `
-              : nothing}
+            ${
+              this.icon
+                ? html`
+                    <craft-icon
+                      class="cp-empty__icon"
+                      name="${this.icon}"
+                      style="font-size: calc(48rem / 16)"
+                    ></craft-icon>
+                  `
+                : nothing
+            }
           </slot>
           <slot name="content">
             <p class="label">${this.label}</p>

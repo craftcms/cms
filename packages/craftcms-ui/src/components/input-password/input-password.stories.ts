@@ -1,24 +1,20 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './input-password.js';
 import type CraftInputPassword from './input-password.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `input-password.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `input-password.ts` surfaces it here without touching this file.
  *
- * The template is written out rather than generated: the value is the
- * `value` property rather than an attribute, and the label is a slot.
+ * The template is written out rather than left to the default render so the
+ * label is slotted as a `<label>` element.
  */
-const {args, argTypes} = getStorybookHelpers<CraftInputPassword>(
-  'craft-input-password'
-);
-
-type CraftInputPasswordArgs = CraftInputPassword & typeof args;
+type CraftInputPasswordArgs = Partial<CraftInputPassword> &
+  Record<`${string}-${string}`, unknown>;
 
 /** The shell every story shares, so each one only supplies its args. */
 const field = (args: Record<string, unknown>) => html`
@@ -27,9 +23,11 @@ const field = (args: Record<string, unknown>) => html`
     .value="${args.value ?? ''}"
   >
     <label slot="label">${args['label-slot']}</label>
-    ${args['help-text-slot']
-      ? html`<span slot="help-text">${args['help-text-slot']}</span>`
-      : ''}
+    ${
+      args['help-text-slot']
+        ? html`<span slot="help-text">${args['help-text-slot']}</span>`
+        : ''
+    }
   </craft-input-password>
 `;
 
@@ -37,12 +35,10 @@ const meta = {
   title: 'Form Controls/Text Controls/Input Password',
   component: 'craft-input-password',
   args: {
-    ...args,
     'label-slot': 'Password',
     'help-text-slot': 'Use the eye button to show or hide what you typed.',
     value: 'SuperSecurePassword123',
   },
-  argTypes,
   render: (args) => field(args),
 } satisfies Meta<CraftInputPasswordArgs>;
 

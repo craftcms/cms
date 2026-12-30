@@ -85,7 +85,7 @@ class CustomWidgets
 
     public function fromType(string $type): ?CustomWidgetDefinition
     {
-        return $this->all()->first(fn (CustomWidgetDefinition $definition) => $definition->type() === $type);
+        return $this->all()->first(fn (CustomWidgetDefinition $definition): bool => $definition->type() === $type);
     }
 
     private function definition(SplFileInfo $file): CustomWidgetDefinition

@@ -36,6 +36,8 @@ class LoginRateLimiter
 
     private function key(Request $request): string
     {
-        return mb_strtolower((string) $request->input('loginName')).'|'.$request->ip();
+        $loginName = $request->input('loginName');
+
+        return mb_strtolower(is_string($loginName) ? $loginName : '').'|'.$request->ip();
     }
 }

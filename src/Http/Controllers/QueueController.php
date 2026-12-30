@@ -7,8 +7,10 @@ namespace CraftCms\Cms\Http\Controllers;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Requests\TableRequest;
 use CraftCms\Cms\Http\RespondsWithFlash;
+use CraftCms\Cms\Queue\Enums\JobStatus;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Utility\Utilities;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,6 +18,7 @@ use Illuminate\Support\Facades\Artisan;
 use Symfony\Component\HttpFoundation\Response;
 
 use function CraftCms\Cms\maxPowerCaptain;
+use function CraftCms\Cms\t;
 
 /**
  * @since 6.0.0
@@ -32,37 +35,40 @@ readonly class QueueController
 
     public function run(): Response
     {
-        if (app()->isDownForMaintenance() || ! Cms::config()->runQueueAutomatically) {
-            return response()->make();
+        // Every call must reach this action to start pending jobs.
+        $response = ResponseHeaders::preventCaching(response()->make());
+
+        if (app()->isDownForMaintenance() || ! Cms::config()->queue->runAutomatically) {
+            return $response;
         }
 
         if ($this->jobProgress->hasReservedJobs() || ! $this->jobProgress->hasPendingJobs()) {
-            return response()->make();
+            return $response;
         }
 
-        app()->terminating(function () {
+        app()->terminating(function (): void {
             maxPowerCaptain();
 
             Artisan::call('queue:work', [
-                '--queue' => collect([Cms::config()->queueName, Cms::config()->lowPriorityQueueName])
+                '--queue' => collect([Cms::config()->queue->name, Cms::config()->queue->lowPriorityName])
                     ->unique()
                     ->join(','),
                 '--memory' => Cms::config()->phpMaxMemoryLimit ?: '1536M',
-                '--once',
+                '--once' => true,
             ]);
         });
 
-        return response()->make();
+        return $response;
     }
 
     public function jobInfo(): JsonResponse
     {
         $limit = $this->request->integer('limit') ?: null;
 
-        return new JsonResponse([
+        return ResponseHeaders::preventCaching(new JsonResponse([
             'total' => $this->jobProgress->getTotalJobs(),
             'jobs' => $this->jobProgress->getJobInfo($limit),
-        ]);
+        ]));
     }
 
     /**
@@ -91,9 +97,14 @@ readonly class QueueController
             abort(403, 'User is not authorized to perform this action.');
         }
 
+        if ($this->jobProgress->getProgress($id)?->status === JobStatus::Failed) {
+            app('queue.failer')->forget($id);
+        }
+
         $this->jobProgress->cancel($id);
 
-        return $this->asSuccess();
+        // The job's page is gone along with it
+        return $this->asSuccess(t('Job released.'), redirect: route('craft.cp.utilities.show', ['id' => Utilities\QueueManager::id()]));
     }
 
     public function cancelAll(): Response
@@ -104,7 +115,7 @@ readonly class QueueController
 
         $this->jobProgress->clear();
 
-        return $this->asSuccess();
+        return $this->asSuccess(t('All jobs released.'));
     }
 
     public function retry(string $id): Response
@@ -113,13 +124,15 @@ readonly class QueueController
             abort(403, 'User is not authorized to perform this action.');
         }
 
+        $reserved = $this->jobProgress->jobsQuery()->where('uid', $id)->value('status') === JobStatus::Reserved;
+
         Artisan::call('queue:retry', [
             'id' => $id,
         ]);
 
         $this->run();
 
-        return $this->asSuccess();
+        return $this->asSuccess($reserved ? t('Job restarted.') : t('Job retried.'));
     }
 
     public function retryAll(): Response
@@ -134,6 +147,6 @@ readonly class QueueController
 
         $this->run();
 
-        return $this->asSuccess();
+        return $this->asSuccess(t('Retrying all failed jobs.'));
     }
 }

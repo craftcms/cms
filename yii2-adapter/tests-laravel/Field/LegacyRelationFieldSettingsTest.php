@@ -13,11 +13,11 @@ use Illuminate\Support\Facades\File;
 
 uses(DatabaseTestCase::class);
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->actingAs(User::findOne());
 });
 
-it('renders the shared relation field settings template through craft.cp', function() {
+it('renders the shared relation field settings template through craft.cp', function(): void {
     $html = (new Users())->getSettingsHtml();
 
     expect($html)
@@ -26,7 +26,7 @@ it('renders the shared relation field settings template through craft.cp', funct
         ->not->toContain('&lt;craft-');
 });
 
-it('renders the legacy Entries and Assets settings templates', function(string $class, string $setting) {
+it('renders the legacy Entries and Assets settings templates', function(string $class, string $setting): void {
     $html = (new $class())->getSettingsHtml();
 
     expect($html)
@@ -38,7 +38,7 @@ it('renders the legacy Entries and Assets settings templates', function(string $
     'assets' => [Assets::class, 'showUnpermittedVolumes'],
 ]);
 
-it('renders a settings template declared by a subclass', function() {
+it('renders a settings template declared by a subclass', function(): void {
     $dir = sys_get_temp_dir() . '/relation-settings-' . uniqid();
     mkdir($dir);
     file_put_contents("$dir/settings.twig", 'custom settings for {{ field.handle }}');

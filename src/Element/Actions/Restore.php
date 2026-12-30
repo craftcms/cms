@@ -51,7 +51,7 @@ class Restore extends ElementAction
     public function getTriggerHtml(): ?string
     {
         // Only enable for restorable/savable elements
-        HtmlStack::jsWithVars(fn ($type, $attribute) => <<<JS
+        HtmlStack::jsWithVars(fn ($type, $attribute): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,
@@ -80,7 +80,8 @@ JS, [
         $anyFail = false;
 
         foreach ($query->cursor() as $element) {
-            if (! Gate::check('save', $element)) {
+            // (A draft that shares a nested element can't authorize changing it in a live owner.)
+            if (! Gate::check('saveWithOwners', $element)) {
                 continue;
             }
 

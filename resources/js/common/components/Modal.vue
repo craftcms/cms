@@ -113,6 +113,9 @@
     )
       return;
 
+    // An open menu or popover inside claimed this Escape, so it closes, not the modal
+    if (event.type === 'keydown' && event.defaultPrevented) return;
+
     event.preventDefault();
     event.stopPropagation();
     if (props.isActive && props.dismissible && isTop.value)
@@ -206,6 +209,7 @@
         <div v-if="resizable" class="resize-frame">
           <craft-resize-grips
             .target="content"
+            :storage-key="storageKey"
             @craft-resize="
               (event: CustomEvent<ResizeGripsSize>) => resize(event.detail)
             "
@@ -236,7 +240,7 @@
     -webkit-overflow-scrolling: touch;
     border-radius: var(--c-modal-radius);
     position: relative;
-    overflow-y: scroll;
+    overflow-y: auto;
     overscroll-behavior: contain;
     /* Keeps the slotted content's own z-indexes — a sticky pane footer, say —
      from painting over the modal's chrome, such as the resize handle. Nothing

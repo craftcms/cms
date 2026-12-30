@@ -16,7 +16,7 @@ return new class extends Migration
             return;
         }
 
-        Schema::table(Table::ASSETINDEXDATA, function (Blueprint $table) {
+        Schema::table(Table::ASSETINDEXDATA, function (Blueprint $table): void {
             $table->string('status')->default('pending');
         });
 
@@ -34,14 +34,14 @@ return new class extends Migration
 
         Schema::createIndex(Table::ASSETINDEXDATA, ['sessionId', 'status', 'id']);
 
-        Schema::table(Table::ASSETINDEXDATA, function (Blueprint $table) {
+        Schema::table(Table::ASSETINDEXDATA, function (Blueprint $table): void {
             $table->dropColumn(['isSkipped', 'inProgress', 'completed']);
         });
     }
 
     public function down(): void
     {
-        Schema::table(Table::ASSETINDEXDATA, function (Blueprint $table) {
+        Schema::table(Table::ASSETINDEXDATA, function (Blueprint $table): void {
             $table->boolean('isSkipped')->default(false)->nullable();
             $table->boolean('inProgress')->default(false)->nullable();
             $table->boolean('completed')->default(false)->nullable();
@@ -64,7 +64,7 @@ return new class extends Migration
 
         $indexName = Schema::indexName(Table::ASSETINDEXDATA, ['sessionId', 'status', 'id']);
 
-        Schema::table(Table::ASSETINDEXDATA, function (Blueprint $table) use ($indexName) {
+        Schema::table(Table::ASSETINDEXDATA, function (Blueprint $table) use ($indexName): void {
             $table->dropIndex($indexName);
             $table->dropColumn('status');
         });

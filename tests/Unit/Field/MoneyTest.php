@@ -17,7 +17,7 @@ test('construct', function (array $config, array $expected) {
     $field = new Money($config);
 
     foreach ($expected as $attr => $value) {
-        expect($field->$attr)->toBe($value);
+        expect($field->{$attr})->toBe($value);
     }
 })->with([
     [
@@ -50,6 +50,29 @@ test('construct', function (array $config, array $expected) {
     ],
 ]);
 
+test('construct rejects minor units it can’t store', function (string $min) {
+    $field = new Money(['min' => $min, 'max' => '-5']);
+
+    expect($field->validate(['min', 'max']))->toBeFalse()
+        ->and($field->errors()->get('min'))->toBe(['Min Value is invalid.'])
+        ->and($field->errors()->get('max'))->toBe([])
+        ->and($field->validate(['currency']))->toBeTrue();
+
+    $field->min = 525;
+
+    expect($field->validate(['min', 'max']))->toBeFalse()
+        ->and($field->errors()->get('min'))->toBe([])
+        ->and($field->errors()->get('max'))->toBe(['Max Value must be no less than $5.25.']);
+
+    $field->min = null;
+
+    expect($field->validate(['min', 'max']))->toBeTrue();
+})->with([
+    'fractional minor units' => ['5.25'],
+    'beyond the integer range' => ['100000000000000000000'],
+    'leading zeros' => ['007'],
+]);
+
 test('normalizeValue', function (mixed $money, string $value, ?string $defaultValue) {
     $this->field->defaultValue = $defaultValue !== null ? (float) $defaultValue : null;
     $normalized = $this->field->normalizeValue($money, null);
@@ -76,6 +99,7 @@ test('getTableAttributeHtml', function (mixed $value, string $expected, ?string 
 })->with([
     [new \Money\Money('100', new Currency('USD')), '$1.00', null],
     ['$1.00', '$1.00', null],
+    ['<b>12</b>', '&lt;b&gt;12&lt;/b&gt;', null],
     [new \Money\Money('100', new Currency('USD')), "US$\xc2\xa01,00", 'nl'],
 ]);
 
@@ -106,6 +130,8 @@ test('conditions compare exact amounts in the currency units', function (?string
     expect(new ReflectionMethod($rule, 'matchFieldValue')->invoke($rule, $money))->toBe($expected);
 })->with([
     ['100', '=', '1', '', true, 'USD'],
+    ['100', '=', 'x', '', false, 'USD'],
+    ['100', 'between', '0', 'x', false, 'USD'],
     ['100', '!=', '1', '', false, 'USD'],
     ['9007199254740993', '=', '90071992547409.93', '', true, 'USD'],
     ['9007199254740993', '=', '90071992547409.92', '', false, 'USD'],

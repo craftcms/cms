@@ -36,7 +36,7 @@ class User extends ElementResolver
         } else {
             // If not, get the prepared element query
             /** @var UserQuery $query */
-            $query = $source->$fieldName;
+            $query = $source->{$fieldName};
         }
 
         // If it's preloaded, it's preloaded.
@@ -44,7 +44,8 @@ class User extends ElementResolver
             return $query;
         }
 
-        if (! GqlHelper::canQueryAllUsers()) {
+        $canQuerySoloUser = Edition::get() === Edition::Solo && GqlHelper::canSchema('usergroups.solo');
+        if (! $canQuerySoloUser && ! GqlHelper::canQueryAllUsers()) {
             if ($groups = Arr::pull($arguments, 'group')) {
                 $query->group($groups);
             }
@@ -57,17 +58,17 @@ class User extends ElementResolver
 
             if (Edition::get() < Edition::Pro) {
                 $availableGroupUids = UserGroups::getAllGroups()->pluck('uid')->all();
-                $pairs['usergroups'] = array_filter($pairs['usergroups'] ?? [], fn ($uid) => in_array($uid, $availableGroupUids));
+                $pairs['usergroups'] = array_filter($pairs['usergroups'] ?? [], fn ($uid): bool => in_array($uid, $availableGroupUids));
             }
 
-            $allowedGroupIds = array_filter(array_map(fn (string $uid) => UserGroups::getGroupByUid($uid)->id ?? null, $pairs['usergroups'] ?? []));
+            $allowedGroupIds = array_filter(array_map(fn (string $uid): ?int => UserGroups::getGroupByUid($uid)->id ?? null, $pairs['usergroups'] ?? []));
 
             $query->groupId = $query->groupId ? array_intersect($allowedGroupIds, (array) $query->groupId) : $allowedGroupIds;
         }
 
         foreach ($arguments as $key => $value) {
             try {
-                $query->$key($value);
+                $query->{$key}($value);
             } catch (BadMethodCallException $e) {
                 if ($value !== null) {
                     throw $e;

@@ -42,6 +42,11 @@ export default css`
     ${baseInputWrapperStyles}
   }
 
+  :host([monospace]) .input-group__input {
+    font-family: var(--c-font-mono);
+    font-size: 0.9em;
+  }
+
   .input-group__container {
     border: 0;
   }

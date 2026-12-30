@@ -33,6 +33,8 @@ class Typecast
 
     private const string TYPE_INT_FLOAT = 'int|float';
 
+    private const string TYPE_INT_FALSE = 'int|false';
+
     private const string TYPE_INT_STRING = 'int|string';
 
     private const string TYPE_STRING = 'string';
@@ -62,7 +64,7 @@ class Typecast
     private static array $assignableProperties = [];
 
     /**
-     * Each property's type, as {@see self::propertyType()} resolves it from the class's declarations.
+     * Each property's type, as {@see self::resolvePropertyType()} resolves it from the class's declarations.
      *
      * @var array<class-string, array<string, array{string, bool}|false>>
      */
@@ -79,6 +81,10 @@ class Typecast
      */
     final public static function configure(object $object, array $properties = []): object
     {
+        if ($properties === []) {
+            return $object;
+        }
+
         $class = $object::class;
 
         self::properties($class, $properties);
@@ -88,9 +94,9 @@ class Typecast
             $assignable = $assignableProperties[$name] ?? null;
 
             if ($assignable === false) {
-                $setter = self::setter($class, $name);
+                $setter = self::$setters[$class][$name] ?? null;
                 if ($setter !== null) {
-                    $object->$setter($value);
+                    $object->{$setter}($value);
                 }
 
                 continue;
@@ -102,7 +108,7 @@ class Typecast
             }
 
             try {
-                $object->$name = $value;
+                $object->{$name} = $value;
             } catch (Throwable $error) {
                 match (true) {
                     str_contains($error->getMessage(), 'Cannot modify private(set)') => true,
@@ -116,15 +122,6 @@ class Typecast
         return $object;
     }
 
-    private static function setter(string $class, string $property): ?string
-    {
-        if (! isset(self::$setters[$class])) {
-            self::resolveClassTypes($class);
-        }
-
-        return self::$setters[$class][$property] ?? null;
-    }
-
     /**
      * Typecasts the given property values based on their type declarations.
      *
@@ -133,18 +130,24 @@ class Typecast
      */
     public static function properties(string $class, array &$properties): void
     {
-        if (! isset(self::$types[$class])) {
-            self::resolveClassTypes($class);
-        }
-
         foreach ($properties as $name => &$value) {
-            self::property($class, $name, $value);
+            $type = self::$propertyTypes[$class][$name] ??= self::resolvePropertyType($class, $name);
+            if ($type === false) {
+                continue;
+            }
+
+            [$typeName, $allowsNull] = $type;
+            if ($allowsNull && ($value === null || $value === '')) {
+                $value = null;
+            } elseif (get_debug_type($value) !== $typeName) {
+                self::castValue($typeName, $allowsNull, $value);
+            }
         }
     }
 
     public static function isDateTimeProperty(string $class, string $property): bool
     {
-        $type = self::propertyType($class, $property);
+        $type = self::$propertyTypes[$class][$property] ??= self::resolvePropertyType($class, $property);
 
         if ($type === false) {
             return false;
@@ -161,7 +164,18 @@ class Typecast
             throw new RuntimeException('Only numeric values can be typecast to an integer or float.');
         }
 
-        return (float) (int) $value === (float) $value;
+        if (is_int(+$value)) {
+            return true;
+        }
+
+        $float = (float) $value;
+
+        // Casting a float outside the integer range to an int loses the value.
+        if (! is_finite($float) || $float >= PHP_INT_MAX || $float < PHP_INT_MIN) {
+            return false;
+        }
+
+        return (float) (int) $value === $float;
     }
 
     public static function isIntOrFloat(mixed $value): bool
@@ -177,29 +191,8 @@ class Typecast
         return self::isInt($value) ? (int) $value : (float) $value;
     }
 
-    /**
-     * Typecasts the given property value based on its type declaration.
-     *
-     * @param  class-string  $class  The class name
-     * @param  string  $property  The property name
-     * @param  mixed  $value  The property value
-     */
-    private static function property(string $class, string $property, mixed &$value): void
+    private static function castValue(string $typeName, bool $allowsNull, mixed &$value): void
     {
-        $type = self::propertyType($class, $property);
-
-        if (! $type) {
-            return;
-        }
-
-        [$typeName, $allowsNull] = $type;
-
-        if ($allowsNull && ($value === null || $value === '')) {
-            $value = null;
-
-            return;
-        }
-
         switch ($typeName) {
             case self::TYPE_BOOL:
                 if ($value === null || is_scalar($value)) {
@@ -211,17 +204,30 @@ class Typecast
                 }
 
                 return;
+            case self::TYPE_INT_FALSE:
+                if (is_string($value) && is_numeric($value)) {
+                    $value = (int) $value;
+                } elseif ($value === '' || (! is_int($value) && Env::normalizeBooleanValue($value) === false)) {
+                    $value = false;
+                }
+
+                return;
+            case self::TYPE_INT_FLOAT:
+                // Leave values that aren’t numbers for the class to normalize or reject
+                if ($value === null || is_numeric($value)) {
+                    $value = self::toIntOrFloat($value ?? 0);
+                }
+
+                return;
             case self::TYPE_FLOAT:
             case self::TYPE_INT:
-            case self::TYPE_INT_FLOAT:
             case self::TYPE_INT_STRING:
             case self::TYPE_STRING:
                 if ($value === null || is_scalar($value)) {
-                    /** @phpstan-var self::TYPE_FLOAT|self::TYPE_INT|self::TYPE_INT_FLOAT|self::TYPE_INT_STRING|self::TYPE_STRING $typeName */
+                    /** @phpstan-var self::TYPE_FLOAT|self::TYPE_INT|self::TYPE_INT_STRING|self::TYPE_STRING $typeName */
                     $value = match ($typeName) {
                         self::TYPE_FLOAT => (float) $value,
                         self::TYPE_INT => (int) $value,
-                        self::TYPE_INT_FLOAT => self::toIntOrFloat($value ?? 0),
                         self::TYPE_INT_STRING => is_int($value) || ($value === (string) (int) $value) ? (int) $value : $value,
                         self::TYPE_STRING => (string) $value,
                     };
@@ -254,14 +260,7 @@ class Typecast
             case self::TYPE_CARBONINTERFACE:
             case self::TYPE_DATETIME:
             case self::TYPE_DATETIMEINTERFACE:
-                $expected = match ($typeName) {
-                    self::TYPE_CARBON => Carbon::class,
-                    self::TYPE_CARBONINTERFACE => CarbonInterface::class,
-                    self::TYPE_DATETIME => DateTime::class,
-                    self::TYPE_DATETIMEINTERFACE => DateTimeInterface::class,
-                };
-
-                if ($value instanceof $expected) {
+                if ($value instanceof $typeName) {
                     return;
                 }
 
@@ -280,12 +279,6 @@ class Typecast
                     $value = $typeName::from($value);
                 }
         }
-    }
-
-    /** @return array{string, bool}|false */
-    private static function propertyType(string $class, string $property): array|false
-    {
-        return self::$propertyTypes[$class][$property] ??= self::resolvePropertyType($class, $property);
     }
 
     /** @return array{string, bool}|false */
@@ -328,32 +321,20 @@ class Typecast
         $className = $class;
         $class = new ReflectionClass($className);
 
-        foreach ($class->getMethods() as $ref) {
-            if ($ref->isStatic()) {
-                continue;
-            }
-            if (! $ref->isPublic()) {
-                continue;
-            }
-            if (! str_starts_with($ref->getName(), 'set')) {
-                continue;
-            }
-            $parameters = $ref->getParameters();
-            if (! isset($parameters[0])) {
-                continue;
-            }
-            if (count(array_filter($parameters, fn (ReflectionParameter $parameter) => ! $parameter->isOptional())) > 1) {
+        // Element classes have hundreds of public methods, only a few of which are setters.
+        foreach (get_class_methods($className) as $method) {
+            if (! str_starts_with($method, 'set') || $method === 'set') {
                 continue;
             }
 
-            $property = lcfirst(substr($ref->getName(), 3));
-
-            if ($property === '') {
+            $ref = $class->getMethod($method);
+            if ($ref->isStatic() || $ref->getNumberOfParameters() === 0 || $ref->getNumberOfRequiredParameters() > 1) {
                 continue;
             }
 
-            self::$setterTypes[$className][$property] = self::resolveParameterType($parameters[0]);
-            self::$setters[$className][$property] = $ref->getName();
+            $property = lcfirst(substr($method, 3));
+            self::$setterTypes[$className][$property] = self::resolveParameterType($ref->getParameters()[0]);
+            self::$setters[$className][$property] = $method;
         }
 
         foreach ($class->getProperties() as $ref) {
@@ -417,7 +398,7 @@ class Typecast
     /** @return array{string, bool}|false */
     private static function resolveUnionType(ReflectionUnionType $type): array|false
     {
-        $names = array_map(fn (ReflectionNamedType $t) => $t->getName(), $type->getTypes());
+        $names = array_map(fn (ReflectionNamedType $t): string => $t->getName(), $type->getTypes());
 
         sort($names);
 
@@ -426,6 +407,11 @@ class Typecast
         // Special case for int|float
         if ($names === [self::TYPE_FLOAT, self::TYPE_INT] || $names === [self::TYPE_FLOAT, self::TYPE_INT, self::TYPE_NULL]) {
             return [self::TYPE_INT_FLOAT, $allowsNull];
+        }
+
+        // Special case for int|false
+        if ($names === ['false', self::TYPE_INT] || $names === ['false', self::TYPE_INT, self::TYPE_NULL]) {
+            return [self::TYPE_INT_FALSE, $allowsNull];
         }
 
         // Special case for int|string

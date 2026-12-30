@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Operations;
 
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementCaches;
@@ -30,6 +31,7 @@ readonly class ElementUris
     public function __construct(
         private Elements $elements,
         private ElementCaches $elementCaches,
+        private CacheInvalidator $cacheInvalidator,
         private Sites $sites,
     ) {}
 
@@ -68,32 +70,36 @@ readonly class ElementUris
             return;
         }
 
-        if ($element::hasUris()) {
-            $this->setElementUri($element);
-        }
+        $this->cacheInvalidator->deferInvalidations(function () use ($element, $updateOtherSites, $updateDescendants): void {
+            if ($element::hasUris()) {
+                $this->setElementUri($element);
+            }
 
-        event(new ElementSlugAndUriUpdating($element));
+            event(new ElementSlugAndUriUpdating($element));
 
-        DB::table(Table::ELEMENTS_SITES)
-            ->where('elementId', $element->id)
-            ->where('siteId', $element->siteId)
-            ->update([
+            $row = DB::table(Table::ELEMENTS_SITES)
+                ->where('elementId', $element->id)
+                ->where('siteId', $element->siteId);
+            $oldUri = (clone $row)->value('uri');
+
+            $row->update([
                 'slug' => $element->slug,
                 'uri' => $element->uri,
                 'dateUpdated' => Query::prepareDateForDb(now()),
             ]);
 
-        event(new ElementSlugAndUriUpdated($element));
+            event(new ElementSlugAndUriUpdated($element, $oldUri));
 
-        $this->elementCaches->invalidateForElement($element);
+            $this->elementCaches->invalidateForElement($element);
 
-        if ($updateOtherSites) {
-            $this->updateElementSlugAndUriInOtherSites($element);
-        }
+            if ($updateOtherSites) {
+                $this->updateElementSlugAndUriInOtherSites($element);
+            }
 
-        if ($updateDescendants) {
-            $this->updateDescendantSlugsAndUris($element, $updateOtherSites);
-        }
+            if ($updateDescendants) {
+                $this->updateDescendantSlugsAndUris($element, $updateOtherSites);
+            }
+        });
     }
 
     public function updateElementSlugAndUriInOtherSites(ElementInterface $element): void
@@ -105,6 +111,7 @@ readonly class ElementUris
 
             $elementInOtherSite = $element->getLocalizedQuery()
                 ->siteId($siteId)
+                ->status(null)
                 ->one();
 
             if ($elementInOtherSite) {
@@ -127,7 +134,7 @@ readonly class ElementUris
         if ($queue) {
             $childIds = $query->ids();
 
-            if (! empty($childIds)) {
+            if ($childIds !== []) {
                 dispatch(new UpdateElementSlugsAndUris(
                     elementType: $element::class,
                     elementId: $childIds,

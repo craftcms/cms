@@ -234,7 +234,7 @@ class ConfigStorage
                     'roots' => array_map(strval(...), array_keys($data)),
                     'boot' => $boot,
                 ];
-                Cache::putMany($entries, $cacheDuration);
+                Cache::putMany($entries, $cacheDuration ?: null);
             }
         } finally {
             $lock->release();
@@ -298,9 +298,31 @@ class ConfigStorage
         return Path::config($folder);
     }
 
+    /**
+     * @throws RuntimeException if `project.yaml` can’t be inspected, such as when a folder above it can’t be searched
+     */
     public function exists(string $folder): bool
     {
-        return File::isFile($this->directory($folder).'/'.ProjectConfig::CONFIG_FILENAME);
+        $file = $this->directory($folder).'/'.ProjectConfig::CONFIG_FILENAME;
+
+        if (File::isFile($file)) {
+            return true;
+        }
+
+        // is_file() is also false when the file can’t be inspected, so check that the nearest path that exists can be
+        // searched. A path that exists only as a link can’t be followed. On Windows, is_executable() is false for
+        // every folder, so only Unix-like systems check for search permission.
+        $path = $file;
+
+        while (! File::exists($path) && ! is_link($path) && dirname($path) !== $path) {
+            $path = dirname($path);
+        }
+
+        if (! File::exists($path) || (PHP_OS_FAMILY !== 'Windows' && File::isDirectory($path) && ! is_executable($path))) {
+            throw new RuntimeException("Unable to inspect project config file {$file}.");
+        }
+
+        return false;
     }
 
     /** @return array<string|int, mixed>|null */
@@ -404,7 +426,9 @@ class ConfigStorage
             rsort($directories);
 
             foreach ($directories as $dir) {
-                if (count(scandir($dir) ?: []) === 2) {
+                // Some file systems don’t list . and .., so check the entries themselves
+                $entries = scandir($dir);
+                if ($entries !== false && array_diff($entries, ['.', '..']) === []) {
                     File::deleteDirectory($dir);
                 }
             }

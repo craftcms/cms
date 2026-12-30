@@ -8,6 +8,7 @@ use CraftCms\Cms\Asset\Conditions\ViewableConditionRule;
 use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Asset\Elements\Asset as AssetElement;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Gql\Resolvers\Elements\Asset as AssetResolver;
 use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
@@ -47,6 +48,12 @@ class Asset extends BaseElementLinkType
     }
 
     #[Override]
+    public static function elementResolverClass(): ?string
+    {
+        return AssetResolver::class;
+    }
+
+    #[Override]
     public function settingsNodes(string $prefix): array
     {
         return [
@@ -61,14 +68,14 @@ class Asset extends BaseElementLinkType
     protected function availableSourceKeys(): array
     {
         $volumes = Volumes::getAllVolumes()
-            ->filter(fn (Volume $volume) => $volume->sourceHasUrls());
+            ->filter(fn (Volume $volume): bool => $volume->sourceHasUrls());
 
         if (! $this->showUnpermittedVolumes) {
             $volumes = $volumes->filter(fn (Volume $volume) => Gate::check("viewAssets:$volume->uid"));
         }
 
         return $volumes
-            ->map(fn (Volume $volume) => "volume:$volume->uid")
+            ->map(fn (Volume $volume): string => "volume:$volume->uid")
             ->all();
     }
 
@@ -103,7 +110,7 @@ class Asset extends BaseElementLinkType
 
         if (! $this->showUnpermittedVolumes) {
             $sourceKeys = $this->sources ?? Collection::make($this->availableSources())
-                ->map(fn (array $source) => $source['key'])
+                ->map(fn (array $source): string => $source['key'])
                 ->all();
             $config['sources'] = Collection::make($sourceKeys)
                 ->filter(function (string $source) {
@@ -116,6 +123,7 @@ class Asset extends BaseElementLinkType
 
                     return Gate::check("viewAssets:$volumeUid");
                 })
+                ->values()
                 ->all();
         }
 

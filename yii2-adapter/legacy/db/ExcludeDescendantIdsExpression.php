@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,8 +21,6 @@ use Craft;
 class ExcludeDescendantIdsExpression implements ExpressionInterface
 {
     /**
-     * Constructor
-     *
      * @param int[] $elementIds The element IDs to exclude
      */
     public function __construct(
@@ -29,10 +28,6 @@ class ExcludeDescendantIdsExpression implements ExpressionInterface
     ) {
     }
 
-    /**
-     * @param array $params
-     * @return string
-     */
     public function getSql(array &$params): string
     {
         return Craft::$app->getDb()->getQueryBuilder()->buildCondition(['not', ['elements.id' => $this->elementIds]], $params);

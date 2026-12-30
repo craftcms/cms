@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {t} from '@craftcms/ui/utilities/translate';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {useInputGenerator} from '@/common/composables/useInputGenerator';
   import {generateSlug} from '@/modules/input-generators/slug-generator';
   import {computed} from 'vue';
@@ -61,8 +62,15 @@
     emit('change', event);
   }
 
-  function regenerate(): void {
-    if (!window.confirm(t('Are you sure you want to regenerate the slug?'))) {
+  async function regenerate(): Promise<void> {
+    if (
+      !(await confirmInDialog({
+        label: t('Regenerate slug'),
+        message: t('Are you sure you want to regenerate the slug?'),
+        confirmLabel: t('Regenerate'),
+        variant: 'primary',
+      }))
+    ) {
       return;
     }
 

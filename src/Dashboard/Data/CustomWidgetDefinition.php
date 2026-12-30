@@ -27,7 +27,7 @@ readonly class CustomWidgetDefinition
         public string $body,
     ) {
         if ($handle !== null) {
-            new HandleRule()->validate('handle', $handle, fn () => throw new InvalidArgumentException("Custom widget file [$filename] has an invalid handle."));
+            new HandleRule()->validate('handle', $handle, fn (): never => throw new InvalidArgumentException("Custom widget file [$filename] has an invalid handle."));
         }
 
         if ($maxColspan !== null && ($maxColspan < 1 || $maxColspan > 4)) {

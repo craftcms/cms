@@ -15,7 +15,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
 
 uses(DatabaseTestCase::class);
 
-afterEach(function() {
+afterEach(function(): void {
     Artisan::forgetBootstrappers();
 });
 
@@ -28,14 +28,14 @@ function runLegacyCommand(LegacyCraftCommand $command, array $argv): int
     return $artisan->run(new ArgvInput(['artisan', ...$argv]), new BufferedOutput());
 }
 
-it('registers legacy commands whose options collide with Artisan global options', function() {
+it('registers legacy commands whose options collide with Artisan global options', function(): void {
     $controllerMap = Craft::$app->controllerMap;
     Craft::$app->controllerMap['queue'] = ['class' => Command::class, 'queue' => Craft::$app->getQueue()];
 
     app()->instance('Craft', Mockery::mock(YiiConsoleApplication::class));
-    app()->detectEnvironment(fn() => 'local');
+    app()->detectEnvironment(fn(): string => 'local');
     new LegacyCommandCompatibility()->boot();
-    app()->detectEnvironment(fn() => 'testing');
+    app()->detectEnvironment(fn(): string => 'testing');
     Craft::$app->controllerMap = $controllerMap;
 
     $command = new Artisan(app(), app('events'), 'testing')->find('craft:queue:run');
@@ -45,16 +45,16 @@ it('registers legacy commands whose options collide with Artisan global options'
         ->and($command->getDefinition()->hasOption('verbose'))->toBeTrue();
 });
 
-it('registers the slash alias of a nested legacy command under its full Yii route', function() {
+it('registers the slash alias of a nested legacy command under its full Yii route', function(): void {
     Craft::$app->setModule('demo', [
         'class' => yii\base\Module::class,
         'controllerMap' => ['jobs' => ['class' => Command::class, 'queue' => Craft::$app->getQueue()]],
     ]);
 
     app()->instance('Craft', Mockery::mock(YiiConsoleApplication::class));
-    app()->detectEnvironment(fn() => 'local');
+    app()->detectEnvironment(fn(): string => 'local');
     new LegacyCommandCompatibility()->boot();
-    app()->detectEnvironment(fn() => 'testing');
+    app()->detectEnvironment(fn(): string => 'testing');
     Craft::$app->setModule('demo', null);
 
     $artisan = new Artisan(app(), app('events'), 'testing');
@@ -63,9 +63,9 @@ it('registers the slash alias of a nested legacy command under its full Yii rout
         ->and($artisan->has('craft:demo/jobs/run'))->toBeTrue();
 });
 
-it('maps Artisan global options to their legacy equivalents', function() {
+it('maps Artisan global options to their legacy equivalents', function(): void {
     $app = Mockery::mock(YiiConsoleApplication::class);
-    $app->shouldReceive('run')->once()->andReturnUsing(function() {
+    $app->shouldReceive('run')->once()->andReturnUsing(function(): int {
         expect($_SERVER['argv'])->toBe(['craft', 'queue/run', '--verbose', '--interactive=0', '--color=0', '--job-id=5']);
 
         return 0;
@@ -76,9 +76,9 @@ it('maps Artisan global options to their legacy equivalents', function() {
     expect(runLegacyCommand($command, ['craft:queue:run', '-vv', '--no-interaction', '--no-ansi', '--env', 'local', '--job-id=5']))->toBe(0);
 });
 
-it('drops Artisan global options the legacy command does not define', function() {
+it('drops Artisan global options the legacy command does not define', function(): void {
     $app = Mockery::mock(YiiConsoleApplication::class);
-    $app->shouldReceive('run')->once()->andReturnUsing(function() {
+    $app->shouldReceive('run')->once()->andReturnUsing(function(): int {
         expect($_SERVER['argv'])->toBe(['craft', 'queue/info', '--interactive=0']);
 
         return 0;
@@ -89,7 +89,7 @@ it('drops Artisan global options the legacy command does not define', function()
     expect(runLegacyCommand($command, ['craft:queue:info', '-v', '-n', '-q']))->toBe(0);
 });
 
-it('counts legacy queue totals from the Laravel queue', function() {
+it('counts legacy queue totals from the Laravel queue', function(): void {
     $progress = app(JobProgress::class);
     $progress->queued('pending-one', 'Pending');
     $progress->queued('pending-two', 'Pending');
@@ -106,7 +106,7 @@ it('counts legacy queue totals from the Laravel queue', function() {
         ->and($queue->getTotalFailed())->toBe(1);
 });
 
-it('rejects running a single legacy queue job', function() {
+it('rejects running a single legacy queue job', function(): void {
     $command = new Command('queue', Craft::$app, ['queue' => Craft::$app->getQueue()]);
 
     expect($command->runAction('run', ['jobId' => '1']))->toBe(1);

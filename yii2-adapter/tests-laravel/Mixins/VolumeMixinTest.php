@@ -11,13 +11,13 @@ use Illuminate\Support\Facades\Storage;
 
 uses(TestCase::class);
 
-beforeEach(function() {
+beforeEach(function(): void {
     config()->set('filesystems.disks.volume-mixin', ['driver' => 'local']);
     $this->disk = Storage::fake('volume-mixin');
     $this->volume = new Volume(['disk' => 'volume-mixin']);
 });
 
-it('writes files and directories through the legacy volume methods', function() {
+it('writes files and directories through the legacy volume methods', function(): void {
     $stream = fopen('php://memory', 'r+');
     fwrite($stream, 'streamed');
     rewind($stream);
@@ -34,13 +34,13 @@ it('writes files and directories through the legacy volume methods', function() 
         ->and($this->disk->directoryExists('folder'))->toBeTrue();
 });
 
-it('throws a not found exception when reading a missing file from a throwing disk', function() {
+it('throws a not found exception when reading a missing file from a throwing disk', function(): void {
     Storage::fake('volume-mixin', ['throw' => true]);
 
     $this->volume->read('missing.txt');
 })->throws(FsObjectNotFoundException::class);
 
-it('renames nested directories', function() {
+it('renames nested directories', function(): void {
     $this->disk->put('old/nested/file.txt', 'contents');
 
     $this->volume->renameDirectory('old', 'new');
@@ -49,7 +49,7 @@ it('renames nested directories', function() {
         ->and($this->disk->directoryExists('old'))->toBeFalse();
 });
 
-it('accepts a filesystem object for the legacy fs setting', function() {
+it('accepts a filesystem object for the legacy fs setting', function(): void {
     $volume = new Volume(['fs' => new MissingFs(['handle' => 'volume-mixin'])]);
 
     expect($volume->getDisk(false))->toBe('volume-mixin');

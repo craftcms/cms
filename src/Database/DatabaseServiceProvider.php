@@ -58,10 +58,10 @@ class DatabaseServiceProvider extends ServiceProvider
                 return $resolver->connection(config('database.bulk_ops_connection', $default->getDriverName() === 'sqlite' ? $resolver->getDefaultConnection() : 'db2'));
             });
 
-        Connection::macro('isMysql', fn (bool $strict = false) => $strict ? $this->getDriverName() === 'mysql' : in_array($this->getDriverName(), ['mysql', 'mariadb']));
-        Connection::macro('isMaria', fn () => $this->getDriverName() === 'mariadb');
-        Connection::macro('isPgsql', fn () => $this->getDriverName() === 'pgsql');
-        Connection::macro('isSqlite', fn () => $this->getDriverName() === 'sqlite');
+        Connection::macro('isMysql', fn (bool $strict = false): bool => $strict ? $this->getDriverName() === 'mysql' : in_array($this->getDriverName(), ['mysql', 'mariadb']));
+        Connection::macro('isMaria', fn (): bool => $this->getDriverName() === 'mariadb');
+        Connection::macro('isPgsql', fn (): bool => $this->getDriverName() === 'pgsql');
+        Connection::macro('isSqlite', fn (): bool => $this->getDriverName() === 'sqlite');
         /**
          * Commits the current transaction, even if MySQL already committed it implicitly after a schema change.
          *
@@ -76,7 +76,7 @@ class DatabaseServiceProvider extends ServiceProvider
 
             $this->commit();
         });
-        Connection::macro('driverLabel', fn () => match (true) {
+        Connection::macro('driverLabel', fn (): string => match (true) {
             $this->isMaria() => 'MariaDB',
             $this->isMysql() => 'MySQL',
             $this->isSqlite() => 'SQLite',
@@ -231,7 +231,7 @@ class DatabaseServiceProvider extends ServiceProvider
 
     private function registerSchemaBuilderMacros(): void
     {
-        SchemaBuilder::macro('indexName', function (string $table, array|string|Expression $columns) {
+        SchemaBuilder::macro('indexName', function (string $table, array|string|Expression $columns): string {
             if ($this->getConnection()->getConfig('prefix_indexes')) {
                 $table = str_contains($table, '.')
                     ? substr_replace($table, '.'.$this->getConnection()->getTablePrefix(), strrpos($table, '.'), 1)
@@ -244,7 +244,7 @@ class DatabaseServiceProvider extends ServiceProvider
         });
 
         SchemaBuilder::macro('createIndex', function (string $table, array|string|Expression $columns, ?string $name = null, bool $unique = false): void {
-            $this->table($table, function (Blueprint $table) use ($name, $columns, $unique) {
+            $this->table($table, function (Blueprint $table) use ($name, $columns, $unique): void {
                 $name ??= SchemaBuilder::indexName($table->getTable(), $columns);
 
                 if ($unique) {

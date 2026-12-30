@@ -32,7 +32,7 @@ readonly class ApiController
 
         // Only admins can relay headers that write license keys or affect trial licensing
         if (! currentUser()?->isAdmin()) {
-            $headers = array_filter($headers, fn ($name) => ! in_array(strtolower((string) $name), [
+            $headers = array_filter($headers, fn ($name): bool => ! in_array(strtolower((string) $name), [
                 'x-craft-allow-trials',
                 'x-craft-license',
                 'x-craft-plugin-licenses',

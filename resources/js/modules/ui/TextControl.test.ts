@@ -1,5 +1,5 @@
 import {createApp, h, nextTick, reactive} from 'vue';
-import {afterEach, beforeEach, describe, expect, it} from 'vite-plus/test';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import type CraftInput from '@craftcms/ui/components/input/input';
 import TextControl from './TextControl.vue';
 import type {TextControlProps, UiControlPayload} from './types';
@@ -9,12 +9,16 @@ describe('TextControl', () => {
   let container: HTMLElement | undefined;
 
   beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: ['requestAnimationFrame', 'cancelAnimationFrame'],
+    });
     window.Craft = {autofocusPreferred: true} as never;
   });
 
   afterEach(() => {
     app?.unmount();
     container?.remove();
+    vi.useRealTimers();
     delete (window as {Craft?: unknown}).Craft;
   });
 
@@ -129,7 +133,7 @@ describe('TextControl', () => {
     const input = container.querySelector<CraftInput>('craft-input')!;
     await input.updateComplete;
     // Autofocus waits a frame for anything opening the control, such as a modal, to settle.
-    await new Promise((resolve) => requestAnimationFrame(resolve));
+    vi.advanceTimersToNextFrame();
     await input.updateComplete;
 
     return input.querySelector<HTMLInputElement>('input')!;
@@ -148,6 +152,29 @@ describe('TextControl', () => {
 
     expect(document.activeElement).not.toBe(nativeInput);
     expect(nativeInput.autofocus).toBe(false);
+  });
+
+  it('shows its prefix and suffix, and describes the input with them', async () => {
+    const nativeInput = await mountText({prefix: '€', suffix: 'kg'});
+    const input = nativeInput.closest('craft-input')!;
+    const description = (nativeInput.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) =>
+        [...document.getElementById(id)!.querySelectorAll('*')]
+          .filter(
+            (node) =>
+              node.children.length === 0 && !node.closest('[aria-hidden]')
+          )
+          .map((node) => node.textContent?.trim())
+          .join(' ')
+      );
+
+    expect(input.querySelector('[slot="prefix"]')?.textContent).toContain('€');
+    expect(input.querySelector('[slot="suffix"]')?.textContent).toContain('kg');
+    expect(description).toEqual([
+      'Value prefixed by “€”.',
+      'Value suffixed by “kg”.',
+    ]);
   });
 
   it("doesn't select the value when a suffix button is focused", async () => {

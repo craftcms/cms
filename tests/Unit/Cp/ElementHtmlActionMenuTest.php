@@ -50,7 +50,7 @@ function renderChipWithActionItems(array $items): string
 it('renders a craft-action-menu instead of the legacy disclosure markup', function () {
     $html = renderChipWithActionItems([]);
 
-    expect($html)->toContain('<craft-action-menu icon="ellipsis">')
+    expect($html)->toContainTag('craft-action-menu', ['icon' => 'ellipsis'])
         ->and($html)->toContain('slot="invoker"')
         ->and($html)->toContain('slot="content"')
         ->and($html)->toContain('craft-icon')
@@ -59,10 +59,10 @@ it('renders a craft-action-menu instead of the legacy disclosure markup', functi
         ->and($html)->not->toContain('formsubmit');
 });
 
-it('always renders the menu, even with zero items, so JS can inject into it later', function () {
+it('always renders the menu, hidden while it has zero items, so JS can inject into it later', function () {
     $html = renderChipWithActionItems([]);
 
-    expect($html)->toContain('<craft-action-menu icon="ellipsis">')
+    expect($html)->toContain('<craft-action-menu hidden icon="ellipsis">')
         ->and($html)->toContain('<div slot="content"></div>');
 });
 
@@ -113,7 +113,7 @@ it('renders hidden items with the hidden attribute', function () {
     expect($html)->toMatch('/<craft-action-item[^>]*\bhidden\b/');
 });
 
-it('maps action/params/confirm to a craft-action-item action object instead of formsubmit', function () {
+it('maps action/params/confirm to a craft-action-item action object instead of formsubmit, naming the confirm dialog after the item', function () {
     $html = renderChipWithActionItems([
         [
             'label' => 'Delete',
@@ -131,7 +131,7 @@ it('maps action/params/confirm to a craft-action-item action object instead of f
         ->and($decoded)->toContain('"method":"POST"')
         ->and($decoded)->toContain('elements/delete')
         ->and($decoded)->toContain('"elementId":5')
-        ->and($decoded)->toContain('"confirm":"Are you sure?"')
+        ->and($decoded)->toContain('"confirm":{"message":"Are you sure?","label":"Delete","variant":"danger"}')
         ->and($html)->not->toContain('data-action=')
         ->and($html)->not->toContain('formsubmit');
 });

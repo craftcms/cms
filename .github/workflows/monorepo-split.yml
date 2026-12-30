@@ -14,6 +14,8 @@ permissions:
 
 jobs:
   split-monorepo:
+    # Forks must not push to the split repositories
+    if: github.repository == 'craftcms/cms'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

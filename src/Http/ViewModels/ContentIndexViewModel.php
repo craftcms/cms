@@ -4,25 +4,34 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http\ViewModels;
 
+use Closure;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Condition\Conditions;
 use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Cp\Data\NavItem;
 use CraftCms\Cms\Cp\Enums\ChipThumbSize;
 use CraftCms\Cms\Cp\Html\ElementHtml;
+use CraftCms\Cms\Cp\Html\ElementRenderState;
 use CraftCms\Cms\Cp\Navigation;
 use CraftCms\Cms\Cp\RequestedSite;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementIndexes;
 use CraftCms\Cms\Element\ElementIndexSourceSettings;
 use CraftCms\Cms\Element\ElementIndexState;
+use CraftCms\Cms\Element\ElementIndexViewStates;
 use CraftCms\Cms\Element\Enums\ElementIndexViewMode;
+use CraftCms\Cms\Element\Events\ElementSourceSortOptionsResolving;
+use CraftCms\Cms\Element\Events\ElementSourceTableAttributesResolving;
+use CraftCms\Cms\Element\Events\QueryForTableAttributePreparing;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Http\Requests\ElementIndexRequest;
+use CraftCms\Cms\Http\ViewModels\Attributes\UnaffectedByFilters;
 use CraftCms\Cms\Image\Enums\ImageTransformMode;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Site\Data\Site;
+use CraftCms\Cms\Support\Facades\Assets;
 use CraftCms\Cms\Support\Facades\ElementActions;
 use CraftCms\Cms\Support\Facades\ElementExporters;
 use CraftCms\Cms\Support\Facades\ElementSources;
@@ -30,13 +39,14 @@ use CraftCms\Cms\Support\Facades\InputNamespace;
 use CraftCms\Cms\Support\Facades\SiteGroups;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Url;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Pagination\LengthAwarePaginator as IlluminatePaginator;
+use CraftCms\Cms\Support\Utils;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Event;
 use Inertia\RenderContext;
 use Inertia\Support\Header;
+use ReflectionMethod;
 
 use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
@@ -55,7 +65,7 @@ use function Termwind\render;
  * e.g. entries map a section-handle URL segment, assets a volume path.
  *
  * Public methods are payload keys (see {@see ViewModel}); shared intermediates
- * (resolved source, query, index data, paginator) are memoized privately since
+ * (resolved source, query, index data, pagination state) are memoized privately since
  * payload methods may be invoked in any order.
  *
  * @since 6.0.0
@@ -63,6 +73,16 @@ use function Termwind\render;
 abstract class ContentIndexViewModel extends ViewModel
 {
     protected const string RENDER_CONTEXT = 'index';
+
+    /**
+     * The URL params the page's rows were rendered for that came from the
+     * session's view state rather than the request (see
+     * {@see storedViewStateQuery()}). The index treats them as its own view
+     * state, not as the link's choice, so local storage still wins over them.
+     *
+     * @var string[]
+     */
+    public array $sessionViewStateParams = [];
 
     private ?ElementIndexSourceSettings $resolvedSourceSettings = null;
 
@@ -76,9 +96,6 @@ abstract class ContentIndexViewModel extends ViewModel
 
     /** @var array<string, mixed>|null */
     private ?array $indexData = null;
-
-    /** @var LengthAwarePaginator<array-key, ElementInterface|array<string, mixed>>|null */
-    private ?LengthAwarePaginator $paginator = null;
 
     /** @var array{perPage: int, page: int, total: int, pageParam: string}|null */
     private ?array $paginationState = null;
@@ -99,6 +116,9 @@ abstract class ContentIndexViewModel extends ViewModel
 
     /** @var Collection<int, Site>|null */
     private ?Collection $selectableSites = null;
+
+    /** @since 6.0.0 */
+    protected private(set) ?ElementRenderState $rowState = null;
 
     public function __construct(
         /** @var class-string<ElementInterface> */
@@ -126,6 +146,10 @@ abstract class ContentIndexViewModel extends ViewModel
      * the page draws placeholders instead and requests the rows itself once it
      * has read its view state (see `useElementIndex`'s `restore()`). That visit
      * puts `viewMode` in the URL, so later visits come with rows again.
+     *
+     * Once the browser has pushed its view states for the session, index
+     * pages render such a load for them instead (see
+     * {@see storedViewStateQuery()}), so this only applies until then.
      */
     #[\Override]
     public function toInertiaProperties(RenderContext $context): array
@@ -156,9 +180,116 @@ abstract class ContentIndexViewModel extends ViewModel
     }
 
     /**
+     * The query params that render the rows for the view state the browser
+     * pushed this session, or null when the server doesn't know it.
+     *
+     * An index page renders a load that names no view mode as though it named
+     * these params, and gives the page a URL with them, so the response,
+     * prefetched ones included, comes with rows. They're the params
+     * `useElementIndex`'s `restore()` would request, so it has nothing left to
+     * request unless local storage changed since they were pushed.
+     *
+     * Takes the view states as a parameter, which also keeps it out of the
+     * page's props.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function storedViewStateQuery(ElementIndexViewStates $viewStates): ?array
+    {
+        $sourceKey = $this->source()['key'] ?? null;
+
+        if (! is_string($sourceKey) || ! $viewStates->synced()) {
+            return null;
+        }
+
+        $viewState = $viewStates->get($this->elementType, $this->context()) ?? [];
+        $sourceState = $viewState['sources'][$sourceKey] ?? [];
+
+        if (! is_array($sourceState)) {
+            $sourceState = [];
+        }
+
+        $structureId = $this->source()['structureId'] ?? null;
+        $modes = array_column(array_filter(
+            $this->viewModes(),
+            fn (array $viewMode): bool => empty($viewMode['structuresOnly']) || $structureId,
+        ), 'mode');
+        $mode = collect([$sourceState['mode'] ?? null, $this->mode(), $modes[0] ?? null])
+            ->first(fn (mixed $mode): bool => in_array($mode, $modes, true))
+            ?? ElementIndexViewMode::Table->value;
+        $query = ['viewMode' => $mode];
+
+        [$thumbView, $defaultThumbSize] = match ($mode) {
+            ElementIndexViewMode::Table->value, ElementIndexViewMode::Structure->value => ['table', ChipThumbSize::Sm->value],
+            ElementIndexViewMode::Thumbs->value => ['thumbs', ChipThumbSize::Lg->value],
+            default => [null, null],
+        };
+        $thumbSize = $thumbView !== null ? ($sourceState['thumbSizes'][$thumbView] ?? null) : null;
+
+        if (is_string($thumbSize) && $thumbSize !== $defaultThumbSize) {
+            $query['thumbSize'] = $thumbSize;
+        }
+
+        // Unknown and malformed columns are dropped when the rows are rendered.
+        $columns = (array) ($sourceState['visible'] ?? []);
+
+        if ($columns !== []) {
+            $query['columns'] = $columns;
+        }
+
+        $sort = array_values(array_filter(array_map(
+            fn (mixed $item): ?array => is_array($item) && is_string($item['field'] ?? null) && $item['field'] !== 'score'
+                ? ['field' => $item['field'], 'direction' => ($item['direction'] ?? null) === 'desc' ? 'desc' : 'asc']
+                : null,
+            (array) ($sourceState['sort'] ?? []),
+        )));
+
+        if ($sort !== []) {
+            $query['sort'] = $sort;
+        }
+
+        if (is_int($sourceState['pageSize'] ?? null) && $sourceState['pageSize'] > 0) {
+            $query['per_page'] = $sourceState['pageSize'];
+        }
+
+        $collapsedElementIds = array_values(array_filter((array) ($viewState['collapsedElementIds'] ?? []), is_numeric(...)));
+
+        if ($mode === ElementIndexViewMode::Structure->value && $collapsedElementIds !== []) {
+            $query['collapsedElementIds'] = $collapsedElementIds;
+        }
+
+        return $query;
+    }
+
+    /**
+     * The props a search, status or filter change reloads. That's every payload key except the methods marked
+     * {@see UnaffectedByFilters}, plus the shared `queue` prop, which reports the thumbnail jobs the new rows queue.
+     *
+     * @return list<string>
+     */
+    #[UnaffectedByFilters]
+    public function filterProps(): array
+    {
+        $unaffected = fn (ReflectionMethod $method): bool => collect(class_parents($this) + [static::class => static::class])
+            ->contains(fn (string $class): bool => method_exists($class, $method->getName())
+                && new ReflectionMethod($class, $method->getName())->getAttributes(UnaffectedByFilters::class) !== []);
+
+        return [
+            ...array_keys(Utils::getPublicProperties($this)),
+            ...collect($this->payloadMethods())
+                ->reject($unaffected)
+                ->map(fn (ReflectionMethod $method): string => $method->getName())
+                ->values()
+                ->all(),
+            'queue',
+        ];
+    }
+
+    /**
      * The render context — index screens always render in the `index`
      * context, and the client echoes it back on XHR element endpoints.
      */
+    #[UnaffectedByFilters]
     public function context(): string
     {
         return static::RENDER_CONTEXT;
@@ -196,7 +327,29 @@ abstract class ContentIndexViewModel extends ViewModel
         return $this->request->input('search');
     }
 
+    /**
+     * Whether a search or filters narrow the listing.
+     */
+    protected function searchingOrFiltering(): bool
+    {
+        return ($this->search() ?? '') !== ''
+            || ($this->request->condition()?->getConditionRules()->findRules(fn (): bool => true) ?? []) !== [];
+    }
+
+    /**
+     * Criteria the index's query adds beyond its source, search, and status
+     * menu, which requests that rebuild the query on the server, such as
+     * element actions and exports, post along with them.
+     *
+     * @return array<string, mixed>
+     */
+    public function queryCriteria(): array
+    {
+        return [];
+    }
+
     /** @return array<string, mixed>|null */
+    #[UnaffectedByFilters]
     public function source(): ?array
     {
         return $this->sourceSettings()->source;
@@ -332,7 +485,10 @@ abstract class ContentIndexViewModel extends ViewModel
     /** @return array<string, mixed>|null */
     public function currentCondition(): ?array
     {
-        return $this->request->condition()?->getConfig();
+        $condition = $this->request->condition();
+
+        // Signed like the posted config was, so the browser can send it back
+        return $condition ? app(Conditions::class)->configForRequest($condition) : null;
     }
 
     /** @return array<string, mixed> */
@@ -344,7 +500,7 @@ abstract class ContentIndexViewModel extends ViewModel
 
         $orderBy = array_values(array_filter(
             $this->sort(),
-            fn ($sortItem) => ! empty($sortItem['field']),
+            fn (array $sortItem): bool => ! empty($sortItem['field']),
         ));
 
         // Structure mode *is* the structure ordering: indexData() only walks the
@@ -365,7 +521,7 @@ abstract class ContentIndexViewModel extends ViewModel
             'order' => $structureMode ? 'structure' : ($orderBy[0]['field'] ?? null),
             'sort' => $structureMode ? 'asc' : ($orderBy[0]['direction'] ?? 'asc'),
             'orderHistory' => $structureMode ? [] : array_map(
-                fn (array $sortItem) => [$sortItem['field'], $sortItem['direction'] ?? 'asc'],
+                fn (array $sortItem): array => [$sortItem['field'], $sortItem['direction'] ?? 'asc'],
                 array_slice($orderBy, 1),
             ),
             'returnUrl' => $this->request->returnUrl(),
@@ -380,6 +536,7 @@ abstract class ContentIndexViewModel extends ViewModel
      *
      * @return list<array{label: string, value: string, icon?: string, color?: string}>
      */
+    #[UnaffectedByFilters]
     public function statusOptions(): array
     {
         $showStatusMenu = $this->showStatusMenu();
@@ -393,7 +550,7 @@ abstract class ContentIndexViewModel extends ViewModel
             ['label' => t('All'), 'value' => ''],
             ...($showStatusMenu
                 ? collect($this->elementType::statuses())
-                    ->map(function ($status, $value) {
+                    ->map(function ($status, $value): array {
                         if (! is_array($status)) {
                             return ['label' => $status, 'value' => $value];
                         }
@@ -404,7 +561,7 @@ abstract class ContentIndexViewModel extends ViewModel
                             'label' => $status['label'] ?? ucfirst((string) $value),
                             'value' => $value,
                             'color' => $color instanceof Color ? $color->value : $color,
-                        ], fn ($option) => $option !== null);
+                        ], fn ($option): bool => $option !== null);
                     })
                     ->values()
                     ->all()
@@ -413,11 +570,13 @@ abstract class ContentIndexViewModel extends ViewModel
         ];
     }
 
+    #[UnaffectedByFilters]
     public function showStatusMenu(): bool
     {
         return $this->indexState()->showStatusMenu($this->elementType);
     }
 
+    #[UnaffectedByFilters]
     public function showSiteMenu(): bool
     {
         // The shared resolution is just "is the element type localized?"; the
@@ -464,6 +623,7 @@ abstract class ContentIndexViewModel extends ViewModel
         return app(RequestedSite::class)->get();
     }
 
+    #[UnaffectedByFilters]
     public function siteId(): int
     {
         return $this->sourceSettings()->siteId;
@@ -477,6 +637,7 @@ abstract class ContentIndexViewModel extends ViewModel
      *
      * @return list<array{id: int, handle: string, name: string, group: ?string}>
      */
+    #[UnaffectedByFilters]
     public function sites(): array
     {
         if (! $this->showSiteMenu()) {
@@ -541,6 +702,7 @@ abstract class ContentIndexViewModel extends ViewModel
      * index's own name — a custom index page's, otherwise the element type's
      * plural display name — when no source resolves.
      */
+    #[UnaffectedByFilters]
     public function title(): string
     {
         $sourceLabel = $this->sourceState()[1]['label'] ?? null;
@@ -586,6 +748,7 @@ abstract class ContentIndexViewModel extends ViewModel
      *
      * @return list<ActionItem|array<string, mixed>>
      */
+    #[UnaffectedByFilters]
     public function crumbs(): array
     {
         $indexUrl = $this->indexUrl();
@@ -644,6 +807,7 @@ abstract class ContentIndexViewModel extends ViewModel
      *
      * @return list<array<string, mixed>>
      */
+    #[UnaffectedByFilters]
     public function sources(): array
     {
         return $this->resolvedSources ??= ElementSources::filterSourcesBySite(
@@ -673,36 +837,43 @@ abstract class ContentIndexViewModel extends ViewModel
     }
 
     /** @return class-string<ElementInterface> */
+    #[UnaffectedByFilters]
     public function elementType(): string
     {
         return $this->elementType;
     }
 
+    #[UnaffectedByFilters]
     public function page(): ?string
     {
         return $this->page;
     }
 
+    #[UnaffectedByFilters]
     public function elementDisplayName(): string
     {
         return $this->elementType::displayName();
     }
 
+    #[UnaffectedByFilters]
     public function elementPluralDisplayName(): string
     {
         return $this->elementType::pluralDisplayName();
     }
 
+    #[UnaffectedByFilters]
     public function elementLowerDisplayName(): string
     {
         return $this->elementType::lowerDisplayName();
     }
 
+    #[UnaffectedByFilters]
     public function elementPluralLowerDisplayName(): string
     {
         return $this->elementType::pluralLowerDisplayName();
     }
 
+    #[UnaffectedByFilters]
     public function canHaveDrafts(): bool
     {
         return $this->elementType::hasDrafts();
@@ -724,6 +895,7 @@ abstract class ContentIndexViewModel extends ViewModel
         ));
     }
 
+    #[UnaffectedByFilters]
     public function selectedSubnavItem(): ?string
     {
         return $this->page !== null
@@ -738,6 +910,7 @@ abstract class ContentIndexViewModel extends ViewModel
      *
      * @return array<int, array{label: string, value: string, defaultDir: string}>
      */
+    #[UnaffectedByFilters]
     public function sortOptions(): array
     {
         return $this->sourceSettings()->publicSortOptions();
@@ -749,12 +922,14 @@ abstract class ContentIndexViewModel extends ViewModel
      *
      * @return array<int, array{label: string, value: string, align: 'start'|'end'}>
      */
+    #[UnaffectedByFilters]
     public function tableColumns(): array
     {
         return $this->sourceSettings()->tableColumns;
     }
 
     /** @return string[] */
+    #[UnaffectedByFilters]
     public function defaultTableColumns(): array
     {
         return $this->sourceSettings()->defaultTableColumns;
@@ -765,6 +940,7 @@ abstract class ContentIndexViewModel extends ViewModel
      *
      * @return array<int, array{field: string, direction: string}>
      */
+    #[UnaffectedByFilters]
     public function defaultSort(): array
     {
         return $this->sourceSettings()->defaultSort;
@@ -777,6 +953,7 @@ abstract class ContentIndexViewModel extends ViewModel
      *
      * @return array{style: string, alignment: 'start'|'end'}|null
      */
+    #[UnaffectedByFilters]
     public function cardThumbs(): ?array
     {
         $sourceKey = $this->sourceState()[0];
@@ -785,7 +962,7 @@ abstract class ContentIndexViewModel extends ViewModel
         $hasOwnThumbs = $this->elementType::hasThumbs();
         $fieldLayout = $hasOwnThumbs
             ? $fieldLayouts->first()
-            : $fieldLayouts->first(fn (FieldLayout $fieldLayout) => $fieldLayout->hasThumbField());
+            : $fieldLayouts->first(fn (FieldLayout $fieldLayout): bool => $fieldLayout->hasThumbField());
 
         if (! $hasOwnThumbs && $fieldLayout === null) {
             return null;
@@ -804,18 +981,66 @@ abstract class ContentIndexViewModel extends ViewModel
             return [];
         }
 
-        $elements = $this->resolvePaginator()->items();
+        $elements = $this->resolveIndexData()['elements'] ?? [];
         $this->prepareElements($elements);
 
-        return match ($this->mode()) {
-            ElementIndexViewMode::Cards->value => $this->cardData($elements),
-            ElementIndexViewMode::Thumbs->value => $this->thumbData($elements),
-            default => $this->tableRows($elements),
-        };
+        try {
+            return match ($this->mode()) {
+                ElementIndexViewMode::Cards->value => $this->cardData($elements),
+                ElementIndexViewMode::Thumbs->value => $this->thumbData($elements),
+                default => $this->tableRows($elements),
+            };
+        } finally {
+            $this->rowState = null;
+        }
     }
 
-    /** @param list<ElementInterface|array<string, mixed>> $elements */
-    protected function prepareElements(array $elements): void {}
+    /**
+     * Loads the transform indexes for the images in the rows' thumbnails and card covers with one query per size,
+     * rather than one per row.
+     *
+     * @param  list<ElementInterface|array<string, mixed>>  $elements
+     */
+    protected function prepareElements(array $elements): void
+    {
+        $cards = $this->mode() === ElementIndexViewMode::Cards->value;
+        $thumbs = [];
+        $covers = [];
+
+        foreach ($elements as $element) {
+            $thumb = $element instanceof ElementInterface ? $element->getThumb() : null;
+
+            if (! $asset = $thumb?->getAsset()) {
+                continue;
+            }
+
+            $mode = $thumb->getAssetTransformMode() ?? ImageTransformMode::Fit;
+            $thumbs[$mode->value][] = $asset;
+
+            // The same styles as ElementHtml::cardAttributes() shows covers for
+            $coverStyle = $element->getFieldLayout()?->getCardThumbStyle() ?? ($element instanceof Asset ? 'auto' : 'normal');
+
+            if ($cards && ($coverStyle === 'cover' || ($coverStyle === 'auto' && $asset->canCoverCard()))) {
+                $covers[] = $asset;
+            }
+        }
+
+        $sizes = match ($this->mode()) {
+            ElementIndexViewMode::Cards->value => [120, 240],
+            ElementIndexViewMode::Thumbs->value => [
+                $size = $this->thumbSize()->pixels() ?? ElementHtml::CHIP_THUMB_SIZE,
+                $size * 2,
+            ],
+            // Table rows show plain chips, whose small thumbnails are 30px
+            default => [$size = $this->thumbSize()->pixels() ?? 30, $size * 2],
+        };
+
+        foreach ($thumbs as $mode => $assets) {
+            Assets::preloadThumbs($assets, $sizes, ImageTransformMode::from($mode));
+        }
+
+        Assets::preloadThumbs($covers, [Asset::CARD_COVER_SIZE], ImageTransformMode::Crop);
+    }
 
     /** @return array<int, array<string, mixed>>|null */
     public function actions(): ?array
@@ -840,6 +1065,7 @@ abstract class ContentIndexViewModel extends ViewModel
     }
 
     /** @return array<int, array<string, mixed>> */
+    #[UnaffectedByFilters]
     public function exporters(): array
     {
         [$sourceKey] = $this->sourceState();
@@ -894,7 +1120,27 @@ abstract class ContentIndexViewModel extends ViewModel
             ];
         }
 
-        $paginator = $this->resolvePaginator();
+        $props = $this->partialEntryProps();
+        $countOnly = in_array('pagination', $props, true)
+            && ! array_intersect($props, ['data', 'structure'])
+            && ! Event::hasListeners(QueryForTableAttributePreparing::class);
+
+        if ($countOnly) {
+            // Validate the return URL even when the response only includes pagination links.
+            $this->viewState();
+            $elements = [];
+        } else {
+            $elements = $this->resolveIndexData()['elements'] ?? [];
+        }
+
+        $state = $this->resolvePaginationState();
+        $offset = ($state['page'] - 1) * $state['perPage'];
+
+        $paginator = new LengthAwarePaginator($elements, $state['total'], $state['perPage'], $state['page'], [
+            'path' => LengthAwarePaginator::resolveCurrentPath(),
+            'pageName' => $state['pageParam'],
+        ]);
+        $paginator->appends($this->request->except($state['pageParam']));
 
         return [
             'total' => $paginator->total(),
@@ -903,8 +1149,8 @@ abstract class ContentIndexViewModel extends ViewModel
             'last_page' => $paginator->lastPage(),
             'next_page_url' => $paginator->nextPageUrl(),
             'prev_page_url' => $paginator->previousPageUrl(),
-            'from' => $paginator->firstItem(),
-            'to' => $paginator->lastItem(),
+            'from' => $countOnly && $state['total'] ? $offset + 1 : $paginator->firstItem(),
+            'to' => $countOnly && $state['total'] ? min($state['total'], $offset + $state['perPage']) : $paginator->lastItem(),
         ];
     }
 
@@ -954,6 +1200,7 @@ abstract class ContentIndexViewModel extends ViewModel
      *
      * @return list<NavItem>
      */
+    #[UnaffectedByFilters]
     public function sourceNavItems(): array
     {
         if ($this->indexUrl() === null) {
@@ -1109,11 +1356,62 @@ abstract class ContentIndexViewModel extends ViewModel
         $siteId = $this->site()->id;
         [$sourceKey, $source] = $this->resolvePageSourceState($siteId);
         $fieldLayouts = $this->request->fieldLayouts();
-        $sortOptions = $sourceKey === null ? [] : $this->resolvePageSortOptions($sourceKey, $source, $fieldLayouts);
+        $sourceDefaultSort = $source['defaultSort'] ?? null;
+        $defaultSort = is_array($sourceDefaultSort) && is_string($sourceDefaultSort[0] ?? null)
+            ? [[
+                'field' => $sourceDefaultSort[0],
+                'direction' => ($sourceDefaultSort[1] ?? 'asc') === 'desc' ? 'desc' : 'asc',
+            ]]
+            : [['field' => 'dateCreated', 'direction' => 'desc']];
+
+        $props = $this->partialEntryProps();
+        $defaultKeys = null;
+        $sortOptions = null;
+        $commonOnly = false;
+
+        // Field columns have namespaced keys. A source listener can add other keys or change a common column.
+        if (
+            $sourceKey !== null && $fieldLayouts === null &&
+            array_intersect($props, ['data', 'pagination', 'structure']) &&
+            ! array_intersect($props, ['tableColumns', 'sortOptions']) &&
+            ! Event::hasListeners(ElementSourceTableAttributesResolving::class) &&
+            ! Event::hasListeners(ElementSourceSortOptionsResolving::class)
+        ) {
+            $sortOptions = $this->commonSortOptions($source);
+            $defaultKeys = ElementSources::getDefaultTableAttributeKeys($this->elementType, $sourceKey);
+            $columns = array_merge(array_values($defaultKeys), $this->request->array('columns'));
+            $sort = $this->request->array('sort') ?: $defaultSort;
+            $commonOnly = array_all($columns, fn (mixed $key): bool => is_string($key) && ! str_contains($key, ':'))
+                && array_all($sort, function (mixed $item) use ($sortOptions): bool {
+                    $field = $item['field'] ?? null;
+
+                    return is_string($field) && ! str_contains($field, ':') && isset($sortOptions[$field]);
+                });
+        }
+
+        $offers = null;
+        if ($commonOnly) {
+            // A null value tells indexData() to load all the source's layouts for the visible columns.
+            $fieldLayouts = [];
+        } elseif ($sourceKey !== null) {
+            $offers = $this->sourceOffersAttribute($sourceKey, $source);
+            $sortOptions ??= $this->commonSortOptions($source);
+            $indexState = $this->indexState();
+
+            foreach (ElementSources::getSourceSortOptions($this->elementType, $sourceKey, $fieldLayouts) as $key => $option) {
+                $this->addSortOption($sortOptions, $indexState->normalizeSortOption($option, $key));
+            }
+
+            if ($offers !== null) {
+                $sortOptions = array_filter($sortOptions, fn (array $option): bool => $offers($option['value']));
+            }
+        }
+
         $tableColumns = $sourceKey === null
             ? []
             : $this->indexState()
-                ->tableColumns($this->elementType, $sourceKey)
+                ->tableColumns($this->elementType, $commonOnly ? null : $sourceKey)
+                ->filter(fn (array $attribute, string $key): bool => $offers === null || $offers($key))
                 ->map(fn (array $attribute, string $key): array => [
                     'label' => $attribute['label'],
                     'value' => $key,
@@ -1126,26 +1424,20 @@ abstract class ContentIndexViewModel extends ViewModel
             : ElementSources::getTableAttributes(
                 elementType: $this->elementType,
                 sourceKey: $sourceKey,
+                customAttributes: $defaultKeys,
                 fieldLayouts: $fieldLayouts,
             )
                 ->map(fn (array $attribute) => $attribute[0])
-                ->filter(fn (string $attribute) => $attribute !== 'title')
+                ->filter(fn (string $attribute): bool => $attribute !== 'title' && ($offers === null || $offers($attribute)))
                 ->values()
                 ->all();
-        $sourceDefaultSort = $source['defaultSort'] ?? null;
-        $defaultSort = is_array($sourceDefaultSort) && is_string($sourceDefaultSort[0] ?? null)
-            ? [[
-                'field' => $sourceDefaultSort[0],
-                'direction' => ($sourceDefaultSort[1] ?? 'asc') === 'desc' ? 'desc' : 'asc',
-            ]]
-            : [['field' => 'dateCreated', 'direction' => 'desc']];
 
         return new ElementIndexSourceSettings(
             sourceKey: $sourceKey,
             source: $source,
             siteId: $siteId,
             viewModes: $this->elementType::indexViewModes(),
-            sortOptions: $sortOptions,
+            sortOptions: array_values($sortOptions ?? []),
             tableColumns: $tableColumns,
             defaultTableColumns: $defaultTableColumns,
             defaultSort: $defaultSort,
@@ -1216,11 +1508,34 @@ abstract class ContentIndexViewModel extends ViewModel
     }
 
     /**
+     * Returns a callback that tells whether the source offers a sort option or
+     * column, or `null` if it offers all of them.
+     *
      * @param  array<string, mixed>|null  $source
-     * @param  array<int, FieldLayout>|null  $fieldLayouts
-     * @return list<array{label: string, value: string, defaultDir: string, fixedDir?: string}>
+     * @return (Closure(string): bool)|null
      */
-    private function resolvePageSortOptions(string $sourceKey, ?array $source, ?array $fieldLayouts): array
+    protected function sourceOffersAttribute(string $sourceKey, ?array $source): ?Closure
+    {
+        return null;
+    }
+
+    /** @return list<string> */
+    private function partialEntryProps(): array
+    {
+        if (! $this instanceof EntryIndexViewModel || $this->request->header(Header::PARTIAL_COMPONENT) !== 'content/Index') {
+            return [];
+        }
+
+        $only = explode(',', $this->request->header(Header::PARTIAL_ONLY, ''));
+
+        return array_map(fn (string $path): string => explode('.', $path, 2)[0], $only);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $source
+     * @return array<string, array{label: string, value: string, defaultDir: string, fixedDir?: string}>
+     */
+    private function commonSortOptions(?array $source): array
     {
         $indexState = $this->indexState();
         $options = [];
@@ -1237,11 +1552,7 @@ abstract class ContentIndexViewModel extends ViewModel
             $this->addSortOption($options, $option);
         }
 
-        foreach (ElementSources::getSourceSortOptions($this->elementType, $sourceKey, $fieldLayouts) as $key => $option) {
-            $this->addSortOption($options, $indexState->normalizeSortOption($option, $key));
-        }
-
-        return array_values($options);
+        return $options;
     }
 
     /**
@@ -1451,7 +1762,7 @@ abstract class ContentIndexViewModel extends ViewModel
         $query = $this->resolveQuery();
 
         $perPage = $this->sourceSettings()->pageSize;
-        $pageParam = Cms::config()->getPageTriggerParam();
+        $pageParam = Cms::config()->routing->getPageTriggerParam();
 
         $total = $this->elementType::indexElementCount($query, $sourceKey);
         $lastPage = max(1, (int) ceil($total / $perPage));
@@ -1467,32 +1778,6 @@ abstract class ContentIndexViewModel extends ViewModel
         ];
     }
 
-    /** @return LengthAwarePaginator<array-key, ElementInterface|array<string, mixed>> */
-    private function resolvePaginator(): LengthAwarePaginator
-    {
-        if ($this->paginator !== null) {
-            return $this->paginator;
-        }
-
-        $indexData = $this->resolveIndexData();
-        $state = $this->resolvePaginationState();
-
-        $paginator = new IlluminatePaginator(
-            $indexData['elements'] ?? [],
-            $state['total'],
-            $state['perPage'],
-            $state['page'],
-            [
-                'path' => IlluminatePaginator::resolveCurrentPath(),
-                'pageName' => $state['pageParam'],
-            ],
-        );
-
-        return $this->paginator = $paginator->appends(
-            $this->request->except($state['pageParam']),
-        );
-    }
-
     /**
      * @param  list<ElementInterface>  $elements
      * @return list<ActionItem|array<string, mixed>>
@@ -1500,24 +1785,35 @@ abstract class ContentIndexViewModel extends ViewModel
     private function tableRows(array $elements): array
     {
         $attributes = array_values(array_unique(['title', ...$this->resolveVisibleColumns()]));
-        $elementHtml = app(ElementHtml::class);
         $descendantFlags = $this->mode() === ElementIndexViewMode::Structure->value
             ? $this->descendantFlags(array_values($elements))
             : [];
 
-        return array_map(fn (ElementInterface $element) => [
-            'id' => $this->rowId($element),
-            ...$this->baseRowData($element, $elementHtml),
-            ...$this->structureRowData($element, $descendantFlags[$element->id] ?? false),
-            ...$this->inlineRowData($element, $attributes),
-            ...collect($attributes)
-                ->mapWithKeys(fn (string $attribute) => [
+        return array_map(function (ElementInterface $element) use ($attributes, $descendantFlags): array {
+            $row = [
+                'id' => $this->rowId($element),
+                ...$this->baseRowData($element),
+                ...$this->structureRowData($element, $descendantFlags[$element->id] ?? false),
+                ...$this->inlineRowData($element, $attributes),
+            ];
+            $cells = collect($attributes)
+                ->mapWithKeys(fn (string $attribute): array => [
                     $attribute => $attribute === 'title'
                         ? $this->titleLinkHtml($element)
                         : (string) $element->getAttributeHtml($attribute),
                 ])
-                ->all(),
-        ], $elements);
+                ->all();
+
+            // A cell whose attribute shares a name with the row's own data, such as the ID column, which shows a draft's
+            // canonical ID, goes under `cells`, so it can't replace the row's ID that selection and actions use.
+            $overlappingCells = array_intersect_key($cells, $row);
+
+            return [
+                ...$cells,
+                ...$row,
+                ...($overlappingCells !== [] ? ['cells' => $overlappingCells] : []),
+            ];
+        }, $elements);
     }
 
     /** @return array<string, mixed> */
@@ -1620,6 +1916,7 @@ abstract class ContentIndexViewModel extends ViewModel
         return app(ElementHtml::class)->elementChipHtml($element, [
             'autoReload' => false,
             'context' => static::RENDER_CONTEXT,
+            'renderState' => $this->rowState,
             'appearance' => 'plain',
             'thumbSize' => $this->thumbSize(),
             ...$config,
@@ -1653,6 +1950,8 @@ abstract class ContentIndexViewModel extends ViewModel
         $elementHtml = app(ElementHtml::class);
 
         return array_map(function (ElementInterface $element) use ($elementHtml): array {
+            $row = $this->baseRowData($element);
+
             // A per-element `id` is shared across the full card and its parts
             // so the header/body/footer line up if they're recomposed
             // client-side, while staying unique per card.
@@ -1667,14 +1966,16 @@ abstract class ContentIndexViewModel extends ViewModel
                 'autoReload' => false,
                 'selectable' => false,
                 'sortable' => false,
-                'showStatus' => true,
                 ...$this->cardConfig($element),
             ];
 
             return [
                 'id' => $this->rowId($element),
-                ...$this->baseRowData($element, $elementHtml),
-                ...$elementHtml->elementCardData($element, $cardConfig),
+                ...$row,
+                ...$elementHtml->elementCardData($element, [
+                    ...$cardConfig,
+                    'renderState' => $this->rowState,
+                ]),
             ];
         }, $elements);
     }
@@ -1691,7 +1992,7 @@ abstract class ContentIndexViewModel extends ViewModel
      */
     private function thumbData(array $elements): array
     {
-        return array_map(fn (ElementInterface $element) => [
+        return array_map(fn (ElementInterface $element): array => [
             'id' => $this->rowId($element),
             ...$this->baseRowData($element),
             'url' => $this->linksToElements() && ! $element->trashed
@@ -1712,17 +2013,6 @@ abstract class ContentIndexViewModel extends ViewModel
     protected function extraThumbData(ElementInterface $element): array
     {
         return [];
-    }
-
-    /**
-     * @return array{cpEditUrl: ?string, viewUrl: ?string}
-     */
-    private function elementUrls(ElementInterface $element): array
-    {
-        return [
-            'cpEditUrl' => ! $element->trashed && currentUser()?->can('view', $element) ? $this->withEditReturnUrl($element->getCpEditUrl()) : null,
-            'viewUrl' => $element->getUrl(),
-        ];
     }
 
     /**
@@ -1771,17 +2061,21 @@ abstract class ContentIndexViewModel extends ViewModel
     }
 
     /** @return array<string, mixed> */
-    private function baseRowData(ElementInterface $element, ?ElementHtml $elementHtml = null): array
+    private function baseRowData(ElementInterface $element): array
     {
-        $elementHtml ??= app(ElementHtml::class);
+        $this->rowState = new ElementRenderState($element, static::RENDER_CONTEXT);
         $capabilities = [
-            ...$elementHtml->elementCapabilities($element, static::RENDER_CONTEXT),
+            ...$this->rowState->capabilities(),
             ...$this->extraCapabilities($element),
         ];
+        if (! $element->trashed && $this->rowState->canView) {
+            $this->rowState->indexEditUrl = $this->withEditReturnUrl($this->rowState->cpEditUrl());
+        }
 
         return [
             'label' => $element->getUiLabel(),
-            ...$this->elementUrls($element),
+            'cpEditUrl' => $this->rowState->indexEditUrl,
+            'viewUrl' => $element->getUrl(),
             'capabilities' => $capabilities,
             // So Compare is only offered for two elements with the same field layout.
             ...($capabilities['comparable'] ? ['fieldLayoutId' => $element->getFieldLayout()?->id] : []),
@@ -1798,7 +2092,8 @@ abstract class ContentIndexViewModel extends ViewModel
         if (
             static::RENDER_CONTEXT === ElementSources::CONTEXT_MODAL ||
             ($this->viewState()['static'] ?? false) ||
-            Gate::denies('save', $element)
+            $element->trashed ||
+            ! $this->rowState->canSave()
         ) {
             return [];
         }
@@ -1808,12 +2103,9 @@ abstract class ContentIndexViewModel extends ViewModel
             ...($this->request->boolean('editable') ? [
                 'inlineInputHtml' => collect($attributes)
                     ->mapWithKeys(fn (string $attribute): array => [
-                        $attribute => InputNamespace::with(
-                            'inline',
-                            fn (): string => InputNamespace::namespaceInputs(
-                                fn (): string => (string) $element->getInlineAttributeInputHtml($attribute),
-                                "element-$element->id".(str_starts_with($attribute, 'field:') || str_starts_with($attribute, 'fieldInstance:') || str_starts_with($attribute, 'contentBlock:') ? '[fields]' : ''),
-                            ),
+                        $attribute => InputNamespace::namespaceInputs(
+                            fn (): string => (string) $element->getInlineAttributeInputHtml($attribute),
+                            "inline[element-$element->id]".(str_starts_with($attribute, 'field:') || str_starts_with($attribute, 'fieldInstance:') || str_starts_with($attribute, 'contentBlock:') ? '[fields]' : ''),
                         ),
                     ])
                     ->all(),
@@ -1830,8 +2122,16 @@ abstract class ContentIndexViewModel extends ViewModel
         return static::RENDER_CONTEXT !== ElementSources::CONTEXT_MODAL;
     }
 
+    /**
+     * Returns the element's edit URL, or `null` if the current user may not view it,
+     * since its edit page would refuse them.
+     */
     protected function editUrl(ElementInterface $element): ?string
     {
-        return $this->withEditReturnUrl($element->getCpEditUrl());
+        if ($this->rowState?->element === $element) {
+            return $this->rowState->indexEditUrl;
+        }
+
+        return currentUser()?->can('view', $element) ? $this->withEditReturnUrl($element->getCpEditUrl()) : null;
     }
 }

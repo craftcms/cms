@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Route;
 use Workbench\App\Http\Controllers\ChipsController;
 use Workbench\App\Http\Controllers\ErrorPagesController;
@@ -9,6 +11,7 @@ use Workbench\App\Http\Controllers\HeadingsController;
 use Workbench\App\Http\Controllers\LayoutSlotsDemoController;
 use Workbench\App\Http\Controllers\PortedPagesController;
 use Workbench\App\Http\Controllers\SpecialPagesController;
+use Workbench\App\Http\Controllers\TabSpacingController;
 use Workbench\App\Http\Controllers\UiKitchenSinkController;
 
 use function CraftCms\Cms\cp_url;
@@ -34,9 +37,9 @@ Route::middleware(['craft', 'craft.cp', 'auth', 'can:accessCp'])
         Route::get('workbench/chips', ChipsController::class)
             ->name('workbench.chips');
         // Section landing URLs, so a section and its first page get nav ids of their own.
-        Route::get('workbench/special-pages', fn () => redirect(cp_url('workbench/special-pages/dbupdate')));
-        Route::get('workbench/error-pages', fn () => redirect(cp_url('workbench/error-pages/404')));
-        Route::get('workbench/ported-pages', fn () => redirect(cp_url('workbench/ported-pages/updater-progress')));
+        Route::get('workbench/special-pages', fn (): Redirector|RedirectResponse => redirect(cp_url('workbench/special-pages/dbupdate')));
+        Route::get('workbench/error-pages', fn (): Redirector|RedirectResponse => redirect(cp_url('workbench/error-pages/404')));
+        Route::get('workbench/ported-pages', fn (): Redirector|RedirectResponse => redirect(cp_url('workbench/ported-pages/updater-progress')));
         Route::get('workbench/special-pages/{page}', SpecialPagesController::class)
             ->whereIn('page', SpecialPagesController::pages())
             ->name('workbench.special-pages');
@@ -50,4 +53,7 @@ Route::middleware(['craft', 'craft.cp', 'auth', 'can:accessCp'])
             ->whereNumber('step');
         Route::get('workbench/headings', HeadingsController::class)
             ->name('workbench.headings');
+        Route::get('workbench/tab-spacing', [TabSpacingController::class, 'index'])
+            ->name('workbench.tab-spacing');
+        Route::get('workbench/tab-spacing/legacy', [TabSpacingController::class, 'legacy']);
     });

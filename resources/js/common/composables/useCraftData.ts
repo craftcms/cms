@@ -1,7 +1,7 @@
 import {computed, type Ref} from 'vue';
 import {toRefs} from '@vueuse/core';
 import {usePage} from '@inertiajs/vue3';
-import type {BreadcrumbItem} from '@/common/types';
+import type {BreadcrumbItem, UserAvatarData} from '@/common/types';
 import type {CreatableSection} from '@/modules/elements/composables/useCreatableEntryTypes';
 
 export interface CpUser {
@@ -9,6 +9,10 @@ export interface CpUser {
   email: string | null;
   id: number | null;
   thumbHtml: string | null;
+  /** The `<craft-avatar>` attributes that show the user, at the account menu’s 40px size. */
+  avatar: UserAvatarData;
+  /** Whether `thumbHtml` comes from the user field layout’s thumb sources but isn’t an image, so it should be shown instead of the avatar. */
+  customThumb: boolean;
   /** The two `--color-{name}-500` palette colors of the user’s default photo’s gradient. */
   photoColors: [string, string];
   name: string | null;
@@ -29,6 +33,8 @@ export interface CpUser {
   showPermissions: boolean;
   /** Whether the user's account has a Tokens screen. */
   showTokens: boolean;
+  /** Whether the browser has pushed its element index view states this session. */
+  elementIndexViewStatesSynced: boolean;
 }
 
 export interface CraftData {
@@ -128,6 +134,39 @@ export function useHelpers() {
   };
 }
 
+/**
+ * Points the site crumb's links at the given page URL, keeping each link's
+ * `site` param.
+ *
+ * The server builds the links from the query of the request that sent the
+ * crumb. Partial reloads such as an element index's search, sort or paging
+ * change the URL without sending the crumb again, so its links would bring
+ * back the old query.
+ */
+function withSiteCrumbUrl<T>(item: T, pageUrl: string): T {
+  const {href, items} = item as {href?: unknown; items?: unknown};
+  const updated = {...item} as Record<string, unknown>;
+
+  if (Array.isArray(items)) {
+    updated.items = items.map((child) => withSiteCrumbUrl(child, pageUrl));
+  }
+
+  if (typeof href === 'string' && href !== '') {
+    const linked = new URL(href, window.location.origin);
+    const url = new URL(pageUrl, linked);
+    url.searchParams.delete('fresh');
+
+    const site = linked.searchParams.get('site');
+    if (site !== null) {
+      url.searchParams.set('site', site);
+    }
+
+    updated.href = url.href;
+  }
+
+  return updated as T;
+}
+
 export default function useCraftData(): {
   [Key in keyof CraftData]-?: Readonly<Ref<CraftData[Key]>>;
 } {
@@ -135,5 +174,13 @@ export default function useCraftData(): {
     craft: CraftData;
   }>();
 
-  return toRefs(computed(() => page.props.craft));
+  return toRefs(
+    computed(() => {
+      const craft = page.props.craft;
+
+      return craft?.siteCrumb
+        ? {...craft, siteCrumb: withSiteCrumbUrl(craft.siteCrumb, page.url)}
+        : craft;
+    })
+  );
 }

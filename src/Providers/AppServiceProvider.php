@@ -14,6 +14,7 @@ use CraftCms\Cms\GarbageCollection\GarbageCollection;
 use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
 use CraftCms\Cms\Http\Mixins\RequestMixin;
 use CraftCms\Cms\Http\Mixins\SessionMixin;
+use CraftCms\Cms\Http\Mixins\TestResponseMixin;
 use CraftCms\Cms\Http\RequestBodyLogProcessor;
 use CraftCms\Cms\Support\CmsAssets;
 use CraftCms\Cms\Support\Env;
@@ -38,7 +39,6 @@ use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Session\Store as SessionStore;
 use Illuminate\Support\Carbon;
@@ -47,7 +47,9 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Octane\Events\RequestReceived;
 use Laravel\Octane\Events\TaskReceived;
@@ -80,11 +82,11 @@ class AppServiceProvider extends ServiceProvider
         $this->registerThrottleExceptionHandler();
 
         // Every log channel runs this processor, so decorating it reaches all of them.
-        $this->app->extend(ContextLogProcessor::class, fn (ContextLogProcessor $processor) => new RequestBodyLogProcessor($processor));
+        $this->app->extend(ContextLogProcessor::class, fn (ContextLogProcessor $processor): RequestBodyLogProcessor => new RequestBodyLogProcessor($processor));
 
         // Inertia DevTools records every request in local environments unless told otherwise, which adds hundreds of
         // milliseconds to control panel requests, so it's opt-in. Set before providers boot, when DevTools checks it.
-        $this->app->booting(function () {
+        $this->app->booting(function (): void {
             if (config('inertia.devtools.enabled') === null) {
                 config()->set('inertia.devtools.enabled', false);
             }
@@ -96,14 +98,15 @@ class AppServiceProvider extends ServiceProvider
         // The control panel sets these from JavaScript, so they can't be encrypted.
         EncryptCookies::except([Theme::COOKIE, Theme::PREFERENCE_COOKIE]);
 
-        AuthenticationException::redirectUsing(function () {
-            $loginPath = Cms::config()->getLoginPath();
-
-            if (! request()->isCpRequest() && $loginPath !== false) {
-                return Url::siteUrl($loginPath);
+        AuthenticationException::redirectUsing(function (Request $request): ?string {
+            if ($request->isCpRequest()) {
+                return Url::cpUrl(CpAuthPath::Login->value);
             }
 
-            return Url::cpUrl(CpAuthPath::Login->value);
+            // Without a login path, site guests get a 401, since the control panel's login URL would reveal `cpTrigger`
+            $loginPath = Cms::config()->routing->getLoginPath();
+
+            return $loginPath !== false ? Url::siteUrl($loginPath) : null;
         });
 
         // After every provider has booted, so it runs after Octane's own listeners give services the new sandbox.
@@ -112,7 +115,7 @@ class AppServiceProvider extends ServiceProvider
             PrepareCraftForNextOperation::class,
         ));
 
-        Event::listen(LocaleUpdated::class, function (LocaleUpdated $event) {
+        Event::listen(LocaleUpdated::class, function (LocaleUpdated $event): void {
             setlocale(
                 LC_COLLATE,
                 str_replace('-', '_', $event->locale), // target language
@@ -121,9 +124,8 @@ class AppServiceProvider extends ServiceProvider
             );
         });
 
-        AboutCommand::add('Craft CMS', fn () => [
+        AboutCommand::add('Craft CMS', fn (): array => [
             'Edition' => Edition::get()->name,
-            'Schema' => Cms::SCHEMA_VERSION,
             'Version' => Cms::VERSION,
         ]);
 
@@ -131,7 +133,7 @@ class AppServiceProvider extends ServiceProvider
         $this->bootAliases();
         Cms::setDefaultTimezone();
 
-        $this->app->booted(function () {
+        $this->app->booted(function (): void {
             /**
              * Users can register their own password rules,
              * but we provide a sensible default.
@@ -167,11 +169,11 @@ class AppServiceProvider extends ServiceProvider
         Collection::macro('one', fn () => $this->first(...func_get_args()));
 
         // Register Collection::render() for rendering collections of Renderable objects
-        Collection::macro('render', fn (array $variables = []) => Template::render($this, $variables));
+        Collection::macro('render', fn (array $variables = []): HtmlString => Template::render($this, $variables));
 
         Collection::macro(
             'sentence',
-            fn (?string $glue = null): string => $this->join($glue ?? ', ', sprintf(',%s', t(' and '))),
+            fn (?string $glue = null): string => $this->join($glue ?? ', ', ($this->count() > 2 ? ',' : '').t(' and ')),
         );
 
         // Register Collection::set() as an alias of put() - with support for bulk-setting values
@@ -189,21 +191,14 @@ class AppServiceProvider extends ServiceProvider
 
         Request::mixin(new RequestMixin);
         SessionStore::mixin(new SessionMixin);
-
-        Response::macro('setNoCacheHeaders', function (bool $replace = true) {
-            $this->header('Expires', '0', $replace);
-            $this->header('Pragma', 'no-cache', $replace);
-            $this->header('Cache-Control', 'no-cache, no-store, must-revalidate', $replace);
-
-            return $this;
-        });
+        TestResponse::mixin(new TestResponseMixin);
 
         UrlGenerator::macro('defaultReturnUrl', function (): string {
             if (request()->isCpRequest() && Gate::check('accessCp')) {
-                return Url::cpUrl(Cms::config()->getPostCpLoginRedirect());
+                return Url::cpUrl(Cms::config()->routing->getPostCpLoginRedirect());
             }
 
-            return Url::siteUrl(Cms::config()->getPostLoginRedirect());
+            return Url::siteUrl(Cms::config()->routing->getPostLoginRedirect());
         });
 
         UrlGenerator::macro('returnUrl', function (?string $defaultUrl = null): string {

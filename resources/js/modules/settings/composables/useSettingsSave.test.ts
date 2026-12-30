@@ -1,6 +1,6 @@
 import {effectScope, ref} from 'vue';
 import {type InertiaForm, useForm} from '@inertiajs/vue3';
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {
   useSettingsSave,
   type SettingsSaveDependencies,
@@ -441,5 +441,87 @@ describe('useSettingsSave on a full page', () => {
     save({redirect: false});
 
     expect(submittedData(form)).not.toHaveProperty('redirect');
+  });
+});
+
+// https://github.com/craftcms/cms/issues/1972
+describe('repeated saves', () => {
+  it('ignores saves on a full page while the first is processing', () => {
+    slideout = null;
+    const form = makeForm();
+    // Inertia marks the form as processing once the visit starts.
+    vi.mocked(form.submit).mockImplementation(() => {
+      form.processing = true;
+    });
+    const {save} = run(() => useTestSettingsSave(form));
+
+    save();
+    save({redirect: false});
+
+    expect(form.submit).toHaveBeenCalledOnce();
+
+    form.processing = false;
+    save();
+
+    expect(form.submit).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores saves in a slideout while the first is processing', async () => {
+    let respond!: (value: unknown) => void;
+    httpRequest.mockReturnValueOnce(
+      new Promise((resolve) => (respond = resolve))
+    );
+    const {save} = run(() => useTestSettingsSave(makeForm()));
+
+    save();
+    save();
+    respond({data: {message: 'Saved.'}});
+    await vi.waitFor(() => expect(slideout!.close).toHaveBeenCalled());
+
+    expect(httpRequest).toHaveBeenCalledOnce();
+  });
+
+  it('ignores saves while the first is still preparing', async () => {
+    let ready!: (value: boolean) => void;
+    const prepare = vi.fn(
+      () => new Promise<boolean>((resolve) => (ready = resolve))
+    );
+    const {save} = run(() => useTestSettingsSave(makeForm(), {prepare}));
+
+    save();
+    save();
+    ready(true);
+    await vi.waitFor(() => expect(httpRequest).toHaveBeenCalled());
+
+    expect(prepare).toHaveBeenCalledOnce();
+    expect(httpRequest).toHaveBeenCalledOnce();
+  });
+
+  it('ignores saves while a password confirmation is pending', async () => {
+    let confirm!: (value: boolean) => void;
+    elevated.require.mockImplementation(
+      () => new Promise<boolean>((resolve) => (confirm = resolve))
+    );
+    const {save} = run(() =>
+      useTestSettingsSave(makeForm(), {
+        passwordConfirmation: {required: () => true},
+      })
+    );
+
+    // Cancelling the confirmation lets the next save ask again.
+    save();
+    save();
+    confirm(false);
+    await vi.waitFor(() => {
+      save();
+      expect(elevated.require).toHaveBeenCalledTimes(2);
+    });
+
+    save();
+    confirm(true);
+    await vi.waitFor(() => expect(httpRequest).toHaveBeenCalled());
+
+    expect(elevated.require).toHaveBeenCalledTimes(2);
+    expect(httpRequest).toHaveBeenCalledOnce();
   });
 });

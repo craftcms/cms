@@ -60,13 +60,13 @@ class ApplyCommand extends Command
 
         $issues = [];
 
-        if (! $projectConfig->getAreConfigSchemaVersionsCompatible($issues)) {
+        if (! $projectConfig->getIsConfigCompatible($issues)) {
             $this->components->warn('Your project config files were created for different versions of Craft and/or plugins than what’s currently installed.');
 
             foreach ($issues as $issue) {
                 $this->components->warn(implode(' ', [
                     '<fg=red>'.$issue['cause'].'</>',
-                    'is installed with schema version of',
+                    'is installed with',
                     '<fg=red>'.$issue['existing'].'</>',
                     'while',
                     '<fg=red>'.$issue['incoming'].'</>',
@@ -141,9 +141,9 @@ class ApplyCommand extends Command
         }
 
         $label = match ($event::class) {
-            ItemAdded::class => 'adding',
-            ItemRemoved::class => 'removing',
-            ItemUpdated::class => 'updating',
+            ProjectConfigItemAdding::class => 'adding',
+            ProjectConfigItemRemoved::class => 'removing',
+            ProjectConfigItemUpdated::class => 'updating',
             default => '',
         };
 
@@ -168,7 +168,7 @@ class ApplyCommand extends Command
         foreach ($handles as $handle) {
             $this->components->task(
                 "⇂ Installing plugin <fg=cyan>$handle</>",
-                fn () => $plugins->installPlugin($handle),
+                fn (): bool => $plugins->installPlugin($handle),
             );
         }
 
@@ -181,7 +181,7 @@ class ApplyCommand extends Command
         foreach ($handles as $handle) {
             $this->components->task(
                 "⇂ Uninstalling plugin <fg=cyan>$handle</>",
-                fn () => $plugins->uninstallPlugin($handle, true),
+                fn (): bool => $plugins->uninstallPlugin($handle, true),
             );
         }
 

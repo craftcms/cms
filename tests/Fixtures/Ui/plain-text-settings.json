@@ -20,14 +20,16 @@
             {"label": "Enlarged", "value": "enlarged"}
           ],
           "multiple": false,
-          "presentation": "select"
+          "presentation": "select",
+          "placeholder": false
         },
         "path": ["settings", "uiMode"],
         "mode": "editable",
         "deltaGroup": ["settings", "uiMode"],
         "readable": true,
         "writable": true
-      }
+      },
+      "gridItem": true
     },
     {
       "type": "CraftCms\\Cms\\Ui\\Nodes\\Field",
@@ -47,7 +49,8 @@
         "deltaGroup": ["settings", "placeholder"],
         "readable": true,
         "writable": true
-      }
+      },
+      "gridItem": true
     },
     {
       "type": "CraftCms\\Cms\\Ui\\Nodes\\Group",
@@ -59,6 +62,7 @@
         "instructionsHtml": "The maximum number of characters or bytes the field is allowed to have."
       },
       "uid": "plain-text-field-limit",
+      "gridItem": true,
       "children": [
         {
           "type": "CraftCms\\Cms\\Ui\\Nodes\\Field",
@@ -77,7 +81,8 @@
             "deltaGroup": ["settings"],
             "readable": true,
             "writable": true
-          }
+          },
+          "gridItem": true
         },
         {
           "type": "CraftCms\\Cms\\Ui\\Nodes\\Field",
@@ -99,7 +104,8 @@
             "deltaGroup": ["settings"],
             "readable": true,
             "writable": true
-          }
+          },
+          "gridItem": true
         }
       ]
     },
@@ -108,6 +114,7 @@
       "component": "craft:group",
       "props": {"label": null},
       "uid": "plain-text-behavior",
+      "gridItem": true,
       "children": [
         {
           "type": "CraftCms\\Cms\\Ui\\Nodes\\Field",
@@ -126,7 +133,8 @@
             "deltaGroup": ["settings", "code"],
             "readable": true,
             "writable": true
-          }
+          },
+          "gridItem": true
         },
         {
           "type": "CraftCms\\Cms\\Ui\\Nodes\\Field",
@@ -146,7 +154,8 @@
             "reactive": true,
             "readable": true,
             "writable": true
-          }
+          },
+          "gridItem": true
         }
       ]
     },
@@ -158,6 +167,7 @@
         "dependsOn": ["settings", "multiline"]
       },
       "uid": "plain-text-multiline-settings",
+      "gridItem": true,
       "children": [
         {
           "type": "CraftCms\\Cms\\Ui\\Nodes\\Field",
@@ -176,7 +186,8 @@
             "deltaGroup": ["settings", "initialRows"],
             "readable": true,
             "writable": true
-          }
+          },
+          "gridItem": true
         }
       ]
     }

@@ -1,5 +1,6 @@
 import {beforeEach, expect, it} from 'vite-plus/test';
 import {userEvent} from 'vite-plus/test/browser';
+import {scheduleMeasure} from '@src/utilities/frame';
 import type CraftButton from '../button/button.js';
 import '../../styles/cp.css';
 import '../button/button.js';
@@ -23,7 +24,8 @@ async function render(markup: string): Promise<CraftButton[]> {
   return buttons;
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve));
+const settle = () =>
+  new Promise<void>((resolve) => scheduleMeasure(() => resolve));
 
 /** Moves the pointer to an empty corner, so nothing it was left over stays hovered. */
 async function parkPointer(): Promise<void> {

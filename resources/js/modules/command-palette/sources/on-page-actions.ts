@@ -1,9 +1,13 @@
 import {t, type CraftActionItem} from '@craftcms/ui';
 import type {BreadcrumbItem} from '@/common/types';
 import type {ActionItem} from '@/common/types';
+import {parseHotkey} from '@tanstack/hotkeys';
 import {useGlobalSidebar} from '@/common/composables/useGlobalSidebar';
+import {menuShortcutHotkey} from '../keys';
+import {shortcutsAsOpened} from '../registry';
 import {labelScore, normalize} from '../rank';
 import {getNotifications} from '../../notifications/store';
+import {GO_TO_MESSAGES} from '../../messages/components/cp-messages';
 import {fieldLabel, trail} from './on-this-page';
 import type {CommandPaletteItem, CommandPaletteProvider} from '../types';
 
@@ -12,6 +16,18 @@ import type {CommandPaletteItem, CommandPaletteProvider} from '../types';
  * Put it on an element containing a `craft-action-menu`.
  */
 export const PAGE_ACTIONS_ATTRIBUTE = 'data-command-palette-actions';
+
+/**
+ * The shortcut, when one is registered for it that works where the palette
+ * was opened, as the “Keyboard shortcuts” view lists it.
+ */
+function workingShortcut(hotkey: string): string | null {
+  const chord = JSON.stringify(parseHotkey(hotkey));
+
+  return shortcutsAsOpened().some(({keys}) => JSON.stringify(keys) === chord)
+    ? hotkey
+    : null;
+}
 
 function globalNavigationAction(): CommandPaletteItem {
   const {sidebar, toggle} = useGlobalSidebar();
@@ -24,6 +40,7 @@ function globalNavigationAction(): CommandPaletteItem {
       : t('Expand the global navigation'),
     description: t('This page'),
     icon: expanded ? 'arrow-left-to-line' : 'arrow-right-from-line',
+    shortcut: workingShortcut('Mod+[Backslash]'),
     run: toggle,
   };
 }
@@ -47,6 +64,32 @@ function notificationsAction(): CommandPaletteItem {
     keywords: 'alerts inbox mentions reviews',
     view: {type: 'notifications'},
   };
+}
+
+/**
+ * Moves focus to the messages in the page's corner, such as upload progress,
+ * while there are any. Not the user's notifications above, which are a
+ * different thing. Left out when its shortcut wouldn't work either, such as
+ * when the palette opened over another modal, which hides the messages.
+ */
+function messagesAction(): CommandPaletteItem[] {
+  const shortcut = workingShortcut(GO_TO_MESSAGES);
+
+  if (!document.documentElement.hasAttribute('data-cp-messages') || !shortcut) {
+    return [];
+  }
+
+  return [
+    {
+      id: 'go-to-messages',
+      label: t('Go to messages'),
+      description: t('This page'),
+      icon: 'message',
+      keywords: 'toasts alerts uploads notices',
+      shortcut,
+      run: () => document.querySelector<HTMLElement>('cp-messages')?.focus(),
+    },
+  ];
 }
 
 function text(element: Element | null | undefined): string {
@@ -74,6 +117,7 @@ function sidebarActions(): CommandPaletteItem[] {
       label: open ? t('Collapse the sidebar') : t('Expand the sidebar'),
       description: t('This page'),
       icon: 'sidebar-flip',
+      shortcut: workingShortcut('Mod+Shift+[Backslash]'),
       run: () => {
         const trigger = open ?? triggers[0];
         trigger?.click();
@@ -239,6 +283,7 @@ function pageMenuActions(): CommandPaletteItem[] {
         description: t('This page'),
         icon: item.icon ?? null,
         variant: item.variant ?? null,
+        shortcut: menuShortcutHotkey(item.shortcutKeys),
         run: () => (item.closest<HTMLElement>('a') ?? item).click(),
       },
     ];
@@ -246,7 +291,8 @@ function pageMenuActions(): CommandPaletteItem[] {
 }
 
 /**
- * Actions for the page being viewed: the user's notifications, the chrome's
+ * Actions for the page being viewed: the user's notifications, the messages
+ * in the page's corner, the chrome's
  * own toggles, its Matrix fields' blocks, the element's other drafts and
  * revisions, the site switcher's sites, and the page's action menus.
  */
@@ -254,6 +300,7 @@ export function onPageActions(crumbs: BreadcrumbItem[]): CommandPaletteItem[] {
   return [
     ...pageMenuActions(),
     notificationsAction(),
+    ...messagesAction(),
     globalNavigationAction(),
     {
       id: 'keyboard-shortcuts',

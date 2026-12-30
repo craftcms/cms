@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Gql\Types\Generators;
 
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Field\Data\LinkData as LinkFieldData;
 use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\LinkTypes\BaseElementLinkType;
@@ -36,7 +37,7 @@ class LinkDataType implements GeneratorInterface, SingleGeneratorInterface
         // @TODO at next breaking change name space the types per field as they can have different settings
         $typeName = self::getName();
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn () => new LinkData([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): LinkData => new LinkData([
             'name' => $typeName,
             'fields' => function () use ($typeName) {
                 $fields = [
@@ -70,7 +71,7 @@ class LinkDataType implements GeneratorInterface, SingleGeneratorInterface
                         $fields[$linkType::id()] = [
                             'name' => $linkType::id(),
                             'type' => $linkType::elementGqlType(),
-                            'resolve' => function (mixed $value) use ($linkType) {
+                            'resolve' => function (mixed $value) use ($linkType): ?ElementInterface {
                                 if ($value instanceof LinkFieldData && $value->getType() === $linkType::id()) {
                                     return $value->getElement();
                                 }
@@ -85,7 +86,7 @@ class LinkDataType implements GeneratorInterface, SingleGeneratorInterface
                     $fields['element'] = [
                         'name' => 'element',
                         'type' => Element::getType(),
-                        'resolve' => fn (mixed $value) => $value instanceof LinkFieldData ? $value->getElement() : null,
+                        'resolve' => fn (mixed $value): ?ElementInterface => $value instanceof LinkFieldData ? $value->getElement() : null,
                     ];
                 }
 

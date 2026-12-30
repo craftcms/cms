@@ -28,6 +28,10 @@ readonly class UiPayload implements JsonSerializable
         public array $values,
         public array $errors,
         public array $globalErrors,
+        /** The space between the top-level nodes, as a `Spacing` value. */
+        public ?string $gap = null,
+        /** Whether the tab strip shows even when there's only one tab. */
+        public bool $alwaysShowTabs = false,
     ) {}
 
     /** @return array<string, mixed> */
@@ -43,7 +47,8 @@ readonly class UiPayload implements JsonSerializable
             'values' => $this->values,
             'errors' => $this->errors,
             'globalErrors' => $this->globalErrors,
-        ];
+        ] + ($this->gap === null ? [] : ['gap' => $this->gap])
+            + ($this->alwaysShowTabs ? ['alwaysShowTabs' => true] : []);
     }
 
     /** @param list<string> $scope */

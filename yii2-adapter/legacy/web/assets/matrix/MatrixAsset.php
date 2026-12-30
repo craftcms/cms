@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,6 +12,7 @@ namespace craft\web\assets\matrix;
 
 use craft\web\AssetBundle;
 use CraftCms\Cms\View\LegacyAssets\InternalAssetRegistry;
+use CraftCms\Yii2Adapter\View\LegacyAssets\CpCompatAsset;
 
 /**
  * Asset bundle for Matrix fields
@@ -18,8 +20,8 @@ use CraftCms\Cms\View\LegacyAssets\InternalAssetRegistry;
  */
 class MatrixAsset extends AssetBundle
 {
-    public function registerAssetFiles($view)
+    public function registerAssetFiles($view): void
     {
-        app(InternalAssetRegistry::class)->register(\CraftCms\Yii2Adapter\View\LegacyAssets\CpCompatAsset::class);
+        app(InternalAssetRegistry::class)->register(CpCompatAsset::class);
     }
 }

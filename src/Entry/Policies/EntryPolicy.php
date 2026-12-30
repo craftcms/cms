@@ -11,11 +11,14 @@ use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\User\Contracts\CraftUser;
+use Illuminate\Container\Attributes\Scoped;
+use Illuminate\Support\Facades\Gate;
 use RuntimeException;
 
 /**
  * @since 6.0.0
  */
+#[Scoped]
 class EntryPolicy extends ElementPolicy
 {
     public function view(CraftUser $user, Entry $entry): bool
@@ -120,7 +123,8 @@ class EntryPolicy extends ElementPolicy
 
     public function createDrafts(CraftUser $user, Entry $entry): bool
     {
-        return true;
+        // Everyone with view permissions can create drafts
+        return Gate::forUser($user)->check('view', $entry);
     }
 
     public function deleteForSite(CraftUser $user, Entry $entry): bool
@@ -160,7 +164,7 @@ class EntryPolicy extends ElementPolicy
         $userId = $user->getCraftUserId();
 
         return
-            empty($authorIds) ||
+            $authorIds === [] ||
             ($userId !== null && in_array($userId, $authorIds, true)) ||
             $user->can("changeAuthorForPeerEntries:$section->uid");
     }
@@ -188,7 +192,7 @@ class EntryPolicy extends ElementPolicy
             return false;
         }
 
-        if (! $this->compatibleSectionsCount($entry)) {
+        if (! $this->hasCompatibleSection($user, $entry)) {
             return false;
         }
 
@@ -223,14 +227,28 @@ class EntryPolicy extends ElementPolicy
         }
     }
 
-    private function compatibleSectionsCount(Entry $entry): int
+    /**
+     * Returns whether the entry's type is available in another non-single section the user can view.
+     *
+     * It checks the user's permission last and stops at the first matching section, because element indexes call it for
+     * every entry they show.
+     */
+    private function hasCompatibleSection(CraftUser $user, Entry $entry): bool
     {
         $entryTypeId = $entry->getType()->id;
 
-        return Sections::getEditableSections()
-            ->filter(fn (Section $section) => $section->type !== SectionType::Single && $section->id !== $entry->sectionId)
-            ->map(fn (Section $section) => ['entryTypes' => $section->getEntryTypes()])
-            ->filter(fn (array $section) => collect($section['entryTypes'])->contains('id', $entryTypeId))
-            ->count();
+        foreach (Sections::getAllSections() as $section) {
+            if ($section->type === SectionType::Single || $section->id === $entry->sectionId) {
+                continue;
+            }
+
+            foreach ($section->getEntryTypes() as $type) {
+                if ($type->id === $entryTypeId && $user->can("viewEntries:$section->uid")) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

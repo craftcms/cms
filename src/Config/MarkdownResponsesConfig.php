@@ -7,9 +7,6 @@ namespace CraftCms\Cms\Config;
 use CraftCms\Cms\MarkdownResponses\Postprocessors\CollapseBlankLines;
 use CraftCms\Cms\MarkdownResponses\Postprocessors\DecodeHtmlEntities;
 use CraftCms\Cms\MarkdownResponses\Preprocessors\RemoveNonContentElements;
-use CraftCms\Cms\Support\Json;
-use CraftCms\Cms\Support\Typecast;
-use InvalidArgumentException;
 
 /**
  * Settings for serving Markdown versions of front-end pages.
@@ -99,28 +96,6 @@ class MarkdownResponsesConfig extends BaseConfig
      * @var array<string, string>
      */
     public array $contentSignals = [];
-
-    /** @param array<string, mixed>|string $value */
-    public static function fromConfig(array|string $value): self
-    {
-        $value = is_array($value) ? $value : Json::decode($value);
-
-        if (! is_array($value)) {
-            throw new InvalidArgumentException('The Markdown responses configuration must be an array or a JSON object.');
-        }
-
-        Typecast::properties(self::class, $value);
-
-        $config = self::create();
-
-        foreach ($value as $property => $propertyValue) {
-            if (property_exists($config, $property) && method_exists($config, $property)) {
-                $config->{$property}($propertyValue);
-            }
-        }
-
-        return $config;
-    }
 
     public function enabled(bool $value = true): self
     {

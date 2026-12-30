@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,22 +21,14 @@ use yii\web\Response;
 use yii\web\ServerErrorHttpException;
 
 /**
- * Class LivePreviewController
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.1.0
  * @deprecated in 3.2.0
  */
 class LivePreviewController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = ['preview'];
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         // Mark this as a Live Preview request
@@ -52,7 +45,6 @@ class LivePreviewController extends Controller
      * @throws ServerErrorHttpException if the token couldn't be created
      * @throws BadRequestHttpException
      * @throws \Exception
-     * @return Response
      */
     public function actionCreateToken(): Response
     {
@@ -80,9 +72,6 @@ class LivePreviewController extends Controller
     /**
      * Renders a page for Live Preview.
      *
-     * @param string $previewAction
-     * @param int $userId
-     * @return mixed
      * @throws BadRequestHttpException
      * @throws InvalidRouteException
      * @throws ServerErrorHttpException

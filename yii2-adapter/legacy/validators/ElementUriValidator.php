@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,16 +17,11 @@ use yii\base\InvalidConfigException;
 use function CraftCms\Cms\t;
 
 /**
- * Class ElementUriValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
 class ElementUriValidator extends UriValidator
 {
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -34,7 +30,6 @@ class ElementUriValidator extends UriValidator
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException if $attribute is not 'uri'
      */
     public function validateAttribute($model, $attribute): void

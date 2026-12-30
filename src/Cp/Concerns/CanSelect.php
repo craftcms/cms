@@ -15,7 +15,7 @@ trait CanSelect
     public static function asOptions(): array
     {
         return array_map(
-            fn (self $case) => ['value' => $case->value, 'label' => $case->label()],
+            fn (self $case): array => ['value' => $case->value, 'label' => $case->label()],
             self::cases(),
         );
     }

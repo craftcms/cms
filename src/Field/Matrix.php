@@ -36,6 +36,7 @@ use CraftCms\Cms\Field\Contracts\MergeableFieldInterface;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Field\Events\EntryTypesForFieldResolving;
 use CraftCms\Cms\Field\Exceptions\InvalidFieldException;
+use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\FieldLayoutCompiler;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
 use CraftCms\Cms\Gql\Arguments\Elements\Entry as EntryArguments;
@@ -46,6 +47,7 @@ use CraftCms\Cms\Gql\Resolvers\Elements\Entry as EntryResolver;
 use CraftCms\Cms\Gql\Types\Generators\EntryType as EntryTypeGenerator;
 use CraftCms\Cms\Gql\Types\Input\Matrix as MatrixInputType;
 use CraftCms\Cms\Route\ElementRoute;
+use CraftCms\Cms\Route\RouteDestination;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
@@ -81,6 +83,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 use InvalidArgumentException;
 use LogicException;
 use Override;
@@ -136,7 +139,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
     #[Override]
     public static function phpType(): string
     {
-        return sprintf('\\%s|\\%s<\\%s>', EntryQuery::class, ElementCollection::class, Entry::class);
+        return sprintf('\\%1$s<\\%3$s>|\\%2$s<int, \\%3$s>', EntryQuery::class, ElementCollection::class, Entry::class);
     }
 
     #[Override]
@@ -160,6 +163,11 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
             ->whereNull("elements_$ns.dateDeleted")
             ->whereColumn("elements_owners_$ns.ownerId", 'elements.id');
 
+        // GraphQL arguments and params like `[':notempty:']` arrive as one-item lists
+        if (is_array($value) && count($value) === 1) {
+            $value = reset($value);
+        }
+
         if ($value === 'not :empty:') {
             $value = ':notempty:';
         }
@@ -176,7 +184,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 $ids = is_string($ids) ? str($ids)->explode(',')->all() : [$ids];
             }
 
-            $ids = array_map(fn ($id) => $id instanceof Entry ? $id->id : (int) $id, $ids);
+            $ids = array_map(fn ($id): ?int => $id instanceof Entry ? $id->id : (int) $id, $ids);
 
             $exists->whereIn("entries_$ns.id", $ids);
         }
@@ -192,7 +200,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
      */
     public static function defaultTableColumnOptions(array $entryTypes): array
     {
-        $fieldLayouts = array_map(fn (EntryType $entryType) => $entryType->getFieldLayout(), $entryTypes);
+        $fieldLayouts = array_map(fn (EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), $entryTypes);
         $tableColumns = array_merge(
             ElementSources::getAvailableTableAttributes(Entry::class)->all(),
             ElementSources::getTableAttributesForFieldLayouts(collect($fieldLayouts))->all(),
@@ -324,7 +332,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                         ];
                     }
                     if (! empty($siteSettings['route'])) {
-                        $siteSettings['route'] = ElementRoute::normalize($siteSettings['route']);
+                        $siteSettings['route'] = RouteDestination::normalize($siteSettings['route']);
                         $siteSettings['template'] = null;
                     }
                 }
@@ -375,11 +383,19 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
     {
         $settings = parent::getSettings();
         $settings['entryTypes'] = array_map(
-            fn (EntryType $entryType) => $entryType->getUsageConfig(),
+            fn (EntryType $entryType): array => $entryType->getUsageConfig(),
             $this->_entryTypes,
         );
 
         return $settings;
+    }
+
+    #[Override]
+    public function attributeLabels(): array
+    {
+        return array_merge(parent::attributeLabels(), [
+            'siteSettings.*.uriFormat' => t('Entry URI Format'),
+        ]);
     }
 
     #[Override]
@@ -409,7 +425,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         $ownerTemplateTriggers = SelectOptions::getObjectTemplateTextExpanderTriggers();
         $entryTemplateTriggers = SelectOptions::getObjectTemplateTextExpanderTriggers(
             Entry::class,
-            array_map(fn (EntryType $entryType) => $entryType->getFieldLayout(), $this->_entryTypes),
+            array_map(fn (EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), $this->_entryTypes),
         );
         $ui = Ui::make([
             UiField::make(t('Entry Types'))
@@ -544,7 +560,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         if (! isset($this->_entryManager)) {
             $this->_entryManager = new NestedElementManager(
                 Entry::class,
-                fn (ElementInterface $owner) => $this->createEntryQuery($owner),
+                fn (ElementInterface $owner): EntryQuery => $this->createEntryQuery($owner),
                 [
                     'field' => $this,
                     'criteria' => [
@@ -624,15 +640,23 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 'collapsed' => $entry->collapsed,
             ];
             $blocks[$uid] = $this->blockPresentation($entry, $uid, $creationTypes);
-            $uis[$uid] = app(FieldLayoutCompiler::class)->ui(
-                $entry->getFieldLayout(),
-                $entry,
-                new UiContext(
-                    namespace: [...$context->resolvedPath(), 'entries', $uid],
-                    mode: $context->mode === ControlMode::Editable ? $context->ui->mode : $context->mode,
-                    preview: $context->ui->preview,
-                ),
-            );
+            $scope = [...$context->resolvedPath(), 'entries', $uid];
+            // The client already shows the fields of a saved block this request didn't post, so it gets a placeholder,
+            // unless the scope the request asked for is that block or inside it.
+            $uis[$uid] = $context->ui->reuseUnchanged &&
+                $entry->id &&
+                ! $entry->forceSave &&
+                $entry->errors()->isEmpty() &&
+                array_slice($context->ui->requiredScope, 0, count($scope)) !== $scope
+                ? null
+                : app(FieldLayoutCompiler::class)->ui(
+                    $entry->getFieldLayout(),
+                    $entry,
+                    $context->ui->nested(
+                        $scope,
+                        $context->mode === ControlMode::Editable ? $context->ui->mode : $context->mode,
+                    ),
+                );
             $sortOrder[] = $uid;
         }
 
@@ -716,6 +740,9 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                     ->canonicalsOnly()
                     ->status(null)
                     ->limit(null)
+                    // Its own alias, since validation eager-loads this field with other criteria, other fields can
+                    // share its handle, and owners from other sites load their own entries.
+                    ->eagerly($this->eagerLoadAlias('matrix-ui', $value))
                     ->all(),
             default => [],
         });
@@ -1028,13 +1055,16 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
 
     public function getRouteForElement(NestedElementInterface $element): mixed
     {
+        // Make sure that the entry is actually live
+        if (! $element->previewing && $element->getStatus() !== Entry::STATUS_LIVE) {
+            return null;
+        }
+
         $site = $element->getSite();
         $settings = $this->siteSettingsForSite($site->uid);
 
         if ($destination = $settings->route) {
-            return $element->previewing || $element->getStatus() === Entry::STATUS_LIVE
-                ? new ElementRoute($destination)
-                : null;
+            return new ElementRoute($destination);
         }
 
         return [
@@ -1200,7 +1230,9 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
     /** @return EntryQuery<Entry> */
     private function createEntryQuery(?ElementInterface $owner): EntryQuery
     {
-        $query = Entry::find();
+        $query = Entry::find()
+            ->fieldId($this->id)
+            ->siteId($owner->siteId ?? null);
 
         // Existing element?
         if ($owner && $owner->id) {
@@ -1225,10 +1257,6 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         } else {
             $query->id = false;
         }
-
-        $query
-            ->fieldId($this->id)
-            ->siteId($owner->siteId ?? null);
 
         return $query;
     }
@@ -1318,7 +1346,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
 
         $parentItems = parent::fieldLayoutActionMenuItems($context);
 
-        if (! empty($items) && ! empty($parentItems)) {
+        if ($items !== [] && $parentItems !== []) {
             return [
                 ...$items,
                 ['type' => 'hr'],
@@ -1360,7 +1388,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         $items[] = $this->selectionAction('select', 'check', t('Select all {type}', [
             'type' => $type,
         ]), hidden: false);
-        $items[] = $this->selectionAction('deselect', 'xmark-large', t('Deselect all {type}', [
+        $items[] = $this->selectionAction('deselect', 'xmark', t('Deselect all {type}', [
             'type' => $type,
         ]));
         $items[] = ['type' => 'hr'];
@@ -1554,9 +1582,9 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 // rather than predicate source code the client would eval().
                 'pasteableData' => [
                     'attribute' => 'entryTypeId',
-                    'values' => array_map(fn (EntryType $entryType) => $entryType->id, $entryTypes),
+                    'values' => array_map(fn (EntryType $entryType): ?int => $entryType->id, $entryTypes),
                 ],
-                'createAttributes' => array_map(fn (EntryType $entryType) => [
+                'createAttributes' => array_map(fn (EntryType $entryType): array => [
                     'group' => $entryType->group,
                     'icon' => $entryType->icon,
                     'color' => $entryType->color,
@@ -1584,7 +1612,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 ElementIndexViewMode::Cards,
                 $this->includeTableView ? ElementIndexViewMode::Table : null,
             ]),
-            'showHeaderColumn' => Collection::make($entryTypes)->contains(fn (EntryType $entryType) => (
+            'showHeaderColumn' => Collection::make($entryTypes)->contains(fn (EntryType $entryType): bool => (
                 $entryType->hasTitleField ||
                 $entryType->titleFormat ||
                 ($entryType->uiLabelFormat && $entryType->uiLabelFormat !== '{title}')
@@ -1592,10 +1620,10 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
             'pageSize' => $this->pageSize ?? 50,
             'storageKey' => sprintf('field:%s', $this->uid),
             'defaultViewMode' => $this->defaultIndexViewMode,
-            'defaultTableColumns' => array_map(fn (string $attribute) => [$attribute], $this->defaultTableColumns),
+            'defaultTableColumns' => array_map(fn (string $attribute): array => [$attribute], $this->defaultTableColumns),
             // field layouts are needed in the read-only (static) mode
             // so that you can choose to show columns representing the custom fields when using index view mode with table view
-            'fieldLayouts' => array_map(fn (EntryType $entryType) => $entryType->getFieldLayout(), $entryTypes),
+            'fieldLayouts' => array_map(fn (EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), $entryTypes),
         ];
     }
 
@@ -1628,7 +1656,8 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 string $attribute,
                 EntryQuery|ElementCollection $value,
                 Closure $fail,
-            ) => $this->validateEntries($element, $attribute, $value, $fail),
+                Validator $validator,
+            ) => $this->validateEntries($element, $attribute, $value, $fail, $validator->getDisplayableAttribute($attribute)),
         ];
     }
 
@@ -1639,25 +1668,48 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         return $value->count() === 0;
     }
 
+    /** @param EntryQuery<Entry> $query */
+    private function eagerLoadAlias(string $purpose, EntryQuery $query): string
+    {
+        return sprintf('%s:%s:%s:%s', $purpose, $this->id, $this->handle, implode(',', (array) $query->siteId));
+    }
+
     /** @param EntryQuery<Entry>|ElementCollection<int,Entry> $value */
-    private function validateEntries(ElementInterface $element, string $attribute, EntryQuery|ElementCollection $value, Closure $fail): void
+    private function validateEntries(ElementInterface $element, string $attribute, EntryQuery|ElementCollection $value, Closure $fail, string $label): void
     {
         $new = 0;
 
         if ($value instanceof EntryQuery) {
+            $override = $value->getResultOverride();
             /** @var Entry[] $entries */
-            $entries = $value->getResultOverride() ?? (clone $value)
+            $entries = $override ?? (clone $value)
                 ->drafts(null)
                 ->savedDraftsOnly()
                 ->status(null)
                 ->limit(null)
+                ->eagerly($this->eagerLoadAlias('matrix-validation', $value))
                 ->all();
+
+            // A draft only checks the entries this save writes, as `NestedElementManager::saveNestedElements()` decides
+            // them. The rest haven't changed since they were saved.
+            if (
+                $override !== null &&
+                empty($element->newSiteIds) &&
+                $element->ruleset->getScenario() === ElementRules::SCENARIO_ESSENTIALS &&
+                ElementHelper::isDraft($element)
+            ) {
+                $entries = array_values(array_filter($entries, fn (Entry $entry): bool => ! $entry->id || $entry->forceSave));
+            }
 
             $invalidEntryIds = [];
             $scenario = $element->ruleset->getScenario();
 
             foreach ($entries as $entry) {
-                $entry->setOwner($element);
+                // A new owner’s other sites start with its entries, which keep their own owner so validating them
+                // doesn’t give them another site’s URI
+                if ($entry->siteId === $element->siteId) {
+                    $entry->setOwner($element);
+                }
 
                 if (! $entry->enabled) {
                     $entry->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
@@ -1675,9 +1727,9 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 }
             }
 
-            if (! empty($invalidEntryIds)) {
+            if ($invalidEntryIds !== []) {
                 // Just in case the entries weren't already cached
-                $value->setResultOverride($entries);
+                $value->setResultOverride($value->getResultOverride() ?? $entries);
                 $element->addInvalidNestedElementIds($invalidEntryIds);
 
                 if ($this->viewMode !== self::VIEW_MODE_BLOCKS) {
@@ -1704,11 +1756,11 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
 
             $messages = array_filter([
                 "$attribute.min" => $this->minEntries ? t('{attribute} should contain at least {min, number} {min, plural, one{entry} other{entries}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $label,
                     'min' => $this->minEntries, // Need to pass this in now
                 ]) : null,
                 "$attribute.max" => $this->maxEntries ? t('{attribute} should contain at most {max, number} {max, plural, one{entry} other{entries}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $label,
                     'max' => $this->maxEntries, // Need to pass this in now
                 ]) : null,
             ]);
@@ -1755,7 +1807,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 ->where('entries.fieldId', $this->id))
             ->orderBy('elements_owners.sortOrder')
             ->get()
-            ->map(fn (object $row) => (array) $row)
+            ->map(fn (object $row): array => (array) $row)
             ->all();
 
         return [
@@ -1770,7 +1822,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 'revisions' => Collection::make($sourceElements)
                     ->contains(fn ($sourceElement) => $sourceElement->getIsRevision()),
             ],
-            'createElement' => fn (EntryQuery $query, array $result, ElementInterface $sourceElement) => $query
+            'createElement' => fn (EntryQuery $query, array $result, ElementInterface $sourceElement): ElementInterface => $query
                 ->owner($sourceElement)
                 ->createElement($result),
         ];
@@ -1786,10 +1838,10 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         }
 
         // Make sure this field has all the entry types the outgoing field has
-        $outgoingEntryTypeIds = array_map(fn (EntryType $entryType) => $entryType->id, $outgoingField->getEntryTypes());
-        $persistentEntryTypeIds = array_map(fn (EntryType $entryType) => $entryType->id, $this->_entryTypes);
+        $outgoingEntryTypeIds = array_map(fn (EntryType $entryType): ?int => $entryType->id, $outgoingField->getEntryTypes());
+        $persistentEntryTypeIds = array_map(fn (EntryType $entryType): ?int => $entryType->id, $this->_entryTypes);
         $missingEntryTypeIds = array_diff($outgoingEntryTypeIds, $persistentEntryTypeIds);
-        if (! empty($missingEntryTypeIds)) {
+        if ($missingEntryTypeIds !== []) {
             $reason = "$this->name doesn’t have all of the entry types that $outgoingField->name does.";
 
             return false;
@@ -1855,15 +1907,15 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
      */
     public function getGqlFragmentEntityByName(string $fragmentName): GqlInlineFragmentInterface
     {
-        $entryTypeHandle = Str::between($fragmentName, $this->handle.'_', '_Entry');
-
-        $entryType = Collection::make($this->_entryTypes)->firstWhere('handle', $entryTypeHandle);
+        $entryType = Collection::make($this->_entryTypes)
+            ->first(fn (EntryType $entryType): bool => Entry::gqlTypeName($entryType) === $fragmentName);
 
         if (! $entryType) {
             throw new InvalidArgumentException('Invalid fragment name: '.$fragmentName);
         }
 
-        return $entryType;
+        // GraphQL types and eager-loading prefixes use the entry type's own handle, not the field's override
+        return $entryType->original ?? $entryType;
     }
 
     // Events
@@ -1898,7 +1950,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                     }
                 }
 
-                if (! empty($resaveSiteIds)) {
+                if ($resaveSiteIds !== []) {
                     dispatch(new ResaveElements(
                         elementType: Entry::class,
                         criteria: [
@@ -1999,25 +2051,26 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
             $oldEntriesById = [];
         }
 
-        if ($uids) {
-            // Get the canonical entry UUIDs in case the data was posted with them
-            $derivatives = Collection::make($oldEntriesById)
-                ->filter(fn (Entry $entry) => $entry->getIsDerivative())
-                ->keyBy(fn (Entry $entry) => $entry->getCanonicalId());
+        // Map the canonical entries’ identities to their derivatives’, in case the data was posted with them
+        $derivativeIdentityMap = [];
+        $canonicalIdentityMap = [];
+        $derivatives = Collection::make($oldEntriesById)
+            ->filter(fn (Entry $entry): bool => $entry->getIsDerivative())
+            ->keyBy(fn (Entry $entry): ?int => $entry->getCanonicalId());
 
-            if ($derivatives->isNotEmpty()) {
-                $canonicalUids = DB::table(Table::ELEMENTS)
+        if ($derivatives->isNotEmpty()) {
+            $canonicalIdentities = $uids
+                ? DB::table(Table::ELEMENTS)
                     ->select(['id', 'uid'])
                     ->whereIn('id', $derivatives->keys())
-                    ->pluck('uid', 'id');
+                    ->pluck('uid', 'id')
+                : $derivatives->keys()->combine($derivatives->keys());
 
-                $derivativeUidMap = [];
-                $canonicalUidMap = [];
-                foreach ($canonicalUids as $canonicalId => $canonicalUid) {
-                    $derivativeUid = $derivatives->get($canonicalId)->uid;
-                    $derivativeUidMap[$canonicalUid] = $derivativeUid;
-                    $canonicalUidMap[$derivativeUid] = $canonicalUid;
-                }
+            foreach ($canonicalIdentities as $canonicalId => $canonicalIdentity) {
+                $derivative = $derivatives->get($canonicalId);
+                $derivativeIdentity = $uids ? $derivative->uid : $derivative->id;
+                $derivativeIdentityMap[$canonicalIdentity] = $derivativeIdentity;
+                $canonicalIdentityMap[$derivativeIdentity] = $canonicalIdentity;
             }
         }
 
@@ -2042,15 +2095,18 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         }
 
         foreach ($newSortOrder as $entryId) {
+            // Where the entry's data was posted, which uploads are read from too
+            $postedEntryId = $entryId;
+
             if (isset($newEntryData[$entryId])) {
                 $entryData = $newEntryData[$entryId];
             } elseif (
-                $uids &&
-                isset($canonicalUidMap[$entryId]) &&
-                isset($newEntryData[$canonicalUidMap[$entryId]])
+                isset($canonicalIdentityMap[$entryId]) &&
+                isset($newEntryData[$canonicalIdentityMap[$entryId]])
             ) {
-                // $entryId is a draft entry's UUID, but the data was sent with the canonical entry UUID
-                $entryData = $newEntryData[$canonicalUidMap[$entryId]];
+                // $entryId identifies a draft entry, but the data was sent with the canonical entry’s identity
+                $postedEntryId = $canonicalIdentityMap[$entryId];
+                $entryData = $newEntryData[$postedEntryId];
             } else {
                 $entryData = [];
             }
@@ -2058,12 +2114,11 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
             // If this is a preexisting entry but we don't have a record of it,
             // check to see if it was recently duplicated.
             if (
-                $uids &&
                 ! isset($oldEntriesById[$entryId]) &&
-                isset($derivativeUidMap[$entryId]) &&
-                isset($oldEntriesById[$derivativeUidMap[$entryId]])
+                isset($derivativeIdentityMap[$entryId]) &&
+                isset($oldEntriesById[$derivativeIdentityMap[$entryId]])
             ) {
-                $entryId = $derivativeUidMap[$entryId];
+                $entryId = $derivativeIdentityMap[$entryId];
             }
 
             // Existing entry?
@@ -2113,6 +2168,8 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 $entry->setPrimaryOwner($element);
                 $entry->setOwner($element);
                 $entry->siteId = $element->siteId;
+                // Keeps the entry flagged once the save gives it an ID, so `uiControl()` builds its UI for the response.
+                $entry->forceSave = true;
 
                 // Use the provided UUID, so the block can persist across future autosaves
                 if ($uids) {
@@ -2163,13 +2220,13 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
             // Set the content post location on the entry if we can
             if ($baseEntryFieldNamespace) {
                 if ($uids) {
-                    $entry->setFieldParamNamespace("$baseEntryFieldNamespace.uid:$entryId.fields");
+                    $entry->setFieldParamNamespace("$baseEntryFieldNamespace.uid:$postedEntryId.fields");
                 } else {
-                    $entry->setFieldParamNamespace("$baseEntryFieldNamespace.$entryId.fields");
+                    $entry->setFieldParamNamespace("$baseEntryFieldNamespace.$postedEntryId.fields");
                 }
             }
 
-            if (isset($entryData['fields'])) {
+            if (is_array($entryData['fields'] ?? null)) {
                 if ($fromRequest) {
                     // Respect field layout conditions
                     ElementHelper::setNestedFieldValuesFromRequest($entry, $entryData['fields']);

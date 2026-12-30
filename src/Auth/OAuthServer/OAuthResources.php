@@ -10,12 +10,16 @@ use CraftCms\Cms\Auth\OAuthServer\Http\Controllers\AuthorizationController;
 use CraftCms\Cms\Auth\OAuthServer\Http\Controllers\MetadataController;
 use CraftCms\Cms\Auth\OAuthServer\Http\Controllers\RegisterClientController;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Http\Controllers\ProjectConfigRouteController;
 use CraftCms\Cms\Http\Middleware\AuthorizeCpRequests;
 use CraftCms\Cms\Http\Middleware\EnsureInstalled;
 use CraftCms\Cms\Http\Middleware\HandleInertiaRequests;
+use CraftCms\Cms\Http\Middleware\PreventResponseCachingByDefault;
 use CraftCms\Cms\Http\Middleware\PreventStaleDatabaseReads;
+use CraftCms\Cms\Mcp\EndpointConflicts;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use InvalidArgumentException;
 use Laravel\Passport\Http\Controllers\DenyAuthorizationController;
@@ -63,7 +67,10 @@ class OAuthResources
     /** @var array<string, Closure(): (OAuthResource|null)> */
     private array $factories = [];
 
-    public function __construct(private readonly Router $router) {}
+    public function __construct(
+        private readonly Router $router,
+        private readonly EndpointConflicts $conflicts,
+    ) {}
 
     /** @param Closure(): (OAuthResource|null) $factory */
     public function register(string $handle, Closure $factory): void
@@ -91,7 +98,8 @@ class OAuthResources
     public function routes(string $handle): void
     {
         $resource = $this->get($handle) ?? throw new InvalidArgumentException("OAuth resource [$handle] isn’t registered.");
-        $cp = $this->isCpPath($resource->authorizationRoute);
+        // Without a control panel trigger, every request is a control panel request
+        $cp = $this->isCpPath($resource->authorizationRoute) || trim((string) Cms::config()->routing->cpTrigger, '/') === '';
 
         $this->router->name("$resource->routeName.resource")->get($this->wellKnownPath($resource->resourceMetadataUrl()), [MetadataController::class, 'resource'])
             ->middleware(EnsureInstalled::class)
@@ -107,12 +115,12 @@ class OAuthResources
                     ->middleware([EnsureInstalled::class, PreventStaleDatabaseReads::class, 'throttle:60,1', 'throttle:'.self::REGISTRATION_RATE_LIMITER])
                     ->defaults('oauthResource', $handle);
 
-                $router->middleware(['web', 'craft', ...($cp ? [HandleInertiaRequests::class] : []), 'throttle:60,1', AuthorizeCpRequests::class])
+                $router->middleware(['web', 'craft', ...($cp ? [PreventResponseCachingByDefault::class, HandleInertiaRequests::class] : []), 'throttle:60,1', AuthorizeCpRequests::class])
                     ->group(function (Router $router) use ($handle): void {
                         $router->name('authorize')->get('authorize', AuthorizationController::class)
                             ->defaults('oauthResource', $handle);
 
-                        $router->middleware(['auth:'.Cms::config()->getAuthGuard()])->group(function (Router $router) use ($handle): void {
+                        $router->middleware(['auth:'.Cms::config()->security->getAuthGuard()])->group(function (Router $router) use ($handle): void {
                             $router->name('approve')->post('authorize', [ApproveAuthorizationController::class, 'approve'])
                                 ->defaults('oauthResource', $handle);
                             $router->name('deny')->delete('authorize', [DenyAuthorizationController::class, 'deny'])
@@ -122,9 +130,56 @@ class OAuthResources
             });
     }
 
+    /**
+     * Returns a message if an existing route has the path and a method of one of the resource’s OAuth routes, which
+     * {@see routes()} would replace, or null if there are none.
+     *
+     * @param  string|null  $marker  The route default that marks routes of the API the resource protects, which don’t conflict with its OAuth routes.
+     */
+    public function conflict(OAuthResource $resource, ?string $marker = null): ?string
+    {
+        $prefix = trim($resource->authorizationRoute, '/').'/oauth';
+        $paths = [
+            $this->wellKnownPath($resource->resourceMetadataUrl()) => ['GET', 'HEAD'],
+            $this->wellKnownPath($resource->authorizationServerMetadataUrl()) => ['GET', 'HEAD'],
+            "$prefix/register" => ['POST'],
+            "$prefix/authorize" => ['GET', 'HEAD', 'POST', 'DELETE'],
+        ];
+        $uris = array_keys($paths);
+        $triggers = EndpointConflicts::triggers();
+
+        foreach ($this->conflicts->routesMatching($uris, $triggers) as $route) {
+            // Matched by the route's URI pattern, like Laravel's UriValidator, so routes with wildcards and trigger
+            // placeholders count too
+            $matched = EndpointConflicts::matchingPaths($route, $uris, $triggers);
+
+            // Settings → Routes routes yield to OAuth routes, through ProjectConfigRouteValidator
+            if (
+                $matched === []
+                || $route->isFallback
+                || $route->getControllerClass() === ProjectConfigRouteController::class
+                || $route->getDomain() !== null
+                || ($route->defaults['oauthResource'] ?? null) === $resource->handle
+                || ($marker !== null && ($route->defaults[$marker] ?? false) === true)
+            ) {
+                continue;
+            }
+
+            foreach ($matched as $path) {
+                $methods = array_values(array_intersect($paths[$path], $route->methods()));
+
+                if ($methods !== []) {
+                    return sprintf('The OAuth route [%s] conflicts with an existing [%s] route.', "/$path", implode(', ', $methods));
+                }
+            }
+        }
+
+        return null;
+    }
+
     public function isCpPath(string $path): bool
     {
-        $cpTrigger = trim((string) Cms::config()->cpTrigger, '/');
+        $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
 
         return $cpTrigger !== '' && str_starts_with(trim($path, '/').'/', $cpTrigger.'/');
     }

@@ -77,7 +77,7 @@ class ChipsController
 
         return ElementSelect::make('chips')
             ->elementType($elementType)
-            ->props(array_map(fn (ElementInterface $element) => $element->id, $elements))['elements'];
+            ->props(array_map(fn (ElementInterface $element): ?int => $element->id, $elements))['elements'];
     }
 
     /**
@@ -206,11 +206,11 @@ class ChipsController
 
         return $this->section('Sidebar metadata', 'Chips as values in an element’s sidebar metadata.',
             Html::tag('div', $this->contentHtml->metadataHtml([
-                'Section' => fn () => ($section = $entry->getSection())
+                'Section' => fn (): string|false => ($section = $entry->getSection())
                     ? $this->elementHtml->chipHtml($section, ['appearance' => Appearance::Plain->value, 'showThumb' => false])
                     : false,
-                'Entry type' => fn () => $this->elementHtml->chipHtml($entry->getType(), ['appearance' => Appearance::Plain->value]),
-                'Authors' => fn () => $authors ? $this->previewHtml->elementPreviewHtml($authors) : false,
+                'Entry type' => fn (): string => $this->elementHtml->chipHtml($entry->getType(), ['appearance' => Appearance::Plain->value]),
+                'Authors' => fn (): string|false => $authors ? $this->previewHtml->elementPreviewHtml($authors) : false,
                 'Status' => Html::encode($entry->getStatus() ?? ''),
             ]), ['style' => 'max-width: 20rem']),
         );

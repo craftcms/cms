@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -49,7 +50,7 @@ trait SiteFilterTrait
 
         $this->siteIds = match (true) {
             $value === null, $value === '*' => null,
-            is_array($value) => array_map(fn($site) => $this->getSiteId($site), $value),
+            is_array($value) => array_map(fn ($site) => $this->getSiteId($site), $value),
             default => [$this->getSiteId($value)],
         };
     }

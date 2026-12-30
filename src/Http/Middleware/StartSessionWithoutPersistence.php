@@ -7,8 +7,13 @@ namespace CraftCms\Cms\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Session\SessionManager;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
+ * Reads the session without extending it.
+ *
+ * Safe requests without a session cookie start a lazy session so first-time visitors can use the CSRF token.
+ *
  * @since 6.0.0
  */
 readonly class StartSessionWithoutPersistence
@@ -18,16 +23,30 @@ readonly class StartSessionWithoutPersistence
         private StartLazySession $startLazySession,
     ) {}
 
+    /**
+     * Route metadata that keeps first-time visitors' sessions from being saved, for streamed responses that can't
+     * be scanned for a CSRF token.
+     *
+     * @internal
+     */
+    public const string NEVER_SAVE = 'craft.sessionWithoutPersistence.neverSave';
+
     public function handle(Request $request, Closure $next): mixed
     {
-        if (! $this->sessionConfigured()) {
+        $config = $this->manager->getSessionConfig();
+
+        if (($config['driver'] ?? null) === null) {
             return $next($request);
         }
 
         // Without a session cookie there's no session to keep from being extended, and a CSRF token
         // returned to the visitor (such as by `users/session-info`) only works if its session is saved.
         // Unsafe requests, such as polling, never persist a session.
-        if ($request->isMethodSafe() && $request->cookies->get($this->manager->getSessionConfig()['cookie']) === null) {
+        if (
+            $request->isMethodSafe() &&
+            $request->cookies->get($config['cookie']) === null &&
+            $request->route()?->getMetadata(self::NEVER_SAVE) !== true
+        ) {
             return $this->startLazySession->handle($request, $next);
         }
 
@@ -35,16 +54,15 @@ readonly class StartSessionWithoutPersistence
         $session->setId($request->cookies->get($session->getName()));
         $session->setRequestOnHandler($request);
         $session->start();
+        $request->setLaravelSession($session);
 
-        $request->setLaravelSession(
-            $session
-        );
+        $response = $next($request);
 
-        return $next($request);
-    }
+        // Keep CSRF validation without refreshing the cookie on every read.
+        if ($response instanceof Response) {
+            $response->headers->removeCookie('XSRF-TOKEN', $config['path'], $config['domain']);
+        }
 
-    private function sessionConfigured(): bool
-    {
-        return ($this->manager->getSessionConfig()['driver'] ?? null) !== null;
+        return $response;
     }
 }

@@ -58,7 +58,7 @@ class UpdaterOption implements Arrayable
     public function toArray(): array
     {
         $state = get_object_vars($this);
-        $state['options'] = $this->options === null ? null : array_map(fn (self $option) => $option->toArray(), $this->options);
+        $state['options'] = $this->options === null ? null : array_map(fn (self $option): array => $option->toArray(), $this->options);
 
         return Arr::whereNotNull($state);
     }

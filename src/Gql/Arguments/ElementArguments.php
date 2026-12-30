@@ -35,9 +35,9 @@ abstract class ElementArguments extends Arguments
             [
                 'searchTermOptions' => [
                     'name' => 'searchTermOptions',
-                    'type' => GqlEntityRegistry::getOrCreate('SearchTermOptions', fn () => new InputObjectType([
+                    'type' => GqlEntityRegistry::getOrCreate('SearchTermOptions', fn (): InputObjectType => new InputObjectType([
                         'name' => 'SearchTermOptions',
-                        'fields' => fn () => [
+                        'fields' => fn (): array => [
                             'subLeft' => [
                                 'name' => 'subLeft',
                                 'type' => Type::boolean(),
@@ -82,11 +82,6 @@ abstract class ElementArguments extends Arguments
                     'name' => 'relatedToAll',
                     'type' => Type::listOf(QueryArgument::getType()),
                     'description' => 'Narrows the query results to elements that relate to *all* of the provided element IDs. Using this argument will cause `relatedTo` argument to be ignored. **This argument is deprecated.** `relatedTo: ["and", ...ids]` should be used instead.',
-                ],
-                'ref' => [
-                    'name' => 'ref',
-                    'type' => Type::listOf(Type::string()),
-                    'description' => 'Narrows the query results based on a reference string.',
                 ],
             ],
         );

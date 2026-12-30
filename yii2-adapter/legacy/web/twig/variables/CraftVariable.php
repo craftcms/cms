@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -34,9 +35,6 @@ class CraftVariable extends ServiceLocator
      */
     public const EVENT_INIT = 'init';
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         if ($this->hasEventHandlers(self::EVENT_INIT)) {
@@ -44,45 +42,36 @@ class CraftVariable extends ServiceLocator
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __call($name, $params)
     {
         if (method_exists(app(), $name)) {
-            return app()->$name(...$params);
+            return app()->{$name}(...$params);
         }
 
         if ($this->hasMethod($name)) {
             return parent::__call($name, $params);
         }
 
-        return app(CoreCraftVariable::class)->$name(...$params);
+        return app(CoreCraftVariable::class)->{$name}(...$params);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __get($name)
     {
         if (!$this->has($name) && !$this->canGetProperty($name) && !$this->hasMethod($name)) {
             $craftVariable = app(CoreCraftVariable::class);
 
             if (property_exists($craftVariable, $name)) {
-                return $craftVariable->$name;
+                return $craftVariable->{$name};
             }
 
             if (CoreCraftVariable::hasMacro($name)) {
-                return $craftVariable->$name();
+                return $craftVariable->{$name}();
             }
         }
 
         return parent::__get($name);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __isset($name)
     {
         if ($this->has($name) || $this->canGetProperty($name) || $this->hasMethod($name)) {
@@ -92,15 +81,12 @@ class CraftVariable extends ServiceLocator
         $craftVariable = app(CoreCraftVariable::class);
 
         if (property_exists($craftVariable, $name)) {
-            return isset($craftVariable->$name);
+            return isset($craftVariable->{$name});
         }
 
-        return CoreCraftVariable::hasMacro($name) && $craftVariable->$name() !== null;
+        return CoreCraftVariable::hasMacro($name) && $craftVariable->{$name}() !== null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         // Fire a 'defineBehaviors' event

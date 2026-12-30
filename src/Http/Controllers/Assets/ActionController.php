@@ -17,6 +17,8 @@ use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
+use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Users;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -79,15 +81,16 @@ readonly class ActionController
     public function moveAsset(Request $request, Elements $elements): Response
     {
         $request->validate([
-            'assetId' => ['required'],
+            'assetId' => ['required', 'integer'],
+            'folderId' => ['sometimes', 'required', 'integer'],
         ]);
 
-        $assetId = $request->input('assetId');
+        $assetId = $request->integer('assetId');
         $asset = $this->assets->getAssetById($assetId);
 
         abort_if($asset === null, 400, 'The Asset cannot be found');
 
-        $folder = $this->folders->getFolderById($request->input('folderId', $asset->folderId));
+        $folder = $this->folders->getFolderById($request->integer('folderId', $asset->folderId));
 
         abort_if($folder === null, 400, 'The folder cannot be found');
 
@@ -95,12 +98,16 @@ readonly class ActionController
 
         Gate::authorize('moveFile', [$asset, $folder]);
 
-        if ($request->boolean('force')) {
+        $result = $this->assets->moveAsset($asset, $folder, $filename);
+
+        // The conflicting filename is the new one as validation cleaned it, so it can differ from the posted one
+        if (! $result && $request->boolean('force') && $asset->locationError === Asset::ERROR_FILENAME_CONFLICT) {
             /** @var Asset|null $conflictingAsset */
             $conflictingAsset = Asset::find()
                 ->select(['elements.id', 'assets.volumeId', 'assets.uploaderId'])
+                ->id(['not', $asset->id])
                 ->folderId($folder->id)
-                ->filename(Query::escapeParam($asset->getFilename()))
+                ->filename(Query::escapeParam($asset->conflictingFilename))
                 ->site('*')
                 ->unique()
                 ->one();
@@ -109,13 +116,13 @@ readonly class ActionController
                 Gate::authorize('mergeFile', $conflictingAsset);
 
                 $elements->mergeElementsByIds($conflictingAsset->id, $asset->id);
-            } else {
+            } elseif ($folder->id !== $asset->folderId || $asset->conflictingFilename !== $asset->getFilename()) {
                 $volume = $folder->getVolume();
-                $volume->sourceDisk()->delete(rtrim($folder->path, '/').'/'.$asset->getFilename());
+                $volume->sourceDisk()->delete(rtrim($folder->path, '/').'/'.$asset->conflictingFilename);
             }
-        }
 
-        $result = $this->assets->moveAsset($asset, $folder, $filename);
+            $result = $this->assets->moveAsset($asset, $folder, $filename);
+        }
 
         if (! $result) {
             [, $filename] = AssetsHelper::parseFileLocation($asset->newLocation);
@@ -153,7 +160,7 @@ readonly class ActionController
         if (count($assets) === 1) {
             $asset = reset($assets);
 
-            return response()->streamDownload(function () use ($asset) {
+            return response()->streamDownload(function () use ($asset): void {
                 $stream = $asset->getStream();
                 fpassthru($stream);
                 if (is_resource($stream)) {
@@ -181,6 +188,41 @@ readonly class ActionController
         $zip->close();
 
         return response()->download($zipPath, 'assets.zip')->deleteFileAfterSend();
+    }
+
+    /**
+     * Sends an asset’s file for a single-use token, such as one from MCP’s `assets_download_url` tool. The token routes
+     * the request, and the user it was created for must still be active and able to view the asset.
+     */
+    public function downloadFile(Request $request, Users $users): Response
+    {
+        $request->validate([
+            'assetId' => ['required', 'integer'],
+            'userId' => ['required', 'integer'],
+        ]);
+
+        $user = $users->getUserById($request->integer('userId'));
+        $asset = $this->assets->getAssetById($request->integer('assetId'));
+
+        if (
+            ! $user ||
+            $user->getStatus() !== User::STATUS_ACTIVE ||
+            ! $asset ||
+            ! Gate::forUser($user)->allows('view', $asset)
+        ) {
+            abort(404, 'Asset not found');
+        }
+
+        return response()->streamDownload(function () use ($asset): void {
+            $stream = $asset->getStream();
+            fpassthru($stream);
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }, $asset->getFilename(), [
+            'Content-Type' => $asset->getMimeType(),
+            'Content-Length' => $asset->size,
+        ]);
     }
 
     public function showInFolder(Request $request): Response
@@ -223,12 +265,19 @@ readonly class ActionController
 
     public function moveInfo(Request $request): Response
     {
+        $request->validate([
+            'folderIds' => ['array'],
+            'folderIds.*' => ['required', 'integer'],
+            'assetIds' => ['array'],
+            'assetIds.*' => ['required', 'integer'],
+        ]);
+
         $folderIds = $request->input('folderIds', []);
         $assetIds = $request->input('assetIds', []);
 
         if (! empty($folderIds)) {
             foreach ($folderIds as $folderId) {
-                $folder = $this->folders->getFolderById($folderId);
+                $folder = $this->folders->getFolderById((int) $folderId);
                 abort_if(! $folder, 400, "Invalid folder ID: $folderId");
                 $descendants = $this->folders->getAllDescendantFolders($folder);
                 array_push($folderIds, ...array_keys($descendants));

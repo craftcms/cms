@@ -28,6 +28,7 @@ use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Ui\Controls\EntryTypeSelect as EntryTypeSelectControl;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\View\HtmlStack;
@@ -97,10 +98,11 @@ class EntryTypesController
             ->pagination($pagination)
             ->searchable()
             ->emptyMessage(t('No entry types exist yet.'))
-            ->unless($this->readOnly, fn (Table $table) => $table
+            ->unless($this->readOnly, fn (Table $table): Table => $table
                 ->createAction(t('New entry type'), route('craft.cp.settings.entry-types.create'))
-                ->createActionInPageHeader()
-                ->deletable());
+                ->createActionPosition(CreateActionPosition::Header)
+                ->deletable()
+                ->deletionBlockers('entry-type'));
 
         return new CpScreenResponse()
             ->title(t('Entry Types'))
@@ -165,13 +167,14 @@ class EntryTypesController
                     'action' => [
                         'type' => 'http',
                         'method' => 'DELETE',
-                        'url' => action([EntryTypesController::class, 'destroy'], [$entryTypeData->id]),
+                        'url' => action([self::class, 'destroy'], [$entryTypeData->id]),
                         'body' => [
-                            'redirect' => Crypt::encrypt(action([EntryTypesController::class, 'index'])),
+                            'redirect' => Crypt::encrypt(action([self::class, 'index'])),
                         ],
-                        'confirm' => t('Are you sure you want to delete “{name}”?', [
-                            'name' => $entryTypeData->name,
+                        'confirm' => t('Are you sure you want to delete “{name}” and all entries of that type?', [
+                            'name' => $entryTypeData->getUiLabel(),
                         ]),
+                        'deletionBlockers' => ['type' => 'entry-type', 'id' => $entryTypeData->id],
                     ],
                 ]);
             }
@@ -205,9 +208,12 @@ class EntryTypesController
             'scope' => ['present', 'array', 'size:0'],
         ]);
 
+        $entryType = new EntryType;
+        $entryType->getFieldLayout()->setTabs($data['values']['fieldLayout']['tabs'] ?? []);
+
         return new JsonResponse([
             'ui' => new EntryTypeEditViewModel(
-                new EntryType,
+                $entryType,
                 brandNew: ! isset($data['values']['entryTypeId']),
                 values: $data['values'],
             )->ui(),
@@ -216,6 +222,10 @@ class EntryTypesController
 
     public function store(Request $request): Response
     {
+        $request->validate([
+            'color' => ['nullable', Rule::when($request->input('color') !== '__blank__', [Rule::enum(Color::class)])],
+        ]);
+
         $entryTypeId = $request->input('entryTypeId');
 
         if ($entryTypeId) {
@@ -240,7 +250,7 @@ class EntryTypesController
         $entryType->icon = $request->input('icon', $entryType->icon);
         $color = $request->input('color', $entryType->color?->value);
         $entryType->color = $color && $color !== '__blank__' ? Color::from($color) : null;
-        $entryType->uiLabelFormat = $request->input('uiLabelFormat', $entryType->uiLabelFormat);
+        $entryType->uiLabelFormat = $request->input('uiLabelFormat', $entryType->uiLabelFormat) ?? '{title}';
         $entryType->titleTranslationMethod = $request->enum('titleTranslationMethod', TranslationMethod::class, $entryType->titleTranslationMethod);
         $entryType->titleTranslationKeyFormat = $request->input('titleTranslationKeyFormat', $entryType->titleTranslationKeyFormat);
         $entryType->titleFormat = $request->input('titleFormat', $entryType->titleFormat);
@@ -308,7 +318,7 @@ class EntryTypesController
 
         return $this->asSuccess(t('“{name}” deleted.', [
             'name' => $entryTypeData->getUiLabel(),
-        ]), redirect: action([EntryTypesController::class, 'index']));
+        ]), redirect: action([self::class, 'index']));
     }
 
     public function renderSelect(Request $request, HtmlStack $HtmlStack): JsonResponse
@@ -349,7 +359,7 @@ class EntryTypesController
         $namespace = Str::random(10, extendedChars: false);
 
         $html = InputNamespace::namespaceInputs(
-            fn () => template('settings/entry-types/_selection-settings', [
+            fn (): string => template('settings/entry-types/_selection-settings', [
                 'entryType' => $entryType,
             ]),
             $namespace,
@@ -384,7 +394,7 @@ class EntryTypesController
 
             $entryType->validateHandleUniqueness = false;
 
-            if (! $entryType->validate($settings)) {
+            if (! $entryType->validate(array_keys($settings))) {
                 return $this->asModelFailure($entryType, t('Couldn’t apply changes.'), 'entryType');
             }
         }

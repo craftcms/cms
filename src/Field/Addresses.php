@@ -49,6 +49,7 @@ use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator as LaravelValidator;
 use Override;
 use RuntimeException;
 
@@ -104,7 +105,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
     #[Override]
     public static function phpType(): string
     {
-        return sprintf('\\%s|\\%s<\\%s>', AddressQuery::class, ElementCollection::class, Address::class);
+        return sprintf('\\%s|\\%s<int, \\%s>', AddressQuery::class, ElementCollection::class, Address::class);
     }
 
     #[Override]
@@ -128,6 +129,11 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
             ->whereNull("elements_$ns.dateDeleted")
             ->whereColumn("elements_owners_$ns.ownerId", 'elements.id');
 
+        // GraphQL arguments and params like `[':notempty:']` arrive as one-item lists
+        if (is_array($value) && count($value) === 1) {
+            $value = reset($value);
+        }
+
         if ($value === 'not :empty:') {
             $value = ':notempty:';
         }
@@ -144,7 +150,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 $ids = is_string($ids) ? str($ids)->explode(',')->all() : [$ids];
             }
 
-            $ids = array_map(fn ($id) => $id instanceof Address ? $id->id : (int) $id, $ids);
+            $ids = array_map(fn ($id): ?int => $id instanceof Address ? $id->id : (int) $id, $ids);
 
             $exists->whereIn("addresses_$ns.id", $ids);
         }
@@ -227,7 +233,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
     {
         $this->_addressManager ??= new NestedElementManager(
             Address::class,
-            fn (ElementInterface $owner) => $this->createAddressQuery($owner),
+            fn (ElementInterface $owner): AddressQuery => $this->createAddressQuery($owner),
             [
                 'field' => $this,
                 'criteria' => [
@@ -288,7 +294,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
             if ($owner->getIsRevision()) {
                 return false;
             }
-            $authorized = array_any($element->getOwners(['revisions' => false]), fn ($otherOwner) => $otherOwner->id !== $owner->id && $user->can('save', $otherOwner));
+            $authorized = array_any($element->getOwners(['revisions' => false]), fn (ElementInterface $otherOwner): bool => $otherOwner->id !== $owner->id && $user->can('save', $otherOwner));
 
             if (! $authorized) {
                 return false;
@@ -420,7 +426,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
     }
 
     /**
-     * @param  array<array-key, array<string, mixed>>  $value
+     * @param  array<array-key, mixed>  $value
      * @return list<Address>
      */
     private function createAddressesFromSerializedData(array $value, ElementInterface $element, bool $fromRequest): array
@@ -514,6 +520,9 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 ? ElementHelper::NESTED_ELEMENT_UID_PREFIX.$addressId
                 : $addressId;
             $addressData = $newAddressData[$addressId] ?? [];
+            if (! is_array($addressData)) {
+                $addressData = [];
+            }
 
             // If this is a preexisting address but we don't have a record of it,
             // check to see if it was recently duplicated for a draft.
@@ -566,9 +575,13 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 $addressData += $addressData['address'];
             }
 
+            if (empty($addressData['countryCode'])) {
+                unset($addressData['countryCode']);
+            }
+
             foreach ($nativeFields as $field) {
                 if (array_key_exists($field, $addressData)) {
-                    $address->$field = $addressData[$field];
+                    $address->{$field} = $addressData[$field];
                 }
             }
 
@@ -579,7 +592,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 $address->setFieldParamNamespace("$baseAddressFieldNamespace.$postedAddressId.fields");
             }
 
-            if (isset($addressData['fields'])) {
+            if (is_array($addressData['fields'] ?? null)) {
                 if ($fromRequest) {
                     // Respect field layout conditions
                     ElementHelper::setNestedFieldValuesFromRequest($address, $addressData['fields']);
@@ -611,7 +624,9 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
 
     private function createAddressQuery(?ElementInterface $owner = null): AddressQuery
     {
-        $query = Address::find();
+        $query = Address::find()
+            ->fieldId($this->id)
+            ->siteId($owner->siteId ?? null);
 
         // Existing element?
         if ($owner && $owner->id) {
@@ -619,17 +634,18 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 ->owner($owner)
                 ->excludeEagerLoadCriteria(['ownerId', 'primaryOwnerId']);
 
-            $query->beforeQuery(function (AddressQuery $query) use ($owner) {
+            // If the owner is a revision, allow revision addresses to be returned as well. (Set before the query is
+            // prepared, as its revision and trashed conditions are in place by the time beforeQuery() callbacks run.)
+            if ($owner->getIsRevision()) {
+                $query
+                    ->revisions(null)
+                    ->trashed(null);
+            }
+
+            $query->beforeQuery(function (AddressQuery $query): void {
                 // Clear out id=false if this query was populated previously
                 if ($query->id === false) {
                     $query->id = null;
-                }
-
-                // If the owner is a revision, allow revision addresses to be returned as well
-                if ($owner->getIsRevision()) {
-                    $query
-                        ->revisions(null)
-                        ->trashed(null);
                 }
             });
 
@@ -638,10 +654,6 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
         } else {
             $query->id = false;
         }
-
-        $query
-            ->fieldId($this->id)
-            ->siteId($owner->siteId ?? null);
 
         return $query;
     }
@@ -713,7 +725,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
 
         $parentItems = parent::fieldLayoutActionMenuItems($context);
 
-        if (! empty($items) && ! empty($parentItems)) {
+        if ($items !== [] && $parentItems !== []) {
             return [
                 ...$items,
                 ['type' => 'hr'],
@@ -793,7 +805,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
         }
 
         return [
-            fn ($attribute, AddressQuery|ElementCollection $value, $fail) => $this->validateAddresses($element, $value, $fail),
+            fn (string $attribute, AddressQuery|ElementCollection $value, Closure $fail, LaravelValidator $validator) => $this->validateAddresses($element, $value, $fail, $validator->getDisplayableAttribute($attribute)),
         ];
     }
 
@@ -805,7 +817,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
     }
 
     /** @param ElementCollection<int, Address>|AddressQuery $value */
-    private function validateAddresses(ElementInterface $element, AddressQuery|ElementCollection $value, Closure $fail): void
+    private function validateAddresses(ElementInterface $element, AddressQuery|ElementCollection $value, Closure $fail, string $label): void
     {
         if ($value instanceof AddressQuery) {
             $addresses = $value->getResultOverride() ?? (clone $value)
@@ -832,7 +844,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 }
             }
 
-            if (! empty($invalidAddressIds)) {
+            if ($invalidAddressIds !== []) {
                 // Just in case the addresses weren't already cached
                 $value->setResultOverride($addresses);
                 $element->addInvalidNestedElementIds($invalidAddressIds);
@@ -860,11 +872,11 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
 
             $messages = array_filter([
                 $this->handle.'.min' => $this->minAddresses ? t('{attribute} should contain at least {min, number} {min, plural, one{address} other{addresses}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $label,
                     'min' => $this->minAddresses,
                 ]) : null,
                 $this->handle.'.max' => $this->maxAddresses ? t('{attribute} should contain at most {max, number} {max, plural, one{address} other{addresses}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $label,
                     'max' => $this->maxAddresses, // Need to pass this in now
                 ]) : null,
             ]);
@@ -902,14 +914,14 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 'elements_owners.ownerId as source',
                 'addresses.id as target',
             ])
-            ->join(DbTable::ELEMENTS_OWNERS.' as elements_owners', function (JoinClause $join) use ($sourceElementIds) {
+            ->join(DbTable::ELEMENTS_OWNERS.' as elements_owners', function (JoinClause $join) use ($sourceElementIds): void {
                 $join->whereColumn('elements_owners.elementId', 'addresses.id')
                     ->whereIn('elements_owners.ownerId', $sourceElementIds);
             })
             ->where('addresses.fieldId', $this->id)
             ->orderBy('elements_owners.sortOrder')
             ->get()
-            ->map(fn (object $row) => (array) $row)
+            ->map(fn (object $row): array => (array) $row)
             ->all();
 
         return [
@@ -920,7 +932,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 'allowOwnerDrafts' => true,
                 'allowOwnerRevisions' => true,
             ],
-            'createElement' => fn (AddressQuery $query, array $result, ElementInterface $sourceElement) => $query
+            'createElement' => fn (AddressQuery $query, array $result, ElementInterface $sourceElement): ElementInterface => $query
                 ->owner($sourceElement)
                 ->createElement($result),
         ];

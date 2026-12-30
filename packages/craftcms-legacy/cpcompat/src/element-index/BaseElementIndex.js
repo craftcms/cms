@@ -461,6 +461,13 @@ Craft.BaseElementIndex = Garnish.Base.extend(
       this.initialized = true;
       this.afterInit();
 
+      // Restore the source and source path when the user goes Back or Forward
+      // ---------------------------------------------------------------------
+
+      if (this.managesHistory) {
+        this.addListener(Garnish.$win, 'popstate', '_handlePopState');
+      }
+
       // Select the initial source + source path
       // ---------------------------------------------------------------------
 
@@ -477,21 +484,26 @@ Craft.BaseElementIndex = Garnish.Base.extend(
         stepKey = this.instanceState.sourcePathStep || null;
       }
 
+      // A history entry being reloaded knows its folder better than localStorage. (Grab it before
+      // selecting the default source records that source's root.)
+      const historyState =
+        this.managesHistory && $.isPlainObject(history.state)
+          ? history.state.elementIndex
+          : null;
+
       this.asyncSelectDefaultSource().then(() => {
         const sourcePath = this.getDefaultSourcePath();
+
+        if (historyState?.sourceKey === this.sourceKey) {
+          stepKey = historyState.stepKey;
+        }
 
         // If no default source path was explicitly configured, or it's set to the root of the volume, use the localStorage key
         if ((!sourcePath || sourcePath.length == 1) && stepKey) {
           this.loadSourcePathByKey(stepKey).then((sourcePath) => {
+            sourcePath = this._sourcePathFromRoot(sourcePath);
             if (sourcePath) {
-              // Filter out any source path steps that are above the source's root
-              const lastSourceKey = this.sourceKey.split('/').slice(-1)[0];
-              const sourceRootIndex = sourcePath.findIndex(
-                (p) => p.key === lastSourceKey
-              );
-              if (sourceRootIndex !== -1) {
-                this.sourcePath = sourcePath.slice(sourceRootIndex);
-              }
+              this.sourcePath = sourcePath;
             }
             this.afterSetInitialSource(queryParams);
           });
@@ -547,6 +559,24 @@ Craft.BaseElementIndex = Garnish.Base.extend(
           })
           .catch(reject);
       });
+    },
+
+    /**
+     * Returns the steps of a source path from the selected source's root down, or `null` if the path
+     * doesn't include the root.
+     *
+     * @param {Object[]|null} sourcePath
+     * @returns {Object[]|null}
+     */
+    _sourcePathFromRoot: function (sourcePath) {
+      if (!sourcePath) {
+        return null;
+      }
+      const lastSourceKey = this.sourceKey.split('/').slice(-1)[0];
+      const sourceRootIndex = sourcePath.findIndex(
+        (p) => p.key === lastSourceKey
+      );
+      return sourceRootIndex !== -1 ? sourcePath.slice(sourceRootIndex) : null;
     },
 
     afterSetInitialSource: function (queryParams) {
@@ -1141,10 +1171,11 @@ Craft.BaseElementIndex = Garnish.Base.extend(
         if (
           this.settings.context === 'index' &&
           typeof sourcePath[sourcePath.length - 1].uri !== 'undefined' &&
-          typeof history != 'undefined'
+          typeof history != 'undefined' &&
+          !this._navigation?.history
         ) {
           history.replaceState(
-            {},
+            history.state,
             '',
             Craft.getCpUrl(sourcePath[sourcePath.length - 1].uri)
           );
@@ -1164,7 +1195,220 @@ Craft.BaseElementIndex = Garnish.Base.extend(
         this.setInstanceState('sourcePathStep', sourcePathStep);
       }
 
+      this._storeHistoryState();
       this.onSourcePathChange();
+    },
+
+    /**
+     * Whether this index records its source and source path in the browser history. Only the main
+     * index page does; element selector modals and embedded indexes never touch it.
+     *
+     * @returns {boolean}
+     */
+    get managesHistory() {
+      return (
+        this.settings.context === 'index' && typeof history !== 'undefined'
+      );
+    },
+
+    /**
+     * Adds a browser history entry ahead of a source or source path change the user is making, so Back
+     * returns to the current one. The URL updates that follow the change replace the new entry.
+     *
+     * Search, sorting, view mode, and pagination changes only replace the current entry.
+     */
+    addHistoryEntry: function () {
+      if (!this.managesHistory) {
+        return;
+      }
+
+      // Record the current entry first: an interrupted Back/Forward restore leaves its entry alone
+      this._storeHistoryState();
+      // Any source selection or Back/Forward restore still loading is superseded by this change
+      this._navigation = null;
+      history.pushState(history.state, '', document.location.href);
+    },
+
+    /**
+     * Records the selected source and source path step in the current history entry.
+     */
+    _storeHistoryState: function () {
+      // A Back/Forward restore leaves its entry alone until it's done, in case newer navigation
+      // interrupts it
+      if (
+        !this.managesHistory ||
+        !this.sourceKey ||
+        this._navigation?.history
+      ) {
+        return;
+      }
+
+      const sourcePath = this.sourcePath;
+      history.replaceState(
+        Object.assign($.isPlainObject(history.state) ? history.state : {}, {
+          elementIndex: {
+            sourceKey: this.sourceKey,
+            stepKey: sourcePath.length
+              ? sourcePath[sourcePath.length - 1].key || null
+              : null,
+          },
+        }),
+        '',
+        document.location.href
+      );
+    },
+
+    _handlePopState: async function () {
+      const state = $.isPlainObject(history.state)
+        ? history.state.elementIndex
+        : null;
+
+      if (!state || !this.sourceKey) {
+        return;
+      }
+
+      // The source may be hidden under a collapsed parent, which loading the entry fresh expands
+      const $source = this.getSourceByKey(state.sourceKey);
+      if (!$source) {
+        document.location.reload();
+        return;
+      }
+
+      // The site and status aren't restored in place, so load the entry fresh when they differ from
+      // what's shown
+      const siteHandle = Craft.getQueryParam('site');
+      const site = Craft.sites.find((s) => s.id == this.siteId);
+      if (
+        (siteHandle && site && siteHandle !== site.handle) ||
+        (Craft.getQueryParam('status') || null) !== this._statusQueryParam() ||
+        // Selecting another source resets the Trashed status
+        (this.trashed && state.sourceKey !== this.sourceKey)
+      ) {
+        document.location.reload();
+        return;
+      }
+
+      // Grab the entry's search, sort, and page before selecting its source changes the URL
+      const searchText = Craft.getQueryParam('search') || null;
+      const sort = Craft.getQueryParam('sort');
+      const page = this._pageFromUrl();
+      let changed =
+        searchText !== (this.searching ? this.searchText || null : null) ||
+        page !== this.page;
+
+      // Newer navigation supersedes this restore
+      const navigation = (this._navigation = {history: true});
+
+      if (state.sourceKey !== this.sourceKey) {
+        await this.ensureSourceAttributeInfo($source);
+        if (navigation !== this._navigation) {
+          return;
+        }
+        this.selectSource($source);
+        changed = true;
+      } else if (this.sourceNav.$selectedItem?.[0] !== this.$source[0]) {
+        // A source selection still loading was canceled, so highlight the shown source again
+        this.sourceNav.selectItem(this.$source);
+      }
+
+      let stepChanged = false;
+      let newSourcePath;
+
+      if (state.stepKey) {
+        const sourcePath = this.sourcePath;
+        const currentStepKey = sourcePath.length
+          ? sourcePath[sourcePath.length - 1].key
+          : null;
+
+        if (state.stepKey !== currentStepKey) {
+          const stepIndex = sourcePath.findIndex(
+            (step) => step.key === state.stepKey
+          );
+
+          if (stepIndex !== -1) {
+            newSourcePath = sourcePath.slice(0, stepIndex + 1);
+          } else {
+            try {
+              newSourcePath = this._sourcePathFromRoot(
+                await this.loadSourcePathByKey(state.stepKey)
+              );
+            } catch (e) {
+              // The folder may have been deleted since
+            }
+            if (navigation !== this._navigation) {
+              return;
+            }
+          }
+
+          stepChanged = changed = true;
+        }
+      }
+
+      // The restore can't be interrupted from here on, so let it update the entry
+      this._navigation = null;
+
+      if (stepChanged) {
+        this.sourcePath =
+          newSourcePath || this.$source.data('default-source-path');
+      } else {
+        this._storeHistoryState();
+      }
+
+      if (changed) {
+        // Restore the search the entry was left with, so the input, results, and URL agree
+        this.clearSearch(false);
+        if (searchText) {
+          this.$search.val(searchText);
+          this.startSearching();
+          this.searchText = searchText;
+
+          // Searching sorts by score, unless the entry was sorted another way
+          const lastDashPos = sort?.lastIndexOf('-') ?? -1;
+          if (lastDashPos !== -1) {
+            this.setSelectedSortAttribute(
+              sort.substring(0, lastDashPos),
+              sort.substring(lastDashPos + 1)
+            );
+          }
+        }
+        Craft.setQueryParam('search', searchText);
+        // Setting the source path drops the status from the URL
+        Craft.setQueryParam('status', this._statusQueryParam());
+        this.setPage(page);
+        this.updateElements(true);
+      }
+    },
+
+    /**
+     * Returns the `status` query param value for the selected status option.
+     *
+     * @returns {string|null}
+     */
+    _statusQueryParam: function () {
+      if (this.trashed) {
+        return 'trashed';
+      }
+      if (this.drafts) {
+        return 'drafts';
+      }
+      return this.status || null;
+    },
+
+    /**
+     * Returns the page number in the current URL.
+     *
+     * @returns {number}
+     */
+    _pageFromUrl: function () {
+      if (Craft.pageTrigger[0] === '?') {
+        return (
+          parseInt(Craft.getQueryParam(Craft.pageTrigger.substring(1))) || 1
+        );
+      }
+      const match = document.location.pathname.match(
+        new RegExp('/' + Craft.escapeRegex(Craft.pageTrigger) + '(\\d+)/?$')
+      );
+      return match ? parseInt(match[1]) : 1;
     },
 
     /**
@@ -1281,6 +1525,9 @@ Craft.BaseElementIndex = Garnish.Base.extend(
     },
 
     selectSourcePathStep: function (num) {
+      if (num < this.sourcePath.length - 1) {
+        this.addHistoryEntry();
+      }
       this.sourcePath = this.sourcePath.slice(0, num + 1);
       this.sourcePath[num].$btn.focus();
       this.clearSearch(false);
@@ -1432,7 +1679,7 @@ Craft.BaseElementIndex = Garnish.Base.extend(
       this.page = page;
 
       const url = Craft.getPageUrl(this.page);
-      history.replaceState({}, '', url);
+      history.replaceState(history.state, '', url);
     },
 
     _resetCount: function () {
@@ -3113,7 +3360,23 @@ Craft.BaseElementIndex = Garnish.Base.extend(
         return;
       }
 
-      if (await this.asyncSelectSource(this.sourceNav.$selectedItem)) {
+      // Selecting a source in code reselects it in the nav too, after this.$source is already set
+      const $source = this.sourceNav.$selectedItem;
+      if ($source[0] === this.$source?.[0]) {
+        // Reselecting the shown source cancels a selection still loading, but not a Back/Forward
+        // restore, which reselects its source this way
+        if (!this._navigation?.history) {
+          this._navigation = null;
+        }
+        return;
+      }
+
+      this.addHistoryEntry();
+
+      // A newer selection or Back/Forward restore supersedes this one
+      const navigation = (this._navigation = {});
+      await this.ensureSourceAttributeInfo($source);
+      if (navigation === this._navigation && this.selectSource($source)) {
         this.updateElements();
       }
     },
@@ -3171,20 +3434,19 @@ Craft.BaseElementIndex = Garnish.Base.extend(
       this.trashed = false;
       this.drafts = false;
       this.status = null;
-      let queryParam = null;
 
       if (Garnish.hasAttr($option, 'data-trashed')) {
         this.trashed = true;
-        queryParam = 'trashed';
+        this.inlineEditing = false;
+        this.$elements.removeClass('inline-editing');
       } else if (Garnish.hasAttr($option, 'data-drafts')) {
         this.drafts = true;
-        queryParam = 'drafts';
       } else {
-        this.status = queryParam = $option.data('status') || null;
+        this.status = $option.data('status') || null;
       }
 
       if (this.settings.context === 'index') {
-        Craft.setQueryParam('status', queryParam);
+        Craft.setQueryParam('status', this._statusQueryParam());
       }
 
       if (this.initialized) {

@@ -9,6 +9,7 @@ use CraftCms\Cms\Asset\Enums\FileKind;
 use CraftCms\Cms\Asset\Events\AssetReplacing;
 use CraftCms\Cms\Asset\Events\PreviewHandlerResolving;
 use CraftCms\Cms\Asset\Events\ThumbUrlResolving;
+use CraftCms\Cms\Asset\Exceptions\AssetDisallowedExtensionException;
 use CraftCms\Cms\Asset\Exceptions\AssetTransformDriverNotFoundException;
 use CraftCms\Cms\Asset\Folders;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
@@ -31,6 +32,7 @@ use CraftCms\Cms\Tests\TestClasses\Asset\ControlPanelAssetTransformDriver;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -130,7 +132,7 @@ it('uses ThumbUrlResolving event url when set', function () {
 it('renders non-image thumbnails and previews through the selected driver', function () {
     $driver = new ControlPanelAssetTransformDriver;
     $driver->register();
-    config()->set('filesystems.disks.test-disk.asset_transformer', 'test');
+    useAssetTransformer('test');
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $folder = VolumeFolderModel::factory()->create(['volumeId' => $volume->id]);
     $asset = AssetModel::factory()->createElement([
@@ -154,7 +156,7 @@ it('uses file-kind images only when the selected driver does not support the sou
     new ControlPanelAssetTransformDriver(
         new NotSupportedException('unsupported'),
     )->register();
-    config()->set('filesystems.disks.test-disk.asset_transformer', 'test');
+    useAssetTransformer('test');
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $folder = VolumeFolderModel::factory()->create(['volumeId' => $volume->id]);
     $asset = AssetModel::factory()->createElement([
@@ -173,7 +175,7 @@ it('uses file-kind images only when the selected driver does not support the sou
 });
 
 it('does not disguise control-panel transform configuration failures as file-kind images', function () {
-    config()->set('filesystems.disks.test-disk.asset_transformer', 'missing');
+    useAssetTransformer('missing');
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $folder = VolumeFolderModel::factory()->create(['volumeId' => $volume->id]);
     $asset = AssetModel::factory()->createElement([
@@ -307,7 +309,7 @@ it('dispatches AssetReplacing event with filename', function () {
     Event::assertDispatched(fn (AssetReplacing $event) => $event->asset->id === $asset->id
         && $event->filename === 'new-filename.jpg');
 
-    @unlink($tempFile);
+    File::delete($tempFile);
 });
 
 it('invalidates asset transforms once for each source lifecycle operation', function (Closure $operation) {
@@ -377,6 +379,58 @@ it('preserves visibility when renaming an asset within its volume', function (st
         ->and(Asset::findOne($asset->id)->filename)->toBe('renamed.txt');
 })->with(['root' => '', 'subpath' => 'uploads/']);
 
+it('renames an asset when only the case of its filename changes', function () {
+    $disk = Storage::fake('test-disk');
+    config()->set('filesystems.disks.test-disk.root', $disk->path(''));
+    $volume = Volume::factory()->create(['disk' => 'test-disk']);
+    $folder = app(Folders::class)->getRootFolderByVolumeId($volume->id);
+    // A trashed asset with a case variant of the name doesn’t block the rename
+    $trashed = AssetModel::factory()->createElement([
+        'volumeId' => $volume->id,
+        'folderId' => $folder->id,
+        'filename' => 'REPORT.txt',
+        'kind' => FileKind::Text->value,
+    ]);
+    app(Elements::class)->deleteElement($trashed);
+    $asset = AssetModel::factory()->createElement([
+        'volumeId' => $volume->id,
+        'folderId' => $folder->id,
+        'filename' => 'report.txt',
+        'kind' => FileKind::Text->value,
+    ]);
+    $disk->put('report.txt', 'contents');
+
+    expect($this->assets->moveAsset($asset, $folder, 'Report.txt'))->toBeTrue()
+        ->and($disk->get('Report.txt'))->toBe('contents')
+        ->and(Asset::findOne($asset->id)->filename)->toBe('Report.txt');
+});
+
+it('rejects a case-only rename onto another asset’s filename with non-ASCII letters', function () {
+    $disk = Storage::fake('test-disk');
+    config()->set('filesystems.disks.test-disk.root', $disk->path(''));
+    $volume = Volume::factory()->create(['disk' => 'test-disk']);
+    $folder = app(Folders::class)->getRootFolderByVolumeId($volume->id);
+    $create = fn (string $filename) => AssetModel::factory()->createElement([
+        'volumeId' => $volume->id,
+        'folderId' => $folder->id,
+        'filename' => $filename,
+        'kind' => FileKind::Text->value,
+    ]);
+    $disk->put('RÉPORT.txt', 'other');
+
+    if ($disk->exists('réport.txt')) {
+        $this->markTestSkipped('Only case-sensitive storage can hold both names.');
+    }
+
+    $create('RÉPORT.txt');
+    $asset = $create('réport.txt');
+    $disk->put('réport.txt', 'contents');
+
+    expect($this->assets->moveAsset($asset, $folder, 'RÉPORT.txt'))->toBeFalse()
+        ->and($asset->locationError)->toBe(Asset::ERROR_FILENAME_CONFLICT)
+        ->and($disk->get('RÉPORT.txt'))->toBe('other');
+});
+
 it('uses the disk native move when renaming within a volume', function () {
     $disk = Storage::fake('test-disk');
     config()->set('filesystems.disks.test-disk.root', $disk->path(''));
@@ -418,6 +472,25 @@ it('keeps replacement bytes in a volume with a subpath', function () {
     expect($disk->get('uploads/document.txt'))->toBe('replacement')
         ->and(Asset::findOne($asset->id)->size)->toBe(11);
 });
+
+it('rejects replacing an asset file under a filename with a disallowed extension', function (string $filename) {
+    $disk = Storage::fake('test-disk');
+    config()->set('filesystems.disks.test-disk.root', $disk->path(''));
+    $volume = Volume::factory()->create(['disk' => 'test-disk']);
+    $folder = app(Folders::class)->getRootFolderByVolumeId($volume->id);
+    $asset = AssetModel::factory()->createElement([
+        'volumeId' => $volume->id,
+        'folderId' => $folder->id,
+        'filename' => $filename,
+        'kind' => FileKind::Unknown->value,
+    ]);
+    $replacement = UploadedFile::fake()->createWithContent('document.txt', 'replacement');
+
+    expect(fn () => $this->assets->replaceAssetFile($asset, $replacement->getPathname(), $asset->getFilename()))
+        ->toThrow(AssetDisallowedExtensionException::class);
+
+    $disk->assertMissing($filename);
+})->with(['document.php', 'document.txt.php', 'document']);
 
 it('moves existing assets between volumes while preserving their contents and metadata', function (bool $sameDisk) {
     config()->set('filesystems.disks.asset-move-destination', [
@@ -477,7 +550,7 @@ it('resets caches', function () {
 it('passes explicit modes and bounds to the driver without treating event mode as a control', function (ImageTransformMode $mode) {
     $driver = new ControlPanelAssetTransformDriver;
     $driver->register();
-    config()->set('filesystems.disks.test-disk.asset_transformer', 'test');
+    useAssetTransformer('test');
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $asset = AssetModel::factory()->createElement(['volumeId' => $volume->id]);
     $requests = [];
@@ -498,7 +571,7 @@ it('passes explicit modes and bounds to the driver without treating event mode a
 ]);
 
 it('honors empty thumbnail URL overrides without calling the driver', function () {
-    config()->set('filesystems.disks.local.asset_transformer', 'missing');
+    useAssetTransformer('missing');
     $asset = AssetModel::factory()->createElement();
     Event::listen(ThumbUrlResolving::class, function (ThumbUrlResolving $event) {
         $event->url = '';

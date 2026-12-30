@@ -2,6 +2,9 @@ import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import {effectScope} from 'vue';
 import {useAssetFolderActions} from './useAssetFolderActions';
 
+const confirmInDialog = vi.hoisted(() => vi.fn());
+vi.mock('@craftcms/ui/utilities/confirm-dialog', () => ({confirmInDialog}));
+
 const post = vi.hoisted(() => vi.fn());
 const visit = vi.hoisted(() => vi.fn());
 const VolumeFolderSelectorModal = vi.hoisted(() => vi.fn());
@@ -117,9 +120,8 @@ it('keeps create and rename failures in their open dialogs', async () => {
   expect(actions.renameError.value).toBe('The folder could not be renamed.');
 });
 
-it('names a selected folder in the delete confirmation', () => {
-  const confirm = vi.fn(() => false);
-  vi.stubGlobal('confirm', confirm);
+it('names a selected folder in the delete confirmation', async () => {
+  confirmInDialog.mockResolvedValue(false);
 
   window.dispatchEvent(
     new CustomEvent('assets:delete-folders', {
@@ -127,9 +129,12 @@ it('names a selected folder in the delete confirmation', () => {
     })
   );
 
-  expect(confirm).toHaveBeenCalledWith(
-    'Really delete folder “Product Photos”?'
-  );
+  expect(confirmInDialog).toHaveBeenCalledWith({
+    label: 'Delete folder',
+    message: 'Really delete folder “Product Photos”?',
+    confirmLabel: 'Delete',
+  });
+  await new Promise((resolve) => setTimeout(resolve));
   expect(post).not.toHaveBeenCalled();
 });
 

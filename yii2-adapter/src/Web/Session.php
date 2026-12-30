@@ -206,7 +206,7 @@ class Session extends \yii\web\Session
     /**
      * {@inheritdoc}
      */
-    public function set($key, $value)
+    public function set($key, $value): void
     {
         $this->open();
 

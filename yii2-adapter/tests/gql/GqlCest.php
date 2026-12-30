@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,9 +18,6 @@ use yii\base\Exception;
 
 class GqlCest
 {
-    /**
-     *
-     */
     public function _fixtures(): array
     {
         return [
@@ -37,10 +35,7 @@ class GqlCest
 
     private bool $tokenStatus;
 
-    /**
-     * @param FunctionalTester $I
-     */
-    public function _before(FunctionalTester $I)
+    public function _before(FunctionalTester $I): void
     {
         $gql = Craft::$app->getGql();
         $token = $gql->getPublicToken();
@@ -51,10 +46,7 @@ class GqlCest
         $this->_setSchema(1000);
     }
 
-    /**
-     * @param FunctionalTester $I
-     */
-    public function _after(FunctionalTester $I)
+    public function _after(FunctionalTester $I): void
     {
         $gql = Craft::$app->getGql();
         $token = $gql->getPublicToken();
@@ -65,8 +57,6 @@ class GqlCest
     }
 
     /**
-     * @param int $schemaId
-     * @return GqlSchema|null
      * @throws Exception
      */
     public function _setSchema(int $schemaId): ?GqlSchema
@@ -81,7 +71,7 @@ class GqlCest
     /**
      * Test whether missing query parameter is handled correctly.
      */
-    public function forgetQueryParameter(FunctionalTester $I)
+    public function forgetQueryParameter(FunctionalTester $I): void
     {
         $I->amOnPage('?action=graphql/api');
         $I->see('No GraphQL query was supplied');
@@ -90,7 +80,7 @@ class GqlCest
     /**
      * Test whether malformed query parameter is handled correctly.
      */
-    public function provideMalformedQueryParameter(FunctionalTester $I)
+    public function provideMalformedQueryParameter(FunctionalTester $I): void
     {
         $I->amOnPage('?action=graphql/api&query=bogus}');
         $I->see('Syntax Error');

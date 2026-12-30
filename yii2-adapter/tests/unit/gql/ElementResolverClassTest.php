@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use craft\gql\base\ElementResolver;
 use craft\gql\resolvers\elements\Category as CategoryResolver;
 use craft\gql\types\elements\Asset as AssetType;
@@ -30,15 +32,13 @@ class ElementResolverClassTest extends TestCase
 {
     public function testElementResolverClassDefaultsToNull(): void
     {
-        self::assertNull($this->_elementResolverClass(ElementType::class));
+        $this->assertNull($this->_elementResolverClass(ElementType::class));
     }
 
-    /**
-     * @dataProvider builtInResolverClassesDataProvider
-     */
+    #[DataProvider('builtInResolverClassesDataProvider')]
     public function testBuiltInTypesOverrideElementResolverClass(string $gqlType, string $expectedResolverClass): void
     {
-        self::assertSame($expectedResolverClass, $this->_elementResolverClass($gqlType));
+        $this->assertSame($expectedResolverClass, $this->_elementResolverClass($gqlType));
     }
 
     public static function builtInResolverClassesDataProvider(): array
@@ -58,16 +58,16 @@ class ElementResolverClassTest extends TestCase
      */
     public function testPrepareRootQueryReachesAProtectedPrepareQueryOverride(): void
     {
-        $resolverClass = get_class(new class() extends ElementResolver {
+        $resolverClass = (new class() extends ElementResolver {
             protected static function prepareQuery(mixed $source, array $arguments, ?string $fieldName = null): mixed
             {
                 return ['source' => $source, 'arguments' => $arguments, 'fieldName' => $fieldName];
             }
-        });
+        })::class;
 
         $result = $resolverClass::prepareRootQuery(['orderBy' => 'id asc']);
 
-        self::assertSame([
+        $this->assertSame([
             'source' => null,
             'arguments' => ['orderBy' => 'id asc'],
             'fieldName' => null,

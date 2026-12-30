@@ -8,12 +8,11 @@ use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Support\Facades\Gql as GqlFacade;
 use Illuminate\Testing\TestResponse;
 
-use function CraftCms\Cms\action_url;
 use function Pest\Laravel\postJson;
 
 function graphQL(string $query, array $headers = []): TestResponse
 {
-    return postJson(action_url('graphql/api'), [
+    return postJson(route('craft.graphql.api'), [
         'query' => $query,
     ], headers: array_merge([
         'Content-Type' => 'application/json',

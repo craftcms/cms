@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Validation\Rules;
 
 use Closure;
+use CraftCms\Cms\Validation\Concerns\LabelsAttributes;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Contracts\Validation\ValidatorAwareRule;
 
 use function CraftCms\Cms\t;
 
 /**
  * @since 6.0.0
  */
-class ColorRule implements ValidationRule
+class ColorRule implements ValidationRule, ValidatorAwareRule
 {
+    use LabelsAttributes;
+
     /**
      * @param  bool  $allowAlpha  Whether 8-digit hex values with an alpha channel should be allowed.
      */
@@ -35,7 +39,7 @@ class ColorRule implements ValidationRule
 
         if (! $valid) {
             $fail(t('{attribute} is invalid.', [
-                'attribute' => $attribute,
+                'attribute' => $this->attributeLabel($attribute),
             ]));
         }
     }
@@ -62,7 +66,7 @@ class ColorRule implements ValidationRule
 
         $length = strlen($color);
         if ($length === 4 || $length === 5) {
-            $color = '#'.implode('', array_map(fn (string $char) => $char.$char, str_split(substr($color, 1))));
+            $color = '#'.implode('', array_map(fn (string $char): string => $char.$char, str_split(substr($color, 1))));
         }
 
         if (strlen($color) === 9 && str_ends_with($color, 'ff')) {

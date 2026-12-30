@@ -1,31 +1,26 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './checkbox-group.js';
 import '../checkbox/checkbox.js';
 import type CraftCheckboxGroup from './checkbox-group.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `checkbox-group.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `checkbox-group.ts` surfaces it here without touching this file.
  *
  * `label` and `help-text` are slots as well as attributes, so the slots are
  * set through the `label-slot` and `help-text-slot` args.
  */
-const {args, argTypes} = getStorybookHelpers<CraftCheckboxGroup>(
-  'craft-checkbox-group'
-);
-
-type CheckboxGroupArgs = CraftCheckboxGroup & typeof args;
+type CheckboxGroupArgs = Partial<CraftCheckboxGroup> &
+  Record<`${string}-slot`, string>;
 
 const meta = {
   title: 'Form Controls/Choice Controls/Checkbox Group',
   component: 'craft-checkbox-group',
-  args: {...args, name: 'scientists[]', 'label-slot': 'Scientists'},
-  argTypes,
+  args: {name: 'scientists[]', 'label-slot': 'Scientists'},
   render: (args) => html`
     <craft-checkbox-group
       name="${args.name ?? ''}"

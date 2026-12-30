@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,21 +12,13 @@ use yii\validators\Validator;
 use function CraftCms\Cms\t;
 
 /**
- * Class HandleValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
 class HandleValidator extends Validator
 {
-    /**
-     * @var string
-     */
     public static string $handlePattern = '[a-zA-Z][a-zA-Z0-9_]*';
 
-    /**
-     * @var array
-     */
     public static array $baseReservedWords = [
         'attribute',
         'attributeLabels',
@@ -49,14 +42,8 @@ class HandleValidator extends Validator
         'yes',
     ];
 
-    /**
-     * @var array
-     */
     public array $reservedWords = [];
 
-    /**
-     * @inheritdoc
-     */
     protected function validateValue($value): ?array
     {
         $message = null;

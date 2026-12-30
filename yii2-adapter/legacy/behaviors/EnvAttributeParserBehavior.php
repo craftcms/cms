@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -64,9 +65,6 @@ class EnvAttributeParserBehavior extends Behavior
      */
     private array $_values;
 
-    /**
-     * @inheritdoc
-     */
     public function events(): array
     {
         return [
@@ -91,12 +89,12 @@ class EnvAttributeParserBehavior extends Behavior
                 }
                 $attribute = $i;
             } else {
-                $value = $this->owner->$attribute;
+                $value = $this->owner->{$attribute};
             }
 
             if (($parsed = Env::parse($value)) !== $value) {
                 $this->_values[$attribute] = $value;
-                $this->owner->$attribute = $parsed;
+                $this->owner->{$attribute} = $parsed;
 
                 foreach ($this->owner->getActiveValidators($attribute) as $validator) {
                     if ($validator instanceof UrlValidator) {
@@ -117,15 +115,12 @@ class EnvAttributeParserBehavior extends Behavior
     public function afterValidate(): void
     {
         foreach ($this->_values as $attribute => $value) {
-            $this->owner->$attribute = $value;
+            $this->owner->{$attribute} = $value;
         }
     }
 
     /**
      * Returns the original value of an attribute, or `null` if it wasn’t set to an environment variable or alias.
-     *
-     * @param string $attribute
-     * @return string|null
      */
     public function getUnparsedAttribute(string $attribute): ?string
     {

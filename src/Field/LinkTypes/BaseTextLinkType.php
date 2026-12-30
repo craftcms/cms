@@ -26,7 +26,7 @@ abstract class BaseTextLinkType extends BaseLinkType
     {
         $value = mb_strtolower($value);
 
-        return array_any((array) $this->urlPrefix(), fn ($prefix) => str_starts_with($value, (string) $prefix));
+        return array_any((array) $this->urlPrefix(), fn ($prefix): bool => str_starts_with($value, (string) $prefix));
     }
 
     #[\Override]
@@ -98,7 +98,7 @@ abstract class BaseTextLinkType extends BaseLinkType
      */
     protected function pattern(): string
     {
-        $prefixes = array_map(fn (string $prefix) => preg_quote($prefix, '/'), (array) $this->urlPrefix());
+        $prefixes = array_map(fn (string $prefix): string => preg_quote($prefix, '/'), (array) $this->urlPrefix());
 
         return sprintf('^(%s)', implode('|', $prefixes));
     }

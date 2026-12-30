@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\GarbageCollection\Actions;
 
+use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Eloquent\EloquentElement;
@@ -15,6 +16,7 @@ use Tpetry\QueryExpressions\Function\Conditional\Coalesce;
  * Hard-deletes eligible elements.
  *
  * Any soft-deleted nested elements that have revisions will be skipped, as their revisions may still be needed by the owner element.
+ * Section entries aren’t nested, so they are hard-deleted along with their drafts and revisions.
  *
  * @since 6.0.0
  */
@@ -39,7 +41,7 @@ class HardDeleteElements extends GarbageCollectionAction
 
         $this->components->task(
             'deleting trashed elements',
-            function () use ($normalElementTypes, $nestedElementTypes) {
+            function () use ($normalElementTypes, $nestedElementTypes): void {
                 $this->deleteTrashedElements($normalElementTypes, $nestedElementTypes);
             },
         );
@@ -51,9 +53,30 @@ class HardDeleteElements extends GarbageCollectionAction
      */
     private function deleteTrashedElements(array $normalElementTypes, array $nestedElementTypes): void
     {
+        // Users keep their photos while they’re in the trash, unless there’s a trash disk, so delete the photos of the
+        // users being purged
+        $this->hardDeleteQuery(DB::table(Table::ELEMENTS, 'e'), 'e')
+            ->join(Table::USERS.' as u', 'u.id', 'e.id')
+            ->whereNotNull('u.photoId')
+            ->pluck('u.photoId')
+            ->chunk($this->garbageCollection::CHUNK_SIZE)
+            ->each(function ($photoIds): void {
+                $photos = Asset::find()
+                    ->id($photoIds->values()->all())
+                    ->site('*')
+                    ->unique()
+                    ->status(null)
+                    ->trashed(null)
+                    ->all();
+
+                foreach ($photos as $photo) {
+                    Elements::deleteElement($photo, true);
+                }
+            });
+
         // Eloquent elements take their models with them, and stay in the trash if a model refuses to go
         [$eloquentElementTypes, $normalElementTypes] = collect($normalElementTypes)
-            ->partition(fn (string $elementType) => is_subclass_of($elementType, EloquentElement::class))
+            ->partition(fn (string $elementType): bool => is_subclass_of($elementType, EloquentElement::class))
             ->map->values()
             ->map->all()
             ->all();
@@ -74,9 +97,26 @@ class HardDeleteElements extends GarbageCollectionAction
                 ->delete();
         }
 
-        if (empty($nestedElementTypes)) {
+        if ($nestedElementTypes === []) {
             return;
         }
+
+        // section entries aren't nested, so their revisions can't hold them back
+        $this->hardDeleteQuery(DB::table(Table::ELEMENTS, 'e'), 'e')
+            ->join(Table::ENTRIES.' as en', 'en.id', 'e.id')
+            ->whereIn('e.type', $nestedElementTypes)
+            ->whereNull('en.fieldId')
+            ->pluck('e.id')
+            ->chunk($this->garbageCollection::CHUNK_SIZE)
+            ->each(function ($idsChunk): void {
+                // delete drafts and revisions first, as PostgreSQL may not be able to cascade-delete them
+                DB::table(Table::ELEMENTS)
+                    ->whereIn('canonicalId', $idsChunk)
+                    ->delete();
+                DB::table(Table::ELEMENTS)
+                    ->whereIn('id', $idsChunk)
+                    ->delete();
+            });
 
         // first get nested elements which are not nested (owned) and that don't have any revisions
         $ids1 = $this->hardDeleteQuery(DB::table(Table::ELEMENTS, 'e'), 'e')
@@ -98,7 +138,7 @@ class HardDeleteElements extends GarbageCollectionAction
             ->merge($ids2)
             ->unique()
             ->chunk($this->garbageCollection::CHUNK_SIZE)
-            ->each(function ($idsChunk) {
+            ->each(function ($idsChunk): void {
                 DB::table(Table::ELEMENTS)
                     ->whereIn('id', $idsChunk)
                     ->delete();

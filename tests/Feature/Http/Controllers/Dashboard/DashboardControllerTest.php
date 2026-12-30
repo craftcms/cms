@@ -9,6 +9,8 @@ use CraftCms\Cms\Dashboard\Widgets\QuickPost;
 use CraftCms\Cms\Dashboard\WidgetTypes;
 use CraftCms\Cms\Http\Controllers\Dashboard\DashboardController;
 use CraftCms\Cms\Tests\TestClasses\Dashboard\AdminOnlyWidget;
+use CraftCms\Cms\Ui\Ui;
+use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Inertia\Testing\AssertableInertia;
@@ -19,7 +21,7 @@ use function Pest\Laravel\get;
 
 it('requires login', function () {
     get(action([DashboardController::class, 'index']))
-        ->assertRedirect(Cms::config()->cpTrigger.'/login');
+        ->assertRedirect(Cms::config()->routing->cpTrigger.'/login');
 });
 
 it('can be rendered', function () {
@@ -46,6 +48,19 @@ it('does not load axios', function () {
         ->assertDontSee('legacy/axios/dist/axios.js');
 });
 
+it('reloads dashboard tabs without building the widget picker', function () {
+    actingAs(User::find()->one());
+    app(WidgetTypes::class)->register(UnavailablePickerWidget::class);
+
+    get(route('craft.cp.dashboard'), [
+        'X-Inertia' => 'true',
+        'X-Inertia-Partial-Component' => 'Dashboard',
+        'X-Inertia-Partial-Data' => 'dashboardTabs',
+    ])->assertOk()
+        ->assertJsonPath('props.dashboardTabs.0.key', 'main')
+        ->assertJsonMissingPath('props.widgetTypes');
+});
+
 it('can render a Quick Post widget with empty settings', function () {
     $user = User::find()->one();
     actingAs($user);
@@ -67,7 +82,7 @@ it('preserves an intentionally empty dashboard', function () {
     get(route('craft.cp.dashboard'))
         ->assertInertia(fn (AssertableInertia $page) => $page->has('widgets', 0));
 
-    expect(Widget::query()->where('userId', $user->id)->count())->toBe(0);
+    expect(Widget::query()->where('userId', $user->id)->where('hidden', false)->count())->toBe(0);
 });
 
 it('omits hidden widgets from the dashboard', function () {
@@ -144,13 +159,21 @@ it('renders a plugin component without a core widget mapping', function () {
     ]);
 
     get(route('craft.cp.dashboard'))
+        ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('widgets.0.component', 'example:dashboard-widget')
+            ->where('widgets.0.hasSettings', true)
+            ->where('widgetTypes.'.DashboardVueWidget::class.'.hasSettings', true)
             ->where('widgets.0.data.message', 'Plugin component'));
 });
 
 class DashboardVueWidget extends CraftCms\Cms\Dashboard\Widgets\Widget
 {
+    public function settingsUi(UiContext $context = new UiContext): Ui
+    {
+        throw new LogicException('The dashboard must not build the settings form until it is opened.');
+    }
+
     public function component(): string
     {
         return 'example:dashboard-widget';
@@ -159,5 +182,13 @@ class DashboardVueWidget extends CraftCms\Cms\Dashboard\Widgets\Widget
     public function props(): array
     {
         return ['message' => 'Plugin component'];
+    }
+}
+
+class UnavailablePickerWidget extends DashboardVueWidget
+{
+    public static function isSelectable(): bool
+    {
+        throw new LogicException('Only the widget picker needs to check this type.');
     }
 }

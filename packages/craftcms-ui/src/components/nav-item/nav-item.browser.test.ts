@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it} from 'vite-plus/test';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {contrast} from '../../../test/contrast';
 import type CraftNavItem from './nav-item.js';
 import {flyoutHoverIntent} from '@src/utilities/hover-intent.js';
@@ -8,6 +8,15 @@ import '../../styles/cp.css';
 
 beforeEach(() => {
   document.body.innerHTML = '';
+});
+
+const hoverTiming = {...flyoutHoverIntent.options};
+
+afterEach(() => {
+  document.body.innerHTML = '';
+  flyoutHoverIntent.reset();
+  flyoutHoverIntent.options = {...hoverTiming};
+  vi.useRealTimers();
 });
 
 it('aligns group headings when a nested plugin has a slotted icon', async () => {
@@ -36,6 +45,35 @@ it('aligns group headings when a nested plugin has a slotted icon', async () => 
       .getBoundingClientRect().left;
 
   expect(labelX(plugins)).toBeCloseTo(labelX(system), 1);
+});
+
+it('truncates a label with a long unbroken word to the nav width', async () => {
+  const fileName = 'Summer_Exhibition_Poster_Final_Version_2026.jpg';
+  document.body.innerHTML = `
+    <craft-nav-list style="display: block; inline-size: 216px">
+      <craft-nav-item href="/admin/settings" icon="gear">${fileName}</craft-nav-item>
+      <craft-nav-item href="/admin/assets">${fileName}</craft-nav-item>
+    </craft-nav-list>
+  `;
+
+  const list = document.querySelector('craft-nav-list')!;
+  const items = [...document.querySelectorAll<CraftNavItem>('craft-nav-item')];
+  await Promise.all(items.map((item) => item.updateComplete));
+
+  const listBox = list.getBoundingClientRect();
+  for (const item of items) {
+    const row = item.shadowRoot!.querySelector<HTMLElement>('.nav-item')!;
+    const label = item.shadowRoot!.querySelector<HTMLElement>(
+      '.nav-item__action-item'
+    )!;
+    expect(row.getBoundingClientRect().right).toBeLessThanOrEqual(
+      listBox.right + 0.5
+    );
+    expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+    // The label is clipped, not pushed past the row.
+    expect(label.scrollWidth).toBeGreaterThan(label.clientWidth);
+    expect(getComputedStyle(label).textOverflow).toBe('ellipsis');
+  }
 });
 
 /** A collapsed item with a subnav, so it renders both an icon and a chevron. */
@@ -491,6 +529,7 @@ function movePointer(x: number, y: number) {
 }
 
 it('keeps a flyout open while the pointer cuts across a neighbor', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout', 'Date']});
   flyoutHoverIntent.reset();
   flyoutHoverIntent.options = {...flyoutHoverIntent.options, warmUpDelay: 0};
 
@@ -501,9 +540,9 @@ it('keeps a flyout open while the pointer cuts across a neighbor', async () => {
   const row = rowOf(above);
   above.dispatchEvent(new MouseEvent('mouseenter'));
   movePointer(row.left + row.width / 2, row.top + row.height / 2);
+  await vi.advanceTimersByTimeAsync(0);
   await above.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
-  await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+  await above.shadowRoot!.querySelector('craft-popover')!.updateComplete;
 
   expect(above.flyoutOpen).toBe(true);
 
@@ -530,9 +569,7 @@ it('keeps a flyout open while the pointer cuts across a neighbor', async () => {
   expect(above.flyoutOpen).toBe(true);
   expect(below.flyoutOpen).toBe(false);
 
-  await new Promise((resolve) =>
-    setTimeout(resolve, flyoutHoverIntent.options.closeDelay + 50)
-  );
+  await vi.advanceTimersByTimeAsync(flyoutHoverIntent.options.closeDelay);
 
   expect(above.flyoutOpen).toBe(true);
 
@@ -593,6 +630,7 @@ async function groupedFixture(): Promise<CraftNavItem> {
 }
 
 it('keeps a flyout open when the pointer reaches it from across another group', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout', 'Date']});
   flyoutHoverIntent.reset();
   flyoutHoverIntent.options = {
     ...flyoutHoverIntent.options,
@@ -616,7 +654,9 @@ it('keeps a flyout open when the pointer reaches it from across another group', 
   const from = {x: row.left + row.width / 2, y: row.top + row.height / 2};
 
   await moveTo(from.x, from.y);
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await vi.advanceTimersByTimeAsync(0);
+  await trigger.updateComplete;
+  await trigger.shadowRoot!.querySelector('craft-popover')!.updateComplete;
 
   expect(trigger.flyoutOpen).toBe(true);
 
@@ -633,9 +673,7 @@ it('keeps a flyout open when the pointer reaches it from across another group', 
     );
   }
 
-  await new Promise((resolve) =>
-    setTimeout(resolve, flyoutHoverIntent.options.closeDelay + 50)
-  );
+  await vi.advanceTimersByTimeAsync(flyoutHoverIntent.options.closeDelay);
 
   expect(trigger.flyoutOpen).toBe(true);
 
@@ -711,10 +749,9 @@ it('keeps its flyout’s and tooltip’s events inside the item', async () => {
     document.querySelector('craft-nav-list')!.append(leaf);
     await leaf.updateComplete;
     const tooltip = leaf.shadowRoot!.querySelector('craft-tooltip')!;
-    await new Promise((resolve) => setTimeout(resolve));
+    await tooltip.updateComplete;
     await tooltip.show();
     await tooltip.hide();
-    await new Promise((resolve) => setTimeout(resolve));
 
     branch
       .querySelector('[slot="subnav"]')!
@@ -833,5 +870,177 @@ describe.each(['light', 'dark'])('in the %s theme', (theme) => {
       );
 
     expect(weight(items[0]!)).toBeGreaterThan(weight(items[1]!));
+  });
+});
+
+/**
+ * A nav with a top-level heading, a branch whose subnav is open and holds a
+ * heading of its own, and the rows around them.
+ */
+async function rhythmFixture() {
+  document.body.innerHTML = `
+    <craft-nav-list style="width: 300px">
+      <craft-nav-item group id="content">
+        Content
+        <craft-nav-list slot="subnav">
+          <craft-nav-item href="/admin/dashboard" icon="gauge">Dashboard</craft-nav-item>
+          <craft-nav-item href="/admin/users" icon="user" initial-state="open" id="users">
+            Users
+            <craft-nav-list slot="subnav">
+              <craft-nav-item href="/admin/users/all">All users</craft-nav-item>
+              <craft-nav-item group id="account">
+                Account Type
+                <craft-nav-list slot="subnav">
+                  <craft-nav-item href="/admin/users/credentialed">Credentialed</craft-nav-item>
+                </craft-nav-list>
+              </craft-nav-item>
+            </craft-nav-list>
+          </craft-nav-item>
+          <craft-nav-item href="/admin/graphql" icon="gear" id="graphql">GraphQL</craft-nav-item>
+        </craft-nav-list>
+      </craft-nav-item>
+      <craft-nav-item group id="admin">
+        Administration
+        <craft-nav-list slot="subnav">
+          <craft-nav-item href="/admin/settings" icon="gear" id="settings">Settings</craft-nav-item>
+        </craft-nav-list>
+      </craft-nav-item>
+    </craft-nav-list>
+  `;
+
+  const items = [...document.querySelectorAll<CraftNavItem>('craft-nav-item')];
+  await Promise.all(items.map((item) => item.updateComplete));
+  await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+
+  const row = (selector: string) =>
+    document
+      .querySelector<CraftNavItem>(selector)!
+      .shadowRoot!.querySelector('.nav-item')!
+      .getBoundingClientRect();
+  const label = (selector: string) =>
+    document
+      .querySelector<CraftNavItem>(selector)!
+      .shadowRoot!.querySelector('.nav-item__action-item')!
+      .getBoundingClientRect();
+
+  return {row, label};
+}
+
+it('sets off a section, a nested heading, and the row after an open subnav by whole spacing steps', async () => {
+  const {row} = await rhythmFixture();
+  const gap = (before: string, after: string) =>
+    row(after).top - row(before).bottom;
+  const rowGap = gap('[href="/admin/dashboard"]', '[href="/admin/users"]');
+  // The tokens as laid out, so a missing one can't pass as zero.
+  const step = (name: string) => {
+    const probe = document.createElement('div');
+    probe.style.width = `var(${name})`;
+    document.body.append(probe);
+    const width = probe.getBoundingClientRect().width;
+    probe.remove();
+    return width;
+  };
+
+  expect(rowGap).toBeGreaterThan(0);
+  expect(step('--c-spacing-sm')).toBeGreaterThan(0);
+  expect(step('--c-spacing-md')).toBeGreaterThan(step('--c-spacing-sm'));
+
+  expect(gap('[href="/admin/users/all"]', '#account')).toBeCloseTo(
+    rowGap + step('--c-spacing-sm'),
+    0
+  );
+  expect(gap('[href="/admin/users/credentialed"]', '#graphql')).toBeCloseTo(
+    rowGap + step('--c-spacing-md'),
+    0
+  );
+  expect(gap('#graphql', '#admin')).toBeCloseTo(
+    rowGap + step('--c-spacing-md'),
+    0
+  );
+});
+
+it('drops the space after a subnav once it closes', async () => {
+  const {row} = await rhythmFixture();
+  const users = document.querySelector<CraftNavItem>('#users')!;
+  const gap = () => row('#graphql').top - row('[href="/admin/users"]').bottom;
+  const rowGap =
+    row('[href="/admin/users"]').top - row('[href="/admin/dashboard"]').bottom;
+
+  // Open, the space is there to drop.
+  expect(
+    row('#graphql').top - row('[href="/admin/users/credentialed"]').bottom
+  ).toBeGreaterThan(rowGap);
+
+  users.toggleSubnav(new Event('click'));
+  await users.updateComplete;
+
+  await expect.poll(gap).toBeCloseTo(rowGap, 0);
+});
+
+describe.each(['light', 'dark'])('chevrons in the %s theme', (theme) => {
+  async function sidebar() {
+    const surface = document.createElement('div');
+    surface.dataset.theme = theme;
+    surface.style.backgroundColor = 'var(--c-surface-page)';
+    // As CpSidebar sets it.
+    surface.style.setProperty('--c-nav-item-color', 'var(--color-slate-700)');
+    // As MainNav styles it.
+    const chevronStyle = document.createElement('style');
+    chevronStyle.textContent = `craft-nav-item::part(toggle-icon) {
+      color: color-mix(in srgb, currentcolor 75%, transparent);
+    }`;
+    surface.style.width = '300px';
+    surface.innerHTML = `
+      <craft-nav-list>
+        <craft-nav-item href="/admin/users" icon="user">
+          Users
+          <craft-nav-list slot="subnav">
+            <craft-nav-item href="/admin/users/all">All users</craft-nav-item>
+          </craft-nav-list>
+        </craft-nav-item>
+        <craft-nav-item href="/admin/settings" icon="gear" subnav-display="flyout">
+          Settings
+          <craft-nav-list slot="subnav">
+            <craft-nav-item href="/admin/settings/general">General</craft-nav-item>
+          </craft-nav-list>
+        </craft-nav-item>
+      </craft-nav-list>
+    `;
+    surface.append(chevronStyle);
+    document.body.append(surface);
+    const items = [...surface.querySelectorAll<CraftNavItem>('craft-nav-item')];
+    await Promise.all(items.map((item) => item.updateComplete));
+
+    const [users, , settings] = items as [
+      CraftNavItem,
+      CraftNavItem,
+      CraftNavItem,
+    ];
+    const chevron = (item: CraftNavItem, toggle: string) =>
+      getComputedStyle(item.shadowRoot!.querySelector(`${toggle} craft-icon`)!)
+        .color;
+    const label = (item: CraftNavItem) =>
+      getComputedStyle(item.shadowRoot!.querySelector('.nav-item')!).color;
+
+    return {
+      background: getComputedStyle(surface).backgroundColor,
+      rows: [
+        {item: users, chevron: () => chevron(users, '.subnav-toggle')},
+        {item: settings, chevron: () => chevron(settings, '.flyout-toggle')},
+      ],
+      label,
+    };
+  }
+
+  it('draws a row’s chevrons quieter than its label, and still at 3:1', async () => {
+    const {background, rows, label} = await sidebar();
+
+    for (const {item, chevron} of rows) {
+      const labelContrast = contrast(label(item), background);
+      const chevronContrast = contrast(chevron(), background);
+
+      expect(chevronContrast).toBeLessThan(labelContrast);
+      expect(chevronContrast).toBeGreaterThanOrEqual(3);
+    }
   });
 });

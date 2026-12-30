@@ -1,4 +1,5 @@
-import {afterEach, expect, it} from 'vite-plus/test';
+import {afterEach, expect, it, vi} from 'vite-plus/test';
+import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
 import '@craftcms/ui/components/input/input';
 import './totp/totp-form';
 import type {CraftAuthChallengeForm} from './auth-challenge-form';
@@ -26,6 +27,7 @@ async function renderForm(): Promise<CraftAuthChallengeForm> {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   document.body.innerHTML = '';
 });
 
@@ -46,4 +48,23 @@ it('focuses its code input when asked to', async () => {
 
   const focused = focusChain().at(-1);
   expect(focused?.closest('craft-input')?.classList).toContain('totp-code');
+});
+
+it('passes the server’s success message along with the verification', async () => {
+  vi.spyOn(actionClient, 'post').mockResolvedValue({
+    data: {message: 'Verification successful.'},
+  } as any);
+  const form = await renderForm();
+  const verified = new Promise<CustomEvent>((resolve) =>
+    form.addEventListener('login-verified', (event) =>
+      resolve(event as CustomEvent)
+    )
+  );
+
+  form.shadowRoot!.querySelector('form')!.requestSubmit();
+
+  expect((await verified).detail).toEqual({
+    returnUrl: '/',
+    message: 'Verification successful.',
+  });
 });

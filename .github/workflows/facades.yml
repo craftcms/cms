@@ -13,6 +13,8 @@ permissions:
 
 jobs:
   update:
+    # Forks get the docblocks when they merge 6.x
+    if: github.repository == 'craftcms/cms'
     runs-on: ubuntu-24.04
 
     strategy:

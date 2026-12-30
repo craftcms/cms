@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\gql\mutations;
 
+use Codeception\Attribute\DataProvider;
 use craft\gql\resolvers\mutations\Asset;
 use craft\test\TestCase;
 use CraftCms\Cms\Asset\Data\Volume;
@@ -20,11 +22,9 @@ class AssetMutationResolverTest extends TestCase
     /**
      * Test whether various argument combos set the correct scenario on the element.
      *
-     * @param array $arguments
-     * @param string $exception
      * @throws Throwable
-     * @dataProvider testVariousExceptionsProvider
      */
+    #[DataProvider('variousExceptionsProvider')]
     public function testVariousExceptions(array $arguments, string $exception): void
     {
         $resolver = $this->make(Asset::class, [
@@ -50,7 +50,7 @@ class AssetMutationResolverTest extends TestCase
         $resolver->saveAsset(null, $arguments, null, $this->make(ResolveInfo::class));
     }
 
-    public function testVariousExceptionsProvider(): array
+    public function variousExceptionsProvider(): array
     {
         return [
             [['filename' => 'fake.jpg'], 'Impossible to create an asset without providing a file'],

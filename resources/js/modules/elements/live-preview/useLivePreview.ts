@@ -35,7 +35,6 @@ export interface ElementPreview {
   /** How long the token lasts once created, in seconds. */
   tokenDuration: number;
   tokenParam: string;
-  paramValue: string;
   siteTokenParam: string;
   siteToken: string | null;
 }
@@ -170,8 +169,6 @@ export function useLivePreview(
     return tokenizedPreviewUrl(target.url, {
       tokenParam: data.tokenParam,
       token: await ensureToken(),
-      previewParam: 'x-craft-live-preview',
-      paramValue: data.paramValue,
       siteTokenParam: data.siteTokenParam,
       siteToken: data.siteToken,
     });

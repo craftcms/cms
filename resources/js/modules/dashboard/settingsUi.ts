@@ -8,7 +8,9 @@ import type {UiPayload, UiValues} from '@/modules/ui/types';
  * widget's, by its type.
  */
 export async function loadSettingsUi(
-  widget: {widgetId: number} | {type: string; settings?: UiValues},
+  widget:
+    | {widgetId: number}
+    | {type: string; settings?: UiValues; forProjectConfig?: boolean},
   namespace: string
 ): Promise<UiPayload | null> {
   const {data} = await actionClient.post(refreshSettings.url(), {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\db;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\test\TestCase;
@@ -20,13 +22,7 @@ use yii\db\Schema;
  */
 class QueryBuilderTest extends TestCase
 {
-    /**
-     * @dataProvider createTableOptionsDataProvider
-     * @param bool $contains
-     * @param string $needle
-     * @param string|null $options
-     * @return void
-     */
+    #[DataProvider('createTableOptionsDataProvider')]
     public function testCreateTableOptions(bool $contains, string $needle, ?string $options = null): void
     {
         $db = Craft::$app->getDb();
@@ -38,15 +34,12 @@ class QueryBuilderTest extends TestCase
         $sql = $db->getQueryBuilder()->createTable('foo', ['id' => Schema::TYPE_PK], $options);
 
         if ($contains) {
-            self::assertStringContainsString($needle, $sql);
+            $this->assertStringContainsString($needle, $sql);
         } else {
-            self::assertStringNotContainsString($needle, $sql);
+            $this->assertStringNotContainsString($needle, $sql);
         }
     }
 
-    /**
-     * @return array
-     */
     public static function createTableOptionsDataProvider(): array
     {
         return [

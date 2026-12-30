@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,9 +21,6 @@ use CraftCms\Cms\User\Data\UserGroup;
  */
 class EntryQueryTest extends TestCase
 {
-    /**
-     * @return void
-     */
     public function testAuthorIds(): void
     {
         $query = Entry::find();
@@ -34,9 +32,6 @@ class EntryQueryTest extends TestCase
         $this->assertSame(['and', 1, 2, 3], $query->authorId);
     }
 
-    /**
-     * @return void
-     */
     public function testAuthorGroup(): void
     {
         $query = Entry::find();
@@ -46,9 +41,9 @@ class EntryQueryTest extends TestCase
         $group3 = new UserGroup(['id' => 3, 'handle' => 'baz']);
 
         $query->authorGroup($group1);
-        self::assertSame([1], $query->authorGroupId);
+        $this->assertSame([1], $query->authorGroupId);
 
         $query->authorGroup([$group1, $group2, $group3]);
-        self::assertSame([1, 2, 3], $query->authorGroupId);
+        $this->assertSame([1, 2, 3], $query->authorGroupId);
     }
 }

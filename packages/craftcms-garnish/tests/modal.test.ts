@@ -99,6 +99,7 @@ describe('Modal ARIA + focus', () => {
     const modal = new Modal(container, {autoShow: false});
     expect(container.contains(modal.$liveRegion)).toBe(true);
     expect(modal.$liveRegion.getAttribute('role')).toBe('status');
+    expect(modal.$liveRegion.getAttribute('aria-atomic')).toBe('false');
   });
 
   it('moves focus inside the container on show', () => {

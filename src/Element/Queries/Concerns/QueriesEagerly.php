@@ -81,6 +81,21 @@ trait QueriesEagerly
     private ?array $eagerLoadOrders = null;
 
     /**
+     * The query's `siteId` value at the time {@see prepForEagerLoading()} was called.
+     *
+     * @see eagerLoad()
+     */
+    private mixed $eagerLoadSiteId = null;
+
+    /**
+     * Whether the query's site was set via {@see site()}, {@see siteId()}, or {@see language()} after
+     * {@see prepForEagerLoading()} was called.
+     *
+     * @see eagerLoad()
+     */
+    private bool $eagerLoadSiteIdCustomized = false;
+
+    /**
      * Causes the query to return matching {elements} eager-loaded with related elements.
      *
      * See [Eager-Loading Elements](https://craftcms.com/docs/5.x/development/eager-loading.html) for a full explanation of how to work with this parameter.
@@ -164,6 +179,10 @@ trait QueriesEagerly
 
         // Remember the current orders, so eagerLoad() can tell whether they were customized afterward
         $this->eagerLoadOrders = $this->getQuery()->orders;
+
+        // Remember the current site, so eagerLoad() can tell whether it was customized afterward
+        $this->eagerLoadSiteId = $this->siteId;
+        $this->eagerLoadSiteIdCustomized = false;
 
         return $this;
     }
@@ -257,6 +276,12 @@ trait QueriesEagerly
             array_flip($this->eagerLoadCriteriaExclusions),
         ) + ['with' => $this->with];
 
+        // The site in place by then only applies to this query's source element, so let each source element's site
+        // be used instead, unless the site was customized
+        if (! $this->eagerLoadSiteIdCustomized && $this->siteId === $this->eagerLoadSiteId) {
+            unset($criteria['siteId']);
+        }
+
         if ($this->eagerLoadAlias !== null) {
             $alias = $this->eagerLoadAlias;
         } elseif ($automatically) {
@@ -286,7 +311,7 @@ trait QueriesEagerly
             $criteria += array_filter([
                 'offset' => $query->offset,
                 'limit' => $query->limit,
-            ], fn ($value) => $value !== null);
+            ], fn ($value): bool => $value !== null);
 
             Elements::eagerLoadElements(
                 $this->eagerLoadSourceElement::class,
@@ -304,11 +329,16 @@ trait QueriesEagerly
             );
         }
 
-        if ($count) {
-            return $this->eagerLoadSourceElement->getEagerLoadedElementCount($alias);
+        $result = $count
+            ? $this->eagerLoadSourceElement->getEagerLoadedElementCount($alias)
+            : $this->eagerLoadSourceElement->getEagerLoadedElements($alias);
+
+        // The elements may have been loaded before the caches being collected began
+        if ($result !== null) {
+            $this->collectLoadedElementDependencies(is_int($result) ? [] : $result);
         }
 
-        return $this->eagerLoadSourceElement->getEagerLoadedElements($alias);
+        return $result;
     }
 
     /**
@@ -327,9 +357,9 @@ trait QueriesEagerly
      */
     private function eagerLoadOrderBy(Builder $query): ?array
     {
-        $withoutPlaceholder = fn (?array $orders) => array_values(array_filter(
+        $withoutPlaceholder = fn (?array $orders): array => array_values(array_filter(
             $orders ?? [],
-            fn (array $order) => ! ($order['column'] ?? null) instanceof OrderByPlaceholderExpression,
+            fn (array $order): bool => ! ($order['column'] ?? null) instanceof OrderByPlaceholderExpression,
         ));
 
         $orders = $withoutPlaceholder($query->orders);

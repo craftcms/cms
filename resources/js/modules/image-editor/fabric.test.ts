@@ -1,8 +1,9 @@
-import {expect, it, vi} from 'vite-plus/test';
+import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import {Rect} from 'fabric';
 import {animate} from './fabric';
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 60));
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
 
 it("fires fabric's own callbacks once per property", async () => {
   // fabric's own behavior, which `animate()` works around.
@@ -14,8 +15,7 @@ it("fires fabric's own callbacks once per property", async () => {
     {duration: 10, onComplete}
   );
 
-  await vi.waitFor(() => expect(onComplete).toHaveBeenCalled());
-  await settle();
+  await vi.runAllTimersAsync();
 
   expect(onComplete).toHaveBeenCalledTimes(4);
 });
@@ -36,8 +36,7 @@ it('completes a multi-property animation once, after every property lands', asyn
     {duration: 10, onComplete}
   );
 
-  await vi.waitFor(() => expect(onComplete).toHaveBeenCalled());
-  await settle();
+  await vi.runAllTimersAsync();
 
   expect(onComplete).toHaveBeenCalledTimes(1);
   // Not the first property to finish: every one of them is at its end value.

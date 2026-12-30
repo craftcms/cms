@@ -66,7 +66,7 @@ trait QueriesUserGroups
 
     protected function initQueriesUserGroups(): void
     {
-        $this->beforeQuery(static function (UserQuery $userQuery) {
+        $this->beforeQuery(static function (UserQuery $userQuery): void {
             if ($userQuery->groupId === []) {
                 throw new QueryAbortedException;
             }
@@ -123,14 +123,14 @@ trait QueriesUserGroups
             ) {
                 $groupIdOperator = 'whereNotExists';
                 array_shift($groupIdCheck);
-                if (empty($groupIdCheck)) {
+                if ($groupIdCheck === []) {
                     continue;
                 }
             } else {
                 $groupIdOperator = 'whereExists';
             }
 
-            $query->$groupIdOperator(
+            $query->{$groupIdOperator}(
                 DB::table(Table::USERGROUPS_USERS, "ugu$i")
                     ->whereColumn('elements.id', "ugu$i.userId")
                     ->whereNumericParam('groupId', $groupIdCheck),
@@ -170,6 +170,8 @@ trait QueriesUserGroups
      *
      * @param  mixed  $value  The property value
      *
+     * @phpstan-return static
+     *
      * @uses $groupId
      */
     #[ElementQueryParam(ElementQueryParamType::ScalarOrScalars, 'Narrows the query results based on the user group the users belong to.')]
@@ -181,7 +183,7 @@ trait QueriesUserGroups
         }
 
         if (Query::normalizeParam($value,
-            fn ($item) => $item instanceof UserGroup ? $item->id : null)) {
+            fn ($item): ?int => $item instanceof UserGroup ? $item->id : null)) {
             $this->groupId = $value;
         } else {
             $values = QueryParam::toArray($value);
@@ -230,6 +232,8 @@ trait QueriesUserGroups
      *
      * @param  mixed  $value  The property value
      *
+     * @phpstan-return static
+     *
      * @uses $groupId
      */
     #[ElementQueryParam(ElementQueryParamType::IntOrInts, 'Narrows the query results based on the user group the users belong to, per the groups’ IDs.')]
@@ -268,6 +272,8 @@ trait QueriesUserGroups
      * ```
      *
      * @uses $withGroups
+     *
+     * @phpstan-return static
      */
     public function withGroups(bool $value = true): self
     {

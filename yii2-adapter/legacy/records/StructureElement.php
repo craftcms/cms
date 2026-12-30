@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -33,9 +34,6 @@ use yii\db\ActiveQueryInterface;
  */
 class StructureElement extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     */
     public function rules(): array
     {
         return [
@@ -45,18 +43,13 @@ class StructureElement extends ActiveRecord
         ];
     }
 
-    /**
-     * @inheritdoc
-     * @return string
-     */
     public static function tableName(): string
     {
         return Table::STRUCTUREELEMENTS;
     }
 
     /**
-     * @inheritdoc
-     * @return StructuredElementQuery
+     * @return StructuredElementQuery<static>
      */
     public static function find(): StructuredElementQuery
     {
@@ -84,9 +77,6 @@ class StructureElement extends ActiveRecord
     }
 
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         $behaviors = parent::behaviors();
@@ -100,9 +90,6 @@ class StructureElement extends ActiveRecord
         return $behaviors;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function transactions(): array
     {
         return [

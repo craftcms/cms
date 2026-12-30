@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Controllers\Users;
 
 use CraftCms\Cms\Auth\Concerns\ConfirmsPasswords;
+use CraftCms\Cms\Auth\Impersonation;
 use CraftCms\Cms\Auth\Passkeys\Passkeys;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
@@ -27,6 +28,7 @@ readonly class PasskeysController
 
     public function __construct(
         private Passkeys $passkeys,
+        private Impersonation $impersonation,
     ) {}
 
     public function index(Request $request): CpScreenResponse
@@ -44,6 +46,8 @@ readonly class PasskeysController
     public function creationOptions(Request $request): JsonResponse
     {
         $this->requireConfirmedPassword();
+        // An impersonator mustn't add a passkey they could use to sign in as the user later
+        abort_if($this->impersonation->hasImpersonationSession(), 403, 'Passkeys can’t be added while impersonating another user.');
         $serializer = $this->passkeys->webauthnServer()->getSerializer();
         $user = $request->craftUser();
         if (! $user) {
@@ -58,6 +62,8 @@ readonly class PasskeysController
     public function verifyCreation(Request $request): Response
     {
         $this->requireConfirmedPassword();
+        // An impersonator mustn't add a passkey they could use to sign in as the user later
+        abort_if($this->impersonation->hasImpersonationSession(), 403, 'Passkeys can’t be added while impersonating another user.');
 
         $request->validate([
             'credentials' => ['required'],

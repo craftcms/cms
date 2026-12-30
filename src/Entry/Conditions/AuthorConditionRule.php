@@ -29,11 +29,7 @@ class AuthorConditionRule extends BaseElementSelectConditionRule implements Elem
 {
     public static function isSelectableForCondition(ConditionInterface $condition): bool
     {
-        if (! $condition instanceof EntryCondition) {
-            return false;
-        }
-
-        return true;
+        return $condition instanceof EntryCondition;
     }
 
     public function getLabel(): string
@@ -62,7 +58,17 @@ class AuthorConditionRule extends BaseElementSelectConditionRule implements Elem
 
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
-        EntryQuery::applyAuthorId($query, $this->getElementIds());
+        $authorIds = $this->getElementIds();
+
+        // No IDs matches every entry, as in `matchElement()`. The explicit clause keeps the rule from being dropped
+        // from an “any” group.
+        if ($authorIds === []) {
+            $query->whereRaw('1 = 1');
+
+            return;
+        }
+
+        EntryQuery::applyAuthorId($query, $authorIds);
     }
 
     public function matchElement(ElementInterface $element): bool

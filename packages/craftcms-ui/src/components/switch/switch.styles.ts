@@ -17,7 +17,7 @@ export default css`
   }
 
   ::slotted(label) {
-    font-weight: bold;
+    font-weight: 600;
   }
 
   .state-label {

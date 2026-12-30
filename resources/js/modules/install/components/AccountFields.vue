@@ -33,36 +33,41 @@
 </script>
 
 <template>
-  <CraftInput
-    v-if="showUsername"
-    :label="t('Username')"
-    id="account-username"
-    name="username"
-    v-model="username"
-    :error="errors?.username"
-    maxlength="255"
-    required
-  />
-  <CraftInput
-    :label="t('Email')"
-    id="account-email"
-    name="email"
-    v-model="email"
-    maxlength="255"
-    autocomplete="email"
-    :error="errors?.email"
-    required
-    type="email"
-  />
-  <CraftInputPassword
-    :label="t('Password')"
-    id="account-password"
-    name="password"
-    v-model="password"
-    :error="errors?.password"
-    required
-    autocomplete="new-password"
-  />
+  <craft-field v-if="showUsername" :label="t('Username')" required>
+    <CraftInput
+      slot="input"
+      id="account-username"
+      name="username"
+      v-model="username"
+      :error="errors?.username"
+      maxlength="255"
+      required
+    />
+  </craft-field>
+  <craft-field :label="t('Email')" required>
+    <CraftInput
+      slot="input"
+      id="account-email"
+      name="email"
+      v-model="email"
+      maxlength="255"
+      autocomplete="email"
+      :error="errors?.email"
+      required
+      type="email"
+    />
+  </craft-field>
+  <craft-field :label="t('Password')" required>
+    <CraftInputPassword
+      slot="input"
+      id="account-password"
+      name="password"
+      v-model="password"
+      :error="errors?.password"
+      required
+      autocomplete="new-password"
+    />
+  </craft-field>
 </template>
 
 <style scoped lang="scss"></style>

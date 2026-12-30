@@ -9,6 +9,8 @@ use CraftCms\Cms\Asset\Events\SetAssetFilename;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\Path;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
+use Symfony\Component\Process\Process;
 
 beforeEach(function () {
     Cms::setIsInstalled(false);
@@ -34,19 +36,19 @@ describe('prepareAssetName', function () {
     ]);
 
     test('converts filenames to ascii when config enabled', function () {
-        Cms::config()->convertFilenamesToAscii = true;
+        Cms::config()->assets->convertFilenamesToAscii = true;
 
         expect(AssetsHelper::prepareAssetName('tes§t.text'))->toBe('tesSSt.text');
     });
 
     test('uses multi-character filenameWordSeparator from config', function () {
-        Cms::config()->filenameWordSeparator = '||';
+        Cms::config()->assets->filenameWordSeparator = '||';
 
         expect(AssetsHelper::prepareAssetName('te st.notafile'))->toBe('te||st.notafile');
     });
 
     test('preserves spaces when filenameWordSeparator is false', function () {
-        Cms::config()->filenameWordSeparator = false;
+        Cms::config()->assets->filenameWordSeparator = false;
 
         expect(AssetsHelper::prepareAssetName('t est.notafile'))->toBe('t est.notafile');
     });
@@ -336,13 +338,13 @@ describe('fileTransferList', function () {
 
 describe('getMaxUploadSize', function () {
     test('returns exact config value when it is the smallest limit', function () {
-        Cms::config()->maxUploadFileSize = 1;
+        Cms::config()->assets->maxUploadFileSize = 1;
 
         expect(AssetsHelper::getMaxUploadSize())->toBe(1);
     });
 
     test('respects config maxUploadFileSize limit', function () {
-        Cms::config()->maxUploadFileSize = 1024;
+        Cms::config()->assets->maxUploadFileSize = 1024;
 
         $result = AssetsHelper::getMaxUploadSize();
         expect($result)->toBeLessThanOrEqual(1024);
@@ -353,6 +355,35 @@ describe('getMaxUploadSize', function () {
 
         expect($result)->toBeGreaterThan(0);
     });
+
+    test('ignores PHP settings that are 0 or negative', function (int $expected, int $maxUploadFileSize) {
+        // upload_max_filesize and post_max_size can't be changed at runtime, so run the helper in a new PHP process
+        $code = <<<'PHP'
+            require $argv[1].'/autoload.php';
+            $config = CraftCms\Cms\Config\GeneralConfig::create();
+            $config->assets->maxUploadFileSize = (int) $argv[2];
+            Illuminate\Container\Container::getInstance()->instance(CraftCms\Cms\Config\GeneralConfig::class, $config);
+            echo CraftCms\Cms\Asset\AssetsHelper::getMaxUploadSize();
+            PHP;
+
+        $process = new Process([
+            PHP_BINARY,
+            '-d', 'upload_max_filesize=0',
+            '-d', 'post_max_size=0',
+            '-d', 'memory_limit=-1',
+            '-r', $code,
+            '--',
+            dirname(__DIR__, 3).'/vendor',
+            (string) $maxUploadFileSize,
+        ]);
+        $process->run();
+
+        expect($process->getErrorOutput())->toBe('')
+            ->and($process->getOutput())->toBe((string) $expected);
+    })->with([
+        'maxUploadFileSize applies' => [1048576, 1048576],
+        'no limits' => [PHP_INT_MAX, 0],
+    ]);
 });
 
 describe('getFileKinds', function () {
@@ -395,7 +426,7 @@ describe('getFileKinds', function () {
     });
 
     test('it merges in extraFileKinds', function () {
-        Cms::config()->extraFileKinds = [
+        Cms::config()->assets->extraFileKinds = [
             'stylesheet' => [
                 'label' => 'Stylesheet',
                 'extensions' => ['css', 'less', 'pcss', 'sass', 'scss', 'styl'],
@@ -430,7 +461,7 @@ describe('getAllowedFileKinds', function () {
     });
 
     test('only includes kinds with at least one allowed extension', function () {
-        $allowedExtensions = Cms::config()->allowedFileExtensions;
+        $allowedExtensions = Cms::config()->assets->allowedFileExtensions;
         $allowedKinds = AssetsHelper::getAllowedFileKinds();
 
         foreach ($allowedKinds as $kind => $info) {
@@ -465,9 +496,12 @@ describe('iconSvg', function () {
         AssetsHelper::iconSvg('not/valid');
     })->throws(InvalidArgumentException::class);
 
-    test('throws on empty extension', function () {
-        AssetsHelper::iconSvg('');
-    })->throws(InvalidArgumentException::class);
+    test('returns an icon without a label for an empty extension', function () {
+        $svg = simplexml_load_string(AssetsHelper::iconSvg(''));
+
+        expect($svg)->not->toBeFalse()
+            ->and((string) $svg->svg->text)->toBe('');
+    });
 
     test('handles various extension lengths', function (string $extension) {
         $result = AssetsHelper::iconSvg($extension);
@@ -507,7 +541,7 @@ describe('tempFilePath', function () {
         expect(file_exists($path))->toBeTrue();
 
         // Cleanup
-        @unlink($path);
+        File::delete($path);
     });
 });
 

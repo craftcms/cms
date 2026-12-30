@@ -79,7 +79,7 @@ class Entries extends BaseRelationField
     #[Override]
     public static function phpType(): string
     {
-        return sprintf('\\%s|\\%s<\\%s>', EntryQuery::class, ElementCollection::class, Entry::class);
+        return sprintf('\\%1$s<\\%3$s>|\\%2$s<int, \\%3$s>', EntryQuery::class, ElementCollection::class, Entry::class);
     }
 
     /** @param array<string, mixed> $config */
@@ -203,7 +203,7 @@ class Entries extends BaseRelationField
         $allowedEntities = Gql::extractAllowedEntitiesFromSchema();
         $sectionUids = array_flip($allowedEntities['sections'] ?? []);
 
-        if (empty($sectionUids)) {
+        if ($sectionUids === []) {
             return null;
         }
 
@@ -215,7 +215,7 @@ class Entries extends BaseRelationField
                 $sectionIds[] = $section->id;
                 array_push(
                     $entryTypeIds,
-                    ...array_map(fn (EntryType $entryType) => $entryType->id, $section->getEntryTypes()),
+                    ...array_map(fn (EntryType $entryType): ?int => $entryType->id, $section->getEntryTypes()),
                 );
             }
         }
@@ -284,7 +284,7 @@ class Entries extends BaseRelationField
 
             // otherwise, go through all the selected sources and return ones that user has permissions to view
             return Collection::make((array) $this->sources)
-                ->filter(fn ($source) => isset($permittedSources[$source]))
+                ->filter(fn ($source): bool => isset($permittedSources[$source]))
                 ->values()
                 ->all();
         }

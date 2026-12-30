@@ -10,9 +10,9 @@ use CraftCms\Cms\Element\BulkOp\BulkOpDeferrals;
 use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use Illuminate\Support\Facades\Context;
-use Mcp\Event\ErrorEvent;
-use Mcp\Event\RequestEvent;
-use Mcp\Event\ResponseEvent;
+use Mcp\Server\Event\ErrorEvent;
+use Mcp\Server\Event\RequestEvent;
+use Mcp\Server\Event\ResponseEvent;
 use Psr\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -32,6 +32,7 @@ class StdioEventDispatcher implements EventDispatcherInterface
         if ($event instanceof RequestEvent) {
             app()->forgetScopedInstances();
             app(PrepareCraftForNextOperation::class)->prepare(app());
+            app(PrepareCraftForNextOperation::class)->restoreIniSettings();
             Context::addHidden(ActivityEventRecorder::ContextOrigin, 'MCP');
             Context::addHidden(StdioTransport::ContextStdio, true);
         }

@@ -31,6 +31,7 @@ use Throwable;
 use WeakMap;
 
 use function CraftCms\Cms\t;
+use function Illuminate\Support\defer;
 
 /**
  * @since 6.0.0
@@ -76,6 +77,16 @@ class ImageTransformHelper
     }
 
     /**
+     * Returns the formats that image transforms can be saved as.
+     *
+     * @return string[]
+     */
+    public static function allowedFormats(): array
+    {
+        return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'bmp', 'heic', 'ico', 'jp2', 'jxl', 'tiff', 'svg'];
+    }
+
+    /**
      * Detect the auto web-safe format for the Asset. Returns null, if the Asset is not an image.
      *
      * @throws AssetOperationException If attempting to detect an image format for a non-image.
@@ -102,7 +113,7 @@ class ImageTransformHelper
      */
     public static function extendTransform(ImageTransform $transform, array $parameters): ImageTransform
     {
-        if (! empty($parameters)) {
+        if ($parameters !== []) {
             // Don't change the same transform
             $transform = clone $transform;
 
@@ -118,12 +129,12 @@ class ImageTransformHelper
 
             foreach ($parameters as $name => $value) {
                 if (in_array($name, $attributes, true)) {
-                    $transform->$name = $value;
+                    $transform->{$name} = $value;
                 }
             }
 
             foreach ($nullables as $name) {
-                $transform->$name = null;
+                $transform->{$name} = null;
             }
         }
 
@@ -173,6 +184,29 @@ class ImageTransformHelper
         }
 
         return $imageSourcePath;
+    }
+
+    /**
+     * Stops using the local copy of an asset’s remote image source that was downloaded earlier in the request, so the
+     * next call to {@see getLocalImageSource()} downloads it again. The copy is still deleted when the request ends.
+     *
+     * @internal
+     */
+    public static function forgetLocalImageSource(Asset $asset): void
+    {
+        if (self::$remoteSources === null) {
+            return;
+        }
+
+        $deferred = app(DeferredCallbackCollection::class);
+
+        if (! isset(self::$remoteSources[$deferred])) {
+            return;
+        }
+
+        $sources = self::$remoteSources[$deferred];
+        unset($sources["{$asset->volumeId}:{$asset->getPath()}"]);
+        self::$remoteSources[$deferred] = $sources;
     }
 
     /**
@@ -281,14 +315,12 @@ class ImageTransformHelper
                 throw new InvalidArgumentException('Invalid transform config.');
             }
 
-            if (! empty($transform['width']) && ! is_numeric($transform['width'])) {
-                Log::warning("Invalid transform width: {$transform['width']}", [__METHOD__]);
-                $transform['width'] = null;
-            }
-
-            if (! empty($transform['height']) && ! is_numeric($transform['height'])) {
-                Log::warning("Invalid transform height: {$transform['height']}", [__METHOD__]);
-                $transform['height'] = null;
+            foreach (['width', 'height', 'quality'] as $key) {
+                if (isset($transform[$key]) && ! is_numeric($transform[$key])) {
+                    $value = is_scalar($transform[$key]) ? $transform[$key] : gettype($transform[$key]);
+                    Log::warning("Invalid transform $key: $value", [__METHOD__]);
+                    $transform[$key] = null;
+                }
             }
 
             if (! empty($transform['fill'])) {
@@ -304,6 +336,15 @@ class ImageTransformHelper
                     Log::warning("Invalid transform fill: {$transform['fill']}", [__METHOD__]);
                     $transform['fill'] = null;
                 }
+            }
+
+            if (
+                isset($transform['format']) &&
+                $transform['format'] !== '' &&
+                (! is_string($transform['format']) || ! in_array(strtolower($transform['format']), self::allowedFormats(), true))
+            ) {
+                Log::warning('Invalid transform format: '.(is_string($transform['format']) ? $transform['format'] : gettype($transform['format'])), [__METHOD__]);
+                $transform['format'] = null;
             }
 
             if (array_key_exists('transform', $transform)) {
@@ -369,6 +410,10 @@ class ImageTransformHelper
             throw new ImageTransformException("Transforming .$ext files is not supported.");
         }
 
+        if ($transform->format && ! in_array(strtolower($transform->format), self::allowedFormats(), true)) {
+            throw new ImageTransformException("The `$transform->format` format is not a valid transform format.");
+        }
+
         $format = $transform->format ?: self::detectTransformFormat($asset);
         $imagesService = app(Images::class);
 
@@ -388,7 +433,7 @@ class ImageTransformHelper
         }
 
         if ($image instanceof Raster) {
-            $image->setQuality($transform->quality ?: Cms::config()->defaultImageQuality);
+            $image->setQuality($transform->quality ?: Cms::config()->images->defaultQuality);
             $image->setHeartbeatCallback($heartbeat);
         }
 
@@ -440,5 +485,33 @@ class ImageTransformHelper
         clearstatcache(true, $tempPath);
 
         return $tempPath;
+    }
+
+    /**
+     * Returns the width and height an asset will have after a transform, or `null`s when the asset’s own size is unknown.
+     *
+     * @return array{?int, ?int}
+     */
+    public static function transformedDimensions(Asset $asset, ImageTransform $transform): array
+    {
+        $source = clone $asset;
+        if (method_exists($source, 'setTransform')) {
+            $source->setTransform(null);
+        }
+        $sourceWidth = $source->getWidth();
+        $sourceHeight = $source->getHeight();
+
+        if (! $sourceWidth || ! $sourceHeight) {
+            return [null, null];
+        }
+
+        return ImageHelper::targetDimensions(
+            $sourceWidth,
+            $sourceHeight,
+            $transform->width !== null ? (int) $transform->width : null,
+            $transform->height !== null ? (int) $transform->height : null,
+            $transform->mode,
+            $transform->upscale,
+        );
     }
 }

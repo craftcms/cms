@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,24 +14,19 @@ use craft\gql\GqlEntityRegistry;
 use GraphQL\Type\Definition\InputObjectType;
 
 /**
- * Class TagRelation
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.4.0
  * @deprecated in 6.0.0
  */
 class TagRelation extends InputObjectType
 {
-    /**
-     * @return mixed
-     */
     public static function getType(): mixed
     {
         $typeName = 'TagRelationCriteriaInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): InputObjectType => new InputObjectType([
             'name' => $typeName,
-            'fields' => fn() => TagArguments::getArguments() + RelationCriteria::getArguments(),
+            'fields' => fn (): array => TagArguments::getArguments() + RelationCriteria::getArguments(),
         ]));
     }
 }

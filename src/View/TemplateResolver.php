@@ -59,14 +59,16 @@ class TemplateResolver
      * - TemplateName/index.twig
      *
      * If this is a front-end request, the actual list of file extensions and
-     * index filenames are configurable via the <config5:defaultTemplateExtensions>
-     * and <config5:indexTemplateFilenames> config settings.
+     * index filenames are configurable via the `templates.defaultExtensions`
+     * and `templates.indexFilenames` config settings.
      *
      * For example if you set the following in config/general.php:
      *
      * ```php
-     * 'defaultTemplateExtensions' => ['htm'],
-     * 'indexTemplateFilenames' => ['default'],
+     * 'templates' => [
+     *     'defaultExtensions' => ['htm'],
+     *     'indexFilenames' => ['default'],
+     * ],
      * ```
      *
      * then the following files would be searched for instead:
@@ -123,7 +125,7 @@ class TemplateResolver
      */
     public function resolve(string $name, ?TemplateMode $templateMode = null, bool $publicOnly = false): string|false
     {
-        return TemplateMode::with($templateMode ?? TemplateMode::get(), fn () => $this->resolveInternal($name, $publicOnly));
+        return TemplateMode::with($templateMode ?? TemplateMode::get(), fn (): string|false => $this->resolveInternal($name, $publicOnly));
     }
 
     /**
@@ -216,8 +218,8 @@ class TemplateResolver
         if ($name !== '') {
             if ($publicOnly
                 && preg_quote($options['privateTrigger'], '/')
-                    |> (fn ($x) => sprintf('/(^|\/)%s/', $x))
-                    |> (fn ($x) => preg_match($x, $name))
+                    |> (fn ($x): string => sprintf('/(^|\/)%s/', $x))
+                    |> (fn ($x): int|false => preg_match($x, $name))
             ) {
                 return null;
             }

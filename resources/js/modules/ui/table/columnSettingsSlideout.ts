@@ -57,7 +57,7 @@ export async function openColumnSettings({
 
   // SAFETY: The slideout host renders this imported Vue SFC exactly like its
   // Inertia page components; it does not require an Inertia page module.
-  const panel = openSlideoutWith(
+  const panel = await openSlideoutWith(
     TableColumnSettings as InertiaPageComponent,
     {contextId},
     {opener, onClosed}

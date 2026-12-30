@@ -20,6 +20,6 @@ class ContentBlock extends Resolver
         $fieldName = GqlHelper::getFieldNameWithAlias($resolveInfo, $source, $context);
 
         /** @var ElementInterface $source */
-        return $source->$fieldName;
+        return $source->{$fieldName};
     }
 }

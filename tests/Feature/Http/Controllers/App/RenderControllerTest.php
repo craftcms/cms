@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Address\Elements\Address;
+use CraftCms\Cms\Asset\Data\Volume as VolumeData;
+use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Cp\Enums\Appearance;
 use CraftCms\Cms\Cp\Html\ElementHtml;
 use CraftCms\Cms\Element\Elements;
@@ -11,14 +13,22 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
+use CraftCms\Cms\Field\Markdown as MarkdownField;
+use CraftCms\Cms\Field\Number;
+use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Http\Controllers\App\RenderController;
+use CraftCms\Cms\Http\Controllers\RelationalFieldsController;
+use CraftCms\Cms\Http\Middleware\SendBroadcasts;
 use CraftCms\Cms\Markdown\Markdown as MarkdownService;
 use CraftCms\Cms\Section\Data\Section as SectionData;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\HtmlSanitizers;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Symfony\Component\DomCrawler\Crawler;
@@ -26,6 +36,8 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
+use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
 beforeEach(function () {
@@ -170,6 +182,29 @@ test('render components validates required payload', function () {
         ->assertJsonValidationErrors(['components']);
 });
 
+test('render components requires a menu ID for menu items', function () {
+    postJson(action([RenderController::class, 'components']), [
+        'components' => [
+            ['type' => SectionData::class, 'id' => Section::factory()->create()->getKey(), 'instances' => [[]]],
+        ],
+        'withMenuItems' => true,
+    ])->assertJsonValidationErrors('menuId');
+});
+
+test('render components refreshes a field after its type changes', function () {
+    $field = new PlainText(['name' => 'Summary', 'handle' => 'summary']);
+    Fields::saveField($field);
+
+    $html = postJson(action([RenderController::class, 'components']), [
+        'components' => [
+            ['type' => Number::class, 'id' => $field->id, 'instances' => [[]]],
+        ],
+    ])->assertOk()->json('components.'.Number::class.'.'.$field->id.'.0');
+
+    $chip = new Crawler($html)->filter('craft-chip');
+    expect($chip->attr('data-type'))->toBe(PlainText::class);
+});
+
 test('render components skips unresolved component types', function () {
     $response = postJson(action([RenderController::class, 'components']), [
         'components' => [
@@ -252,6 +287,20 @@ test('render components ignores overrides other than the name, handle, and descr
         ->and($chip->filter('craft-icon[slot="icon"]')->attr('name'))->toBe('house');
 });
 
+test('render components returns a volume chip', function () {
+    $id = Volume::factory()->create(['name' => 'Photos'])->getKey();
+
+    $html = postJson(action([RenderController::class, 'components']), [
+        'components' => [
+            ['type' => VolumeData::class, 'id' => $id, 'instances' => [[]]],
+        ],
+    ])->assertOk()->json('components.'.VolumeData::class.'.'.$id.'.0');
+
+    $chip = new Crawler($html)->filter('craft-chip');
+    expect($chip->attr('data-label'))->toBe('Photos')
+        ->and($chip->attr('data-id'))->toBe((string) $id);
+});
+
 test('render components rejects types that are not chippable', function (string $type) {
     postJson(action([RenderController::class, 'components']), [
         'components' => [
@@ -324,6 +373,49 @@ test('render markdown sanitizes preview html when requested', function () {
     ]);
 });
 
+test('render markdown uses the field’s html sanitizer settings', function () {
+    HtmlSanitizers::extend('paragraphs-only', ['allow_elements' => ['p' => []]]);
+    $field = new MarkdownField([
+        'name' => 'Body',
+        'handle' => 'previewBody',
+        'htmlSanitizer' => 'paragraphs-only',
+        'htmlSanitizerInputLimit' => 30_000,
+    ]);
+    Fields::saveField($field);
+    $markdown = '# Heading'."\n\n".str_repeat("Café\n\n", 2000).'The end';
+
+    $html = postJson(action([RenderController::class, 'markdown']), [
+        'markdown' => $markdown,
+        'flavor' => MarkdownService::FLAVOR_GFM,
+        'sanitizeHtml' => false,
+        'fieldId' => $field->id,
+    ])->assertOk()->json('html');
+
+    expect($html)->not->toContain('<h1>')
+        ->and(str_ends_with($html, "<p>The end</p>\n"))->toBeTrue();
+});
+
+test('render markdown sanitizes previews of fields that don’t sanitize when requested', function () {
+    $field = new MarkdownField([
+        'name' => 'Body',
+        'handle' => 'unsanitizedBody',
+        'sanitizeHtml' => false,
+    ]);
+    Fields::saveField($field);
+
+    $html = postJson(action([RenderController::class, 'markdown']), [
+        'markdown' => '<img src="/x.png" onerror="alert(1)">',
+        'flavor' => MarkdownService::FLAVOR_GFM,
+        'sanitizeHtml' => true,
+        'fieldId' => $field->id,
+    ])->assertOk()->json('html');
+    $image = new Crawler($html)->filter('img');
+
+    expect($image->count())->toBe(1)
+        ->and($image->attr('src'))->toBe('/x.png')
+        ->and($image->attr('onerror'))->toBeNull();
+});
+
 test('render markdown renders GFM tables', function () {
     postJson(action([RenderController::class, 'markdown']), [
         'markdown' => "## Heading\n\n| A | B |\n| - | - |\n| 1 | 2 |",
@@ -332,3 +424,32 @@ test('render markdown renders GFM tables', function () {
         'html' => "<h2>Heading</h2>\n<table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n",
     ]);
 });
+
+test('refetching elements leaves messages and broadcasts queued for the next page', function (array $action, Closure $body) {
+    $entry = EntryModel::factory()->create();
+    Route::middleware('web')->post('/test-save', function () {
+        request()->attributes->set('isCpRequest', true);
+        Flash::success('Entry saved.');
+        session()->broadcastToJs(['event' => 'saveElement', 'id' => 1]);
+
+        return back();
+    });
+    Route::middleware('web')->get('/test-next-page', fn () => ['messages' => Flash::all(), 'broadcasts' => session()->getBroadcasts()]);
+
+    // Pages refetch an element's chips as soon as they hear it was saved, which can be before the save's redirect lands
+    post('/test-save')->assertRedirect();
+    // Broadcasting the save from here would refetch the chips, and send it again, as it stays queued
+    postJson(action($action), $body($entry->id))->assertOk()->assertHeaderMissing(SendBroadcasts::HEADER);
+
+    get('/test-next-page')
+        ->assertJsonPath('messages.0.message', 'Entry saved.')
+        ->assertJsonPath('broadcasts', [['event' => 'saveElement', 'id' => 1]]);
+})->with([
+    'chips rendered by the server' => [[RenderController::class, 'elements'], fn (int $id) => [
+        'elements' => [['type' => Entry::class, 'id' => $id, 'siteId' => Sites::getPrimarySite()->id, 'instances' => [[]]]],
+    ]],
+    'chips drawn by relation fields' => [[RelationalFieldsController::class, 'structuredElements'], fn (int $id) => [
+        'elementType' => Entry::class,
+        'elementIds' => [$id],
+    ]],
+]);

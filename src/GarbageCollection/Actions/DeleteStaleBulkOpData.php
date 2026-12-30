@@ -17,8 +17,8 @@ class DeleteStaleBulkOpData extends GarbageCollectionAction
     {
         $this->components->task(
             'deleting stale bulk operation data',
-            function () {
-                foreach ([Table::BULKOPEVENTS, Table::ELEMENTS_BULKOPS] as $table) {
+            function (): void {
+                foreach ([Table::BULKOPEVENTS, Table::ELEMENTS_BULKOPS, Table::ELEMENTS_RESAVES] as $table) {
                     DB::table($table)
                         ->where('timestamp', '<', Query::prepareDateForDb(now()->subWeeks(2)))
                         ->delete();

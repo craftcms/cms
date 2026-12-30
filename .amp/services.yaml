@@ -10,10 +10,10 @@
 services:
   workbench:
     command: >-
-      php artisan package:create-sqlite-db --no-interaction &&
-      php artisan optimize:clear --no-interaction &&
+      php vendor/bin/testbench package:create-sqlite-db --no-interaction &&
+      php vendor/bin/testbench optimize:clear --no-interaction &&
       APP_URL="$PUBLIC_URL" ASSET_URL="$PUBLIC_URL"
-      php artisan workbench:serve --port="$PORT" --url="$PUBLIC_URL" --no-interaction
+      php vendor/bin/testbench workbench:serve --port="$PORT" --url="$PUBLIC_URL" --no-interaction
     health: /
     portal:
       title: Craft workbench

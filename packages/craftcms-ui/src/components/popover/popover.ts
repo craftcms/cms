@@ -71,8 +71,11 @@ const fitAvailableBlockSize: Partial<Modifier<'fitAvailableBlockSize', {}>> = {
     const clipped = !!pane && pane.scrollHeight > pane.clientHeight;
 
     if (viewport && clipped && otherSide > available) {
-      style.setProperty(property, `${otherSide}px`);
-      void instance.update();
+      // Only once: a pane that stays clipped would otherwise refit forever.
+      if (previous !== `${otherSide}px`) {
+        style.setProperty(property, `${otherSide}px`);
+        void instance.update();
+      }
 
       return;
     }

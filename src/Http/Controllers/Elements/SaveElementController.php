@@ -53,11 +53,12 @@ readonly class SaveElementController
 
         // Check save permissions before and after applying POST params to the element
         // in case the request was tampered with.
-        Gate::authorize('save', $element);
+        // (A draft that shares a nested element can't authorize adding it to, or changing it in, a live owner.)
+        Gate::authorize('saveWithOwners', $element);
 
         $this->applyParamsToElement($element);
 
-        Gate::authorize('save', $element);
+        Gate::authorize('saveWithOwners', $element);
 
         try {
             $namespace = $this->request->header('X-Craft-Namespace');
@@ -147,24 +148,22 @@ readonly class SaveElementController
 
         $element->setSortOrder($sortOrder);
 
+        $primaryOwnerId = $element->getPrimaryOwnerId();
+        $ownerId = $element->getOwnerId();
+
         DB::beginTransaction();
 
         try {
-            // Remove existing ownership data for the element within the canonical owner,
+            // Remove existing ownership data for the element within the canonical owner and its current primary owner
+            // (which is the canonical owner's own canonical element, if the owner is a derivative of a derivative),
             // and for its canonical element within the derivative
             DB::table(Table::ELEMENTS_OWNERS)
                 ->where('elementId', $element->id)
-                ->where('ownerId', $owner->getCanonicalId())
+                ->whereIn('ownerId', array_unique([$owner->getCanonicalId(), $primaryOwnerId]))
                 ->orWhere(fn (Builder $query) => $query
                     ->where('elementId', $element->getCanonicalId())
                     ->where('ownerId', $owner->id)
                 )
-                ->delete();
-
-            // Remove existing ownership data for the element within the canonical owner
-            DB::table(Table::ELEMENTS_OWNERS)
-                ->where('elementId', $element->id)
-                ->where('ownerId', $owner->getCanonicalId())
                 ->delete();
 
             // Remove the draft data, but preserve the canonicalId
@@ -176,6 +175,27 @@ readonly class SaveElementController
             $this->applyParamsToElement($element);
 
             Gate::authorize('save', $element);
+
+            // Removing its draft data makes the element part of its owners' content, so the request can't change them
+            // (a posted primaryOwnerId could otherwise put it in a live owner the derivative doesn't authorize)
+            if ($element->getPrimaryOwnerId() !== $owner->id || $element->getOwnerId() !== $owner->id) {
+                abort(403, 'The nested element’s owner can’t be changed.');
+            }
+
+            // It's also published in any other owner it was saved with, such as a live entry
+            // that an earlier draft save gave it as its primary owner
+            $otherOwnerIds = DB::table(Table::ELEMENTS_OWNERS)
+                ->where('elementId', $element->id)
+                ->where('ownerId', '!=', $owner->id)
+                ->pluck('ownerId');
+
+            foreach ($otherOwnerIds as $otherOwnerId) {
+                $otherOwner = $this->elements->getElementById((int) $otherOwnerId, siteId: '*', criteria: ['unique' => true]);
+
+                if ($otherOwner && ! $otherOwner->getIsDraft() && $otherOwner->getIsCanonical()) {
+                    Gate::authorize('saveCanonical', $otherOwner);
+                }
+            }
 
             if ($element->enabled && $element->getEnabledForSite()) {
                 $element->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
@@ -190,6 +210,10 @@ readonly class SaveElementController
 
             if (! $success) {
                 DB::rollBack();
+
+                // The move to the new owner was rolled back, so the response shouldn't claim it.
+                $element->setPrimaryOwnerId($primaryOwnerId);
+                $element->setOwnerId($ownerId);
 
                 return new ElementResponse()->failure($element, mb_ucfirst(t('Couldn’t save {type}.', [
                     'type' => $element::lowerDisplayName(),

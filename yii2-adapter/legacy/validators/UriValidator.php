@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,14 +19,8 @@ use function CraftCms\Cms\t;
  */
 class UriValidator extends Validator
 {
-    /**
-     * @var string
-     */
     public string $pattern = '/^\S+$/u';
 
-    /**
-     * @inheritdoc
-     */
     protected function validateValue($value): ?array
     {
         if ($value === null || !preg_match($this->pattern, $value)) {

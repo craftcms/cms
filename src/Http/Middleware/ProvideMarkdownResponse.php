@@ -187,10 +187,13 @@ readonly class ProvideMarkdownResponse
 
     private function contentType(SymfonyResponse $response): string
     {
-        foreach (array_reverse($this->responseHeaders->headers) as $header) {
-            if (strtolower($header['header']) === 'content-type') {
-                return strtolower($header['value']);
-            }
+        // Headers set with `ResponseHeaders`, such as by a template's `{% header %}` tag, aren't applied until
+        // `SetHeaders` runs, so apply them to a blank response to see whether they set a content type.
+        $probe = new SymfonyResponse;
+        $this->responseHeaders->applyTo($probe, request());
+
+        if ($probe->headers->has('Content-Type')) {
+            return strtolower((string) $probe->headers->get('Content-Type'));
         }
 
         // Symfony sends a response without a content type as `text/html`.

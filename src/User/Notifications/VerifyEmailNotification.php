@@ -16,7 +16,6 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Channels\MailChannel;
 use Illuminate\Notifications\Notification;
-use Illuminate\Support\Facades\Password;
 use SensitiveParameter;
 
 /**
@@ -42,7 +41,7 @@ class VerifyEmailNotification extends Notification implements ShouldQueue
         CraftUser $user,
         public ?string $recipient = null,
     ) {
-        $this->queue = Cms::config()->queueName;
+        $this->queue = Cms::config()->queue->name;
 
         // The message is sent from a queue worker, which has no request or current site of its own
         $user = $user->asElement();
@@ -59,7 +58,7 @@ class VerifyEmailNotification extends Notification implements ShouldQueue
     public function shouldSend(CraftUser $user, string $channel): bool
     {
         return (($this->recipient ?? null) === null || $this->recipient === $user->getEmailForVerification())
-            && Password::tokenExists($user, $this->token);
+            && Users::isEmailVerificationCodeValid($user->asElement(), $this->token);
     }
 
     public function toMail(CraftUser $user): SystemMessageMailable

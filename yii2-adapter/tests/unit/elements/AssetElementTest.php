@@ -18,6 +18,7 @@ use CraftCms\Cms\Asset\Data\AssetTransformRequest;
 use CraftCms\Cms\Asset\Data\AssetTransformResult;
 use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\Facades\ImageTransforms;
 use UnitTester;
 
@@ -41,13 +42,15 @@ class AssetElementTest extends TestCase
             'getVolume' => $this->make(Volume::class, [
                 'hasUrls' => true,
                 'getResolvedDisk' => 'asset-element-test',
+                'getAssetTransformer' => 'test',
             ]),
             'folderId' => 2,
             'filename' => 'foo.jpg',
         ]);
 
-        config()->set('filesystems.disks.asset-element-test', ['driver' => 'local', 'asset_transformer' => 'test']);
-        app(AssetTransformers::class)->extend('test', fn() => new class() implements AssetTransformDriver {
+        config()->set('filesystems.disks.asset-element-test', ['driver' => 'local']);
+        Cms::config()->assets->addTransformer('test', ['driver' => 'test']);
+        app(AssetTransformers::class)->extend('test', fn (): object => new class() implements AssetTransformDriver {
             public function definition(): AssetTransformDriverDefinition
             {
                 return new AssetTransformDriverDefinition();
@@ -70,6 +73,6 @@ class AssetElementTest extends TestCase
 
         $url = $asset->getUrl(['transform' => 'mockedTransform', 'width' => 200]);
 
-        self::assertSame('w=200&h=200', $url);
+        $this->assertSame('w=200&h=200', $url);
     }
 }

@@ -7,6 +7,11 @@ export type Criteria = IndexQueryParams;
 
 interface BaseSource {
   key: string;
+  /**
+   * The key the server resolves a nested source by, such as an asset
+   * subfolder's `volume:{uid}/folder:{uid}`.
+   */
+  keyPath?: string;
   label: string;
   criteria?: Criteria;
   defaultSort?: string[];
@@ -22,7 +27,8 @@ interface SourceNative extends BaseSource {
 
 interface SourceCustom extends BaseSource {
   type: 'custom';
-  tableAttributes?: Array<string>;
+  /** `'-'` means no columns. */
+  tableAttributes?: Array<string> | string | null;
   condition?: {
     class: string;
     elementType: string;

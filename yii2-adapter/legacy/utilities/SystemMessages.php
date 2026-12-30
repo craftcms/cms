@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -8,6 +9,7 @@
 namespace craft\utilities;
 
 use craft\base\Utility;
+use CraftCms\Cms\Ui\Ui;
 
 /**
  * SystemMessages represents a System Messages utility.
@@ -18,33 +20,26 @@ use craft\base\Utility;
  */
 class SystemMessages extends Utility
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return \CraftCms\Cms\Utility\Utilities\SystemMessages::displayName();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function id(): string
     {
         return \CraftCms\Cms\Utility\Utilities\SystemMessages::id();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return \CraftCms\Cms\Utility\Utilities\SystemMessages::icon();
     }
 
-    /**
-     * @inheritdoc
-     */
+    public static function ui(): ?Ui
+    {
+        return \CraftCms\Cms\Utility\Utilities\SystemMessages::ui();
+    }
+
     public static function contentHtml(): string
     {
         return \CraftCms\Cms\Utility\Utilities\SystemMessages::contentHtml();

@@ -2,6 +2,7 @@ import {beforeEach, describe, expect, it} from 'vite-plus/test';
 
 import './input.js';
 import type CraftInput from './input.js';
+import {mutate} from '../../../test/mutations';
 
 async function createInput(
   attrs: Record<string, string> = {},
@@ -13,10 +14,6 @@ async function createInput(
   }
   element.innerHTML = innerHTML;
   document.body.append(element);
-  await element.updateComplete;
-  // The label and feedback relations are wired after the first update, so
-  // give them a turn before reading them.
-  await new Promise((resolve) => setTimeout(resolve, 0));
   await element.updateComplete;
   return element;
 }
@@ -155,18 +152,86 @@ describe('craft-input references', () => {
     };
 
     const first = feedback();
-    element.append(first);
-    await new Promise((resolve) => setTimeout(resolve));
+    await mutate(element, () => element.append(first));
     expect(described()).toBe(first.id);
 
     const second = feedback();
-    first.replaceWith(second);
-    await new Promise((resolve) => setTimeout(resolve));
+    await mutate(element, () => first.replaceWith(second));
     expect(described()).toBe(second.id);
 
-    second.remove();
-    await new Promise((resolve) => setTimeout(resolve));
+    await mutate(element, () => second.remove());
     expect(described()).toBeNull();
+  });
+
+  it.each(['prefix', 'suffix'])(
+    'is described by a %s marked data-description added, replaced or removed after it renders',
+    async (slot) => {
+      const element = await createInput();
+      const described = () => native(element).getAttribute('aria-describedby');
+      const affix = (text: string) => {
+        const node = document.createElement('span');
+        node.slot = slot;
+        node.dataset.description = '';
+        node.textContent = text;
+        return node;
+      };
+
+      const first = affix('kg');
+      await mutate(element, () => element.append(first));
+      expect(described()).toBe(first.id);
+
+      const second = affix('lb');
+      await mutate(element, () => first.replaceWith(second));
+      expect(described()).toBe(second.id);
+
+      await mutate(element, () => second.remove());
+      expect(described()).toBeNull();
+
+      await mutate(element, () => element.append(second));
+      expect(described()).toBe(second.id);
+    }
+  );
+
+  it('stays described by affixes that swap slots', async () => {
+    const element = await createInput();
+    const affix = (slot: string, text: string) => {
+      const node = document.createElement('span');
+      node.slot = slot;
+      node.dataset.description = '';
+      node.textContent = text;
+      return node;
+    };
+    const prefix = affix('prefix', '€');
+    const suffix = affix('suffix', 'kg');
+    await mutate(element, () => element.append(prefix, suffix));
+
+    await mutate(element, () => {
+      prefix.remove();
+      suffix.remove();
+      prefix.slot = 'suffix';
+      suffix.slot = 'prefix';
+      element.append(suffix, prefix);
+    });
+
+    expect(
+      native(element).getAttribute('aria-describedby')?.split(' ').sort()
+    ).toEqual([prefix.id, suffix.id].sort());
+  });
+
+  it('stops being described by an affix moved out of its slot in place', async () => {
+    const element = await createInput();
+    const suffix = document.createElement('span');
+    suffix.slot = 'suffix';
+    suffix.dataset.description = '';
+    suffix.textContent = 'kg';
+    await mutate(element, () => element.append(suffix));
+    expect(native(element).getAttribute('aria-describedby')).toBe(suffix.id);
+
+    await mutate(element, () => {
+      suffix.slot = 'unused';
+    });
+
+    expect(native(element).hasAttribute('aria-describedby')).toBe(false);
   });
 
   it('drops aria-describedby once nothing describes the input', async () => {

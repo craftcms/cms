@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -44,8 +45,6 @@ abstract class BaseRevisionBehavior extends Behavior
 
     /**
      * Returns the draft’s creator.
-     *
-     * @return User|null
      */
     public function getCreator(): ?User
     {
@@ -59,7 +58,6 @@ abstract class BaseRevisionBehavior extends Behavior
     /**
      * Sets the draft's creator.
      *
-     * @param User|null $creator
      * @since 3.5.0
      */
     public function setCreator(?User $creator = null): void
@@ -74,7 +72,6 @@ abstract class BaseRevisionBehavior extends Behavior
     /**
      * Returns the draft/revision’s source element.
      *
-     * @return ElementInterface|null
      * @deprecated in 3.2.9. Use [[ElementInterface::getCanonical()]] instead.
      */
     public function getSource(): ?ElementInterface
@@ -89,7 +86,6 @@ abstract class BaseRevisionBehavior extends Behavior
     /**
      * Returns the draft/revision's source element ID.
      *
-     * @return int
      * @since 3.7.0
      * @deprecated in 3.7.0. Use [[ElementInterface::getCanonicalId()]] instead.
      */

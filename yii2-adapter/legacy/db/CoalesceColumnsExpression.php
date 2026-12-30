@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,10 +24,7 @@ class CoalesceColumnsExpression extends BaseObject implements ExpressionInterfac
     public array $columns;
 
     /**
-     * Constructor
-     *
      * @param string[] $columns The columns that should be coalesced.
-     * @param array $config
      */
     public function __construct(array $columns = [], array $config = [])
     {
@@ -37,7 +35,7 @@ class CoalesceColumnsExpression extends BaseObject implements ExpressionInterfac
     public function getSql(array &$params): string
     {
         $columns = array_map(
-            fn(string $column) => str_contains($column, '(') ? $column : "[[$column]]",
+            fn (string $column): string => str_contains($column, '(') ? $column : "[[$column]]",
             $this->columns,
         );
         if (count($columns) === 1) {

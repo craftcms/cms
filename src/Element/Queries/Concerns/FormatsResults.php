@@ -208,19 +208,12 @@ trait FormatsResults
         $this->applyDefaultOrder($elementQuery);
 
         if ($elementQuery->inReverse) {
-            $orders = $elementQuery->query->orders;
-
-            $elementQuery->query->reorder();
-
-            foreach (array_reverse($orders) as $order) {
-                // If it's an expression we can't reverse it
-                if ($order['column'] instanceof Expression) {
-                    $elementQuery->query->orderBy($order['column']);
-
+            foreach ($elementQuery->query->orders as $index => $order) {
+                if (! isset($order['column']) || $order['column'] instanceof Expression) {
                     continue;
                 }
 
-                $elementQuery->query->orderBy($order['column'], $order['direction'] === 'asc' ? 'desc' : 'asc');
+                $elementQuery->query->orders[$index]['direction'] = $order['direction'] === 'asc' ? 'desc' : 'asc';
             }
         }
 
@@ -246,7 +239,7 @@ trait FormatsResults
 
         $elementQuery->query->orders = array_filter(
             array: $orders,
-            callback: fn ($order) => ! isset($order['column']) || ! $order['column'] instanceof OrderByPlaceholderExpression,
+            callback: fn (array $order): bool => ! isset($order['column']) || ! $order['column'] instanceof OrderByPlaceholderExpression,
         );
 
         // Order by was set, or the query is unioned: Laravel puts orders added after union() on the combined
@@ -308,7 +301,7 @@ trait FormatsResults
             return;
         }
 
-        $query->orders = array_map(function ($order) use ($elementQuery) {
+        $query->orders = array_map(function (array $order) use ($elementQuery): array {
             if (! isset($order['column'])) {
                 return $order;
             }
@@ -328,7 +321,7 @@ trait FormatsResults
     {
         $elementQuery->getQuery()->orders = array_filter(
             $elementQuery->getQuery()->orders ?? [],
-            fn (array $order) => ! isset($order['column']) || $order['column'] !== 'score',
+            fn (array $order): bool => ! isset($order['column']) || $order['column'] !== 'score',
         );
 
         if (! $elementQuery->searchResults) {

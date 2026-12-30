@@ -19,6 +19,7 @@ use CraftCms\Cms\Ui\Controls\IconPicker;
 use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
@@ -82,8 +83,8 @@ class CpNavigationController
         $groupNavigations = $this->customNavigations->getGroupNavigations();
         $taken = $groupNavigations->map(fn (array $navigation) => $navigation['userGroup']->uid)->all();
         $newItems = $this->userGroups->getAllGroups()
-            ->reject(fn (UserGroup $group) => in_array($group->uid, $taken, true))
-            ->map(fn (UserGroup $group) => [
+            ->reject(fn (UserGroup $group): bool => in_array($group->uid, $taken, true))
+            ->map(fn (UserGroup $group): array => [
                 'label' => $group->name,
                 'url' => route('craft.cp.settings.cp-nav.edit', ['groupUid' => $group->uid]),
             ])
@@ -113,12 +114,14 @@ class CpNavigationController
                 ->emptyMessage(t('No user groups have their own navigation yet.'))
                 ->appearance(TableAppearance::Aligned)
                 ->unless($this->readOnly, fn (Table $table) => $table
-                    ->when($newItems !== [], fn (Table $table) => $table->createActionMenu(t('New navigation'), $newItems))
+                    ->when($newItems !== [], fn (Table $table): Table => $table
+                        ->createActionMenu(t('New navigation'), $newItems)
+                        ->createActionPosition(CreateActionPosition::End))
                     ->when(
                         $groupNavigations->count() > 1,
-                        fn (Table $table) => $table->reorderable(route('craft.cp.settings.cp-nav.reorder'), t('New order saved.')),
+                        fn (Table $table): Table => $table->reorderable(route('craft.cp.settings.cp-nav.reorder'), t('New order saved.')),
                     )
-                    ->when($groupNavigations->isNotEmpty(), fn (Table $table) => $table->deletable())),
+                    ->when($groupNavigations->isNotEmpty(), fn (Table $table): Table => $table->deletable())),
         ]), new UiContext);
     }
 
@@ -191,16 +194,16 @@ class CpNavigationController
                 ->placeholder($node['defaultLabel']))
                 ->required($isCustom),
         ])
-            ->when($isLink, fn (Ui $ui) => $ui->add(
+            ->when($isLink, fn (Ui $ui): Ui => $ui->add(
                 Field::make(t('URL'), Text::make('url')->mode($mode)->inputMode('url'))
                     ->required()
                     ->instructions(t('A control panel path, or a full URL.')),
                 Field::make(null, Checkbox::make('newWindow')->mode($mode)->label(t('Open in a new window'))),
             ))
-            ->when($node['kind'] === 'item', fn (Ui $ui) => $ui->add(
+            ->when($node['kind'] === 'item', fn (Ui $ui): Ui => $ui->add(
                 Field::make(t('Icon'), IconPicker::make('icon')->mode($mode)),
             ))
-            ->when($isCustom, fn (Ui $ui) => $ui->add(
+            ->when($isCustom, fn (Ui $ui): Ui => $ui->add(
                 Field::make(t('Current User Condition'), ConditionBuilder::make('userCondition')
                     ->mode($mode)
                     ->conditionClass(UserCondition::class)

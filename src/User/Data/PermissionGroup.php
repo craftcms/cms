@@ -43,7 +43,7 @@ class PermissionGroup implements Arrayable
     private function permissionKeys(Collection $permissions): array
     {
         return $permissions
-            ->flatMap(fn (Permission $permission) => [
+            ->flatMap(fn (Permission $permission): array => [
                 $permission->key,
                 ...$this->permissionKeys($permission->nested),
             ])

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\Assets;
 use craft\test\TestCase;
 use CraftCms\Cms\Asset\Elements\Asset;
@@ -28,17 +30,12 @@ use yii\base\InvalidConfigException;
  */
 class AssetsHelperTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**
-     * @dataProvider generateUrlDataProvider
-     * @param string $expected
-     * @param array $params
      * @throws InvalidConfigException
      */
+    #[DataProvider('generateUrlDataProvider')]
     public function testGenerateUrl(string $expected, array $params): void
     {
         $this->tester->haveFixtures([
@@ -50,12 +47,12 @@ class AssetsHelperTest extends TestCase
         $assetQuery = Asset::find();
 
         foreach ($params as $key => $value) {
-            $assetQuery->$key = $value;
+            $assetQuery->{$key} = $value;
         }
 
         $asset = $assetQuery->firstOrFail();
 
-        self::assertSame($expected, Assets::generateUrl($asset));
+        $this->assertSame($expected, Assets::generateUrl($asset));
     }
 
     /**
@@ -64,129 +61,90 @@ class AssetsHelperTest extends TestCase
     public function testTempFilePath(): void
     {
         $tempPath = Assets::tempFilePath();
-        self::assertNotFalse(strpos($tempPath, '' . DIRECTORY_SEPARATOR . '_craft' . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'runtime' . DIRECTORY_SEPARATOR . 'temp'));
+        $this->assertStringContainsString('' . DIRECTORY_SEPARATOR . '_craft' . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'runtime' . DIRECTORY_SEPARATOR . 'temp', $tempPath);
         $tempPath = Assets::tempFilePath('test');
-        self::assertNotFalse(strpos($tempPath, '.test'));
+        $this->assertStringContainsString('.test', $tempPath);
     }
 
-    /**
-     * @dataProvider prepareAssetNameDataProvider
-     * @param string $expected
-     * @param string $name
-     * @param bool $isFilename
-     * @param bool $preventPluginModifications
-     */
+    #[DataProvider('prepareAssetNameDataProvider')]
     public function testPrepareAssetName(string $expected, string $name, bool $isFilename, bool $preventPluginModifications): void
     {
-        self::assertSame($expected, Assets::prepareAssetName($name, $isFilename, $preventPluginModifications));
+        $this->assertSame($expected, Assets::prepareAssetName($name, $isFilename, $preventPluginModifications));
     }
 
-    /**
-     *
-     */
     public function testPrepareAssetNameAsciiRemove(): void
     {
-        Cms::config()->convertFilenamesToAscii = true;
-        self::assertSame('tesSSt.text', Assets::prepareAssetName('tes§t.text'));
+        Cms::config()->assets->convertFilenamesToAscii = true;
+        $this->assertSame('tesSSt.text', Assets::prepareAssetName('tes§t.text'));
     }
 
-    /**
-     *
-     */
     public function testConfigSeparator(): void
     {
-        Cms::config()->filenameWordSeparator = '||';
-        self::assertSame('te||st.notafile', Assets::prepareAssetName('te st.notafile'));
+        Cms::config()->assets->filenameWordSeparator = '||';
+        $this->assertSame('te||st.notafile', Assets::prepareAssetName('te st.notafile'));
 
-        Cms::config()->filenameWordSeparator = false;
-        self::assertSame('t est.notafile', Assets::prepareAssetName('t est.notafile'));
+        Cms::config()->assets->filenameWordSeparator = false;
+        $this->assertSame('t est.notafile', Assets::prepareAssetName('t est.notafile'));
     }
 
-    /**
-     * @dataProvider filename2TitleDataProvider
-     * @param string $expected
-     * @param string $filename
-     */
+    #[DataProvider('filename2TitleDataProvider')]
     public function testFilename2Title(string $expected, string $filename): void
     {
-        self::assertSame($expected, Assets::filename2Title($filename));
+        $this->assertSame($expected, Assets::filename2Title($filename));
     }
 
-    /**
-     * @dataProvider getFileKindLabelDataProvider
-     * @param string $expected
-     * @param string $kind
-     */
+    #[DataProvider('getFileKindLabelDataProvider')]
     public function testGetFileKindLabel(string $expected, string $kind): void
     {
-        self::assertSame($expected, Assets::getFileKindLabel($kind));
+        $this->assertSame($expected, Assets::getFileKindLabel($kind));
     }
 
-    /**
-     * @dataProvider getFileKindByExtensionDataProvider
-     * @param string $expected
-     * @param string $file
-     */
+    #[DataProvider('getFileKindByExtensionDataProvider')]
     public function testGetFileKindByExtension(string $expected, string $file): void
     {
-        self::assertSame($expected, Assets::getFileKindByExtension($file));
+        $this->assertSame($expected, Assets::getFileKindByExtension($file));
     }
 
     /**
-     * @dataProvider parseFileLocationDataProvider
-     * @param array $expected
-     * @param string $location
      * @throws \Exception
      */
+    #[DataProvider('parseFileLocationDataProvider')]
     public function testParseFileLocation(array $expected, string $location): void
     {
-        self::assertSame($expected, Assets::parseFileLocation($location));
+        $this->assertSame($expected, Assets::parseFileLocation($location));
     }
 
-    /**
-     *
-     */
     public function testParseFileLocationException(): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             Assets::parseFileLocation('!@#$%^&*()_');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             Assets::parseFileLocation('');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             Assets::parseFileLocation('{folder:string}.');
         });
     }
 
-    /**
-     *
-     */
     public function testMaxUploadSize(): void
     {
-        Cms::config()->maxUploadFileSize = 1;
-        self::assertSame(1, Assets::getMaxUploadSize());
+        Cms::config()->assets->maxUploadFileSize = 1;
+        $this->assertSame(1, Assets::getMaxUploadSize());
     }
 
-    /**
-     * @dataProvider parseSrcsetSizeDataProvider
-     * @param array|false $expected
-     * @param mixed $size
-     */
+    #[DataProvider('parseSrcsetSizeDataProvider')]
     public function testParseSrcsetSize(array|false $expected, mixed $size): void
     {
         if (is_array($expected)) {
-            self::assertSame($expected, Assets::parseSrcsetSize($size));
+            $this->assertSame($expected, Assets::parseSrcsetSize($size));
         } else {
-            $this->tester->expectThrowable(InvalidArgumentException::class, function() use ($size) {
+            $this->tester->expectThrowable(InvalidArgumentException::class, function () use ($size): void {
                 Assets::parseSrcsetSize($size);
             });
         }
     }
 
-    /**
-     * @return array
-     */
     public static function generateUrlDataProvider(): array
     {
         return [
@@ -195,9 +153,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function prepareAssetNameDataProvider(): array
     {
         return [
@@ -216,9 +171,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function filename2TitleDataProvider(): array
     {
         return [
@@ -230,9 +182,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getFileKindLabelDataProvider(): array
     {
         return [
@@ -244,9 +193,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseFileLocationDataProvider(): array
     {
         return [
@@ -255,9 +201,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseSrcsetSizeDataProvider(): array
     {
         return [
@@ -270,9 +213,6 @@ class AssetsHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getFileKindByExtensionDataProvider(): array
     {
         return [

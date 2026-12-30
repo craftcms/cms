@@ -5,23 +5,28 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Mcp\Schema;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
-use CraftCms\Cms\Element\ElementHelper;
-use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
+use CraftCms\Cms\Field\ContentBlock;
+use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Contracts\InputSchemaFieldInterface;
+use CraftCms\Cms\Field\Data\LinkData;
 use CraftCms\Cms\Field\Date;
 use CraftCms\Cms\Field\Json;
-use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\Time;
+use CraftCms\Cms\FieldLayout\Contracts\FieldLayoutProviderInterface;
+use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Gql\GqlInputSchema;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Str;
 use GraphQL\Error\UserError;
 use GraphQL\Type\Definition\InputObjectType;
 use GraphQL\Type\Definition\ListOfType;
 use GraphQL\Type\Definition\NonNull;
 use GraphQL\Type\Definition\Type;
-use Mcp\Capability\Discovery\SchemaValidator;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Capability\Discovery\SchemaValidator;
+use Mcp\Server\Exception\ToolCallException;
 use stdClass;
 use Throwable;
 
@@ -30,6 +35,12 @@ use Throwable;
  */
 readonly class CustomFieldSchema
 {
+    /**
+     * Stands in for a nested element value’s omitted `sortOrder` while the value is normalized.
+     * {@see markOmittedSortOrders()}
+     */
+    private const string OmittedSortOrder = '__omitted__';
+
     public function __construct(
         private SchemaValidator $schemaValidator,
     ) {}
@@ -106,29 +117,26 @@ readonly class CustomFieldSchema
                 continue;
             }
 
+            $key = $this->nestedElementsKey($field);
+
             // The GraphQL API rejects new Matrix entries when `sortOrder` is omitted, but MCP adds them after the
-            // existing ones, so the normalizer gets an empty `sortOrder` until sortNewEntries() fills it in.
-            $omitsSortOrder = $field instanceof Matrix && is_array($value) && ! isset($value['sortOrder']);
+            // existing ones, so the normalizer gets a placeholder until prepareNestedElementsValue() fills it in.
+            if ($key !== null) {
+                $value = $this->markOmittedSortOrders($field, $key, $value);
+            }
 
             try {
-                $values[$handle] = $this->normalizeGqlValue(
-                    $field->getContentGqlMutationArgumentType(),
-                    $omitsSortOrder ? [...$value, 'sortOrder' => []] : $value,
-                );
+                $values[$handle] = $this->normalizeGqlValue($field->getContentGqlMutationArgumentType(), $value);
             } catch (UserError $exception) {
                 throw new ToolCallException(sprintf('%s: %s', $handle, $exception->getMessage()), previous: $exception);
             }
 
-            if ($field instanceof Matrix) {
-                if ($omitsSortOrder) {
-                    unset($values[$handle]['sortOrder']);
-                }
-
-                $values[$handle] = $this->sortNewEntries($element, $field, $values[$handle]);
+            if ($key !== null) {
+                $values[$handle] = $this->prepareNestedElementsValue($field, $key, $element, $values[$handle], (string) $handle);
             }
         }
 
-        return $values;
+        return $this->prepareLinkValues($layout, $element, $values);
     }
 
     /**
@@ -182,46 +190,279 @@ readonly class CustomFieldSchema
     }
 
     /**
-     * Ensures a normalized Matrix value lists its new entries in `sortOrder`.
-     *
-     * Matrix fields keep only the entries `sortOrder` lists, and default it to the existing entries, so new entries
-     * missing from it would be dropped without an error. When `sortOrder` is omitted, new entries are added after the
-     * existing ones, in the order they appear in `entries`. When it is given, new entries missing from it are rejected.
+     * Returns the key a field’s GraphQL input holds its nested elements under, such as `entries` for Matrix, when the
+     * input takes them as `sortOrder` plus that key, the delta format {@see prepareNestedElementsValue()} handles.
      */
-    private function sortNewEntries(ElementInterface $element, Matrix $field, mixed $value): mixed
+    private function nestedElementsKey(FieldInterface $field): ?string
     {
-        if (! is_array($value) || ! is_array($value['entries'] ?? null)) {
+        if (! $field instanceof ElementContainerFieldInterface || ! $this->usesInferredSchema($field)) {
+            return null;
+        }
+
+        // A field whose input type can’t be built gets no safeguards, like {@see fieldSchema()} gives it any value.
+        try {
+            $definition = $field->getContentGqlMutationArgumentType();
+            $type = Type::getNullableType(is_array($definition) ? $definition['type'] : $definition);
+            $fields = $type instanceof InputObjectType ? $type->getFields() : [];
+        } catch (Throwable) {
+            return null;
+        }
+
+        $keys = array_values(array_diff(array_keys($fields), ['sortOrder']));
+
+        return isset($fields['sortOrder']) && count($keys) === 1 && Type::getNullableType($fields[$keys[0]]->getType()) instanceof ListOfType
+            ? $keys[0]
+            : null;
+    }
+
+    /**
+     * Applies {@see prepareLinkValue()} to the Link fields among an element’s field values, including those in Content
+     * Blocks.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    private function prepareLinkValues(?FieldLayout $layout, ElementInterface $element, array $values): array
+    {
+        foreach ($values as $handle => $value) {
+            $field = $layout?->getFieldByHandle((string) $handle);
+
+            if ($field instanceof Link) {
+                $values[$handle] = $this->prepareLinkValue($field, $element, $value);
+            } elseif ($field instanceof ContentBlock && is_array($value['fields'] ?? null)) {
+                $values[$handle]['fields'] = $this->prepareLinkValues($field->getFieldLayout(), $element->getFieldValue($field->handle), $value['fields']);
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * Keeps the advanced attributes that a link value leaves out, so that changing a link’s URL or label doesn’t clear
+     * attributes such as `target` that were set in the control panel. A string, which Link fields in the “URL only”
+     * GraphQL mode take, only changes the URL.
+     */
+    private function prepareLinkValue(Link $field, ElementInterface $element, mixed $value): mixed
+    {
+        $current = $element->getFieldValue($field->handle);
+
+        if (! $current instanceof LinkData) {
             return $value;
         }
 
-        // Entries keyed by UUID are matched to existing entries by UUID, which the field resolves on its own.
-        if (ElementHelper::nestedElementDelta($value)['uids']) {
+        if (is_string($value)) {
+            $link = $field->normalizeValue($value, $element);
+
+            // serialize() keeps element reference tags, which getValue() renders as URLs
+            return $link instanceof LinkData ? Arr::only($link->serialize(), ['type', 'value']) + $current->serialize() : $value;
+        }
+
+        return is_array($value) ? $value + Arr::except($current->serialize(), ['type', 'value', 'label']) : $value;
+    }
+
+    /**
+     * Returns the field layout providers of a field’s nested elements, such as Matrix entry types, by the handles its
+     * GraphQL input names them by.
+     *
+     * @return array<string, FieldLayoutProviderInterface>
+     */
+    private function layoutProvidersByHandle(ElementContainerFieldInterface $field): array
+    {
+        $providers = [];
+
+        foreach ($field->getFieldLayoutProviders() as $provider) {
+            $handle = $provider->handle ?? null;
+
+            if (is_string($handle)) {
+                $providers[$handle] = $provider;
+            }
+        }
+
+        return $providers;
+    }
+
+    /**
+     * Sets a placeholder `sortOrder` on a nested element value given without one, such as a Matrix value, and on the
+     * nested element values within it, so the GraphQL normalizer accepts their new elements, and
+     * {@see prepareNestedElementsValue()} knows it was omitted.
+     *
+     * @param  string  $key  The key that holds the elements, such as `entries`.
+     */
+    private function markOmittedSortOrders(FieldInterface $field, string $key, mixed $value): mixed
+    {
+        if (! is_array($value) || ! $field instanceof ElementContainerFieldInterface) {
             return $value;
         }
 
-        $ids = array_map(strval(...), array_keys($value['entries']));
-        $existingIds = $element->id
-            ? array_map(strval(...), Entry::find()->fieldId($field->id)->owner($element)->drafts(null)->status(null)->ids())
-            : [];
-        $newIds = array_values(array_diff($ids, $existingIds));
+        $value['sortOrder'] ??= self::OmittedSortOrder;
 
-        if (! isset($value['sortOrder'])) {
-            $value['sortOrder'] = [...$existingIds, ...$newIds];
+        $layoutProviders = $this->layoutProvidersByHandle($field);
 
-            return $value;
-        }
+        foreach (is_array($value[$key] ?? null) ? $value[$key] : [] as $index => $element) {
+            $type = is_array($element) ? array_key_first($element) : null;
+            $layout = $type !== null ? ($layoutProviders[$type] ?? null)?->getFieldLayout() : null;
 
-        $unlisted = array_diff($newIds, array_map(strval(...), (array) $value['sortOrder']));
+            if (! $layout || ! is_array($element[$type])) {
+                continue;
+            }
 
-        if ($unlisted !== []) {
-            throw new ToolCallException(sprintf(
-                '%s: Add %s to `sortOrder`, which lists the entries to keep in order, or omit `sortOrder` to add new entries after the existing ones.',
-                $field->handle,
-                implode(', ', $unlisted),
-            ));
+            foreach ($element[$type] as $handle => $nestedValue) {
+                $nestedField = $layout->getFieldByHandle((string) $handle);
+
+                if ($nestedField && ($nestedKey = $this->nestedElementsKey($nestedField)) !== null) {
+                    $value[$key][$index][$type][$handle] = $this->markOmittedSortOrders($nestedField, $nestedKey, $nestedValue);
+                }
+            }
         }
 
         return $value;
+    }
+
+    /**
+     * Makes a normalized nested element value, such as a Matrix value, add and delete only the elements it names,
+     * within nested values too.
+     *
+     * Fields that take `sortOrder` plus a set of elements keyed by ID, such as Matrix, keep only the elements
+     * `sortOrder` lists, default it to the existing elements, and skip IDs that aren’t in the field, so elements left
+     * out of it would be deleted, and new elements dropped, without an error. MCP deletes elements only when `delete`
+     * lists them, and rejects a `sortOrder` that leaves out existing or new elements. When `sortOrder` is omitted,
+     * existing elements are kept in their order, and new elements are added after them, in the order they’re given.
+     *
+     * @param  string  $key  The key that holds the elements, such as `entries`.
+     * @param  ElementInterface|null  $owner  The element that owns the elements, or `null` for a new nested element.
+     * @param  string  $path  The field’s path in error messages, such as `blocks[12].innerBlocks`.
+     */
+    private function prepareNestedElementsValue(FieldInterface $field, string $key, ?ElementInterface $owner, mixed $value, string $path): mixed
+    {
+        if (! is_array($value) || ! $field instanceof ElementContainerFieldInterface) {
+            return $value;
+        }
+
+        // The field’s own query for an owner’s elements, without a value, finds the elements it has now.
+        $query = $owner?->id ? $field->normalizeValue(null, $owner) : null;
+        /** @var array<int, ElementInterface> $existing */
+        $existing = $query instanceof ElementQueryInterface
+            ? $query->drafts(null)->status(null)->limit(null)->get()->keyBy('id')->all()
+            : [];
+        $existingIds = array_map(strval(...), array_keys($existing));
+        $uidsById = array_map(static fn (ElementInterface $element): string => (string) $element->uid, $existing);
+
+        // Elements can be given by UUID, with or without a `uid:` prefix, so existing ones are resolved to their IDs
+        // to check them the same way.
+        $idsByUid = array_map(strval(...), array_flip($uidsById));
+        $resolve = static fn (mixed $id): string => $idsByUid[Str::chopStart((string) $id, 'uid:')] ?? (string) $id;
+
+        $delete = array_map($resolve, (array) Arr::pull($value, 'delete'));
+        $elements = is_array($value[$key] ?? null) ? $value[$key] : [];
+        $givenSortOrder = Arr::pull($value, 'sortOrder');
+        $givenSortOrder = $givenSortOrder === self::OmittedSortOrder ? null : $givenSortOrder;
+        $usesUids = array_any(
+            [...array_keys($elements), ...(array) $givenSortOrder],
+            static fn (mixed $id): bool => is_string($id) && (str_starts_with($id, 'uid:') || Str::isUuid($id)),
+        );
+
+        $elements = array_combine(array_map($resolve, array_keys($elements)), array_values($elements));
+        $sortOrder = $givenSortOrder === null ? null : array_values(array_map($resolve, (array) $givenSortOrder));
+        $newIds = array_values(array_diff(array_keys($elements), $existingIds));
+
+        $this->assertNone($path, array_diff($delete, $existingIds), "`delete` lists %s, which aren’t $key in this field.");
+
+        if ($sortOrder === null) {
+            // The field would read a value without `sortOrder` or elements as a list of elements, and delete them all.
+            $sortOrder = array_values([...array_diff($existingIds, $delete), ...$newIds]);
+        } else {
+            $this->assertNone($path, array_diff($sortOrder, $existingIds, $newIds), "`sortOrder` lists %s, which aren’t $key in this field or new $key in `$key`.");
+            $this->assertNone($path, array_diff($newIds, $sortOrder), "Add %s to `sortOrder`, which lists the $key to keep in order, or omit `sortOrder` to add new $key after the existing ones.");
+            $this->assertNone($path, array_intersect($sortOrder, $delete), '%s can’t be listed in both `sortOrder` and `delete`.');
+            $this->assertNone($path, array_diff($existingIds, $sortOrder, $delete), "`sortOrder` leaves out existing $key %s. Add them to `sortOrder` to keep them, or to `delete` to delete them.");
+        }
+
+        $layoutProviders = $this->layoutProvidersByHandle($field);
+
+        foreach ($elements as $id => $element) {
+            $nestedOwner = $existing[$id] ?? null;
+            $layout = $nestedOwner?->getFieldLayout() ?? ($layoutProviders[$element['type'] ?? null] ?? null)?->getFieldLayout();
+
+            foreach ($element['fields'] ?? [] as $handle => $nestedValue) {
+                $nestedField = $layout?->getFieldByHandle((string) $handle);
+
+                if ($nestedField && ($nestedKey = $this->nestedElementsKey($nestedField)) !== null) {
+                    $elements[$id]['fields'][$handle] = $this->prepareNestedElementsValue($nestedField, $nestedKey, $nestedOwner, $nestedValue, "{$path}[$id].$handle");
+                }
+            }
+
+            if ($nestedOwner && is_array($element['fields'] ?? null)) {
+                $elements[$id]['fields'] = $this->prepareLinkValues($layout, $nestedOwner, $elements[$id]['fields']);
+            }
+        }
+
+        // The field reads every identity as a UUID when the first is one, so existing elements go back to their UUIDs
+        // when new elements are given by UUID.
+        if ($usesUids) {
+            $identity = static fn (string $id): string => $uidsById[$id] ?? Str::chopStart($id, 'uid:');
+            $elements = array_combine(array_map($identity, array_keys($elements)), array_values($elements));
+            $sortOrder = array_map($identity, $sortOrder);
+        }
+
+        return [...$value, $key => $elements, 'sortOrder' => $sortOrder];
+    }
+
+    /**
+     * @param  array<array-key, string>  $ids
+     *
+     * @throws ToolCallException if any IDs are given.
+     */
+    private function assertNone(string $path, array $ids, string $message): void
+    {
+        if ($ids !== []) {
+            throw new ToolCallException(sprintf("%s: $message", $path, implode(', ', $ids)));
+        }
+    }
+
+    /**
+     * Describes the `delete` property that {@see prepareNestedElementsValue()} accepts, within nested fields too.
+     *
+     * @param  string  $key  The key that holds the elements, such as `entries`.
+     * @param  array<string, mixed>  $schema
+     * @return array<string, mixed>
+     */
+    private function nestedElementsSchema(ElementContainerFieldInterface $field, string $key, array $schema): array
+    {
+        if (! isset($schema['properties']['sortOrder'])) {
+            return $schema;
+        }
+
+        $schema['properties']['sortOrder']['description'] = "The $key the field should contain, in order: IDs of existing $key, and the IDs of new $key, or `new:1`, `new:2`, etc. for new $key without an ID, numbered in the order they appear in `$key`. It must list every existing one that isn’t in `delete`. If omitted, existing $key are kept in their order, except those in `delete`, and new $key are added after them, in the order they appear in `$key`.";
+        $schema['properties']['delete'] = [
+            'type' => ['array', 'null'],
+            'items' => $schema['properties']['sortOrder']['items'] ?? new stdClass,
+            'description' => "The IDs of existing $key to delete from this field.",
+        ];
+
+        $typeSchemas = $schema['properties'][$key]['items']['properties'] ?? [];
+
+        foreach ($this->layoutProvidersByHandle($field) as $typeHandle => $provider) {
+            foreach ($provider->getFieldLayout()->getCustomFields() as $nestedField) {
+                // A field nested within itself is described as any object, without properties.
+                if (
+                    $nestedField instanceof ElementContainerFieldInterface &&
+                    isset($typeSchemas[$typeHandle]['properties'][$nestedField->handle]) &&
+                    ($nestedKey = $this->nestedElementsKey($nestedField)) !== null
+                ) {
+                    $typeSchemas[$typeHandle]['properties'][$nestedField->handle] = $this->nestedElementsSchema(
+                        $nestedField,
+                        $nestedKey,
+                        $typeSchemas[$typeHandle]['properties'][$nestedField->handle],
+                    );
+                }
+            }
+        }
+
+        if ($typeSchemas !== []) {
+            $schema['properties'][$key]['items']['properties'] = $typeSchemas;
+        }
+
+        return $schema;
     }
 
     /**
@@ -254,9 +495,10 @@ readonly class CustomFieldSchema
             $schema = [];
         }
 
-        // Unlike the GraphQL API, MCP adds new entries when sortOrder is omitted. {@see sortNewEntries()}
-        if ($field instanceof Matrix && isset($schema['properties']['sortOrder'])) {
-            $schema['properties']['sortOrder']['description'] = 'The entries the field should contain, in order: IDs of existing entries, and the IDs of new entries, or `new:1`, `new:2`, etc. for new entries without an ID, numbered in the order they appear in `entries`. Entries it omits are removed. If omitted, existing entries are kept in their order, and new entries are added after them, in the order they appear in `entries`.';
+        // Unlike the GraphQL API, MCP deletes nested elements only when they’re listed in `delete`.
+        // {@see prepareNestedElementsValue()}
+        if ($field instanceof ElementContainerFieldInterface && ($key = $this->nestedElementsKey($field)) !== null) {
+            $schema = $this->nestedElementsSchema($field, $key, $schema);
         }
 
         $schema = $required ? GqlInputSchema::withoutNull($schema) : GqlInputSchema::withNull($schema);

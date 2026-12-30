@@ -10,6 +10,7 @@ use CraftCms\Cms\Activity\EventTypes\DraftCreated as DraftCreatedActivityEvent;
 use CraftCms\Cms\Activity\EventTypes\DraftSaved;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Events\DraftApplied;
 use CraftCms\Cms\Element\Events\DraftCreated;
 use CraftCms\Cms\Element\Events\ElementPersisted;
@@ -128,7 +129,11 @@ readonly class DraftActivity
 
     public function handleDraftCreated(DraftCreated $event): void
     {
-        if ($event->provisional) {
+        // Nested elements are forked into their owner's draft, which records its own activity.
+        if (
+            $event->provisional ||
+            ($event->canonical instanceof NestedElementInterface && $event->canonical->getPrimaryOwnerId() !== null)
+        ) {
             return;
         }
 

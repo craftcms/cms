@@ -23,7 +23,6 @@ use CraftCms\Cms\View\LegacyReadyShim;
 use CraftCms\Cms\View\LegacyScreenFragments;
 use DateTimeInterface;
 use Deprecated;
-use Illuminate\Support\Facades\Cache;
 use InvalidArgumentException;
 use Stringable;
 
@@ -108,11 +107,8 @@ class Cp extends Component
      * ]
      * ```
      *
-     * Control panel templates can specify which subnav item is selected by defining a `selectedSubnavItem` variable.
-     *
-     * ```twig
-     * {% set selectedSubnavItem = 'orders' %}
-     * ```
+     * The nav selects the subnav item whose URL best matches the current page’s path: the item itself, or a page beneath it,
+     * such as `commerce/orders/123` for Orders. The subnav’s keys and the `selectedSubnavItem` variable don’t affect selection.
      */
     /** @return array<array-key, mixed> */
     public function nav(): array
@@ -125,8 +121,7 @@ class Cp extends Component
      */
     public function areAlertsCached(): bool
     {
-        // The license key status gets cached on each Craftnet request
-        return ! is_null(Cache::get(License::CACHE_KEY_LICENSE_INFO));
+        return app(Alerts::class)->areCached();
     }
 
     /**
@@ -228,7 +223,7 @@ class Cp extends Component
         bool $showLocalizedNames = false,
         bool $appLocales = false,
     ): array {
-        return array_map(fn ($locale) => [
+        return array_map(fn (array $locale): array => [
             'label' => $locale['label'],
             'value' => $locale['value'],
             'data' => [
@@ -285,7 +280,7 @@ class Cp extends Component
     {
         event($event = new FormActionsResolving($formActions ?? []));
 
-        return $event->formActions;
+        return $event->formActions ?: null;
     }
 
     /**
@@ -599,9 +594,9 @@ class Cp extends Component
      */
     private function formatLegacySuggestions(array $options): array
     {
-        return array_map(fn ($group) => [
+        return array_map(fn (array $group): array => [
             'label' => $group['label'],
-            'data' => array_map(fn (array $option) => [
+            'data' => array_map(fn (array $option): array => [
                 'name' => $option['label'],
                 'hint' => $option['data']['hint'] ?? null,
             ], $group['options']),

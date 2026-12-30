@@ -64,7 +64,16 @@ export function useWorkflowTransition(
     request.transform(() => ({...identity(), ...values}));
 
     try {
-      const data = await request.post(url);
+      // A 422 resolves to undefined after onError gets the errors.
+      const data = await request.post(url, {
+        onError: (errors) => {
+          error.value =
+            errors.workflow ?? t('The workflow could not be updated.');
+        },
+      });
+      if (!data) {
+        return;
+      }
       updated(data.workflowReview, data.editorActions, data.release);
       if (data.message) {
         messages.success(data.message);

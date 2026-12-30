@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -112,7 +113,7 @@ class TypeResolverTest extends TestCase
      * @param bool $mustNotBeSame Whether the results should differ instead
      * @throws Exception
      */
-    public function _runResolverTest(string $elementType, array $params, string $resolverClass, bool $mustNotBeSame = false)
+    public function _runResolverTest(string $elementType, array $params, string $resolverClass, bool $mustNotBeSame = false): void
     {
         $elementQueryClass = $elementType::find()::class;
 
@@ -136,9 +137,9 @@ class TypeResolverTest extends TestCase
         $resolvedField = $resolverClass::resolve($sourceElement, $filterParameters, null, $resolveInfo);
 
         if ($mustNotBeSame) {
-            self::assertNotEquals($resolvedField, $elementResults);
+            $this->assertNotEquals($resolvedField, $elementResults);
         } else {
-            self::assertEquals($resolvedField, $elementResults);
+            $this->assertEquals($resolvedField, $elementResults);
         }
     }
 }

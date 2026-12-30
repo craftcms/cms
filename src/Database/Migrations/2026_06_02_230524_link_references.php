@@ -11,8 +11,8 @@ return new class extends Migration
     public function up(): void
     {
         $linkFieldIds = app(Fields::class)->getAllFields()
-            ->filter(fn ($f) => $f instanceof Link)
-            ->map(fn (Link $f) => $f->id);
+            ->filter(fn ($f): bool => $f instanceof Link)
+            ->map(fn (Link $f): int|string|null => $f->id);
 
         DB::table(Table::RELATIONS)
             ->whereIn('fieldId', $linkFieldIds)

@@ -94,7 +94,7 @@ export const baseFieldStyles = css`
 
   ::slotted(label) {
     line-height: 1;
-    font-weight: var(--c-field-label-font-weight, bold);
+    font-weight: var(--c-field-label-font-weight, 600);
     font-size: var(--c-field-label-font-size, var(--text-sm));
   }
 
@@ -144,6 +144,22 @@ export const inputStyles = css`
 
   :host([size~='small']) {
     --_control-height: var(--c-input-height, var(--c-size-control-sm));
+  }
+
+  :host([size~='large']) {
+    --_control-height: var(--c-input-height, var(--c-size-control-lg));
+    --_spacing-block: var(--c-textarea-spacing-block, var(--c-spacing-lg));
+  }
+
+  :host([size~='large']) .input-group__input,
+  :host([size~='large']) .input-group__input ::slotted([slot='input']) {
+    font-size: var(--c-text-md);
+  }
+
+  :host([size~='large']) ::slotted([slot='input']) {
+    line-height: 1.375;
+    padding-block: var(--_spacing-block);
+    padding-inline: var(--c-spacing-lg);
   }
 
   :host([monospace]) .input-group__container {

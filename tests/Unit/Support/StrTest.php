@@ -115,6 +115,8 @@ test('escapeShortcodes', function (string $expected, string $str) {
     expect(Str::escapeShortcodes($str))->toBe($expected);
 })->with([
     ['\\:100\\: \\:1234\\: 🔥', ':100: :1234: 🔥'],
+    'colon-shared-with-non-shortcode' => ['10:30\\:fire\\:', '10:30:fire:'],
+    'no-shortcodes' => ['<a href="https://example.com">10:30:45</a> \\:fire\\:', '<a href="https://example.com">10:30:45</a> \\:fire\\:'],
 ]);
 
 test('firstLine', function (string $expected, string $string) {
@@ -153,6 +155,8 @@ test('idnToUtf8Email', function (string $expected, string $string) {
 })->with([
     ['userName', 'userName'],
     ['aaa@äö.ee', 'aaa@xn--4ca0b.ee'],
+    ['aaa@', 'aaa@'],
+    ['@äö.ee', '@xn--4ca0b.ee'],
 ]);
 
 test('insert', function (string $expected, string $string, string $substring, int $index) {
@@ -237,6 +241,14 @@ test('shortcodesToEmoji', function (string $expected, string $str) {
 })->with([
     ['Baby you light my 🔥! 😃', 'Baby you light my :fire:! :smiley:'],
     ['Test — em – en - dashes 🤞', 'Test — em – en - dashes :hand_with_index_and_middle_fingers_crossed:'],
+    'colon-shared-with-non-shortcode' => ['10:30🔥', '10:30:fire:'],
+    'no-shortcodes' => ['<a href="https://example.com">10:30:45</a> \\:fire\\:', '<a href="https://example.com">10:30:45</a> \\:fire\\:'],
+]);
+
+test('stripEmphasis', function (string $expected, string $str) {
+    expect(Str::stripEmphasis($str))->toBe($expected);
+})->with([
+    ['Blocks is invalid.', '**Blocks** is invalid.'],
 ]);
 
 test('title', function (string $expected, string $string, ?string $language = null) {
@@ -279,6 +291,8 @@ test('unescapeShortcodes', function (string $expected, string $str) {
     expect(Str::unescapeShortcodes($str))->toBe($expected);
 })->with([
     [':100: :1234: 🔥', '\\:100\\: \\:1234\\: 🔥'],
+    'colon-shared-with-non-shortcode' => ['10\\:30:fire:', '10\\:30\\:fire\\:'],
+    'no-shortcodes' => ['<a href="https://example.com">10\\:30\\:45</a> :fire:', '<a href="https://example.com">10\\:30\\:45</a> :fire:'],
 ]);
 
 test('upper', function (string $expected, string $string, ?string $language = null) {

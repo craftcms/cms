@@ -33,10 +33,10 @@ trait PromptsForMissingHandle
             label: 'What is the plugin’s handle?',
             options: $this->plugins->getAllPluginInfo()
                 ->when(! is_null($filter), fn (Collection $collection) => $collection->filter($filter))
-                ->map(fn (array $info, string $handle) => "{$handle}: {$info['name']} {$info['version']}")
+                ->map(fn (array $info, string $handle): string => "{$handle}: {$info['name']} {$info['version']}")
                 ->values()
                 ->all(),
-            validate: fn ($value) => empty($value) ? 'The handle is required.' : null,
+            validate: fn ($value): ?string => empty($value) ? 'The handle is required.' : null,
             transform: fn ($value) => str_contains((string) $value, ':') ? explode(':', (string) $value)[0] : $value,
         );
     }

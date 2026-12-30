@@ -6,7 +6,7 @@ use craft\test\TestCase;
 
 class CpTest extends TestCase
 {
-    public function testGetEnvSuggestions()
+    public function testGetEnvSuggestions(): void
     {
         // $cp = new Cp();
         // $result = $cp->getEnvSuggestions();

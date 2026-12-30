@@ -2,7 +2,6 @@ import {actionClient} from '@craftcms/ui';
 import {uuid} from '@/common/craft/strings';
 import {useEventListener} from '@vueuse/core';
 import AssistantController from '@/actions/CraftCms/Cms/Ai/Http/Controllers/AssistantController';
-import {assistantScreenPanels} from './assistant';
 import {assistantEditors} from './context';
 
 const key = ['craft', 'ui', 'cr'].join('.');
@@ -76,8 +75,6 @@ export function useCrafty(open: (threadId: string) => Promise<void>): void {
 
       if (
         busy ||
-        // Not while the details pane is folded away.
-        assistantScreenPanels.value.openPanelId.value === null ||
         !(
           input instanceof HTMLInputElement ||
           input instanceof HTMLTextAreaElement

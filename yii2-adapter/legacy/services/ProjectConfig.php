@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -117,7 +118,6 @@ class ProjectConfig extends Component
     public const PATH_META_NAMES = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_META_NAMES;
     public const PATH_PLUGINS = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_PLUGINS;
     public const PATH_ROUTES = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_ROUTES;
-    public const PATH_SCHEMA_VERSION = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_SCHEMA_VERSION;
     public const PATH_SECTIONS = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_SECTIONS;
     public const PATH_SITES = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_SITES;
     public const PATH_SITE_GROUPS = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_SITE_GROUPS;
@@ -326,10 +326,8 @@ class ProjectConfig extends Component
     /**
      * Finds all config items that pass a condition, and returns their paths and configs as key/value pairs.
      *
-     * @param callable $callback
      * @param bool $fromExternalConfig whether to find config items in the external config
      *
-     * @return array
      * @since 5.0.0
      */
     public function find(callable $callback, bool $fromExternalConfig = false): array
@@ -417,8 +415,6 @@ class ProjectConfig extends Component
 
     /**
      * Applies given changes to the project config.
-     *
-     * @param array $configData
      */
     public function applyConfigChanges(array $configData): void
     {
@@ -428,7 +424,6 @@ class ProjectConfig extends Component
     /**
      * Returns whether external changes are currently being applied
      *
-     * @return bool
      * @since 4.0.0
      */
     public function getIsApplyingExternalChanges(): bool
@@ -439,7 +434,6 @@ class ProjectConfig extends Component
     /**
      * Returns whether external project config files appear to exist.
      *
-     * @return bool
      * @since 4.0.0
      */
     public function getDoesExternalConfigExist(): bool
@@ -454,8 +448,6 @@ class ProjectConfig extends Component
      * If this is null, then `true` will be returned if there are *any* pending changes in external config.
      * @param bool $force Whether to check for changes even if it doesn’t look like anything has changed since
      * the last time [[ignorePendingChanges()]] has been called.
-     *
-     * @return bool
      */
     public function areChangesPending(?string $path = null, bool $force = false): bool
     {
@@ -496,8 +488,6 @@ class ProjectConfig extends Component
 
     /**
      * Updates cached config file modified times immediately.
-     *
-     * @return bool
      */
     public function updateParsedConfigTimes(): bool
     {
@@ -517,7 +507,6 @@ class ProjectConfig extends Component
     /**
      * Returns a summary of all pending config changes.
      *
-     * @return array
      * @deprecated in 5.9.19
      */
     public function getPendingChangeSummary(): array
@@ -543,7 +532,6 @@ class ProjectConfig extends Component
     /**
      * Get the list of applied changes
      *
-     * @return array
      * @since 5.1.0
      */
     public function getAppliedChanges(): array
@@ -552,18 +540,16 @@ class ProjectConfig extends Component
     }
 
     /**
-     * Returns whether all schema versions stored in the config are compatible with the actual codebase.
-     * The schemas must match exactly to avoid unpredictable behavior that can occur when running migrations
-     * and applying project config changes at the same time.
+     * Returns whether the config was saved with the same Craft and plugin migrations as the codebase has, and the
+     * same plugin schema versions.
      *
-     * @param array $issues Passed by reference and populated with issues on error in
-     *                      the following format: `[$pluginName, $existingSchema, $incomingSchema]`
+     * @param array $issues Passed by reference and populated with issues on error
      *
-     * @return bool
+     * @deprecated in 6.0.0. Use {@see \CraftCms\Cms\ProjectConfig\ProjectConfig::getIsConfigCompatible()} instead.
      */
     public function getAreConfigSchemaVersionsCompatible(array &$issues = []): bool
     {
-        return app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->getAreConfigSchemaVersionsCompatible($issues);
+        return app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->getIsConfigCompatible($issues);
     }
 
     // Config Change Event Registration
@@ -609,7 +595,7 @@ class ProjectConfig extends Component
      */
     public function onAdd(string $path, callable $handler, mixed $data = null): self
     {
-        app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->onAdd($path, function(ItemAdded $event) use ($handler) {
+        app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->onAdd($path, function (ItemAdded $event) use ($handler) {
             $yiiEvent = new ConfigEvent([
                 'path' => $event->path,
                 'oldValue' => $event->oldValue,
@@ -652,7 +638,7 @@ class ProjectConfig extends Component
      */
     public function onUpdate(string $path, callable $handler, mixed $data = null): self
     {
-        app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->onUpdate($path, function(ItemUpdated $event) use ($handler) {
+        app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->onUpdate($path, function (ItemUpdated $event) use ($handler) {
             $yiiEvent = new ConfigEvent([
                 'path' => $event->path,
                 'oldValue' => $event->oldValue,
@@ -694,7 +680,7 @@ class ProjectConfig extends Component
      */
     public function onRemove(string $path, callable $handler, mixed $data = null): self
     {
-        app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->onRemove($path, function(ItemRemoved $event) use ($handler) {
+        app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->onRemove($path, function (ItemRemoved $event) use ($handler) {
             $yiiEvent = new ConfigEvent([
                 'path' => $event->path,
                 'oldValue' => $event->oldValue,
@@ -711,9 +697,6 @@ class ProjectConfig extends Component
     /**
      * Defers an event until all other project config changes have been processed.
      *
-     * @param ConfigEvent $event
-     * @param callable $handler
-     *
      * @since 3.1.13
      */
     public function defer(ConfigEvent $event, callable $handler): void
@@ -729,7 +712,7 @@ class ProjectConfig extends Component
             return;
         }
 
-        app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->defer($newEvent, fn() => $handler($event));
+        app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->defer($newEvent, fn () => $handler($event));
     }
 
     /**
@@ -748,8 +731,6 @@ class ProjectConfig extends Component
 
     /**
      * Handles a config change event.
-     *
-     * @param ConfigEvent $event
      *
      * @since 3.4.0
      */
@@ -798,9 +779,6 @@ class ProjectConfig extends Component
     /**
      * Sets a UUID/name mapping on the working config.
      *
-     * @param string $uid
-     * @param string $name
-     *
      * @since 4.4.17
      */
     public function setNameMapping(string $uid, string $name): void
@@ -810,8 +788,6 @@ class ProjectConfig extends Component
 
     /**
      * Removes a UUID/name mapping on the working config.
-     *
-     * @param string $uid
      *
      * @since 4.4.17
      */
@@ -823,7 +799,6 @@ class ProjectConfig extends Component
     /**
      * Returns whether we have a record of issues writing out files to the project config folder.
      *
-     * @return bool
      * @since 3.5.0
      */
     public function getHadFileWriteIssues(): bool
@@ -835,9 +810,6 @@ class ProjectConfig extends Component
      * Update Craft's internal config store for a path with the new value. If the value
      * is null, it will be removed instead.
      *
-     * @param string $path
-     * @param mixed $oldValue
-     * @param mixed $newValue
      * @param string|null $message message describing the changes made.
      *
      * @since 4.0.0
@@ -853,8 +825,6 @@ class ProjectConfig extends Component
 
     /**
      * Returns the cache dependency that should be used for project config caches.
-     *
-     * @return CallbackDependency
     */
     public function getCacheDependency(): CallbackDependency
     {
@@ -863,15 +833,15 @@ class ProjectConfig extends Component
 
     public static function registerEvents(): void
     {
-        Event::listen(ChangesApplied::class, function() {
+        Event::listen(ChangesApplied::class, function (): void {
             Craft::$app->getProjectConfig()->trigger(self::EVENT_AFTER_APPLY_CHANGES);
         });
 
-        Event::listen(YamlFilesWritten::class, function() {
+        Event::listen(YamlFilesWritten::class, function (): void {
             Craft::$app->getProjectConfig()->trigger(self::EVENT_AFTER_WRITE_YAML_FILES);
         });
 
-        Event::listen(ProjectConfigRebuilt::class, function(ProjectConfigRebuilt $event) {
+        Event::listen(ProjectConfigRebuilt::class, function (ProjectConfigRebuilt $event): void {
             $yiiEvent = new RebuildConfigEvent(['config' => $event->config]);
 
             Craft::$app->getProjectConfig()->trigger(self::EVENT_REBUILD, $yiiEvent);
@@ -879,7 +849,7 @@ class ProjectConfig extends Component
             $event->config = $yiiEvent->config;
         });
 
-        Event::listen(ItemAdded::class, function(ItemAdded $event) {
+        Event::listen(ItemAdded::class, function (ItemAdded $event): void {
             $yiiEvent = new ConfigEvent([
                 'path' => $event->path,
                 'oldValue' => $event->oldValue,
@@ -890,7 +860,7 @@ class ProjectConfig extends Component
             Craft::$app->getProjectConfig()->trigger(self::EVENT_ADD_ITEM, $yiiEvent);
         });
 
-        Event::listen(ItemRemoved::class, function(ItemRemoved $event) {
+        Event::listen(ItemRemoved::class, function (ItemRemoved $event): void {
             $yiiEvent = new ConfigEvent([
                 'path' => $event->path,
                 'oldValue' => $event->oldValue,
@@ -901,7 +871,7 @@ class ProjectConfig extends Component
             Craft::$app->getProjectConfig()->trigger(self::EVENT_REMOVE_ITEM, $yiiEvent);
         });
 
-        Event::listen(ItemUpdated::class, function(ItemUpdated $event) {
+        Event::listen(ItemUpdated::class, function (ItemUpdated $event): void {
             $yiiEvent = new ConfigEvent([
                 'path' => $event->path,
                 'oldValue' => $event->oldValue,

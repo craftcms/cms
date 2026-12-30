@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,17 +24,12 @@ interface ProviderInterface extends ComponentInterface, ModelInterface
 {
     /**
      * Get the unique handle for the provider
-     *
-     * @return string
      */
     public function getHandle(): string;
 
     /**
      * Handle a request to authenticate against an identity provider
      *
-     * @param Request $request
-     * @param Response $response
-     * @return Response
      *
      * @throws SsoFailedException
      */
@@ -42,9 +38,6 @@ interface ProviderInterface extends ComponentInterface, ModelInterface
     /**
      * Handle the response from an identity provider
      *
-     * @param Request $request
-     * @param Response $response
-     * @return bool
      *
      * @throws SsoFailedException
      */

@@ -16,6 +16,7 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Enums\ElementPropertyType;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
 use CraftCms\Cms\Gql\Attributes\Gql;
@@ -27,6 +28,7 @@ use CraftCms\Cms\Twig\Attributes\AllowedInSandbox;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\RulesetValidation\Attributes\Ruleset;
 use DateTimeInterface;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Illuminate\Validation\Validator as LaravelValidator;
 use Override;
@@ -302,6 +304,20 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
     }
 
     /**
+     * Forgets the canonical element and the outdated attributes and fields loaded for this derivative,
+     * so they’re read again.
+     *
+     * @internal
+     */
+    public function forgetCanonicalState(): void
+    {
+        $this->_canonical = null;
+        $this->_canonicalAnySite = null;
+        $this->_outdatedAttributes = null;
+        $this->_outdatedFields = null;
+    }
+
+    /**
      * Returns the string representation of the element.
      */
     public function __toString(): string
@@ -474,14 +490,8 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
     public function propertyAllowedInSandbox(string $property): bool
     {
         // Allow field handles
-        if (
-            $this->hasEagerLoadedElements($property) ||
-            $this->fieldByHandle($property) !== null
-        ) {
-            return true;
-        }
-
-        return false;
+        return $this->hasEagerLoadedElements($property) ||
+            $this->fieldByHandle($property) !== null;
     }
 
     #[Override]
@@ -492,7 +502,7 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
 
         foreach ($attributes as $attribute) {
             try {
-                $values[$attribute] = $this->$attribute;
+                $values[$attribute] = $this->{$attribute};
             } catch (Throwable) {
                 // Skip attributes that throw errors during access (e.g., lazy-loaded relations that fail)
                 // This is expected for attributes that may not be accessible in all contexts
@@ -592,7 +602,7 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
                         return $field->serializeValue($value, $this);
                     };
                 } else {
-                    $fields[$field->handle] = fn () => $this->clonedFieldValue($field->handle);
+                    $fields[$field->handle] = fn (): mixed => $this->clonedFieldValue($field->handle);
                 }
             }
         }
@@ -690,6 +700,22 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
         return static::hasTitles();
     }
 
+    /**
+     * Validates the element. Custom fields are only validated when `$attributeNames` is `null` or lists them with the
+     * `field:handle` syntax.
+     */
+    #[Override]
+    public function validate(array|string|null $attributeNames = null, bool $clearErrors = true, bool $throw = false): bool
+    {
+        $this->_attributeNames = $attributeNames === null ? null : array_flip((array) $attributeNames);
+
+        try {
+            return parent::validate($attributeNames, $clearErrors, $throw);
+        } finally {
+            $this->_attributeNames = null;
+        }
+    }
+
     #[Override]
     public function afterValidate(?LaravelValidator $validator = null): void
     {
@@ -713,6 +739,10 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
 
         $scenario = $this->ruleset->getScenario();
         $layoutElements = $fieldLayout->getEditableCustomFieldElements($this);
+        $isCpRequest = request()->isCpRequest();
+        // A draft holds work in progress, such as a half-typed email address, so validation skips its field values until
+        // it's saved live or applied. Fields that hold nested elements still validate those elements.
+        $inProgress = $scenario === ElementRules::SCENARIO_ESSENTIALS && ElementHelper::isDraft($this);
 
         foreach ($layoutElements as $layoutElement) {
             $field = $layoutElement->getField();
@@ -722,17 +752,30 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
                 continue;
             }
 
+            if ($inProgress && ! $field instanceof ElementContainerFieldInterface) {
+                continue;
+            }
+
             $isEmpty = fn () => $field->isValueEmpty($this->getFieldValue($field->handle), $this);
 
-            $rules = [];
+            // An empty value only fails the required check, not the field's own rules, such as `string`.
+            $rules = ['nullable'];
             if ($scenario === ElementRules::SCENARIO_LIVE && $layoutElement->required) {
-                $rules[] = function ($attribute, $value, $fail) use ($isEmpty) {
-                    if ($isEmpty()) {
-                        $fail(t('validation.required'));
+                $rules[] = new class($isEmpty) implements ValidationRule
+                {
+                    /** Implicit, so `nullable` doesn't skip it for an empty value. */
+                    public bool $implicit = true;
+
+                    public function __construct(private readonly Closure $isEmpty) {}
+
+                    #[Override]
+                    public function validate(string $attribute, mixed $value, Closure $fail): void
+                    {
+                        if (($this->isEmpty)()) {
+                            $fail(t('validation.required'));
+                        }
                     }
                 };
-            } else {
-                $rules[] = ['nullable'];
             }
 
             $rules = array_merge($rules, $field->getElementRules($this));
@@ -746,10 +789,11 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
                 $this->setFieldValue($field->handle, $value);
             }
 
+            $label = $field->getUiLabel();
             $validator = ValidatorFacade::make(
                 data: [$attribute => $value],
                 rules: [$attribute => $rules],
-                attributes: [$attribute => $field->getUiLabel()]
+                attributes: [$attribute => $isCpRequest ? "*$label*" : $label],
             );
 
             if ($validator->fails()) {
@@ -757,7 +801,7 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
                  * Map errors from `field:attribute` -> `attribute`
                  */
                 $errors = collect($validator->errors())
-                    ->mapWithKeys(fn (array $errors, string $attribute) => [
+                    ->mapWithKeys(fn (array $errors, string $attribute): array => [
                         Str::after($attribute, 'field:') => $errors,
                     ])
                     ->all();
@@ -767,28 +811,10 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
         }
     }
 
-    protected function formatControlPanelErrors(): void
-    {
-        $allErrors = $this->errors()->getMessages();
-
-        /**
-         * Clear our all errors as we're mapping them
-         * to bold the field attribute label.
-         */
-        foreach ($this->errors()->getMessages() as $attribute => $errors) {
-            $this->errors()->forget($attribute);
-        }
-
-        $this->errors()->merge(collect($allErrors)->map(function (array $errors, string $attribute) {
-            $label = $this->getAttributeLabel($attribute);
-
-            foreach ($errors as &$error) {
-                $error = str_replace($label, "*$label*", $error);
-            }
-
-            return $errors;
-        })->all());
-    }
+    /**
+     * @deprecated Field labels are now emphasized when the validator builds the message.
+     */
+    protected function formatControlPanelErrors(): void {}
 
     public function createAnother(): ?ElementInterface
     {

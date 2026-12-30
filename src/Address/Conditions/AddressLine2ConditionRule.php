@@ -23,11 +23,7 @@ class AddressLine2ConditionRule extends BaseTextConditionRule implements Element
 {
     public static function isSelectableForCondition(ConditionInterface $condition): bool
     {
-        if (! $condition instanceof AddressCondition) {
-            return false;
-        }
-
-        return true;
+        return $condition instanceof AddressCondition;
     }
 
     public function getLabel(): string

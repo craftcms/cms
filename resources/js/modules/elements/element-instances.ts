@@ -52,6 +52,32 @@ const PAGE_OWNED_ATTRIBUTES = new Set([
 /** How long messages about the same element are gathered into one change. */
 const COALESCE_MS = 50;
 
+/**
+ * The {@link onElementChanged} listeners with changes waiting. One timer hands
+ * them over, so every listener hears of the same messages in the same task.
+ */
+const waitingFlushes = new Set<() => void>();
+let flushTimer: ReturnType<typeof setTimeout> | null = null;
+
+function flushTogether(flush: () => void): void {
+  waitingFlushes.add(flush);
+  flushTimer ??= setTimeout(() => {
+    flushTimer = null;
+    const flushes = [...waitingFlushes];
+    waitingFlushes.clear();
+    for (const each of flushes) {
+      // One listener's error doesn't keep the others from hearing.
+      try {
+        each();
+      } catch (error) {
+        queueMicrotask(() => {
+          throw error;
+        });
+      }
+    }
+  }, COALESCE_MS);
+}
+
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
 
 let installed = false;
@@ -369,8 +395,9 @@ function isServerStateClass(name: string): boolean {
  *
  * Messages that arrive together, such as the `saveElement` and `deleteDraft`
  * an applied draft sends, or a bulk save's, are handled in one go, once per
- * element. When a response had too many to list, `handler` is called once
- * with `null` instead: any element may have changed.
+ * element, and in the same task for every listener. When a response had too
+ * many to list, `handler` is called once with `null` instead: any element may
+ * have changed.
  */
 export function onElementChanged(
   handler: (elementId: number | null) => void,
@@ -378,10 +405,8 @@ export function onElementChanged(
 ): () => void {
   const pending = new Set<number>();
   let unknown = false;
-  let timer: ReturnType<typeof setTimeout> | null = null;
 
   const flush = () => {
-    timer = null;
     const ids = unknown ? [null] : [...pending];
     pending.clear();
     unknown = false;
@@ -397,7 +422,7 @@ export function onElementChanged(
       return;
     }
 
-    timer ??= setTimeout(flush, COALESCE_MS);
+    flushTogether(flush);
   };
 
   const stops = [
@@ -412,10 +437,14 @@ export function onElementChanged(
 
   return () => {
     stops.forEach((stop) => stop());
-    if (timer) {
-      clearTimeout(timer);
+    waitingFlushes.delete(flush);
+    if (!waitingFlushes.size && flushTimer) {
+      clearTimeout(flushTimer);
+      flushTimer = null;
     }
+    // A flush already handed over with others has nothing left to deliver.
     pending.clear();
+    unknown = false;
   };
 }
 

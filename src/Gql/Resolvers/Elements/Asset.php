@@ -26,7 +26,7 @@ class Asset extends ElementResolver
             $query = AssetElement::find();
             // If not, get the prepared element query
         } else {
-            $query = $source->$fieldName;
+            $query = $source->{$fieldName};
         }
 
         // If it's preloaded, it's preloaded.
@@ -36,7 +36,7 @@ class Asset extends ElementResolver
 
         foreach ($arguments as $key => $value) {
             try {
-                $query->$key($value);
+                $query->{$key}($value);
             } catch (BadMethodCallException $e) {
                 if ($value !== null) {
                     throw $e;
@@ -52,7 +52,7 @@ class Asset extends ElementResolver
 
         $volumeIds = collect($pairs['volumes'])
             ->map(fn (string $uid) => Volumes::getVolumeByUid($uid)?->id)
-            ->filter(fn (?int $id) => $id !== null)
+            ->filter(fn (?int $id): bool => $id !== null)
             ->all();
 
         $query->whereIn('assets.volumeId', $volumeIds);

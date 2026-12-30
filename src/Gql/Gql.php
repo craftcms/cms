@@ -7,12 +7,14 @@ namespace CraftCms\Cms\Gql;
 use BadMethodCallException;
 use Closure;
 use CraftCms\Cms\Asset\Volumes;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface as BaseElementInterface;
 use CraftCms\Cms\Element\Drafts;
-use CraftCms\Cms\Element\ElementCaches;
+use CraftCms\Cms\Element\Eloquent\EloquentElements;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Fields;
@@ -47,11 +49,14 @@ use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\UserGroups;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\User\Data\Permission;
+use CraftCms\Cms\User\Data\PermissionGroup;
 use CraftCms\Cms\User\Data\UserGroup;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\UserPermissions;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use CraftCms\DependencyAwareCache\Facades\DependencyCache;
+use DateTimeInterface;
 use Exception;
 use GraphQL\Error\ClientAware;
 use GraphQL\Error\DebugFlag;
@@ -73,9 +78,11 @@ use GraphQL\Validator\Rules\QueryDepth;
 use GraphQL\Validator\Rules\ValidationRule;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Throwable;
@@ -165,7 +172,6 @@ class Gql
 
     public function __construct(
         private readonly ProjectConfig $projectConfig,
-        private readonly ElementCaches $elementCaches,
         private readonly GqlDirectives $gqlDirectives,
         private readonly GqlTypes $gqlTypes,
         private readonly GqlQueries $gqlQueries,
@@ -248,7 +254,7 @@ class Gql
     }
 
     /**
-     * @param  bool  $debug  Whether debugging validation rules should be allowed.
+     * @param  bool  $debug  Whether the query is being executed in debug mode
      * @param  bool  $isIntrospectionQuery  Whether this is an introspection query
      */
     /** @return list<ValidationRule> */
@@ -256,29 +262,28 @@ class Gql
     {
         $validationRules = DocumentValidator::defaultRules();
 
-        if (! $debug) {
-            // Remove the rules which would generate a full schema just for a nice message, to avoid performance hit.
-            unset(
-                $validationRules[KnownTypeNames::class],
-                $validationRules[FieldsOnCorrectType::class],
-            );
-        }
+        // Remove the rules which would generate a full schema, and would reject fields selected on an interface
+        // that only its implementing types define
+        unset(
+            $validationRules[KnownTypeNames::class],
+            $validationRules[FieldsOnCorrectType::class],
+        );
 
         $generalConfig = Cms::config();
 
         if (! $isIntrospectionQuery) {
             // Set complexity rule, if defined,
-            if (! empty($generalConfig->maxGraphqlComplexity)) {
-                $validationRules[QueryComplexity::class] = new QueryComplexity($generalConfig->maxGraphqlComplexity);
+            if (! empty($generalConfig->gql->maxComplexity)) {
+                $validationRules[QueryComplexity::class] = new QueryComplexity($generalConfig->gql->maxComplexity);
             }
 
             // Set depth rule, if defined,
-            if (! empty($generalConfig->maxGraphqlDepth)) {
-                $validationRules[QueryDepth::class] = new QueryDepth($generalConfig->maxGraphqlDepth);
+            if (! empty($generalConfig->gql->maxDepth)) {
+                $validationRules[QueryDepth::class] = new QueryDepth($generalConfig->gql->maxDepth);
             }
         }
 
-        if (! $generalConfig->enableGraphqlIntrospection && craftAuth()->guest()) {
+        if (! $generalConfig->gql->enableIntrospection && craftAuth()->guest()) {
             $validationRules[DisableIntrospection::class] = new DisableIntrospection(0);
         }
 
@@ -296,7 +301,7 @@ class Gql
      * @param  string  $query  The query string to execute.
      * @param  array<string, mixed>|null  $variables  The variables to use.
      * @param  string|null  $operationName  The operation name.
-     * @param  bool  $debugMode  Whether debug mode validations rules should be used for GraphQL.
+     * @param  bool  $debugMode  Whether to include debug messages and traces in errors.
      * @return array<string, mixed>
      */
     public function executeQuery(
@@ -342,33 +347,44 @@ class Gql
                 $result = $cachedResult;
             } else {
                 $isIntrospectionQuery = GqlHelper::isIntrospectionQuery($query);
-                $prebuildSchema = $isIntrospectionQuery || ! Cms::config()->lazyGqlTypes;
+                $prebuildSchema = $isIntrospectionQuery || ! Cms::config()->gql->lazyTypes;
                 $schemaDef = $this->getSchemaDef($schema, $prebuildSchema);
-                $this->elementCaches->startCollectingCacheInfo();
+                $dependencyCollector = app(CacheDependencyCollector::class);
+                $dependencies = $dependencyCollector->start(withNextStatusChange: $cacheKey !== null);
 
-                // Field layout user conditions may be based on the user’s own content, so invalidate cached results
-                // when the user is saved
-                if ($schema->user) {
-                    $this->elementCaches->collectCacheTags(["element::{$schema->user->id}"]);
+                try {
+                    // Field layout conditions can depend on the schema user's content.
+                    if ($schema->user) {
+                        $dependencyCollector->addTags("element::{$schema->user->id}");
+                    }
+
+                    $result = GraphQL::executeQuery(
+                        $schemaDef,
+                        $query,
+                        $rootValue,
+                        $context,
+                        $variables,
+                        $operationName,
+                        null,
+                        $this->getValidationRules($debugMode, $isIntrospectionQuery),
+                    )
+                        ->setErrorsHandler($this->handleQueryErrors(...))
+                        ->toArray($debugMode ? DebugFlag::INCLUDE_DEBUG_MESSAGE | DebugFlag::INCLUDE_TRACE : DebugFlag::NONE);
+
+                    // Cache hits replay the GraphQL tag. Add it to enclosing collections on misses too.
+                    if ($cacheKey) {
+                        $dependencyCollector->addTags(self::CACHE_TAG);
+                    }
+                } finally {
+                    $dependencyCollector->stop($dependencies);
                 }
 
-                $result = GraphQL::executeQuery(
-                    $schemaDef,
-                    $query,
-                    $rootValue,
-                    $context,
-                    $variables,
-                    $operationName,
-                    null,
-                    $this->getValidationRules($debugMode, $isIntrospectionQuery),
-                )
-                    ->setErrorsHandler($this->handleQueryErrors(...))
-                    ->toArray($debugMode ? DebugFlag::INCLUDE_DEBUG_MESSAGE | DebugFlag::INCLUDE_TRACE : DebugFlag::NONE);
+                $dep = $dependencies->getTagDependency();
+                $duration = $dependencies->getDuration();
 
-                [$dep, $duration] = $this->elementCaches->stopCollectingCacheInfo();
-
-                if (empty($result['errors']) && $cacheKey && $this->shouldCache($result)) {
-                    $this->setCachedResult($cacheKey, $result, $dep, $duration);
+                // A temporary transform URL can expire the result during the query.
+                if (empty($result['errors']) && $cacheKey && $duration !== 0) {
+                    $this->storeResult($cacheKey, $result, $dependencies->getTags(), $dependencies->getExpiryDate());
                 }
             }
         }
@@ -391,7 +407,7 @@ class Gql
 
     public function invalidateCaches(): void
     {
-        TagDependency::invalidate(self::CACHE_TAG);
+        app(CacheInvalidator::class)->invalidateTags(self::CACHE_TAG);
     }
 
     /** @return array<string, mixed>|null */
@@ -399,39 +415,13 @@ class Gql
     {
         $data = DependencyCache::get($cacheKey);
 
-        if (! isset($data['result'], $data['cacheInfo']['tags'])) {
+        if (! is_array($data) || app(CacheInvalidator::class)->hasPending($data['tags'])) {
             return null;
         }
 
-        // If we're actively collecting cache info, register this cache's tags and duration
-        if ($this->elementCaches->isCollectingCacheInfo()) {
-            $this->elementCaches->collectCacheTags($data['cacheInfo']['tags']);
-            if (isset($data['cacheInfo']['expiryDate'])) {
-                $this->elementCaches->setCacheExpiryDate($data['cacheInfo']['expiryDate']);
-            }
-        }
+        app(CacheDependencyCollector::class)->apply($data['tags'], $data['expiryTimestamp']);
 
         return $data['result'];
-    }
-
-    /** @param array<array-key, mixed> $result */
-    private function shouldCache(array $result): bool
-    {
-        foreach ($result as $value) {
-            if (is_string($value)) {
-                if (str_contains(stripslashes($value), 'assets/generate-transform')) {
-                    return false;
-                }
-
-                continue;
-            }
-
-            if (is_array($value) && ! $this->shouldCache($value)) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     /** @param array<string, mixed> $result */
@@ -441,23 +431,29 @@ class Gql
         ?TagDependency $dependency = null,
         ?int $duration = null,
     ): void {
-        $dependency ??= new TagDependency;
+        $this->storeResult(
+            $cacheKey,
+            $result,
+            array_values(array_unique([...($dependency->tags ?? []), self::CACHE_TAG])),
+            $duration === null ? null : now()->addSeconds($duration),
+        );
+    }
 
-        // Add the global graphql cache tag
-        $dependency->tags[] = self::CACHE_TAG;
-
-        $cacheInfo = [
-            'tags' => $dependency->tags,
-        ];
-
-        if ($duration) {
-            $cacheInfo['expiryDate'] = now()->addSeconds($duration);
+    /**
+     * @param  array<string, mixed>  $result
+     * @param  list<string>  $tags  The result's tags, including {@see CACHE_TAG}
+     */
+    private function storeResult(string $cacheKey, array $result, array $tags, ?DateTimeInterface $expiry): void
+    {
+        if (app(CacheInvalidator::class)->hasPending($tags)) {
+            return;
         }
 
         DependencyCache::put($cacheKey, [
             'result' => $result,
-            'cacheInfo' => $cacheInfo,
-        ], $duration, $dependency);
+            'tags' => $tags,
+            'expiryTimestamp' => $expiry?->getTimestamp(),
+        ], $expiry, new TagDependency($tags));
     }
 
     /**
@@ -514,6 +510,73 @@ class Gql
         return $this->getPublicToken()?->getSchema();
     }
 
+    /**
+     * Returns the schema components as permission groups, for choosing a schema’s scope.
+     *
+     * @return Collection<int, PermissionGroup>
+     */
+    public function getSchemaPermissionGroups(): Collection
+    {
+        $schemaComponents = $this->getAllSchemaComponents();
+        $optionalPermissions = [
+            'directive:parseRefs' => [
+                'label' => t('{name} directive', [
+                    'name' => '@parseRefs',
+                ]),
+                'warning' => t('Can be exploited to reveal sensitive content by information disclosure attacks.'),
+            ],
+            'directive:transform' => [
+                'label' => t('{name} directive', [
+                    'name' => '@transform',
+                ]),
+                'warning' => t('Can be exploited by DoS attacks.'),
+            ],
+        ];
+
+        return $this->_schemaPermissionGroups($schemaComponents['queries'])
+            ->merge($this->_schemaPermissionGroups($schemaComponents['mutations']))
+            ->push(new PermissionGroup(
+                handle: 'optionalFeatures',
+                heading: t('Optional Features'),
+                permissions: $this->_schemaPermissionList($optionalPermissions),
+            ));
+    }
+
+    /**
+     * @param  array<string, array<string, array<string, mixed>>>  $categories
+     * @return Collection<int, PermissionGroup>
+     */
+    private function _schemaPermissionGroups(array $categories): Collection
+    {
+        return collect($categories)
+            ->filter()
+            ->map(fn (array $permissions, string $heading): PermissionGroup => new PermissionGroup(
+                handle: Str::toHandle($heading),
+                heading: $heading,
+                permissions: $this->_schemaPermissionList($permissions),
+            ))
+            ->values();
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $permissions
+     * @return Collection<int, Permission>
+     */
+    private function _schemaPermissionList(array $permissions): Collection
+    {
+        return collect($permissions)
+            ->map(fn (array $props, string $key): Permission => new Permission(
+                key: $key,
+                label: $props['label'] ?? $key,
+                info: $props['info'] ?? null,
+                warning: $props['warning'] ?? null,
+                nested: isset($props['nested'])
+                    ? $this->_schemaPermissionList($props['nested'])
+                    : new Collection,
+            ))
+            ->values();
+    }
+
     /** @return array{queries: array<string, SchemaComponents>, mutations: array<string, SchemaComponents>} */
     public function getAllSchemaComponents(): array
     {
@@ -539,6 +602,16 @@ class Gql
         // Users
         $label = t('Users');
         [$queries[$label], $mutations[$label]] = $this->userSchemaComponents();
+
+        // Eloquent elements
+        foreach (app(EloquentElements::class)->types() as $elementType) {
+            $label = $elementType::pluralDisplayName();
+            $queries[$label]["{$elementType::gqlScope()}:read"] = [
+                'label' => t('Query for {type}', ['type' => $elementType::pluralLowerDisplayName()]),
+                'authenticated' => fn (User $user): bool => $elementType::canViewIndex($user),
+            ];
+            $mutations[$label] ??= [];
+        }
 
         event($event = new GqlSchemaComponentsResolving(
             queries: $queries,
@@ -616,6 +689,10 @@ class Gql
 
         if ($includeMutations) {
             array_map($collect, $components['mutations']);
+
+            // Users can change their own addresses, and those of users they can edit
+            $scope[] = 'addresses.all:save';
+            $scope[] = 'addresses.all:delete';
         }
 
         $scope[] = 'directive:parseRefs';
@@ -625,11 +702,19 @@ class Gql
     }
 
     /**
-     * Returns a hash of a user’s current permissions.
+     * Returns a hash of a user’s current permissions, including whether the model policies of Eloquent element types
+     * let them view the type’s index, as a policy can base that on anything.
      */
     private function userPermissionsHash(User $user): string
     {
         $permissions = $user->admin ? ['*'] : app(UserPermissions::class)->getPermissionsByUserId($user->id)->all();
+
+        foreach (app(EloquentElements::class)->types() as $elementType) {
+            if (Gate::getPolicyFor($elementType::modelClass()) !== null) {
+                $permissions[] = "policy:{$elementType::gqlScope()}:".($elementType::canViewIndex($user) ? 'allow' : 'deny');
+            }
+        }
+
         sort($permissions);
 
         return md5(implode(',', $permissions));
@@ -781,6 +866,11 @@ class Gql
 
         $this->_saveTokenInternal($token);
 
+        // The project config change rebuilt the public token before its row existed, so cache the saved one, with its ID
+        if ($token->accessToken === GqlToken::PUBLIC_TOKEN) {
+            $this->_publicToken = $token;
+        }
+
         return true;
     }
 
@@ -790,6 +880,13 @@ class Gql
         ProjectConfigHelper::ensureAllGqlSchemasProcessed();
 
         $this->_publicToken = $this->_createPublicToken($event->newValue);
+
+        // Keep its ID, so saving it again updates its row rather than failing validation as a duplicate
+        if ($this->_publicToken) {
+            $this->_publicToken->id = $this->_createTokenQuery()
+                ->where('accessToken', GqlToken::PUBLIC_TOKEN)
+                ->value('id');
+        }
     }
 
     public function deleteTokenById(int $id): bool
@@ -952,7 +1049,7 @@ class Gql
     {
         return $this->_createSchemaQuery()
             ->get()
-            ->map(fn (object $result) => new GqlSchema((array) $result))
+            ->map(fn (object $result): GqlSchema => new GqlSchema((array) $result))
             ->all();
     }
 
@@ -1151,7 +1248,12 @@ class Gql
         // No cache key, if explicitly disabled
         $generalConfig = Cms::config();
 
-        if (! $generalConfig->enableGraphqlCaching) {
+        if (! $generalConfig->gql->enableCaching) {
+            return null;
+        }
+
+        // Results for session requests can depend on the session
+        if ($schema->session) {
             return null;
         }
 
@@ -1183,7 +1285,7 @@ class Gql
                 $cacheKey .= "::$user->id::".$this->userPermissionsHash($user);
 
                 // Field layout user conditions are commonly based on the user’s groups as well
-                $groupIds = array_map(fn (UserGroup $group) => $group->id, $user->getGroups());
+                $groupIds = array_map(fn (UserGroup $group): ?int => $group->id, $user->getGroups());
                 sort($groupIds);
                 $cacheKey .= '::'.implode(',', $groupIds);
             }
@@ -1233,14 +1335,14 @@ class Gql
     {
         $queries = $this->queryDefinitions();
 
-        TypeLoader::registerType('Query', fn () => call_user_func(Query::class.'::getType', $queries));
+        TypeLoader::registerType('Query', fn (): \GraphQL\Type\Definition\ObjectType => call_user_func(Query::class.'::getType', $queries));
     }
 
     private function _registerGqlMutations(): void
     {
         $mutations = $this->mutationDefinitions();
 
-        TypeLoader::registerType('Mutation', fn () => call_user_func(Mutation::class.'::getType', $mutations));
+        TypeLoader::registerType('Mutation', fn (): \GraphQL\Type\Definition\ObjectType => call_user_func(Mutation::class.'::getType', $mutations));
     }
 
     /**
@@ -1433,7 +1535,7 @@ class Gql
         usort($fields, fn (
             ElementContainerFieldInterface $a,
             ElementContainerFieldInterface $b,
-        ) => $a::displayName() <=> $b::displayName());
+        ): int => $a::displayName() <=> $b::displayName());
 
         foreach ($fields as $field) {
             $name = t($field->name, category: 'site');

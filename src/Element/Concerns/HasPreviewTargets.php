@@ -38,7 +38,7 @@ trait HasPreviewTargets
 
         // Normalize the targets
         return new Collection($event->previewTargets)
-            ->map(function (array $previewTarget) {
+            ->map(function (array $previewTarget): ?array {
                 if (isset($previewTarget['urlFormat'])) {
                     $url = trim(renderObjectTemplate(Env::parse($previewTarget['urlFormat']), $this));
 

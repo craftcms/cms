@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Mcp\SensitiveValues;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 it('redacts sensitive YAML values', function () {
     $diff = implode("\n", [

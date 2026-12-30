@@ -21,6 +21,7 @@ use CraftCms\Cms\Validation\Rules\UriFormatRule;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Validator;
+use ReflectionMethod;
 
 use function CraftCms\Cms\t;
 
@@ -42,20 +43,20 @@ class Routes
             'handle' => '[^\/]+',
             'slug' => '[^\/]+',
             'tag' => '[^\/]+',
-            'cpTrigger' => preg_quote(trim((string) Cms::config()->cpTrigger, '/'), '#') ?: '(?!)',
-            'actionTrigger' => preg_quote(trim(Cms::config()->actionTrigger, '/'), '#') ?: '(?!)',
+            'cpTrigger' => preg_quote(trim((string) Cms::config()->routing->cpTrigger, '/'), '#') ?: '(?!)',
+            'actionTrigger' => preg_quote(trim(Cms::config()->routing->actionTrigger, '/'), '#') ?: '(?!)',
             '*' => '[^\/]+',
         ];
     }
 
     public function cpTriggerRoutePrefix(): string
     {
-        return trim((string) Cms::config()->cpTrigger, '/') === '' ? '' : '{cpTrigger}';
+        return trim((string) Cms::config()->routing->cpTrigger, '/') === '' ? '' : '{cpTrigger}';
     }
 
     public function actionTriggerRoutePrefix(): string
     {
-        return trim(Cms::config()->actionTrigger, '/') === '' ? '' : '{actionTrigger}';
+        return trim(Cms::config()->routing->actionTrigger, '/') === '' ? '' : '{actionTrigger}';
     }
 
     public function cpActionTriggerRoutePrefix(): string
@@ -68,13 +69,13 @@ class Routes
 
     public function actionTriggerUriPrefix(): string
     {
-        return trim(Cms::config()->actionTrigger, '/');
+        return trim(Cms::config()->routing->actionTrigger, '/');
     }
 
     public function cpActionTriggerUriPrefix(): string
     {
         return $this->joinRoutePrefix([
-            trim((string) Cms::config()->cpTrigger, '/'),
+            trim((string) Cms::config()->routing->cpTrigger, '/'),
             $this->actionTriggerUriPrefix(),
         ]);
     }
@@ -86,7 +87,7 @@ class Routes
     {
         return implode('/', array_filter(
             $segments,
-            fn (?string $segment) => $segment !== null && $segment !== '',
+            fn (?string $segment): bool => $segment !== null && $segment !== '',
         ));
     }
 
@@ -109,8 +110,8 @@ class Routes
     public function localizedConfigPaths(string $getter): Collection
     {
         return $this->sites->getAllSites()
-            ->map(fn (Site $site) => Cms::config()->$getter($site->handle))
-            ->filter(fn (mixed $path) => is_string($path) && $path !== '')
+            ->map(fn (Site $site) => Cms::config()->{$getter}($site->handle))
+            ->filter(fn (mixed $path): bool => is_string($path) && $path !== '')
             ->unique()
             ->values();
     }
@@ -133,8 +134,8 @@ class Routes
         }
 
         $this->projectConfigRoutes = $this->getAllProjectConfigRoutes()
-            ->filter(fn (Route $route) => empty($route->siteUid) || $route->siteUid === $currentSiteUid)
-            ->unique(fn (Route $route) => $route->getUri())
+            ->filter(fn (Route $route): bool => empty($route->siteUid) || $route->siteUid === $currentSiteUid)
+            ->unique(fn (Route $route): string => $route->getUri())
             ->values()
             ->all();
 
@@ -160,7 +161,7 @@ class Routes
 
         $routes = collect($configRoutes)
             ->sortBy('sortOrder', SORT_NUMERIC)
-            ->filter(fn (array $route) => array_key_exists('siteUid', $route))
+            ->filter(fn (array $route): bool => array_key_exists('siteUid', $route))
             ->all();
 
         $allRoutes = [];
@@ -168,10 +169,11 @@ class Routes
         foreach ($routes as $uid => $route) {
             $route = new Route(
                 uriParts: $route['uriParts'] ?? [],
-                template: $route['template'],
+                template: $route['template'] ?? '',
                 siteUid: $route['siteUid'] ?? null,
                 uid: $uid,
                 sortOrder: isset($route['sortOrder']) ? (int) $route['sortOrder'] : null,
+                route: $route['route'] ?? null,
             );
 
             try {
@@ -196,6 +198,13 @@ class Routes
         event(new RouteSaving($route));
 
         $this->validateAndNormalize($route);
+
+        // Laravel reads braces in a route URI as parameters, so they can’t match literally
+        if (array_any($route->uriParts, fn (string|array $part): bool => is_string($part) && strpbrk($part, '{}') !== false)) {
+            throw new InvalidRouteException($route, [
+                'uriParts' => [t('Only tokens can be wrapped in braces.')],
+            ]);
+        }
 
         if ($route->uid !== null) {
             $sortOrder = $this->projectConfig->get(
@@ -229,9 +238,10 @@ class Routes
 
         event(new RouteDeleting(new Route(
             uriParts: $route['uriParts'] ?? [],
-            template: $route['template'],
+            template: $route['template'] ?? '',
             siteUid: $route['siteUid'],
             uid: $routeUid,
+            route: $route['route'] ?? null,
         )));
 
         $this->projectConfig->remove(
@@ -241,9 +251,10 @@ class Routes
 
         event(new RouteDeleted(new Route(
             uriParts: $route['uriParts'] ?? [],
-            template: $route['template'],
+            template: $route['template'] ?? '',
             siteUid: $route['siteUid'],
             uid: $routeUid,
+            route: $route['route'] ?? null,
         )));
 
         $this->projectConfigRoutes = null;
@@ -271,16 +282,21 @@ class Routes
     }
 
     /**
-     * Updates the route order.
-     *
      * @param  list<string>  $routeUids  An array of each of the route UIDs, in their new order.
      */
     public function updateRouteOrder(array $routeUids): void
     {
-        foreach ($routeUids as $order => $routeUid) {
+        $routes = $this->projectConfig->get(ProjectConfig::PATH_ROUTES) ?? [];
+        $sortOrder = 1;
+
+        foreach ($routeUids as $routeUid) {
+            if (! isset($routes[$routeUid])) {
+                continue;
+            }
+
             $this->projectConfig->set(
                 ProjectConfig::PATH_ROUTES.'.'.$routeUid.'.sortOrder',
-                $order + 1,
+                $sortOrder++,
                 'Reorder routes',
             );
         }
@@ -306,13 +322,37 @@ class Routes
     private function validateAndNormalize(Route $route): void
     {
         $route->normalize();
+        $uri = $route->getUri();
+
+        // Every request registers the project routes. For a global template route, only the URI can
+        // conflict with the current config. Leave error messages and site and controller checks to Laravel.
+        if (
+            $route->route === null && $route->siteUid === null &&
+            trim($route->template) !== '' && UriFormatRule::conflictingTrigger($uri) === null
+        ) {
+            return;
+        }
 
         $validator = Validator::make([
             'template' => $route->template,
+            'route' => $route->route,
             'siteUid' => $route->siteUid,
-            'uriParts' => $route->getUri(),
+            'uriParts' => $uri,
         ], [
-            'template' => ['required', 'string'],
+            'template' => ['required_without:route', 'string'],
+            'route' => ['nullable', 'string', function (string $attribute, string $value, callable $fail): void {
+                if (! RouteDestination::isValid($value) || ! RouteDestination::isController($value)) {
+                    $fail(t('Invalid controller action.'));
+
+                    return;
+                }
+
+                [$class, $method] = RouteDestination::controllerAction($value);
+
+                if (! class_exists($class) || ! method_exists($class, $method) || ! new ReflectionMethod($class, $method)->isPublic()) {
+                    $fail(t('Controller action {action} doesn’t exist.', ['action' => $value]));
+                }
+            }],
             'siteUid' => ['nullable', function (string $attribute, mixed $value, callable $fail): void {
                 try {
                     $this->sites->getSiteByUid((string) $value, true);

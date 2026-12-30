@@ -7,8 +7,10 @@ use CraftCms\Cms\Address\Models\Address as AddressModel;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Auth\SessionAuth;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementCaches;
@@ -18,6 +20,7 @@ use CraftCms\Cms\Element\ElementTypes;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Matrix;
@@ -27,7 +30,12 @@ use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Http\Controllers\Elements\ElementIndex\SaveElementIndexElementsController;
 use CraftCms\Cms\Release\Releases;
+use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Section\Sections;
+use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Fields as FieldsFacade;
+use CraftCms\Cms\Support\Facades\InputNamespace;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Conditions\EmailConditionRule;
 use CraftCms\Cms\User\Conditions\UserCondition;
@@ -35,6 +43,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Symfony\Component\DomCrawler\Crawler;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
@@ -158,6 +167,49 @@ it('aggregates validation errors when saving inline-edited elements', function (
         ->assertJsonPath("errors.$secondEntry->id.requiredField.0", fn (string $message) => $message !== '');
 });
 
+it('keys validation errors for drafts to their own rows', function () {
+    $entry = EntryModel::factory()->createElement();
+    $firstDraft = app(Drafts::class)->createDraft($entry, auth()->id(), 'First draft');
+    $secondDraft = app(Drafts::class)->createDraft($entry, auth()->id(), 'Second draft');
+
+    ($this->postSaveElements)([
+        'siteId' => $entry->siteId,
+        'namespace' => 'elementindex-test',
+        'elementindex-test' => [
+            "element-$firstDraft->id" => ['title' => str_repeat('a', 256)],
+            "element-$secondDraft->id" => ['title' => str_repeat('b', 256)],
+        ],
+    ])->assertOk()
+        ->assertJsonMissingPath("errors.$entry->id")
+        ->assertJsonPath("errors.$firstDraft->id.title.0", fn (string $message) => $message !== '')
+        ->assertJsonPath("errors.$secondDraft->id.title.0", fn (string $message) => $message !== '');
+});
+
+it('returns save-time validation errors and rolls back the batch', function () {
+    $entry = EntryModel::factory()->createElement(['slug' => 'entry-before']);
+    $canonical = EntryModel::factory()->createElement();
+    $draft = app(Drafts::class)->createDraft($canonical, auth()->id(), 'Draft');
+    DB::table(Table::ENTRIES)->where('id', $draft->id)->update([
+        'postDate' => '2026-01-01 00:00:00',
+        'expiryDate' => '2025-01-01 00:00:00',
+    ]);
+    // Entries save newest first, so the valid entry is saved before the draft fails
+    DB::table(Table::ENTRIES)->where('id', $entry->id)->update(['postDate' => '2026-06-01 00:00:00']);
+
+    ($this->postSaveElements)([
+        'siteId' => $entry->siteId,
+        'namespace' => 'elementindex-test',
+        'elementindex-test' => [
+            "element-$entry->id" => ['slug' => 'entry-after'],
+            "element-$draft->id" => ['slug' => 'draft-after'],
+        ],
+    ])->assertOk()
+        ->assertJsonMissingPath("errors.$entry->id")
+        ->assertJsonPath("errors.$draft->id.postDate.0", fn (string $message) => $message !== '');
+
+    expect(Entry::find()->id($entry->id)->status(null)->one()?->slug)->toBe('entry-before');
+});
+
 it('saves inline-edited elements in a batch', function () {
     $firstEntry = EntryModel::factory()->createElement([
         'title' => 'First Before Save',
@@ -181,6 +233,48 @@ it('saves inline-edited elements in a batch', function () {
 
     expect(Entry::find()->id($firstEntry->id)->status(null)->one()?->title)->toBe('First After Save')
         ->and(Entry::find()->id($secondEntry->id)->status(null)->one()?->title)->toBe('Second After Save');
+});
+
+it('saves inline-edited Content Block fields under the block’s handle', function () {
+    $headline = Field::factory()->create(['handle' => 'headline', 'type' => PlainText::class]);
+    FieldsFacade::refreshFields();
+    $headlineUid = Str::uuid()->toString();
+    $entry = EntryModel::factory()->withField('hero', ContentBlock::class, [
+        'fieldLayouts' => [
+            Str::uuid()->toString() => [
+                'tabs' => [[
+                    'name' => 'Content',
+                    'elements' => [[
+                        'uid' => $headlineUid,
+                        'type' => CustomField::class,
+                        'fieldUid' => $headline->uid,
+                    ]],
+                ]],
+            ],
+        ],
+    ], value: ['fields' => ['headline' => 'Old headline']])->createElementWithFields()->element;
+    $heroUid = $entry->getFieldLayout()->getCustomFieldElements()[0]->uid;
+
+    // Render the input the way the element index does, and post to the path it names
+    $html = InputNamespace::with('inline', fn () => InputNamespace::namespaceInputs(
+        fn () => $entry->getInlineAttributeInputHtml("contentBlock:$heroUid.field:$headline->uid"),
+        "element-$entry->id[fields]",
+    ));
+    $payload = Json::decode(new Crawler($html)->filter('craft-inline-attribute-ui')->attr('data-payload'));
+    $path = $payload['nodes'][0]['control']['path'];
+
+    expect($path)->toBe(['inline', "element-$entry->id", 'fields', 'hero', 'fields', 'headline']);
+
+    ($this->postSaveElements)([
+        'siteId' => $entry->siteId,
+        'namespace' => 'inline',
+        'modifiedDeltaNames' => ["inline[element-$entry->id]"],
+        ...Arr::undot([implode('.', $path) => 'New headline']),
+    ])->assertOk();
+
+    $saved = Entry::find()->id($entry->id)->status(null)->one();
+
+    expect($saved->getFieldValue('hero')->getFieldValue('headline'))->toBe('New headline');
 });
 
 it('saves embedded inline fields on an owner-specific clone without locked fields', function () {
@@ -321,7 +415,6 @@ it('ignores embedded ownership and derivative identity attributes from inline ed
     $fixture = embeddedInlineEditFixture();
     $unrelated = embeddedInlineEditFixture();
     $manager = $fixture['control']->props()['manager'];
-    $postedUid = (string) Str::uuid();
 
     ($this->postSaveElements)([
         ...$manager,
@@ -332,8 +425,6 @@ it('ignores embedded ownership and derivative identity attributes from inline ed
         'elementindex-test' => [
             "element-{$fixture['nested']->id}" => [
                 'title' => 'Safely updated',
-                'uid' => $postedUid,
-                'canonicalId' => $unrelated['nested']->id,
                 'draftId' => $unrelated['draft']->draftId,
                 'revisionId' => 999999,
                 'fieldId' => $unrelated['field']->id,
@@ -352,7 +443,6 @@ it('ignores embedded ownership and derivative identity attributes from inline ed
 
     expect($draftNested)->not->toBeNull()
         ->and($draftNested->title)->toBe('Safely updated')
-        ->and($draftNested->uid)->not->toBe($postedUid)
         ->and($draftNested->getCanonicalId())->toBe($fixture['nested']->id)
         ->and($draftNested->draftId)->toBeNull()
         ->and($draftNested->revisionId)->toBeNull()
@@ -478,15 +568,16 @@ it('rolls back prior saves when a later element fails', function () {
         'title' => 'Second Before Save',
     ]);
 
-    app()->instance(Elements::class, new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), $secondEntry->id) extends Elements
+    app()->instance(Elements::class, new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class), $secondEntry->id) extends Elements
     {
         public function __construct(
             ElementTypes $elementTypes,
             ElementCaches $elementCaches,
             Releases $releases,
+            CacheInvalidator $cacheInvalidator,
             private readonly int $failingElementId,
         ) {
-            parent::__construct($elementTypes, $elementCaches, $releases);
+            parent::__construct($elementTypes, $elementCaches, $releases, $cacheInvalidator);
         }
 
         public function saveElement(
@@ -537,8 +628,8 @@ it('preserves the legacy action route contract for save-elements', function () {
     ]);
 
     postJson('/'.implode('/', array_filter([
-        Cms::config()->cpTrigger,
-        Cms::config()->actionTrigger,
+        Cms::config()->routing->cpTrigger,
+        Cms::config()->routing->actionTrigger,
         'element-indexes/save-elements',
     ])), [
         'elementType' => Entry::class,
@@ -553,3 +644,76 @@ it('preserves the legacy action route contract for save-elements', function () {
 
     expect(Entry::find()->id($entry->id)->status(null)->one()?->title)->toBe('After Save');
 });
+
+it('doesn’t let non-admins inline-edit other users’ usernames', function () {
+    Edition::set(Edition::Pro);
+
+    $admin = UserModel::factory()->admin()->createElement(['username' => 'original-admin']);
+
+    actingAs(UserModel::factory()
+        ->withPermissions(['accessCp', 'viewUsers', 'editUsers'])
+        ->createElement());
+
+    postJson(action(SaveElementIndexElementsController::class), [
+        'elementType' => User::class,
+        'siteId' => $admin->siteId,
+        'namespace' => 'elementindex-test',
+        'elementindex-test' => [
+            "element-$admin->id" => [
+                'username' => 'renamed-by-editor',
+                'firstName' => 'Updated',
+            ],
+        ],
+    ])->assertOk();
+
+    $adminRecord = DB::table(Table::USERS)->where('id', $admin->id)->first();
+
+    expect($adminRecord->username)->toBe('original-admin')
+        ->and($adminRecord->firstName)->toBe('Updated');
+});
+
+it('rejects inline edits that post an element ID', function (string $attribute) {
+    Edition::set(Edition::Pro);
+    $allowedSection = Section::factory()->create();
+    $deniedSection = Section::factory()->create();
+    $editor = UserModel::factory()->withPermissions([
+        'accessCp',
+        "viewEntries:$allowedSection->uid",
+        "saveEntries:$allowedSection->uid",
+        "viewPeerEntries:$allowedSection->uid",
+        "savePeerEntries:$allowedSection->uid",
+    ])->createElement();
+    app(Sections::class)->refreshSections();
+    $entry = EntryModel::factory()->forSection($allowedSection)->createElement(['title' => 'Editable entry']);
+    $target = EntryModel::factory()->forSection($deniedSection)->createElement(['title' => 'Protected entry']);
+    actingAs($editor);
+
+    ($this->postSaveElements)([
+        'siteId' => $entry->siteId,
+        'namespace' => 'elementindex-test',
+        'elementindex-test' => [
+            "element-$target->id" => ['title' => 'Changed'],
+        ],
+    ])->assertForbidden();
+
+    ($this->postSaveElements)([
+        'siteId' => $entry->siteId,
+        'namespace' => 'elementindex-test',
+        'elementindex-test' => [
+            "element-$entry->id" => [
+                $attribute => $attribute === 'uid' ? $target->uid : $target->id,
+                'title' => 'Changed',
+            ],
+        ],
+    ])->assertBadRequest();
+
+    $savedEntry = Entry::find()->id($entry->id)->status(null)->one();
+    $savedTarget = Entry::find()->id($target->id)->status(null)->one();
+
+    expect($savedTarget->title)->toBe('Protected entry')
+        ->and($savedTarget->sectionId)->toBe($deniedSection->id)
+        ->and($savedTarget->uid)->toBe($target->uid)
+        ->and($savedEntry->title)->toBe('Editable entry')
+        ->and($savedEntry->uid)->toBe($entry->uid)
+        ->and($savedEntry->getCanonicalId())->toBe($entry->id);
+})->with(['id', 'uid', 'canonicalId']);

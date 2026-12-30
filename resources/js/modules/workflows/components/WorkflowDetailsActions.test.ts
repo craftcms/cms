@@ -7,6 +7,12 @@ import type {
 } from '@/modules/elements/composables/useElementEditor';
 import WorkflowDetailsActions from './WorkflowDetailsActions.vue';
 
+const confirmInDialog = vi.hoisted(() => vi.fn());
+vi.mock('@craftcms/ui/utilities/confirm-dialog', () => ({confirmInDialog}));
+
+/** Lets a confirm dialog's mocked answer arrive. */
+const answered = () => new Promise((resolve) => setTimeout(resolve));
+
 const messages = vi.hoisted(() => ({
   showMessage: vi.fn(),
   notice: vi.fn(),
@@ -65,10 +71,7 @@ describe('WorkflowDetailsActions', () => {
   beforeEach(() => {
     requestSpy.mockReset();
     Object.values(messages).forEach((fn) => fn.mockReset());
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => true)
-    );
+    confirmInDialog.mockReset().mockResolvedValue(true);
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response('<svg></svg>'))
@@ -151,9 +154,9 @@ describe('WorkflowDetailsActions', () => {
     expect(action('Override approval')).toBeTruthy();
     expect(action('Restart workflow')).toBeTruthy();
 
-    vi.mocked(window.confirm).mockReturnValueOnce(false);
+    confirmInDialog.mockResolvedValueOnce(false);
     action('Override approval').click();
-    await nextTick();
+    await answered();
     expect(requestSpy).not.toHaveBeenCalled();
 
     action('Override approval').click();
@@ -161,12 +164,19 @@ describe('WorkflowDetailsActions', () => {
     action('Restart workflow').click();
     await vi.waitFor(() => expect(requestSpy).toHaveBeenCalledTimes(2));
 
-    expect(window.confirm).toHaveBeenCalledWith(
-      'This will bypass the remaining workflow requirements and approve the draft. Are you sure?'
-    );
-    expect(window.confirm).toHaveBeenCalledWith(
-      'This will discard all approvals and restart the workflow from its first stage. Are you sure?'
-    );
+    expect(confirmInDialog).toHaveBeenCalledWith({
+      label: 'Override approval',
+      message:
+        'This will bypass the remaining workflow requirements and approve the draft. Are you sure?',
+      confirmLabel: 'Override approval',
+      variant: 'primary',
+    });
+    expect(confirmInDialog).toHaveBeenCalledWith({
+      label: 'Restart workflow',
+      message:
+        'This will discard all approvals and restart the workflow from its first stage. Are you sure?',
+      confirmLabel: 'Restart',
+    });
     expect(requestSpy.mock.calls.map(([request]) => request.url)).toEqual([
       '/admin/workflows/41/override',
       '/admin/workflows/41/restart',

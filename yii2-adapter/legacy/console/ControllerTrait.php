@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -47,7 +48,7 @@ trait ControllerTrait
      * @see \yii\base\BaseObject::init()
      * @since 4.4.0
      */
-    public function init()
+    public function init(): void
     {
         parent::init();
         $this->checkTty();
@@ -148,7 +149,6 @@ trait ControllerTrait
      * Returns whether a command should be executed depending on whether it's being run as a root user,
      * and whether they're OK with that.
      *
-     * @return bool
      * @since 3.7.0
      */
     protected function checkRootUser(): bool
@@ -170,24 +170,20 @@ trait ControllerTrait
             if ($uid = (int)getenv('SUDO_UID')) {
                 // Silently clobber any sudo credentials on the invoking user to avoid privilege escalations later on
                 // ref. https://github.com/composer/composer/issues/5119
-                silence(function() use ($uid): void {
+                silence(function () use ($uid): void {
                     exec("sudo -u \\#$uid sudo -K > /dev/null 2>&1");
                 });
             }
         }
 
         // Silently clobber any remaining sudo leases on the current user as well to avoid privilege escalations
-        silence(function(): void {
+        silence(function (): void {
             exec('sudo -K > /dev/null 2>&1');
         });
 
         return true;
     }
 
-    /**
-     * @param string $command
-     * @param bool $withScriptName
-     */
     protected function outputCommand(string $command, bool $withScriptName = true): void
     {
         Console::outputCommand($command, $withScriptName);
@@ -196,15 +192,12 @@ trait ControllerTrait
     /**
      * Creates a function for the `validator` option of `Controller::prompt`.
      *
-     * @param Model $model
-     * @param string $attribute
-     * @return callable
      * @since 3.7.0
      */
     protected function createAttributeValidator(Model $model, string $attribute): callable
     {
-        return function($input, ?string &$error) use ($model, $attribute) {
-            $model->$attribute = $input;
+        return function ($input, ?string &$error) use ($model, $attribute): bool {
+            $model->{$attribute} = $input;
 
             if (!$model->validate([$attribute])) {
                 $error = $model->errors()->first($attribute);
@@ -276,8 +269,6 @@ trait ControllerTrait
     /**
      * Converts Markdown to be better readable in console environments by applying some ANSI format.
      *
-     * @param string $markdown
-     * @return string
      * @since 4.4.0
      */
     public function markdownToAnsi(string $markdown): string

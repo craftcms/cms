@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,17 +21,12 @@ use GraphQL\Type\Definition\Type;
 use yii\base\InvalidConfigException;
 
 /**
- * Class Tag
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  * @deprecated in 6.0.0
  */
 class Tag extends Mutation
 {
-    /**
-     * @inheritdoc
-     */
     public static function getMutations(): array
     {
         if (!GqlHelper::canMutateTags()) {
@@ -74,8 +70,6 @@ class Tag extends Mutation
     /**
      * Create the per-tag-group save mutation.
      *
-     * @param TagGroup $tagGroup
-     * @return array
      * @throws InvalidConfigException
      */
     public static function createSaveMutation(TagGroup $tagGroup): array

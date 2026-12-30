@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Jobs\ReplaceRelations;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
@@ -11,6 +12,7 @@ use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Users;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -184,6 +186,51 @@ it('continues when saving a changed element fails', function () {
     $job->process($source);
 
     expect($source->getCustomFieldRawValue('relatedEntries'))->toBe([$newTarget->id]);
+});
+
+it('replaces relations in drafts, provisional drafts, and disabled elements', function () {
+    $oldTarget = EntryModel::factory()->createElement();
+    $newTarget = EntryModel::factory()->createElement();
+    $otherTarget = EntryModel::factory()->createElement();
+
+    $disabled = EntryModel::factory()
+        ->withField('disabledLinks', Entries::class, value: [$oldTarget->id])
+        ->createElementWithFields()
+        ->element;
+    $disabled->enabled = false;
+    expect(Elements::saveElement($disabled))->toBeTrue();
+
+    $canonical = EntryModel::factory()
+        ->withField('relatedEntries', Entries::class, value: [$otherTarget->id])
+        ->createElementWithFields()
+        ->element;
+
+    $draft = app(Drafts::class)->createDraft($canonical, auth()->id());
+    $draft->setFieldValue('relatedEntries', [$oldTarget->id]);
+    expect(Elements::saveElement($draft))->toBeTrue();
+
+    // Another user's unsaved changes to the entry
+    $editor = UserModel::factory()->active()->create();
+    $provisional = app(Drafts::class)->createDraft($canonical, $editor->id, provisional: true);
+    $provisional->setFieldValue('relatedEntries', [$oldTarget->id]);
+    expect(Elements::saveElement($provisional))->toBeTrue();
+
+    ReplaceRelations::create(EntryElement::class, EntryElement::class, [$oldTarget->id], $newTarget->id)->handle();
+
+    $relatedIds = fn (int $sourceId, string $handle) => EntryElement::find()
+        ->id($sourceId)
+        ->status(null)
+        ->drafts(null)
+        ->provisionalDrafts(null)
+        ->one()
+        ->getFieldValue($handle)
+        ->status(null)
+        ->ids();
+
+    expect($relatedIds($disabled->id, 'disabledLinks'))->toBe([$newTarget->id])
+        ->and($relatedIds($draft->id, 'relatedEntries'))->toBe([$newTarget->id])
+        ->and($relatedIds($provisional->id, 'relatedEntries'))->toBe([$newTarget->id])
+        ->and($relatedIds($canonical->id, 'relatedEntries'))->toBe([$otherTarget->id]);
 });
 
 class TestReplaceRelations extends ReplaceRelations

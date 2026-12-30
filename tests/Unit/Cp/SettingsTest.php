@@ -8,7 +8,7 @@ use CraftCms\Cms\Support\File;
 
 use function CraftCms\Cms\t;
 
-beforeEach(fn () => app(Settings::class)->remove('Extend', 'mcp'));
+beforeEach(fn () => app(Settings::class)->remove('Extend', 'mcp', 'graphql'));
 
 it('adds settings lazily for the current mode', function () {
     $settings = app(Settings::class);

@@ -3,6 +3,7 @@ import {beforeEach, describe, expect, it} from 'vite-plus/test';
 import './link.js';
 import type CraftButton from '../button/button.js';
 import type CraftLink from './link.js';
+import {mutate} from '../../../test/mutations';
 
 async function createLink(
   anchor = '<a href="https://www.imdb.com/title/tt1674773/">www.imdb.com/title/tt1674773/</a>',
@@ -156,9 +157,9 @@ describe('craft-link', () => {
 
   it('follows changes to the link', async () => {
     const element = await createLink();
-    element.querySelector('a')!.setAttribute('href', 'https://craftcms.com/');
-    await new Promise((resolve) => setTimeout(resolve));
-    await element.updateComplete;
+    await mutate(element, () => {
+      element.querySelector('a')!.setAttribute('href', 'https://craftcms.com/');
+    });
 
     expect(query(element, '.details__address')!.textContent).toBe(
       'https://craftcms.com/'

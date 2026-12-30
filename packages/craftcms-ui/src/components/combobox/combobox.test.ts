@@ -4,6 +4,20 @@ import type {ComboboxItem} from './combobox.js';
 import './combobox.js';
 import type CraftOptionGroup from '../option/option-group.js';
 import type CraftOption from '../option/option.js';
+import type {LitElement} from 'lit';
+
+async function settleOptions(combobox: CraftCombobox): Promise<void> {
+  do {
+    await combobox.updateComplete;
+  } while (combobox.isUpdatePending);
+  await Promise.all(
+    [
+      ...combobox.querySelectorAll<LitElement>(
+        'craft-option, craft-option-group, craft-combobox-token'
+      ),
+    ].map((element) => element.updateComplete)
+  );
+}
 
 function makeOptions(count: number): ComboboxItem[] {
   return Array.from({length: count}, (_, i) => ({
@@ -21,10 +35,7 @@ async function createFixture(
   configure(combobox);
   document.body.append(combobox);
 
-  await combobox.updateComplete;
-  // Let the option render settle.
-  await new Promise((resolve) => setTimeout(resolve));
-  await combobox.updateComplete;
+  await settleOptions(combobox);
   return combobox;
 }
 
@@ -41,8 +52,7 @@ async function typeQuery(combobox: CraftCombobox, value: string) {
   const input = combobox.querySelector('input')!;
   input.value = value;
   input.dispatchEvent(new Event('input', {bubbles: true}));
-  await combobox.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
+  await settleOptions(combobox);
 }
 
 beforeEach(() => {
@@ -151,8 +161,7 @@ describe('craft-combobox', () => {
       (el) => el.textContent?.trim() === 'Offline'
     ) as HTMLElement;
     offline.click();
-    await combobox.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve));
+    await settleOptions(combobox);
 
     expect(combobox.value).toBe('0');
     expect(emitted).toBe(true);
@@ -184,8 +193,7 @@ describe('craft-combobox', () => {
       input.dispatchEvent(
         new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})
       );
-      await combobox.updateComplete;
-      await new Promise((resolve) => setTimeout(resolve));
+      await settleOptions(combobox);
 
       expect(combobox.value).toBe('markdown');
       expect(input.value).toBe('Markdown');
@@ -254,8 +262,7 @@ describe('craft-combobox', () => {
       (el) => el.textContent?.trim() === 'Money'
     ) as HTMLElement;
     money.click();
-    await combobox.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve));
+    await settleOptions(combobox);
 
     expect(
       combobox.shadowRoot
@@ -296,8 +303,7 @@ describe('craft-combobox', () => {
       c.options = [{label: 'Canada', value: 'ca'}];
       c.value = 'ca';
     });
-    await combobox.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve));
+    await settleOptions(combobox);
 
     const clear = combobox.shadowRoot?.querySelector(
       '.clear'
@@ -321,6 +327,35 @@ describe('craft-combobox', () => {
       c.value = 'en-US';
     });
     expect(combobox.value).toBe('en-US');
+  });
+
+  it('clears a requireOptionMatch value when the textbox is emptied', async () => {
+    const combobox = await createFixture((c) => {
+      c.requireOptionMatch = true;
+      c.options = [
+        {label: 'Documents', value: 'documents'},
+        {label: 'Images', value: 'images'},
+      ];
+      c.value = 'images';
+    });
+    let changes = 0;
+    combobox.addEventListener('change', () => changes++);
+    const input = combobox.querySelector('input')!;
+    input.focus();
+
+    // Unmatched text keeps the selected option until another one is picked.
+    await typeQuery(combobox, 'Imag');
+    expect(combobox.value).toBe('images');
+
+    await typeQuery(combobox, '');
+    expect(combobox.value).toBe('');
+
+    input.blur();
+    await combobox.updateComplete;
+
+    expect(combobox.value).toBe('');
+    expect(input.value).toBe('');
+    expect(changes).toBe(1);
   });
 
   it('displays the matching option label for an initial value', async () => {
@@ -429,8 +464,7 @@ describe('craft-combobox', () => {
       input.focus();
       input.value = value;
       input.dispatchEvent(new Event('input', {bubbles: true}));
-      await combobox.updateComplete;
-      await new Promise((resolve) => setTimeout(resolve));
+      await settleOptions(combobox);
     }
 
     // Typing alters but does not commit.
@@ -464,8 +498,7 @@ describe('craft-combobox', () => {
       input.focus();
       input.value = v;
       input.dispatchEvent(new Event('input', {bubbles: true}));
-      await combobox.updateComplete;
-      await new Promise((resolve) => setTimeout(resolve));
+      await settleOptions(combobox);
       expect(combobox.value).toBe(v);
     }
   });
@@ -484,8 +517,7 @@ describe('craft-combobox', () => {
     input.dispatchEvent(
       new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true})
     );
-    await combobox.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve));
+    await settleOptions(combobox);
 
     expect(combobox.open).toBe(true);
     expect(optionEls(combobox).length).toBe(2);
@@ -584,9 +616,7 @@ it('adopts a value naming an option from a replaced option set', async () => {
   ];
   combobox.value = 'matrix';
 
-  await combobox.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
-  await combobox.updateComplete;
+  await settleOptions(combobox);
 
   expect(combobox.value).toBe('matrix');
   // Setting the value from code is silent, as on a native control.

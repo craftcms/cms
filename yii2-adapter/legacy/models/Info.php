@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -30,11 +31,6 @@ class Info extends Model
     public ?string $version = null;
 
     /**
-     * @var string Schema version
-     */
-    public string $schemaVersion = '0';
-
-    /**
      * @var bool Maintenance
      */
     public bool $maintenance = false;
@@ -60,14 +56,11 @@ class Info extends Model
      */
     public ?DateTime $dateCreated = null;
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
         $rules[] = [['id'], 'number', 'integerOnly' => true];
-        $rules[] = [['version', 'schemaVersion'], 'required'];
+        $rules[] = [['version'], 'required'];
         return $rules;
     }
 }

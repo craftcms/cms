@@ -29,7 +29,7 @@ trait HasActions
         $actions = Collection::make(static::defineActions($source));
 
         $hasActionType = fn (string $type) => $actions->contains(
-            fn ($action) => (
+            fn ($action): bool => (
                 $action === $type ||
                 $action instanceof $type ||
                 is_subclass_of($action, $type) ||
@@ -42,7 +42,7 @@ trait HasActions
         );
 
         $hasClientAction = fn (string $key) => $actions->contains(
-            fn ($action) => $action instanceof ClientAction && $action->key === $key,
+            fn ($action): bool => $action instanceof ClientAction && $action->key === $key,
         );
 
         // Prepend Duplicate?
@@ -66,7 +66,7 @@ trait HasActions
 
         // Add Compare, after the Duplicate actions?
         if (! $hasClientAction('compare')) {
-            $isDuplicate = fn ($action) => $action === Duplicate::class
+            $isDuplicate = fn ($action): bool => $action === Duplicate::class
                 || $action instanceof Duplicate
                 || (is_array($action) && ($action['type'] ?? null) === Duplicate::class);
             // By position, not key: element types can key their actions.

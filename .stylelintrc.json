@@ -1,5 +1,9 @@
 {
-  "plugins": ["stylelint-use-logical-spec"],
+  "plugins": [
+    "stylelint-use-logical-spec",
+    "./scripts/stylelint-has-argument.mjs",
+    "./scripts/stylelint-has-subject.mjs"
+  ],
   "overrides": [
     {
       "files": ["**/*.vue", "**/*.html"],
@@ -24,9 +28,29 @@
           "max-height",
           "min-height",
           "min-width",
-          "max-width"
+          "max-width",
+          "overflow",
+          "overflow-x",
+          "overflow-y",
+          "overscroll-behavior-x",
+          "overscroll-behavior-y",
+          "border-width",
+          "resize",
+          "scroll-snap-type",
+          "vw",
+          "svw",
+          "lvw",
+          "dvw",
+          "cqw",
+          "vh",
+          "svh",
+          "lvh",
+          "dvh",
+          "cqh"
         ]
       }
-    ]
+    ],
+    "craft/has-argument-positive": true,
+    "craft/has-subject-only": true
   }
 }

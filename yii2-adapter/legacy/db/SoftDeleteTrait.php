@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -75,7 +76,7 @@ use yii2tech\ar\softdelete\SoftDeleteBehavior;
 trait SoftDeleteTrait
 {
     /**
-     * @return ActiveQuery
+     * @return ActiveQuery<static>
      */
     public static function find(): ActiveQuery
     {
@@ -85,7 +86,7 @@ trait SoftDeleteTrait
     }
 
     /**
-     * @return ActiveQuery
+     * @return ActiveQuery<static>
      */
     public static function findWithTrashed(): ActiveQuery
     {
@@ -93,23 +94,20 @@ trait SoftDeleteTrait
     }
 
     /**
-     * @return ActiveQuery
+     * @return ActiveQuery<static>
      */
     public static function findTrashed(): ActiveQuery
     {
         return static::find()->where(['not', ['dateDeleted' => null]]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         $behaviors = parent::behaviors();
         $behaviors['softDelete'] = [
             'class' => SoftDeleteBehavior::class,
             'softDeleteAttributeValues' => [
-                'dateDeleted' => fn() => Query::prepareDateForDb(new DateTime()),
+                'dateDeleted' => fn (): ?string => Query::prepareDateForDb(new DateTime()),
             ],
         ];
         return $behaviors;

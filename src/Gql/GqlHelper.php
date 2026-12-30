@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Gql;
 
 use CraftCms\Cms\Asset\AssetTransformers;
+use CraftCms\Cms\Asset\Data\AssetTransformResult;
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Asset\Exceptions\ImageTransformException;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
@@ -21,6 +23,7 @@ use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\Directives\Directive;
 use CraftCms\Cms\Gql\Exceptions\GqlException;
 use CraftCms\Cms\Gql\Gql as GqlService;
+use CraftCms\Cms\Image\ImageTransformHelper;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Shared\Exceptions\NotSupportedException;
 use CraftCms\Cms\Site\Data\Site;
@@ -30,6 +33,7 @@ use CraftCms\Cms\Support\File;
 use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Elements\User;
 use GraphQL\Error\Error;
+use GraphQL\Error\UserError;
 use GraphQL\Executor\Executor;
 use GraphQL\Executor\Values;
 use GraphQL\Language\Parser;
@@ -68,7 +72,7 @@ class GqlHelper
 
         foreach ((array) $components as $component) {
             $component = strtolower($component);
-            $found = array_any($schema->scope, fn ($scopeComponent) => str_starts_with(strtolower((string) $scopeComponent), $component));
+            $found = array_any($schema->scope, fn ($scopeComponent): bool => str_starts_with(strtolower((string) $scopeComponent), $component));
             if (! $found) {
                 return false;
             }
@@ -167,7 +171,7 @@ class GqlHelper
             return $fields;
         }
 
-        return array_values(array_filter($fields, fn (FieldInterface $field) => self::isFieldEditableByUser($field, $user)));
+        return array_values(array_filter($fields, fn (FieldInterface $field): bool => self::isFieldEditableByUser($field, $user)));
     }
 
     /**
@@ -229,7 +233,7 @@ class GqlHelper
     {
         $lockedHandles = ElementHelper::setEditableFieldValuesFromRequest($element, $values);
 
-        if (! empty($lockedHandles)) {
+        if ($lockedHandles !== []) {
             throw new Error(sprintf(
                 'You don’t have permission to edit the following fields: %s',
                 implode(', ', $lockedHandles),
@@ -330,7 +334,7 @@ class GqlHelper
 
         $search = strtolower("$component:$action");
 
-        return array_any($schema->scope, fn ($scopeComponent) => strtolower((string) $scopeComponent) === $search);
+        return array_any($schema->scope, fn ($scopeComponent): bool => strtolower((string) $scopeComponent) === $search);
     }
 
     /**
@@ -417,9 +421,9 @@ class GqlHelper
      */
     public static function getUnionType(string $typeName, array $includedTypes, ?callable $resolveFunction = null): UnionType
     {
-        $resolveFunction ??= fn (ElementInterface $value) => $value->getGqlTypeName();
+        $resolveFunction ??= fn (ElementInterface $value): string => $value->getGqlTypeName();
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn () => new UnionType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): UnionType => new UnionType([
             'name' => $typeName,
             'types' => $includedTypes,
             'resolveType' => $resolveFunction,
@@ -447,7 +451,7 @@ class GqlHelper
         $schema = new GqlSchema(['name' => 'Full Schema', 'uid' => '*']);
 
         // Fetch all nested components
-        $traverser = function ($group) use ($schema, &$traverser) {
+        $traverser = function ($group) use ($schema, &$traverser): void {
             foreach ($group as $component => $config) {
                 $schema->scope[] = $component;
 
@@ -502,13 +506,23 @@ class GqlHelper
     {
         // `immediately` controls generation rather than the transform itself.
         unset($arguments['immediately']);
-        $handle = $arguments['handle'] ?? null;
+        $handle = $arguments['handle'] ?? $arguments['transform'] ?? null;
+        unset($arguments['handle'], $arguments['transform']);
 
         if ($handle === null) {
             return $arguments;
         }
 
-        unset($arguments['handle']);
+        try {
+            $transform = ImageTransformHelper::normalizeTransform($handle);
+        } catch (ImageTransformException) {
+            $transform = null;
+        }
+
+        if ($transform === null) {
+            throw new UserError("Invalid transform handle: $handle");
+        }
+
         $arguments['transform'] = $handle;
 
         return $arguments;
@@ -526,7 +540,7 @@ class GqlHelper
     ): mixed {
         try {
             $result = $immediately
-                ? app(AssetTransformers::class)->withImmediateTransforms(fn () => $asset->transform($definition))
+                ? app(AssetTransformers::class)->withImmediateTransforms(fn (): AssetTransformResult => $asset->transform($definition))
                 : $asset->transform($definition);
         } catch (NotSupportedException) {
             // Assets the transformer can’t transform, such as videos in a mixed Assets field, resolve untransformed.
@@ -603,7 +617,7 @@ class GqlHelper
         $allowedSiteUids = $allowedEntities['sites'] ?? [];
 
         return Sites::getAllSites(true)
-            ->filter(fn (Site $site) => in_array($site->uid, $allowedSiteUids, true))
+            ->filter(fn (Site $site): bool => in_array($site->uid, $allowedSiteUids, true))
             ->values()
             ->all();
     }
@@ -632,12 +646,12 @@ class GqlHelper
 
     public static function eagerLoadComplexity(): callable
     {
-        return static fn ($childComplexity) => $childComplexity + GqlService::GRAPHQL_COMPLEXITY_EAGER_LOAD;
+        return static fn ($childComplexity): int|float => $childComplexity + GqlService::GRAPHQL_COMPLEXITY_EAGER_LOAD;
     }
 
     public static function singleQueryComplexity(): callable
     {
-        return static fn ($childComplexity) => $childComplexity + GqlService::GRAPHQL_COMPLEXITY_QUERY;
+        return static fn ($childComplexity): int|float => $childComplexity + GqlService::GRAPHQL_COMPLEXITY_QUERY;
     }
 
     /**
@@ -645,7 +659,7 @@ class GqlHelper
      */
     public static function relatedArgumentComplexity(int $baseComplexity = GqlService::GRAPHQL_COMPLEXITY_QUERY): callable
     {
-        return static function ($childComplexity, $args) use ($baseComplexity) {
+        return static function ($childComplexity, $args) use ($baseComplexity): float|int {
             $complexityScore = $childComplexity + $baseComplexity;
 
             foreach (array_keys($args) as $argumentName) {
@@ -660,7 +674,7 @@ class GqlHelper
 
     public static function nPlus1Complexity(): callable
     {
-        return static fn ($childComplexity) => $childComplexity + GqlService::GRAPHQL_COMPLEXITY_NPLUS1;
+        return static fn ($childComplexity): int|float => $childComplexity + GqlService::GRAPHQL_COMPLEXITY_NPLUS1;
     }
 
     /**
@@ -693,7 +707,7 @@ class GqlHelper
     public static function getSchemaContainedSections(?GqlSchema $schema = null): array
     {
         return Sections::getAllSections()
-            ->filter(fn (Section $section) => static::isSchemaAwareOf("sections.$section->uid", $schema))
+            ->filter(fn (Section $section): bool => static::isSchemaAwareOf("sections.$section->uid", $schema))
             ->all();
     }
 
@@ -709,7 +723,7 @@ class GqlHelper
             $fieldsService->getNestedEntryFieldTypes()->all()
         ));
 
-        return array_filter($fields, fn (ElementContainerFieldInterface $field) => static::isSchemaAwareOf("nestedentryfields.$field->uid", $schema));
+        return array_filter($fields, fn (ElementContainerFieldInterface $field): bool => static::isSchemaAwareOf("nestedentryfields.$field->uid", $schema));
     }
 
     /**
@@ -743,7 +757,7 @@ class GqlHelper
         }
         $tok = trim($tok);
 
-        return in_array($tok, ['__schema', '__type']);
+        return in_array($tok, ['__schema', '__type'], true);
     }
 
     public static function isMutation(string $query, ?string $operationName = null): bool

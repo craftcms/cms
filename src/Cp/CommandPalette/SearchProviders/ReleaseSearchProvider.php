@@ -41,7 +41,7 @@ readonly class ReleaseSearchProvider implements SearchProvider
     public function isAvailable(CraftUser $user): bool
     {
         return Edition::get()->supportsReleases()
-            && (Sections::getTotalEditableSections() || $user->can('manageReleases'));
+            && (Sections::hasEditableSections() || $user->can('manageReleases'));
     }
 
     public function search(string $query, CraftUser $user): iterable
@@ -58,7 +58,7 @@ readonly class ReleaseSearchProvider implements SearchProvider
             ->orderByDesc('dateCreated')
             ->limit(self::LIMIT)
             ->get()
-            ->map(fn (Release $release) => new CommandPaletteItem()
+            ->map(fn (Release $release): CommandPaletteItem => new CommandPaletteItem()
                 ->id("release-$release->id")
                 ->label($release->name)
                 ->hint($this->hint($release))

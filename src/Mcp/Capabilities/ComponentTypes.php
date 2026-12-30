@@ -9,10 +9,10 @@ use CraftCms\Cms\Component\Kinds\ComponentKind;
 use CraftCms\Cms\Component\Kinds\ComponentKinds;
 use CraftCms\Cms\Mcp\Attributes\RequiresAdmin;
 use InvalidArgumentException;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * Describes the extendable component types that configuration accepts, such as field types and workflow stages.

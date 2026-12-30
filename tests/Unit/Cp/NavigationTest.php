@@ -11,6 +11,7 @@ use CraftCms\Cms\Cp\Navigation;
 use CraftCms\Cms\Cp\Settings;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Plugin\Plugin;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Support\CmsAssets;
@@ -58,16 +59,16 @@ function findNavItem(array $items, string $label): ?NavItem
 beforeEach(function () {
     Cms::setIsInstalled();
 
-    Cms::config()
-        ->cpTrigger('admin')
-        ->enableGql(true)
-        ->allowAdminChanges(true);
+    Cms::config()->routing->cpTrigger('admin');
+
+    Cms::config()->allowAdminChanges(true);
+    app()->instance(GqlSettings::class, new GqlSettings(['enabled' => true]));
 
     // Answered through the test's own state: a facade mock can't be swapped
     // out again once Mockery has defined the class for it.
     $this->totalEditableSections = 0;
-    Sections::shouldReceive('getTotalEditableSections')
-        ->andReturnUsing(fn () => $this->totalEditableSections);
+    Sections::shouldReceive('hasEditableSections')
+        ->andReturnUsing(fn () => $this->totalEditableSections > 0);
     Volumes::shouldReceive('getTotalViewableVolumes')->andReturn(0);
 
     $user = Mockery::mock(CraftUser::class);
@@ -122,7 +123,10 @@ it('selects parent nav items when a subnav item matches the cp path', function (
     $graphqlItem = findNavItem($navigation->getItems(), 'GraphQL');
     $tokensItem = collect($graphqlItem->subnav)->firstWhere('label', 'Tokens');
 
-    expect($graphqlItem->selected)->toBeTrue()
+    // It links to its Tokens page rather than `graphql`, which is the API's endpoint without a control panel trigger
+    expect($graphqlItem->id)->toBe('nav-graphql')
+        ->and($graphqlItem->href)->toBe($tokensItem->href)
+        ->and($graphqlItem->selected)->toBeTrue()
         ->and($graphqlItem->linkAttributes['aria']['current'])->toBe('true')
         ->and($tokensItem->selected)->toBeTrue()
         ->and($tokensItem->linkAttributes['aria']['current'])->toBe('page');
@@ -145,7 +149,7 @@ it('uses the cp navigation service for the twig variable', function () {
 });
 
 it('keeps cp destinations for nav listeners on site and cp requests', function () {
-    Cms::config()->cpTrigger('control')->baseCpUrl('https://cp.example.test');
+    Cms::config()->routing->cpTrigger('control')->baseCpUrl('https://cp.example.test');
 
     $navigationForRequest = fn (): Navigation => new Navigation(
         request(),
@@ -595,7 +599,7 @@ it('leaves a source addressed by query to requests that ask for it', function (s
 
 it('links a source the way the nav does, on whichever page it lives', function () {
     $this->totalEditableSections = 1;
-    Cms::config()->baseCpUrl('https://cp.example.test');
+    Cms::config()->routing->baseCpUrl('https://cp.example.test');
     swapUrlRequest('https://site.example.test/');
 
     $sources = Mockery::mock(ElementSources::class);
@@ -629,7 +633,7 @@ it('links a source the way the nav does, on whichever page it lives', function (
         new NavCustomizer,
     );
 
-    $cpTrigger = Cms::config()->cpTrigger;
+    $cpTrigger = Cms::config()->routing->cpTrigger;
 
     expect($navigation->sourceUrl(Entry::class, 'section:abc'))->toBe("https://cp.example.test/$cpTrigger/content/blog-posts/posts")
         ->and($navigation->sourceUrl(Entry::class, 'custom:1'))->toBe("https://cp.example.test/$cpTrigger/content/blog-posts?source=custom%3A1")

@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import {t} from '@craftcms/ui';
   import type {PluginInfo} from '@/modules/plugin-manager/types/plugins';
-  import ActionMenu from '@/common/components/ActionMenu.vue';
+  import RowActionMenu from '@/modules/admin-table/components/RowActionMenu.vue';
   import {computed} from 'vue';
   import {useEventListener} from '@vueuse/core';
   import type {ActionItem} from '@/common/types';
@@ -24,7 +24,7 @@
   const actions = computed(() => {
     const items: Array<ActionItem> = [
       {
-        icon: 'clipboard',
+        icon: 'custom-icons/clone-dashed',
         label: t('Copy plugin handle'),
         action: {
           type: 'clipboard',
@@ -37,7 +37,7 @@
         },
       },
       {
-        icon: 'clipboard',
+        icon: 'custom-icons/clone-dashed',
         label: t('Copy package name'),
         action: {
           type: 'clipboard',
@@ -64,7 +64,7 @@
       });
 
       items.push({
-        icon: 'minus',
+        icon: 'xmark',
         label: t('Remove'),
         variant: 'danger',
         disabled: !general.value.allowUpdates,
@@ -91,7 +91,7 @@
         });
 
         items.push({
-          icon: 'xmark-large',
+          icon: 'xmark',
           label: t('Uninstall'),
           variant: 'danger',
           action: {
@@ -135,7 +135,7 @@
 </script>
 
 <template>
-  <ActionMenu :actions="actions" />
+  <RowActionMenu :actions="actions" :name="plugin.name" />
 </template>
 
 <style scoped lang="scss"></style>

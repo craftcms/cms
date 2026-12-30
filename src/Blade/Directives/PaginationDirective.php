@@ -14,6 +14,6 @@ class PaginationDirective
 {
     public static function register(BladeCompiler $blade): void
     {
-        $blade->directive('craftPaginate', fn (string $expression) => sprintf('<?php [$paginate, $paginatedItems] = \%s::paginateQuery(%s); ?>', Template::class, $expression));
+        $blade->directive('craftPaginate', fn (string $expression): string => sprintf('<?php [$paginate, $paginatedItems] = \%s::paginateQuery(%s); ?>', Template::class, $expression));
     }
 }

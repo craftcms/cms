@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -32,9 +33,6 @@ class SystemSettingsController extends Controller
 {
     private bool $readOnly;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -60,7 +58,6 @@ class SystemSettingsController extends Controller
     /**
      * Global Set index
      *
-     * @return Response
      * @since 5.3.0
      * @deprecated in 6.0.0
      */
@@ -89,7 +86,6 @@ class SystemSettingsController extends Controller
      *
      * @param int|null $globalSetId The global set’s ID, if any.
      * @param GlobalSet|null $globalSet The global set being edited, if there were any validation errors.
-     * @return Response
      * @throws NotFoundHttpException if the requested global set cannot be found
      * @deprecated in 6.0.0
      */

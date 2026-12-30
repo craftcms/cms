@@ -395,9 +395,20 @@ export default defineConfig(async ({mode}) => {
               'yii2-adapter/resources/js/**/*.browser.test.ts',
             ],
             browser: {
+              locators: {
+                // Vitest v4 compatibility: keep partial, case-insensitive locator matching.
+                // Remove after updating locators for full, case-sensitive matches.
+                // https://viteplus.dev/guide/vitest-v5#remove-unneeded-compatibility-settings
+                // https://vitest.dev/guide/migration/#locators-are-strict-by-default
+                exact: false,
+              },
               enabled: true,
               headless: true,
-              provider: playwright?.(),
+              // Headless Chromium hides scrollbars; showing them lets tests
+              // measure the room classic scrollbars take, as on Windows.
+              provider: playwright?.({
+                launchOptions: {ignoreDefaultArgs: ['--hide-scrollbars']},
+              }),
               instances: [{browser: 'chromium'}],
             },
           },

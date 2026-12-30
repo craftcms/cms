@@ -1,10 +1,15 @@
 import {beforeAll, beforeEach, describe, expect, it} from 'vite-plus/test';
 import {contrast, loadTokens} from '../../../test/contrast';
 import {Color} from '@src/constants/colors';
+import {statusFills, statusVariant} from '@src/constants/statuses';
+import {Variant} from '@src/constants/variants';
 import './badge.js';
+import '../icon/icon.js';
 import type CraftBadge from './badge.js';
 
-const fills = [...new Set(Object.values(Color))];
+const fills = [
+  ...new Set([...Object.values(Color), ...statusFills, Variant.Warning]),
+];
 
 beforeAll(loadTokens);
 
@@ -68,6 +73,31 @@ describe.each(['light', 'dark'])('in the %s theme', (theme) => {
       expect(contrast(edge, surface), fill).toBeGreaterThanOrEqual(3);
     }
   });
+
+  it('tints a status badge’s pill in the variant that shares its colors', async () => {
+    const pill = async (fill: string) =>
+      getComputedStyle(
+        (await render(theme, fill)).shadowRoot!.querySelector('.badge')!
+      ).backgroundColor;
+    const gray = await pill('gray');
+
+    for (const [fill, variant] of [
+      ['live', Variant.Success],
+      ['enabled', Variant.Success],
+      ['pending', Variant.Info],
+      ['expired', Variant.Danger],
+      ['disabled', Variant.Neutral],
+    ] as const) {
+      expect(statusVariant(fill), fill).toBe(variant);
+      const variantPill = await pill(variant);
+
+      // A variant that resolved to nothing would fall back to the gray pill.
+      if (variant !== Variant.Neutral) {
+        expect(variantPill, variant).not.toBe(gray);
+      }
+      expect(await pill(fill), fill).toBe(variantPill);
+    }
+  });
 });
 
 it.each([
@@ -83,6 +113,26 @@ it.each([
   expect(
     badge.shadowRoot!.querySelector('.badge')!.getBoundingClientRect().height
   ).toBe(document.querySelector('.probe')!.getBoundingClientRect().height);
+});
+
+it.each([
+  ['small', '--c-size-icon-xs'],
+  ['medium', '--c-size-icon-sm'],
+])('sizes a %s badge’s icons to %s', async (size, token) => {
+  document.body.innerHTML = `
+    <span class="probe" style="display: block; block-size: var(${token})"></span>
+    <craft-badge size="${size}" fill="success">
+      <craft-icon slot="prefix" name="check"></craft-icon>Applied
+    </craft-badge>`;
+  const badge = document.querySelector('craft-badge')!;
+  await badge.updateComplete;
+  const probe = document.querySelector('.probe')!.getBoundingClientRect();
+
+  // The probe resolves the token, so a missing one can't pass as 0 = 0.
+  expect(probe.height).toBeGreaterThan(0);
+  expect(
+    badge.querySelector('craft-icon')!.getBoundingClientRect().height
+  ).toBe(probe.height);
 });
 
 it('lifts white off the page in the dark theme, and draws black a shade darker', async () => {

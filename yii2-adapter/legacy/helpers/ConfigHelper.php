@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -28,7 +29,6 @@ class ConfigHelper
      * - DateInterval object
      * - an empty value (represents 0 seconds)
      *
-     * @param mixed $value
      * @return int The time duration in seconds
      * @throws \Exception if the duration can't be determined
      */
@@ -63,7 +63,6 @@ class ConfigHelper
      * - A PHP callable: either an anonymous function or an array representing a class method (`[$class or $object, $method]`).
      *   The callable will be passed the site handle if known, and should return the desired config value.
      * @param string|null $siteHandle The site handle the value should be defined for. Defaults to the current site.
-     * @return mixed
      */
     public static function localizedValue(mixed $value, ?string $siteHandle = null): mixed
     {

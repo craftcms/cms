@@ -373,7 +373,7 @@ class HtmlStack
                     Html::script(implode(PHP_EOL, $this->js[$head])),
                 ]),
             )
-            ->map(fn (string|Stringable $part) => (string) $part);
+            ->map(fn (string|Stringable $part): string => (string) $part);
 
         if ($clear) {
             $this->jsImports = [];
@@ -444,9 +444,9 @@ class HtmlStack
 
         $body = Position::BodyEnd->value;
 
-        if (! empty($this->icons)) {
+        if ($this->icons !== []) {
             $icons = collect($this->icons)
-                ->mapWithKeys(fn (string $icon) => [$icon => Icons::svg($icon)])
+                ->mapWithKeys(fn (string $icon): array => [$icon => Icons::svg($icon)])
                 ->all();
 
             $iconsJs = Json::encode($icons);
@@ -862,7 +862,7 @@ class HtmlStack
                     Html::script($this->loadJs()),
                 ]),
             )
-            ->map(fn (string|Stringable $part) => (string) $part)
+            ->map(fn (string|Stringable $part): string => (string) $part)
             ->values();
     }
 

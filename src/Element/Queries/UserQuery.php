@@ -70,10 +70,10 @@ class UserQuery extends ElementQuery
             'users.lastLoginDate',
             'users.lockoutDate',
             'users.hasDashboard',
+            'users.passwordResetRequired',
             'users.affiliatedSiteId',
             'users.active',
             'users.fullName',
-            'users.rememberToken',
         ]);
 
         $identities = DB::table(Table::SSO_IDENTITIES)
@@ -85,7 +85,7 @@ class UserQuery extends ElementQuery
             $identities->getBindings(),
         );
 
-        $this->beforeQuery(static function (self $userQuery) {
+        $this->beforeQuery(static function (self $userQuery): void {
             $orders = $userQuery->query->orders;
 
             if (is_null($orders)) {
@@ -94,11 +94,11 @@ class UserQuery extends ElementQuery
 
             $orders = array_filter(
                 array: $orders,
-                callback: fn ($order) => ! isset($order['column']) || ! $order['column'] instanceof OrderByPlaceholderExpression,
+                callback: fn (array $order): bool => ! isset($order['column']) || ! $order['column'] instanceof OrderByPlaceholderExpression,
             );
 
             // Order by was not set so we can fall back to the applyDefaultOrder logic in FormatsResults
-            if (empty($orders)) {
+            if ($orders === []) {
                 return;
             }
 
@@ -168,17 +168,17 @@ class UserQuery extends ElementQuery
                 ->whereBool('users.active', true)
                 ->whereBool('users.suspended', false),
             User::STATUS_PENDING => fn (Builder $query) => $query->whereBool('users.pending', true),
-            self::STATUS_CREDENTIALED => fn (Builder $query) => $query->where(function (Builder $query) {
+            self::STATUS_CREDENTIALED => fn (Builder $query) => $query->where(function (Builder $query): void {
                 $query
                     ->whereBool('users.active', true)
                     ->orWhereBool('users.pending', true);
             }),
             User::STATUS_SUSPENDED => fn (Builder $query) => $query->whereBool('users.suspended', true),
-            User::STATUS_LOCKED => function (Builder $query) {
+            User::STATUS_LOCKED => function (Builder $query): void {
                 $query->whereBool('users.locked', true);
 
                 // Users whose cooldown has ended aren't locked anymore
-                if ($cooldownDuration = Cms::config()->cooldownDuration) {
+                if ($cooldownDuration = Cms::config()->security->cooldownDuration) {
                     $query->where('users.lockoutDate', '>', now()->subSeconds($cooldownDuration));
                 }
             },

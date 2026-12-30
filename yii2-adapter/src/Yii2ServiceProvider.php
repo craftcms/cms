@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Yii2Adapter;
 
+use Closure;
 use Craft;
 use craft\config\GeneralConfig as LegacyGeneralConfig;
 use craft\events\ExceptionEvent;
@@ -14,6 +15,7 @@ use craft\web\twig\variables\CraftVariable as LegacyCraftVariable;
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Asset\AssetFileKinds;
 use CraftCms\Cms\Asset\AssetTransformers;
+use CraftCms\Cms\Asset\AssetUploads;
 use CraftCms\Cms\Asset\Events\AssetUrlResolving;
 use CraftCms\Cms\Asset\Events\VolumeConfigPreparing;
 use CraftCms\Cms\Asset\Exceptions\AssetTransformException;
@@ -52,6 +54,7 @@ use CraftCms\Cms\View\TemplateMode;
 use CraftCms\Cms\View\TemplateRoots;
 use CraftCms\Yii2Adapter\Asset\LegacyAssetFileKinds;
 use CraftCms\Yii2Adapter\Asset\LegacyAssetTransforms;
+use CraftCms\Yii2Adapter\Asset\LegacyAssetUploads;
 use CraftCms\Yii2Adapter\Config\GeneralConfigCompatibility;
 use CraftCms\Yii2Adapter\Config\MultiEnvironmentConfigCompatibility;
 use CraftCms\Yii2Adapter\Console\AdapterCleanupCommand;
@@ -99,7 +102,10 @@ use CraftCms\Yii2Adapter\User\LegacyUserPermissions;
 use CraftCms\Yii2Adapter\Utility\LegacyUtilityTypes;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Database\Connection;
+use Illuminate\Database\MariaDbConnection;
 use Illuminate\Database\Migrations\MigrationRepositoryInterface;
+use Illuminate\Database\MySqlConnection;
 use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Queue\Events\JobAttempted;
@@ -111,11 +117,13 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Override;
+use PDO;
 use PDOException;
 use ReflectionMethod;
 use ReflectionObject;
 use ReflectionProperty;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 use yii\base\Application as YiiApplication;
@@ -157,6 +165,7 @@ class Yii2ServiceProvider extends ServiceProvider
         new FilesystemCompatibility()->register($this->app);
         new LegacyTransportCompatibility()->register($this->app);
         $this->app->singleton(AssetFileKinds::class, LegacyAssetFileKinds::class);
+        $this->app->singleton(AssetUploads::class, LegacyAssetUploads::class);
         $this->app->singleton(Settings::class, LegacySettings::class);
         $this->app->singleton(MenuHtml::class, LegacyMenuHtml::class);
         $this->app->singleton(GqlArguments::class, LegacyGqlArguments::class);
@@ -260,6 +269,10 @@ class Yii2ServiceProvider extends ServiceProvider
 
         if (!file_exists(config_path('database.php'))) {
             Config::set('database.default', Env::get('DB_CONNECTION', Env::get('CRAFT_DB_DRIVER', 'mysql')));
+
+            if (Env::get('DB_CONNECTION') === null && Config::get('database.default') === 'mysql') {
+                $this->useMariaDbDriverForMariaDbServers();
+            }
         }
 
         /**
@@ -275,6 +288,23 @@ class Yii2ServiceProvider extends ServiceProvider
         }
     }
 
+    /**
+     * Craft 5 used its `mysql` driver for MySQL and MariaDB alike, but Laravel has a `mariadb` driver for MariaDB.
+     * This gives sites still configured with `CRAFT_DB_DRIVER=mysql` a MariaDB connection when the server is MariaDB.
+     */
+    protected function useMariaDbDriverForMariaDbServers(): void
+    {
+        Connection::resolverFor('mysql', function(Closure|PDO $pdo, string $database, string $prefix, array $config): MySqlConnection {
+            $connection = new MySqlConnection($pdo, $database, $prefix, $config);
+
+            if (!$connection->isMaria()) {
+                return $connection;
+            }
+
+            return new MariaDbConnection($connection->getPdo(), $database, $prefix, ['driver' => 'mariadb'] + $config);
+        });
+    }
+
     protected function registerExceptionHandling(): void
     {
         $handler = $this->app->make(ExceptionHandler::class);
@@ -284,8 +314,8 @@ class Yii2ServiceProvider extends ServiceProvider
         }
 
         $handler->dontReport([ExitException::class]);
-        $handler->renderable(fn(ExitException $exception) => LegacyMiddleware::createResponse());
-        $handler->renderable(function(Throwable $exception) {
+        $handler->renderable(fn(ExitException $exception): Response => LegacyMiddleware::createResponse());
+        $handler->renderable(function(Throwable $exception): ?Response {
             $this->triggerLegacyBeforeHandleException($exception);
 
             $response = class_exists(Craft::class) ? Craft::$app?->getResponse() : null;
@@ -297,7 +327,7 @@ class Yii2ServiceProvider extends ServiceProvider
             return null;
         });
 
-        Event::listen(Redirecting::class, function(Redirecting $event) {
+        Event::listen(Redirecting::class, function(Redirecting $event): void {
             if (!class_exists(Craft::class) || !Craft::$app) {
                 return;
             }
@@ -315,7 +345,7 @@ class Yii2ServiceProvider extends ServiceProvider
                     'statusCode' => $event->rule->statusCode,
                     'caseSensitive' => $event->rule->caseSensitive,
                     'match' => $event->rule->match,
-                ], fn($value) => $value !== null)),
+                ], fn($value): bool => $value !== null)),
             ]));
         });
     }
@@ -362,7 +392,7 @@ class Yii2ServiceProvider extends ServiceProvider
         $kernel = $this->app->make(HttpKernel::class);
         $middleware = array_values(array_filter(
             $kernel->getGlobalMiddleware(),
-            fn(string $middleware) => $middleware !== HandleActionRequest::class,
+            fn(string $middleware): bool => $middleware !== HandleActionRequest::class,
         ));
         $tokenIndex = array_search(HandleTokenRequest::class, $middleware, true);
 
@@ -411,7 +441,17 @@ class Yii2ServiceProvider extends ServiceProvider
          */
         Event::listen(FieldCachesInvalidated::class, fn() => Craft::populateCustomFieldBehavior());
 
-        $this->app->booted(function() {
+        $this->app->booted(function(): void {
+            // The checks would stop the commands that fix these tables from running when allowAdminChanges is disabled.
+            if ($this->app->runningConsoleCommand(
+                'craft:migrate:migration-table',
+                'craft:migrate:sessions-table',
+                'migrate:migration-table',
+                'migrate:sessions-table',
+            )) {
+                return;
+            }
+
             $this->ensureNewMigrationTable();
             $this->ensureNewSessionsTable();
         });
@@ -464,7 +504,7 @@ class Yii2ServiceProvider extends ServiceProvider
 
     private function registerHtmlPurifierCacheOption(): void
     {
-        ClearCaches::add('html-purifier', function() {
+        ClearCaches::add('html-purifier', function(): array {
             $path = Craft::$app->getPath()->getHtmlPurifierCachePath(false);
 
             return [
@@ -472,7 +512,7 @@ class Yii2ServiceProvider extends ServiceProvider
                 'info' => t('Contents of {path}', [
                     'path' => sprintf('`%s/`', File::relativePath($path, Aliases::get('@root'))),
                 ]),
-                'action' => function() use ($path) {
+                'action' => function() use ($path): void {
                     // Keep the directory itself, which requests that are purifying may be using
                     File::cleanDirectory($path);
 
@@ -488,7 +528,7 @@ class Yii2ServiceProvider extends ServiceProvider
 
     private function registerCraftVariableCompatibility(): void
     {
-        $this->app->afterResolving(CraftVariable::class, function() {
+        $this->app->afterResolving(CraftVariable::class, function(): void {
             $legacyVariable = new LegacyCraftVariable();
 
             foreach ($legacyVariable->getBehaviors() as $behavior) {
@@ -535,9 +575,9 @@ class Yii2ServiceProvider extends ServiceProvider
 
         foreach ($names as $name) {
             if ($legacyVariable->hasMethod($name)) {
-                CraftVariable::macro($name, fn(mixed ...$args) => $legacyVariable->$name(...$args));
+                CraftVariable::macro($name, fn(mixed ...$args) => $legacyVariable->{$name}(...$args));
             } else {
-                CraftVariable::macro($name, fn() => $legacyVariable->$name);
+                CraftVariable::macro($name, fn() => $legacyVariable->{$name});
             }
         }
     }
@@ -558,7 +598,7 @@ class Yii2ServiceProvider extends ServiceProvider
             }
 
             if (!Cms::config()->allowAdminChanges) {
-                throw new RuntimeException('The migration table has the wrong schema structure and allowAdminChanges is disabled. Run `' . app(TerminalCommands::class)->craft('migrate:migration-table') . '` to migrate the table to the new format.');
+                throw new RuntimeException('The migration table has the wrong schema structure and allowAdminChanges is disabled. Run `' . app(TerminalCommands::class)->craft('migrate:migration-table --force') . '` to migrate the table to the new format.');
             }
 
             Artisan::call('craft:migrate:migration-table', [
@@ -591,7 +631,7 @@ class Yii2ServiceProvider extends ServiceProvider
             }
 
             if (!Cms::config()->allowAdminChanges) {
-                throw new RuntimeException('The sessions table has the wrong schema structure and allowAdminChanges is disabled. Run `' . app(TerminalCommands::class)->craft('migrate:sessions-table') . '` to migrate the table to the new format.');
+                throw new RuntimeException('The sessions table has the wrong schema structure and allowAdminChanges is disabled. Run `' . app(TerminalCommands::class)->craft('migrate:sessions-table --force') . '` to migrate the table to the new format.');
             }
 
             Artisan::call('craft:migrate:sessions-table', [

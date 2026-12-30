@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -8,6 +9,8 @@
 namespace craft\utilities;
 
 use craft\base\Utility;
+use CraftCms\Cms\Ui\Ui;
+use CraftCms\Cms\Utility\UtilityForm;
 
 /**
  * Migrations represents a Migrations utility.
@@ -18,41 +21,36 @@ use craft\base\Utility;
  */
 class Migrations extends Utility
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return \CraftCms\Cms\Utility\Utilities\Migrations::displayName();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function id(): string
     {
         return \CraftCms\Cms\Utility\Utilities\Migrations::id();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return \CraftCms\Cms\Utility\Utilities\Migrations::icon();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function badgeCount(): int
     {
         return \CraftCms\Cms\Utility\Utilities\Migrations::badgeCount();
     }
 
-    /**
-     * @inheritdoc
-     */
+    public static function ui(): ?Ui
+    {
+        return \CraftCms\Cms\Utility\Utilities\Migrations::ui();
+    }
+
+    public static function form(): ?UtilityForm
+    {
+        return \CraftCms\Cms\Utility\Utilities\Migrations::form();
+    }
+
     public static function contentHtml(): string
     {
         return \CraftCms\Cms\Utility\Utilities\Migrations::contentHtml();

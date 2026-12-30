@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Mcp\Capabilities;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts as DraftService;
 use CraftCms\Cms\Element\Element;
+use CraftCms\Cms\Element\ElementLocks;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Models\Draft;
 use CraftCms\Cms\Mcp\ElementQueryCriteria;
@@ -23,12 +24,14 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\Workflow\Exceptions\WorkflowException;
 use CraftCms\Cms\Workflow\Workflows;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Capability\Discovery\SchemaValidator;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Capability\Discovery\SchemaValidator;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 use stdClass;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -262,12 +265,12 @@ readonly class Drafts
         $draft = $this->findDraft($type, $id, $uid, $siteId, $draftId);
         $actor = $this->actor->user();
 
-        if (
-            ! $draft
-            || ! Gate::forUser($actor)->allows('save', $draft)
-            || ! Gate::forUser($actor)->allows('saveCanonical', $draft)
-        ) {
+        if (! $draft || ! Gate::forUser($actor)->allows('view', $draft)) {
             throw new ToolCallException('Draft not found.');
+        }
+
+        if (! Gate::forUser($actor)->allows('save', $draft) || ! Gate::forUser($actor)->allows('saveCanonical', $draft)) {
+            throw new ToolCallException('You are not authorized to apply this draft.');
         }
 
         if ($workflowRunId !== null && ! $this->workflows->requiresApproval($draft)) {
@@ -275,16 +278,29 @@ readonly class Drafts
         }
 
         try {
-            $apply = fn (ElementInterface $draft): ElementInterface => $this->drafts->applyDraft($draft, Arr::whereNotNull([
-                'workflowRunId' => $workflowRunId,
-                'workflowCurrentStage' => $workflowCurrentStage,
-            ]));
+            $apply = function (ElementInterface $draft) use ($workflowRunId, $workflowCurrentStage): ElementInterface {
+                if (! $this->drafts->saveDraftForApplying($draft, Sites::isMultiSite())) {
+                    throw new InvalidElementException($draft);
+                }
+
+                return $this->drafts->applyDraft($draft, Arr::whereNotNull([
+                    'workflowRunId' => $workflowRunId,
+                    'workflowCurrentStage' => $workflowCurrentStage,
+                ]));
+            };
             $release = $this->releases->releaseForDraft($draft);
+            // Lock before the transaction, so its reads see saves that finished while it waited
             $element = $release === null
-                ? $apply($draft)
+                ? app(ElementLocks::class)->withLock(
+                    $draft->getCanonicalId(),
+                    fn (): ElementInterface => DB::transaction(fn (): ElementInterface => $apply($draft)),
+                    waitSeconds: 5,
+                )
                 : $this->releases->publishAheadOfRelease($release->id, $draft, $actor, $apply);
         } catch (WorkflowException|HttpExceptionInterface $exception) {
             throw new ToolCallException($exception->getMessage(), previous: $exception);
+        } catch (LockTimeoutException $exception) {
+            throw new ToolCallException('Could not acquire a lock to apply the draft.', previous: $exception);
         } catch (InvalidElementException $exception) {
             throw new ToolCallException(
                 implode("\n", $exception->element->errors()->all()) ?: 'Draft could not be applied.',
@@ -313,7 +329,11 @@ readonly class Drafts
     ): array {
         $draft = $this->findDraft($type, $id, $uid, $siteId, $draftId);
 
-        if (! $draft || ! Gate::forUser($this->actor->user())->allows('delete', $draft)) {
+        if (
+            ! $draft ||
+            ! Gate::forUser($this->actor->user())->allows('view', $draft) ||
+            ! Gate::forUser($this->actor->user())->allows('delete', $draft)
+        ) {
             throw new ToolCallException('Draft not found.');
         }
 

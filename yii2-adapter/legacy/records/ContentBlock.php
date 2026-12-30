@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,8 +13,6 @@ use craft\db\Table;
 use yii\db\ActiveQueryInterface;
 
 /**
- * Class ContentBlock.
- *
  * @property int $id ID
  * @property int|null $fieldId Field ID
  * @property int $primaryOwnerId Primary owner ID
@@ -24,10 +23,6 @@ use yii\db\ActiveQueryInterface;
  */
 class ContentBlock extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     * @return string
-     */
     public static function tableName(): string
     {
         return Table::CONTENTBLOCKS;

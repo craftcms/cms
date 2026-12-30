@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Image;
 
+use CraftCms\Cms\Asset\Exceptions\MalformedImageException;
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\Config\ImagesConfig;
 use CraftCms\Cms\Image\Data\ImageColors;
 use CraftCms\Cms\Image\Data\ImageMetadata;
 use CraftCms\Cms\Image\Data\ImageSample;
@@ -86,9 +87,9 @@ class Images
 
     public function __construct()
     {
-        $configuredDriver = strtolower((string) Cms::config()->imageDriver);
+        $configuredDriver = strtolower(Cms::config()->images->driver);
 
-        if ($configuredDriver !== GeneralConfig::IMAGE_DRIVER_AUTO) {
+        if ($configuredDriver !== ImagesConfig::DRIVER_AUTO) {
             $this->driver = ImageDriver::from($configuredDriver);
             $this->manager = $this->createManager($this->driver);
             $this->manager->driver->checkHealth();
@@ -159,7 +160,7 @@ class Images
         if ($this->additionalImageFormats === null || $this->supportedFormatsDriver !== $this->manager->driver) {
             $additionalFormats = array_filter(
                 FileExtension::cases(),
-                fn (FileExtension $extension) => ! in_array($extension->format(), [Format::JPEG, Format::GIF, Format::PNG], true)
+                fn (FileExtension $extension): bool => ! in_array($extension->format(), [Format::JPEG, Format::GIF, Format::PNG], true)
                     && $this->canDecodeFormat($extension),
             );
             $this->additionalImageFormats = array_map(fn (FileExtension $extension) => $extension->value, $additionalFormats);
@@ -406,7 +407,7 @@ class Images
     /**
      * Returns the metadata embedded in an image file, such as who made it and when, from its XMP, IPTC, and EXIF data.
      *
-     * Uploads are read before they’re cleaned, which strips metadata unless the `preserveExifData` config setting is
+     * Uploads are read before they’re cleaned, which strips metadata unless the `images.preserveExifData` config setting is
      * enabled.
      */
     public function metadata(string $filePath): ImageMetadata
@@ -470,7 +471,7 @@ class Images
     }
 
     /**
-     * @throws Exception if $filePath is a malformed SVG image
+     * @throws MalformedImageException if $filePath is a malformed SVG image
      */
     public function cleanImage(string $filePath): void
     {
@@ -478,7 +479,7 @@ class Images
         $cleanedByStripping = false;
 
         if (File::isSvg($filePath)) {
-            if (! Cms::config()->sanitizeSvgUploads) {
+            if (! Cms::config()->assets->sanitizeSvgUploads) {
                 return;
             }
 
@@ -488,7 +489,7 @@ class Images
             $svgContents = $sanitizer->sanitize($svgContents);
 
             if (! $svgContents) {
-                throw new Exception('There was a problem sanitizing the SVG file contents, likely due to malformed XML.');
+                throw new MalformedImageException('There was a problem sanitizing the SVG file contents, likely due to malformed XML.');
             }
 
             file_put_contents($filePath, $svgContents);
@@ -496,16 +497,23 @@ class Images
             return;
         }
 
-        if (File::isGif($filePath) && ! Cms::config()->transformGifs) {
+        if (File::isGif($filePath) && ! Cms::config()->images->transformGifs) {
             return;
         }
 
+        $config = Cms::config()->images;
+
         try {
-            if (Cms::config()->rotateImagesOnUploadByExifData) {
+            if ($config->rotateOnUploadByExifData) {
                 $cleanedByRotation = $this->rotateImageByExifData($filePath);
             }
 
-            $cleanedByStripping = $this->stripOrientationFromExifData($filePath);
+            // Keep the orientation if Craft isn't rotating the image and EXIF data should be preserved,
+            // so browsers or image services can apply it
+            $cleanedByStripping = $this->resaveExifImage(
+                $filePath,
+                ! $config->rotateOnUploadByExifData && $config->preserveExifData,
+            );
         } catch (Throwable $e) {
             Log::error('Tried to rotate or strip EXIF data from image and failed: '.$e->getMessage(), [__METHOD__]);
         }
@@ -554,13 +562,23 @@ class Images
 
     public function stripOrientationFromExifData(string $filePath): bool
     {
+        return $this->resaveExifImage($filePath, false);
+    }
+
+    /**
+     * Re-saves an image that can have EXIF data, removing its orientation unless `$keepOrientation` is `true`.
+     */
+    private function resaveExifImage(string $filePath, bool $keepOrientation): bool
+    {
         if (! ImageHelper::canHaveExifData($filePath)) {
             return false;
         }
 
         if ($this->getIsImagick()) {
             $image = new Imagick($filePath);
-            $image->setImageOrientation(Imagick::ORIENTATION_UNDEFINED);
+            if (! $keepOrientation) {
+                $image->setImageOrientation(Imagick::ORIENTATION_UNDEFINED);
+            }
             ImageHelper::cleanExifDataFromImagickImage($image);
             $image->writeImages($filePath, true);
 
@@ -573,7 +591,7 @@ class Images
         }
 
         $native = $image->getInterventionImage()->core()->native();
-        if ($native instanceof VipsImage && $native->getType('orientation') !== 0) {
+        if (! $keepOrientation && $native instanceof VipsImage && $native->getType('orientation') !== 0) {
             $native->remove('orientation');
         }
 

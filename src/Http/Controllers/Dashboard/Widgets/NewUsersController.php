@@ -57,7 +57,7 @@ readonly class NewUsersController
         ]);
 
         // Get the total number of new users
-        $total = new Collection($dataTable['rows'])->sum(fn ($row) => $row[1]);
+        $total = new Collection($dataTable['rows'])->sum(fn ($row): float => $row[1]);
 
         // Return everything
         return new JsonResponse([

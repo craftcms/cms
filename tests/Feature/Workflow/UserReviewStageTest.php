@@ -8,7 +8,9 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Str;
@@ -73,10 +75,10 @@ it('carries eligible approvals into a later user review stage and completes it w
         ->and(userReviewEvents($this->entry, WorkflowTransition::Approve))->toHaveCount(1)
         ->and(userReviewEvents($this->entry, WorkflowTransition::StageApproved))->toHaveCount(0)
         ->and(collect($this->workflows->reviewData($this->draft, $this->author)->runs)->firstWhere('current')->stages[0]->summaryProps['approvedReviewers'])->sequence(
-            fn ($reviewer) => $reviewer->name->toBe($this->reviewers[0]->name)->thumbHtml->toContain('<svg'),
+            fn ($reviewer) => $reviewer->name->toBe($this->reviewers[0]->name)->avatar->label->toBe($this->reviewers[0]->getName()),
         )
         ->and(collect($this->workflows->reviewData($this->draft, $this->author)->runs)->firstWhere('current')->stages[1]->summaryProps['carriedReviewers'])->sequence(
-            fn ($reviewer) => $reviewer->name->toBe($this->reviewers[0]->name)->thumbHtml->toContain('<svg'),
+            fn ($reviewer) => $reviewer->name->toBe($this->reviewers[0]->name)->avatar->label->toBe($this->reviewers[0]->getName()),
         )
         ->and($this->reviewers[0]->notifications()->count())->toBe(1);
 });
@@ -107,6 +109,29 @@ it('applies a draft approved through a carried approval', function () {
     ])->assertOk();
 
     expect($run->fresh()->status)->toBe(WorkflowStatus::Published);
+});
+
+it('preserves draft approval on resave unless the command edits a field', function () {
+    $site = Site::factory()->create();
+    $section = Section::factory()->withSites($site)->create();
+    $entry = EntryModel::factory()
+        ->forSection($section)
+        ->withField('summary', PlainText::class, value: 'Original')
+        ->createElementWithFields()->element;
+    $draft = app(Drafts::class)->createDraft($entry, $this->author->id);
+    $group = userReviewGroup([$this->reviewers[0]]);
+    $workflow = userReviewWorkflow($entry, [makeUserReviewStage('Review', $group)]);
+    $run = submitUserReview($this->workflows, $draft, $this->author);
+    $run = decideUserReview($this->workflows, $this->reviewers[0], $run, $workflow->stages->first(), UserReviewDecision::Approved);
+    expect($run->status)->toBe(WorkflowStatus::Approved);
+    Auth::logout();
+
+    $this->artisan('craft:resave:entries --drafts=true')->assertSuccessful();
+    expect($run->fresh()->status)->toBe(WorkflowStatus::Approved);
+
+    $this->artisan('craft:resave:entries --drafts=true --with-fields=summary --set=summary --to="=Edited"')->assertSuccessful();
+    expect(Entry::find()->draftId($draft->draftId)->status(null)->one()->getFieldValue('summary'))->toBe('Edited')
+        ->and($run->fresh()->status)->toBe(WorkflowStatus::Pending);
 });
 
 it('preserves workflow approval when merging live changes but resets it for subsequent draft edits', function () {

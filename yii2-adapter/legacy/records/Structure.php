@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -28,9 +29,6 @@ class Structure extends ActiveRecord
 {
     use SoftDeleteTrait;
 
-    /**
-     * @inheritdoc
-     */
     public function rules(): array
     {
         return [
@@ -38,10 +36,6 @@ class Structure extends ActiveRecord
         ];
     }
 
-    /**
-     * @inheritdoc
-     * @return string
-     */
     public static function tableName(): string
     {
         return Table::STRUCTURES;

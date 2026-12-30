@@ -32,5 +32,6 @@ export default css`
     padding: var(--c-spacing-sm);
     max-height: calc(var(--c-spacing) * 60);
     overflow: auto;
+    scrollbar-width: thin;
   }
 `;

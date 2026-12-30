@@ -7,6 +7,7 @@ use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Http\Controllers\Settings\SitesController;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Data\Site as SiteData;
+use CraftCms\Cms\Site\Events\SiteDeleting;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Site\Models\SiteGroup;
 use CraftCms\Cms\Site\SiteGroups;
@@ -14,6 +15,7 @@ use CraftCms\Cms\Site\Sites;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -203,7 +205,9 @@ it('refreshes base URL visibility from current form values', function () {
 });
 
 it('404s when a site does not exist', function () {
-    get(action([SitesController::class, 'edit'], [999]))
+    $missingId = Site::withTrashed()->max('id') + 1;
+
+    get(action([SitesController::class, 'edit'], [$missingId]))
         ->assertNotFound();
 });
 
@@ -221,10 +225,10 @@ it('can save a site', function () {
     $response->assertRedirect(route('craft.cp.settings.sites.edit', ['site' => Site::where('handle', 'a_new_site')->value('id')]));
 });
 
-it('uses the hidden site ID to update the existing site', function () {
+it('uses the hidden site ID to update the site without demoting it', function (array $params) {
     $site = Site::first();
 
-    post(action([SitesController::class, 'store']), [
+    post(action([SitesController::class, 'store']), $params + [
         'siteId' => $site->id,
         'name' => 'Updated site',
         'handle' => $site->handle,
@@ -234,9 +238,14 @@ it('uses the hidden site ID to update the existing site', function () {
         'baseUrl' => $site->baseUrl,
     ])->assertSessionHasNoErrors();
 
+    $site->refresh();
     expect(Site::count())->toBe(1)
-        ->and(Site::findOrFail($site->id)->name)->toBe('Updated site');
-});
+        ->and($site->name)->toBe('Updated site')
+        ->and($site->primary)->toBeTrue();
+})->with([
+    'omitted primary flag' => [[]],
+    'explicitly disabled primary flag' => [['primary' => false]],
+]);
 
 test('name is required', function () {
     post(action([SitesController::class, 'store']), [
@@ -379,7 +388,7 @@ it('can delete a site', function (string $mode, string $destination, bool $prima
     $response = deleteJson(action([SitesController::class, 'destroy'], [$siteToDelete->id]), $input);
 
     if ($primary) {
-        $response->assertServerError()->assertJsonPath('message', 'You cannot delete the primary site.');
+        $response->assertBadRequest()->assertJsonPath('message', 'You cannot delete the primary site.');
     } else {
         $response->assertRedirect(route('craft.cp.settings.sites.index'));
     }
@@ -400,3 +409,23 @@ it('can delete a site', function (string $mode, string $destination, bool $prima
     'delete with stale destination' => ['delete', 'valid'],
     'delete with malformed destination' => ['delete', 'invalid'],
 ]);
+
+it('reports a site deletion that a listener stops', function () {
+    $this->sites->saveSite($newSite = new SiteData([
+        'name' => 'New site',
+        'handle' => 'newSite',
+        'language' => 'nl',
+        'groupId' => SiteGroup::first()->id,
+    ]));
+
+    Event::listen(SiteDeleting::class, fn (SiteDeleting $event) => $event->isValid = false);
+
+    deleteJson(action([SitesController::class, 'destroy'], [$newSite->id]), [
+        'id' => $newSite->id,
+        'contentDestination' => 'delete',
+    ])
+        ->assertBadRequest()
+        ->assertJsonPath('message', 'Couldn’t delete “New site”.');
+
+    expect(Site::find($newSite->id))->not->toBeNull();
+});

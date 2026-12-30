@@ -45,17 +45,17 @@ class SiteGroupConditionRule extends BaseMultiSelectConditionRule implements Ele
     {
         return SiteGroups::getAllGroups()
             ->filter(fn (SiteGroup $group) => Sites::getEditableSitesByGroupId($group->id)->isNotEmpty())
-            ->keyBy(fn (SiteGroup $group) => $group->uid)
-            ->map(fn (SiteGroup $group) => $group->getName())
+            ->keyBy(fn (SiteGroup $group): ?string => $group->uid)
+            ->map(fn (SiteGroup $group): string => $group->getName())
             ->all();
     }
 
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
-        $siteIds = Collection::make($this->paramIds(Table::SITEGROUPS, fn (string $uid) => SiteGroups::getGroupByUid($uid)->id ?? null) ?? [])
+        $siteIds = Collection::make($this->paramIds(Table::SITEGROUPS, fn (string $uid): ?int => SiteGroups::getGroupByUid($uid)->id ?? null) ?? [])
             ->map(fn (int $groupId) => Sites::getEditableSitesByGroupId($groupId))
             ->flatten(1)
-            ->map(fn (Site $site) => $site->id)
+            ->map(fn (Site $site): ?int => $site->id)
             ->all();
 
         ElementQuery::applySiteId($query, $siteIds);

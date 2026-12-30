@@ -28,7 +28,6 @@ class Conditions extends Component
      * @param array|class-string<T> $config The condition class or configuration array
      *
      * @phpstan-param array{class:class-string<T>}|class-string<T> $config
-     * @return ConditionInterface
      * @throws InvalidArgumentException if the condition does not implement [[ConditionInterface]]
      * @throws InvalidConfigException
      */
@@ -38,11 +37,22 @@ class Conditions extends Component
     }
 
     /**
+     * Returns a condition’s config for the browser to send back, with a signed copy that lets its element ID
+     * templates be evaluated.
+     *
+     * @return array<string, mixed>
+     * @since 6.0.0
+     */
+    public function configForRequest(ConditionInterface $condition): array
+    {
+        return app(\CraftCms\Cms\Condition\Conditions::class)->configForRequest($condition);
+    }
+
+    /**
      * Creates a condition rule instance.
      *
      * @param array|string $config The condition class or configuration array
      * @phpstan-param array{class: string}|array{type:string}|string $config The condition class or configuration array
-     * @return ConditionRuleInterface
      * @throws InvalidArgumentException if the condition rule does not implement [[ConditionRuleInterface]]
      */
     public function createConditionRule(array|string $config): ConditionRuleInterface

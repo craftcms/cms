@@ -229,7 +229,7 @@ readonly class PermissionsController
 
         foreach ($permissions as $permission) {
             $hasPermission = $effectivePermissions !== null
-                ? $effectivePermissions->contains(fn (string $name) => strcasecmp($name, $permission) === 0)
+                ? $effectivePermissions->contains(fn (string $name): bool => strcasecmp($name, $permission) === 0)
                 : $user->can($permission);
 
             if (! $hasPermission) {

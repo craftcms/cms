@@ -47,6 +47,7 @@
     pathsMatch,
     controlValueAt,
   } from './runtime';
+  import {stripEmphasis} from '@/common/utils/emphasis';
   import {useUiRenderer} from './renderer/context';
   import {acceptsValue, readControlValue} from './valueAccess';
   import type {
@@ -333,6 +334,7 @@
       path: control.value.path,
       scope: props.scope,
       refreshable: refreshable.value,
+      reloadsScreen: control.value.reloadsScreen,
       control: detail,
     });
   }
@@ -655,6 +657,7 @@
     >
     <div v-if="actions.length" slot="actions">
       <UiNodeList
+        layout="none"
         :nodes="actions"
         :values="values"
         :errors="errors"
@@ -711,7 +714,9 @@
       @change="onChange"
     />
     <ul v-if="controlErrors.length" slot="feedback" class="error-list">
-      <li v-for="error in controlErrors" :key="error">{{ error }}</li>
+      <li v-for="error in controlErrors" :key="error">
+        {{ stripEmphasis(error) }}
+      </li>
     </ul>
   </craft-field>
   <FieldChangesModal

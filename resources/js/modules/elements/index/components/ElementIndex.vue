@@ -709,8 +709,9 @@
     }
   }
 
+  // Unless the pane it's in scrolls sideways itself.
   .element-index__body {
-    overflow-x: auto;
+    overflow-x: var(--cp-table-overflow-x, auto);
   }
 
   .element-index__footer {

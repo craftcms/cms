@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,6 +13,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use CraftCms\Cms\View\LegacyAssets\InternalAssetRegistry;
+use CraftCms\Cms\View\LegacyAssets\UpgradeAsset;
 use function CraftCms\Cms\t;
 use function CraftCms\Cms\template;
 
@@ -24,9 +26,6 @@ use function CraftCms\Cms\template;
  */
 class Upgrade extends Utility
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return t('Craft {version} Upgrade', [
@@ -34,28 +33,19 @@ class Upgrade extends Utility
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function id(): string
     {
         return 'upgrade';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return 'square-arrow-up';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function contentHtml(): string
     {
-        app(InternalAssetRegistry::class)->register(\CraftCms\Cms\View\LegacyAssets\UpgradeAsset::class);
+        app(InternalAssetRegistry::class)->register(UpgradeAsset::class);
 
         $pluginsService = app(Plugins::class);
         $allPlugins = [];
@@ -71,7 +61,7 @@ class Upgrade extends Utility
         }
 
         $version = (int) Cms::VERSION + 1;
-        HtmlStack::jsWithVars(fn($args) => <<<JS
+        HtmlStack::jsWithVars(fn ($args): string => <<<JS
 window.upgradeUtility = new Craft.UpgradeUtility(...$args)
 JS, [
             [$version, $allPlugins],

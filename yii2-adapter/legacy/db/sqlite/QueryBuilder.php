@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -10,7 +11,6 @@ namespace craft\db\sqlite;
 use craft\db\Connection;
 
 /**
- * @inheritdoc
  * @property Connection $db Connection the DB connection that this command is associated with.
  * @since 6.0.0
  */

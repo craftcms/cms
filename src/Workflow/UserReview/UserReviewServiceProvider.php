@@ -24,7 +24,7 @@ class UserReviewServiceProvider extends ServiceProvider
         Event::listen(WorkflowCommented::class, [SendUserReviewNotifications::class, 'handleComment']);
 
         foreach ($this->messageDefinitions() as $key => [$heading, $subject, $body]) {
-            $messages->register($key, fn () => new SystemMessage([
+            $messages->register($key, fn (): SystemMessage => new SystemMessage([
                 'key' => $key,
                 'heading' => $heading,
                 'subject' => $subject,

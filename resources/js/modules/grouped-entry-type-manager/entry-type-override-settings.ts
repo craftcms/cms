@@ -100,13 +100,18 @@ async function openVueSlideout(chip: HTMLElement, data: any): Promise<void> {
     },
   });
 
-  const name = chip.querySelector(
-    ':scope > [id$="-label"] > :first-child'
-  )?.textContent;
+  // The name's container also holds the description's info icon.
+  const nameContainer = chip
+    .querySelector(':scope > [id$="-label"] > :first-child')
+    ?.cloneNode(true) as HTMLElement | undefined;
+  nameContainer?.querySelectorAll('craft-info-icon').forEach((icon) => {
+    icon.remove();
+  });
+  const name = nameContainer?.textContent;
 
   // SAFETY: The slideout host renders this imported Vue SFC exactly like its
   // Inertia page components; it does not require an Inertia page module.
-  const panel = openSlideoutWith(
+  const panel = await openSlideoutWith(
     EntryTypeOverrideSettings as InertiaPageComponent,
     {
       contextId,

@@ -5,6 +5,7 @@
     VisitOptions,
   } from '@inertiajs/core';
   import {router} from '@inertiajs/vue3';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {t} from '@craftcms/ui/utilities/translate';
   import {useId} from 'vue';
 
@@ -30,16 +31,23 @@
       /** Options for that visit, such as an `optimistic` update. */
       options?: DeleteVisitOptions;
     }>(),
-    {disabled: false, label: t('Delete item'), icon: 'xmark-large'}
+    {disabled: false, label: t('Delete item'), icon: 'trash'}
   );
   const tooltipId = useId();
 
-  function handleClick(): void {
+  async function handleClick(): Promise<void> {
     if (props.disabled || props.disabledReason) {
       return;
     }
 
-    if (props.confirm && !window.confirm(props.confirm)) {
+    if (
+      props.confirm &&
+      !(await confirmInDialog({
+        label: props.label,
+        message: props.confirm,
+        confirmLabel: t('Delete'),
+      }))
+    ) {
       return;
     }
 

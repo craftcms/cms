@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\ViewModels;
 
 use CraftCms\Cms\Cp\Html\ElementHtml;
+use CraftCms\Cms\Cp\RequestedSite;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\ElementIndexes;
@@ -22,6 +23,7 @@ use CraftCms\Cms\Http\EmbeddedNestedElementScope;
 use CraftCms\Cms\Http\Requests\ElementIndexRequest;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Facades\HtmlStack;
+use CraftCms\Cms\Support\Facades\Sites;
 use Illuminate\Routing\Redirector;
 use Illuminate\Support\Collection;
 use Override;
@@ -141,6 +143,7 @@ class EmbeddedIndexViewModel extends ContentIndexViewModel
             'ownerSiteId' => $owner->siteId,
             'attribute' => $attribute,
             'viewMode' => $config['defaultViewMode'],
+            'showInGrid' => $config['defaultViewMode'] === ElementIndexViewMode::Cards->value,
             'viewState' => [
                 'mode' => $config['defaultViewMode'],
             ],
@@ -211,6 +214,15 @@ class EmbeddedIndexViewModel extends ContentIndexViewModel
         return [...parent::pagination(), 'unfilteredTotal' => $this->unfilteredTotal()];
     }
 
+    /**
+     * Whether the index is static comes from its scope, so a request can't turn inline editing back on for a read-only index.
+     */
+    #[Override]
+    protected function sourceViewState(): array
+    {
+        return [...parent::sourceViewState(), 'static' => $this->readOnly()];
+    }
+
     #[Override]
     protected function resolveSourceSettings(): ElementIndexSourceSettings
     {
@@ -236,6 +248,10 @@ class EmbeddedIndexViewModel extends ContentIndexViewModel
         return $this->scope->showsStatusMenu() ? parent::statusOptions() : [];
     }
 
+    /**
+     * Counts the elements the index lists in its site before filters, search and the status menu apply,
+     * which nested element fields compare against their minimum and maximum.
+     */
     private function unfilteredTotal(): int
     {
         if ($this->unfilteredTotal !== null) {
@@ -249,6 +265,7 @@ class EmbeddedIndexViewModel extends ContentIndexViewModel
             baseCriteria: $this->baseCriteria(),
         )['query'];
         $this->scope->restrictQuery($query);
+        $query->siteId($this->siteId());
 
         return $this->unfilteredTotal = $this->elementType::indexElementCount($query, $sourceKey);
     }
@@ -307,6 +324,20 @@ class EmbeddedIndexViewModel extends ContentIndexViewModel
         }
 
         return $this->selectableSites()->first()->id ?? $siteIds[0];
+    }
+
+    /**
+     * Resolves the actions with the site it lists as the requested site, since element types can define them for it,
+     * and the page's `?site=` names another site or none.
+     */
+    #[Override]
+    public function actions(): ?array
+    {
+        $site = Sites::getSiteById($this->siteId(), true);
+
+        return $site !== null
+            ? app(RequestedSite::class)->using($site, fn (): ?array => parent::actions())
+            : parent::actions();
     }
 
     #[Override]
@@ -377,7 +408,6 @@ class EmbeddedIndexViewModel extends ContentIndexViewModel
             'attributes' => ['data' => ['cp-url' => $this->editUrl($element)]],
             'hyperlink' => ! $element->trashed,
             'autoReload' => $this->mode() !== ElementIndexViewMode::Cards->value,
-            'showStatus' => true,
             'showActionMenu' => ! $element->trashed,
             'showNestedActions' => $nestedActions,
             'nestedActionEvents' => $nestedActions,

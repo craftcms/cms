@@ -11,6 +11,7 @@ use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Element\Validation\Rules\ElementTypeRule;
+use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\EntryTypes;
 use CraftCms\Cms\Field\Events\MatrixBlockHtmlRendering;
@@ -50,7 +51,7 @@ readonly class MatrixController
             'entryTypeIds.*' => ['integer'],
         ]);
 
-        $entryTypes = collect($request->array('entryTypeIds'))->map(function (mixed $entryTypeId) {
+        $entryTypes = collect($request->array('entryTypeIds'))->map(function (mixed $entryTypeId): EntryType {
             $entryType = $this->entryTypes->getEntryTypeById((int) $entryTypeId);
 
             abort_if(is_null($entryType), 400, "Invalid entry type ID: $entryTypeId");

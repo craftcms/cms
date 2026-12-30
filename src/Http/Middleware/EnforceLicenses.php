@@ -9,9 +9,8 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\License\License;
 use CraftCms\Cms\Shared\Enums\LicenseKeyStatus;
 use CraftCms\Cms\Support\Api;
-use CraftCms\Cms\Support\Json;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Uri;
 use Inertia\Inertia;
 
@@ -42,27 +41,27 @@ readonly class EnforceLicenses
             'wrong_edition',
         ]);
 
-        if (empty($licenseIssues)) {
+        if ($licenseIssues === []) {
             return $next($request);
         }
 
         $hash = $this->license->issuesHash($licenseIssues);
+        $data = $this->license->shunCookieData($request);
 
-        if (! $this->showScreen($request, $hash)) {
+        // the cookie is only valid if it's for the same set of issues we're currently seeing
+        if ($data && $data['hash'] !== $hash) {
+            $data = null;
+        }
+
+        // if the cookie was created earlier today, let them pass
+        if ($data && $data['timestamp']->isToday()) {
             return $next($request);
         }
 
         $consoleUrl = rtrim(Api::craftIdEndpoint(), '/');
         $cartUrl = Uri::of("$consoleUrl/cart/new")
-            ->withQuery(['items' => array_map(fn ($issue) => $issue[2], $licenseIssues)])
+            ->withQuery(['items' => array_column($licenseIssues, 2)])
             ->value();
-
-        $cookie = $request->cookie($this->license->shunCookieName());
-        $data = $cookie ? Json::decode($cookie) : null;
-
-        if (($data['hash'] ?? null) !== $hash) {
-            $data = null;
-        }
 
         $duration = match ($data['count'] ?? 0) {
             0 => 21,
@@ -78,38 +77,15 @@ readonly class EnforceLicenses
         };
 
         $response = Inertia::render('licensing/Issues', [
-            'issues' => array_map(fn (array $issue) => $issue[1], $licenseIssues),
+            'issues' => array_map(fn (array $issue): string => $issue[1], $licenseIssues),
             'hash' => $hash,
             'cartUrl' => $cartUrl,
             'duration' => $duration,
         ])->toResponse($request);
 
         $response->setStatusCode(402);
-        $response->headers->add([
-            'Expires' => '0',
-            'Pragma' => 'no-cache',
-            'Cache-Control' => 'no-cache, no-store, must-revalidate',
-        ]);
+        ResponseHeaders::preventCaching($response);
 
         return $response;
-    }
-
-    private function showScreen(Request $request, string $hash): bool
-    {
-        $cookie = $request->cookie($this->license->shunCookieName());
-
-        if (! $cookie) {
-            return true;
-        }
-
-        // the cookie is only valid if it's for the same set of issues we're currently seeing
-        $data = Json::decode($cookie);
-
-        if ($data['hash'] !== $hash) {
-            return true;
-        }
-
-        // if the cookie was created earlier today, let them pass
-        return ! Date::parse($data['timestamp'])->isToday();
     }
 }

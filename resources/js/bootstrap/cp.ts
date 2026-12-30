@@ -22,6 +22,7 @@ import {useAnnouncer} from '@/common/composables/useAnnouncer';
 import {configureIcons} from './icons.js';
 import {installSessionTimeout} from '@/modules/auth/session-timeout';
 import {installClipboard} from '@/modules/elements/clipboard';
+import {installElementIndexViewStateSync} from '@/modules/elements/index/view-state-sync';
 import {installElementInstanceRefresh} from '@/modules/elements/element-instances';
 import {installFieldValueClipboard} from '@/modules/ui/copiedFieldValue';
 import {installAnnouncer} from '@/common/announcer';
@@ -42,6 +43,7 @@ import {
 } from './element-details-panels.js';
 import type {ScreenPageProps} from '@/common/composables/screen';
 import {setUpInertiaMessages} from '@/modules/messages/inertia';
+import {installUnsavedChangesHistoryGuard} from '@/common/composables/useUnsavedChangesGuard';
 import {trackScrollbarWidth} from '@/common/utils/scrollbarWidth';
 import {registerSubmitShortcut} from '@/common/utils/submitShortcut';
 import {uiValues} from '@/modules/ui/ui-values';
@@ -167,6 +169,7 @@ const Cp = {
 
     installAnnouncer();
     installClipboard();
+    installElementIndexViewStateSync();
     installElementInstanceRefresh();
     installFieldValueClipboard();
     observeFieldToggles();
@@ -200,6 +203,9 @@ const Cp = {
     // Before the app mounts, so the first page's messages have somewhere to go.
     setUpInertiaMessages();
     relayPageBroadcasts();
+
+    // Before Inertia starts, so its history listener runs after this one's.
+    installUnsavedChangesHistoryGuard();
 
     // A prefetched page's component loads with its response, rather than once
     // its link is clicked.

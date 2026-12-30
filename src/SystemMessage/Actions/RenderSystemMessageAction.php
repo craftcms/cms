@@ -36,7 +36,7 @@ readonly class RenderSystemMessageAction
     ): RenderedSystemMessage {
         $language = $this->resolveLanguage($language, $siteId);
 
-        return $this->renderContext->run($siteId, $language, function () use ($key, $variables, $language, $siteId) {
+        return $this->renderContext->run($siteId, $language, function () use ($key, $variables, $language, $siteId): RenderedSystemMessage {
             $systemMessage = $this->systemMessages->getMessage($key, $language);
 
             if ($systemMessage === null) {

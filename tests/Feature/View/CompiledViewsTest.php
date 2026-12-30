@@ -53,7 +53,7 @@ it('unlinks directory symlinks without deleting their targets', function () {
             ->and(File::exists("$target/keep.txt"))->toBeTrue();
     } finally {
         if (is_link($link)) {
-            PHP_OS_FAMILY === 'Windows' ? rmdir($link) : unlink($link);
+            PHP_OS_FAMILY === 'Windows' ? rmdir($link) : Illuminate\Support\Facades\File::delete($link);
         }
         File::deleteDirectory($target);
     }

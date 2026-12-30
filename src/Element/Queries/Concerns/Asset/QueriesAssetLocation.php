@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Element\Queries\Concerns\Asset;
 
 use CraftCms\Cms\Asset\Data\Volume;
+use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Enums\ElementQueryParamType;
 use CraftCms\Cms\Element\Queries\AssetQuery;
@@ -67,7 +68,7 @@ trait QueriesAssetLocation
 
     protected function initQueriesAssetLocation(): void
     {
-        $this->beforeQuery(static function (AssetQuery $assetQuery) {
+        $this->beforeQuery(static function (AssetQuery $assetQuery): void {
             $assetQuery->normalizeVolumeId();
 
             // See if 'volume' was set to an invalid handle
@@ -102,6 +103,7 @@ trait QueriesAssetLocation
         }
     }
 
+    /** @param  AssetQuery<Asset>  $assetQuery */
     public static function applyFolderId(BuilderContract $query, mixed $value, AssetQuery $assetQuery): void
     {
         if (! $value) {
@@ -114,11 +116,11 @@ trait QueriesAssetLocation
             $value = reset($value);
         }
 
-        $query->where(function (Builder $q) use ($value, $assetQuery) {
+        $query->where(function (Builder $q) use ($value, $assetQuery): void {
             $q->whereNumericParam('assets.folderId', $value)
                 ->when(
                     is_numeric($value) && $assetQuery->includeSubfolders,
-                    function (Builder $q) use ($value) {
+                    function (Builder $q) use ($value): void {
                         $descendants = Folders::getAllDescendantFolders(Folders::getFolderById($value));
 
                         $q->orWhereIn('assets.folderId', array_keys($descendants));
@@ -182,7 +184,7 @@ trait QueriesAssetLocation
     #[ElementQueryParam(ElementQueryParamType::StringOrStrings, 'Narrows the query results based on the volumes the assets belong to, per the volumes’ handles.')]
     public function volume(mixed $value): static
     {
-        if (Query::normalizeParam($value, function ($item) {
+        if (Query::normalizeParam($value, function ($item): ?int {
             if (is_string($item)) {
                 $item = Volumes::getVolumeByHandle($item);
             }

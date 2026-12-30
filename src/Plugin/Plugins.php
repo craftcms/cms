@@ -12,6 +12,7 @@ use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\License\License;
+use CraftCms\Cms\License\LicenseInfoRefresh;
 use CraftCms\Cms\Plugin\Contracts\PluginInterface;
 use CraftCms\Cms\Plugin\Events\PluginDisabled;
 use CraftCms\Cms\Plugin\Events\PluginDisabling;
@@ -25,6 +26,7 @@ use CraftCms\Cms\Plugin\Events\PluginsLoading;
 use CraftCms\Cms\Plugin\Events\PluginsRegistered;
 use CraftCms\Cms\Plugin\Events\PluginUninstalled;
 use CraftCms\Cms\Plugin\Events\PluginUninstalling;
+use CraftCms\Cms\Plugin\Events\RefreshingPlugin;
 use CraftCms\Cms\Plugin\Events\SavingPluginSettings;
 use CraftCms\Cms\Plugin\Exceptions\InvalidLicenseKeyException;
 use CraftCms\Cms\Plugin\Exceptions\InvalidPluginException;
@@ -48,6 +50,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 use PDOException;
@@ -82,6 +85,11 @@ class Plugins
      * @var bool Whether plugins are in the middle of being loaded
      */
     private bool $loadingPlugins = false;
+
+    /**
+     * The plugin whose install migration is running, which isn’t loaded yet.
+     */
+    private ?PluginInterface $installingPlugin = null;
 
     /**
      * @var ?PluginInterface[] All the enabled plugins, indexed by handles
@@ -186,11 +194,12 @@ class Plugins
             ->orderBy('handle')
             ->get()
             ->keyBy('handle')
-            ->map(fn (object $row) => $this->storedInfoFromRow($row))
+            ->map(fn (object $row): ?array => $this->storedInfoFromRow($row))
             ->filter()
             ->all();
 
         $anyVersionsChanged = false;
+        $changedMigrationsHashes = [];
 
         $plugins = [];
 
@@ -229,25 +238,36 @@ class Plugins
                     ]));
             }
 
-            // If we're not updating, check if the plugin’s version number changed, but not its schema version.
-            if (! app()->isDownForMaintenance() && $hasVersionChanged && ! $this->isPluginUpdatePending($plugin)) {
-                // Update our record of the plugin’s version number
+            // The column doesn’t exist until Craft’s migrations have run
+            $migrationsHash = array_key_exists('migrationsHash', $row) ? $plugin->getMigrator()->getMigrationsHash() : null;
+            $hasMigrationsHashChanged = $migrationsHash !== null && $migrationsHash !== $row['migrationsHash'];
+
+            // If we're not updating, check if the plugin’s version number or migration files changed, without anything to migrate
+            if (! app()->isDownForMaintenance() && ($hasVersionChanged || $hasMigrationsHashChanged) && ! $this->isPluginUpdatePending($plugin)) {
+                // Update our record of the plugin’s version number and migrations
                 DB::table(Table::PLUGINS)
                     ->where('id', $row['id'])
-                    ->update([
+                    ->update(array_filter([
                         'version' => $plugin->version,
+                        'migrationsHash' => $migrationsHash,
                         'dateUpdated' => Query::prepareDateForDb(now()),
-                    ]);
+                    ], fn ($value): bool => $value !== null));
 
-                $anyVersionsChanged = true;
+                if ($hasMigrationsHashChanged) {
+                    $this->storedPluginInfo[$handle]['migrationsHash'] = $migrationsHash;
+                    $changedMigrationsHashes[$handle] = $migrationsHash;
+                }
+
+                $anyVersionsChanged = $anyVersionsChanged || $hasVersionChanged;
             }
 
             $plugins[$handle] = $plugin;
         }
 
         if ($anyVersionsChanged) {
-            // Clear the license info cache
+            // Clear the license info cache, and report the new versions to the Craft API
             $this->cache->forget(License::CACHE_KEY_LICENSE_INFO);
+            app(LicenseInfoRefresh::class)->queue();
         }
 
         $this->plugins = $plugins;
@@ -273,7 +293,93 @@ class Plugins
         $this->loadingPlugins = false;
         $this->pluginsLoaded = true;
 
+        $this->recordMigrationsHashes($changedMigrationsHashes);
+
         event(new PluginsRegistered);
+    }
+
+    /**
+     * Records plugins’ migration hashes in the project config after their migration files changed without anything to
+     * migrate, such as when migrations were removed, so the project config stays compatible with the codebase.
+     *
+     * @param  array<string, string>  $hashes  Migration hashes, indexed by plugin handle
+     */
+    private function recordMigrationsHashes(array $hashes): void
+    {
+        if ($hashes === []) {
+            return;
+        }
+
+        $projectConfig = app(ProjectConfig::class);
+
+        // Don’t change a read-only project config, or write over YAML changes that haven’t been applied yet
+        if ($projectConfig->readOnly || $projectConfig->areChangesPending(force: true)) {
+            return;
+        }
+
+        foreach ($hashes as $handle => $hash) {
+            $projectConfig->set(
+                path: ProjectConfig::PATH_PLUGINS.".$handle.migrationsHash",
+                value: $hash,
+                message: "Update plugin migrations hash for “{$handle}”",
+            );
+        }
+    }
+
+    /**
+     * Records the migration hashes of enabled plugins that have nothing to migrate but haven’t stored a hash yet, after
+     * Craft’s migrations add the column that stores them.
+     */
+    public function recordMissingMigrationsHashes(): void
+    {
+        $projectConfig = app(ProjectConfig::class);
+
+        foreach ($this->getAllPlugins() as $plugin) {
+            // This also notices when Craft’s migrations have added the column
+            if ($this->isPluginUpdatePending($plugin)) {
+                continue;
+            }
+
+            $info = $this->getStoredPluginInfo($plugin->handle);
+
+            if ($info === null || ! array_key_exists('migrationsHash', $info) || $info['migrationsHash'] !== null) {
+                continue;
+            }
+
+            $hash = $plugin->getMigrator()->getMigrationsHash();
+            DB::table(Table::PLUGINS)->where('handle', $plugin->handle)->update(['migrationsHash' => $hash]);
+            $this->storedPluginInfo[$plugin->handle]['migrationsHash'] = $hash;
+
+            // A read-only project config gets the hash from the environment it was exported from
+            if (! $projectConfig->readOnly) {
+                $projectConfig->set(
+                    path: ProjectConfig::PATH_PLUGINS.".$plugin->handle.migrationsHash",
+                    value: $hash,
+                    message: "Update plugin migrations hash for “{$plugin->handle}”",
+                );
+            }
+        }
+    }
+
+    /**
+     * Returns the enabled plugin whose migrations are in the given directory, including a plugin whose install
+     * migration is running.
+     */
+    public function getPluginByMigrationsPath(string $path): ?PluginInterface
+    {
+        $path = realpath($path);
+
+        if ($path === false) {
+            return null;
+        }
+
+        foreach ([...$this->getAllPlugins(), $this->installingPlugin] as $plugin) {
+            if ($plugin !== null && realpath($plugin->getMigrationsPath()) === $path) {
+                return $plugin;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -309,7 +415,7 @@ class Plugins
 
         return Arr::first(
             $this->plugins,
-            fn (PluginInterface $plugin) => $plugin->packageName === $packageName,
+            fn (PluginInterface $plugin): bool => $plugin->packageName === $packageName,
         );
     }
 
@@ -399,10 +505,10 @@ class Plugins
         }
 
         return Collection::make($configs)
-            ->filter(fn (mixed $config, string $handle) => ! empty($config['enabled'])
+            ->filter(fn (mixed $config, string $handle): bool => ! empty($config['enabled'])
                 && is_subclass_of($this->composerPluginInfo[$handle]['class'] ?? '', Plugin::class)
                 && ! $this->isPluginForceDisabled($handle))
-            ->map(fn (mixed $config, string $handle) => $this->createPlugin($handle))
+            ->map(fn (mixed $config, string $handle): ?PluginInterface => $this->createPlugin($handle))
             ->filter()
             ->all();
     }
@@ -442,6 +548,7 @@ class Plugins
         $plugin->publishAssets();
 
         event(new PluginEnabled($plugin));
+        app(LicenseInfoRefresh::class)->queue();
 
         return true;
     }
@@ -481,6 +588,7 @@ class Plugins
         $plugin->removeAssets();
 
         event(new PluginDisabled($plugin));
+        app(LicenseInfoRefresh::class)->queue();
 
         return true;
     }
@@ -544,13 +652,20 @@ class Plugins
                     'handle' => $handle,
                     'version' => $plugin->version,
                     'schemaVersion' => $plugin->schemaVersion,
+                    'migrationsHash' => $plugin->getMigrator()->getMigrationsHash(),
                     'installDate' => $now = Query::prepareDateForDb(now()),
                     'dateCreated' => $now,
                     'dateUpdated' => $now,
                     'uid' => Str::uuid(),
                 ]);
 
-                $plugin->install();
+                $this->installingPlugin = $plugin;
+
+                try {
+                    $plugin->install();
+                } finally {
+                    $this->installingPlugin = null;
+                }
 
                 DB::commitSchemaChanges();
             } catch (Throwable $e) {
@@ -571,11 +686,14 @@ class Plugins
             // Add the plugin to the project config
             $projectConfig->set(
                 path: $configKey,
-                value: [
+                value: array_filter([
                     'edition' => $edition,
                     'enabled' => true,
                     'schemaVersion' => $plugin->schemaVersion,
-                ],
+                    'migrationsHash' => $plugin->getMigrator()->getMigrationsHash(),
+                    // Recorded by the plugin’s install migration
+                    'configMigrations' => $projectConfig->get("$configKey.configMigrations"),
+                ], fn ($value): bool => $value !== null),
                 message: "Install plugin “{$handle}”",
             );
 
@@ -585,6 +703,7 @@ class Plugins
             $plugin->publishAssets();
 
             event(new PluginInstalled($plugin));
+            app(LicenseInfoRefresh::class)->queue();
 
             return true;
         } finally {
@@ -674,6 +793,8 @@ class Plugins
                 $plugin->removeAssets();
                 event(new PluginUninstalled($plugin));
             }
+
+            app(LicenseInfoRefresh::class)->queue();
 
             return true;
         } finally {
@@ -793,10 +914,12 @@ class Plugins
     }
 
     /**
-     * Returns whether the given plugin’s local schema version is greater than the record we have in the database.
+     * Returns whether the given plugin has migrations to run, or its schema version is greater than the record we have
+     * in the database.
+     *
+     * The migration table is only checked when the plugin’s migration files changed since they last ran.
      *
      * @param  PluginInterface  $plugin  The plugin
-     * @return bool Whether the plugin’s local schema version is greater than the record we have in the database
      */
     public function isPluginUpdatePending(PluginInterface $plugin): bool
     {
@@ -806,7 +929,25 @@ class Plugins
             return false;
         }
 
-        return version_compare($plugin->schemaVersion, $info['schemaVersion'], '>');
+        if (version_compare($plugin->schemaVersion, $info['schemaVersion'], '>')) {
+            return true;
+        }
+
+        // The column doesn’t exist until Craft’s own migrations have run, which can include converting a Craft 5
+        // migrations table to the format the migrator reads
+        if (! array_key_exists('migrationsHash', $info)) {
+            if (! Schema::hasColumn(Table::PLUGINS, 'migrationsHash')) {
+                return false;
+            }
+
+            // Craft’s migrations added the column after the plugins loaded, so no hash is stored yet
+            $this->storedPluginInfo[$plugin->handle]['migrationsHash'] = null;
+        }
+
+        $migrator = $plugin->getMigrator();
+
+        return ($info['migrationsHash'] ?? null) !== $migrator->getMigrationsHash()
+            && $migrator->getPendingMigrations() !== [];
     }
 
     /**
@@ -857,15 +998,18 @@ class Plugins
     }
 
     /**
-     * Updates a plugin’s stored version & schema version to match what’s Composer-installed.
+     * Updates a plugin’s stored version, schema version, and migrations hash to match what’s Composer-installed.
      */
     public function updatePluginVersionInfo(PluginInterface $plugin): void
     {
+        $migrationsHash = $plugin->getMigrator()->getMigrationsHash();
+
         DB::table(Table::PLUGINS)
             ->where('handle', $plugin->handle)
             ->update([
                 'version' => $plugin->version,
                 'schemaVersion' => $plugin->schemaVersion,
+                'migrationsHash' => $migrationsHash,
                 'dateUpdated' => Query::prepareDateForDb(now()),
             ]);
 
@@ -874,16 +1018,29 @@ class Plugins
         if (isset($this->storedPluginInfo[$plugin->handle])) {
             $this->storedPluginInfo[$plugin->handle]['version'] = $plugin->version;
             $this->storedPluginInfo[$plugin->handle]['schemaVersion'] = $plugin->schemaVersion;
+            $this->storedPluginInfo[$plugin->handle]['migrationsHash'] = $migrationsHash;
         }
 
-        app(ProjectConfig::class)->set(
-            path: sprintf('%s.%s.schemaVersion', ProjectConfig::PATH_PLUGINS, $plugin->handle),
-            value: $plugin->schemaVersion,
-            message: "Update plugin schema version for “{$plugin->handle}”",
-        );
+        $projectConfig = app(ProjectConfig::class);
 
-        // Clear the license info cache
+        // A read-only project config gets these from the environment it was exported from
+        if (! $projectConfig->readOnly) {
+            $path = ProjectConfig::PATH_PLUGINS.".$plugin->handle";
+            $projectConfig->set(
+                path: "$path.schemaVersion",
+                value: $plugin->schemaVersion,
+                message: "Update plugin schema version for “{$plugin->handle}”",
+            );
+            $projectConfig->set(
+                path: "$path.migrationsHash",
+                value: $migrationsHash,
+                message: "Update plugin migrations hash for “{$plugin->handle}”",
+            );
+        }
+
+        // Clear the license info cache, and report the new version to the Craft API
         $this->cache->forget(License::CACHE_KEY_LICENSE_INFO);
+        app(LicenseInfoRefresh::class)->queue();
     }
 
     /**
@@ -936,28 +1093,7 @@ class Plugins
         // Is it installed?
         if ($info !== null) {
             $config['isInstalled'] = true;
-
-            // Set the edition
-            $config['edition'] = $info['edition'] ?? 'standard';
-            $editions = $class::editions();
-            if (! in_array($config['edition'], $editions, true)) {
-                $config['edition'] = Arr::first($editions);
-            }
-
-            $settingsInput = Config::get("craft.$handle", []);
-
-            if (! is_array($settingsInput)) {
-                throw new InvalidArgumentException("Configuration [craft.$handle] must be an array; got ".get_debug_type($settingsInput).'.');
-            }
-
-            $settings = array_merge(
-                $info['settings'] ?? [],
-                $settingsInput,
-            );
-
-            if ($settings !== []) {
-                $config['settings'] = $settings;
-            }
+            $config = [...$config, ...$this->storedPluginConfig($handle, $class, $info)];
 
             // Merge in the custom config, if there is one
             if (isset($this->pluginConfigs[$handle])) {
@@ -971,6 +1107,86 @@ class Plugins
     }
 
     /**
+     * Returns the edition and settings an installed plugin gets from its stored info and `config/craft/<handle>.php`.
+     *
+     * @param  class-string<PluginInterface>  $class
+     * @param  array<string, mixed>  $info  The plugin’s stored info
+     * @return array{edition: string, settings?: array<string, mixed>}
+     */
+    private function storedPluginConfig(string $handle, string $class, array $info): array
+    {
+        $edition = $info['edition'] ?? 'standard';
+        $editions = $class::editions();
+        $config = ['edition' => in_array($edition, $editions, true) ? $edition : Arr::first($editions)];
+
+        $settingsInput = Config::get("craft.$handle", []);
+
+        if (! is_array($settingsInput)) {
+            throw new InvalidArgumentException("Configuration [craft.$handle] must be an array; got ".get_debug_type($settingsInput).'.');
+        }
+
+        $settings = array_merge(
+            $info['settings'] ?? [],
+            $settingsInput,
+        );
+
+        if ($settings !== []) {
+            $config['settings'] = $settings;
+        }
+
+        return $config;
+    }
+
+    /**
+     * Reloads installed plugins’ project config, and gives the loaded plugins their current editions and settings.
+     *
+     * Long-lived processes, such as Octane workers and queue workers, call this before each operation, since another
+     * process may have changed them. Plugins are only loaded once per process, so a plugin enabled, disabled, installed,
+     * or uninstalled since then stays loaded or unloaded until the process restarts.
+     *
+     * @internal
+     */
+    public function refreshPlugins(): void
+    {
+        if (! $this->pluginsLoaded) {
+            return;
+        }
+
+        foreach ($this->storedPluginInfo as $handle => $info) {
+            $info = $this->withPluginConfigData($info);
+
+            if ($info === null) {
+                unset($this->storedPluginInfo[$handle]);
+            } else {
+                $this->storedPluginInfo[$handle] = $info;
+            }
+        }
+
+        foreach ($this->plugins ?? [] as $handle => $plugin) {
+            if (! isset($this->storedPluginInfo[$handle])) {
+                continue;
+            }
+
+            $config = $this->storedPluginConfig($handle, $plugin::class, $this->storedPluginInfo[$handle]);
+
+            if (isset($this->pluginConfigs[$handle])) {
+                $config = Arr::merge($config, $this->pluginConfigs[$handle]);
+            }
+
+            // Plugin classes can add to the config they're created with, such as Yii adapter plugins' config()
+            event($event = new RefreshingPlugin($plugin, $config));
+            $config = $event->config;
+
+            $plugin->edition = $config['edition'];
+
+            // Updated in place, like Plugin::create() sets them, so code that kept the settings model sees the changes
+            if (isset($config['settings']) && $plugin->getSettings() !== null) {
+                $plugin->setSettings($config['settings']);
+            }
+        }
+    }
+
+    /**
      * Returns info about all of the plugins we can find, whether they’re installed or not.
      */
     /** @return Collection<string, array<string, mixed>> */
@@ -980,7 +1196,7 @@ class Plugins
 
         return Collection::make($this->composerPluginInfo)
             ->keys()
-            ->mapWithKeys(fn (string $handle) => [$handle => $this->getPluginInfo($handle)])
+            ->mapWithKeys(fn (string $handle): array => [$handle => $this->getPluginInfo($handle)])
             ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE);
     }
 
@@ -1000,8 +1216,9 @@ class Plugins
 
         $pluginInfo = $this->getStoredPluginInfo($handle);
 
-        // Get the plugin if it's enabled
-        $plugin = $this->enabledPlugin($handle);
+        // Get the plugin if it's enabled. A plugin disabled or uninstalled
+        // during this request is still loaded, so check its stored state too.
+        $plugin = $this->isPluginEnabled($handle) ? $this->enabledPlugin($handle) : null;
 
         $info = array_merge([
             'developer' => null,
@@ -1187,7 +1404,7 @@ class Plugins
 
         $basePath = Arr::first(
             array_unique($basePaths),
-            fn (string $basePath) => is_file($basePath.'/icon.svg') && File::isSvg($basePath.'/icon.svg'),
+            fn (string $basePath): bool => is_file($basePath.'/icon.svg') && File::isSvg($basePath.'/icon.svg'),
         );
 
         return $basePath === null ? null : $basePath.'/icon.svg';
@@ -1267,9 +1484,6 @@ class Plugins
     }
 
     /**
-     * Normalizes a plugin license key.
-     *
-     *
      * @throws InvalidLicenseKeyException
      */
     public function normalizePluginLicenseKey(?string $licenseKey = null): ?string
@@ -1426,18 +1640,30 @@ class Plugins
      */
     private function storedInfoFromRow(object $row): ?array
     {
+        $info = (array) $row;
+        $info['installDate'] = DateTimeHelper::toDateTime($info['installDate']);
+
+        return $this->withPluginConfigData($info);
+    }
+
+    /**
+     * Sets the parts of a plugin’s stored info that come from project config.
+     *
+     * @param  array<string, mixed>  $info
+     * @return array<string, mixed>|null null if the plugin has no project config
+     */
+    private function withPluginConfigData(array $info): ?array
+    {
         try {
-            $configData = $this->getPluginConfigData($row->handle);
+            $configData = $this->getPluginConfigData($info['handle']);
         } catch (InvalidPluginException) {
             return null;
         }
 
-        $info = (array) $row;
         $info['edition'] = $configData['edition'] ?? null;
         $info['settings'] = $configData['settings'] ?? [];
         $info['licenseKey'] = $configData['licenseKey'] ?? null;
         $info['enabled'] = ! empty($configData['enabled']);
-        $info['installDate'] = DateTimeHelper::toDateTime($info['installDate']);
 
         return $info;
     }

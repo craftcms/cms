@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Support\Facades\Template;
 use CraftCms\Cms\Twig\Attributes\AllowedInSandbox;
 use CraftCms\Cms\Twig\SecurityPolicy;
 use CraftCms\Cms\Twig\Twig;
 use CraftCms\Cms\View\TemplateMode;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Traits\Macroable;
 use Ramsey\Uuid\UuidInterface;
 use Twig\Extension\SandboxExtension;
@@ -61,6 +64,17 @@ class SandboxSecretsTarget
     public function privLength(): int
     {
         return strlen($this->priv);
+    }
+}
+
+class SandboxFiberPause
+{
+    #[AllowedInSandbox]
+    public function pause(): string
+    {
+        Fiber::suspend();
+
+        return '';
     }
 }
 
@@ -135,6 +149,70 @@ it('rejects historically allowed functions', function (string $function) {
     $this->policy->checkSecurity([], [], [$function]);
 })->throws(SecurityNotAllowedFunctionError::class)->with(['parent', 'block', 'attribute']);
 
+it('doesn’t let sandboxed templates replace the content of safe strings', function (object $safe, string $template) {
+    expect(fn () => Template::renderSandboxedString($template, ['safe' => $safe]))
+        ->toThrow(SecurityNotAllowedMethodError::class);
+})->with([
+    'Markup constructor' => [new Markup('original', 'UTF-8'), '{% set x = safe.__construct("<script>", "UTF-8") %}{{ safe }}'],
+    'Markup::withContent()' => [new Markup('original', 'UTF-8'), '{{ safe.withContent("<script>") }}'],
+    'HtmlString constructor' => [new HtmlString('original'), '{% set x = safe.__construct("<script>") %}{{ safe }}'],
+]);
+
+it('keeps the sandbox enabled for a sandboxed render while another one finishes', function () {
+    $vars = ['pause' => new SandboxFiberPause, 'target' => new AllowedSandboxMethodTarget];
+    $first = new Fiber(fn () => Template::renderSandboxedString('{{ pause.pause() }}', $vars));
+    $second = new Fiber(fn () => Template::renderSandboxedString('{{ pause.pause() }}{{ target.blockedMethod() }}', $vars));
+
+    $level = ob_get_level();
+
+    try {
+        $first->start();
+        $second->start();
+        $first->resume();
+
+        expect(fn () => $second->resume())->toThrow(SecurityNotAllowedMethodError::class);
+    } finally {
+        // Renders interleaved in one process can't nest their output buffers, so the failed render leaves one open
+        while (ob_get_level() > $level) {
+            ob_end_clean();
+        }
+    }
+});
+
+it('lets sandboxed templates test values without converting them to strings', function (string $template, string $expected) {
+    $vars = [
+        'stringable' => new class implements Stringable
+        {
+            public function __toString(): string
+            {
+                return 'SECRET';
+            }
+        },
+        'entry' => new Entry,
+    ];
+
+    expect(Template::renderSandboxedString($template, $vars))->toBe($expected);
+})->with([
+    ['{{ stringable is object ? "y" : "n" }}', 'y'],
+    ['{{ stringable is string ? "y" : "n" }}', 'n'],
+    ['{{ stringable is instance of("Stringable") ? "y" : "n" }}', 'y'],
+    ['{{ entry is empty ? "y" : "n" }}', 'n'],
+    ['{{ [entry] is empty ? "y" : "n" }}', 'n'],
+]);
+
+it('checks the __toString() method of values that the empty test converts to strings', function () {
+    $stringable = new class implements Stringable
+    {
+        public function __toString(): string
+        {
+            return '';
+        }
+    };
+
+    expect(fn () => Template::renderSandboxedString('{{ stringable is empty ? "y" : "n" }}', ['stringable' => $stringable]))
+        ->toThrow(SecurityNotAllowedMethodError::class);
+});
+
 /**
  * Calls every filter and function allowed in the sandbox with an object whose properties and methods the sandbox doesn’t
  * allow, and makes sure none of them expose its data: neither by returning it (or an object the template couldn’t
@@ -179,7 +257,7 @@ it('doesn’t let allowed filters and functions expose object data the sandbox d
     };
     $fingerprint = function (mixed $value) use (&$fingerprint): string {
         if (is_array($value)) {
-            return '['.implode(',', array_map(fn ($k) => "$k:".$fingerprint($value[$k]), array_keys($value))).']';
+            return '['.implode(',', array_map(fn (int|string $k) => "$k:".$fingerprint($value[$k]), array_keys($value))).']';
         }
 
         return is_object($value) ? 'object#'.spl_object_id($value) : var_export($value, true);
@@ -231,7 +309,7 @@ it('doesn’t let allowed filters and functions expose object data the sandbox d
 
                 // The result must not depend on whether a value matches a secret
                 foreach ($secrets as $key => $secret) {
-                    [$a, $b, $c] = array_map(fn ($value) => $fingerprint($call($input, $key, $value)), [$secret, 'SECRET_X', 'SECRET_Y']);
+                    [$a, $b, $c] = array_map(fn (string $value) => $fingerprint($call($input, $key, $value)), [$secret, 'SECRET_X', 'SECRET_Y']);
 
                     if ($b === $c && $a !== $b) {
                         $failures["$type $name"] ??= "input $i: reveals whether \"$key\" matches";

@@ -63,7 +63,7 @@ readonly class RedirectRule
                 return null;
             }
 
-            return strtr($this->to, collect($matches)->mapWithKeys(fn ($value, $key) => ["<$key>" => $value])->all());
+            return strtr($this->to, collect($matches)->mapWithKeys(fn ($value, $key): array => ["<$key>" => $value])->all());
         }
 
         $comparison = $this->caseSensitive ? strcmp($this->from, $subject) : strcasecmp($this->from, $subject);
@@ -74,7 +74,7 @@ readonly class RedirectRule
     private function toRegexPattern(): string
     {
         $slugChars = ['.', '_', '-'];
-        $slugWordSeparator = Cms::config()->slugWordSeparator;
+        $slugWordSeparator = Cms::config()->slugs->wordSeparator;
 
         if ($slugWordSeparator !== '/' && ! in_array($slugWordSeparator, $slugChars, true)) {
             $slugChars[] = $slugWordSeparator;

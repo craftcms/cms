@@ -46,7 +46,7 @@ trait QueriesAuthors
 
     protected function initQueriesAuthors(): void
     {
-        $this->beforeQuery(static function (UserQuery $userQuery) {
+        $this->beforeQuery(static function (UserQuery $userQuery): void {
             static::applyAuthors($userQuery, $userQuery->authors);
             static::applyAuthorOf($userQuery, $userQuery->authorOf);
         });
@@ -60,7 +60,7 @@ trait QueriesAuthors
 
         $method = $value ? 'whereExists' : 'whereNotExists';
 
-        $query->$method(DB::table(Table::ENTRIES_AUTHORS)->whereColumn('authorId', 'elements.id'));
+        $query->{$method}(DB::table(Table::ENTRIES_AUTHORS)->whereColumn('authorId', 'elements.id'));
     }
 
     public static function applyAuthorOf(Builder $query, ?ElementInterface $value): void
@@ -103,6 +103,8 @@ trait QueriesAuthors
      *
      * @param  bool|null  $value  The property value (defaults to true)
      *
+     * @phpstan-return static
+     *
      * @uses $authors
      */
     #[ElementQueryParam(ElementQueryParamType::NullableBoolean, 'Narrows the query results based on whether the users are listed as the author of any entries.')]
@@ -117,6 +119,8 @@ trait QueriesAuthors
      * Narrows the query results to users who are the author of the given entry.
      *
      * @uses $authorOf
+     *
+     * @phpstan-return static
      */
     public function authorOf(?ElementInterface $value): self
     {

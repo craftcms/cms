@@ -124,8 +124,8 @@ class I18N
             }
         }
 
-        if (Cms::config()->defaultCpLocale) {
-            return $this->getLocaleById(Cms::config()->defaultCpLocale);
+        if (Cms::config()->cp->defaultLocale) {
+            return $this->getLocaleById(Cms::config()->cp->defaultLocale);
         }
 
         return $this->getLocale();
@@ -225,7 +225,7 @@ class I18N
      */
     public function getAllLocales(): Collection
     {
-        return $this->getAllLocaleIds()->map(fn (string $localeId) => new Locale(...array_merge([
+        return $this->getAllLocaleIds()->map(fn (string $localeId): Locale => new Locale(...array_merge([
             'id' => $localeId,
         ], $this->localeAliases[$localeId] ?? [])));
     }
@@ -256,7 +256,7 @@ class I18N
         // make sure we've defined $this->_localeAliases
         $this->getAllLocaleIds();
 
-        return $this->appLocales ??= $this->getAppLocaleIds()->map(fn (string $localeId) => new Locale(...array_merge([
+        return $this->appLocales ??= $this->getAppLocaleIds()->map(fn (string $localeId): Locale => new Locale(...array_merge([
             'id' => $localeId,
         ], $this->localeAliases[$localeId] ?? [])));
     }
@@ -292,8 +292,9 @@ class I18N
     /**
      * Normalizes a user-submitted number for use in code and/or to be saved into the database.
      *
-     * Group symbols are removed (e.g. 1,000,000 => 1000000), and decimals are converted to a periods, if the current
-     * locale uses something else.
+     * Group symbols are removed (e.g. 1,000,000 => 1000000), and the locale’s decimal symbol, minus sign, and digits are
+     * converted to a period, a hyphen, and ASCII digits, such as `−1 234,50` in `sv-SE` => `-1234.50`. Direction marks
+     * are removed.
      *
      * @param  mixed  $number  The number that should be normalized.
      * @param  string|null  $localeId  The locale ID that the number is set in
@@ -310,11 +311,23 @@ class I18N
             default => $this->getLocaleById($localeId),
         };
 
-        $decimalSymbol = $locale->getNumberSymbol(Locale::SYMBOL_DECIMAL_SEPARATOR);
-        $groupSymbol = $locale->getNumberSymbol(Locale::SYMBOL_GROUPING_SEPARATOR);
+        $replacements = [
+            "\u{061C}" => '',
+            "\u{200E}" => '',
+            "\u{200F}" => '',
+            $locale->getNumberSymbol(Locale::SYMBOL_GROUPING_SEPARATOR) => '',
+            $locale->getNumberSymbol(Locale::SYMBOL_DECIMAL_SEPARATOR) => '.',
+            $locale->getNumberSymbol(Locale::SYMBOL_MINUS_SIGN) => '-',
+        ];
 
-        // Remove any group symbols and use a period for the decimal symbol
-        return str_replace([$groupSymbol, $decimalSymbol], ['', '.'], $number);
+        // Locales such as ar-EG write their own digits, which follow their zero in Unicode.
+        $zero = mb_ord($locale->getNumberSymbol(Locale::SYMBOL_ZERO_DIGIT));
+        foreach (range(0, 9) as $digit) {
+            $replacements[mb_chr($zero + $digit)] = (string) $digit;
+        }
+
+        // strtr() replaces the longest matches first, so a minus sign that includes a direction mark wins over the mark.
+        return strtr($number, $replacements);
     }
 
     /**
@@ -325,7 +338,7 @@ class I18N
     public function getSiteLocaleIds(): Collection
     {
         return Sites::getAllSites()
-            ->map(fn (Site $site) => $site->getLanguage())
+            ->map(fn (Site $site): string => $site->getLanguage())
             ->unique()
             ->values();
     }
@@ -340,7 +353,7 @@ class I18N
         // make sure we've defined $this->_localeAliases
         $this->getAllLocaleIds();
 
-        return $this->getSiteLocaleIds()->map(fn (string $localeId) => new Locale(...array_merge([
+        return $this->getSiteLocaleIds()->map(fn (string $localeId): Locale => new Locale(...array_merge([
             'id' => $localeId,
         ], $this->localeAliases[$localeId] ?? [])));
     }
@@ -366,7 +379,7 @@ class I18N
      */
     public function getEditableLocaleIds(): Collection
     {
-        return $this->getEditableLocales()->map(fn (Locale $locale) => $locale->id);
+        return $this->getEditableLocales()->map(fn (Locale $locale): string => $locale->id);
     }
 
     /**
@@ -503,11 +516,11 @@ class I18N
             // Filter out untranslated messages (where translation === source key)
             $categoryTranslations = array_filter(
                 $categoryTranslations,
-                fn (string $translation, string $key) => $translation !== $key,
+                fn (string $translation, string $key): bool => $translation !== $key,
                 ARRAY_FILTER_USE_BOTH,
             );
 
-            if (! empty($categoryTranslations)) {
+            if ($categoryTranslations !== []) {
                 $result[$categoryName] = $categoryTranslations;
             }
         }
@@ -579,8 +592,8 @@ class I18N
             $this->appLocaleIds->put($localeId, true);
         }
 
-        if (Cms::config()->defaultCpLanguage) {
-            $this->appLocaleIds->put(Cms::config()->defaultCpLanguage, true);
+        if (Cms::config()->cp->defaultLanguage) {
+            $this->appLocaleIds->put(Cms::config()->cp->defaultLanguage, true);
         }
     }
 }

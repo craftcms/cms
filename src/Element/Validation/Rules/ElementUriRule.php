@@ -27,7 +27,9 @@ readonly class ElementUriRule implements ValidationRule
         }
 
         if (! preg_match(self::URI_PATTERN, (string) $value)) {
-            $fail(t('{attribute} is not a valid URI', ['attribute' => $attribute]));
+            $fail(t('{attribute} is not a valid URI', [
+                'attribute' => ':attribute',
+            ]));
         }
     }
 }

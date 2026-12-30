@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Operations;
 
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
-use CraftCms\Cms\Element\Contracts\ExpirableElementInterface;
 use CraftCms\Cms\Element\Data\EagerLoadInfo;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Element\Drafts;
-use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Events\ElementsEagerLoading;
@@ -27,7 +26,7 @@ use Illuminate\Support\Facades\Log;
 /**
  * @internal
  *
- * @phpstan-type EagerLoadingMapItem array{elementType?:class-string<ElementInterface>,source:int,target:int}
+ * @phpstan-type EagerLoadingMapItem array{elementType?:class-string<ElementInterface>,source:int,target:int,position?:int}
  * @phpstan-type NormalizedEagerLoadingMap array{elementType:class-string<ElementInterface>,map?:EagerLoadingMapItem[],criteria?:array<array-key, mixed>,createElement?:callable(ElementQueryInterface, array<string, mixed>, ElementInterface): ElementInterface}
  * @phpstan-type EagerLoadingMap NormalizedEagerLoadingMap|array{map:EagerLoadingMapItem[],criteria?:array<array-key, mixed>,createElement?:callable(ElementQueryInterface, array<string, mixed>, ElementInterface): ElementInterface}
  *
@@ -39,7 +38,6 @@ readonly class ElementEagerLoader
     public function __construct(
         private Drafts $drafts,
         private Elements $elements,
-        private ElementCaches $elementCaches,
     ) {}
 
     /**
@@ -120,6 +118,20 @@ readonly class ElementEagerLoader
 
             // Only set the criteria if there's no subpath
             if ($subpath === null) {
+                // Load a nested `with` param as nested plans, since the query won't get it
+                // (see https://github.com/craftcms/cms/issues/21328)
+                $nestedWith = $criteria['with'] ?? null;
+                if ($nestedWith) {
+                    unset($criteria['with']);
+                    $plan->all = true;
+                    if (is_string($nestedWith)) {
+                        $nestedWith = str($nestedWith)->explode(',')->map(fn (string $path): string => trim($path))->filter()->all();
+                    }
+                    foreach ($nestedWith as $nestedPath) {
+                        $nestedWiths[$alias][] = $nestedPath;
+                    }
+                }
+
                 if ($criteria !== null) {
                     $plan->criteria = $criteria;
                 }
@@ -171,7 +183,7 @@ readonly class ElementEagerLoader
         }
 
         $elementsBySite = $elements
-            ->groupBy(fn (ElementInterface $element) => $element->siteId)
+            ->groupBy(fn (ElementInterface $element): ?int => $element->siteId)
             ->map(fn (Collection $elements) => $elements->all())
             ->all();
 
@@ -186,6 +198,9 @@ readonly class ElementEagerLoader
      */
     private function eagerLoadElementsInternal(string $elementType, array $elementsBySite, array $with): void
     {
+        // CacheDependencyCollector is scoped, so it can't be injected into this singleton
+        $dependencyCollector = app(CacheDependencyCollector::class);
+
         foreach ($elementsBySite as $siteId => $elements) {
             $elements = array_values($elements);
 
@@ -195,7 +210,7 @@ readonly class ElementEagerLoader
                 // Filter out any elements that the plan doesn't like
                 if ($plan->when !== null) {
                     $filteredElements = array_values(array_filter($elements, $plan->when));
-                    if (empty($filteredElements)) {
+                    if ($filteredElements === []) {
                         continue;
                     }
                 } else {
@@ -223,11 +238,25 @@ readonly class ElementEagerLoader
 
                 $maps = $this->normalizeEagerLoadingMaps($maps);
 
+                // Each map can cover a different element type, so collect the results of every map
+                // before handing them to the source elements, indexed by the sources' positions
+                $loadedElements = [];
+                $loadedPositions = [];
+                $loadedCounts = [];
+
+                // With several maps, the plan's offset, limit, and inReverse apply to each source's combined elements,
+                // while each map keeps its own (nonpositive values are ignored, as they are within a single map)
+                $planCriteria = ElementHelper::cleanseQueryCriteria($plan->criteria);
+                $combinedOffset = count($maps) > 1 ? max((int) ($planCriteria['offset'] ?? 0), 0) : 0;
+                $combinedLimit = count($maps) > 1 && (int) ($planCriteria['limit'] ?? 0) > 0 ? (int) $planCriteria['limit'] : null;
+                $combinedReverse = count($maps) > 1 && ! empty($planCriteria['inReverse']);
+
                 foreach ($maps as $map) {
                     $targetElementIdsBySourceIds = null;
                     $query = null;
                     $offset = 0;
                     $limit = null;
+                    $inReverse = false;
 
                     if (! empty($map['map'])) {
                         // Loop through the map to find:
@@ -239,7 +268,7 @@ readonly class ElementEagerLoader
                         foreach ($map['map'] as $mapping) {
                             if (! empty($mapping['target'])) {
                                 $uniqueTargetElementIds[$mapping['target']] = true;
-                                $targetElementIdsBySourceIds[$mapping['source']][$mapping['target']] = true;
+                                $targetElementIdsBySourceIds[$mapping['source']][$mapping['target']] ??= $mapping['position'] ?? 0;
                             }
                         }
 
@@ -259,7 +288,7 @@ readonly class ElementEagerLoader
 
                         $criteria = array_merge(
                             $siteCriteria,
-                            ElementHelper::cleanseQueryCriteria($plan->criteria),
+                            $planCriteria,
                             $otherCriteria,
                         );
 
@@ -280,6 +309,13 @@ readonly class ElementEagerLoader
                         // Save the offset & limit params for later
                         $offset = Arr::pull($criteria, 'offset', 0);
                         $limit = Arr::pull($criteria, 'limit');
+                        $inReverse = ! empty($criteria['inReverse']);
+
+                        if (count($maps) > 1) {
+                            $offset = $otherCriteria['offset'] ?? 0;
+                            $limit = $otherCriteria['limit'] ?? null;
+                            $inReverse = ! empty($otherCriteria['inReverse']);
+                        }
 
                         Typecast::configure(
                             $query,
@@ -333,17 +369,15 @@ readonly class ElementEagerLoader
                         }
 
                         // Loop through the source elements and count up their targets
-                        foreach ($filteredElements as $sourceElement) {
-                            if (! empty($targetElementIdCounts) && isset($targetElementIdsBySourceIds[$sourceElement->id])) {
+                        foreach ($filteredElements as $i => $sourceElement) {
+                            if ($targetElementIdCounts !== [] && isset($targetElementIdsBySourceIds[$sourceElement->id])) {
                                 $count = 0;
                                 foreach (array_keys($targetElementIdsBySourceIds[$sourceElement->id]) as $targetElementId) {
                                     if (isset($targetElementIdCounts[$targetElementId])) {
                                         $count += $targetElementIdCounts[$targetElementId];
                                     }
                                 }
-                                if ($count !== 0) {
-                                    $sourceElement->setEagerLoadedElementCount($plan->alias, $count);
-                                }
+                                $loadedCounts[$i] = ($loadedCounts[$i] ?? 0) + $count;
                             }
                         }
 
@@ -353,10 +387,11 @@ readonly class ElementEagerLoader
                     $targetElementData = $query ? Collection::make($query->asArray()->all())->groupBy('id')->all() : [];
                     $targetElements = [];
 
-                    // Tell the source elements about their eager-loaded elements
-                    foreach ($filteredElements as $sourceElement) {
+                    // Collect the source elements' eager-loaded elements
+                    foreach ($filteredElements as $i => $sourceElement) {
                         $targetElementIdsForSource = [];
                         $targetElementsForSource = [];
+                        $positionsForSource = [];
 
                         if (isset($targetElementIdsBySourceIds[$sourceElement->id])) {
                             // Does the path mapping want a custom order?
@@ -376,7 +411,7 @@ readonly class ElementEagerLoader
                                 }
                             }
 
-                            if (! empty($criteria['inReverse'])) {
+                            if ($inReverse) {
                                 $targetElementIdsForSource = array_reverse($targetElementIdsForSource);
                             }
 
@@ -400,15 +435,9 @@ readonly class ElementEagerLoader
                                         }
                                     }
                                     $targetElementsForSource[] = $element = $targetElements[$targetSiteId][$elementId];
+                                    $positionsForSource[] = $targetElementIdsBySourceIds[$sourceElement->id][$elementId];
 
-                                    // If we're collecting cache info and the element is expirable, register its expiry date
-                                    if (
-                                        $element instanceof ExpirableElementInterface &&
-                                        $this->elementCaches->isCollectingCacheInfo() &&
-                                        ($expiryDate = $element->getExpiryDate()) !== null
-                                    ) {
-                                        $this->elementCaches->setCacheExpiryDate($expiryDate);
-                                    }
+                                    $dependencyCollector->addElementExpiry($element);
 
                                     if ($limit && ++$count === $limit) {
                                         break 2;
@@ -417,20 +446,20 @@ readonly class ElementEagerLoader
                             }
                         }
 
-                        if (! empty($targetElementsForSource)) {
+                        if ($targetElementsForSource !== []) {
                             if ($query->withProvisionalDrafts) {
                                 $targetElementsForSource = $this->drafts->withProvisionalDrafts($targetElementsForSource);
                             }
 
-                            $sourceElement->setEagerLoadedElements($plan->alias, $targetElementsForSource, $plan);
-
-                            if ($plan->count) {
-                                $sourceElement->setEagerLoadedElementCount($plan->alias, count($targetElementsForSource));
-                            }
+                            $loadedElements[$i] = [...$loadedElements[$i] ?? [], ...$targetElementsForSource];
+                            // Fill the map's own mapping positions in the order the map produced its elements,
+                            // so its own reversal or custom order is kept when the maps get interleaved below
+                            sort($positionsForSource);
+                            $loadedPositions[$i] = [...$loadedPositions[$i] ?? [], ...$positionsForSource];
                         }
                     }
 
-                    if (! empty($targetElements)) {
+                    if ($targetElements !== []) {
                         /** @var ElementInterface[] $flatTargetElements */
                         $flatTargetElements = array_merge(...array_values($targetElements));
 
@@ -458,6 +487,34 @@ readonly class ElementEagerLoader
                         );
                     }
                 }
+
+                // Tell the source elements about their eager-loaded elements
+                foreach ($filteredElements as $i => $sourceElement) {
+                    if (isset($loadedElements[$i]) && count($maps) > 1) {
+                        // Put the combined elements back in the order they were mapped in
+                        asort($loadedPositions[$i]);
+                        $combinedElements = $loadedElements[$i];
+                        $loadedElements[$i] = array_map(fn (int $key): ElementInterface => $combinedElements[$key], array_keys($loadedPositions[$i]));
+
+                        if ($combinedReverse) {
+                            $loadedElements[$i] = array_reverse($loadedElements[$i]);
+                        }
+
+                        if ($combinedOffset || $combinedLimit) {
+                            $loadedElements[$i] = array_slice($loadedElements[$i], $combinedOffset, $combinedLimit);
+                        }
+                    }
+
+                    if (! empty($loadedElements[$i])) {
+                        $sourceElement->setEagerLoadedElements($plan->alias, $loadedElements[$i], $plan);
+
+                        if ($plan->count) {
+                            $sourceElement->setEagerLoadedElementCount($plan->alias, count($loadedElements[$i]));
+                        }
+                    } elseif (! empty($loadedCounts[$i])) {
+                        $sourceElement->setEagerLoadedElementCount($plan->alias, $loadedCounts[$i]);
+                    }
+                }
             }
         }
     }
@@ -466,8 +523,22 @@ readonly class ElementEagerLoader
      * @param  EagerLoadingMap|EagerLoadingMap[]|false  $map
      * @return NormalizedEagerLoadingMap[]|false[]
      */
-    private function normalizeEagerLoadingMaps(array|false $map): array
+    private function normalizeEagerLoadingMaps(array|false $map, int &$position = 0): array
     {
+        if ($map !== false && isset($map['map'])) {
+            // Number the mappings, so elements from maps that get split up by element type can be put back in order.
+            // A map with its own inReverse is numbered in reverse, so the whole map gets reversed rather than each
+            // element type within it.
+            $reverse = ! empty($map['criteria']['inReverse']);
+            $first = $position;
+            $last = $position + count($map['map']) - 1;
+            foreach ($map['map'] as &$mapping) {
+                $mapping['position'] = $reverse ? $first + $last - $position : $position;
+                $position++;
+            }
+            unset($mapping);
+        }
+
         if ($map === false || isset($map['elementType'])) {
             // a normal, one-dimensional map
             return [$map];
@@ -490,7 +561,7 @@ readonly class ElementEagerLoader
         $maps = [];
         foreach ($map as $m) {
             if (isset($m['map'])) {
-                $maps += $this->normalizeEagerLoadingMaps($m);
+                array_push($maps, ...$this->normalizeEagerLoadingMaps($m, $position));
             }
         }
 
@@ -503,7 +574,7 @@ readonly class ElementEagerLoader
      */
     private function groupMapsByElementType(array $map): array
     {
-        if (empty($map)) {
+        if ($map === []) {
             return [];
         }
 
@@ -522,7 +593,7 @@ readonly class ElementEagerLoader
             }
         }
 
-        if (! empty($untypedMaps)) {
+        if ($untypedMaps !== []) {
             $elementTypesById = [];
 
             foreach (array_chunk($untypedTargetIds, 100) as $ids) {

@@ -1,9 +1,37 @@
 import type {VariantKey} from '@src/constants/variants';
 import {actionClient} from '@src/utilities/api/actionClient';
 import {
+  confirmationTitleFrom,
+  confirmInDialog,
+} from '@src/utilities/confirm-dialog';
+import {t} from '@src/utilities/translate';
+import {
   focusReturnFor,
   type FocusReturnResolver,
 } from '@src/utilities/focus-return';
+
+/**
+ * A question to ask before an action runs. A string is the message alone; the
+ * dialog then takes its title and confirm button label from `label`, or
+ * generic wording when that isn't set either.
+ */
+export type ActionConfirm =
+  | string
+  | {
+      message: string;
+      /**
+       * The dialog's title, naming the action, such as “Delete entry”.
+       * Defaults to the name of the control that ran the action.
+       */
+      label?: string;
+      /** The confirm button's label. Defaults to `label`. */
+      confirmLabel?: string;
+      /**
+       * `danger` or `primary`. Defaults to `danger` when the control that ran
+       * the action is, and `primary` otherwise.
+       */
+      variant?: 'danger' | 'primary';
+    };
 
 export type BaseAction =
   | {type: 'clipboard'; value: string}
@@ -12,15 +40,21 @@ export type BaseAction =
       method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
       url: string;
       body?: Record<string, unknown>;
-      confirm?: string;
+      confirm?: ActionConfirm;
       /** Asks the user to re-enter their password first, if their session needs it. */
       requireElevatedSession?: boolean;
+      /**
+       * The subject whose deletion blockers the host should show first, such
+       * as `{type: 'field', id: 12}`. If the user confirms the deletion in the
+       * blockers modal, the action skips `confirm`.
+       */
+      deletionBlockers?: {type: string; id: number | string};
     }
   | {
       type: 'event';
       name: string;
       detail?: Record<string, unknown>;
-      confirm?: string;
+      confirm?: ActionConfirm;
     }
   | {
       type: 'download';
@@ -34,7 +68,7 @@ export type BaseAction =
        */
       method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
       body?: Record<string, unknown>;
-      confirm?: string;
+      confirm?: ActionConfirm;
       requireElevatedSession?: boolean;
     };
 
@@ -42,6 +76,16 @@ export type FeedbackData = {
   message?: string;
   // @TODO
   // display?: 'inline' | 'toast';
+};
+
+/** What a control passes along with a state when its action moves on. */
+export type ActionStateData = FeedbackData & {
+  /**
+   * The response body of an `http` action that succeeded, such as the updated
+   * record an endpoint returns with its message. It's in the `detail` of the
+   * `craft-state-change` event for the success state.
+   */
+  data?: Record<string, unknown>;
 };
 
 export type ActionFeedback = {
@@ -93,6 +137,12 @@ export interface RunActionOptions {
    * inspect modifier keys (e.g. ctrl-click opening a new window).
    */
   sourceEvent?: Event;
+  /**
+   * Called when an `http` action sends its request, after any confirmation,
+   * deletion blockers and session elevation, so the control that ran it can
+   * show it's busy for as long as the request takes.
+   */
+  onRequest?: () => void;
 }
 
 /**
@@ -142,25 +192,43 @@ function eventDetail(
   return result;
 }
 
+/**
+ * Runs an action. An `http` action resolves with its response body, so the
+ * page can update what it acted on; other actions, and an `http` action that
+ * was canceled before it sent anything, resolve with `undefined`.
+ */
 export async function runAction(
   action: BaseAction,
   options: RunActionOptions = {}
-): Promise<void> {
+): Promise<Record<string, unknown> | undefined> {
   switch (action.type) {
     case 'clipboard':
       await navigator.clipboard.writeText(action.value);
       break;
 
     case 'http': {
-      if (action.confirm) {
-        if (!confirm(action.confirm)) {
+      let confirmed = false;
+      if (action.deletionBlockers) {
+        const result = await checkDeletionBlockers(action.deletionBlockers);
+        if (!result) {
           return;
         }
+        confirmed = result !== true;
+      }
+
+      if (
+        action.confirm &&
+        !confirmed &&
+        !(await confirmAction(action.confirm, options.trigger))
+      ) {
+        return;
       }
 
       if (action.requireElevatedSession && !(await elevateSession())) {
         return;
       }
+
+      options.onRequest?.();
 
       const response = await fetch(action.url, {
         method: action.method || 'POST',
@@ -192,14 +260,15 @@ export async function runAction(
         navigateTo(data.redirect);
       }
 
-      break;
+      return data;
     }
 
     case 'event':
-      if (action.confirm) {
-        if (!confirm(action.confirm)) {
-          return;
-        }
+      if (
+        action.confirm &&
+        !(await confirmAction(action.confirm, options.trigger))
+      ) {
+        return;
       }
 
       window.dispatchEvent(
@@ -210,7 +279,10 @@ export async function runAction(
       break;
 
     case 'download': {
-      if (action.confirm && !confirm(action.confirm)) {
+      if (
+        action.confirm &&
+        !(await confirmAction(action.confirm, options.trigger))
+      ) {
         return;
       }
 
@@ -235,7 +307,7 @@ export async function runAction(
         const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
         const filename =
           action.filename ??
-          (match?.[1] ? decodeURIComponent(match[1]) : 'download');
+          (match?.[1] ? decodeFilename(match[1]) : 'download');
 
         const objectUrl = URL.createObjectURL(response.data as Blob);
         const link = document.createElement('a');
@@ -263,6 +335,50 @@ export async function runAction(
 }
 
 /**
+ * Decodes a percent-encoded Content-Disposition filename, falling back to the
+ * raw value if the header contains a literal `%` or malformed escape sequence.
+ */
+function decodeFilename(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+/**
+ * Asks an action's `confirm` question in a dialog, resolving with whether it
+ * was confirmed.
+ */
+export function confirmAction(
+  confirm: ActionConfirm,
+  trigger?: Element
+): Promise<boolean> {
+  const {
+    message,
+    label,
+    confirmLabel,
+    variant,
+  }: Exclude<ActionConfirm, string> =
+    typeof confirm === 'string' ? {message: confirm} : confirm;
+
+  return confirmInDialog({
+    label: label || confirmationTitleFrom(trigger) || t('Confirm action'),
+    message,
+    confirmLabel: confirmLabel || label || t('Continue'),
+    // Variants are space-separated tokens, and `danger-plain` is a danger
+    // control too.
+    variant:
+      variant ??
+      (/(^|\s)danger(-plain)?(\s|$)/.test(
+        trigger?.getAttribute('variant') ?? ''
+      )
+        ? 'danger'
+        : 'primary'),
+  });
+}
+
+/**
  * Asks the host for an elevated session through a
  * `craft:require-elevated-session` event, whose listener sets
  * `detail.confirmed` to a promise of whether the user confirmed. With no host
@@ -275,6 +391,29 @@ async function elevateSession(): Promise<boolean> {
   );
 
   return detail.confirmed ?? true;
+}
+
+/**
+ * Asks the host to show a subject's deletion blockers through a
+ * `craft:check-deletion-blockers` event, whose listener sets `detail.result`
+ * to a promise of `false` if the user closed the modal, `true` if there were
+ * no blockers, or `{confirmed: true}` if the user confirmed the deletion. If
+ * no host is listening, the action runs.
+ */
+async function checkDeletionBlockers(subject: {
+  type: string;
+  id: number | string;
+}): Promise<boolean | {confirmed: true}> {
+  const detail: {
+    type: string;
+    id: number | string;
+    result?: Promise<boolean | {confirmed: true}>;
+  } = {...subject};
+  window.dispatchEvent(
+    new CustomEvent('craft:check-deletion-blockers', {detail})
+  );
+
+  return detail.result ?? true;
 }
 
 /**

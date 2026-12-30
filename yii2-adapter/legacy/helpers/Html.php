@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,8 +15,6 @@ use yii\base\Exception;
 use yii\base\InvalidConfigException;
 
 /**
- * Class Html
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  * @deprecated 6.0.0 use {@see \CraftCms\Cms\Support\Html} instead.
@@ -38,8 +37,6 @@ class Html extends \yii\helpers\Html
     /**
      * Converts spaces into `%20` entities.
      *
-     * @param string $str
-     * @return string
      * @since 4.0.4
      */
     public static function encodeSpaces(string $str): string
@@ -50,8 +47,6 @@ class Html extends \yii\helpers\Html
     /**
      * Disables any form inputs in the given HTML.
      *
-     * @param callable|string|null $html
-     * @return string|null
      * @since 5.6.0
      */
     public static function disableInputs(callable|string|null $html): ?string
@@ -74,9 +69,6 @@ class Html extends \yii\helpers\Html
         return \CraftCms\Cms\Support\Html::csrfInput();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function beginForm($action = '', $method = 'post', $options = []): string
     {
         return \CraftCms\Cms\Support\Html::beginForm($action, $method, $options);
@@ -152,24 +144,17 @@ class Html extends \yii\helpers\Html
         return \CraftCms\Cms\Support\Html::successMessageInput($message, $options);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function tag($name, $content = '', $options = [])
     {
         return \CraftCms\Cms\Support\Html::tag($name, $content, $options);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function beginTag($name, $options = [])
     {
         return \CraftCms\Cms\Support\Html::beginTag($name, $options);
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public static function a($text, $url = null, $options = []): string
@@ -280,8 +265,6 @@ class Html extends \yii\helpers\Html
     /**
      * Normalizes attributes.
      *
-     * @param array $attributes
-     * @return array
      * @since 3.3.0
      */
     public static function normalizeTagAttributes(array $attributes): array
@@ -292,7 +275,6 @@ class Html extends \yii\helpers\Html
     /**
      * Explodes a `class` attribute into an array.
      *
-     * @param mixed $value
      * @return string[]
      * @since 3.5.0
      */
@@ -304,7 +286,6 @@ class Html extends \yii\helpers\Html
     /**
      * Explodes a `style` attribute into an array of property/value pairs.
      *
-     * @param mixed $value
      * @return string[]
      * @since 3.5.0
      */
@@ -316,7 +297,6 @@ class Html extends \yii\helpers\Html
     /**
      * Unwraps an IE conditional comment from the given HTML.
      *
-     * @param string $content
      * @return array[] An array containing the HTML content, and the condition (if there is one).
      * @phpstan-return array{string,string|null}
      * @see wrapIntoCondition()
@@ -330,7 +310,6 @@ class Html extends \yii\helpers\Html
     /**
      * Unwraps a `<noscript>` tag from the given HTML.
      *
-     * @param string $content
      * @return array[] An array containing the HTML content, and whether a `<noscript>` tag was found.
      * @phpstan-return array{string,bool}
      * @since 4.0.0
@@ -343,8 +322,6 @@ class Html extends \yii\helpers\Html
     /**
      * Normalizes an element ID into only alphanumeric characters, underscores, and dashes, or generates one at random.
      *
-     * @param string $id
-     * @return string
      * @since 3.5.0
      */
     public static function id(string $id = ''): string
@@ -353,8 +330,6 @@ class Html extends \yii\helpers\Html
     }
 
     /**
-     * Namespaces an input name.
-     *
      * @param string $inputName The input name
      * @param string|null $namespace The namespace
      * @return string The namespaced input name
@@ -366,8 +341,6 @@ class Html extends \yii\helpers\Html
     }
 
     /**
-     * Namespaces an ID.
-     *
      * @param string $id The ID
      * @param string|null $namespace The namespace
      * @return string The namespaced ID
@@ -459,10 +432,6 @@ class Html extends \yii\helpers\Html
     }
 
     /**
-     * Sanitizes an SVG.
-     *
-     * @param string $svg
-     * @return string
      * @since 3.5.0
      */
     public static function sanitizeSvg(string $svg): string
@@ -509,8 +478,6 @@ class Html extends \yii\helpers\Html
     /**
      * Inserts a non-breaking space between the last two words of a string.
      *
-     * @param string $string
-     * @return string
      * @since 3.7.0
      */
     public static function widont(string $string): string
@@ -521,10 +488,6 @@ class Html extends \yii\helpers\Html
     /**
      * Returns a visually-hidden input label.
      *
-     * @param string $content
-     * @param string|null $for
-     * @param array $options
-     * @return string
      * @since 4.0.0
      */
     public static function hiddenLabel(string $content, ?string $for = null, array $options = []): string
@@ -535,8 +498,6 @@ class Html extends \yii\helpers\Html
     /**
      * Encodes invalid (unclosed) HTML tags so they appear as plain text.
      *
-     * @param string $html
-     * @return string
      * @since 3.7.27
      */
     public static function encodeInvalidTags(string $html): string
@@ -547,8 +508,6 @@ class Html extends \yii\helpers\Html
     /**
      * Decodes any double-encoded entities.
      *
-     * @param string $html
-     * @return string
      * @since 5.8.3
      */
     public static function decodeDoubles(string $html): string
@@ -567,7 +526,6 @@ class Html extends \yii\helpers\Html
      * should be namespaced to avoid conflicts with other elements in the DOM.
      * By default, the SVG will only be namespaced if an asset or markup is passed in.
      * @param bool $throwException Whether to throw an exception on error
-     * @return string
      * @since 4.3.0
      */
     public static function svg(

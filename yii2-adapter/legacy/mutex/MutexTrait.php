@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,9 +25,6 @@ trait MutexTrait
      */
     public string $namePrefix = '';
 
-    /**
-     * @var Connection
-     */
     private Connection $_db;
 
     /**
@@ -42,13 +40,13 @@ trait MutexTrait
         parent::init();
 
         $this->_db = Craft::$app->getDb();
-        $this->_db->on(Connection::EVENT_COMMIT_TRANSACTION, function() {
+        $this->_db->on(Connection::EVENT_COMMIT_TRANSACTION, function (): void {
             $this->releaseQueuedLocks();
         });
-        $this->_db->on(Connection::EVENT_ROLLBACK_TRANSACTION, function() {
+        $this->_db->on(Connection::EVENT_ROLLBACK_TRANSACTION, function (): void {
             $this->releaseQueuedLocks();
         });
-        Craft::$app->onAfterRequest(function() {
+        Craft::$app->onAfterRequest(function (): void {
             $this->releaseQueuedLocks();
         });
     }
@@ -56,7 +54,6 @@ trait MutexTrait
     /**
      * @param string $name
      * @param int $timeout
-     * @return bool
      */
     public function acquire($name, $timeout = 0): bool
     {
@@ -73,7 +70,6 @@ trait MutexTrait
 
     /**
      * @param string $name
-     * @return bool
      */
     public function release($name): bool
     {
@@ -90,7 +86,6 @@ trait MutexTrait
 
     /**
      * @param string $name
-     * @return bool
      */
     public function isAcquired($name): bool
     {
@@ -105,10 +100,6 @@ trait MutexTrait
         return parent::isAcquired($name);
     }
 
-    /**
-     * @param string $name
-     * @return string
-     */
     private function _name(string $name): string
     {
         return $this->namePrefix . $name;

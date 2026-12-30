@@ -1,8 +1,17 @@
-import {beforeAll, expect, it, vi} from 'vite-plus/test';
+import {afterEach, beforeAll, beforeEach, expect, it, vi} from 'vite-plus/test';
 import {installNavigationProgress} from './progress';
 
 beforeAll(() => {
   installNavigationProgress();
+});
+
+beforeEach(() => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  document.getAnimations().forEach((animation) => animation.cancel());
 });
 
 /** How far the bar is filled, as it's drawn. */
@@ -17,7 +26,24 @@ function fire(type: 'start' | 'finish', visit: object): void {
   document.dispatchEvent(new CustomEvent(`inertia:${type}`, {detail: {visit}}));
 }
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+async function showDelayedVisit(): Promise<void> {
+  await vi.runOnlyPendingTimersAsync();
+  const fill = document.querySelector('.cp-navigation-progress__fill')!;
+  const [animation] = fill.getAnimations();
+  expect(animation).toBeDefined();
+  animation!.pause();
+  animation!.currentTime = 4000;
+  expect(filled()).toBeGreaterThan(0);
+}
+
+async function finishVisit(): Promise<void> {
+  const bar = document.querySelector('.cp-navigation-progress')!;
+  const [fadeOut] = bar.getAnimations();
+  expect(fadeOut).toBeDefined();
+  fadeOut!.finish();
+  await fadeOut!.finished;
+  expect(filled()).toBe(0);
+}
 
 it('shows a visit that runs past the delay, and empties once it finishes', async () => {
   const visit = {showProgress: true};
@@ -25,16 +51,19 @@ it('shows a visit that runs past the delay, and empties once it finishes', async
   fire('start', visit);
   expect(filled()).toBe(0);
 
-  await vi.waitFor(() => expect(filled()).toBeGreaterThan(0));
+  await showDelayedVisit();
 
   fire('finish', Object.assign(visit, {completed: true}));
 
-  await vi.waitFor(() => expect(filled()).toBe(0));
+  await finishVisit();
 });
 
 it('leaves silent visits alone, and carries on through an interrupted one', async () => {
   fire('start', {showProgress: false});
-  await wait(400);
+  await vi.runOnlyPendingTimersAsync();
+  expect(
+    document.querySelector('.cp-navigation-progress__fill')!.getAnimations()
+  ).toHaveLength(0);
   expect(filled()).toBe(0);
 
   // The replaced visit finishes after its replacement has started.
@@ -44,8 +73,8 @@ it('leaves silent visits alone, and carries on through an interrupted one', asyn
   fire('start', replacement);
   fire('finish', Object.assign(replaced, {interrupted: true}));
 
-  await vi.waitFor(() => expect(filled()).toBeGreaterThan(0));
+  await showDelayedVisit();
 
   fire('finish', Object.assign(replacement, {completed: true}));
-  await vi.waitFor(() => expect(filled()).toBe(0));
+  await finishVisit();
 });

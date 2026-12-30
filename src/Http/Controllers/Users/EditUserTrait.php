@@ -9,6 +9,7 @@ use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Cp\Enums\Appearance;
 use CraftCms\Cms\Cp\Html\ContentHtml;
 use CraftCms\Cms\Cp\Html\ElementHtml;
+use CraftCms\Cms\Cp\Html\StatusHtml;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
 use CraftCms\Cms\User\EditUserScreens;
 use CraftCms\Cms\User\Elements\User;
@@ -61,10 +62,10 @@ trait EditUserTrait
         $response = ($response ?? new CpScreenResponse)
             ->when(
                 $user->getIsCurrent(),
-                fn (CpScreenResponse $response) => $response
+                fn (CpScreenResponse $response): CpScreenResponse => $response
                     ->title($pageName)
                     ->docTitle($pageName),
-                function (CpScreenResponse $response) use ($user, $pageName) {
+                function (CpScreenResponse $response) use ($user, $pageName): void {
                     $username = $user->getUiLabel();
                     $docTitle = "$username - $pageName";
                     $response->title($username);
@@ -95,12 +96,18 @@ trait EditUserTrait
         ]);
 
         if ($screen !== EditUserScreens::PROFILE) {
-            $response->actionMenuItems(fn () => array_filter(
+            $response->actionMenuItems(fn (): array => array_filter(
                 $user->getActionMenuItems(),
-                fn (array $item) => ! str_starts_with($item['id'] ?? '', 'action-edit-'),
+                fn (array $item): bool => ! str_starts_with($item['id'] ?? '', 'action-edit-'),
             ));
 
             $response->metaSidebarHtml($user->getSidebarHtml(false).app(ContentHtml::class)->metadataHtml($user->getMetadata()));
+
+            // The header the Profile screen's editor shows, for the rest of them.
+            $response->screenData(['userHeader' => [
+                'statusLabelHtml' => app(StatusHtml::class)->componentStatusLabelHtml($user),
+                'actionMenu' => $user->actionMenuDescriptors(),
+            ]]);
         }
 
         return $response;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Elements as ElementsService;
 use CraftCms\Cms\Element\Events\ElementSaved;
 use CraftCms\Cms\Element\Events\ElementSaving;
@@ -14,6 +15,8 @@ use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Http\Controllers\Elements\DuplicateElementController;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Section\Models\SectionSiteSettings;
+use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\BulkOps;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -165,6 +168,77 @@ describe('duplicate', function () {
             ->and($duplicate->title)->toBe('Canonical Title');
     });
 
+    it('returns the stored creator when saving a canonical element as a new unpublished draft', function () {
+        $entry = EntryModel::factory()
+            ->forSection($this->section)
+            ->forEntryType($this->entryType)
+            ->createElement([
+                'title' => 'Canonical Title',
+                'slug' => 'canonical-title',
+            ]);
+
+        $response = postJson(action([DuplicateElementController::class, 'duplicate']), [
+            'elementType' => Entry::class,
+            'elementId' => $entry->id,
+            'siteId' => $entry->siteId,
+            'asUnpublishedDraft' => true,
+        ])->assertOk();
+
+        $storedCreatorId = DB::table(Table::DRAFTS)
+            ->where('id', $response->json('element.draftId'))
+            ->value('creatorId');
+
+        expect($storedCreatorId)->toBe(auth()->id())
+            ->and($response->json('element.draftCreatorId'))->toBe($storedCreatorId);
+    });
+
+    it('leaves no unused draft when saving a draft as a new entry', function () {
+        $entry = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->createElement();
+        $draft = app(Drafts::class)->createDraft($entry, auth()->id());
+
+        $response = postJson(action([DuplicateElementController::class, 'duplicate']), [
+            'elementType' => Entry::class,
+            'draftId' => $draft->draftId,
+            'siteId' => $draft->siteId,
+            'asUnpublishedDraft' => true,
+        ])->assertOk();
+
+        expect(DB::table(Table::DRAFTS)->pluck('id')->all())->toEqualCanonicalizing([
+            $draft->draftId,
+            $response->json('element.draftId'),
+        ]);
+        expect(Entry::find()->draftId($draft->draftId)->status(null)->one()?->id)->toBe($draft->id);
+    });
+
+    it('saves an untitled entry as an unpublished draft on both sites', function () {
+        $this->entryType->update(['hasTitleField' => false]);
+        $site = Site::factory()->create();
+        SectionSiteSettings::factory()->create([
+            'sectionId' => $this->section->id,
+            'siteId' => $site->id,
+            'hasUrls' => true,
+            'uriFormat' => 'blog/{slug}',
+        ]);
+        $entry = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)
+            ->createElement(['title' => '', 'slug' => 'original']);
+        expect(Elements::saveElement($entry))->toBeTrue();
+        expect(Entry::find()->id($entry->id)->siteId($site->id)->status(null)->one()->title)->toBeEmpty();
+
+        $response = postJson(action([DuplicateElementController::class, 'duplicate']), [
+            'elementType' => Entry::class,
+            'elementId' => $entry->id,
+            'siteId' => $entry->siteId,
+            'asUnpublishedDraft' => true,
+        ])->assertOk();
+
+        $copies = Entry::find()->draftId($response->json('element.draftId'))->siteId('*')->status(null)->all();
+        expect($copies)->toHaveCount(2);
+        foreach ($copies as $copy) {
+            expect($copy->getIsUnpublishedDraft())->toBeTrue()
+                ->and(ElementHelper::isTempSlug($copy->slug))->toBeTrue();
+        }
+    });
+
     it('duplicates a provisional draft as an unpublished draft and deletes the provisional source', function () {
         $entry = EntryModel::factory()
             ->forSection($this->section)
@@ -232,9 +306,9 @@ describe('bulkDuplicate', function () {
             ->assertJson(fn (AssertableJson $json) => $json
                 ->where('message', mb_ucfirst(t('{type} duplicated.', ['type' => Entry::displayName()])))
                 ->where('newElements', [])
-                ->where('messages.0.type', 'success')
                 ->etc()
-            );
+            )
+            ->assertCpMessage('success', mb_ucfirst(t('{type} duplicated.', ['type' => Entry::displayName()])));
     });
 
     it('forbids bulk duplication when the user cannot duplicate the element', function () {
@@ -404,9 +478,9 @@ describe('bulkDuplicate', function () {
                 ->where('message', mb_ucfirst(t('{type} duplicated.', ['type' => Entry::displayName()])))
                 ->has('newElements', 1)
                 ->where('newElements.0.title', 'Original Title')
-                ->where('messages.0.type', 'success')
                 ->etc()
-            );
+            )
+            ->assertCpMessage('success', mb_ucfirst(t('{type} duplicated.', ['type' => Entry::displayName()])));
 
         /** @var Entry $duplicate */
         $duplicate = Entry::find()

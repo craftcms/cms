@@ -16,7 +16,7 @@ async function createStatus(
 }
 
 function dot(element: CraftStatus): HTMLElement {
-  return element.shadowRoot!.querySelector('.status')!;
+  return element.shadowRoot!.querySelector('.indicator')!;
 }
 
 beforeEach(() => {
@@ -24,17 +24,20 @@ beforeEach(() => {
 });
 
 describe('craft-status', () => {
-  it('carries a modifier class for each status', async () => {
-    for (const status of [
-      'live',
-      'pending',
-      'expired',
-      'disabled',
-      'enabled',
+  it('draws each status in its status colors and shape', async () => {
+    for (const [status, shape] of [
+      ['live', 'circle'],
+      ['enabled', 'circle'],
+      ['pending', 'triangle'],
+      ['expired', 'square'],
+      ['disabled', 'circle'],
     ]) {
-      const element = await createStatus({status});
+      const element = await createStatus({status: status!});
 
-      expect(dot(element).classList.contains(`status--${status}`)).toBe(true);
+      expect(dot(element).getAttribute('style')).toContain(
+        `var(--c-status-${status}-fill)`
+      );
+      expect(dot(element).classList.contains(`indicator--${shape}`)).toBe(true);
     }
   });
 

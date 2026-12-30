@@ -2,10 +2,15 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Asset\Events\FolderCreating;
+use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
+use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Http\Controllers\Assets\FolderController;
+use CraftCms\Cms\Support\Facades\Folders;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
@@ -112,6 +117,37 @@ it('can rename a folder', function () {
         ->assertJsonPath('folderUrl', fn (string $url): bool => str_ends_with($url, '/Renamed-Folder'));
 });
 
+it('returns a failure response when a folder can’t be renamed', function (string $folder, string $newName, string $error) {
+    $folders = [
+        'root' => $this->folder,
+        'subfolder' => VolumeFolderModel::factory()->create([
+            'volumeId' => $this->volume->id,
+            'parentId' => $this->folder->id,
+            'path' => 'subfolder/',
+            'name' => 'subfolder',
+        ]),
+    ];
+
+    VolumeFolderModel::factory()->create([
+        'volumeId' => $this->volume->id,
+        'parentId' => $this->folder->id,
+        'path' => 'sibling/',
+        'name' => 'sibling',
+    ]);
+
+    postJson(action([FolderController::class, 'rename']), [
+        'folderId' => $folders[$folder]->id,
+        'newName' => $newName,
+    ])
+        ->assertBadRequest()
+        ->assertJsonPath('message', $error);
+
+    expect(VolumeFolderModel::find($folders[$folder]->id)->name)->toBe($folders[$folder]->name);
+})->with([
+    'sibling name' => ['subfolder', 'sibling', 'A folder with the name “sibling” already exists in the folder.'],
+    'volume root' => ['root', 'Renamed Root', 'It’s not possible to rename the top folder of a Volume.'],
+]);
+
 it('validates move folder input', function () {
     postJson(action([FolderController::class, 'move']))
         ->assertJsonValidationErrors(['folderId', 'parentId']);
@@ -195,6 +231,49 @@ it('rejects replacing an ancestor folder without deleting its contents', functio
         ->and(Storage::disk('test-disk')->get($sourcePath))->toBe('source contents');
 });
 
+it('moves only the nested assets of a folder containing an underscore', function () {
+    Storage::fake('test-disk');
+    $volume = app(Volumes::class)->getVolumeById($this->volume->id);
+    $source = Folders::ensureFolderByFullPathAndVolume('a_b', $volume);
+    $destination = Folders::ensureFolderByFullPathAndVolume('archive', $volume);
+    $assets = [];
+    foreach (['a_b', 'axb'] as $name) {
+        $child = Folders::ensureFolderByFullPathAndVolume("$name/sub", $volume);
+        $assets[$name] = Asset::factory()->create(['volumeId' => $volume->id, 'folderId' => $child->id]);
+    }
+
+    $response = postJson(action([FolderController::class, 'move']), [
+        'folderId' => $source->id,
+        'parentId' => $destination->id,
+    ])->assertOk()->assertJsonCount(1, 'transferList')->assertJsonPath('transferList.0.assetId', $assets['a_b']->id);
+
+    expect(Folders::getFolderById($response->json('transferList.0.folderId'))->path)->toBe('archive/a_b/sub/');
+});
+
+it('merges into existing children whose stored paths differ in case', function () {
+    Storage::fake('test-disk');
+    $folder = fn (int $parentId, string $path) => VolumeFolderModel::factory()->create([
+        'volumeId' => $this->volume->id,
+        'parentId' => $parentId,
+        'name' => basename($path),
+        'path' => $path,
+    ]);
+    $source = $folder($this->folder->id, 'photos/');
+    $trip = $folder($source->id, 'photos/trip/');
+    $folder($trip->id, 'photos/trip/day/');
+    $destination = $folder($this->folder->id, 'archive/');
+    $target = $folder($destination->id, 'archive/photos/');
+    $existing = $folder($target->id, 'archive/Photos/trip/');
+
+    postJson(action([FolderController::class, 'move']), [
+        'folderId' => $source->id,
+        'parentId' => $destination->id,
+        'merge' => true,
+    ])->assertOk()->assertJsonPath('newFolderId', $target->id);
+
+    expect(VolumeFolderModel::where('parentId', $existing->id)->sole()->path)->toBe('archive/Photos/trip/day/');
+});
+
 it('can move a folder whose parent has a null path', function () {
     $sourceName = fake()->uuid();
     $destinationName = fake()->uuid();
@@ -225,6 +304,39 @@ it('can move a folder whose parent has a null path', function () {
     expect(VolumeFolderModel::query()
         ->where('parentId', $destination->id)
         ->where('path', "$destinationName/$sourceName/")
+        ->exists())->toBeTrue();
+});
+
+it('moves folders even when FolderCreating listeners block new folders', function () {
+    $sourceName = fake()->uuid();
+    $destinationName = fake()->uuid();
+    $source = VolumeFolderModel::factory()->create([
+        'volumeId' => $this->volume->id,
+        'parentId' => $this->folder->id,
+        'path' => "$sourceName/",
+        'name' => $sourceName,
+    ]);
+    VolumeFolderModel::factory()->create([
+        'volumeId' => $this->volume->id,
+        'parentId' => $source->id,
+        'path' => "$sourceName/child/",
+        'name' => 'child',
+    ]);
+    $destination = VolumeFolderModel::factory()->create([
+        'volumeId' => $this->volume->id,
+        'parentId' => $this->folder->id,
+        'path' => "$destinationName/",
+        'name' => $destinationName,
+    ]);
+    Event::listen(FolderCreating::class, fn (FolderCreating $event) => $event->isValid = false);
+
+    postJson(action([FolderController::class, 'move']), [
+        'folderId' => $source->id,
+        'parentId' => $destination->id,
+    ])->assertOk();
+
+    expect(VolumeFolderModel::query()
+        ->where('path', "$destinationName/$sourceName/child/")
         ->exists())->toBeTrue();
 });
 

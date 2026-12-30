@@ -32,14 +32,14 @@ class DeleteOrphanedFieldLayouts extends GarbageCollectionAction
     {
         $this->components->task(
             sprintf('deleting orphaned %s field layouts', $this->elementType::lowerDisplayName()),
-            function () {
+            function (): void {
                 DB::table(Table::FIELDLAYOUTS, 'fl')
                     ->leftJoin($this->table.' as t', "t.{$this->foreignKey}", 'fl.id')
                     ->where('fl.type', $this->elementType)
                     ->whereNull("t.{$this->foreignKey}")
                     ->pluck('fl.id')
                     ->chunk($this->garbageCollection::CHUNK_SIZE)
-                    ->each(function ($idsChunk) {
+                    ->each(function ($idsChunk): void {
                         DB::table(Table::FIELDLAYOUTS)
                             ->whereIn('id', $idsChunk)
                             ->delete();

@@ -17,6 +17,7 @@ use CraftCms\Cms\Element\Events\DraftCreating;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Activities;
@@ -28,6 +29,7 @@ use CraftCms\Cms\Workflow\Contracts\WorkflowableInterface;
 use CraftCms\Cms\Workflow\Workflows;
 use Exception;
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
@@ -174,12 +176,15 @@ readonly class Drafts
 
             $draft = $this->elements->duplicateElement($canonical, $newAttributes);
 
+            // Trashed nested elements keep their placements, so restoring them can't add them to the draft
             DB::table(Table::ELEMENTS_OWNERS)->insertUsing(
                 columns: ['elementId', 'ownerId', 'sortOrder'],
                 query: DB::table(Table::ELEMENTS_OWNERS, 'o')
+                    ->join(Table::ELEMENTS.' as e', 'e.id', '=', 'o.elementId')
                     ->select('o.elementId', DB::raw($draft->id), 'o.sortOrder')
                     ->where('o.ownerId', $canonical->id)
-                    ->whereNotExists(function ($query) use ($draft) {
+                    ->whereNull('e.dateDeleted')
+                    ->whereNotExists(function ($query) use ($draft): void {
                         $query->selectRaw('1')
                             ->from(Table::ELEMENTS_OWNERS)
                             ->whereColumn('elementId', 'o.elementId')
@@ -228,8 +233,6 @@ readonly class Drafts
     }
 
     /**
-     * Saves an element as a draft.
-     *
      * @throws Throwable
      */
     public function saveElementAsDraft(ElementInterface $element, ?int $creatorId = null, ?string $name = null, ?string $notes = null, bool $markAsSaved = true): bool
@@ -266,6 +269,41 @@ readonly class Drafts
     }
 
     /**
+     * Saves a draft as it will be published, before it’s applied.
+     *
+     * An enabled draft is validated in the live scenario, which also sets defaults
+     * such as an entry’s post date. When the save fails, the draft keeps its errors
+     * and the flags set for applying it.
+     *
+     * @return bool Whether the draft was saved
+     */
+    public function saveDraftForApplying(ElementInterface $draft, bool $crossSiteValidate, bool $saveContent = false): bool
+    {
+        if ($draft->enabled && $draft->getEnabledForSite()) {
+            $draft->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
+        }
+
+        if ($draft->getIsUnpublishedDraft()) {
+            $draft->propagateRequired = true;
+        }
+
+        $draft->applyingDraft = true;
+
+        if (! $this->elements->saveElement(
+            element: $draft,
+            crossSiteValidate: $crossSiteValidate,
+            saveContent: $saveContent,
+        )) {
+            return false;
+        }
+
+        $draft->applyingDraft = false;
+        $draft->propagateRequired = false;
+
+        return true;
+    }
+
+    /**
      * Applies a draft to its canonical element, and deletes the draft.
      *
      * If an unpublished draft is passed, its draft data will simply be removed from it.
@@ -276,9 +314,31 @@ readonly class Drafts
      * @param  array<string,mixed>  $newAttributes  Any attributes to apply to the canonical element
      * @return T The canonical element with the draft applied to it
      *
+     * @throws LockTimeoutException if another process holds the canonical element’s lock
      * @throws Throwable
      */
     public function applyDraft(ElementInterface $draft, array $newAttributes = []): ElementInterface
+    {
+        return app(ElementLocks::class)->withLock($draft->getCanonicalId(), function () use ($draft, $newAttributes): ElementInterface {
+            // The canonical element may have been saved since the draft loaded it
+            if ($draft instanceof Element) {
+                $draft->forgetCanonicalState();
+            }
+
+            return $this->applyDraftWithWorkflow($draft, $newAttributes);
+        });
+    }
+
+    /**
+     * @template T of ElementInterface
+     *
+     * @param  T  $draft
+     * @param  array<string,mixed>  $newAttributes
+     * @return T
+     *
+     * @throws Throwable
+     */
+    private function applyDraftWithWorkflow(ElementInterface $draft, array $newAttributes): ElementInterface
     {
         if (! $draft instanceof WorkflowableInterface || ! $this->workflows->requiresApproval($draft)) {
             return $this->applyDraftInternal($draft, $newAttributes);
@@ -352,6 +412,10 @@ readonly class Drafts
             draft: $draft,
         ));
 
+        // Capture the draft metadata for DraftApplied, since removeDraftData() clears it
+        $creatorId = $draft->draftCreatorId;
+        $provisional = $draft->isProvisionalDraft;
+        $draftName = $draft->draftName;
         $draftNotes = $draft->draftNotes;
 
         DB::beginTransaction();
@@ -360,7 +424,7 @@ readonly class Drafts
 
             if ($canonical !== $draft) {
                 // Merge in any attribute & field values that were updated in the canonical element, but not the draft
-                if ($draft::trackChanges() && ElementHelper::isOutdated($draft)) {
+                if ($draft::trackChanges() && ElementHelper::needsMergeBeforePublishing($draft)) {
                     $this->elements->mergeCanonicalChanges($draft);
                 }
 
@@ -386,14 +450,16 @@ readonly class Drafts
                 $newCanonical = $draft;
             }
 
-            $recordActivity?->__invoke($newCanonical);
+            if ($recordActivity !== null && $newCanonical instanceof Entry) {
+                $recordActivity($newCanonical);
+            }
 
             event(new DraftApplied(
                 canonical: $newCanonical,
-                creatorId: $draft->draftCreatorId,
-                provisional: $draft->isProvisionalDraft,
-                draftName: $draft->draftName,
-                draftNotes: $draft->draftNotes,
+                creatorId: $creatorId,
+                provisional: $provisional,
+                draftName: $draftName,
+                draftNotes: $draftNotes,
                 draft: $draft,
             ));
 
@@ -422,7 +488,7 @@ readonly class Drafts
 
     public function discardDraft(ElementInterface $draft): bool
     {
-        return DB::transaction(function () use ($draft) {
+        return DB::transaction(function () use ($draft): bool {
             $canonical = $draft->getCanonical();
 
             if (! $this->elements->deleteElement($draft, true)) {
@@ -476,6 +542,10 @@ readonly class Drafts
         }
 
         $draft->firstSave = false;
+        $draft->isProvisionalDraft = false;
+        $draft->draftCreatorId = null;
+        $draft->draftName = null;
+        $draft->draftNotes = null;
     }
 
     /**
@@ -483,7 +553,7 @@ readonly class Drafts
      */
     public function purgeUnsavedDrafts(): void
     {
-        if (Cms::config()->purgeUnsavedDraftsDuration === 0) {
+        if (Cms::config()->garbageCollection->purgeUnsavedDraftsDuration === 0) {
             return;
         }
 
@@ -492,7 +562,7 @@ readonly class Drafts
             ->join(Table::DRAFTS.' as drafts', 'drafts.id', '=', 'elements.draftId')
             ->where('drafts.saved', false)
             ->whereNull('drafts.canonicalId')
-            ->where('elements.dateUpdated', '<', Query::prepareDateForDb(now()->subSeconds(Cms::config()->purgeUnsavedDraftsDuration)))
+            ->where('elements.dateUpdated', '<', Query::prepareDateForDb(now()->subSeconds(Cms::config()->garbageCollection->purgeUnsavedDraftsDuration)))
             ->get();
 
         foreach ($drafts as $draftInfo) {
@@ -550,18 +620,19 @@ readonly class Drafts
     {
         $drafts = $this->provisionalDrafts($elements, $user);
 
-        if (empty($drafts)) {
+        if ($drafts === []) {
             return $elements;
         }
 
         $elementsWithDrafts = $elements;
 
         foreach ($elements as $index => $element) {
-            if (! isset($drafts[$element->id])) {
+            $draft = $drafts[$element->siteId][$element->id] ?? null;
+
+            if ($draft === null) {
                 continue;
             }
 
-            $draft = $drafts[$element->id];
             $draft->setCanonical($element);
 
             if ($element->structureId !== null) {
@@ -591,21 +662,22 @@ readonly class Drafts
     {
         $drafts = $this->provisionalDrafts($elements, $user);
 
-        if (empty($drafts)) {
+        if ($drafts === []) {
             return;
         }
 
         foreach ($elements as $element) {
-            if (! isset($drafts[$element->id])) {
+            $draft = $drafts[$element->siteId][$element->id] ?? null;
+
+            if ($draft === null) {
                 continue;
             }
 
-            $draft = $drafts[$element->id];
             $element->hasProvisionalChanges = true;
 
             foreach ($draft->getModifiedAttributes() as $name) {
                 if ($element->canSetProperty($name)) {
-                    $element->$name = $draft->$name;
+                    $element->{$name} = $draft->{$name};
                 }
             }
 
@@ -617,7 +689,7 @@ readonly class Drafts
 
     /**
      * @param  ElementInterface[]  $elements
-     * @return ElementInterface[]
+     * @return array<int, array<int, ElementInterface>> The drafts, indexed by site ID and canonical ID
      */
     private function provisionalDrafts(array $elements, ?User $user = null): array
     {
@@ -634,22 +706,29 @@ readonly class Drafts
 
         $canonicalElements = array_filter(
             $elements,
-            fn (ElementInterface $element) => ! $element->getIsDraft() && ! $element->getIsRevision(),
+            fn (ElementInterface $element): bool => ! $element->getIsDraft() && ! $element->getIsRevision(),
         );
 
-        if (empty($canonicalElements)) {
+        if ($canonicalElements === []) {
             return [];
         }
 
-        $first = reset($canonicalElements);
+        // Each element’s draft is loaded in the element’s own site
+        $drafts = [];
 
-        return $first::find()
-            ->draftOf($canonicalElements)
-            ->draftCreator($user)
-            ->provisionalDrafts()
-            ->siteId($first->siteId)
-            ->status(null)
-            ->indexBy('canonicalId')
-            ->all();
+        foreach (collect($canonicalElements)->groupBy('siteId') as $siteId => $siteElements) {
+            $first = $siteElements->first();
+
+            $drafts[$siteId] = $first::find()
+                ->draftOf($siteElements->all())
+                ->draftCreator($user)
+                ->provisionalDrafts()
+                ->siteId($siteId)
+                ->status(null)
+                ->indexBy('canonicalId')
+                ->all();
+        }
+
+        return $drafts;
     }
 }

@@ -6,11 +6,13 @@ namespace CraftCms\Cms\Http\Controllers\Entries;
 
 use CraftCms\Cms\Auth\Concerns\EnforcesPermissions;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Entries;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Section\Sections;
+use CraftCms\Cms\Support\Facades\Sites;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -65,10 +67,31 @@ readonly class MoveEntryToSectionController
         );
 
         return new JsonResponse([
-            'sections' => array_values(array_map(fn (Section $section) => [
+            'sections' => array_values(array_map(fn (Section $section): array => [
                 'id' => $section->id,
                 'label' => $section->getUiLabel(),
             ], $compatibleSections)),
+        ]);
+    }
+
+    /**
+     * Returns the IDs of a section’s entries, including unpublished drafts, for moving them all to another section.
+     */
+    public function sectionEntryIds(): JsonResponse
+    {
+        ['sectionId' => $sectionId] = $this->request->validate([
+            'sectionId' => ['required', 'integer', Rule::exists(Table::SECTIONS, 'id')],
+        ]);
+
+        return new JsonResponse([
+            'entryIds' => Entry::find()
+                ->sectionId((int) $sectionId)
+                ->drafts(null)
+                ->draftOf(false)
+                ->site('*')
+                ->unique()
+                ->status(null)
+                ->ids(),
         ]);
     }
 
@@ -83,11 +106,19 @@ readonly class MoveEntryToSectionController
             'sectionId' => ['required', 'integer', Rule::exists(Table::SECTIONS, 'id')],
         ]);
 
-        $section = $this->sections->getSectionById($sectionId);
+        $section = $this->sections->getSectionById((int) $sectionId);
 
         abort_if(is_null($section), 400, 'Cannot find the section to move the entries to.');
 
         $this->requirePermission("saveEntries:$section->uid");
+
+        // Move each entry from a site the target section supports, preferring the current site as before
+        $targetSiteIds = $section->getSiteIds();
+        $currentSiteId = Sites::getCurrentSite()->id;
+
+        if (in_array($currentSiteId, $targetSiteIds, true)) {
+            array_unshift($targetSiteIds, $currentSiteId);
+        }
 
         /** @var Collection<int, Entry> $entries */
         $entries = Entry::find()
@@ -96,6 +127,7 @@ readonly class MoveEntryToSectionController
             ->drafts(null)
             ->site('*')
             ->unique()
+            ->preferSites($targetSiteIds)
             ->get();
 
         abort_if($entries->isEmpty(), 400, 'Cannot find the entries to move to the new section.');
@@ -104,7 +136,7 @@ readonly class MoveEntryToSectionController
             abort_if(! $this->request->craftUser()?->can('moveToSection', [$entry, $section]), 403, 'User is not authorized to perform this action.');
         }
 
-        $sectionEntryTypeIds = array_map(fn ($entryType) => $entryType->id, $section->getEntryTypes());
+        $sectionEntryTypeIds = array_map(fn (EntryType $entryType): ?int => $entryType->id, $section->getEntryTypes());
         $entryTypeIds = $entries->pluck('typeId')->unique()->all();
 
         abort_if(
@@ -123,7 +155,7 @@ readonly class MoveEntryToSectionController
             }
         }
 
-        if (empty($errors)) {
+        if ($errors === []) {
             return $this->asSuccess(t(
                 'Entries have been moved to the “{name}” section.',
                 ['name' => $section->name]

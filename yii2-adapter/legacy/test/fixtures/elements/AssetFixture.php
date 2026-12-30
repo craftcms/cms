@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -15,8 +16,6 @@ use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 
 /**
- * Class AssetFixture.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Robuust digital | Bob Olde Hampsink <bob@robuust.digital>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
@@ -24,14 +23,8 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
  */
 abstract class AssetFixture extends BaseElementFixture
 {
-    /**
-     * @var array
-     */
     protected array $volumeIds = [];
 
-    /**
-     * @var array
-     */
     protected array $folderIds = [];
 
     /**
@@ -39,19 +32,10 @@ abstract class AssetFixture extends BaseElementFixture
      */
     protected array $files = [];
 
-    /**
-     * @var string
-     */
     protected string $sourceAssetPath;
 
-    /**
-     * @var string
-     */
     protected string $destinationAssetPath;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -81,9 +65,6 @@ abstract class AssetFixture extends BaseElementFixture
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeLoad(): void
     {
         parent::beforeLoad();
@@ -93,9 +74,6 @@ abstract class AssetFixture extends BaseElementFixture
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeUnload(): void
     {
         parent::beforeUnload();
@@ -103,9 +81,6 @@ abstract class AssetFixture extends BaseElementFixture
         FileHelper::clearDirectory($this->destinationAssetPath);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function createElement(): ElementInterface
     {
         return new Asset();

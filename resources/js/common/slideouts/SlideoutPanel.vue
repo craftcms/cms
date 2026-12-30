@@ -43,12 +43,19 @@
     unregisterPanel,
     type StackedPanel,
   } from './panel-stack';
-  import {closeSlideout, notifySlideoutSaved, reloadSlideout} from './store';
+  import {
+    closeSlideout,
+    notifySlideoutSaved,
+    reloadSlideout,
+    slideoutLeft,
+  } from './store';
   import type {SlideoutInstance} from './types';
   import {slideoutTitleId} from './useSlideout';
 
   const props = defineProps<{
     instance: SlideoutInstance;
+    /** Whether it has closed, and is sliding away before it goes. */
+    leaving?: boolean;
   }>();
 
   const SLIDEOUT_MIN_WIDTH = 400;
@@ -137,8 +144,8 @@
       positionProp.value === 'inset-inline-start'
         ? 'inline-start'
         : 'inline-end',
-    minWidth: () => Math.min(SLIDEOUT_MIN_WIDTH, slideoutMaxWidth()),
-    maxWidth: slideoutMaxWidth,
+    minSize: () => Math.min(SLIDEOUT_MIN_WIDTH, slideoutMaxWidth()),
+    maxSize: slideoutMaxWidth,
     cssVariable: '--slideout-width',
     storageKey: props.instance.width ? undefined : 'Slideout.width',
   });
@@ -200,6 +207,13 @@
   };
 
   onMounted(() => {
+    // Closed before it was ever shown, so there's nothing to slide away.
+    if (props.leaving) {
+      released = true;
+      slideoutLeft(props.instance.id);
+      return;
+    }
+
     if (previewEditor) {
       activePreview!.editorCovers.value++;
     }
@@ -260,11 +274,17 @@
             ? {'--slideout-width': props.instance.width}
             : {}),
           ...resizer.style.value,
-          [positionProp.value]: offset.value,
+          '--slideout-offset': offset.value,
         }
   );
 
-  onBeforeUnmount(() => {
+  let released = false;
+
+  /** Takes the panel out of the stack, its layer and its focus trap. */
+  function release() {
+    if (released) return;
+    released = true;
+
     if (previewEditor) {
       activePreview!.editorCovers.value--;
     }
@@ -277,7 +297,33 @@
     uiLayerManager().removeLayer(el);
     unregisterPanel(stackPanel);
     releaseFocusWithin(el);
-  });
+  }
+
+  onBeforeUnmount(release);
+
+  // A closed panel goes back the way it came in, then stops being rendered.
+  watch(
+    () => props.leaving,
+    async (leaving) => {
+      if (!leaving) return;
+
+      release();
+      offset.value = '100vw';
+      await nextTick();
+
+      const el = panelEl.value;
+      const slides = el?.getAnimations?.().filter((animation) => {
+        const effect = animation.effect as KeyframeEffect | null;
+
+        return effect?.target === el && !effect?.pseudoElement;
+      });
+
+      await Promise.allSettled(
+        (slides ?? []).map((animation) => animation.finished)
+      );
+      slideoutLeft(props.instance.id);
+    }
+  );
 
   // The screen arrives a request after the panel does, so focus can't be
   // placed until there's something in it to focus. After the render, which
@@ -303,13 +349,17 @@
     class="slideout-panel"
     :class="{
       'slideout-panel--resizing': resizer.isResizing.value,
+      'slideout-panel--leaving': leaving,
       'slideout-panel--in-preview': previewEditor,
+      'slideout-panel--start':
+        !previewEditor && positionProp === 'inset-inline-end',
     }"
     tabindex="-1"
     :aria-labelledby="ariaLabelledBy"
     :data-slideout-id="instance.id"
     :data-focus-scope="instance.id"
     :style="panelStyle"
+    :inert="leaving || undefined"
   >
     <!-- `prevent-autofocus`: it comes first in the panel, and opening the panel
       shouldn't land focus on it instead of the screen's first field. -->
@@ -334,7 +384,12 @@
     </AppLayout>
     <!-- Where `announce()` speaks while this panel is the top modal
       layer; the page's global region sits behind `aria-hidden` by then. -->
-    <span class="sr-only" role="status" data-slideout-live-region></span>
+    <span
+      class="sr-only"
+      role="status"
+      aria-atomic="false"
+      data-slideout-live-region
+    ></span>
   </div>
 </template>
 
@@ -353,9 +408,20 @@
       calc(100vw - 80px)
     );
 
+    --slideout-rest: calc(100vw - var(--slideout-panel-width));
+    --slideout-direction: 1;
+
     position: fixed;
     inset-block: 0;
-    /* The inline offset is set per-panel from `positionProp`/`offset`. */
+    /* Pinned where a panel comes to rest, and moved to its stack offset
+       (`--slideout-offset`) with `translate`, so the slide runs on the
+       compositor rather than waiting on layout while the screen renders. */
+    inset-inline-start: var(--slideout-rest);
+    translate: calc(
+        (var(--slideout-offset, var(--slideout-rest)) - var(--slideout-rest)) *
+          var(--slideout-direction)
+      )
+      0;
     width: var(--slideout-panel-width);
     /* Lets the shell lay itself out against the panel's width rather than the
        viewport's — the panel is far narrower, and `--slideout-width` is
@@ -372,14 +438,25 @@
     border-start-start-radius: var(--c-radius-lg, 0.5rem);
     border-end-start-radius: var(--c-radius-lg, 0.5rem);
 
-    /* Both sides, because `positionProp` picks one at runtime. Without this
-       the outer panel would jump aside rather than visibly slide out from
-       behind the new one. */
+    /* Without this the outer panel would jump aside rather than visibly slide
+       out from behind the new one. */
     @media screen and (prefers-reduced-motion: no-preference) {
-      transition:
-        inset-inline-start linear 250ms,
-        inset-inline-end linear 250ms;
+      transition: translate var(--ease-out) 200ms;
     }
+  }
+
+  .slideout-panel:dir(rtl) {
+    --slideout-direction: -1;
+  }
+
+  /* Anchored to the start edge when `Craft.slideoutPosition` is `start`. */
+  .slideout-panel--start {
+    --slideout-direction: -1;
+    inset-inline: auto var(--slideout-rest);
+  }
+
+  .slideout-panel--start:dir(rtl) {
+    --slideout-direction: 1;
   }
 
   /* Over Live Preview's editor pane, covering it exactly, as a nested view
@@ -390,9 +467,10 @@
     border-inline-start: 1px solid var(--c-color-border-quiet);
     border-radius: 0;
     box-shadow: none;
+    translate: none;
 
     @media screen and (prefers-reduced-motion: no-preference) {
-      transition: inset-inline-start linear 250ms;
+      transition: inset-inline-start linear 200ms;
     }
   }
 
@@ -400,9 +478,10 @@
     .slideout-panel:not(.slideout-panel--in-preview) {
       /* Full-width sheet on small screens, matching the legacy slideout —
          there isn't room to peek, so stacked panels sit on top of each other.
-         `!important` because the inline offset is set per-panel. */
+         `!important` over the per-panel width and the anchored side's inset. */
       inset-inline: 0 !important;
       width: auto !important;
+      translate: none;
       inset-block-start: 15vh;
       border-start-end-radius: var(--c-radius-lg, 0.5rem);
       border-end-start-radius: 0;
@@ -432,6 +511,11 @@
     inset-inline: auto 0;
     justify-content: flex-end;
     border-radius: 0;
+  }
+
+  /* Out the way it came in, speeding up as it goes. */
+  .slideout-panel--leaving {
+    transition-timing-function: var(--ease-in);
   }
 
   /* The offset follows the width, so let it keep up with the pointer. */

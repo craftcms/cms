@@ -72,8 +72,16 @@ class ConfigChanges
             }
         }
 
-        foreach ($paths as &$category) {
+        foreach ($paths as $name => &$category) {
             $category = array_values(array_unique($category));
+
+            // Remove the deepest paths first, regardless of their group, so config nested deeper than a component it
+            // depends on (such as a plugin’s block types that belong to a field) is removed while that component exists.
+            if ($name === 'removedItems') {
+                usort($category, static fn (string $left, string $right): int => ProjectConfigHelper::pathDepth($right) <=> ProjectConfigHelper::pathDepth($left));
+
+                continue;
+            }
 
             // Group paths by similarity, sorted by depth (descending), e.g.:
             // - foo1.bar.baz

@@ -23,7 +23,7 @@ use CraftCms\Cms\Element\ElementSources;
  * Event::listen(function(FolderActionsResolving $event) {
  *     $event->actions[] = [
  *         'label' => 'Generate image',
- *         'icon' => 'wand-magic-sparkles',
+ *         'icon' => 'sparkles',
  *         'action' => [
  *             'type' => 'event',
  *             'name' => 'my-plugin:generate-image',
@@ -43,7 +43,7 @@ class FolderActionsResolving
         public string $context,
         /**
          * @var list<array<string, mixed>> The buttons, each with a `label` and an `action`. They can also have an
-         *                                 `icon`, a `variant`, and `feedback`, as described in `docs/server-driven-menu-actions.md`.
+         *                                 `icon`, a `variant`, and `feedback`.
          */
         public array $actions = [],
     ) {}

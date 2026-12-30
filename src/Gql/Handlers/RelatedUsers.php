@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Gql\Handlers;
 
+use CraftCms\Cms\Gql\Resolvers\Elements\User as UserResolver;
 use CraftCms\Cms\User\Elements\User;
 use Override;
 
@@ -21,5 +22,11 @@ class RelatedUsers extends RelationArgumentHandler
         $argumentValue = parent::handleArgument($argumentValue);
 
         return $this->getIds(User::class, $argumentValue);
+    }
+
+    #[Override]
+    protected function elementResolverClass(): ?string
+    {
+        return UserResolver::class;
     }
 }

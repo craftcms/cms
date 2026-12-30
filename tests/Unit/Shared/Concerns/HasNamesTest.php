@@ -19,10 +19,10 @@ beforeEach(function () {
 
 test('names', function (array $config, array $expected, array $suffixes = [], array $salutations = [], array $lastNamePrefixes = []) {
     foreach ($config as $attr => $val) {
-        $this->class->$attr = $val;
+        $this->class->{$attr} = $val;
     }
 
-    Cms::config()
+    Cms::config()->users
         ->extraNameSuffixes($suffixes)
         ->extraNameSalutations($salutations)
         ->extraLastNamePrefixes($lastNamePrefixes);
@@ -30,12 +30,24 @@ test('names', function (array $config, array $expected, array $suffixes = [], ar
     $this->class->save();
 
     foreach ($expected as $attr => $val) {
-        expect($this->class->$attr)->toBe($val);
+        expect($this->class->{$attr})->toBe($val);
     }
 })->with([
     'onlyFullName' => [
         ['fullName' => 'Dr. Emmett Brown'],
         ['fullName' => 'Dr. Emmett Brown', 'firstName' => 'Emmett', 'lastName' => 'Brown'],
+    ],
+    'accentedInitial' => [
+        ['fullName' => 'é Pietro'],
+        ['fullName' => 'é Pietro', 'firstName' => 'é', 'lastName' => 'Pietro'],
+    ],
+    'combinedInitials' => [
+        ['fullName' => 'AB Pietro'],
+        ['fullName' => 'AB Pietro', 'firstName' => 'A', 'lastName' => 'Pietro'],
+    ],
+    'accentedMiddleInitial' => [
+        ['fullName' => 'AB é Pietro'],
+        ['fullName' => 'AB é Pietro', 'firstName' => 'A', 'lastName' => 'Pietro'],
     ],
     'onlyFirstName' => [
         ['fullName' => 'Emmett'],

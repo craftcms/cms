@@ -72,7 +72,7 @@ trait QueriesRolesAndPermissions
 
     protected function initQueriesRolesAndPermissions(): void
     {
-        $this->beforeQuery(static function (UserQuery $userQuery) {
+        $this->beforeQuery(static function (UserQuery $userQuery): void {
             static::applyAdmin($userQuery, $userQuery->admin);
 
             if ($userQuery->admin !== true) {
@@ -110,6 +110,8 @@ trait QueriesRolesAndPermissions
      * ```
      *
      * @uses $admin
+     *
+     * @phpstan-return static
      */
     #[ElementQueryParam(ElementQueryParamType::Boolean, 'Narrows the query results to only users that have (or don’t have) admin accounts.')]
     #[Gql(exclude: true)]
@@ -142,6 +144,8 @@ trait QueriesRolesAndPermissions
      * ```
      *
      * @param  mixed  $value  The property value
+     *
+     * @phpstan-return static
      *
      * @uses $can
      */
@@ -188,7 +192,7 @@ trait QueriesRolesAndPermissions
         if ($permittedUserIds->isEmpty()) {
             $query->whereBool('users.admin', true);
         } else {
-            $query->where(function (Builder $q) use ($permittedUserIds) {
+            $query->where(function (Builder $q) use ($permittedUserIds): void {
                 $q->whereBool('users.admin', true)
                     ->orWhereIn('users.id', $permittedUserIds);
             });

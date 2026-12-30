@@ -39,6 +39,9 @@ readonly class ControlPayload implements JsonSerializable
         public bool $writable = false,
         public array $valueProps = [],
         public ?string $valueScope = null,
+        public bool $reloadsScreen = false,
+        public bool $hasInitialValue = false,
+        public mixed $initialValue = null,
     ) {}
 
     /** @return array<string, mixed> */
@@ -52,6 +55,8 @@ readonly class ControlPayload implements JsonSerializable
             'mode' => $this->mode->value,
             'deltaGroup' => $this->deltaGroup,
         ] + ($this->reactive ? ['reactive' => true] : [])
+            + ($this->reloadsScreen ? ['reloadsScreen' => true] : [])
+            + ($this->hasInitialValue ? ['initialValue' => $this->initialValue] : [])
             + ($this->emptyValue === null ? [] : ['emptyValue' => $this->emptyValue])
             + ($this->nestsUis ? ['nestsUis' => true] : [])
             + ($this->omitNullValue ? ['omitNullValue' => true] : [])

@@ -350,7 +350,7 @@ class ComponentSelect extends ViewComponent
     protected function chooseMenu(): ActionMenu
     {
         $options = $this->getOptions();
-        $selectedIds = array_map(fn (Chippable $component) => $component->getId(), $this->values);
+        $selectedIds = array_map(fn (Chippable $component): string|int|null => $component->getId(), $this->values);
 
         return ActionMenu::make()
             ->invoker(Button::make()

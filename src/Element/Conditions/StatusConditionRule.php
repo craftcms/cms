@@ -40,7 +40,7 @@ class StatusConditionRule extends BaseMultiSelectConditionRule implements Elemen
         /** @var ElementCondition $condition */
         $condition = $this->getCondition();
 
-        return array_map(fn ($info) => $info['label'] ?? $info, $condition->elementType::statuses());
+        return array_map(fn (array|string $info): string => $info['label'] ?? $info, $condition->elementType::statuses());
     }
 
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void

@@ -6,12 +6,20 @@ namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
 use CraftCms\Cms\Config\GeneralConfig;
-use CraftCms\Cms\Http\Controllers\Auth\LoginController;
 use CraftCms\Cms\Http\ResponseHeaders;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
+ * Applies robots and control panel security headers, followed by pending {@see ResponseHeaders} and `X-Powered-By`.
+ *
+ * {@see StartLazySession} needs the pending headers to check for the CSRF token.
+ * {@see CollectCacheDependencies} runs after the session middleware finishes.
+ *
  * @since 6.0.0
  */
 class SetHeaders
@@ -29,30 +37,13 @@ class SetHeaders
             return $response;
         }
 
-        $hasPreviewParam = $request->previewParam() !== null;
-
-        if ($request->isCpRequest() || $request->isActionRequest() || $hasPreviewParam || $this->responseHeaders->noCache) {
-            $this->setNoCacheHeaders($response);
-        } elseif ($this->responseHeaders->duration !== null) {
-            if ($this->responseHeaders->duration <= 0) {
-                $this->setNoCacheHeaders($response);
-            } else {
-                $response->headers->set('Pragma', 'cache', $this->responseHeaders->replace);
-                $response
-                    ->setExpires(now()->addSeconds($this->responseHeaders->duration))
-                    ->setPublic()
-                    ->setMaxAge($this->responseHeaders->duration);
-            }
-        }
-
         // Tell bots not to index/follow control panel and tokenized pages
         if (
             $this->generalConfig->disallowRobots ||
             $request->isCpRequest() ||
-            $request->has(HandleTokenRequest::TOKEN_KEY) ||
-            $request->hasHeader(HandleTokenRequest::TOKEN_HEADER) ||
-            $hasPreviewParam ||
-            ($request->isActionRequest() && ! ($request->route()?->getActionName() === LoginController::class && $request->isMethod('GET')))
+            $request->getHadToken() ||
+            $request->getHadSiteToken() ||
+            $request->isActionRequest()
         ) {
             $response->headers->set('X-Robots-Tag', 'none');
         }
@@ -68,20 +59,39 @@ class SetHeaders
             $response->headers->set('X-Content-Type-Options', 'nosniff');
         }
 
-        foreach ($this->responseHeaders->headers as $header) {
-            $response->headers->set($header['header'], $header['value'], $header['replace']);
+        // Headers the page set before it failed are meant for the page, not its error page.
+        // Error templates set their own, which ErrorPages applies.
+        if ($this->isErrorResponse($response)) {
+            $this->responseHeaders->reset();
         }
+
+        $this->responseHeaders->applyTo($response, $request);
 
         $this->setPoweredByHeader($response);
 
         return $response;
     }
 
-    private function setNoCacheHeaders(SymfonyResponse $response): void
+    /**
+     * Whether the response was rendered for an exception the request threw, such as an error page.
+     *
+     * An {@see HttpResponseException} doesn’t count. It carries the response the page chose, such as the redirect
+     * that `{% redirect %}` throws, so headers set before it still apply. Twig wraps exceptions thrown while
+     * rendering, and Laravel attaches the wrapped exception to the response, so this checks the whole chain.
+     */
+    private function isErrorResponse(SymfonyResponse $response): bool
     {
-        $response->headers->set('Expires', '0');
-        $response->headers->set('Pragma', 'no-cache');
-        $response->headers->set('Cache-Control', 'no-cache, no-store, must-revalidate');
+        $exception = $response instanceof Response || $response instanceof JsonResponse || $response instanceof RedirectResponse
+            ? $response->exception
+            : null;
+
+        for ($e = $exception; $e !== null; $e = $e->getPrevious()) {
+            if ($e instanceof HttpResponseException) {
+                return false;
+            }
+        }
+
+        return $exception !== null;
     }
 
     private function setPoweredByHeader(SymfonyResponse $response): void

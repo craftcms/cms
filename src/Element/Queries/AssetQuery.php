@@ -30,7 +30,9 @@ use Override;
 use function CraftCms\Cms\currentUser;
 
 /**
- * @extends ElementQuery<Asset>
+ * @template T of Asset
+ *
+ * @extends ElementQuery<T>
  *
  * @since 6.0.0
  */
@@ -95,8 +97,8 @@ class AssetQuery extends ElementQuery
             'volumeFolders.path as folderPath',
         ]);
 
-        $this->beforeQuery(static function (self $elementQuery) {
-            $elementQuery->query->leftJoin(Table::ASSETS_SITES.' as assets_sites', function (JoinClause $join) {
+        $this->beforeQuery(static function (self $elementQuery): void {
+            $elementQuery->query->leftJoin(Table::ASSETS_SITES.' as assets_sites', function (JoinClause $join): void {
                 $join->on('assets_sites.assetId', '=', 'assets.id')
                     ->whereColumn('assets_sites.siteId', '=', 'elements_sites.siteId');
             });
@@ -110,6 +112,8 @@ class AssetQuery extends ElementQuery
      * Sets the [[$editable]] property.
      *
      * @uses $editable
+     *
+     * @phpstan-return static
      */
     #[ElementQueryParam(ElementQueryParamType::NullableBoolean, 'Whether to only return {elements} that the user has permission to edit.')]
     #[Gql(exclude: true)]
@@ -124,6 +128,8 @@ class AssetQuery extends ElementQuery
      * Sets the [[$savable]] property.
      *
      * @uses $savable
+     *
+     * @phpstan-return static
      */
     public function savable(?bool $value = true): self
     {
@@ -183,7 +189,7 @@ class AssetQuery extends ElementQuery
 
             $userId = $user->getCraftUserId();
 
-            $query->where(function (Builder $query) use ($userId, $fullyAuthorizedVolumeIds, $partiallyAuthorizedVolumeIds) {
+            $query->where(function (Builder $query) use ($userId, $fullyAuthorizedVolumeIds, $partiallyAuthorizedVolumeIds): void {
                 if ($fullyAuthorizedVolumeIds) {
                     $query->orWhereIn('assets.volumeId', $fullyAuthorizedVolumeIds);
                 }
@@ -207,15 +213,15 @@ class AssetQuery extends ElementQuery
 
         $userId = $user->getCraftUserId();
 
-        $query->where(function (Builder $query) use ($userId, $unauthorizedVolumeIds, $partiallyAuthorizedVolumeIds) {
+        $query->where(function (Builder $query) use ($userId, $unauthorizedVolumeIds, $partiallyAuthorizedVolumeIds): void {
             if ($unauthorizedVolumeIds) {
                 $query->orWhereIn('assets.volumeId', $unauthorizedVolumeIds);
             }
 
             if ($partiallyAuthorizedVolumeIds) {
-                $query->orWhere(function (Builder $query) use ($userId, $partiallyAuthorizedVolumeIds) {
+                $query->orWhere(function (Builder $query) use ($userId, $partiallyAuthorizedVolumeIds): void {
                     $query->whereIn('assets.volumeId', $partiallyAuthorizedVolumeIds)
-                        ->where(function (Builder $query) use ($userId) {
+                        ->where(function (Builder $query) use ($userId): void {
                             $query->where('assets.uploaderId', '!=', $userId)
                                 ->orWhereNull('assets.uploaderId');
                         });

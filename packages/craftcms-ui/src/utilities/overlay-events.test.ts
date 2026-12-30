@@ -14,10 +14,6 @@ function createHost(): FakeHost {
   return host;
 }
 
-function flush(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve));
-}
-
 describe('announceOverlayState', () => {
   it('dispatches craft-show then craft-after-show when opened', async () => {
     const host = createHost();
@@ -33,7 +29,7 @@ describe('announceOverlayState', () => {
 
     host.open = true;
     announceOverlayState(host);
-    await flush();
+    await host.updateComplete;
 
     expect(events).toEqual(['craft-show', 'craft-after-show']);
   });
@@ -52,10 +48,10 @@ describe('announceOverlayState', () => {
 
     host.open = true;
     announceOverlayState(host);
-    await flush();
+    await host.updateComplete;
     host.open = false;
     announceOverlayState(host);
-    await flush();
+    await host.updateComplete;
 
     expect(events).toEqual([
       'craft-show',
@@ -72,7 +68,7 @@ describe('announceOverlayState', () => {
     host.addEventListener('craft-hide', () => events.push('craft-hide'));
 
     announceOverlayState(host);
-    await flush();
+    await host.updateComplete;
 
     expect(events).toEqual([]);
   });
@@ -86,7 +82,7 @@ describe('announceOverlayState', () => {
 
     host.open = true;
     announceOverlayState(host);
-    await flush();
+    await host.updateComplete;
 
     expect(event).not.toBeNull();
     expect(event!.composed).toBe(true);

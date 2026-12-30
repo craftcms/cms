@@ -40,7 +40,7 @@ class Json extends Field implements MergeableFieldInterface
     #[Override]
     public static function phpType(): string
     {
-        return 'array|null';
+        return sprintf('\\%s|null', JsonData::class);
     }
 
     #[Override]
@@ -82,6 +82,16 @@ class Json extends Field implements MergeableFieldInterface
     }
 
     #[Override]
+    public function isValueEmpty(mixed $value, ElementInterface $element): bool
+    {
+        if ($value instanceof JsonData) {
+            return $value->getValue() === null && $value->getInvalidInput() === null;
+        }
+
+        return parent::isValueEmpty($value, $element);
+    }
+
+    #[Override]
     public function uiControl(FieldContext $context): Control
     {
         $value = $context->value instanceof JsonData
@@ -101,14 +111,14 @@ class Json extends Field implements MergeableFieldInterface
     public function getElementRules(ElementInterface $element): array
     {
         return [
-            function ($attribute, ?JsonData $value, Closure $fail) {
+            function ($attribute, ?JsonData $value, Closure $fail): void {
                 if (is_null($value)) {
                     return;
                 }
 
                 if ($value->getInvalidInput() !== null) {
                     $fail(t('{attribute} must be valid JSON.', [
-                        'attribute' => $this->getUiLabel(),
+                        'attribute' => ':attribute',
                     ]));
                 }
             },

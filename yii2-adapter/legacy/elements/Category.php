@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,6 +22,7 @@ use craft\services\ElementSources;
 use CraftCms\Cms\Cp\Enums\Appearance;
 use CraftCms\Cms\Cp\FormFields;
 use CraftCms\Cms\Cp\Html\ElementHtml;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Actions\ClientAction;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\CurrentElementIndex;
@@ -28,6 +30,7 @@ use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Structure\Enums\Mode;
+use CraftCms\Cms\Structure\Models\StructureElement as StructureElementModel;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Structures;
@@ -61,104 +64,67 @@ use function CraftCms\Cms\t;
 #[Ruleset(LegacyElementRules::class)]
 class Category extends Element
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return t('Category', category: 'yii2-adapter');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function lowerDisplayName(): string
     {
         return t('category', category: 'yii2-adapter');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function pluralDisplayName(): string
     {
         return t('Categories');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function pluralLowerDisplayName(): string
     {
         return t('categories', category: 'yii2-adapter');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function refHandle(): ?string
     {
         return 'category';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function hasDrafts(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function hasStructures(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function trackChanges(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function hasTitles(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function hasUris(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function isLocalized(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function hasStatuses(): bool
     {
         return true;
     }
 
     /**
-     * @inheritdoc
      * @return CategoryQuery The newly created [[CategoryQuery]] instance.
      */
     public static function find(): CategoryQuery
@@ -167,7 +133,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      * @return CategoryCondition
      */
     public static function createCondition(): ElementConditionInterface
@@ -185,16 +150,12 @@ class Category extends Element
         return sprintf('%s_Category', $categoryGroup->handle);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function baseGqlType(): Type
     {
         return CategoryInterface::getType();
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public static function gqlScopesByContext(mixed $context): array
@@ -203,9 +164,6 @@ class Category extends Element
         return ['categorygroups.' . $context->uid];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineSources(string $context): array
     {
         $sources = [];
@@ -230,9 +188,6 @@ class Category extends Element
         return $sources;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineFieldLayouts(?string $source): array
     {
         if ($source !== null && preg_match('/^group:(.+)$/', $source, $matches)) {
@@ -243,12 +198,9 @@ class Category extends Element
             $groups = Craft::$app->getCategories()->getAllGroups();
         }
 
-        return array_map(fn(CategoryGroup $group) => $group->getFieldLayout(), $groups);
+        return array_map(fn (CategoryGroup $group): FieldLayout => $group->getFieldLayout(), $groups);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineActions(string $source): array
     {
         // Get the selected site
@@ -317,17 +269,11 @@ class Category extends Element
         return $actions;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function includeSetStatusAction(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineSortOptions(): array
     {
         return [
@@ -336,12 +282,12 @@ class Category extends Element
             'uri' => t('URI'),
             [
                 'label' => t('Group'),
-                'orderBy' => function(int $dir, Connection $db) {
+                'orderBy' => function (int $dir, Connection $db): FixedOrderExpression {
                     $groupIds = Collection::make(Craft::$app->getCategories()->getAllGroups())
-                        ->sort(fn(CategoryGroup $a, CategoryGroup $b) => $dir === SORT_ASC
+                        ->sort(fn (CategoryGroup $a, CategoryGroup $b): int => $dir === SORT_ASC
                             ? $a->name <=> $b->name
                             : $b->name <=> $a->name)
-                        ->map(fn(CategoryGroup $group) => $group->id)
+                        ->map(fn (CategoryGroup $group): ?int => $group->id)
                         ->all();
                     return new FixedOrderExpression('categories.groupId', $groupIds, $db);
                 },
@@ -360,9 +306,6 @@ class Category extends Element
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineTableAttributes(): array
     {
         return array_merge(parent::defineTableAttributes(), [
@@ -372,9 +315,6 @@ class Category extends Element
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineDefaultTableAttributes(string $source): array
     {
         return [
@@ -383,15 +323,12 @@ class Category extends Element
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineCardAttributes(): array
     {
         return array_merge(parent::defineCardAttributes(), [
             'parent' => [
                 'label' => t('Parent'),
-                'placeholder' => fn() => Html::tag(
+                'placeholder' => fn (): string => Html::tag(
                     'span',
                     t('Parent {type} Title', ['type' => self::displayName()]),
                     ['class' => 'card-placeholder'],
@@ -400,9 +337,6 @@ class Category extends Element
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function attributePreviewHtml(array $attribute): mixed
     {
         return match ($attribute['value']) {
@@ -423,9 +357,6 @@ class Category extends Element
      */
     public bool $deletedWithGroup = false;
 
-    /**
-     * @inheritdoc
-     */
     public function extraFields(): array
     {
         $names = parent::extraFields();
@@ -433,9 +364,6 @@ class Category extends Element
         return $names;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = [];
@@ -444,7 +372,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     protected function cacheTags(): array
@@ -454,9 +381,6 @@ class Category extends Element
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getUriFormat(): ?string
     {
         $categoryGroupSiteSettings = $this->getGroup()->getSiteSettings();
@@ -468,9 +392,6 @@ class Category extends Element
         return $categoryGroupSiteSettings[$this->siteId]->uriFormat;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function previewTargets(): array
     {
         $previewTargets = [];
@@ -487,9 +408,6 @@ class Category extends Element
         return $previewTargets;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function route(): array|string|null
     {
         // Make sure the category group is set to have URLs for this site
@@ -509,9 +427,6 @@ class Category extends Element
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function crumbs(): array
     {
         $group = $this->getGroup();
@@ -548,9 +463,6 @@ class Category extends Element
         return $crumbs;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createAnother(): ?self
     {
         $group = $this->getGroup();
@@ -573,9 +485,6 @@ class Category extends Element
         return $category;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canView(User $user): bool
     {
         if (parent::canView($user)) {
@@ -594,9 +503,6 @@ class Category extends Element
         return $user->can("viewCategories:$group->uid");
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canSave(User $user): bool
     {
         if (parent::canSave($user)) {
@@ -615,9 +521,6 @@ class Category extends Element
         return $user->can("saveCategories:$group->uid");
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDuplicate(User $user): bool
     {
         if (parent::canDuplicate($user)) {
@@ -628,9 +531,6 @@ class Category extends Element
         return $user->can("saveCategories:$group->uid");
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDelete(User $user): bool
     {
         $group = $this->getGroup();
@@ -649,18 +549,12 @@ class Category extends Element
         return $user->can("deleteCategories:$group->uid");
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canCreateDrafts(User $user): bool
     {
         // Everyone with view permissions can create drafts
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function cpEditUrl(): ?string
     {
         $group = $this->getGroup();
@@ -675,17 +569,11 @@ class Category extends Element
         return Url::cpUrl($path);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPostEditUrl(): ?string
     {
         return Url::cpUrl('categories');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayout(): ?FieldLayout
     {
         try {
@@ -695,9 +583,6 @@ class Category extends Element
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function metaFieldsHtml(bool $static): string
     {
         $fields = [
@@ -707,7 +592,7 @@ class Category extends Element
         $group = $this->getGroup();
 
         if ($group->maxLevels !== 1) {
-            $fields[] = (function() use ($static, $group) {
+            $fields[] = (function () use ($static, $group): string {
                 if ($parentId = $this->getParentId()) {
                     $parent = Craft::$app->getCategories()->getCategoryById($parentId, $this->siteId, [
                         'drafts' => null,
@@ -791,7 +676,6 @@ class Category extends Element
     /**
      * Returns the category's group.
      *
-     * @return CategoryGroup
      * @throws InvalidConfigException if [[groupId]] is missing or invalid
      */
     #[AllowedInSandbox]
@@ -813,9 +697,6 @@ class Category extends Element
     // Indexes, etc.
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     protected function attributeHtml(string $attribute): string
     {
         switch ($attribute) {
@@ -826,9 +707,6 @@ class Category extends Element
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inlineAttributeInputHtml(string $attribute): string
     {
         return match ($attribute) {
@@ -841,7 +719,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getGqlTypeName(): string
@@ -853,7 +730,6 @@ class Category extends Element
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      * @throws Exception if reasons
      */
     public function beforeSave(bool $isNew): bool
@@ -883,7 +759,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function afterSave(bool $isNew): void
@@ -957,9 +832,6 @@ class Category extends Element
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeDelete(): bool
     {
         if (!parent::beforeDelete()) {
@@ -973,6 +845,18 @@ class Category extends Element
         ];
 
         if ($this->structureId) {
+            // Use the category’s current position, which changes if its descendants were deleted first
+            $node = StructureElementModel::query()
+                ->where('structureId', $this->structureId)
+                ->where('elementId', $this->id)
+                ->first();
+
+            if ($node) {
+                $this->lft = $node->lft;
+                $this->rgt = $node->rgt;
+                $this->level = $node->level;
+            }
+
             // Remember the parent ID, in case the category needs to be restored later
             $parentId = $this->ancestors()
                 ->ancestorDist(1)
@@ -991,9 +875,6 @@ class Category extends Element
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterRestore(): void
     {
         $structureId = $this->getGroup()->structureId;
@@ -1015,9 +896,6 @@ class Category extends Element
         parent::afterRestore();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterMoveInStructure(int $structureId): void
     {
         // Was the category moved within its group's structure?
@@ -1032,7 +910,7 @@ class Category extends Element
                 ->status(null)
                 ->ids();
 
-            $sources = DB::table(\CraftCms\Cms\Database\Table::RELATIONS)
+            $sources = DB::table(Table::RELATIONS)
                 ->select(['fieldId', 'sourceId', 'sourceSiteId'])
                 ->where('targetId', $this->id)
                 ->get();
@@ -1040,7 +918,7 @@ class Category extends Element
             $now = now();
 
             foreach ($sources as $source) {
-                $existingAncestorRelations = DB::table(\CraftCms\Cms\Database\Table::RELATIONS)
+                $existingAncestorRelations = DB::table(Table::RELATIONS)
                     ->where([
                         'fieldId' => $source->fieldId,
                         'sourceId' => $source->sourceId,
@@ -1065,8 +943,8 @@ class Category extends Element
                 }
             }
 
-            if (!empty($newRelationValues)) {
-                DB::table(\CraftCms\Cms\Database\Table::RELATIONS)
+            if ($newRelationValues !== []) {
+                DB::table(Table::RELATIONS)
                     ->insert($newRelationValues);
             }
         }

@@ -25,6 +25,8 @@ export type ElementPresentation = {
    * concern. `null` for types that don't show one.
    */
   status?: {fill: string; label: string; draft: boolean} | null;
+  /** Whether the user has unsaved edits to the element, shown as an “Edited” badge. */
+  edited?: boolean;
   /**
    * The element's own action menu, as the server describes it — including the
    * extras an element type adds (an asset's Preview file, Download, Show in
@@ -105,6 +107,8 @@ export type ElementSelectProps = {
    */
   maintainHierarchy?: boolean;
   branchLimit?: number | null;
+  /** Opens the elements' editors with their validation errors showing. */
+  prevalidate?: boolean;
   /** Lower-cased, for "Edit entry" / "Copy entry". */
   elementDisplayName: string;
   /** Lower-cased, for "2 entries selected". */

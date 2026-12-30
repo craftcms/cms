@@ -11,8 +11,10 @@ use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Elements as ElementService;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Queue\BatchedJob;
 use CraftCms\Cms\Structure\Enums\Mode;
+use CraftCms\Cms\Structure\Models\StructureElement;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -87,14 +89,14 @@ class ApplyNewPropagationMethod extends BatchedJob
         // See what sites the element should exist in going forward
         /** @var ElementInterface $item */
         $newSiteIds = array_map(
-            fn (array $siteInfo) => $siteInfo['siteId'],
+            fn (array $siteInfo): int => $siteInfo['siteId'],
             ElementHelper::supportedSitesForElement($item),
         );
 
         // What other sites are there?
         $otherSiteIds = array_diff($allSiteIds, $newSiteIds);
 
-        if (empty($otherSiteIds)) {
+        if ($otherSiteIds === []) {
             $this->resaveItem($item);
 
             return;
@@ -115,6 +117,10 @@ class ApplyNewPropagationMethod extends BatchedJob
             Typecast::configure($query, $this->criteria);
         }
 
+        if ($item instanceof Entry && $item->sectionId) {
+            $query->andWith('authors');
+        }
+
         $otherSiteElements = $query->all();
 
         if (empty($otherSiteElements)) {
@@ -125,7 +131,7 @@ class ApplyNewPropagationMethod extends BatchedJob
 
         // Remove their URIs so the duplicated elements can retain them w/out needing to increment them
         DB::table(Table::ELEMENTS_SITES)
-            ->whereIn('id', array_map(fn (ElementInterface $element) => $element->siteSettingsId, $otherSiteElements))
+            ->whereIn('id', array_map(fn (ElementInterface $element): ?int => $element->siteSettingsId, $otherSiteElements))
             ->update(['uri' => null]);
 
         // Duplicate those elements so their content can live on
@@ -186,7 +192,7 @@ class ApplyNewPropagationMethod extends BatchedJob
 
             // This may support more than just the site it was saved in
             $newElementSiteIds = array_map(
-                fn (array $siteInfo) => $siteInfo['siteId'],
+                fn (array $siteInfo): int => $siteInfo['siteId'],
                 ElementHelper::supportedSitesForElement($newElement),
             );
 
@@ -207,6 +213,19 @@ class ApplyNewPropagationMethod extends BatchedJob
 
     private function resaveItem(ElementInterface $item): void
     {
+        // Inserting copies can shift the bounds used to find the parent for the URI.
+        if ($item->root && $this->duplicatedElementIds) {
+            $node = StructureElement::query()
+                ->where('structureId', $item->structureId)
+                ->where('elementId', $item->id)
+                ->first();
+
+            if ($node) {
+                $item->lft = $node->lft;
+                $item->rgt = $node->rgt;
+            }
+        }
+
         $item->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
         $item->resaving = true;
 

@@ -5,7 +5,11 @@ declare(strict_types=1);
 use CraftCms\Cms\Http\Controllers\Utilities\UtilitiesController;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\Ui\Nodes\Heading;
+use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\Utility\Utility;
+use CraftCms\Cms\Utility\UtilityTypes;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
@@ -75,6 +79,45 @@ it('caps and centers a utility’s content only when the utility asks', function
         );
 });
 
+it('renders a utility’s UI nodes in place of its content HTML', function () {
+    app(UtilityTypes::class)->register(NodeUtility::class);
+
+    get('/admin/utilities/node-utility')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('ui.nodes.0.component', 'craft:heading')
+            ->where('ui.nodes.0.props.content', 'Hello')
+            ->where('contentHtml', '')
+            ->etc()
+        );
+
+    get('/admin/utilities/updates')
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('ui', null)
+            ->etc()
+        );
+});
+
+it('submits a utility’s UI to its form action, from the footer', function () {
+    get('/admin/utilities/find-replace')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('ui.nodes.0.control.path', ['find'])
+            ->where('ui.nodes.1.control.path', ['replace'])
+            ->where('submit.method', 'post')
+            ->where('submit.url', fn (string $url): bool => str_ends_with($url, '/utilities/find-and-replace'))
+            ->where('submitButtonLabel', 'Find and Replace')
+            ->where('resetOnSuccess', true)
+            ->etc()
+        );
+
+    get('/admin/utilities/system-report')
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('submit', null)
+            ->etc()
+        );
+});
+
 it('leaves the utilities nav to the main navigation', function () {
     // The utilities hang off the Utilities item in `Cp\Navigation` now, so the
     // page no longer describes a nav of its own — and without a `subnav` prop
@@ -104,3 +147,30 @@ it('returns the nav badge counts for each utility and the Utilities item', funct
         ->assertJsonPath('badgeCounts.nav-utilities-deprecation-errors', 1)
         ->assertJsonPath('badgeCounts.nav-utilities', 1);
 });
+
+class NodeUtility extends Utility
+{
+    #[Override]
+    public static function displayName(): string
+    {
+        return 'Node Utility';
+    }
+
+    #[Override]
+    public static function id(): string
+    {
+        return 'node-utility';
+    }
+
+    #[Override]
+    public static function ui(): Ui
+    {
+        return Ui::make([Heading::make('greeting', 'Hello')]);
+    }
+
+    #[Override]
+    public static function contentHtml(): string
+    {
+        return '<p>Unused</p>';
+    }
+}

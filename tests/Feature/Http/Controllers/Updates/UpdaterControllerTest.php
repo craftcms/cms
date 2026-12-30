@@ -7,6 +7,7 @@ use CraftCms\Cms\Database\Events\BackupCreating;
 use CraftCms\Cms\Http\Controllers\PluginStore\RemoveController;
 use CraftCms\Cms\Http\Controllers\Updates\UpdaterController;
 use CraftCms\Cms\Shared\Models\Info;
+use CraftCms\Cms\Support\Api;
 use CraftCms\Cms\Support\Composer;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Json;
@@ -14,9 +15,11 @@ use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Update\Maintenance;
 use CraftCms\Cms\Update\Updates;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
 
 use function CraftCms\Cms\cp_url;
@@ -51,6 +54,7 @@ dataset('routes', [
     'composerInstall',
     'composerRemove',
     'finish',
+    'updateLicenseInfo',
 ]);
 
 it('uses normal CP routes', function (string $action) {
@@ -62,6 +66,39 @@ it('allows the index route without authentication', function () {
     auth()->logout();
 
     post(action([UpdaterController::class, 'index']))->assertOk();
+});
+
+test('starting an install requires the performUpdates permission, whatever the query string', function (string $query, array $body, bool $signedIn) {
+    $composer = $this->partialMock(Composer::class);
+    $composer->shouldReceive('getIsAvailable')->andReturnTrue();
+    $composer->shouldNotReceive('install');
+
+    if ($signedIn) {
+        actingAs(UserModel::factory()->withPermissions(['accessCp'])->create(['admin' => false]));
+    } else {
+        auth()->logout();
+    }
+
+    post(action([UpdaterController::class, 'index']).$query, $body)
+        ->assertForbidden();
+
+    expect(app()->isDownForMaintenance())->toBeFalse();
+})->with([
+    'no query string' => ['', ['install' => ['craft' => '100.0.0'], 'packageNames' => ['craft' => 'craftcms/cms']]],
+    'unrelated query param' => ['?x=1', ['install' => ['craft' => '100.0.0'], 'packageNames' => ['craft' => 'craftcms/cms']]],
+    'install in the query string' => ['?install[craft]=100.0.0&packageNames[craft]=craftcms/cms', []],
+])->with([
+    'guest' => [false],
+    'control panel user without performUpdates' => [true],
+]);
+
+test('users who can perform updates can start an install with a query string', function () {
+    post(action([UpdaterController::class, 'index']).'?x=1', [
+        'install' => ['craft' => '100.0.0'],
+        'packageNames' => ['craft' => 'craftcms/cms'],
+    ])->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('initialState.nextUrl', action([UpdaterController::class, 'precheck'])));
 });
 
 test('all routes validate data', function (string $action) {
@@ -167,7 +204,7 @@ test('aborting after a failed backup turns maintenance mode off', function () {
 
 test('finish returns a control panel return URL', function (?string $returnUrl, string $expected) {
     $returnUrl = $returnUrl === '{cpTrigger}/login'
-        ? sprintf('%s/login', Cms::config()->cpTrigger)
+        ? sprintf('%s/login', Cms::config()->routing->cpTrigger)
         : $returnUrl;
 
     $data = [];
@@ -215,7 +252,7 @@ it('renders without the navigation while a Craft update is pending', function ()
     // The nav tree is built from sections, volumes and the rest, so a
     // migration that hasn't run yet can leave it querying columns the database
     // doesn't have — on the very screen the update is run from.
-    Info::query()->update(['schemaVersion' => '0.0.0.1']);
+    Info::query()->update(['migrationsHash' => null]);
     // Both caches have to go for the new row to be read: `Info` is memoized in
     // the request Context, and `Updates` memoizes its own answer — either one
     // still warm (as it is once a service provider has asked) leaves the
@@ -227,6 +264,19 @@ it('renders without the navigation while a Craft update is pending', function ()
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->where('craft.nav', []));
 });
+
+test('reloading the updater page goes to the Updates utility', function (bool $updatePending) {
+    if ($updatePending) {
+        Info::query()->update(['migrationsHash' => null]);
+        Context::forgetHidden('craft.info');
+        app()->forgetInstance(Updates::class);
+    }
+
+    get(cp_url('updates'))->assertRedirect(cp_url('utilities/updates'));
+})->with([
+    'update pending' => [true],
+    'no update pending' => [false],
+]);
 
 test('data encrypted with the app key can’t reach Composer anonymously', function (string $action) {
     // The `|hash` filter encrypts any string with the app key
@@ -264,7 +314,7 @@ test('Composer actions need updates and admin changes to be allowed', function (
     $composer = $this->mock(Composer::class);
     $composer->shouldNotReceive('install');
     $composer->shouldNotReceive('uninstall');
-    Cms::config()->$setting = false;
+    Cms::config()->{$setting} = false;
 
     postJson(action([UpdaterController::class, $action]), [
         'data' => $this->hashedData,
@@ -276,10 +326,23 @@ test('pending migrations can still be finished anonymously with updates disabled
     $this->partialMock(Composer::class)->shouldReceive('getIsAvailable')->andReturnFalse();
     auth()->logout();
 
-    postJson(action([UpdaterController::class, 'migrate']), [
+    Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []])]);
+
+    $data = postJson(action([UpdaterController::class, 'migrate']), [
         'data' => Crypt::encrypt(Json::encode(['migrate' => []])),
     ])->assertOk()
+        ->assertJsonPath('nextUrl', action([UpdaterController::class, 'updateLicenseInfo']))
+        ->assertJsonPath('status', 'Updating license info…')
+        ->json('data');
+
+    Http::assertNothingSent();
+
+    postJson(action([UpdaterController::class, 'updateLicenseInfo']), [
+        'data' => $data,
+    ])->assertOk()
         ->assertJsonPath('finished', true);
+
+    Http::assertSent(fn ($request) => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
 });
 
 test('missing Composer stops self-updates before maintenance mode', function () {

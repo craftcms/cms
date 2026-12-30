@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -32,8 +33,6 @@ class MigrationException extends UserException
     public ?string $output = null;
 
     /**
-     * Constructor.
-     *
      * @param Migration $migration The migration being executed
      * @param string|null $output The migration output
      * @param string|null $message The error message
@@ -46,7 +45,7 @@ class MigrationException extends UserException
         $this->output = $output;
 
         if ($message === null) {
-            $message = 'An error occurred while executing the "' . get_class($migration) . ' migration' . ($previous ? ': ' . $previous->getMessage() : '.');
+            $message = 'An error occurred while executing the "' . $migration::class . ' migration' . ($previous ? ': ' . $previous->getMessage() : '.');
         }
 
         parent::__construct($message, $code, $previous);

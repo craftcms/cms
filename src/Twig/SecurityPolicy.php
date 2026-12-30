@@ -199,8 +199,12 @@ class SecurityPolicy implements SecurityPolicyInterface
             return;
         }
 
-        // HtmlString is Laravel's equivalent of Markup, which render() methods return.
-        if ($obj instanceof Template || $obj instanceof Markup || $obj instanceof HtmlString) {
+        // HtmlString is Laravel's equivalent of Markup, which render() methods return. Their constructors and
+        // Markup::withContent() would let templates replace content that's already marked safe.
+        if (
+            $obj instanceof Template ||
+            (($obj instanceof Markup || $obj instanceof HtmlString) && ! in_array(strtolower($method), ['__construct', 'withcontent'], true))
+        ) {
             return;
         }
 
@@ -332,7 +336,7 @@ class SecurityPolicy implements SecurityPolicyInterface
             return true;
         }
 
-        return array_any($this->allowedClasses, fn ($class) => $obj instanceof $class);
+        return array_any($this->allowedClasses, fn ($class): bool => $obj instanceof $class);
     }
 
     /** @param object|class-string|ReflectionClass<object> $obj */

@@ -9,14 +9,14 @@ use CraftCms\Cms\Image\Raster;
 use Illuminate\Support\Facades\File;
 
 it('loads and transforms images with each driver', function (ImageDriver $driver) {
-    $original = Cms::config()->imageDriver;
-    Cms::config()->imageDriver = $driver->value;
+    $original = Cms::config()->images->driver;
+    Cms::config()->images->driver = $driver->value;
     app()->forgetInstance(Images::class);
 
     try {
         $images = app(Images::class);
     } catch (Throwable $e) {
-        Cms::config()->imageDriver = $original;
+        Cms::config()->images->driver = $original;
         app()->forgetInstance(Images::class);
         if ($driver === ImageDriver::Vips && getenv('CRAFT_REQUIRE_VIPS')) {
             throw $e;
@@ -36,6 +36,8 @@ it('loads and transforms images with each driver', function (ImageDriver $driver
         $compressed = $images->loadImage($sourcePath);
         $uncompressed = $images->loadImage($sourcePath);
 
+        // Optimized PNGs always get the highest compression level, regardless of quality.
+        Cms::config()->images->optimizeFilesize = false;
         $compressed->setQuality(1)->saveAs($compressedPath);
         $uncompressed->setQuality(100)->saveAs($uncompressedPath);
         copy(dirname(__DIR__, 2).'/_data/assets/files/image-rotated-180.jpg', $orientationPath);
@@ -51,20 +53,75 @@ it('loads and transforms images with each driver', function (ImageDriver $driver
             ->and(File::size($autoQualityPath))->toBeGreaterThan(0)
             ->and($images->getExifData($orientationPath))->not->toHaveKey('ifd0.Orientation');
     } finally {
-        Cms::config()->imageDriver = $original;
+        Cms::config()->images->driver = $original;
+        Cms::config()->images->optimizeFilesize = true;
         app()->forgetInstance(Images::class);
     }
 })->with(ImageDriver::cases());
 
-it('encodes every format reported by each driver', function (ImageDriver $driver, string $format) {
-    $original = Cms::config()->imageDriver;
-    Cms::config()->imageDriver = $driver->value;
+it('cleans uploads and keeps their orientation only when not rotating and preserving EXIF data', function (ImageDriver $driver, bool $rotate, bool $preserveExifData) {
+    if (! extension_loaded('exif')) {
+        $this->markTestSkipped('Need ext-exif to read the orientation.');
+    }
+
+    $config = Cms::config()->images;
+    $original = [$config->driver, $config->rotateOnUploadByExifData, $config->preserveExifData];
+    $config->driver = $driver->value;
     app()->forgetInstance(Images::class);
 
     try {
         $images = app(Images::class);
     } catch (Throwable $e) {
-        Cms::config()->imageDriver = $original;
+        [$config->driver] = $original;
+        app()->forgetInstance(Images::class);
+        if ($driver === ImageDriver::Vips && getenv('CRAFT_REQUIRE_VIPS')) {
+            throw $e;
+        }
+        $this->markTestSkipped($e->getMessage());
+    }
+
+    $config->rotateOnUploadByExifData = $rotate;
+    $config->preserveExifData = $preserveExifData;
+
+    try {
+        $path = storage_path("framework/testing/upload-orientation-{$driver->value}.jpg");
+        copy(dirname(__DIR__, 2).'/_data/assets/files/image-rotated-180.jpg', $path);
+        file_put_contents($path, '<?php echo 1; ?>', FILE_APPEND);
+
+        $images->cleanImage($path);
+        $orientation = $images->getExifData($path)['ifd0.Orientation'] ?? null;
+
+        // The image is always re-saved, so any embedded code is cleaned
+        expect(file_get_contents($path))->not->toContain('<?php');
+
+        // GD can’t write EXIF data, and rotated images may keep an upright orientation
+        if (! $preserveExifData || $driver === ImageDriver::Gd) {
+            expect($orientation)->toBeNull();
+        } elseif ($rotate) {
+            expect($orientation)->toBeIn([0, 1]);
+        } else {
+            expect($orientation)->toBe(4);
+        }
+    } finally {
+        [$config->driver, $config->rotateOnUploadByExifData, $config->preserveExifData] = $original;
+        app()->forgetInstance(Images::class);
+    }
+})->with(ImageDriver::cases())->with([
+    'rotate, strip' => [true, false],
+    'rotate, preserve' => [true, true],
+    'no rotate, strip' => [false, false],
+    'no rotate, preserve' => [false, true],
+]);
+
+it('encodes every format reported by each driver', function (ImageDriver $driver, string $format) {
+    $original = Cms::config()->images->driver;
+    Cms::config()->images->driver = $driver->value;
+    app()->forgetInstance(Images::class);
+
+    try {
+        $images = app(Images::class);
+    } catch (Throwable $e) {
+        Cms::config()->images->driver = $original;
         app()->forgetInstance(Images::class);
         if ($driver === ImageDriver::Vips && getenv('CRAFT_REQUIRE_VIPS')) {
             throw $e;
@@ -73,7 +130,7 @@ it('encodes every format reported by each driver', function (ImageDriver $driver
     }
 
     if (! $images->supportsFormat($format)) {
-        Cms::config()->imageDriver = $original;
+        Cms::config()->images->driver = $original;
         app()->forgetInstance(Images::class);
         $this->markTestSkipped("{$driver->value} does not support $format in this environment.");
     }
@@ -87,7 +144,7 @@ it('encodes every format reported by each driver', function (ImageDriver $driver
             ->saveAs($targetPath))->toBeTrue()
             ->and(File::size($targetPath))->toBeGreaterThan(0);
     } finally {
-        Cms::config()->imageDriver = $original;
+        Cms::config()->images->driver = $original;
         app()->forgetInstance(Images::class);
     }
 })->with(ImageDriver::cases())->with([
@@ -119,14 +176,14 @@ it('converts CMYK without modifying the source', function (ImageDriver $driver) 
     $fixture->clear();
     $sourceHash = hash_file('sha256', $sourcePath);
 
-    $original = Cms::config()->imageDriver;
-    Cms::config()->imageDriver = $driver->value;
+    $original = Cms::config()->images->driver;
+    Cms::config()->images->driver = $driver->value;
     app()->forgetInstance(Images::class);
 
     try {
         $images = app(Images::class);
     } catch (Throwable $e) {
-        Cms::config()->imageDriver = $original;
+        Cms::config()->images->driver = $original;
         app()->forgetInstance(Images::class);
         if ($driver === ImageDriver::Vips && getenv('CRAFT_REQUIRE_VIPS')) {
             throw $e;
@@ -143,7 +200,7 @@ it('converts CMYK without modifying the source', function (ImageDriver $driver) 
             ->and($pixel['g'])->toBeLessThan(80)
             ->and($pixel['b'])->toBeLessThan(80);
     } finally {
-        Cms::config()->imageDriver = $original;
+        Cms::config()->images->driver = $original;
         app()->forgetInstance(Images::class);
     }
 })->with(ImageDriver::cases());

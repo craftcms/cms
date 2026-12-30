@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Auth\OAuth\Exceptions\ProviderConfigurationException;
 use CraftCms\Cms\Auth\OAuth\OAuth;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Edition;
@@ -13,6 +14,7 @@ use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
 use CraftCms\Cms\User\Data\UserGroup;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Contracts\Factory;
 
 use function Pest\Laravel\startSession;
@@ -23,12 +25,12 @@ beforeEach(function () {
 
     FakeOAuthProvider::reset();
 
-    app(GeneralConfig::class)->oauthProviders([]);
+    app(GeneralConfig::class)->users->oauthProviders([]);
 });
 
 function configureOAuthManagerProvider(array $config = []): void
 {
-    app(GeneralConfig::class)->oauthProviders([
+    app(GeneralConfig::class)->users->oauthProviders([
         'test' => array_merge([
             'driver' => FakeOAuthProvider::class,
             'clientId' => 'client-id',
@@ -98,6 +100,49 @@ describe('provider configuration', function () {
             ->and(app(OAuth::class)->getLoginButtons())->toBe([]);
     });
 
+    test('providers without credentials are left out with a warning, even in debug mode', function (array $config, string $missing, ?array $services = null) {
+        config()->set('app.debug', true);
+        Config::set('services.google', $services);
+        Log::spy();
+
+        app(GeneralConfig::class)->users->oauthProviders([
+            'missing' => $config,
+            'test' => [
+                'driver' => FakeOAuthProvider::class,
+                'clientId' => 'client-id',
+                'clientSecret' => 'client-secret',
+            ],
+        ]);
+
+        expect(app(OAuth::class)->getProviderDefinitions()->keys()->all())->toBe(['test'])
+            ->and(app(OAuth::class)->getLoginButtons())->toHaveCount(1);
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message): bool => str_contains($message, "OAuth provider [missing] is missing [$missing]."));
+    })->with([
+        'named driver with unset env vars' => [['driver' => 'google', 'clientId' => '$OAUTH_UNSET_CLIENT_ID', 'clientSecret' => '$OAUTH_UNSET_CLIENT_SECRET'], 'clientId, clientSecret'],
+        'named driver with null env() values' => [['driver' => 'google', 'clientId' => null, 'clientSecret' => 'client-secret'], 'clientId'],
+        'named driver with null services credentials' => [['driver' => 'google'], 'clientSecret', ['client_id' => 'client-id', 'client_secret' => null]],
+        'named driver without services credentials' => [['driver' => 'google'], 'clientId, clientSecret'],
+        'named driver with empty env() values' => [['driver' => 'google', 'clientId' => 'client-id', 'clientSecret' => ''], 'clientSecret'],
+        'oauth 1 named driver without credentials' => [['driver' => 'twitter'], 'clientId, clientSecret'],
+        'provider class without a secret' => [['driver' => FakeOAuthProvider::class, 'clientId' => 'client-id'], 'clientSecret'],
+        'provider class with empty env() values' => [['driver' => FakeOAuthProvider::class, 'clientId' => '', 'clientSecret' => 'client-secret'], 'clientId'],
+        'provider class with whitespace credentials' => [['driver' => FakeOAuthProvider::class, 'clientId' => 'client-id', 'clientSecret' => ' '], 'clientSecret'],
+    ]);
+
+    test('other configuration errors still throw in debug mode', function (array $config, string $message) {
+        config()->set('app.debug', true);
+
+        app(GeneralConfig::class)->users->oauthProviders(['broken' => $config]);
+
+        expect(fn () => app(OAuth::class)->getProviderDefinitions())
+            ->toThrow(ProviderConfigurationException::class, $message);
+    })->with([
+        'unknown driver' => [['driver' => 'gooogle', 'clientId' => 'client-id', 'clientSecret' => 'client-secret'], 'OAuth provider [broken] has an unsupported driver [gooogle].'],
+        'unknown driver with blank credentials' => [['driver' => 'gooogle', 'clientId' => null, 'clientSecret' => ''], 'OAuth provider [broken] has an unsupported driver [gooogle].'],
+        'invalid groups' => [['driver' => FakeOAuthProvider::class, 'clientId' => 'client-id', 'clientSecret' => 'client-secret', 'groups' => ['missing-group']], 'OAuth provider [broken] references an unknown user group.'],
+    ]);
+
     test('providers do not trust email fallback by default', function () {
         configureOAuthManagerProvider();
 
@@ -144,7 +189,7 @@ describe('provider configuration', function () {
             'client_secret' => 'services-github-secret',
         ]);
 
-        app(GeneralConfig::class)->oauthProviders($providers);
+        app(GeneralConfig::class)->users->oauthProviders($providers);
 
         $provider = app(OAuth::class)->getProviderDefinition('github');
 
@@ -176,7 +221,7 @@ test('named aliases keep credentials scopes and cached drivers isolated', functi
         'first' => ['driver' => 'github', 'clientId' => 'first-id', 'scopes' => ['repo']],
         'second' => ['driver' => 'github', 'clientSecret' => 'second-secret', 'scopes' => []],
     ];
-    app(GeneralConfig::class)->oauthProviders($reverse ? array_reverse($providers, true) : $providers);
+    app(GeneralConfig::class)->users->oauthProviders($reverse ? array_reverse($providers, true) : $providers);
     $oauth = app(OAuth::class);
 
     foreach ([false, true, false] as $cp) {

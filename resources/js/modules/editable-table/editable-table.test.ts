@@ -102,6 +102,42 @@ it('initializes text cells without the legacy NiceText behavior', () => {
 });
 
 it.each([
+  {locale: 'ar-EG', localized: true},
+  {locale: undefined, localized: false},
+])(
+  'filters number cells as localized only when the column has a locale ($locale)',
+  ({locale, localized}) => {
+    const filterNumberInputVal = vi.fn();
+    vi.stubGlobal('$', $);
+    vi.stubGlobal('Garnish', {});
+    vi.stubGlobal('Craft', {
+      inArray: <T>(value: T, values: T[]) => values.includes(value),
+      filterNumberInputVal,
+    });
+
+    const table = Object.assign(Object.create(EditableTable.prototype), {
+      biggestId: -1,
+      columns: {weight: {type: 'number', locale}},
+      radioCheckboxes: {},
+      settings: {rowIdPrefix: ''},
+    });
+    const row = document.createElement('tr');
+    row.dataset.id = '0';
+    row.innerHTML = '<td><textarea name="rows[0][weight]"></textarea></td>';
+    document.body.append(row);
+
+    const instance = new Row(table, row);
+
+    expect(filterNumberInputVal).toHaveBeenCalledWith(
+      row.querySelector('textarea'),
+      localized
+    );
+
+    instance.destroy();
+  }
+);
+
+it.each([
   {
     kind: 'flat',
     options: [{label: 'Environment', value: '$SYSTEM_EMAIL'}],
@@ -304,5 +340,52 @@ it.each(['autosuggest', 'template', 'singleline', 'multiline'])(
     expect(input.getAttribute('aria-label')).toBe('System Email Address');
     expect(expander.for).toBe(input.id);
     expect(expander.triggers).toEqual(triggers);
+  }
+);
+
+it.each([
+  {deleted: 1, focused: 'c'},
+  {deleted: 2, focused: 'b'},
+])(
+  'focuses the row that took row $deleted’s place after deleting it',
+  ({deleted, focused}) => {
+    vi.useFakeTimers();
+    vi.stubGlobal('$', $);
+    vi.stubGlobal('Garnish', {});
+    vi.stubGlobal('Craft', {
+      inArray: <T>(value: T, values: T[]) => values.includes(value),
+    });
+
+    document.body.innerHTML = `
+      <div class="input">
+        <table id="things"><tbody></tbody></table>
+        <button type="button" command="--add-row">Add a row</button>
+      </div>
+    `;
+
+    const table = new EditableTable(
+      'things',
+      'settings[things]',
+      {label: {type: 'singleline', heading: 'Label'}},
+      {allowAdd: true, allowDelete: true}
+    );
+    table.initialize();
+    const rows = ['a', 'b', 'c'].map((label) => {
+      const row = table.addRow()!;
+      row.$tr.find('textarea').val(label);
+      return row;
+    });
+
+    table.deleteRow(rows[deleted]!);
+
+    expect(document.activeElement?.getAttribute('command')).toBe(
+      '--delete-row'
+    );
+    expect(
+      document.activeElement?.closest('tr')?.querySelector('textarea')?.value
+    ).toBe(focused);
+
+    table.destroy();
+    vi.clearAllTimers();
   }
 );

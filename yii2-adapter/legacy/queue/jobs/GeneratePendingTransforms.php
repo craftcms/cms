@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,9 +23,6 @@ use Throwable;
  */
 class GeneratePendingTransforms extends BaseJob
 {
-    /**
-     * @inheritdoc
-     */
     public function execute($queue): void
     {
         $transformer = Craft::createObject(ImageTransformer::class);
@@ -55,9 +53,6 @@ class GeneratePendingTransforms extends BaseJob
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultDescription(): ?string
     {
         return I18N::prep('Generating pending image transforms');

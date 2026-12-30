@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -28,14 +29,8 @@ use yii\test\BaseActiveFixture;
  */
 class ActiveFixture extends YiiActiveFixture
 {
-    /**
-     * @var array
-     */
     protected array $ids = [];
 
-    /**
-     * @inheritdoc
-     */
     public function load(): void
     {
         $tableSchema = $this->getTableSchema();
@@ -95,9 +90,6 @@ class ActiveFixture extends YiiActiveFixture
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function unload(): void
     {
         foreach ($this->data as $arInstance) {
@@ -109,9 +101,6 @@ class ActiveFixture extends YiiActiveFixture
     }
 
     /**
-     * @param TableSchema $table
-     * @param array $row
-     * @param string $column
      * @return array $row
      */
     public function ensureColumnIntegrity(TableSchema $table, array $row, string $column): array

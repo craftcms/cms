@@ -1,4 +1,5 @@
 import {formatNumber} from './format.js';
+import type {WindowWithCraft} from '../types/globals.js';
 
 type TranslationStore = Record<string, Record<string, string>>;
 
@@ -68,6 +69,39 @@ export function tokenizePattern(
   }
 
   return tokens;
+}
+
+let pluralRulesLanguage: string | undefined;
+let pluralRules: Intl.PluralRules | null = null;
+
+/**
+ * Returns the CLDR plural category (`zero`, `one`, `two`, `few`, `many`, or
+ * `other`) for a number in the control panel's language.
+ */
+function pluralCategory(n: number): string {
+  const language =
+    (typeof window === 'undefined'
+      ? undefined
+      : (window as WindowWithCraft).Craft?.language ||
+        document.documentElement.lang) || 'en';
+
+  if (pluralRulesLanguage !== language) {
+    pluralRulesLanguage = language;
+    pluralRules = null;
+    // Try the full language, then without its region
+    for (const candidate of [language, language.split(/[-_]/)[0]!]) {
+      try {
+        pluralRules = new Intl.PluralRules(candidate);
+        break;
+      } catch {}
+    }
+  }
+
+  if (pluralRules) {
+    return pluralRules.select(n);
+  }
+
+  return n === 1 ? 'one' : 'other';
 }
 
 export function parseToken(
@@ -142,7 +176,7 @@ export function parseToken(
           return false;
         }
         const c = plural.length;
-        let message: string | false = false;
+        const branches: Record<string, string | string[]> = Object.create(null);
         let offset = 0;
         for (let i = 0; i + 1 < c; i++) {
           if (
@@ -165,28 +199,29 @@ export function parseToken(
               .join('')
               .trim();
           }
-          if (
-            (message === false && selector === 'other') ||
-            (selector[0] === '=' &&
-              parseInt(
-                selectorChars.slice(1, 1 + selectorChars.length).join('')
-              ) === arg) ||
-            (selector === 'one' && arg - offset === 1)
-          ) {
-            const nextItem = plural[i];
-            const pluralMessage = (
-              typeof nextItem === 'string' ? [nextItem] : (nextItem as string[])
-            )
-              .map((p: string) => {
-                return p.replace('#', String(arg - offset));
-              })
-              .join(',');
-            message = pluralMessage;
+          // As in ICU, the first branch for each selector wins
+          if (!(selector in branches)) {
+            branches[selector] = plural[i] as string | string[];
           }
         }
-        if (message === false) {
+
+        // Exact matches compare the argument itself; keywords use it minus the offset
+        const n = arg - offset;
+        let branch = Object.entries(branches).find(
+          ([selector]) =>
+            selector[0] === '=' && parseInt(selector.substring(1)) === arg
+        )?.[1];
+        if (branch === undefined) {
+          branch = branches[pluralCategory(n)] ?? branches.other;
+        }
+        if (branch === undefined) {
           return false;
         }
+        const message = (typeof branch === 'string' ? [branch] : branch)
+          .map((p: string) => {
+            return p.replace('#', String(n));
+          })
+          .join(',');
         return formatMessage(message, args);
       })();
     default:

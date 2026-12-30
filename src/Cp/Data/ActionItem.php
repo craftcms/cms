@@ -162,7 +162,7 @@ class ActionItem extends Component
             // for an object, so a keyed subnav vanished on the client. Nothing
             // looks a child up by its key; selection is by path.
             $config['subnav'] = array_values(array_map(
-                fn ($item) => $item instanceof self ? $item : new static($item),
+                fn ($item): ActionItem => $item instanceof self ? $item : new static($item),
                 $config['subnav'],
             ));
         }
@@ -363,10 +363,15 @@ class ActionItem extends Component
         return $this;
     }
 
-    /** @param list<array<string, mixed>|self> $items */
+    /**
+     * Sets the item’s peers. Their keys are dropped, so a filtered set still
+     * reaches the control panel as a list.
+     *
+     * @param  array<array<string, mixed>|self>  $items
+     */
     public function items(array $items): static
     {
-        $this->items = $items;
+        $this->items = array_values($items);
 
         return $this;
     }

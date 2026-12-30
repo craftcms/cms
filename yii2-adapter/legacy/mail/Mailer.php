@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -101,9 +102,6 @@ class Mailer extends \yii\symfonymailer\Mailer
         return $message;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function send($message): bool
     {
         // Fire a 'beforePrep' event
@@ -118,14 +116,14 @@ class Mailer extends \yii\symfonymailer\Mailer
             );
         }
 
-        if (!empty($this->siteOverrides)) {
+        if ($this->siteOverrides !== []) {
             LegacyUsage::record(
                 'craft\\mail\\Mailer::$siteOverrides',
                 '`craft\\mail\\Mailer::$siteOverrides` is deprecated. Use the email settings in Settings → Email instead.',
             );
         }
 
-        return TemplateMode::with(TemplateMode::Site, function() use ($message) {
+        return TemplateMode::with(TemplateMode::Site, function () use ($message) {
             $currentSite = $messageSite = $twig = null;
             $language = app()->getLocale();
 
@@ -142,7 +140,7 @@ class Mailer extends \yii\symfonymailer\Mailer
                     }
                 }
 
-                $send = fn() => $this->sendInSiteMode($message, $messageSite);
+                $send = fn (): bool => $this->sendInSiteMode($message, $messageSite);
 
                 return $twig ? Twig::with($twig, TemplateMode::Site, $send) : $send();
             } finally {
@@ -212,7 +210,7 @@ class Mailer extends \yii\symfonymailer\Mailer
         // Apply the testToEmailAddress config setting.
         if ($generalConfig instanceof GeneralConfig) {
             $testToEmailAddress = $generalConfig->getTestToEmailAddress();
-            if (!empty($testToEmailAddress)) {
+            if ($testToEmailAddress !== []) {
                 $message->setTo($testToEmailAddress);
                 $message->setCc([]);
                 $message->setBcc([]);
@@ -243,7 +241,7 @@ class Mailer extends \yii\symfonymailer\Mailer
         }
 
         // Forward legacy $this->siteOverrides onto the email settings
-        if (!empty($this->siteOverrides)) {
+        if ($this->siteOverrides !== []) {
             $mergedOverrides = $settings->siteOverrides;
 
             foreach ($this->siteOverrides as $siteUid => $overrideData) {
@@ -270,9 +268,6 @@ class Mailer extends \yii\symfonymailer\Mailer
         return $settings->resolveForSite($siteId);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function sendMessage($message): bool
     {
         try {

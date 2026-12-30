@@ -9,7 +9,7 @@ function renderCpString(string $template, array $variables = []): string
     return app(TemplateManager::class)->renderString($template, $variables, TemplateMode::Cp);
 }
 
-it('serves the legacy form includes from the adapter', function(string $template) {
+it('serves the legacy form includes from the adapter', function(string $template): void {
     $path = app(TemplateResolver::class)->resolve("_includes/forms/$template", TemplateMode::Cp);
 
     expect($path)->toStartWith(realpath(__DIR__ . '/../../resources/templates/_includes/forms'));
@@ -59,7 +59,7 @@ it('serves the legacy form includes from the adapter', function(string $template
     'volume',
 ]);
 
-it('renders the legacy markup for an explicit componentSelect jsClass', function() {
+it('renders the legacy markup for an explicit componentSelect jsClass', function(): void {
     $html = renderCpString(
         "{% include '_includes/forms/componentSelect' with {id: 'types', name: 'types[]', options: [], jsClass: 'Craft.ComponentSelectInput'} only %}",
     );
@@ -69,7 +69,7 @@ it('renders the legacy markup for an explicit componentSelect jsClass', function
         ->not->toContain('<craft-component-select');
 });
 
-it('renders plain hidden and file inputs', function() {
+it('renders plain hidden and file inputs', function(): void {
     expect(renderCpString("{% include '_includes/forms/hidden' with {name: 'foo', value: 'bar'} only %}"))
         ->toContain('type="hidden"')
         ->toContain('name="foo"')
@@ -80,7 +80,7 @@ it('renders plain hidden and file inputs', function() {
         ->toContain('name="upload"');
 });
 
-it('renders the moved delegates through their components', function(string $include, string $tag) {
+it('renders the moved delegates through their components', function(string $include, string $tag): void {
     expect(renderCpString($include))->toContain("<$tag");
 })->with([
     'copytext' => ["{% include '_includes/forms/copytext' with {id: 'c', value: 'x'} only %}", 'craft-input-copy'],
@@ -90,7 +90,7 @@ it('renders the moved delegates through their components', function(string $incl
     'datetime' => ["{% include '_includes/forms/datetime' with {id: 'd', name: 'when'} only %}", 'craft-input-date-time'],
 ]);
 
-it('merges the attr block into the moved inputs', function(string $include, string $tag) {
+it('merges the attr block into the moved inputs', function(string $include, string $tag): void {
     $html = renderCpString("{% embed '_includes/forms/$include' with {id: 'x', options: []} only %}{% block attr %}data-test=\"1\"{% endblock %}{% endembed %}");
 
     expect($html)->toMatch("/<$tag [^>]*data-test=\"1\"/");
@@ -101,18 +101,18 @@ it('merges the attr block into the moved inputs', function(string $include, stri
     'componentSelect' => ['componentSelect', 'craft-component-select'],
 ]);
 
-it('renders errorList markup', function() {
+it('renders errorList markup', function(): void {
     expect(renderCpString("{% include '_includes/forms/errorList' with {errors: ['Bad **value**']} only %}"))
         ->toContain('<ul class="errors">')
         ->toContain('<strong>value</strong>');
 });
 
-it('serves forms.twig from the adapter', function() {
+it('serves forms.twig from the adapter', function(): void {
     expect(app(TemplateResolver::class)->resolve('_includes/forms', TemplateMode::Cp))
         ->toBe(realpath(__DIR__ . '/../../resources/templates/_includes/forms.twig'));
 });
 
-it('keeps the forms macros working for plugins', function() {
+it('keeps the forms macros working for plugins', function(): void {
     $html = renderCpString('{% import "_includes/forms" as forms %}{{ forms.checkboxField({id: "cb", name: "enabled", label: "Agree"}) }}{{ forms.textField({id: "t", name: "title", label: "Title"}) }}');
 
     expect($html)
@@ -121,7 +121,7 @@ it('keeps the forms macros working for plugins', function() {
         ->toContain('name="title"');
 });
 
-it('routes an entry type select with a jsClass through the legacy template', function() {
+it('routes an entry type select with a jsClass through the legacy template', function(): void {
     $html = \craft\helpers\Cp::entryTypeSelectHtml([
         'id' => 'types',
         'name' => 'entryTypes[]',
@@ -135,7 +135,7 @@ it('routes an entry type select with a jsClass through the legacy template', fun
         ->not->toContain('<craft-component-select');
 });
 
-it('selects the boolean menu option for the legacy value', function(string $value, string $expected) {
+it('selects the boolean menu option for the legacy value', function(string $value, string $expected): void {
     expect(renderCpString("{% include '_includes/forms/booleanMenu' with {id: 'bm', name: 'enabled', value: $value} only %}"))
         ->toContain(" value=\"$expected\"");
 })->with([
@@ -146,7 +146,7 @@ it('selects the boolean menu option for the legacy value', function(string $valu
     'string zero' => ["'0'", '0'],
 ]);
 
-it('renders the selectize wrappers as comboboxes', function(string $include) {
+it('renders the selectize wrappers as comboboxes', function(string $include): void {
     expect(renderCpString($include))->toContain('<craft-combobox');
 })->with([
     'languageMenu' => ["{% include '_includes/forms/languageMenu' with {name: 'lang', options: [{label: 'English', value: 'en'}]} only %}"],
@@ -155,7 +155,7 @@ it('renders the selectize wrappers as comboboxes', function(string $include) {
     'colorSelect' => ["{% include '_includes/forms/colorSelect' with {name: 'color'} only %}"],
 ]);
 
-it('renders select, money and icon picker through their components', function(string $include, string $tag) {
+it('renders select, money and icon picker through their components', function(string $include, string $tag): void {
     expect(renderCpString($include))->toContain("<$tag");
 })->with([
     'select' => ["{% include '_includes/forms/select' with {name: 's', options: {a: 'A'}} only %}", 'craft-select'],
@@ -163,7 +163,7 @@ it('renders select, money and icon picker through their components', function(st
     'iconPicker' => ["{% include '_includes/forms/iconPicker' with {name: 'icon'} only %}", 'craft-icon-picker'],
 ]);
 
-it('renders the multiselect and range includes', function() {
+it('renders the multiselect and range includes', function(): void {
     expect(renderCpString("{% include '_includes/forms/multiselect' with {name: 'm', options: {a: 'A'}, values: ['a']} only %}"))
         ->toContain('name="m[]"')
         ->toContain('selected');

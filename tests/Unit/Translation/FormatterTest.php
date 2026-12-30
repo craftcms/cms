@@ -565,6 +565,27 @@ test('date and time formatting appends the display time zone’s abbreviation on
         ->and($this->formatter->asDateTime($winter, 'short'))->toStartWith('1/15/26, 9:15');
 });
 
+test('PHP date formats append the formatted date’s own time zone abbreviation', function () {
+    $this->formatter->locale = 'en-US';
+    $winter = Date::parse('2026-01-15 09:15:00', 'America/New_York');
+    $summer = Date::parse('2026-07-15 10:15:00', 'America/New_York');
+
+    expect($this->formatter->asDateTime($winter, 'php:Y-m-d H:i', withTimeZone: true))->toBe('2026-01-15 09:15 EST')
+        ->and($this->formatter->asDateTime($summer, 'php:Y-m-d H:i', withTimeZone: true))->toBe('2026-07-15 10:15 EDT')
+        ->and($this->formatter->asTime($summer, 'php:H:i', withTimeZone: true))->toBe('10:15 EDT');
+});
+
+test('fixed and alias display time zones keep their own abbreviation', function () {
+    $this->formatter->locale = 'en-US';
+    $summer = Date::parse('2026-07-15 14:15:00', 'UTC');
+
+    $this->formatter->timeZone = 'EST';
+    expect($this->formatter->asDateTime($summer, 'yyyy-MM-dd HH:mm', withTimeZone: true))->toBe('2026-07-15 09:15 EST');
+
+    $this->formatter->timeZone = 'Etc/UTC';
+    expect($this->formatter->asDateTime($summer, 'yyyy-MM-dd HH:mm', withTimeZone: true))->toBe('2026-07-15 14:15 UTC');
+});
+
 test('date and time formatting doesn’t repeat a time zone the format already shows', function () {
     $this->formatter->locale = 'en-US';
     $this->formatter->timeZone = 'America/New_York';

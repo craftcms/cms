@@ -36,7 +36,7 @@ class Slug extends Text
 
         if ($source !== null && ($control->props['autoGenerate'] ?? true) && $attributes['name'] !== null) {
             $sourcePath = [...array_slice($control->path, 0, -1), ...$source];
-            HtmlStack::jsWithVars(fn ($sourceId, $targetId, $charMap) => <<<JS
+            HtmlStack::jsWithVars(fn ($sourceId, $targetId, $charMap): string => <<<JS
 new Craft.SlugGenerator('#' + $sourceId, '#' + $targetId, {charMap: $charMap})
 JS, [$renderer->inputId($sourcePath), $attributes['id'], $control->props['charMap'] ?? null]);
         }

@@ -461,6 +461,7 @@
             v-if="editable"
             :actions="blockActions(uid)"
             :flush="false"
+            lazy
             :label="
               t('{type} actions', {
                 type: entryType(uid)?.label ?? uid,
@@ -497,6 +498,7 @@
           >
             <template v-if="uis.get(id)">
               <UiNodeList
+                layout="none"
                 :nodes="uis.get(id)!.nodes"
                 :values="values"
                 :errors="errors"

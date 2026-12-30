@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -90,12 +91,10 @@ class Tags extends Component
 
     /**
      * Returns all of the group IDs.
-     *
-     * @return array
      */
     public function getAllTagGroupIds(): array
     {
-        return array_map(fn(TagGroup $group) => $group->id, $this->getAllTagGroups());
+        return array_map(fn (TagGroup $group): ?int => $group->id, $this->getAllTagGroups());
     }
 
     /**
@@ -118,7 +117,7 @@ class Tags extends Component
 
             $this->_tagGroups = new MemoizableArray(
                 $records,
-                fn(TagGroupRecord $record) => $this->_createTagGroupFromRecord($record),
+                fn (TagGroupRecord $record): TagGroup => $this->_createTagGroupFromRecord($record),
             );
         }
 
@@ -149,8 +148,6 @@ class Tags extends Component
 
     /**
      * Gets the total number of tag groups.
-     *
-     * @return int
      */
     public function getTotalTagGroups(): int
     {
@@ -159,9 +156,6 @@ class Tags extends Component
 
     /**
      * Returns a group by its ID.
-     *
-     * @param int $groupId
-     * @return TagGroup|null
      */
     public function getTagGroupById(int $groupId): ?TagGroup
     {
@@ -170,9 +164,6 @@ class Tags extends Component
 
     /**
      * Returns a group by its UID.
-     *
-     * @param string $groupUid
-     * @return TagGroup|null
      */
     public function getTagGroupByUid(string $groupUid): ?TagGroup
     {
@@ -182,10 +173,6 @@ class Tags extends Component
 
     /**
      * Gets a group by its handle.
-     *
-     * @param string $groupHandle
-     * @param bool $withTrashed
-     * @return TagGroup|null
      */
     public function getTagGroupByHandle(string $groupHandle, bool $withTrashed = false): ?TagGroup
     {
@@ -206,8 +193,6 @@ class Tags extends Component
     }
 
     /**
-     * Saves a tag group.
-     *
      * @param TagGroup $tagGroup The tag group to be saved
      * @param bool $runValidation Whether the tag group should be validated
      * @return bool Whether the tag group was saved successfully
@@ -252,8 +237,6 @@ class Tags extends Component
 
     /**
      * Handle tag group change
-     *
-     * @param ConfigEvent $event
      */
     public function handleChangedTagGroup(ConfigEvent $event): void
     {
@@ -350,8 +333,6 @@ class Tags extends Component
     }
 
     /**
-     * Deletes a tag group.
-     *
      * @param TagGroup $tagGroup The tag group
      * @return bool Whether the tag group was deleted successfully
      * @throws Throwable if reasons
@@ -371,8 +352,6 @@ class Tags extends Component
 
     /**
      * Handle Tag group getting deleted
-     *
-     * @param ConfigEvent $event
      */
     public function handleDeletedTagGroup(ConfigEvent $event): void
     {
@@ -396,7 +375,7 @@ class Tags extends Component
         DB::beginTransaction();
         try {
             // Delete the tags
-            $condition = fn(Builder $query): Builder => $query
+            $condition = fn (Builder $query): Builder => $query
                 ->where('tags.groupId', $tagGroup->id)
                 ->whereColumn('tags.id', 'elements.id')
                 ->whereNull(['elements.canonicalId', 'elements.revisionId', 'elements.dateDeleted']);
@@ -451,10 +430,6 @@ class Tags extends Component
 
     /**
      * Returns a tag by its ID.
-     *
-     * @param int $tagId
-     * @param int|null $siteId
-     * @return Tag|null
      */
     public function getTagById(int $tagId, ?int $siteId = null): ?Tag
     {
@@ -465,9 +440,7 @@ class Tags extends Component
     /**
      * Gets a tag group's record by uid.
      *
-     * @param string $uid
      * @param bool $withTrashed Whether to include trashed tag groups in search
-     * @return TagGroupRecord
      */
     private function _getTagGroupRecord(string $uid, bool $withTrashed = false): TagGroupRecord
     {

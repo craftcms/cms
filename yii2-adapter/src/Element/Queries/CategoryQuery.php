@@ -6,7 +6,6 @@ namespace CraftCms\Yii2Adapter\Element\Queries;
 
 use Craft;
 use craft\elements\Category;
-use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Element\Queries\Exceptions\QueryAbortedException;
@@ -67,11 +66,7 @@ class CategoryQuery extends ElementQuery
             'categories.groupId as groupId',
         ]);
 
-        if (Cms::config()->staticStatuses) {
-            $this->query->addSelect(['categories.status as status']);
-        }
-
-        $this->beforeQuery(function(self $query) {
+        $this->beforeQuery(function(self $query): void {
             $this->applyAuthParam($query, $query->editable, 'viewCategories');
         });
     }
@@ -151,7 +146,7 @@ class CategoryQuery extends ElementQuery
             return;
         }
 
-        $query->where(function(Builder $query) use ($value, $permissionPrefix, $user, $groups) {
+        $query->where(function(Builder $query) use ($value, $permissionPrefix, $user, $groups): void {
             foreach ($groups as $group) {
                 if ($user->can("$permissionPrefix:$group->uid")) {
                     $fullyAuthorizedGroupIds[] = $group->id;

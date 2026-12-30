@@ -93,7 +93,7 @@ readonly class InstallController
         $defaultSiteUrl = $this->defaultSiteUrl();
         $defaultSiteLanguage = $this->defaultSiteLanguage();
         $dbConfig = DB::getConfig();
-        $postCpLoginRedirect = Cms::config()->postCpLoginRedirect;
+        $postCpLoginRedirect = Cms::config()->routing->postCpLoginRedirect;
 
         return Inertia::render('install/Install', [
             'showDbScreen' => $showDbScreen,
@@ -104,18 +104,18 @@ readonly class InstallController
 
                 return Str::markdown($license);
             }),
-            'localeOptions' => Inertia::defer(fn () => I18N::getAllLocales()->map(fn ($locale) => [
+            'localeOptions' => Inertia::defer(fn () => I18N::getAllLocales()->map(fn ($locale): array => [
                 'id' => $locale->id,
                 'value' => $locale->id,
                 'label' => $locale->getDisplayName(app()->getLocale()),
                 'selected' => $locale->id === $defaultSiteLanguage,
             ])),
-            'timezoneOptions' => Inertia::defer(function () {
+            'timezoneOptions' => Inertia::defer(function (): array {
                 $timezoneOptions = SelectOptions::getTimeZoneOptions();
                 $envOptions = SelectOptions::getEnvOptions(array_column($timezoneOptions, 'value'));
 
                 // Put the city in the label, so it can be searched for and still shows once selected
-                $timezoneOptions = array_map(fn (array $option) => [
+                $timezoneOptions = array_map(fn (array $option): array => [
                     'value' => $option['value'],
                     'label' => isset($option['data']['hint']) ? "{$option['label']} – {$option['data']['hint']}" : $option['label'],
                 ], $timezoneOptions);
@@ -127,7 +127,7 @@ readonly class InstallController
             'defaultSiteUrl' => $defaultSiteUrl,
             'defaultSiteLanguage' => $defaultSiteLanguage,
             'defaultTimezone' => $this->defaultTimezone(),
-            'useEmailAsUsername' => $generalConfig->useEmailAsUsername,
+            'useEmailAsUsername' => $generalConfig->users->useEmailAsUsername,
             'dbConfig' => [
                 'driver' => $this->dbDriver($dbConfig['driver'] ?? null),
             ],
@@ -162,7 +162,7 @@ readonly class InstallController
             $errors['database'][] = $e->getMessage();
         }
 
-        if (empty($errors)) {
+        if ($errors === []) {
             return new JsonResponse;
         }
 
@@ -176,7 +176,7 @@ readonly class InstallController
     {
         $request->validate([
             'email' => ['required', 'email:strict'],
-            'username' => [Rule::excludeIf($generalConfig->useEmailAsUsername), 'required', 'string', 'max:255', 'alpha_num'],
+            'username' => [Rule::excludeIf($generalConfig->users->useEmailAsUsername), 'required', 'string', 'max:255', 'alpha_num'],
             'password' => ['required', Password::default()],
         ]);
 
@@ -274,6 +274,12 @@ readonly class InstallController
 
         // Run the install migration
         try {
+            $skeletonMigrations = $migrator->getSkeletonMigrationFiles();
+
+            if ($skeletonMigrations !== []) {
+                $migrator->track('content')->run($skeletonMigrations);
+            }
+
             $migrator->track('craft')->runMigration($migration, 'up');
             $migrator->getRepository()->log('install/Install', 1);
         } catch (Throwable $e) {
@@ -292,7 +298,15 @@ readonly class InstallController
             $this->writeDbEnv($dbData, $path);
         }
 
-        $redirect = Cms::config()->postCpLoginRedirect;
+        try {
+            $migrator->track('content')->run();
+        } catch (Throwable $e) {
+            return new JsonResponse([
+                'message' => "Craft was installed, but the app’s migrations failed: {$e->getMessage()}",
+            ], 400);
+        }
+
+        $redirect = Cms::config()->routing->postCpLoginRedirect;
 
         return new JsonResponse(['redirect' => Url::cpUrl($redirect)]);
     }
@@ -334,7 +348,7 @@ readonly class InstallController
         $data['password'] ??= '';
         $data['prefix'] = ($data['prefix'] ?? null) ? Str::finish($data['prefix'], '_') : $defaults['prefix'];
 
-        return collect($data)->mapWithKeys(fn (mixed $value, string $key) => [$key => $value])->all();
+        return collect($data)->mapWithKeys(fn (mixed $value, string $key): array => [$key => $value])->all();
     }
 
     private function dbDriver(mixed $driver): string
@@ -350,7 +364,7 @@ readonly class InstallController
     private function dbDefaults(): array
     {
         return collect(self::DbDrivers)
-            ->mapWithKeys(fn (string $driver) => [$driver => $this->dbDefaultsForDriver($driver)])
+            ->mapWithKeys(fn (string $driver): array => [$driver => $this->dbDefaultsForDriver($driver)])
             ->all();
     }
 

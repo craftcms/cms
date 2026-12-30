@@ -69,9 +69,6 @@ abstract class BaseBatchedJob extends BaseJob
 
     private ?int $_totalItems = null;
 
-    /**
-     * {@inheritdoc}
-     */
     public function init(): void
     {
         parent::init();
@@ -122,9 +119,6 @@ abstract class BaseBatchedJob extends BaseJob
         return (int) ceil($this->totalItems() / $this->batchSize);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function execute($queue): void
     {
         $items = $this->data()->getSlice($this->itemOffset, $this->batchSize);
@@ -180,8 +174,9 @@ abstract class BaseBatchedJob extends BaseJob
 
         $this->afterBatch();
 
-        // Spawn another job if there are more items
-        if ($this->itemOffset < $this->totalItems()) {
+        // Spawn another job if there are more items, unless this batch didn't get any,
+        // such as when items were deleted after they were counted
+        if ($i > 0 && $this->itemOffset < $this->totalItems()) {
             $nextJob = clone $this;
             $nextJob->batchIndex++;
             QueueHelper::push($nextJob, $this->priority, 0, $this->ttr, $queue);
@@ -231,9 +226,6 @@ abstract class BaseBatchedJob extends BaseJob
     {
     }
 
-    /**
-     * {@inheritdoc}
-     */
     final public function getDescription(): ?string
     {
         $description = $this->description ?? $this->defaultDescription();

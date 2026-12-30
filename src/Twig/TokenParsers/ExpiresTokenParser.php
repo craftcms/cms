@@ -11,6 +11,7 @@ use Twig\TokenParser\AbstractTokenParser;
 
 /**
  * @since 6.0.0
+ * @deprecated in 6.0.0. Use `ResponseHeaders.cacheControl` instead.
  */
 class ExpiresTokenParser extends AbstractTokenParser
 {
@@ -20,11 +21,7 @@ class ExpiresTokenParser extends AbstractTokenParser
         $stream = $this->parser->getStream();
 
         $nodes = [];
-
-        $attributes = [
-            'durationNum' => 0,
-            'durationUnit' => 'seconds',
-        ];
+        $attributes = [];
 
         if ($stream->test(Token::OPERATOR_TYPE, 'in')) {
             $stream->next();

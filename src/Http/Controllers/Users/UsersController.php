@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Controllers\Users;
 
 use CraftCms\Cms\Auth\Concerns\EnforcesPermissions;
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\Events\ElementEditorPayloadResolving;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Http\Requests\ElementRequest;
 use CraftCms\Cms\Http\RespondsWithFlash;
@@ -74,10 +75,20 @@ readonly class UsersController
             'User not authorized to perform this action.',
         );
 
-        return Inertia::render('users/Edit', new UserEditViewModel(
+        // Relation fields that validate related elements open them prevalidated.
+        if ($request->boolean('prevalidate') && $user->enabled && $user->getEnabledForSite()) {
+            $user->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
+            $user->validate();
+        }
+
+        $viewModel = new UserEditViewModel(
             user: $user,
             request: $request,
             canSave: $request->craftUser()->can('save', $user),
-        ));
+        );
+
+        event($event = new ElementEditorPayloadResolving($user, $viewModel->toArray(), 'main-form'));
+
+        return Inertia::render('users/Edit', $event->data);
     }
 }

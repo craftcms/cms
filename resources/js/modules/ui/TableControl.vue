@@ -7,6 +7,7 @@
   import {inputName} from './runtime';
   import {useOptionalUiRenderer} from './renderer/context';
   import type {
+    NestedUiPayload,
     UiChange,
     UiChangeKind,
     UiControlPayload,
@@ -43,7 +44,7 @@
       change?: UiChange
     ): void;
   }>();
-  defineSlots<{
+  const slots = defineSlots<{
     'row-actions'(props: {
       row: TableRow;
       index: number;
@@ -86,6 +87,18 @@
   const visibleColumns = computed(() =>
     columns.value.filter(([, column]) => column.type !== 'hidden')
   );
+
+  function heading(key: string): string {
+    const column = props.control.props.columns[key]!;
+    return String(column.heading ?? column.label ?? key);
+  }
+
+  function cellLabel(heading: string, name: string, index: number): string {
+    return name
+      ? t('{heading}, {name}', {heading, name})
+      : t('{heading}, row {row}', {heading, row: index + 1});
+  }
+
   const canAdd = computed(
     () =>
       props.editable &&
@@ -132,12 +145,12 @@
         ([, column]) => column.type === 'heading' && !column.html
       )?.[0]
   );
-  const renderedRows = computed(() =>
-    rows.value.map((row, index) => {
-      const fields = rowFields(rowUi(index)?.nodes ?? []);
+  /** Each row's cells by column. Reads no cell values, so editing a cell keeps every row's map. */
+  const rowCells = computed(() =>
+    rows.value.map((_, index) => {
       const cells = new Map<string, UiNodePayload>();
 
-      for (const field of fields) {
+      for (const field of rowFields(rowUi(index)?.nodes ?? [])) {
         const column = field.control?.path.at(-1);
 
         if (column !== undefined && !cells.has(column)) {
@@ -145,17 +158,47 @@
         }
       }
 
-      const name =
-        headingColumn.value === undefined
-          ? ''
-          : String(row.value[headingColumn.value] ?? '').trim();
-
-      return {row, cells, name, hidden: hiddenRows.value.has(rowKey(index))};
+      return cells;
     })
   );
 
+  function rowName(row: TableRow): string {
+    return headingColumn.value === undefined
+      ? ''
+      : String(row.value[headingColumn.value] ?? '').trim();
+  }
+
+  /**
+   * What a row's markup depends on besides its cells' own components, for
+   * `v-memo`, so editing a cell re-renders only its row. Edits give a row a new
+   * `value` object. The `row-actions` slot reads its owner's state, which this
+   * can't see, so rows always re-render when one is given.
+   */
+  function rowMemo(row: TableRow, index: number): unknown[] {
+    return [
+      row.value,
+      row.key,
+      index,
+      rowCells.value[index],
+      rows.value.length,
+      props.control,
+      props.editable,
+      props.errors,
+      props.values,
+      props.touchedPaths,
+      props.uiScope,
+      props.uiRefreshable,
+      errorsCleared.value,
+      pending.value,
+      hiddenRows.value,
+      getDragState(row.id),
+      getDropState(row.id),
+      slots['row-actions'] && {},
+    ];
+  }
+
   onMounted(() => {
-    structure?.(props.control, uis.value);
+    synchronizeStructure();
     if (!props.editable) return;
 
     let added = false;
@@ -192,9 +235,22 @@
     return keyed.value ? rows.value[index]!.key : String(index);
   }
 
+  let synchronizedUis: NestedUiPayload[] | undefined;
+
+  /**
+   * Tells the renderer about added, removed and reordered rows. `uis` only
+   * recomputes when rows or their UIs change, so a cell edit skips comparing
+   * every row's UI.
+   */
+  function synchronizeStructure(): void {
+    if (uis.value === synchronizedUis) return;
+    structure?.(props.control, uis.value);
+    synchronizedUis = uis.value;
+  }
+
   function commit(kind: UiChangeKind, path = props.control.path): void {
     const value = externalValue();
-    structure?.(props.control, uis.value);
+    synchronizeStructure();
     emit('update:value', value, kind, {
       kind,
       path,
@@ -233,11 +289,16 @@
     commit(kind, [...props.control.path, rowKey(index), key]);
   }
 
+  /** Gives each changed row a new `value` object, which tells its `v-memo` to re-render it. */
   function setCell(row: TableRow, key: string, value: UiValue): void {
-    autopopulation.update(row.id, row.value, key, value, autopopulations.value);
+    const rowValue = {...row.value};
+    autopopulation.update(row.id, rowValue, key, value, autopopulations.value);
+    row.value = rowValue;
     if (props.control.props.columns[key]?.radioMode && value) {
       for (const other of rows.value) {
-        if (other.id !== row.id) other.value[key] = false;
+        if (other.id !== row.id && other.value[key] !== false) {
+          other.value = {...other.value, [key]: false};
+        }
       }
     }
   }
@@ -307,12 +368,18 @@
       : row;
     if (!cell) return;
 
-    const field = cell.querySelector('craft-field');
+    const field = [...cell.querySelectorAll('craft-field')].find(
+      (field) => !field.closest('[hidden]')
+    );
     if (field && 'updateComplete' in field) await field.updateComplete;
-    const control = field?.querySelector('[slot="input"]');
+    const control = field?.querySelector<HTMLElement>('[slot="input"]');
     if (control && 'updateComplete' in control) await control.updateComplete;
 
-    firstFocusableWithin(cell)?.focus();
+    // Skip the help buttons in the field's label row
+    const target = control?.matches('input, textarea, select')
+      ? control
+      : control && firstFocusableWithin(control);
+    (target ?? firstFocusableWithin(cell))?.focus();
   }
 
   /**
@@ -449,6 +516,7 @@
       event.ctrlKey ||
       event.metaKey ||
       event.isComposing ||
+      (event.target as Element).closest('craft-info-icon') ||
       !compatible(key, 'enterNavigation') ||
       disabledCell(rows.value[index]!, key) ||
       props.control.props.columns[key]?.static
@@ -508,9 +576,7 @@
       const row = rows.value[index + offset]!;
       for (const [cellIndex, cellText] of cells.entries()) {
         const column = visibleColumns.value[start + cellIndex]?.[0];
-        const field = renderedRows.value[index + offset]!.cells.get(
-          column ?? ''
-        );
+        const field = rowCells.value[index + offset]!.get(column ?? '');
         if (
           column &&
           compatible(column, 'tsvPaste') &&
@@ -545,6 +611,7 @@
     <div class="table-control__scroller overflow-x-auto">
       <table
         class="editable cp-table cp-table--editable cp-table--ruled w-full"
+        :style="{'--cp-table-stacked-rows': visibleColumns.length}"
       >
         <thead>
           <tr>
@@ -557,9 +624,7 @@
               :style="{width: columnWidth(column.width)}"
             >
               <span v-if="column.headingHtml" v-html="column.headingHtml" />
-              <template v-else>{{
-                column.heading ?? column.label ?? key
-              }}</template>
+              <template v-else>{{ heading(key) }}</template>
               <span v-if="column.required">({{ t('Required') }})</span>
               <craft-info-icon v-if="column.infoHtml" .disabled="!editable">
                 <span v-html="column.infoHtml" />
@@ -580,17 +645,18 @@
         </thead>
         <tbody>
           <tr
-            v-for="({row, cells, name, hidden}, index) in renderedRows"
+            v-for="(row, index) in rows"
             :key="row.id"
+            v-memo="rowMemo(row, index)"
             :ref="
               (element) =>
                 setRowRef(element as HTMLTableRowElement | null, row.id)
             "
             :class="{
-              hidden,
+              hidden: hiddenRows.has(rowKey(index)),
               'row--dragging': getDragState(row.id).type === 'is-dragging',
             }"
-            :hidden="hidden"
+            :hidden="hiddenRows.has(rowKey(index))"
             :data-row-id="row.id"
           >
             <component
@@ -626,8 +692,10 @@
                 :value="row.value[rowIdField] ?? row.key"
               />
               <TableCell
-                v-if="cells.has(key)"
-                :node="cells.get(key)!"
+                v-if="rowCells[index]!.has(key)"
+                :node="rowCells[index]!.get(key)!"
+                :heading="heading(key)"
+                :info-html="column.infoHtml as string | undefined"
                 :invalid="
                   Boolean(
                     !errorsCleared &&
@@ -635,16 +703,11 @@
                   )
                 "
                 :value="row.value[key]"
-                :label="
-                  name
-                    ? t('{heading}, {name}', {
-                        heading: column.heading ?? column.label ?? key,
-                        name,
-                      })
-                    : t('{heading}, row {row}', {
-                        heading: column.heading ?? column.label ?? key,
-                        row: index + 1,
-                      })
+                :label="cellLabel(heading(key), rowName(row), index)"
+                :narrow-label="
+                  heading(key)
+                    ? undefined
+                    : cellLabel(t('Value'), rowName(row), index)
                 "
                 :editable="
                   editable && !disabledCell(row, key) && !column.static
@@ -659,11 +722,32 @@
                 "
                 @change="commit($event.kind, $event.path)"
               />
-              <span
-                v-else-if="column.type === 'html' || column.html"
-                v-html="String(row.value[key] ?? '')"
-              />
-              <span v-else>{{ row.value[key] }}</span>
+              <template v-else>
+                <div class="cp-table-cell-heading">
+                  {{ heading(key) || t('Value') }}
+                  <craft-info-icon
+                    v-if="column.infoHtml"
+                    class="cp-table-cell-info"
+                    :label="
+                      t('More info about {name}', {
+                        name: cellLabel(
+                          heading(key) || t('Value'),
+                          rowName(row),
+                          index
+                        ),
+                      })
+                    "
+                    .disabled="!editable"
+                  >
+                    <span v-html="column.infoHtml" />
+                  </craft-info-icon>
+                </div>
+                <span
+                  v-if="column.type === 'html' || column.html"
+                  v-html="String(row.value[key] ?? '')"
+                />
+                <span v-else>{{ row.value[key] }}</span>
+              </template>
             </component>
             <td
               v-if="
@@ -688,8 +772,8 @@
                     !control.props.staticRows
                   "
                   :label="
-                    name
-                      ? t('Reorder {name}', {name})
+                    rowName(row)
+                      ? t('Reorder {name}', {name: rowName(row)})
                       : t('Reorder row {row}', {row: index + 1})
                   "
                   :position="position(index)"
@@ -703,13 +787,13 @@
                 <craft-button
                   v-if="editable && control.props.allowDelete"
                   type="button"
-                  icon="trash"
+                  icon="xmark"
                   variant="plain"
                   size="small"
                   .disabled="!canDelete"
                   :aria-label="
-                    name
-                      ? t('Delete {name}', {name})
+                    rowName(row)
+                      ? t('Delete {name}', {name: rowName(row)})
                       : t('Delete row {row}', {row: index + 1})
                   "
                   @click="deleteRow(index)"
@@ -737,6 +821,7 @@
 
 <style scoped>
   .table-control__scroller {
+    container: cp-editable-table / inline-size;
     margin-inline: calc(var(--cp-scroll-bleed, 0px) * -1);
     padding-inline: var(--cp-scroll-bleed, 0px);
     scroll-padding-inline: var(--cp-scroll-bleed, 0px);
@@ -749,5 +834,21 @@
   /* Row action buttons sit as close to the cell edge as the money input's clear button */
   .row-actions {
     padding-inline: var(--c-spacing-xs);
+  }
+
+  @container cp-editable-table (width < 25rem) {
+    .row-actions > div {
+      flex-direction: column;
+    }
+
+    :is(th, td):not(:nth-child(1 of :not([hidden])), .row-actions)
+      > .drop-indicator--top,
+    :is(th, td):not(
+        :nth-last-child(1 of :not([hidden], .row-actions)),
+        .row-actions
+      )
+      > .drop-indicator--bottom {
+      display: none;
+    }
   }
 </style>

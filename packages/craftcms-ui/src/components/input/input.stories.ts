@@ -1,37 +1,29 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './input.js';
 import '../icon/icon.js';
 import type CraftInput from './input.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `input.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `input.ts` surfaces it here without touching this file.
  */
-const {args, argTypes, template} =
-  getStorybookHelpers<CraftInput>('craft-input');
-
-type InputArgs = CraftInput & typeof args;
+type InputArgs = Partial<CraftInput> & Record<`${string}-${string}`, unknown>;
 
 const meta = {
   title: 'Form Controls/Text Controls/Input',
   component: 'craft-input',
+  // The default render binds every arg — attributes and slots — so every
+  // control drives the story. Stories below vary the args, not the render.
   args: {
-    ...args,
-    // `label` and `help-text` are accessors the manifest leaves out, so the
-    // helpers would drop them from `template()`. They are slots too, and slot
-    // args do reach the element.
+    // `label` and `help-text` are accessors the manifest leaves out, so they
+    // get no controls. They are slots too, and the slot args have controls.
     'label-slot': 'Craft Input',
     'help-text-slot': 'This is some instructions text',
   },
-  argTypes,
-  // Render from args alone so every control — attributes and slots — drives
-  // the story. Stories below vary the args, not the template.
-  render: (args) => template(args),
 } satisfies Meta<InputArgs>;
 
 export default meta;
@@ -46,6 +38,16 @@ export const Default: Story = {};
  */
 export const WithMaxLength: Story = {
   args: {maxlength: 5, 'label-slot': 'Port'},
+};
+
+/** `show-chars-left` shows how many characters are left before the `maxlength`. */
+export const WithCharsLeft: Story = {
+  args: {
+    maxlength: 70,
+    'show-chars-left': true,
+    width: 'full',
+    'label-slot': 'Title',
+  },
 };
 
 /** `width="full"` spans the column even when a `maxlength` is set. */

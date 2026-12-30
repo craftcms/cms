@@ -6,7 +6,7 @@ namespace CraftCms\Cms\Mcp;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Mcp\Public\ElementType;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 6.0.0

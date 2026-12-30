@@ -8,6 +8,7 @@ import {
   type MockInstance,
 } from 'vite-plus/test';
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {PreviewFileModal} from './preview-file-modal';
 
 const messages = vi.hoisted(() => ({
@@ -34,14 +35,10 @@ function footerItems(dialog: HTMLElement): HTMLElement[] {
 }
 
 async function settle(): Promise<void> {
-  for (let i = 0; i < 4; i++) {
-    await Promise.resolve();
-  }
+  await flushPromises();
   // Text previews load the syntax highlighter before they finish.
   await vi.dynamicImportSettled();
-  for (let i = 0; i < 4; i++) {
-    await Promise.resolve();
-  }
+  await flushPromises();
 }
 
 /** Makes preview content report more height than fits, as a long file's does. */
@@ -121,6 +118,24 @@ describe('PreviewFileModal', () => {
     expect(openDialogs()).toHaveLength(0);
     expect(PreviewFileModal.openInstance).toBeNull();
     expect(document.activeElement).toBe(opener);
+  });
+
+  it('settles `closed` once it closes, or another preview takes its place', async () => {
+    const closed = vi.fn();
+    const first = new PreviewFileModal(5);
+    void first.closed.then(() => closed(5));
+    await settle();
+    expect(closed).not.toHaveBeenCalled();
+
+    const second = new PreviewFileModal(6);
+    void second.closed.then(() => closed(6));
+    await settle();
+    expect(closed.mock.calls).toEqual([[5]]);
+
+    second.hide();
+    openDialogs()[0]!.dispatchEvent(new Event('craft-after-hide'));
+    await settle();
+    expect(closed.mock.calls).toEqual([[5], [6]]);
   });
 
   it('highlights a text preview’s code, keeping markup in it as text', async () => {

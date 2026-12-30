@@ -55,7 +55,7 @@ class Env extends \Illuminate\Support\Env
         $envContent = $filesystem->get($pathToFile);
 
         $lines = explode(PHP_EOL, $envContent);
-        $lines = array_filter($lines, fn ($line) => ! str_starts_with($line, $key.'='));
+        $lines = array_filter($lines, fn ($line): bool => ! str_starts_with($line, $key.'='));
 
         $filesystem->put($pathToFile, implode(PHP_EOL, $lines));
     }
@@ -144,7 +144,7 @@ class Env extends \Illuminate\Support\Env
         // …/$VAR/…
         $value = preg_replace_callback(
             '/(?<=^|\/)\$(\w+)(?=$|\/)/',
-            function ($m) {
+            function ($m): string {
                 $result = self::get($m[1]);
 
                 if (is_bool($result)) {
@@ -169,7 +169,7 @@ class Env extends \Illuminate\Support\Env
 
     private static function parseNested(string $value): string
     {
-        return preg_replace_callback('/\$\{(\w+)}/', fn (array $m) => self::get($m[1]), $value);
+        return preg_replace_callback('/\$\{(\w+)}/', fn (array $m): mixed => self::get($m[1]), $value);
     }
 
     /**
@@ -233,16 +233,7 @@ class Env extends \Illuminate\Support\Env
         $prefix = when(is_null($prefix), '', Str::finish($prefix, '_'));
 
         $envNames = self::$configEnvNames[$class] ??= Utils::getPublicReflectionProperties($class)
-            ->mapWithKeys(function (ReflectionProperty $property) {
-                $envName = str($property->getName())->snake()->upper()->value();
-
-                if ($attribute = Arr::first($property->getAttributes(EnvName::class))) {
-                    $envName = $attribute->newInstance();
-                    $envName = $envName->name;
-                }
-
-                return [$property->getName() => $envName];
-            })
+            ->mapWithKeys(fn (ReflectionProperty $property): array => [$property->name => self::nameForSetting($property)])
             ->all();
 
         $config = [];
@@ -256,5 +247,28 @@ class Env extends \Illuminate\Support\Env
         }
 
         return $config;
+    }
+
+    /**
+     * Returns the environment variable name without its prefix. Pass the property to honor its `#[EnvName]`.
+     *
+     * @internal
+     */
+    public static function nameForSetting(string|ReflectionProperty $property): string
+    {
+        if ($property instanceof ReflectionProperty) {
+            $attribute = $property->getAttributes(EnvName::class)[0] ?? null;
+            if ($attribute !== null) {
+                return $attribute->newInstance()->name;
+            }
+
+            $property = $property->name;
+        }
+
+        if (preg_match('/[^a-zA-Z0-9_]/', $property)) {
+            return str($property)->snake()->upper()->value();
+        }
+
+        return strtoupper(preg_replace('/(.)(?=[A-Z])/', '$1_', $property));
     }
 }

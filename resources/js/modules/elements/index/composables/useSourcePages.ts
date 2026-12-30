@@ -1,4 +1,5 @@
 import {ref, type Ref} from 'vue';
+import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
 import {t, type ReorderMove} from '@craftcms/ui';
 import type {ActionItem} from '@/common/types';
 import {useAnnouncer} from '@/common/composables/useAnnouncer';
@@ -138,13 +139,15 @@ export function useSourcePages(options: {
    * Removes a page once confirmed. Its sources go to the end of the page before
    * it (or after, for the first) — Craft 5's behavior.
    */
-  function removePage(page: PageRow): void {
+  async function removePage(page: PageRow): Promise<void> {
     if (
-      !window.confirm(
-        t('Are you sure you want to remove the page “{name}”?', {
+      !(await confirmInDialog({
+        label: t('Remove {name}', {name: page.name}),
+        message: t('Are you sure you want to remove the page “{name}”?', {
           name: page.name,
-        })
-      )
+        }),
+        confirmLabel: t('Remove'),
+      }))
     ) {
       return;
     }

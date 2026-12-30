@@ -21,6 +21,8 @@ use CraftCms\Cms\Support\File;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
+use Iterator;
+use Pdo\Mysql;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
@@ -53,12 +55,21 @@ final readonly class Backups
         $backupPath = Path::dbBackup();
         $path = $backupPath.DIRECTORY_SEPARATOR.$filename.$this->dumpExtension($connection, $backupFormat);
 
+        // A dump is often zipped and then deleted, so its zip holds the name too.
         $i = 0;
-        while (file_exists($path)) {
+        while (file_exists($path) || file_exists($this->zipPath($path))) {
             $path = $backupPath.DIRECTORY_SEPARATOR.$filename.'--'.++$i.$this->dumpExtension($connection, $backupFormat);
         }
 
         return $path;
+    }
+
+    /**
+     * Returns the path a backup is zipped to, which {@see getBackupFilePath()} also keeps from being reused.
+     */
+    public function zipPath(string $backupPath): string
+    {
+        return "$backupPath.zip";
     }
 
     /** @param string[]|null $ignoreTables */
@@ -126,7 +137,18 @@ final readonly class Backups
 
         $command = $this->resolveRestoreCommand($connection, $filePath, $restoreFormat);
 
-        $this->executeCommandWithMysqlDefaults($connection, $command, 'mysql');
+        // The search index’s trigram index needs pg_trgm. pg_restore’s --schema option leaves out extensions,
+        // and PostgreSQL 13 backups don’t include it, so install it before restoring.
+        if ($connection->isPgsql()) {
+            TrigramExtension::ensure($connection);
+        }
+
+        // A custom restore command string reads the backup itself
+        $input = $connection->isPgsql() && ! is_string($this->generalConfig->backups->restoreCommand)
+            ? new PostgresBackupCommand($connection, $filePath, restoreFormat: $restoreFormat)->restoreInput()
+            : null;
+
+        $this->executeCommandWithMysqlDefaults($connection, $command, 'mysql', $input);
 
         event(new BackupRestored(
             connection: $connection,
@@ -140,8 +162,8 @@ final readonly class Backups
         return $this->resolveCommand(
             connection: $connection,
             filePath: $filePath,
-            configCommand: $this->generalConfig->backupCommand,
-            defaultCommandGenerator: fn () => $this->defaultBackupCommand(
+            configCommand: $this->generalConfig->backups->command,
+            defaultCommandGenerator: fn (): string => $this->defaultBackupCommand(
                 connection: $connection,
                 filePath: $filePath,
                 backupFormat: $backupFormat,
@@ -156,8 +178,8 @@ final readonly class Backups
         return $this->resolveCommand(
             connection: $connection,
             filePath: $filePath,
-            configCommand: $this->generalConfig->restoreCommand,
-            defaultCommandGenerator: fn () => $this->defaultRestoreCommand(
+            configCommand: $this->generalConfig->backups->restoreCommand,
+            defaultCommandGenerator: fn (): string => $this->defaultRestoreCommand(
                 connection: $connection,
                 filePath: $filePath,
                 restoreFormat: $restoreFormat,
@@ -257,10 +279,13 @@ final readonly class Backups
         ];
     }
 
-    /** @param array<string, string> $env */
-    private function runShellCommand(string $command, array $env = []): void
+    /**
+     * @param  array<string, string>  $env
+     * @param  Iterator<string>|null  $input
+     */
+    private function runShellCommand(string $command, array $env = [], ?Iterator $input = null): void
     {
-        $process = Process::fromShellCommandline($command, env: $env ?: null);
+        $process = Process::fromShellCommandline($command, env: $env ?: null, input: $input);
         $process->setTimeout(null);
         $process->run();
 
@@ -317,7 +342,7 @@ final readonly class Backups
 
     private function cycleBackups(Connection $connection, ?string $backupFormat): void
     {
-        $maxBackups = $this->generalConfig->maxBackups;
+        $maxBackups = $this->generalConfig->backups->max;
         if (! $maxBackups) {
             return;
         }
@@ -331,7 +356,7 @@ final readonly class Backups
             glob($backupPath.DIRECTORY_SEPARATOR."*$extension.zip") ?: [],
         );
 
-        usort($files, static fn (string $a, string $b) => filemtime($b) <=> filemtime($a));
+        usort($files, static fn (string $a, string $b): int => filemtime($b) <=> filemtime($a));
 
         foreach (array_slice($files, $maxBackups) as $backupToDelete) {
             File::delete($backupToDelete);
@@ -341,7 +366,7 @@ final readonly class Backups
     private function dumpExtension(Connection $connection, ?string $backupFormat): string
     {
         $format = $connection->isPgsql()
-            ? ($backupFormat ?? $this->generalConfig->backupCommandFormat)
+            ? ($backupFormat ?? $this->generalConfig->backups->commandFormat)
             : null;
 
         return match ($format) {
@@ -360,7 +385,7 @@ final readonly class Backups
             'port' => (string) ($connection->getConfig('port') ?? ''),
             'username' => (string) ($connection->getConfig('username') ?? ''),
             'password' => (string) ($connection->getConfig('password') ?? ''),
-            'schema' => (string) ($connection->getConfig('schema') ?? 'public'),
+            'schema' => $connection->isPgsql() ? (string) ($connection->getConfig('schema') ?? 'public') : '',
         ];
     }
 
@@ -375,11 +400,11 @@ final readonly class Backups
         $directives = [];
 
         foreach ([
-            'ssl_ca' => 'Pdo\\Mysql::ATTR_SSL_CA',
-            'ssl_capath' => 'Pdo\\Mysql::ATTR_SSL_CAPATH',
-            'ssl_cert' => 'Pdo\\Mysql::ATTR_SSL_CERT',
-            'ssl_key' => 'Pdo\\Mysql::ATTR_SSL_KEY',
-            'ssl_cipher' => 'Pdo\\Mysql::ATTR_SSL_CIPHER',
+            'ssl_ca' => Mysql::class.'::ATTR_SSL_CA',
+            'ssl_capath' => Mysql::class.'::ATTR_SSL_CAPATH',
+            'ssl_cert' => Mysql::class.'::ATTR_SSL_CERT',
+            'ssl_key' => Mysql::class.'::ATTR_SSL_KEY',
+            'ssl_cipher' => Mysql::class.'::ATTR_SSL_CIPHER',
         ] as $name => $constant) {
             if (defined($constant) && isset($options[constant($constant)])) {
                 $directives[] = "$name=".$options[constant($constant)];
@@ -464,8 +489,9 @@ final readonly class Backups
 
     /**
      * @param  string  $program  The program the command runs (`mysqldump` or `mysql`)
+     * @param  Iterator<string>|null  $input  What the command reads from standard input
      */
-    private function executeCommandWithMysqlDefaults(Connection $connection, string $command, string $program): void
+    private function executeCommandWithMysqlDefaults(Connection $connection, string $command, string $program, ?Iterator $input = null): void
     {
         $tempFile = null;
 
@@ -475,10 +501,10 @@ final readonly class Backups
         }
 
         try {
-            $this->runShellCommand($command, $this->processEnv($connection));
+            $this->runShellCommand($command, $this->processEnv($connection), $input);
         } finally {
             if ($tempFile && is_file($tempFile)) {
-                @unlink($tempFile);
+                \Illuminate\Support\Facades\File::delete($tempFile);
             }
         }
     }

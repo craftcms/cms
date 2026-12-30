@@ -27,6 +27,10 @@ trait UpdatesFieldLayout
      * Split out so a caller that needs the layout for something else as well —
      * autosave rebuilds the whole edit screen payload around it — can compile
      * it once and hand the same payload to {@see fieldLayoutData()}.
+     *
+     * A client that sends `X-Craft-Ui-Reuse` keeps the nested UIs it already shows, so the response has placeholders
+     * for the ones the request didn't change. The nested UIs on the path of the scope the client asked for are always
+     * built. See {@see UiContext::$reuseUnchanged}.
      */
     protected function compileFieldLayout(ElementInterface $element): UiPayload
     {
@@ -35,9 +39,11 @@ trait UpdatesFieldLayout
             $element,
             new UiContext(
                 namespace: $this->fieldLayoutRootScope(),
-                errors: $element->errors()->getMessages(),
+                errors: $element->uiErrors(),
                 mode: Gate::check('save', $element) ? ControlMode::Editable : ControlMode::ReadOnly,
                 refreshable: true,
+                reuseUnchanged: request()->hasHeader('X-Craft-Ui-Reuse'),
+                requiredScope: $this->requestedUiScope('X-Craft-Ui-Scope', []),
             ),
         );
     }
@@ -115,7 +121,7 @@ trait UpdatesFieldLayout
             throw new BadRequestHttpException("Invalid {$header} header.", $exception);
         }
 
-        if (! is_array($scope) || ! array_is_list($scope) || ! array_all($scope, fn ($segment) => is_string($segment))) {
+        if (! is_array($scope) || ! array_is_list($scope) || ! array_all($scope, fn ($segment): bool => is_string($segment))) {
             throw new BadRequestHttpException("Invalid {$header} header.");
         }
 

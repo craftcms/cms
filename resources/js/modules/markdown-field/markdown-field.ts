@@ -2,7 +2,7 @@ import OverType, {
   type Options,
   type OverType as OverTypeInstance,
 } from 'overtype';
-import {t} from '@craftcms/ui';
+import {formatNumber, t} from '@craftcms/ui';
 import {LitElement} from 'lit';
 import {customElement, property} from 'lit/decorators.js';
 import {
@@ -104,6 +104,10 @@ class MarkdownField extends LitElement {
 
   @property({attribute: 'html-sanitizer'})
   htmlSanitizer: string | null = null;
+
+  /** The Markdown field whose settings the preview renders with. */
+  @property({attribute: 'field-id', type: Number})
+  fieldId: number | null = null;
 
   @property({attribute: 'link-advanced-fields', type: Array})
   linkAdvancedFields: string[] = [];
@@ -228,6 +232,7 @@ class MarkdownField extends LitElement {
       this.inlineOnly,
       this.sanitizeHtml,
       this.htmlSanitizer,
+      this.fieldId,
       this.previewDelay
     );
     this.previewController = previewController;
@@ -357,16 +362,20 @@ class MarkdownField extends LitElement {
     const maxLength = this.maxLength;
     const counter = document.createElement('div');
     counter.className = 'markdown-field-char-counter';
-    counter.setAttribute('aria-live', 'polite');
+    counter.setAttribute('role', 'status');
+    const label = document.createElement('span');
+    label.className = 'sr-only';
+    const number = document.createElement('span');
+    number.setAttribute('aria-hidden', 'true');
+    counter.append(label, number);
 
     const updateCounter = () => {
       const charsLeft = maxLength - editor.textarea.value.length;
 
-      counter.textContent = String(charsLeft);
-      counter.setAttribute(
-        'aria-label',
-        t('Characters left: {chars, number}', {chars: charsLeft})
-      );
+      label.textContent = t('Characters left: {chars, number}', {
+        chars: charsLeft,
+      });
+      number.textContent = formatNumber(charsLeft);
       counter.classList.toggle('negative-chars-left', charsLeft < 0);
     };
 

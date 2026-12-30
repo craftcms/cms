@@ -2,24 +2,8 @@
 
 declare(strict_types=1);
 
-use CraftCms\Cms\Http\Middleware\SetHeaders;
 use CraftCms\Cms\Support\Html;
-use Illuminate\Http\Request;
-use Illuminate\Http\Response;
-
-it('isolates CSRF cache headers to the request scope', function () {
-    app()->instance('request', Request::create('/'));
-
-    Html::csrfInput();
-    app()->forgetScopedInstances();
-
-    $response = app(SetHeaders::class)->handle(
-        request(),
-        fn () => new Response(headers: ['Cache-Control' => 'public, max-age=3600']),
-    );
-
-    expect($response->headers->hasCacheControlDirective('no-cache'))->toBeFalse();
-});
+use Illuminate\Support\Facades\File;
 
 test('EncodeParams', function (string $expected, string $html, array $variables) {
     $this->assertSame($expected, Html::encodeParams($html, $variables));
@@ -478,4 +462,34 @@ test('Svg', function (): void {
     $this->assertStringContainsString('id="Symbols"', $svg);
 
     $this->assertSame('', Html::svg("file://$path"));
+});
+
+test('Svg files', function (string $expected, string $filename, string $contents): void {
+    $path = sys_get_temp_dir().'/'.uniqid('svg', true).$filename;
+    file_put_contents($path, $contents);
+
+    try {
+        expect(Html::svg($path))->toBe($expected);
+    } finally {
+        File::delete($path);
+    }
+})->with(function () {
+    $svg = '<svg xmlns="http://www.w3.org/2000/svg"><circle id="foo" r="1"/></svg>';
+    $png = file_get_contents(dirname(__DIR__, 2).'/_data/assets/files/google.png');
+
+    return [
+        'svg tag' => [$svg, 'icon.svg', $svg],
+        'uppercase extension' => [$svg, 'icon.SVG', $svg],
+        'leading whitespace' => ["\n$svg", 'icon.svg', "\n$svg"],
+        'xml declaration' => [$svg, 'icon.svg', "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n$svg"],
+        'comment before the svg tag' => ["<!-- Comment -->\n$svg", 'icon.svg', "<!-- Comment -->\n$svg"],
+        'png with an svg extension' => ['', 'icon.svg', $png],
+        'png with an svg extension that contains an svg tag' => ['', 'icon.svg', $png.$svg],
+        'png' => ['', 'icon.png', $png],
+    ];
+});
+
+test('Svg omits SVGs that can’t be sanitized unless exceptions are requested', function (): void {
+    expect(Html::svg('<svg><g>'))->toBe('')
+        ->and(fn () => Html::svg('<svg><g>', throwException: true))->toThrow(InvalidArgumentException::class);
 });

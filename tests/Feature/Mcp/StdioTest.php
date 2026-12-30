@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Activity\EventTypes\CommentCreated;
 use CraftCms\Cms\Activity\Models\ActivityEvent;
+use CraftCms\Cms\Ai\Models\AgentSkill;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\ElementSources;
@@ -65,7 +66,7 @@ it('serves the capabilities the named user may use, except HTTP-only capabilitie
 
     app(CapabilityRegistry::class)->register(Example::class);
     $editor = User::factory()->withPermissions([])->create(['username' => 'editor']);
-    $call = static fn (string $tool, array $arguments = []): array => ['jsonrpc' => '2.0', 'id' => $tool, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => $arguments]];
+    $call = static fn (string $tool, array $arguments = []): array => ['jsonrpc' => '2.0', 'id' => $tool, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $arguments]];
 
     $admin = ($this->serve)(User::query()->where('admin', true)->firstOrFail()->username, [$call('info_get'), $call('configuration_list', ['type' => 'sections']), $call('example_http')]);
     $editorResponses = ($this->serve)($editor->email, [$call('configuration_list', ['type' => 'sections'])]);
@@ -79,6 +80,21 @@ it('serves the capabilities the named user may use, except HTTP-only capabilitie
         ->and($admin['configuration_list']['result']['structuredContent'])->toMatchArray(['type' => 'sections', 'items' => []])
         ->and($admin['example_http']['error']['message'])->toBe('Tool not found: "example_http".')
         ->and($editorResponses['configuration_list']['error']['message'])->toBe('Tool not found: "configuration_list".');
+});
+
+it('serves skills through the skills extension', function (): void {
+    $skill = AgentSkill::query()->create(['title' => 'Voice', 'description' => 'Use when writing copy.', 'body' => 'Write plainly.']);
+    $request = static fn (string $method, array $params = []): array => ['jsonrpc' => '2.0', 'id' => $method, 'method' => $method, 'params' => $params];
+
+    $responses = ($this->serve)(User::query()->firstOrFail()->username, [
+        $request('server/discover'),
+        $request('skills/list'),
+        $request('resources/read', ['uri' => $skill->uri()]),
+    ], modern: true);
+
+    expect($responses['server/discover']['result']['capabilities']['extensions'])->toHaveKey('io.modelcontextprotocol/skills')
+        ->and($responses['skills/list']['result']['skills'][0]['uri'])->toBe("skill://voice-$skill->id/SKILL.md")
+        ->and($responses['resources/read']['result']['contents'][0]['text'])->toEndWith("\n\nWrite plainly.\n");
 });
 
 it('attributes every message’s activity to the named user and the MCP origin', function (bool $modern): void {

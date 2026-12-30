@@ -119,7 +119,7 @@
           <div class="condition-rule__remove flex items-center">
             <craft-button
               type="button"
-              icon="xmark-large"
+              icon="xmark"
               variant="danger-plain"
               size="small"
               flush="inline-end"
@@ -154,5 +154,16 @@
 <style scoped>
   .condition-rule__remove {
     block-size: var(--c-button-height, var(--c-size-control-md));
+  }
+
+  /*
+   * Size operator menus to their selected option, except when narrow layouts
+   * stack them at full width. Browsers without field-sizing support size them
+   * to their longest option.
+   */
+  @container (width >= 22rem) {
+    .condition-rule :deep(select[name$='[operator]']) {
+      field-sizing: content;
+    }
   }
 </style>

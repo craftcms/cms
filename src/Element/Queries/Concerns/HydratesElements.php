@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Queries\Concerns;
 
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
-use CraftCms\Cms\Element\Contracts\ExpirableElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Queries\Events\ElementHydrated;
@@ -16,7 +16,6 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
-use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use Illuminate\Support\Collection;
 use stdClass;
 
@@ -35,14 +34,14 @@ trait HydratesElements
      */
     public function hydrate(array $items): array
     {
-        $items = array_map(fn (stdClass $row) => (array) $row, $items);
+        $items = array_map(fn (stdClass $row): array => (array) $row, $items);
 
         if ($this->asArray) {
             return $items;
         }
 
         $elements = collect($items)
-            ->when($this->searchResults, fn (Collection $collection) => $collection->map(function (array $row) {
+            ->when($this->searchResults, fn (Collection $collection) => $collection->map(function (array $row): array {
                 if (! isset($row['id'], $row['siteId'])) {
                     return $row;
                 }
@@ -59,22 +58,15 @@ trait HydratesElements
 
         $elements = $this->afterHydrate($elements)
             ->unless($this->asArray, function (Collection $elements) {
-                $dependencyCollector = app(DependencyCollector::class);
+                $dependencyCollector = app(CacheDependencyCollector::class);
 
                 $allElements = $elements->all();
 
-                $elements = $elements->map(function (ElementInterface $element) use ($allElements, $dependencyCollector) {
+                $elements = $elements->map(function (ElementInterface $element) use ($allElements, $dependencyCollector): ElementInterface {
                     // Set the full query result on the element, in case it's needed for lazy eager loading
                     $element->elementQueryResult = $allElements;
 
-                    // If we're collecting cache info and the element is expirable, register its expiry date
-                    if (
-                        $element instanceof ExpirableElementInterface &&
-                        $dependencyCollector->isCollecting() &&
-                        ($expiryDate = $element->getExpiryDate()) !== null
-                    ) {
-                        $dependencyCollector->setExpiryDate($expiryDate);
-                    }
+                    $dependencyCollector->addElementExpiry($element);
 
                     return $element;
                 });
@@ -178,7 +170,7 @@ trait HydratesElements
          * as `table.column`. We just want `column`
          */
         $row = collect($event->row)
-            ->mapWithKeys(fn (mixed $value, string $key) => [Str::after($key, '.') => $value])
+            ->mapWithKeys(fn (mixed $value, string $key): array => [Str::after($key, '.') => $value])
             ->all();
 
         $element = $event->element ?? new $class($row);

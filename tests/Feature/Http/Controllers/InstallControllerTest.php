@@ -344,7 +344,7 @@ it('can validate account', function (array $data, array $errors) {
 ]);
 
 test('username is not required when useEmailAsUsername is enabled', function () {
-    Cms::config()->useEmailAsUsername();
+    Cms::config()->users->useEmailAsUsername();
 
     postJson(action([InstallController::class, 'validateAccount']), [])
         ->assertJsonValidationErrors([
@@ -356,7 +356,7 @@ test('username is not required when useEmailAsUsername is enabled', function () 
 it('can validate site', function (array $data, array $errors) {
     postJson(action([InstallController::class, 'validateSite']), $data)
         ->when(
-            empty($errors),
+            $errors === [],
             fn (TestResponse $response) => $response->assertOk(),
             fn (TestResponse $response) => $response->assertJsonValidationErrors($errors),
         );

@@ -1,5 +1,7 @@
 import {createApp, h, nextTick, shallowRef} from 'vue';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {afterEach, describe, expect, it, vi} from 'vite-plus/test';
+import {openActionMenus} from '@/test/action-menus';
 import {savedNestedOwner} from '@/modules/elements/nested-owner';
 import type {ActionItemButton} from '@/common/types';
 import type {NestedElement, NestedElementsProps} from './nested-elements';
@@ -51,6 +53,7 @@ describe('NestedElements', () => {
 
   afterEach(() => {
     app?.unmount();
+    vi.useRealTimers();
     root?.remove();
     request.post.mockReset();
     actions.run.mockClear();
@@ -95,7 +98,6 @@ describe('NestedElements', () => {
       elementTypeNames: {
         Address: ['Address', 'Addresses', 'address', 'addresses'],
       },
-      Preview: {refresh: vi.fn()},
       broadcaster,
     });
     root = document.createElement('div');
@@ -132,7 +134,10 @@ describe('NestedElements', () => {
     app.mount(root);
   }
 
-  function action(label: string): HTMLElement | undefined {
+  async function action(label: string): Promise<HTMLElement | undefined> {
+    openActionMenus(root);
+    await nextTick();
+
     return [...root.querySelectorAll<HTMLElement>('craft-action-item')].find(
       (item) => item.textContent?.trim() === label
     );
@@ -144,7 +149,7 @@ describe('NestedElements', () => {
     mount(refresh);
     await nextTick();
 
-    action('Delete address')!.click();
+    (await action('Delete address'))!.click();
     await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce());
 
     expect(actions.run).toHaveBeenCalledWith(
@@ -162,6 +167,7 @@ describe('NestedElements', () => {
   });
 
   it('has its owner redraw its cards when one is saved in another tab', async () => {
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
     const refresh = vi.fn(async () => {});
     mount(refresh);
     await nextTick();
@@ -171,17 +177,19 @@ describe('NestedElements', () => {
       );
 
     otherTab(15);
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await vi.runOnlyPendingTimersAsync();
 
     expect(refresh).not.toHaveBeenCalled();
 
     otherTab(14);
-    await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+    await vi.runOnlyPendingTimersAsync();
+    expect(refresh).toHaveBeenCalledOnce();
 
     expect(refresh).toHaveBeenCalledWith({changedElsewhere: true});
   });
 
   it('redraws its cards after an operation when one is saved in another tab meanwhile', async () => {
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
     window.confirm = vi.fn().mockReturnValue(true);
     let finishRefresh!: () => void;
     const refresh = vi.fn(
@@ -193,15 +201,17 @@ describe('NestedElements', () => {
     mount(refresh);
     await nextTick();
 
-    action('Delete address')!.click();
-    await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+    (await action('Delete address'))!.click();
+    await flushPromises();
+    expect(refresh).toHaveBeenCalledOnce();
     broadcaster.dispatchEvent(
       new MessageEvent('message', {data: {event: 'saveElement', id: 14}})
     );
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await vi.runOnlyPendingTimersAsync();
     finishRefresh();
 
-    await vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(2));
+    await flushPromises();
+    expect(refresh).toHaveBeenCalledTimes(2);
     expect(refresh).toHaveBeenLastCalledWith({changedElsewhere: true});
   });
 

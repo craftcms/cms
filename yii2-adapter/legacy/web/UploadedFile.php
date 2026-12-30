@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -70,7 +71,7 @@ class UploadedFile extends \yii\web\UploadedFile
         }
 
         if ($ensureTempFilesExist) {
-            $instances = array_values(array_filter($instances, fn(UploadedFile $instance): bool => is_uploaded_file($instance->tempName)));
+            $instances = array_values(array_filter($instances, fn (UploadedFile $instance): bool => is_uploaded_file($instance->tempName)));
         }
 
         return $instances;
@@ -107,7 +108,6 @@ class UploadedFile extends \yii\web\UploadedFile
      * @param string|null $magicFile name of the optional magic database file (or alias).
      * @param bool $checkExtension whether to use the file extension to determine the MIME type in case
      * `finfo_open()` cannot determine it.
-     * @return string|null
      * @throws InvalidConfigException when the `fileinfo` PHP extension is not installed and `$checkExtension` is `false`.
      * @since 3.1.7
      */
@@ -141,7 +141,6 @@ class UploadedFile extends \yii\web\UploadedFile
      * ex: fields.assetsField => fields[assetsField]
      *
      * @param string $name The name to normalize.
-     * @return string
      */
     private static function _normalizeName(string $name): string
     {
