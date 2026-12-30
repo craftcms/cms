@@ -226,7 +226,7 @@ it('puts compare after the duplicate actions an element type defines by key', fu
         }
     };
 
-    $ids = array_map(fn (ElementActionInterface|string|array $action) => $action instanceof ClientAction ? $action->key : $action, array_values($elementType::actions('*')));
+    $ids = array_map(fn (ClientAction|ElementActionInterface|string|array $action) => $action instanceof ClientAction ? $action->key : $action, array_values($elementType::actions('*')));
 
     expect($ids)->toBe(['view', 'edit', SetStatus::class, Duplicate::class, 'compare', Delete::class]);
 });
