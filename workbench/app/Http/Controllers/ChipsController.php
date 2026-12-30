@@ -210,7 +210,7 @@ class ChipsController
                     ? $this->elementHtml->chipHtml($section, ['appearance' => Appearance::Plain->value, 'showThumb' => false])
                     : false,
                 'Entry type' => fn (): string => $this->elementHtml->chipHtml($entry->getType(), ['appearance' => Appearance::Plain->value]),
-                'Authors' => fn (): string|false => $authors ? $this->previewHtml->elementPreviewHtml($authors) : false,
+                'Authors' => fn (): string|false => $authors !== [] ? $this->previewHtml->elementPreviewHtml($authors) : false,
                 'Status' => Html::encode($entry->getStatus() ?? ''),
             ]), ['style' => 'max-width: 20rem']),
         );

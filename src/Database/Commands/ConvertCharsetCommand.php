@@ -46,7 +46,7 @@ class ConvertCharsetCommand extends Command
         $schema = Schema::connection($connection->getName());
         $tableNames = $this->tableNames($connection);
 
-        if (empty($tableNames)) {
+        if ($tableNames === []) {
             $this->components->error('Could not find any database tables.');
 
             return self::FAILURE;

@@ -525,7 +525,7 @@ class ProjectConfigHelper
                     if (self::splitConfigIntoComponentsInternal($configData, $splitConfig, $subpath)) {
                         $split = true;
                         // Store whatever's left in the same folder
-                        if (! empty($configData)) {
+                        if ($configData !== []) {
                             $splitConfig["$subpath/$key.yaml"] = $configData;
                         }
                         unset($config[$key]);

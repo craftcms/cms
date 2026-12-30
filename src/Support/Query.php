@@ -132,13 +132,13 @@ readonly class Query
         ?string $columnType = null,
         string $boolean = 'and',
     ): Builder {
-        if (is_null($value)) {
+        if ($value === null) {
             return $query;
         }
 
         $parsed = QueryParam::parse($value);
 
-        if (empty($parsed->values)) {
+        if ($parsed->values === []) {
             return $query;
         }
 
@@ -366,13 +366,13 @@ readonly class Query
         string $defaultOperator = '=',
         string $boolean = 'and',
     ): Builder {
-        if (is_null($value)) {
+        if ($value === null) {
             return $query;
         }
 
         $param = QueryParam::parse($value);
 
-        if (empty($param->values)) {
+        if ($param->values === []) {
             return $query;
         }
 
@@ -419,13 +419,13 @@ readonly class Query
         string $defaultOperator = '=',
         string $boolean = 'and',
     ): Builder {
-        if (is_null($value)) {
+        if ($value === null) {
             return $query;
         }
 
         $param = QueryParam::parse($value);
 
-        if (empty($param->values)) {
+        if ($param->values === []) {
             return $query;
         }
 

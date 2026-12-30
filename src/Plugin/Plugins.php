@@ -852,7 +852,7 @@ class Plugins
      */
     public function savePluginSettings(PluginInterface $plugin, array $settings): bool
     {
-        if (is_null($pluginSettings = $plugin->getSettings())) {
+        if (($pluginSettings = $plugin->getSettings()) === null) {
             return false;
         }
 

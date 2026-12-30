@@ -579,7 +579,7 @@ class CoreTwigExtension extends AbstractExtension implements GlobalsInterface
     /** @param array<string, mixed> $context */
     public function dumpFunction(array $context, mixed ...$vars): string
     {
-        if (! $vars) {
+        if ($vars === []) {
             $vars = [TemplateHelper::contextWithoutTemplate($context)];
         }
 

@@ -60,7 +60,7 @@ trait SetUserValueTrait
     {
         $fieldLayout = $user->getFieldLayout();
 
-        if (is_null($fieldLayout)) {
+        if ($fieldLayout === null) {
             Log::warning(
                 sprintf(
                     "User field layout was not found; therefore we will not set field '%s' value",

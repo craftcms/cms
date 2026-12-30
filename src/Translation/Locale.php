@@ -185,7 +185,7 @@ class Locale implements Stringable
             }
         }
 
-        return $extensions ? "$tag-u-".implode('-', $extensions) : $tag;
+        return $extensions !== [] ? "$tag-u-".implode('-', $extensions) : $tag;
     }
 
     #[AllowedInSandbox]

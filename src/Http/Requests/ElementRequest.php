@@ -111,12 +111,12 @@ class ElementRequest extends FormRequest
 
         $element = match (true) {
             $draftId || $revisionId => $this->elementByDraftOrRevision($draftId, $revisionId),
-            ! is_null($elementId) => $this->elementById(),
-            ! is_null($elementUid) => $this->elementByUid(),
+            $elementId !== null => $this->elementById(),
+            $elementUid !== null => $this->elementByUid(),
             default => null,
         };
 
-        if (is_null($element)) {
+        if ($element === null) {
             $this->element = null;
 
             return null;
@@ -165,7 +165,7 @@ class ElementRequest extends FormRequest
 
         if ($elementId) {
             abort_if(
-                is_null($elementType = Elements::getElementTypeById($elementId)),
+                ($elementType = Elements::getElementTypeById($elementId)) === null,
                 400,
                 "Invalid element ID: $elementId",
             );
@@ -175,7 +175,7 @@ class ElementRequest extends FormRequest
 
         if ($elementUid) {
             abort_if(
-                is_null($elementType = Elements::getElementTypeByUid($elementUid)),
+                ($elementType = Elements::getElementTypeByUid($elementUid)) === null,
                 400,
                 "Invalid element UUID: $elementUid",
             );
@@ -225,7 +225,7 @@ class ElementRequest extends FormRequest
         if ($siteId) {
             $site = Sites::getSiteById($siteId, true);
 
-            abort_if(is_null($site), 400, "Invalid site ID: $siteId");
+            abort_if($site === null, 400, "Invalid site ID: $siteId");
 
             if (Sites::isMultiSite() && ! $this->craftUser()->can("editSite:$site->uid")) {
                 abort(403, 'User not authorized to edit content for this site.');
@@ -233,7 +233,7 @@ class ElementRequest extends FormRequest
         } else {
             $site = app(RequestedSite::class)->get();
 
-            abort_if(is_null($site), 400, 'User not authorized to edit content in any sites.');
+            abort_if($site === null, 400, 'User not authorized to edit content in any sites.');
         }
 
         if ($this->strictSite) {

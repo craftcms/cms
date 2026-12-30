@@ -123,7 +123,7 @@ abstract class ElementResolver extends Resolver
         }
 
         if ($maxGraphqlResults > 0) {
-            $queryLimit = is_null($query->getLimit()) ? $maxGraphqlResults : min($maxGraphqlResults, $query->getLimit());
+            $queryLimit = $query->getLimit() === null ? $maxGraphqlResults : min($maxGraphqlResults, $query->getLimit());
             $query->limit($queryLimit);
         }
 

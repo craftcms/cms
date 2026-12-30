@@ -30,7 +30,7 @@ class SubdivisionRepository extends BaseSubdivisionRepository
         $options = parent::getList($parents, app()->getLocale());
 
         // if the list is empty, get the extra options from our files
-        if (empty($options)) {
+        if ($options === []) {
             $options = $this->getExtraOptions($parents, app()->getLocale());
         }
 

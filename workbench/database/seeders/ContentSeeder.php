@@ -559,7 +559,7 @@ MARKDOWN,
                 'siteSettings' => [
                     $site->id => new SectionSiteSettings([
                         'siteId' => $site->id,
-                        'hasUrls' => ! is_null($uriFormat),
+                        'hasUrls' => $uriFormat !== null,
                         'uriFormat' => $uriFormat,
                         'template' => $template,
                     ]),
