@@ -135,7 +135,7 @@ abstract class BaseOptionsField extends Field implements
                     // Skip empty instances, so they can’t make a negated condition null
                     $condition[] = [
                         'or',
-                        ...array_map(fn (string $jsonSql) => [
+                        ...array_map(fn (string $jsonSql): array => [
                             'and',
                             "$jsonSql IS NOT NULL",
                             $qb->jsonContains($jsonSql, $value),
