@@ -37,7 +37,6 @@ describe('construction & basic interface', function () {
         $array = new MemoizableArray(items());
 
         expect($array)->toHaveCount(4);
-        expect($array)->toHaveCount(4);
     });
 
     test('count returns zero for empty array', function () {
