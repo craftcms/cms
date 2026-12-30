@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -13,6 +14,7 @@ use CraftCms\Cms\Field\MultiSelect;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Database\Query\Builder;
@@ -251,6 +253,61 @@ it('matches option values that are also logical operators', function (string $fi
 })->with([
     'checkboxes' => [Checkboxes::class],
     'dropdown' => [Dropdown::class],
+    'multi-select' => [MultiSelect::class],
+]);
+
+it('matches multi-option values across field layouts when some entries store a single value', function (string $fieldType) {
+    actingAs(User::findOne());
+
+    $field = Field::factory()->create([
+        'handle' => 'optionsField',
+        'type' => $fieldType,
+        'settings' => [
+            'options' => [
+                ['label' => 'Option A', 'value' => 'a'],
+                ['label' => 'Option B', 'value' => 'b'],
+            ],
+        ],
+    ]);
+    $fieldLayouts = [
+        FieldLayout::factory()->forField($field)->create(),
+        FieldLayout::factory()->forField($field)->create(),
+    ];
+
+    $createEntry = function (FieldLayout $fieldLayout, array|string $value): int {
+        $entry = EntryModel::factory()->withFieldLayout($fieldLayout)->createElement();
+
+        if (is_array($value)) {
+            $entry->setFieldValue('optionsField', $value);
+            Elements::saveElement($entry);
+
+            return $entry->id;
+        }
+
+        // Saving the entry would normalize the value to a list, so write it directly
+        $uid = $entry->getFieldLayout()->getFieldByHandle('optionsField')->layoutElement->uid;
+        $content = DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->value('content');
+        DB::table(Table::ELEMENTS_SITES)
+            ->where('elementId', $entry->id)
+            ->update(['content' => Json::encode([...Json::decode($content ?? '{}'), $uid => $value])]);
+
+        return $entry->id;
+    };
+
+    $ids = [
+        $createEntry($fieldLayouts[0], ['a']),
+        $createEntry($fieldLayouts[1], ['a', 'b']),
+        $createEntry($fieldLayouts[1], ['b']),
+        $createEntry($fieldLayouts[0], 'a'),
+        $createEntry($fieldLayouts[1], 'b'),
+    ];
+
+    expect(entryQuery()->id($ids)->optionsField('a')->orderBy('elements.id')->ids())
+        ->toBe([$ids[0], $ids[1], $ids[3]])
+        ->and(entryQuery()->id($ids)->optionsField(['not', 'a'])->orderBy('elements.id')->ids())
+        ->toBe([$ids[2], $ids[4]]);
+})->with([
+    'checkboxes' => [Checkboxes::class],
     'multi-select' => [MultiSelect::class],
 ]);
 

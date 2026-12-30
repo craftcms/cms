@@ -7,7 +7,6 @@ use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -32,19 +31,28 @@ it('signs out users whose account stopped being active', function (Closure $chan
 
     $change($user);
 
-    AuthenticateSession::redirectUsing(fn () => null);
-
-    try {
-        $this->withSession($session)->getJson(cp_url('dashboard'))->assertUnauthorized();
-    } finally {
-        AuthenticateSession::redirectUsing(fn () => route('login'));
-    }
+    $this->withSession($session)->getJson(cp_url('dashboard'))->assertUnauthorized();
 
     expect(Auth::guard(Cms::config()->security->getAuthGuard())->guest())->toBeTrue();
 })->with([
     'deactivated' => [fn (User $user) => Users::deactivateUser($user)],
     'suspended' => [fn (User $user) => Users::suspendUser($user)],
     'pending' => [fn (User $user) => UserModel::whereKey($user->id)->update(['active' => false, 'pending' => true])],
+]);
+
+it('sends users who stopped being active to the control panel login page', function (array $headers): void {
+    $user = UserModel::factory()->createElement(['admin' => true]);
+    $session = signedInSession($user);
+
+    Users::suspendUser($user);
+
+    $this->withSession($session)->withHeaders($headers)->get(cp_url('dashboard'))
+        ->assertRedirect(cp_url('login'));
+
+    expect(Auth::guard(Cms::config()->security->getAuthGuard())->guest())->toBeTrue();
+})->with([
+    'page' => [[]],
+    'Inertia' => [['X-Inertia' => 'true']],
 ]);
 
 it('lets users who stopped being active keep browsing the site as a guest', function (): void {

@@ -745,6 +745,7 @@ test('handleInvalidLogin inside window', function () {
     expect($user->invalidLoginCount)->toBeNull();
     expect($user->invalidLoginWindowStart)->toBeNull();
     expect($user->lockoutDate->getTimestamp())->toBe(now()->startOfSecond()->getTimestamp());
+    expect(value($activeUser->getMetadata()['Login fail count']))->toBe('3');
 });
 
 test('handleValidLogin', function () {
