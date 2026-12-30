@@ -19,6 +19,7 @@ use craft\db\Query;
 use craft\db\Table;
 use craft\elements\db\ElementQueryInterface;
 use craft\elements\db\NestedElementQueryInterface;
+use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\MenuItemType;
 use craft\errors\InvalidElementException;
@@ -1791,7 +1792,7 @@ JS, [
                         throw new ServerErrorHttpException('An error occurred when duplicating the element.', 0, $e);
                     }
 
-                    $newElementInfo[] = $newElement->toArray($newElement->attributes());
+                    $newElementInfo[] = $this->_elementResponseData($newElement);
                 }
 
                 return null;
@@ -2401,7 +2402,7 @@ JS, [
      * @throws ForbiddenHttpException
      * @since 4.0.0
      */
-    public function actionRevert(): Response
+    public function actionRevert(): ?Response
     {
         $this->requirePostRequest();
 
@@ -2421,6 +2422,10 @@ JS, [
 
         if (!Craft::$app->getElements()->canSaveCanonical($element, $user)) {
             throw new ForbiddenHttpException('User not authorized to save this element.');
+        }
+
+        if ($element instanceof Entry && !$element->isEntryTypeCompatible()) {
+            return $this->_asFailure($element, Craft::t('app', 'This revision’s entry type is no longer available. You can still view it, but not revert to it.'));
         }
 
         $canonical = Craft::$app->getRevisions()->revertToRevision($element, $user->id);
@@ -3018,7 +3023,7 @@ JS, [
         // Don't call asModelSuccess() here so we can avoid including custom fields in the element data
         $data += [
             'modelName' => 'element',
-            'element' => $element->toArray($element->attributes()),
+            'element' => $this->_elementResponseData($element),
         ];
         $response = $this->asSuccess($message, $data, $this->getPostedRedirectUrl($element), [
             'details' => !$element->dateDeleted
@@ -3067,11 +3072,27 @@ JS, [
         return $response;
     }
 
+    /**
+     * Returns an element’s attributes for a JSON response, without its control panel edit URL
+     * unless the user can access the control panel.
+     */
+    private function _elementResponseData(ElementInterface $element): array
+    {
+        /** @var Element $element */
+        $data = $element->toArray($element->attributes());
+
+        if (!$this->request->getIsCpRequest() && !static::currentUser()?->can('accessCp')) {
+            unset($data['cpEditUrl']);
+        }
+
+        return $data;
+    }
+
     private function _asFailure(ElementInterface $element, string $message): ?Response
     {
         $data = [
             'modelName' => 'element',
-            'element' => $element->toArray($element->attributes()),
+            'element' => $this->_elementResponseData($element),
             'errors' => $element->getErrors(),
             'errorSummary' => $this->_errorSummary($element),
             'invalidNestedElementIds' => $element->getInvalidNestedElementIds(),

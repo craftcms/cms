@@ -43,18 +43,20 @@ use craft\helpers\StringHelper;
 use craft\models\EntryType;
 use craft\models\Site;
 use craft\services\Gql;
+use GraphQL\Error\Error;
 use GraphQL\Error\UserError;
-use GraphQL\Language\AST\ArgumentNode;
+use GraphQL\Executor\Values;
+use GraphQL\Language\AST\DirectiveNode;
 use GraphQL\Language\AST\FieldNode;
 use GraphQL\Language\AST\FragmentDefinitionNode;
 use GraphQL\Language\AST\FragmentSpreadNode;
 use GraphQL\Language\AST\InlineFragmentNode;
 use GraphQL\Language\AST\ListValueNode;
 use GraphQL\Language\AST\Node;
-use GraphQL\Language\AST\NodeList;
-use GraphQL\Language\AST\ObjectFieldNode;
-use GraphQL\Language\AST\ObjectValueNode;
 use GraphQL\Language\AST\VariableNode;
+use GraphQL\Type\Definition\Directive;
+use GraphQL\Type\Definition\FieldDefinition;
+use GraphQL\Type\Definition\HasFieldsType;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
@@ -187,7 +189,7 @@ class ElementQueryConditionBuilder extends Component
 
         // Load up all eager loading rules.
         $extractedConditions = [
-            'with' => $this->_traverseAndBuildPlans($startingNode, $rootPlan, $startingParentField, null, $startingParentField ? $startingParentField->context : 'global', null, $this->_sourceElementType($startingParentField)),
+            'with' => $this->_traverseAndBuildPlans($startingNode, $rootPlan, $startingParentField, null, $startingParentField ? $startingParentField->context : 'global', null, $this->_sourceElementType($startingParentField), Type::getNamedType($this->_resolveInfo->returnType)),
         ];
 
         if (!empty($rootPlan->criteria['withTransforms'])) {
@@ -198,64 +200,44 @@ class ElementQueryConditionBuilder extends Component
     }
 
     /**
-     * Extract arguments from an array of argument nodes, substituting variables wit the real values.
+     * Returns the values of the arguments that a field or directive defines, coerced to the arguments’ types like the
+     * values GraphQL resolves it with.
      *
-     * @param ArgumentNode[]|NodeList $argumentNodes
+     * Arguments keep the order they were written in, and a single value that was written for a list argument isn’t
+     * wrapped in a list, so element queries still split comma-separated strings such as `"foo, bar"`.
+     *
+     * @throws Error if a value doesn’t fit its argument’s type
      */
-    private function _extractArguments(NodeList|array $argumentNodes): array
+    private function _argumentValues(FieldDefinition|Directive $definition, FieldNode|DirectiveNode $node): array
     {
+        $values = Values::getArgumentValues($definition, $node, $this->_resolveInfo->variableValues);
         $arguments = [];
 
-        foreach ($argumentNodes as $argumentNode) {
-            $arguments[$argumentNode->name->value] = $this->_extractArgumentValue($argumentNode);
-        }
+        foreach ($node->arguments ?? [] as $argumentNode) {
+            $name = $argumentNode->name->value;
 
-        return $arguments;
-    }
-
-    /**
-     * Extract the value from an argument node, even if it's an array or a GraphQL variable.
-     */
-    private function _extractArgumentValue(Node $argumentNode): mixed
-    {
-        // Deal with a raw object value.
-        if ($argumentNode->kind === 'ObjectValue') {
-            /** @var ObjectValueNode $argumentNode */
-            $extractedValue = [];
-            foreach ($argumentNode->fields as $fieldNode) {
-                $extractedValue[$fieldNode->name->value] = $this->_extractArgumentValue($fieldNode);
+            if (!array_key_exists($name, $values)) {
+                continue;
             }
-            return $extractedValue;
-        }
 
-        if (in_array($argumentNode->kind, ['Argument', 'Variable', 'ListValue', 'ObjectField'], true)) {
-            /** @var ArgumentNode|VariableNode|ListValueNode|ObjectFieldNode $argumentNode */
-            $argumentNodeValue = $argumentNode->value;
+            $value = $values[$name];
 
-            switch ($argumentNodeValue->kind) {
-                case 'Variable':
-                    return $this->_resolveInfo->variableValues[$argumentNodeValue->name->value];
-                case 'ListValue':
-                    $extractedValue = [];
-                    foreach ($argumentNodeValue->values as $value) {
-                        $extractedValue[] = $this->_extractArgumentValue($value);
-                    }
-                    return $extractedValue;
-                case 'ObjectValue':
-                    $extractedValue = [];
-                    foreach ($argumentNodeValue->fields as $fieldNode) {
-                        $extractedValue[$fieldNode->name->value] = $this->_extractArgumentValue($fieldNode);
-                    }
-                    return $extractedValue;
-                case 'NullValue':
-                    return null;
-                default:
-                    return $argumentNodeValue->value;
+            if (
+                !$argumentNode->value instanceof ListValueNode &&
+                !$argumentNode->value instanceof VariableNode &&
+                is_array($value) &&
+                array_is_list($value) &&
+                count($value) === 1 &&
+                is_scalar($value[0])
+            ) {
+                $value = $value[0];
             }
+
+            $arguments[$name] = $value;
         }
 
-        $value = $argumentNode->value ?? null;
-        return $argumentNode->kind === 'IntValue' ? (int)$value : $value;
+        // Arguments that weren’t written get their default values, if they have any
+        return $arguments + $values;
     }
 
     /**
@@ -534,7 +516,10 @@ class ElementQueryConditionBuilder extends Component
 
         foreach ($directives as $directive) {
             if ($directive->name->value === 'transform') {
-                $arguments = $this->_extractArguments($directive->arguments ?? []);
+                $definition = $this->_resolveInfo->schema->getDirective('transform');
+                if ($definition !== null) {
+                    $arguments = $this->_argumentValues($definition, $directive);
+                }
                 break;
             }
         }
@@ -658,8 +643,9 @@ class ElementQueryConditionBuilder extends Component
      * @param string $context the context in which to search fields
      * @param GqlInlineFragmentInterface|null $fragmentEntity the entity of the inline fragment being traversed, if any
      * @param string|null $elementType the type of the elements whose nodes are being traversed, if it's known
+     * @param Type|null $parentType the GraphQL type whose fields are being traversed, if GraphQL validates them
      */
-    private function _traverseAndBuildPlans(Node $parentNode, EagerLoadPlan $parentPlan, ?FieldInterface $parentField = null, ?Node $wrappingFragment = null, string $context = 'global', ?GqlInlineFragmentInterface $fragmentEntity = null, ?string $elementType = null): array
+    private function _traverseAndBuildPlans(Node $parentNode, EagerLoadPlan $parentPlan, ?FieldInterface $parentField = null, ?Node $wrappingFragment = null, string $context = 'global', ?GqlInlineFragmentInterface $fragmentEntity = null, ?string $elementType = null, ?Type $parentType = null): array
     {
         $subNodes = $parentNode->selectionSet->selections ?? [];
         $plans = [];
@@ -683,6 +669,11 @@ class ElementQueryConditionBuilder extends Component
 
             // If that's a GraphQL field
             if ($subNode instanceof FieldNode) {
+                // GraphQL only validates the arguments of fields that the type they're selected on defines. Outside of
+                // debug mode it doesn't reject other fields, and still resolves them on the types that define them, so
+                // they're eager-loaded with the conditions the schema enforces, but without their arguments.
+                $fieldDefinition = $parentType instanceof HasFieldsType ? $parentType->findField($nodeName) : null;
+
                 /** @var FieldInterface|null $craftContentField */
                 $craftContentField = $this->_eagerLoadableFieldsByContext[$context][$nodeName] ?? null;
 
@@ -747,8 +738,9 @@ class ElementQueryConditionBuilder extends Component
                 if ($possibleTransforms || $craftContentField || $otherEagerLoadableNode || $isSpecialField) {
                     $plan = new EagerLoadPlan();
 
-                    // Any arguments?
-                    $arguments = $this->_extractArguments($subNode->arguments);
+                    // Any arguments? Only the ones the field defines, with values of the types it defines for them, as
+                    // GraphQL might not have validated this node
+                    $arguments = $fieldDefinition !== null ? $this->_argumentValues($fieldDefinition, $subNode) : [];
 
                     if ($possibleTransforms) {
                         $transforms = $this->_prepareTransformArguments($this->_extractTransformDirectiveArguments($subNode));
@@ -773,7 +765,9 @@ class ElementQueryConditionBuilder extends Component
 
                     // If they're angling for the count field, alias it so each count field gets their own eager-load arguments.
                     if ($nodeName === Gql::GRAPHQL_COUNT_FIELD) {
-                        $countedHandles[] = $arguments['field'];
+                        if (is_string($arguments['field'] ?? null)) {
+                            $countedHandles[] = $arguments['field'];
+                        }
                         continue;
                     }
 
@@ -809,7 +803,7 @@ class ElementQueryConditionBuilder extends Component
                             $traverseContext = $context;
                         }
 
-                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $nodeName === self::LOCALIZED_NODENAME ? $parentField : $craftContentField, $wrappingFragment, $traverseContext, null, $this->_nestedElementType($nodeName, $craftContentField, $layoutField, $elementType));
+                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $nodeName === self::LOCALIZED_NODENAME ? $parentField : $craftContentField, $wrappingFragment, $traverseContext, null, $this->_nestedElementType($nodeName, $craftContentField, $layoutField, $elementType), Type::getNamedType($fieldDefinition?->getType()));
                     }
                 }
                 // If not, see if it's a fragment
@@ -821,24 +815,29 @@ class ElementQueryConditionBuilder extends Component
                     $subNode = $this->_fragments[$nodeName];
                 }
 
+                // Fields within the fragment are selected on the type it names
+                $fragmentType = isset($subNode->typeCondition)
+                    ? $this->_resolveInfo->schema->getType($subNode->typeCondition->name->value)
+                    : $parentType;
+
                 // If we are inside a field that supports different subtypes, it should implement the appropriate interface
                 if ($parentField instanceof GqlInlineFragmentFieldInterface) {
                     // Get the Craft entity that correlates to the fragment
                     // Build the prefix, load the context and proceed in a recursive manner
                     try {
                         $gqlFragmentEntity = $parentField->getGqlFragmentEntityByName($subNode->typeCondition->name->value);
-                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $gqlFragmentEntity->getFieldContext(), $gqlFragmentEntity, $elementType);
+                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $gqlFragmentEntity->getFieldContext(), $gqlFragmentEntity, $elementType, $fragmentType);
 
                         $plan->nested = $this->_prefixFragmentPlans($plan->nested, $gqlFragmentEntity, $parentField);
                         // This is to be expected, depending on whether the fragment is targeted towards the field itself instead of its subtypes.
                     } catch (InvalidArgumentException) {
-                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $fragmentEntity, $elementType);
+                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $fragmentEntity, $elementType, $fragmentType);
                     }
                     // If we are not, just expand the fragment and traverse it as if on the same level in the query tree
                 } else {
                     // Root-level entry type fragments (`... on news_Entry`) provide their entry type's field layout
                     $typeFragmentEntity = $this->_entryTypeByGqlTypeName($subNode->typeCondition->name->value ?? null);
-                    $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $typeFragmentEntity ?? $fragmentEntity, $elementType);
+                    $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $typeFragmentEntity ?? $fragmentEntity, $elementType, $fragmentType);
                     if ($typeFragmentEntity) {
                         $plan->nested = $this->_prefixFragmentPlans($plan->nested, $typeFragmentEntity, $parentField);
                     }

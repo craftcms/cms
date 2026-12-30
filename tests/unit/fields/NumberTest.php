@@ -29,6 +29,14 @@ class NumberTest extends TestCase
         self::assertSame(PHP_INT_MAX, $field->step);
     }
 
+    public function testWholeNumbersOutsideIntegerRange(): void
+    {
+        $field = new Number(['min' => null, 'previewFormat' => Number::FORMAT_CURRENCY, 'previewCurrency' => 'USD']);
+
+        self::assertSame(-2.0e25, $field->serializeValue($field->normalizeValue('-20000000000000000000000000', null), null));
+        self::assertSame('$10,000,000,000,000,000,000,000,000', $field->getPreviewHtml(1e25, new Entry()));
+    }
+
     /**
      * @param array<string, mixed> $config
      */

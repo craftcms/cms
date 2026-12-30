@@ -250,7 +250,8 @@ class Number extends Field implements
         // ensure we only store the selected number of decimals and that the result is the same as in v4
         // https://github.com/craftcms/cms/issues/16181
         $value = round((float)$value, $this->decimals);
-        return $this->decimals === 0 ? (int)$value : $value;
+        // Whole numbers outside the integer range stay floats
+        return $this->decimals === 0 ? NumberHelper::toIntOrFloat($value) : $value;
     }
 
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string

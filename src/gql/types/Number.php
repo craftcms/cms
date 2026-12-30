@@ -11,6 +11,7 @@ namespace craft\gql\types;
 use craft\errors\GqlException;
 use craft\gql\base\SingularTypeInterface;
 use craft\gql\GqlEntityRegistry;
+use craft\helpers\Number as NumberHelper;
 use GraphQL\Language\AST\FloatValueNode;
 use GraphQL\Language\AST\IntValueNode;
 use GraphQL\Language\AST\NullValueNode;
@@ -51,12 +52,7 @@ class Number extends ScalarType implements SingularTypeInterface
     public function serialize($value)
     {
         if (is_numeric($value)) {
-            if ((int)$value == $value) {
-                return (int)$value;
-            }
-            if ((float)$value == $value) {
-                return (float)$value;
-            }
+            return NumberHelper::toIntOrFloat($value);
         }
 
         if (empty($value)) {
