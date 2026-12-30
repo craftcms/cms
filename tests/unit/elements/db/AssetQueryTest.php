@@ -59,6 +59,10 @@ class AssetQueryTest extends TestCase
             Asset::find()->folderId($asset->folderId)->orderBy('elements.id')->ids(),
             Asset::find()->folderPath($param)->orderBy('elements.id')->ids(),
         );
+        self::assertSame(
+            Asset::find()->folderId($asset->folderId)->orderBy('elements.id')->ids(),
+            Asset::find()->folderPath(Db::escapeParam($param))->orderBy('elements.id')->ids(),
+        );
     }
 
     public static function folderPathDataProvider(): array
@@ -68,6 +72,7 @@ class AssetQueryTest extends TestCase
             ['foo', 'foo/'],
             ['or', 'or'],
             ['or jazz', 'or jazz'],
+            ['not', 'not'],
         ];
     }
 

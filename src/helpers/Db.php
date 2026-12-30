@@ -1640,9 +1640,7 @@ class Db
                 }
             }
 
-            if ($op === null) {
-                $value = self::_unescapeLogicalOperator($value);
-            }
+            $value = self::_unescapeLogicalOperator($value);
         }
 
         $op ??= $default === 'not' || $default === 'not ' ? '!=' : $default;
@@ -1668,11 +1666,12 @@ class Db
     }
 
     /**
-     * Unescapes a leading `and`, `or`, or `not`, which could be followed by the wildcard of a `LIKE` param.
+     * Unescapes a leading `and`, `or`, or `not`, which could be followed by other characters, such as
+     * the wildcard of a `LIKE` param or the slash that folder paths get.
      */
     private static function _unescapeLogicalOperator(string $value): string
     {
-        return preg_replace('/^\s*\K\\\\((?:and|or|not)(?=[\s*]|$))/i', '$1', $value);
+        return preg_replace('/^\s*\K\\\\((?:and|or|not)\b)/i', '$1', $value);
     }
 
     /**

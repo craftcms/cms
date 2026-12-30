@@ -115,6 +115,7 @@ class DbHelperTest extends TestCase
         self::assertSame(['foo' => [$value, 'bar']], Db::parseParam('foo', [$param, 'bar']));
         self::assertSame(['foo' => ['bar', $value]], Db::parseParam('foo', ['or', 'bar', $param]));
         self::assertSame(['not', ['foo' => $value]], Db::parseParam('foo', ['not', $param]));
+        self::assertSame(['!=', 'foo', $value], Db::parseParam('foo', "!=$param"));
         self::assertSame(['like', 'foo', "$value%", false], Db::parseParam('foo', "$param*"));
     }
 
