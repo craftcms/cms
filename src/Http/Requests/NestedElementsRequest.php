@@ -55,7 +55,7 @@ class NestedElementsRequest extends FormRequest
             $this->integer('ownerSiteId'),
         );
 
-        abort_if(is_null($owner), 400, 'Invalid owner params');
+        abort_if($owner === null, 400, 'Invalid owner params');
 
         $this->authorizeNestedElements($owner);
 
@@ -86,7 +86,7 @@ class NestedElementsRequest extends FormRequest
     {
         $this->validateReorder();
 
-        abort_if(is_null($this->elementIds), 400, 'Invalid elementIds param');
+        abort_if($this->elementIds === null, 400, 'Invalid elementIds param');
 
         return $this->elementIds;
     }
@@ -119,7 +119,7 @@ class NestedElementsRequest extends FormRequest
     {
         $this->validateReorder();
 
-        abort_if(is_null($this->offset), 400, 'Invalid offset param');
+        abort_if($this->offset === null, 400, 'Invalid offset param');
 
         return $this->offset;
     }
@@ -184,7 +184,7 @@ class NestedElementsRequest extends FormRequest
 
     private function validateReorder(): void
     {
-        if (! is_null($this->elementIds) && ! is_null($this->offset)) {
+        if ($this->elementIds !== null && $this->offset !== null) {
             return;
         }
 

@@ -87,7 +87,7 @@ readonly class SchemasController
     {
         $schema = $this->gql->getSchemaById($schemaId);
 
-        abort_if(is_null($schema) || $schema->isPublic, 404, 'Schema not found');
+        abort_if($schema === null || $schema->isPublic, 404, 'Schema not found');
 
         return $schema;
     }

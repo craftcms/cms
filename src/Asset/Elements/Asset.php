@@ -2304,7 +2304,7 @@ class Asset extends Element
 
         $volume = $this->getVolume();
 
-        if (! $volume->sourceHasUrls() || $volume->isTemporary() || is_null($volume->getResolvedDisk())) {
+        if (! $volume->sourceHasUrls() || $volume->isTemporary() || $volume->getResolvedDisk() === null) {
             return null;
         }
 

@@ -55,7 +55,7 @@ class Session extends \yii\web\Session
 
     public function getIlluminateSession(): Store
     {
-        if (!is_null($this->_illuminateSession)) {
+        if ($this->_illuminateSession !== null) {
             return $this->_illuminateSession;
         }
 

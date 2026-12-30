@@ -100,7 +100,7 @@ it('returns the response of the token route', function () {
     $result = $this->middleware->handle(Request::create('foo', parameters: [
         Cms::config()->routing->tokenParam => $token,
     ]), function (?Request $request = null) {
-        if (! is_null($request)) {
+        if ($request !== null) {
             return $request->path();
         }
 

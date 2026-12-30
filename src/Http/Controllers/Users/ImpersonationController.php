@@ -45,7 +45,7 @@ readonly class ImpersonationController
         $userId = $this->request->integer('userId');
 
         abort_if(
-            is_null($user = $this->users->getUserById($userId)),
+            ($user = $this->users->getUserById($userId)) === null,
             400,
             "Invalid user ID: $userId",
         );
@@ -78,7 +78,7 @@ readonly class ImpersonationController
         $userId = $this->request->integer('userId');
 
         abort_if(
-            is_null($user = $this->users->getUserById($userId)),
+            ($user = $this->users->getUserById($userId)) === null,
             400,
             "Invalid user ID: $userId",
         );

@@ -186,11 +186,11 @@ class FieldsController
     {
         $fieldId ??= $field->id ?? $request->input('fieldId');
 
-        if (is_null($fieldId)) {
+        if ($fieldId === null) {
             return $this->create($request);
         }
 
-        abort_if(is_null($found = $this->fieldsService->getFieldById((int) $fieldId)), 404, 'Field not found');
+        abort_if(($found = $this->fieldsService->getFieldById((int) $fieldId)) === null, 404, 'Field not found');
 
         $field ??= $found;
 
@@ -451,7 +451,7 @@ class FieldsController
         if ($fieldId) {
             $fieldId = (int) $fieldId;
             $oldField = $this->fieldsService->getFieldById($fieldId);
-            abort_if(is_null($oldField), 400, 'Invalid field ID: '.$fieldId);
+            abort_if($oldField === null, 400, 'Invalid field ID: '.$fieldId);
             $oldField = clone $oldField;
             $fieldUid = $oldField->uid;
         } else {
@@ -670,7 +670,7 @@ class FieldsController
         /** @var FieldInterface|Field|null $field */
         $field = $this->fieldsService->getFieldById($fieldId);
 
-        abort_if(is_null($field), 400, 'Invalid field ID: '.$fieldId);
+        abort_if($field === null, 400, 'Invalid field ID: '.$fieldId);
 
         if (! $this->fieldsService->deleteField($field)) {
             return $this->asModelFailure($field, t('Couldn’t delete “{name}”.', [

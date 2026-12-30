@@ -144,7 +144,7 @@ class AuthServiceProvider extends ServiceProvider
              * Only check our permissions when the
              * result was not explicitly set.
              */
-            if (! is_null($result)) {
+            if ($result !== null) {
                 return $result;
             }
 

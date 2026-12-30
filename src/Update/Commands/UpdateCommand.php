@@ -90,7 +90,7 @@ class UpdateCommand extends Command
             return self::FAILURE;
         }
 
-        if (! is_null($exitCode = $this->checkLicense())) {
+        if (($exitCode = $this->checkLicense()) !== null) {
             return $exitCode;
         }
 

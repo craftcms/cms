@@ -98,7 +98,7 @@ readonly class PasswordController
 
         $user = $users->getUserById($validated['userId']);
 
-        abort_if(is_null($user), 400, 'User not found');
+        abort_if($user === null, 400, 'User not found');
 
         if ($user->admin) {
             $this->requireAdmin();
@@ -152,7 +152,7 @@ readonly class PasswordController
 
         $user = $users->getUserById($request->integer('userId'));
 
-        abort_if(is_null($user), 400, 'User not found');
+        abort_if($user === null, 400, 'User not found');
 
         // Even if they have administrateUsers permissions, only an admin should be able to change this for another admin
         if ($user->admin) {

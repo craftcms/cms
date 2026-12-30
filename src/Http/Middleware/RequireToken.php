@@ -17,7 +17,7 @@ readonly class RequireToken
     {
         $token = Context::pullHidden(HandleTokenRequest::TOKEN_KEY);
 
-        abort_if(is_null($token), 401, 'Valid token required');
+        abort_if($token === null, 401, 'Valid token required');
 
         $request->headers->remove(HandleTokenRequest::TOKEN_HEADER);
 

@@ -50,7 +50,7 @@ class Number extends ScalarType implements SingularTypeInterface
 
     public function parseValue($value)
     {
-        if (! is_int($value) && ! is_float($value) && ! is_null($value)) {
+        if (! is_int($value) && ! is_float($value) && $value !== null) {
             throw new GqlException('Number must be either a float, an integer, or null.');
         }
 
