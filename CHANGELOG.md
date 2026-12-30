@@ -37,6 +37,7 @@
 - Deprecated `craft\web\CpScreenResponseBehavior::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22067](https://github.com/craftcms/cms/pull/22067))
 - Deprecated the `CraftCms\Cms\Http\Middleware\RunQueue` middleware. Set the `craft.runQueue` route metadata to `true` instead. ([#22050](https://github.com/craftcms/cms/issues/22050), [#22061](https://github.com/craftcms/cms/pull/22061))
 - Fixed a bug where Dropdown fields didn’t select their default option for existing elements without a valid value, and the default wasn’t saved. ([#13689](https://github.com/craftcms/cms/issues/13689))
+- Fixed a bug where Radio Buttons fields with custom options selected an empty “Custom” option for elements without a value. ([#22353](https://github.com/craftcms/cms/issues/22353))
 - Fixed a bug where users’ photos weren’t deleted along with them. ([#3417](https://github.com/craftcms/cms/issues/3417))
 - Fixed a bug where selecting all users in the Users index and choosing Suspend or Unsuspend could affect accounts outside the filtered results. ([#22167](https://github.com/craftcms/cms/pull/22167))
 - Fixed a bug where deselecting elements after selecting all could cause bulk actions to ignore the index’s ID criteria. ([#22167](https://github.com/craftcms/cms/pull/22167))

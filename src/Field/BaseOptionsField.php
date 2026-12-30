@@ -834,7 +834,8 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
             $selectedOptions = $value instanceof MultiOptionsFieldData ? $value : [$value];
             foreach ($selectedOptions as $option) {
                 /** @var OptionData $option */
-                if (! $option->valid) {
+                // An empty value isn't a custom option
+                if (! $option->valid && $option->value !== null && $option->value !== '') {
                     $translatedOptions[] = [
                         'label' => $option->value,
                         'value' => $option->value,
