@@ -161,7 +161,7 @@ class LayoutGroupMarker extends BaseUiElement
                     ['label' => t('Inline'), 'value' => self::STYLE_PLAIN, 'image' => 'inline'],
                 ]))
                 ->value($this->style))
-                ->instructions(t('How to show everything up to the next layout group, heading, or horizontal rule. Full-width inline groups get a line between them.')),
+                ->instructions(t('How everything up to the next layout group, heading, or horizontal rule should be presented.')),
             Field::make(t('Collapsible'), Choice::make('collapsible')
                 ->options([
                     ['label' => t('No, always open'), 'value' => ''],
@@ -169,7 +169,7 @@ class LayoutGroupMarker extends BaseUiElement
                     ['label' => t('Yes, starts closed'), 'value' => self::COLLAPSIBLE_CLOSED],
                 ])
                 ->value($this->collapsible ?? ''))
-                ->instructions(t('Whether authors can collapse the group. Its label always shows then, and is “Advanced” if left blank.')),
+                ->instructions(t('Whether authors should be able to collapse the group. If so, its label will always be shown.')),
         ];
     }
 
