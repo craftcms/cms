@@ -143,7 +143,7 @@ class DbHelperTest extends TestCase
 
         $value = ['foo'];
         $this->assertEquals(false, Db::normalizeParam($value, $normalizeUserGroup));
-        $this->assertEquals(['foo'], $value);
+        $this->assertSame(['foo'], $value);
     }
 
     #[DataProvider('parseColumnTypeDataProvider')]

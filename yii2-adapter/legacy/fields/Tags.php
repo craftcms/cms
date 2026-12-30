@@ -75,8 +75,10 @@ class Tags extends BaseRelationField
         return sprintf('\\%1$s<\\%3$s>|\\%2$s<int, \\%3$s>', TagQuery::class, ElementCollection::class, Tag::class);
     }
 
+    #[Override]
     public bool $allowMultipleSources = false;
 
+    #[Override]
     public bool $allowLimit = false;
 
     /**

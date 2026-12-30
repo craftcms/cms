@@ -15,6 +15,7 @@ use CraftCms\Cms\Field\Contracts\MergeableFieldInterface;
 use CraftCms\Cms\Field\Contracts\SortableFieldInterface;
 use CraftCms\Cms\Gql\Types\Number as NumberType;
 use CraftCms\Cms\Support\Facades\I18N;
+use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\Ui\Controls\Number;
@@ -245,7 +246,7 @@ class Range extends Field implements DefaultableFieldInterface, InlineEditableFi
         $formatted = I18N::getFormatter()->asDecimal($value);
 
         if ($this->suffix) {
-            return $formatted.$this->suffix;
+            return $formatted.Html::encode($this->suffix);
         }
 
         return $formatted;

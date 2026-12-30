@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Range;
 
 test('normalizeValue', function (mixed $value, int|float|null $expected) {
@@ -18,6 +19,12 @@ test('normalizeValue', function (mixed $value, int|float|null $expected) {
     'array without locale' => [['value' => '5'], 5],
     'number with a unit' => [['value' => 42, 'unit' => 'meter'], 42],
 ]);
+
+test('getPreviewHtml shows the suffix as text', function () {
+    $field = new Range(['suffix' => '<i>s</i>']);
+
+    expect($field->getPreviewHtml(5, new Entry))->toBe('5&lt;i&gt;s&lt;/i&gt;');
+});
 
 test('previewPlaceholderHtml ignores negative steps', function () {
     $field = new Range(['min' => 0, 'max' => 3, 'step' => -1]);

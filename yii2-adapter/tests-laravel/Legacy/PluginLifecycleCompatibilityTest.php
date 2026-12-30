@@ -197,6 +197,7 @@ class AdapterRegistrationTestPlugin extends Plugin
 
 class AdapterModernRegistrationTestPlugin extends ModernPlugin
 {
+    #[Override]
     protected array $fieldTypes = [AdapterModernRegistrationField::class];
 }
 

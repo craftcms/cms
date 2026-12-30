@@ -505,7 +505,8 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
         // https://github.com/craftcms/cms/issues/16181
         $value = round((float) $value, $this->decimals);
 
-        return $this->decimals === 0 ? (int) $value : $value;
+        // Whole numbers outside the integer range stay floats
+        return $this->decimals === 0 ? Typecast::toIntOrFloat($value) : $value;
     }
 
     /** @return array<int,string|Closure> */

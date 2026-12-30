@@ -61,7 +61,7 @@ class AddressRules extends ElementRules
     {
         parent::prepareForValidation();
 
-        $attributesToTrim = is_null($this->validationAttributes)
+        $attributesToTrim = $this->validationAttributes === null
             ? self::TRIMMABLE_ATTRIBUTES
             : array_intersect(self::TRIMMABLE_ATTRIBUTES, $this->validationAttributes);
 

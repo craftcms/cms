@@ -87,10 +87,11 @@ class Money
 
         $locale = $formatLocale ?? I18N::getFormattingLocale()->id;
 
-        return new IntlMoneyFormatter(
-            formatter: new NumberFormatter($locale, NumberFormatter::DECIMAL),
-            currencies: self::getIsoCurrencies(),
-        )->format($value);
+        // Don't format it as a currency, since some locales have different separators for currencies than for numbers
+        $numberFormatter = new NumberFormatter($locale, NumberFormatter::DECIMAL);
+        $numberFormatter->setAttribute(NumberFormatter::MAX_FRACTION_DIGITS, self::getIsoCurrencies()->subunitFor($value->getCurrency()));
+
+        return $numberFormatter->format((float) self::toDecimal($value));
     }
 
     public static function normalizeString(string $value, ?Currency $fallbackCurrency = null): string

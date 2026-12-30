@@ -773,7 +773,7 @@ trait QueriesStructures
     /** @param ElementQuery<*> $elementQuery */
     public static function applyHasDescendants(BuilderContract $query, ?bool $value, ElementQuery $elementQuery): void
     {
-        if (is_null($value)) {
+        if ($value === null) {
             return;
         }
 
@@ -793,7 +793,7 @@ trait QueriesStructures
     /** @param ElementQuery<*> $elementQuery */
     public static function applyLevel(BuilderContract $query, mixed $value, ElementQuery $elementQuery): void
     {
-        if (is_null($value)) {
+        if ($value === null) {
             return;
         }
 

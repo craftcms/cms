@@ -23,6 +23,8 @@
     touchedPaths: Set<string>;
     scope: string[];
     refreshable: boolean;
+    /** Attributes for each field group, such as `separated`. */
+    fieldGroup?: Record<string, unknown>;
   }>();
   const emit = defineEmits<{
     (event: 'change', change: UiChange): void;
@@ -64,6 +66,7 @@
     :touched-paths="touchedPaths"
     :scope="scope"
     :refreshable="refreshable"
+    :field-group="fieldGroup"
     @change="emit('change', $event)"
   />
 </template>

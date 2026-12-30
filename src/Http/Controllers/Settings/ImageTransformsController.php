@@ -103,7 +103,7 @@ class ImageTransformsController extends BaseAssetSettingsController
     {
         $transform = $imageTransforms->getTransformByHandle($transformHandle);
 
-        abort_if(is_null($transform), 404, 'Transform not found');
+        abort_if($transform === null, 404, 'Transform not found');
 
         return $this->editScreen($transform, $images);
     }
@@ -122,12 +122,12 @@ class ImageTransformsController extends BaseAssetSettingsController
         $transform->height = (int) $request->input('height') ?: null;
         $transform->mode = (string) $request->input('mode', $transform->mode);
         $transform->position = (string) $request->input('position', $transform->position);
-        $transform->quality = ($quality = $request->input('quality')) !== '' && ! is_null($quality)
+        $transform->quality = ($quality = $request->input('quality')) !== '' && $quality !== null
             ? (int) $quality
             : null;
         $transform->interlace = (string) $request->input('interlace', $transform->interlace);
         $transform->format = $request->input('format');
-        $transform->fill = ($fill = $request->input('fill')) !== '' && ! is_null($fill)
+        $transform->fill = ($fill = $request->input('fill')) !== '' && $fill !== null
             ? (string) $fill
             : null;
         $transform->upscale = $request->boolean('upscale', $transform->upscale);

@@ -9,15 +9,19 @@ use craft\elements\Category;
 use CraftCms\Cms\Console\CraftCommand;
 use CraftCms\Cms\Structure\Commands\RepairCommand;
 use Illuminate\Contracts\Console\PromptsForMissingInput;
+use Override;
 
 class RepairCategoryGroupStructureCommand extends RepairCommand implements PromptsForMissingInput
 {
     use CraftCommand;
 
+    #[Override]
     protected $signature = 'craft:utils:repair:category-group-structure {handle} {--dry-run}';
 
+    #[Override]
     protected $description = 'Repairs structure data for a category group.';
 
+    #[Override]
     protected $aliases = ['utils/repair/category-group-structure', 'repair:category-group-structure', 'repair/category-group-structure'];
 
     public function handle(): int

@@ -30,7 +30,7 @@ readonly class SiteGroupsController
         $groupId = $request->input('id');
 
         if ($groupId) {
-            abort_if(is_null($group = $this->siteGroups->getGroupById($groupId)), 400, "Invalid site group ID: $groupId");
+            abort_if(($group = $this->siteGroups->getGroupById($groupId)) === null, 400, "Invalid site group ID: $groupId");
         } else {
             $group = new SiteGroup;
         }

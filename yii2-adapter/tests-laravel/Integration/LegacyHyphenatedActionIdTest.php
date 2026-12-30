@@ -153,8 +153,10 @@ it('doesnâ€™t resolve a hyphenated ID when behaviors that depend on the actionâ€
 
 class HyphenatedActionIdTestController extends \craft\web\Controller
 {
+    #[Override]
     public $defaultAction = 'step-2';
 
+    #[Override]
     protected array|bool|int $allowAnonymous = ['step-2'];
 
     public function actionStep2(): string
@@ -170,6 +172,7 @@ class HyphenatedActionIdTestController extends \craft\web\Controller
 
 class HyphenatedMappedActionTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = ['step-2'];
 
     public function actions(): array
@@ -193,6 +196,7 @@ class HyphenatedMappedTestAction extends \yii\base\Action
 
 class HyphenatedFilteredActionTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function behaviors(): array
@@ -213,6 +217,7 @@ class HyphenatedFilteredActionTestController extends \craft\web\Controller
 
 class HyphenatedMappedNormalizedTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function actions(): array
@@ -236,6 +241,7 @@ class HyphenatedCustomActivationFilter extends \yii\base\ActionFilter
 
 class HyphenatedCustomFilterTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function behaviors(): array
@@ -251,6 +257,7 @@ class HyphenatedCustomFilterTestController extends \craft\web\Controller
 
 class HyphenatedAccessRuleTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function behaviors(): array
@@ -266,6 +273,7 @@ class HyphenatedAccessRuleTestController extends \craft\web\Controller
 
 class HyphenatedVerbFilterTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function behaviors(): array
@@ -289,6 +297,7 @@ class HyphenatedVerbFilterTestController extends \craft\web\Controller
 
 abstract class HyphenatedSingleFilterTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     abstract protected function filter(): \yii\base\ActionFilter;
@@ -342,6 +351,7 @@ class HyphenatedConditionalFilterTestController extends HyphenatedSingleFilterTe
 
 class HyphenatedActionBehaviorsTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function behaviors(): array
@@ -363,6 +373,7 @@ class HyphenatedActionBehaviorsTestController extends \craft\web\Controller
 
 class HyphenatedRequestedActionBehaviorsTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function behaviors(): array
@@ -402,6 +413,7 @@ class HyphenatedConditionalParentFilterTestController extends HyphenatedSingleFi
 
 class HyphenatedVerbCaseTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function behaviors(): array
@@ -417,6 +429,7 @@ class HyphenatedVerbCaseTestController extends \craft\web\Controller
 
 class HyphenatedCustomAccessRuleTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function behaviors(): array
@@ -445,6 +458,7 @@ class HyphenatedCustomAccessRuleTestController extends \craft\web\Controller
 
 class HyphenatedAccessRuleObjectTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function behaviors(): array
@@ -489,6 +503,7 @@ class HyphenatedCompositeAuthTestController extends HyphenatedSingleFilterTestCo
 
 class HyphenatedBeforeActionSetupTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     private bool $secure = false;
@@ -518,6 +533,7 @@ class HyphenatedBeforeActionSetupTestController extends \craft\web\Controller
 
 class HyphenatedInvalidAllowAnonymousKeyTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = ['-2fa'];
 
     public function action2fa(): string
@@ -528,6 +544,7 @@ class HyphenatedInvalidAllowAnonymousKeyTestController extends \craft\web\Contro
 
 class HyphenatedOwnActionTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function behaviors(): array

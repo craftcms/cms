@@ -29,7 +29,7 @@ import {cloneRaw, isWithin, withMissingValues} from './uiTree';
  */
 export function useUiValues(initial: UiPayload) {
   const values = reactive(cloneRaw(initial.values));
-  let baseline = cloneRaw(initial.values);
+  let baseline = withInitialValues(initial.values, initial.nodes);
   const knownControls = new Map<string, UiControlPayload>();
   const touchedPaths = reactive(new Set<string>());
   /**
@@ -82,11 +82,15 @@ export function useUiValues(initial: UiPayload) {
    * the baseline as well as the values, rather than reading as edits.
    */
   function adoptDeferred(nodes: UiNodePayload[], source: UiValues): void {
+    // A group's baseline can come from a control nested in another, such as a
+    // Matrix block's field, so every control's initial value applies first.
+    const seeded = withInitialValues(source, nodes);
+
     visitControls(nodes, (control) => {
       const group = control.deltaGroup;
 
       if (valueAt(baseline, group) === undefined) {
-        setPathValue(baseline, group, cloneRaw(valueAt(source, group)));
+        setPathValue(baseline, group, cloneRaw(valueAt(seeded, group)));
       }
 
       if (valueAt(values, group) === undefined) {
@@ -97,11 +101,25 @@ export function useUiValues(initial: UiPayload) {
   }
 
   /**
-   * Adds the values `source` has at `scope` to the baseline, where the
-   * baseline has none, such as for a nested UI the client hadn't shown yet.
+   * Adds the values `source` has at each of `scopes` to the baseline, where the
+   * baseline has none, such as for nested UIs the client hadn't shown yet.
+   * The initial values of `nodes`' controls apply first, as in
+   * {@link adoptDeferred}.
    */
-  function adoptBaseline(scope: string[], source: UiValues): void {
-    baseline = withMissingValues(baseline, scope, valueAt(source, scope));
+  function adoptBaseline(
+    scopes: string[][],
+    source: UiValues,
+    nodes: UiNodePayload[]
+  ): void {
+    if (!scopes.length) {
+      return;
+    }
+
+    const seeded = withInitialValues(source, nodes);
+
+    for (const scope of scopes) {
+      baseline = withMissingValues(baseline, scope, valueAt(seeded, scope));
+    }
   }
 
   /** Seeds the values again from `source`, as mounting it would have. */
@@ -115,7 +133,7 @@ export function useUiValues(initial: UiPayload) {
     }
 
     Object.assign(values, cloneRaw(source.values));
-    baseline = cloneRaw(source.values);
+    baseline = withInitialValues(source.values, source.nodes);
     rememberControls(source.nodes);
   }
 
@@ -565,6 +583,35 @@ export function useUiValues(initial: UiPayload) {
     controlAt,
     restructured,
   };
+}
+
+/**
+ * `source`, with the values the server holds for the controls that show
+ * others in their place, so those read as unsaved changes. See
+ * `Control::initialValue()`.
+ */
+function withInitialValues(source: UiValues, nodes: UiNodePayload[]): UiValues {
+  const result = cloneRaw(source);
+
+  visitControls(nodes, (control) => {
+    const initialValue = initialValueOf(control);
+
+    if (initialValue !== undefined) {
+      setPathValue(result, control.path, initialValue);
+    }
+  });
+
+  return result;
+}
+
+/**
+ * The value the server holds for a control that shows another in its place,
+ * if it does. See `Control::initialValue()`.
+ */
+export function initialValueOf(control: UiControlPayload): UiValue | undefined {
+  return 'initialValue' in control
+    ? cloneRaw(control.initialValue as UiValue)
+    : undefined;
 }
 
 /**

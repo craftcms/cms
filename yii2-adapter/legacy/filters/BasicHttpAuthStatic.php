@@ -11,6 +11,7 @@ namespace craft\filters;
 use Craft;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\Env;
+use Override;
 use yii\base\InvalidConfigException;
 use yii\filters\auth\HttpBasicAuth;
 
@@ -32,6 +33,7 @@ class BasicHttpAuthStatic extends HttpBasicAuth
     public ?string $username = null;
     public ?string $password = null;
 
+    #[Override]
     public $realm;
 
     public function __construct($config = [])

@@ -129,6 +129,77 @@ test.describe('Asset folders', () => {
   });
 });
 
+test.describe('Asset filters', () => {
+  const filenames = (page) =>
+    page
+      .locator('.elements .element[data-filename]')
+      .evaluateAll((els) => els.map((el) => el.dataset.filename).sort());
+
+  const subfoldersCheckbox = (page) => page.getByLabel('Search in subfolders');
+
+  async function openFilterHud(page) {
+    await page.getByRole('button', {name: 'Filter results'}).click();
+    const hud = page.locator('.element-filter-hud:visible');
+    await expect(hud).toBeVisible();
+    return hud;
+  }
+
+  test.beforeEach(async ({page}) => {
+    await page.goto('./assets/history');
+    await expect(folder(page, 'Animals')).toBeVisible();
+  });
+
+  test('Filters can include files in subfolders', async ({page}) => {
+    await expect(subfoldersCheckbox(page)).toBeHidden();
+
+    // Filename begins with “red”
+    const hud = await openFilterHud(page);
+    await hud.getByRole('combobox', {name: 'Add a filter'}).click();
+    await page.getByRole('option', {name: 'Filename', exact: true}).click();
+    await hud
+      .locator('.condition-rule select[name$="[operator]"]')
+      .selectOption('bw');
+    await expect(
+      hud.locator('.condition-rule input[name$="[type]"]')
+    ).toHaveValue(/"operator":"bw"/);
+    await hud.locator('.condition-rule input[name$="[value]"]').fill('red');
+    await hud.getByRole('button', {name: 'Apply'}).click();
+
+    // Without subfolders
+    await expect(subfoldersCheckbox(page)).toBeVisible();
+    await expect(subfoldersCheckbox(page)).not.toBeChecked();
+    await expect.poll(() => filenames(page)).toEqual(['red-root.txt']);
+    await expect(folder(page, 'Animals')).toBeVisible();
+
+    // Folders without subfolders don’t get the checkbox
+    await openFolder(page, 'Plants');
+    await expect.poll(() => filenames(page)).toEqual(['red-plant.txt']);
+    await expect(subfoldersCheckbox(page)).toBeHidden();
+    await page.goBack();
+    await expect(subfoldersCheckbox(page)).toBeVisible();
+
+    // With subfolders, only the matching files are listed
+    await page.getByText('Search in subfolders').click();
+    await expect(subfoldersCheckbox(page)).toBeChecked();
+    await expect
+      .poll(() => filenames(page))
+      .toEqual(['red-cat.txt', 'red-plant.txt', 'red-root.txt']);
+    await expect(page.locator('.elements [data-folder-name]')).toHaveCount(0);
+
+    // Clearing the filter hides the checkbox
+    await (
+      await openFilterHud(page)
+    )
+      .getByRole('button', {name: 'Clear'})
+      .click();
+    await expect(subfoldersCheckbox(page)).toBeHidden();
+    await expect
+      .poll(() => filenames(page))
+      .toEqual(['blue-root.txt', 'red-root.txt']);
+    await expect(folder(page, 'Animals')).toBeVisible();
+  });
+});
+
 test.describe('Entry sources', () => {
   const source = (page, label) =>
     page.locator(`#sidebar a[data-label="${label}"]`);

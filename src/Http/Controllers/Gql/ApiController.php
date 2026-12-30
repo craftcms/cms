@@ -211,11 +211,11 @@ readonly class ApiController extends GqlController implements HasMiddleware
             } else {
                 $schema = $this->gql->getSchemaByUid($schemaUid);
 
-                abort_if(is_null($schema), 400, 'Invalid X-Craft-Gql-Schema header');
+                abort_if($schema === null, 400, 'Invalid X-Craft-Gql-Schema header');
             }
 
             // Requests from stateful domains run with the session, so don’t change the cached schema
-            if ($request->attributes->get(AuthenticateStatefulRequest::SESSION_ATTRIBUTE) === true) {
+            if ($request->attributes->get(AuthenticateStatefulRequest::ATTRIBUTE) === true) {
                 $schema = clone $schema;
                 $schema->session = true;
             }
@@ -231,7 +231,7 @@ readonly class ApiController extends GqlController implements HasMiddleware
             return $this->gql->getSchemaForUser($oauthUser->asElement(), $oauthUser->tokenCan(Gql::SCOPE_WRITE));
         }
 
-        if ($request->attributes->get(AuthenticateStatefulRequest::SESSION_ATTRIBUTE) === true) {
+        if ($request->attributes->get(AuthenticateStatefulRequest::ATTRIBUTE) === true) {
             $schema = $this->resolveSessionSchema($request);
 
             if ($schema) {

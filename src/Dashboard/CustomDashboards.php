@@ -95,7 +95,7 @@ class CustomDashboards
         $this->projectConfig->set(sprintf('%s.%s', self::PATH_GROUPS, $group->uid), array_filter([
             'sortOrder' => $sortOrder,
             'dashboard' => $dashboard,
-        ], fn ($value): bool => $value !== []), "Save the dashboard for “{$group->name}”");
+        ], fn (int|float|array $value): bool => $value !== []), "Save the dashboard for “{$group->name}”");
     }
 
     public function deleteGroupDashboard(string $groupUid): void
