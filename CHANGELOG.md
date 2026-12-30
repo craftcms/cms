@@ -1,5 +1,9 @@
 # Release Notes for Craft CMS 6
 
+## Unreleased
+
+- Fixed an error that occurred when loading conditions with a User Group or Author Group rule after every user group was deleted.
+
 ## 6.0.0-beta.7 - 2026-12-30
 
 

@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Condition\Contracts\ConditionRuleInterface;
 use CraftCms\Cms\Condition\Events\ConditionRulesResolving;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Facades\UserGroups;
 use CraftCms\Cms\User\Conditions\AdminConditionRule;
 use CraftCms\Cms\User\Conditions\AffiliatedSiteConditionRule;
 use CraftCms\Cms\User\Conditions\CredentialedConditionRule;
@@ -156,6 +158,23 @@ describe('GroupConditionRule', function () {
 
     it('isSelectable returns false when no groups exist', function () {
         expect(GroupConditionRule::isSelectable())->toBeFalse();
+    });
+
+    it('keeps saved User Group rules after every group is deleted', function () {
+        $group = UserGroupModel::factory()->create();
+        $condition = User::createCondition();
+        $condition->addConditionRule(new GroupConditionRule(['values' => [$group->uid]]));
+        $config = $condition->getConfig();
+
+        DB::table(Table::USERGROUPS)->delete();
+        UserGroups::refreshGroups();
+
+        $restored = User::createCondition();
+        $restored->setConditionRules($config['conditionRules']);
+
+        expect($restored->getConditionRules()->getRules())->toHaveCount(1)
+            ->and(array_map(fn (ConditionRuleInterface $rule) => $rule::class, $restored->getSelectableConditionRules()))
+            ->not->toContain(GroupConditionRule::class);
     });
 
     it('matchElement returns true when user is in the specified group', function () {
