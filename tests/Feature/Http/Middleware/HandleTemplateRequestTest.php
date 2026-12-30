@@ -17,6 +17,7 @@ beforeEach(function () {
     $this->tempDir = sys_get_temp_dir().'/craft-template-request-test-'.uniqid();
 
     File::ensureDirectoryExists($this->tempDir);
+    $this->tempDir = realpath($this->tempDir) ?: $this->tempDir;
     File::put($this->tempDir.'/index.twig', 'homepage-template');
 
     Aliases::set('@templates', $this->tempDir);
