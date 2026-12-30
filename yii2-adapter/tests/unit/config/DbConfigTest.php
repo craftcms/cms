@@ -65,9 +65,9 @@ class DbConfigTest extends Unit
         $config = new DbConfig([
             'dsn' => 'mysql:host=127.0.0.1;dbname=db',
         ]);
-        $this->assertEquals('mysql', $config->driver);
-        $this->assertEquals('127.0.0.1', $config->server);
-        $this->assertEquals('db', $config->database);
-        $this->assertEquals('utf8mb4', $config->getCharset());
+        $this->assertSame('mysql', $config->driver);
+        $this->assertSame('127.0.0.1', $config->server);
+        $this->assertSame('db', $config->database);
+        $this->assertSame('utf8mb4', $config->getCharset());
     }
 }

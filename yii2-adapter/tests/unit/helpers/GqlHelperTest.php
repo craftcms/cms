@@ -308,7 +308,7 @@ class GqlHelperTest extends TestCase
     #[DataProvider('isIntrospectionQueryDataProvider')]
     public function testIsIntrospectionQuery(bool $expected, string $query): void
     {
-        $this->assertEquals($expected, Gql::isIntrospectionQuery($query));
+        $this->assertSame($expected, Gql::isIntrospectionQuery($query));
     }
 
     public static function isIntrospectionQueryDataProvider(): array
