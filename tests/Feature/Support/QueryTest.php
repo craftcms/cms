@@ -485,8 +485,8 @@ test('prepareValueForDb casts bool to int for numeric column types', function ()
 });
 
 test('prepareValueForDb does not cast bool for non-numeric columns', function () {
-    expect(Query::prepareValueForDb(true))->toBe(true);
-    expect(Query::prepareValueForDb(true, Query::TYPE_BOOLEAN))->toBe(true);
+    expect(Query::prepareValueForDb(true))->toBeTrue();
+    expect(Query::prepareValueForDb(true, Query::TYPE_BOOLEAN))->toBeTrue();
 });
 
 test('prepareValuesForDb processes an array of mixed values', function () {
