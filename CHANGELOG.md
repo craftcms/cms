@@ -1,5 +1,9 @@
 # Release Notes for Craft CMS 6
 
+## Unreleased
+
+- Fixed an error that occurred when reverting an entry to a revision whose entry type was no longer available in its section.
+
 ## 6.0.0-beta.7 - 2026-12-30
 
 

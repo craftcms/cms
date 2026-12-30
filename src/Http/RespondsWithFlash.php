@@ -32,12 +32,12 @@ trait RespondsWithFlash
 
         request()->flash();
 
-        // Attributes with no messages must not reach the session error bag:
-        // Inertia's middleware resolves each entry's first message and 500s
-        // on an empty one.
+        // Errors only reach the session through the error bag. Inertia's
+        // middleware 500s on an attribute with no messages, and on an
+        // `errors` key that holds a plain array instead of the bag.
         $errors = array_filter($data['errors'] ?? []);
 
-        $response = back()->with($data);
+        $response = back()->with(Arr::except($data, 'errors'));
 
         if ($errors !== []) {
             $response->withErrors($errors);
