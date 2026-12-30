@@ -28,6 +28,10 @@ abstract class Control implements ControlContract
     /** @var string|list<string>|null */
     protected string|array|null $deltaGroup = null;
 
+    private bool $hasInitialValue = false;
+
+    private mixed $initialValue = null;
+
     /**
      * Creates a Control bound to a path relative to its Ui context.
      *
@@ -116,6 +120,37 @@ abstract class Control implements ControlContract
     final public function getValue(): mixed
     {
         return $this->value;
+    }
+
+    /**
+     * Sets the value the server holds, for a Control that shows another one in its place,
+     * such as a default option in place of a value that no longer matches an option.
+     *
+     * The client then treats the shown value as an unsaved change, so it's submitted with
+     * the next save even if the user doesn't touch the Control.
+     */
+    final public function initialValue(mixed $value): static
+    {
+        $this->hasInitialValue = true;
+        $this->initialValue = $value;
+
+        return $this;
+    }
+
+    /**
+     * Returns whether {@see initialValue()} was set.
+     */
+    final public function hasInitialValue(): bool
+    {
+        return $this->hasInitialValue;
+    }
+
+    /**
+     * Returns the value set with {@see initialValue()}.
+     */
+    final public function getInitialValue(): mixed
+    {
+        return $this->initialValue;
     }
 
     /**
