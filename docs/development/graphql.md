@@ -2022,6 +2022,22 @@ query Articles {
 }
 ```
 
+### The `sitemap` query
+
+The “Query for XML sitemaps” schema component adds a `sitemap` query, which returns the XML of a sitemap file for the site’s host, so headless front ends can serve Craft’s [XML sitemaps](../system/sitemaps.md#headless-front-ends) at their own URLs.
+
+| Argument | Type | Description
+| - | - | -
+| `file`| `String` | The sitemap file name: `sitemap.xml` (the default) for the host’s index, or a file listed in the index.
+| `site`| `String` | The handle of the site. Defaults to the current site.
+
+```graphql
+query Sitemaps {
+  index: sitemap
+  blog: sitemap(file: "sitemap-default-entries-blog-1.xml", site: "default")
+}
+```
+
 ## List of available directives
 
 Directives affect how field data is returned.

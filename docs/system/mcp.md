@@ -158,6 +158,7 @@ They can also search content, run checks on the content model, and perform some 
 - **System status:** check whether the system is live and (for admins) turn it on or off.
 - **Project config:** rebuild project config from the database, as the **Project Config** utility does. Requires an admin and writable project config.
 - **Preferences:** read and change the user’s preferred language and formatting locale.
+- **Sitemaps:** read and change the [XML sitemap](sitemaps.md#from-an-mcp-client) settings. Requires an admin, and `allowAdminChanges` to change them.
 
 Like the GraphQL API, Craft only offers clients the capabilities available to them, based on the user’s permissions, `allowAdminChanges`, and the token’s access level.
 Unavailable capabilities can’t be called directly, and operations on individual records still enforce element permissions.
