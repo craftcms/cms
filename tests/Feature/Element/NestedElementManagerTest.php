@@ -311,6 +311,9 @@ it('reuses unchanged nested revisions without calling createRevision() for them'
     $nested[1]->title = 'Second, changed';
     expect(app(Elements::class)->saveElement($nested[1]))->toBeTrue();
 
+    // An orphaned revision row with a higher number mustn't keep the latest intact revision from being reused
+    DB::table(Table::REVISIONS)->insert(['canonicalId' => $nested[0]->id, 'num' => 99]);
+
     $calls = new ArrayObject;
     app()->instance(Revisions::class, new readonly class(app(Elements::class), $calls) extends Revisions
     {

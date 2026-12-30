@@ -1477,11 +1477,13 @@ class NestedElementManager extends Component
 
         $elementsById = Arr::keyBy($elements, 'id');
 
-        $latestNums = DB::table(Table::REVISIONS)
-            ->select('canonicalId')
-            ->selectRaw('MAX(num) as num')
-            ->whereIn('canonicalId', array_keys($elementsById))
-            ->groupBy('canonicalId');
+        // Ignore orphaned revision rows, like createRevision() does
+        $latestNums = DB::table(Table::REVISIONS, 'r')
+            ->select('r.canonicalId')
+            ->selectRaw('MAX('.DB::getQueryGrammar()->wrap('r.num').') as num')
+            ->join(Table::ELEMENTS.' as e', 'e.revisionId', 'r.id')
+            ->whereIn('r.canonicalId', array_keys($elementsById))
+            ->groupBy('r.canonicalId');
 
         $latestRevisions = DB::useWriteConnectionWhenReading()
             ->table(Table::ELEMENTS, 'e')
@@ -1511,6 +1513,8 @@ class NestedElementManager extends Component
                     ->revisions()
                     ->status(null)
                     ->siteId($siteId)
+                    ->offset(null)
+                    ->limit(null)
                     ->ids();
                 foreach ($existingIds as $revisionId) {
                     $revisionIds[$elementIdsByRevisionId[$revisionId]] = (int) $revisionId;
