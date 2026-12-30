@@ -1,6 +1,6 @@
 # Release Notes for Craft CMS 6
 
-## Unreleased
+## 6.0.0-beta.7 - 2026-12-30
 
 
 - Improved the performance of control panel and site requests. ([#22030](https://github.com/craftcms/cms/pull/22030))
