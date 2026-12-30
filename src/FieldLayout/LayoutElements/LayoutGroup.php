@@ -19,12 +19,12 @@ use Override;
 use function CraftCms\Cms\t;
 
 /**
- * FieldGroup groups the elements that follow it in a field layout, up to the next field group, heading, or horizontal
+ * LayoutGroup groups the elements that follow it in a field layout, up to the next layout group, heading, or horizontal
  * rule.
  *
  * @since 6.0.0
  */
-class FieldGroup extends BaseUiElement
+class LayoutGroup extends BaseUiElement
 {
     public const string STYLE_PLAIN = 'plain';
 
@@ -72,7 +72,7 @@ class FieldGroup extends BaseUiElement
 
     protected function selectorLabel(): string
     {
-        return $this->displayLabel() ?: t('Field Group');
+        return $this->displayLabel() ?: t('Layout Group');
     }
 
     protected function selectorIcon(): ?string
@@ -116,7 +116,7 @@ class FieldGroup extends BaseUiElement
                     ['label' => t('Collapsible'), 'value' => self::STYLE_COLLAPSIBLE],
                 ])
                 ->value($this->style))
-                ->instructions(t('How to show everything up to the next field group, heading, or horizontal rule. Full-width plain groups get a line between them. Collapsible groups start closed.')),
+                ->instructions(t('How to show everything up to the next layout group, heading, or horizontal rule. Full-width plain groups get a line between them. Collapsible groups start closed.')),
         ];
     }
 
@@ -124,7 +124,7 @@ class FieldGroup extends BaseUiElement
     public function uiNode(FieldLayoutElementContext $context): ?Node
     {
         if (! $this->uid) {
-            throw new InvalidArgumentException('Persisted Field Group FieldLayout elements require stable UIDs.');
+            throw new InvalidArgumentException('Persisted Layout Group FieldLayout elements require stable UIDs.');
         }
 
         // FieldLayoutCompiler adds what follows to it.

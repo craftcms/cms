@@ -235,7 +235,7 @@ it('spaces an open section as a plain heading and its fields', async () => {
   );
 });
 
-/** A group from a field layout's Field Group element. */
+/** A group from a field layout's Layout Group element. */
 const layoutGroup = (uid: string, props = {}): UiNodePayload => ({
   type: 'CraftCms\\Cms\\Ui\\Nodes\\Group',
   component: 'craft:group',
@@ -256,8 +256,9 @@ const lines = () =>
     })
     .map((group) => group.dataset.uiNode);
 
-async function mountNodes(nodes: UiNodePayload[]) {
+async function mountNodes(nodes: UiNodePayload[], width = '') {
   const container = document.createElement('div');
+  container.style.width = width;
   // Not the default gap, so the space around a line has to come from it.
   container.style.setProperty('--c-field-group-gap', '30px');
   document.body.append(container);
@@ -324,6 +325,35 @@ it.each([
 
   expect(document.querySelectorAll('.group-container')).toHaveLength(2);
   expect(lines()).toEqual([]);
+});
+
+it('keeps a changed field’s bar on the edge of its box', async () => {
+  await mountNodes(
+    [
+      {
+        ...section({expanded: true}),
+        children: ['one', 'two'].map((uid) =>
+          layoutGroup(uid, {variant: 'box', width: 50})
+        ),
+      },
+    ],
+    // Wide enough for the boxes to be side by side.
+    '700px'
+  );
+  await expect
+    .poll(() => document.querySelector('[data-follows-column]'))
+    .not.toBeNull();
+
+  for (const uid of ['one', 'two']) {
+    const group = document.querySelector(`[data-ui-node="${uid}"]`)!;
+    const probe = document.createElement('div');
+    probe.style.marginInlineStart = 'var(--c-field-indicator-inset)';
+    group.querySelector('craft-field-group')!.append(probe);
+
+    expect(getComputedStyle(probe).marginInlineStart).toBe(
+      getComputedStyle(group).paddingInlineStart
+    );
+  }
 });
 
 it('puts no line between plain groups with a field between them', async () => {

@@ -17,9 +17,9 @@ use CraftCms\Cms\FieldLayout\FieldLayoutCompiler;
 use CraftCms\Cms\FieldLayout\FieldLayoutTab;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Entries\EntryTitleField;
-use CraftCms\Cms\FieldLayout\LayoutElements\FieldGroup;
 use CraftCms\Cms\FieldLayout\LayoutElements\Heading;
 use CraftCms\Cms\FieldLayout\LayoutElements\HorizontalRule;
+use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroup;
 use CraftCms\Cms\FieldLayout\LayoutElements\LineBreak;
 use CraftCms\Cms\FieldLayout\LayoutElements\Markdown;
 use CraftCms\Cms\FieldLayout\LayoutElements\Tip;
@@ -276,9 +276,9 @@ it('renders a collapsible section open when a field in it has an error', functio
     expect($crawler->filter('craft-disclosure[data-ui-node="section"][open]'))->toHaveCount(1);
 });
 
-it('puts what follows a field group into it, inside the section it comes under', function () {
+it('puts what follows a layout group into it, inside the section it comes under', function () {
     $tip = fn (string $uid) => new Tip(['uid' => $uid, 'tip' => $uid]);
-    $group = fn (string $uid, array $config = []) => new FieldGroup(['uid' => $uid, ...$config]);
+    $group = fn (string $uid, array $config = []) => new LayoutGroup(['uid' => $uid, ...$config]);
     $layout = FieldLayout::make(CraftCms\Cms\Entry\Elements\Entry::class)
         ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(
             $group('first', ['label' => 'First', 'width' => 50]),
@@ -339,7 +339,7 @@ it('puts what follows a field group into it, inside the section it comes under',
         ->and($crawler->filter('[data-ui-node="second"]')->attr('role'))->toBeNull();
 });
 
-it('ends a field group at what would end it, even when that is hidden', function (string $class) {
+it('ends a layout group at what would end it, even when that is hidden', function (string $class) {
     Event::listen(function (FieldLayoutComponentShowInFormResolving $event): void {
         if ($event->fieldLayoutComponent->uid === 'hidden') {
             $event->showInForm = false;
@@ -347,7 +347,7 @@ it('ends a field group at what would end it, even when that is hidden', function
     });
     $layout = FieldLayout::make(CraftCms\Cms\Entry\Elements\Entry::class)
         ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(
-            new FieldGroup(['uid' => 'shown']),
+            new LayoutGroup(['uid' => 'shown']),
             new Tip(['uid' => 'in-shown', 'tip' => 'Tip']),
             new $class(['uid' => 'hidden']),
             new Tip(['uid' => 'after-hidden', 'tip' => 'Tip']),
@@ -356,7 +356,7 @@ it('ends a field group at what would end it, even when that is hidden', function
     $children = app(FieldLayoutCompiler::class)->compile($layout)->nodes;
 
     expect(array_column($children, 'uid'))->toBe(['shown', 'after-hidden']);
-})->with([FieldGroup::class, Heading::class, HorizontalRule::class]);
+})->with([LayoutGroup::class, Heading::class, HorizontalRule::class]);
 
 it('preserves missing persisted UI providers without submitting their values', function () {
     $missingNodeType = 'Acme\\Forms\\MissingLayoutElement';

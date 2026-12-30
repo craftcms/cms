@@ -2151,7 +2151,7 @@ describe('UiRenderer', () => {
     outlet.remove();
   });
 
-  it('spans the sidebar with field groups and their fields', async () => {
+  it('spans the sidebar with layout groups and their fields', async () => {
     app.unmount();
     const payload = sidebarTabsPayload();
     const meta = payload.nodes[1]!;

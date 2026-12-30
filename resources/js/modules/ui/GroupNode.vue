@@ -418,6 +418,14 @@
     margin-block-start: var(--c-spacing-sm);
   }
 
+  /* Registered so that `cqi` is measured on the group, and not again on the
+     fields that inherit it. */
+  @property --_group-reach {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+  }
+
   .group-variant {
     /* Columns with long content mustn't widen the grid. */
     min-inline-size: 0;
@@ -443,10 +451,12 @@
     );
     /* How far it reaches into the gap beside another column, so its fields line
        up with ones outside it. Boxes stay at least --c-spacing-md apart. */
-    --_reach: min(
+    --_group-reach: min(
       var(--c-spacing-lg) + 1px,
       var(--_half-gap) - var(--c-spacing-md) / 2
     );
+    /* Puts a changed field's bar on its edge, rather than out in the page's margin. */
+    --c-field-indicator-inset: var(--c-spacing-lg);
     padding: var(--c-spacing-lg);
     border: 1px solid var(--c-color-neutral-border-quiet);
     border-radius: var(--c-radius-md);
@@ -458,14 +468,15 @@
 
   .group-variant--box:has(+ [data-follows-column]),
   .group-variant--pane:has(+ [data-follows-column]) {
-    margin-inline-end: calc(var(--_reach) * -1);
-    padding-inline-end: calc(var(--_reach) - 1px);
+    margin-inline-end: calc(var(--_group-reach) * -1);
+    padding-inline-end: calc(var(--_group-reach) - 1px);
   }
 
   .group-variant--box[data-follows-column],
   .group-variant--pane[data-follows-column] {
-    margin-inline-start: calc(var(--_reach) * -1);
-    padding-inline-start: calc(var(--_reach) - 1px);
+    --c-field-indicator-inset: calc(var(--_group-reach) - 1px);
+    margin-inline-start: calc(var(--_group-reach) * -1);
+    padding-inline-start: calc(var(--_group-reach) - 1px);
   }
 
   /* A box's edge already sets the columns on both sides of it apart. */

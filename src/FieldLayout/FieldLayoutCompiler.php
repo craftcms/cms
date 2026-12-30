@@ -8,9 +8,9 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\FieldLayout\Enums\TabType;
 use CraftCms\Cms\FieldLayout\Events\FieldLayoutUiResolving;
-use CraftCms\Cms\FieldLayout\LayoutElements\FieldGroup;
 use CraftCms\Cms\FieldLayout\LayoutElements\Heading;
 use CraftCms\Cms\FieldLayout\LayoutElements\HorizontalRule;
+use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroup;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\Tab;
@@ -102,9 +102,9 @@ class FieldLayoutCompiler
     }
 
     /**
-     * Returns a tab’s nodes, with what follows a collapsible heading or a field group inside its group.
+     * Returns a tab’s nodes, with what follows a collapsible heading or a layout group inside its group.
      *
-     * A heading’s section ends at the next heading or horizontal rule. A field group also ends at the next field
+     * A heading’s section ends at the next heading or horizontal rule. A layout group also ends at the next field
      * group, and goes into the section it comes under. Hidden elements end them too.
      *
      * @return list<Node>
@@ -124,7 +124,7 @@ class FieldLayoutCompiler
                 $section = null;
             }
 
-            if ($endsSection || $layoutElement instanceof FieldGroup) {
+            if ($endsSection || $layoutElement instanceof LayoutGroup) {
                 $group = null;
             }
 
@@ -152,7 +152,7 @@ class FieldLayoutCompiler
                 }
             }
 
-            if ($layoutElement instanceof FieldGroup && $node instanceof Group) {
+            if ($layoutElement instanceof LayoutGroup && $node instanceof Group) {
                 $group = $node;
 
                 // A section's own level is counted when it's rendered.
