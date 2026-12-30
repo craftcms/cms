@@ -35,6 +35,36 @@ test('toNumber', function (mixed $value, mixed $expected, ?string $locale = null
     ['1,234.56', '1,234.56', null],
     [MoneyLibrary::USD('123456'), '1,234.56', null],
     [MoneyLibrary::USD('123456'), '1.234,56', 'nl'],
+    [MoneyLibrary::USD('100000000'), '1,000,000', null],
+    [MoneyLibrary::USD('-1999'), '-19.99', null],
+    [MoneyLibrary::JPY('123456'), '123,456', null],
+    [MoneyLibrary::BHD('123456'), '123.456', null],
+    // Locales with different separators for currencies than for numbers
+    [MoneyLibrary::USD('1999'), '19,99', 'fr-CH'],
+    [MoneyLibrary::CHF('1999'), '19,99', 'fr-CH'],
+    [MoneyLibrary::USD('123456'), '1.234,56', 'en-NL'],
+    [MoneyLibrary::EUR('123456'), '1.234,56', 'en-NL'],
+    // Euros have their own separators in en-DK
+    [MoneyLibrary::EUR('123456'), '1.234,56', 'en-DK'],
+    [MoneyLibrary::DKK('123456'), '1.234,56', 'en-DK'],
+]);
+
+test('toNumber round trip', function (string $locale, MoneyLibrary $money) {
+    expect(Money::toMoney([
+        'value' => Money::toNumber($money, $locale),
+        'currency' => $money->getCurrency(),
+        'locale' => $locale,
+    ]))->toEqual($money);
+})->with([
+    ['en-US', MoneyLibrary::USD('123456')],
+    ['nl', MoneyLibrary::EUR('-123456')],
+    ['nl', MoneyLibrary::JPY('123456')],
+    ['nl', MoneyLibrary::BHD('123456')],
+    ['de-AT', MoneyLibrary::USD('123456')],
+    ['fr-CH', MoneyLibrary::USD('123456')],
+    ['en-NL', MoneyLibrary::USD('123456')],
+    ['en-NL', MoneyLibrary::EUR('123456')],
+    ['en-DK', MoneyLibrary::EUR('123456')],
 ]);
 
 test('toString', function (mixed $value, mixed $expected, ?string $locale = null) {
