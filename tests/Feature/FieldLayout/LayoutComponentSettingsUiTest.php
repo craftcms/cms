@@ -12,7 +12,7 @@ use CraftCms\Cms\FieldLayout\FieldLayoutTab;
 use CraftCms\Cms\FieldLayout\LayoutElements\Entries\EntryTitleField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Heading;
 use CraftCms\Cms\FieldLayout\LayoutElements\HorizontalRule;
-use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroup;
+use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroupMarker;
 use CraftCms\Cms\FieldLayout\LayoutElements\LineBreak;
 use CraftCms\Cms\FieldLayout\LayoutElements\Markdown;
 use CraftCms\Cms\FieldLayout\LayoutElements\Template;
@@ -177,7 +177,7 @@ it('offers every built-in UI element in the field layout designer', function () 
 
     expect($classes)->toBe([
         Heading::class,
-        LayoutGroup::class,
+        LayoutGroupMarker::class,
         Tip::class,
         Tip::class,
         Markdown::class,

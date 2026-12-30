@@ -10,7 +10,7 @@ use CraftCms\Cms\FieldLayout\Enums\TabType;
 use CraftCms\Cms\FieldLayout\Events\FieldLayoutUiResolving;
 use CraftCms\Cms\FieldLayout\LayoutElements\Heading;
 use CraftCms\Cms\FieldLayout\LayoutElements\HorizontalRule;
-use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroup;
+use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroupMarker;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\Tab;
@@ -124,7 +124,7 @@ class FieldLayoutCompiler
                 $section = null;
             }
 
-            if ($endsSection || $layoutElement instanceof LayoutGroup) {
+            if ($endsSection || $layoutElement instanceof LayoutGroupMarker) {
                 $group = null;
             }
 
@@ -152,7 +152,7 @@ class FieldLayoutCompiler
                 }
             }
 
-            if ($layoutElement instanceof LayoutGroup && $node instanceof Group) {
+            if ($layoutElement instanceof LayoutGroupMarker && $node instanceof Group) {
                 $group = $node;
 
                 // A section's own level is counted when it's rendered.

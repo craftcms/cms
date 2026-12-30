@@ -443,7 +443,7 @@ return [
     'Landmark' => 'Landmark',
     'Last run' => 'Last run',
     'Last update' => 'Last update',
-    'Layout Group' => 'Layout Group',
+    'Layout Group Marker' => 'Layout Group Marker',
     'Leave a comment' => 'Leave a comment',
     'Left bracket' => 'Left bracket',
     'Let users sign in with OAuth and query the API with their own permissions.' => 'Let users sign in with OAuth and query the API with their own permissions.',

@@ -19,12 +19,12 @@ use Override;
 use function CraftCms\Cms\t;
 
 /**
- * LayoutGroup groups the elements that follow it in a field layout, up to the next layout group, heading, or horizontal
- * rule.
+ * LayoutGroupMarker starts a layout group, which holds the elements after it in a field layout, up to the next layout group,
+ * heading, or horizontal rule.
  *
  * @since 6.0.0
  */
-class LayoutGroup extends BaseUiElement
+class LayoutGroupMarker extends BaseUiElement
 {
     public const string STYLE_PLAIN = 'plain';
 
@@ -91,7 +91,7 @@ class LayoutGroup extends BaseUiElement
 
     protected function selectorLabel(): string
     {
-        return $this->displayLabel() ?: t('Layout Group');
+        return $this->displayLabel() ?: t('Layout Group Marker');
     }
 
     protected function selectorIcon(): ?string
@@ -151,7 +151,7 @@ class LayoutGroup extends BaseUiElement
     public function uiNode(FieldLayoutElementContext $context): ?Node
     {
         if (! $this->uid) {
-            throw new InvalidArgumentException('Persisted Layout Group FieldLayout elements require stable UIDs.');
+            throw new InvalidArgumentException('Persisted Layout Group Marker FieldLayout elements require stable UIDs.');
         }
 
         // FieldLayoutCompiler adds what follows to it.
