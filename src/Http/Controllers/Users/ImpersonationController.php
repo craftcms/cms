@@ -89,7 +89,7 @@ readonly class ImpersonationController
 
         abort_if($url === false, 500, 'Unable to generate impersonation URL.');
 
-        return new JsonResponse(compact('url'));
+        return new JsonResponse(['url' => $url]);
     }
 
     public function withToken(): Response

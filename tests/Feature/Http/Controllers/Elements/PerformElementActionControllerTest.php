@@ -86,7 +86,14 @@ function embeddedActionFixture(array $titles = ['Nested entry'], ?int $maxEntrie
     $draft = app(Drafts::class)->createDraft($owner, auth()->id(), provisional: true);
     $control = $field->uiControl(new FieldContext(path: 'matrixField', element: $draft));
 
-    return compact('owner', 'field', 'nested', 'nestedEntries', 'draft', 'control');
+    return [
+        'owner' => $owner,
+        'field' => $field,
+        'nested' => $nested,
+        'nestedEntries' => $nestedEntries,
+        'draft' => $draft,
+        'control' => $control,
+    ];
 }
 
 it('requires authentication', function () {

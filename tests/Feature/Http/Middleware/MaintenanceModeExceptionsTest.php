@@ -264,7 +264,7 @@ test('a failed backup can reach its emitted revert action during maintenance', f
     $this->partialMock(Composer::class)
         ->shouldReceive('install')->andReturnNull();
 
-    $backup = postJson(action([UpdaterController::class, 'backup']), compact('data'))
+    $backup = postJson(action([UpdaterController::class, 'backup']), ['data' => $data])
         ->assertOk()
         ->assertJsonPath('options.0.nextUrl', action([UpdaterController::class, 'revert']));
 

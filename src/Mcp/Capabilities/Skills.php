@@ -102,7 +102,11 @@ readonly class Skills
     #[RequiresPermission('utility:ai-guidance')]
     public function create(string $title, string $description, string $instructions): array
     {
-        return $this->save(new AgentSkill, compact('title', 'description', 'instructions'));
+        return $this->save(new AgentSkill, [
+            'title' => $title,
+            'description' => $description,
+            'instructions' => $instructions,
+        ]);
     }
 
     /**
