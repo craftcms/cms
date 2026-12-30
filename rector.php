@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
+use Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector;
 use Rector\CodeQuality\Rector\If_\ArrayExplicitBoolCompareRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\Config\RectorConfig;
@@ -133,6 +134,7 @@ return RectorConfig::configure()
         ResponseHelperCallToJsonResponseRector::class,
         UseComponentPropertyWithinCommandsRector::class,
         ArrayExplicitBoolCompareRector::class,
+        SimplifyEmptyCheckOnEmptyArrayRector::class,
     ])
     ->withPreparedSets(
         deadCode: true,

@@ -387,7 +387,7 @@ class EntryTypesController
         $settingsNamespace = $request->input('settingsNamespace');
         $settings = array_filter(Arr::get($postedSettings, $settingsNamespace, []));
 
-        if (! empty($settings)) {
+        if ($settings !== []) {
             foreach ($settings as $key => $value) {
                 $entryType->{$key} = $value;
             }

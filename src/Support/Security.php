@@ -44,7 +44,7 @@ class Security
      */
     public function isSensitive(string $key): bool
     {
-        if (empty($this->sensitiveKeywords)) {
+        if ($this->sensitiveKeywords === []) {
             return true;
         }
 

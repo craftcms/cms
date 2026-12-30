@@ -1111,7 +1111,7 @@ class Assets extends BaseRelationField
                     } else {
                         $extensions = MimeTypes::getDefault()->getExtensions(strtolower($mimeType));
 
-                        if (empty($extensions)) {
+                        if ($extensions === []) {
                             continue;
                         }
 

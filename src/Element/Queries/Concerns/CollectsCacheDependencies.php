@@ -127,7 +127,7 @@ trait CollectsCacheDependencies
 
         $queryTags = $event->tags;
 
-        if (! empty($queryTags)) {
+        if ($queryTags !== []) {
             if ($this->drafts !== false) {
                 $queryTags[] = 'drafts';
             }
