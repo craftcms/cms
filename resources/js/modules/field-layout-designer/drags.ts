@@ -275,13 +275,9 @@ export class BaseDrag extends Drag {
     }
     this.helpers = [];
 
-    const hideDraggee = Object.getOwnPropertyDescriptor(
-      this.settings ?? {},
-      'hideDraggee'
-    )?.value;
     this.$draggee.forEach((el) => {
       el.style.display = this.draggeeDisplay ?? '';
-      el.style.visibility = hideDraggee ? 'hidden' : '';
+      el.style.visibility = '';
     });
 
     this.onReturnHelpersToDraggees();
@@ -383,10 +379,13 @@ export class TabDrag extends BaseDrag {
   override onDragStop(): void {
     super.onDragStop();
 
-    // "show" the tab, but make it invisible
-    for (const el of this.$draggee) {
-      el.style.display = this.draggeeDisplay ?? '';
-      el.style.visibility = 'hidden';
+    // "show" the tab, but make it invisible until its helper lands. With
+    // reduced motion it has already landed and the tab is showing again.
+    if (this.helpers.length) {
+      for (const el of this.$draggee) {
+        el.style.display = this.draggeeDisplay ?? '';
+        el.style.visibility = 'hidden';
+      }
     }
 
     const tab = fldTabData.get(this.$draggee[0]!);
@@ -631,10 +630,14 @@ export class ElementDrag extends BaseDrag {
 
     super.onDragStop();
 
-    for (const el of this.$draggee) {
-      el.style.display = this.draggeeDisplay ?? '';
-      el.style.visibility =
-        this.draggingField || showingInsertion ? 'hidden' : 'visible';
+    // Keep the element hidden until its helper lands. With reduced motion it
+    // has already landed and the element is showing again.
+    if (this.helpers.length) {
+      for (const el of this.$draggee) {
+        el.style.display = this.draggeeDisplay ?? '';
+        el.style.visibility =
+          this.draggingField || showingInsertion ? 'hidden' : 'visible';
+      }
     }
 
     if (showingInsertion) {

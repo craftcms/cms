@@ -126,7 +126,7 @@ class Config extends Component
         }
 
         if ($config instanceof NewGeneralConfig) {
-            return LegacyGeneralConfig::__set_state($config->toArray());
+            return LegacyGeneralConfig::__set_state((clone $config)->toArray());
         }
 
         return $config;
@@ -174,11 +174,11 @@ class Config extends Component
             foreach ($envConfig as $name => $value) {
                 // Use the fluent methods when possible, in case it has any value normalization logic
                 if (method_exists($config, $name)) {
-                    $config->$name($value);
+                    $config->{$name}($value);
 
                     continue;
                 }
-                $config->$name = $value;
+                $config->{$name} = $value;
             }
 
             return $config;
@@ -250,10 +250,10 @@ class Config extends Component
      * ---
      *
      * ```php
-     * $logoutPath = Craft::$app->config->general->logoutPath;
+     * $logoutPath = Craft::$app->config->general->routing->logoutPath;
      * ```
      * ```twig
-     * <a href="{{ url(craft.app.config.general.logoutPath) }}">
+     * <a href="{{ url(craft.app.config.general.routing.logoutPath) }}">
      *   Logout
      * </a>
      * ```

@@ -44,7 +44,7 @@ readonly class ActionsSearchProvider implements SearchProvider
     {
         return array_filter(
             $this->actions->all($user),
-            fn (CommandPaletteItem $action) => $action->searchOnly && $action->matches($query),
+            fn (CommandPaletteItem $action): bool => $action->searchOnly && $action->matches($query),
         );
     }
 }

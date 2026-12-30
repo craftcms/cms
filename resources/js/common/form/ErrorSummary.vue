@@ -43,6 +43,29 @@
 
   const fieldIdScope = inject(UiFieldIdScope, undefined);
 
+  // Cross-site validation shares the legacy editor's HTML message. Only take
+  // the text and a local destination, never the message's markup.
+  const siteLink = computed(() => {
+    const message = props.errors.global;
+    if (!message?.startsWith('<a ')) {
+      return null;
+    }
+
+    const template = document.createElement('template');
+    template.innerHTML = message;
+    const link = template.content.firstElementChild;
+    const href = link?.getAttribute('href');
+    if (!href || !link?.matches('a.cross-site-validate')) {
+      return null;
+    }
+
+    const url = document.createElement('a');
+    url.href = href;
+    return url.origin === location.origin && url.protocol === location.protocol
+      ? {href, text: link.textContent}
+      : null;
+  });
+
   /** The id of the first field on the page that an error's key resolves to. */
   function targetId(key: string): string | null {
     for (const path of props.errorPaths(key)) {
@@ -109,7 +132,9 @@
   let relinkFrame: number | undefined;
 
   function watchForFields(): void {
-    const waiting = targets.value.size < Object.keys(shownErrors.value).length;
+    const waiting = Object.keys(shownErrors.value).some(
+      (key) => !targets.value.has(key) && !(key === 'global' && siteLink.value)
+    );
 
     if (!waiting) {
       stopWatchingForFields();
@@ -196,27 +221,22 @@
     :aria-labelledby="titleId"
     class="mb-3"
   >
-    <craft-callout
-      variant="danger"
-      rounded="none"
-      appearance="fill"
-      icon="triangle-exclamation"
-    >
+    <craft-callout variant="danger" rounded="none" appearance="fill">
       <div :id="titleId" slot="title" class="font-bold">
         {{ title }}
       </div>
       <ul>
-        <!-- Deliberately text, not markup: only the `*Name*` emphasis markers
-           become elements, as text nodes. A message can carry HTML the server
-           composed — the link to another site's validation errors is one — but
-           it can also carry content, and Craft encodes before it lets markup
-           through (`Html::encodeInvalidTags()`, then Markdown). Rendering these
-           raw would put a field's own value into the DOM as HTML.
-           `ElementResponse::errorSummary()` already does that work server-side;
-           this component should be fed its output rather than re-deriving it. -->
         <li v-for="(error, key) in shownErrors" :key="key">
           <a
-            v-if="targets.has(String(key))"
+            v-if="key === 'global' && siteLink"
+            class="cross-site-validate"
+            :href="siteLink.href"
+            target="_blank"
+            >{{ siteLink.text }}
+            <craft-icon name="external" :label="t('Opens in a new window')"
+          /></a>
+          <a
+            v-else-if="targets.has(String(key))"
             :href="`#${targets.get(String(key))}`"
             @click="goToField($event, String(key))"
             ><EmphasizedText :text="error"

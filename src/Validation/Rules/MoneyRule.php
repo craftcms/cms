@@ -33,6 +33,12 @@ readonly class MoneyRule implements ValidationRule
         $numberFormatter = new NumberFormatter(I18N::getFormattingLocale()->id, NumberFormatter::CURRENCY);
         $moneyFormatter = new IntlMoneyFormatter($numberFormatter, $currencies);
 
+        if (! $value instanceof Money && ! is_array($value)) {
+            $fail('validation.numeric')->translate();
+
+            return;
+        }
+
         if (! $value instanceof Money) {
             $currency = ! $value['currency'] instanceof Currency ? new Currency($value['currency']) : $value['currency'];
             $value = new Money($value['value'], $currency);
@@ -43,7 +49,7 @@ readonly class MoneyRule implements ValidationRule
 
             if ($value->greaterThan($max)) {
                 $fail(t('{attribute} must be no greater than {max}.', [
-                    'attribute' => $this->model->getAttributeLabel($attribute),
+                    'attribute' => request()->isCpRequest() ? ':attribute' : $this->model->getAttributeLabel($attribute),
                     'max' => $moneyFormatter->format($max),
                 ]));
             }
@@ -54,7 +60,7 @@ readonly class MoneyRule implements ValidationRule
 
             if ($value->lessThan($min)) {
                 $fail(t('{attribute} must be no less than {min}.', [
-                    'attribute' => $this->model->getAttributeLabel($attribute),
+                    'attribute' => request()->isCpRequest() ? ':attribute' : $this->model->getAttributeLabel($attribute),
                     'min' => $moneyFormatter->format($min),
                 ]));
             }

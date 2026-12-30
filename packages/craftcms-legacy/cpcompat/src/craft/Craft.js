@@ -51,12 +51,19 @@ import {
 /** global: jQuery */
 /** global: d3FormatLocaleDefinition */
 
-// Use old jQuery prefilter behavior
+// Use old jQuery prefilter behavior, which expands `<div/>` to `<div></div>`
+// Only the `/>` changes. Tag names exclude quotes, so the added end tag can't
+// close an attribute value, and raw text elements are left alone, so it can't
+// end their text early.
 // see https://jquery.com/upgrade-guide/3.5/
 var rxhtmlTag =
-  /<(?!area|br|col|embed|hr|img|input|link|meta|param)(([a-z][^\/\0>\x20\t\r\n\f]*)[^>]*)\/>/gi;
+  /<(?!area|br|col|embed|hr|img|input|link|meta|param)(([a-z][^\/\0>\x20\t\r\n\f"'<]*)[^>]*)\/>/gi;
+var rxrawTextTag =
+  /^(?:iframe|noembed|noframes|noscript|plaintext|script|style|textarea|title|xmp)$/i;
 jQuery.htmlPrefilter = function (html) {
-  return html.replace(rxhtmlTag, '<$1></$2>');
+  return html.replace(rxhtmlTag, function (match, tag, name) {
+    return rxrawTextTag.test(name) ? match : '<' + tag + '></' + name + '>';
+  });
 };
 
 // Set all the standard Craft.* stuff
@@ -285,7 +292,7 @@ $.extend(Craft, {
       url += document.location.hash;
     }
 
-    history.replaceState({}, '', url);
+    history.replaceState(history.state, '', url);
 
     // If there's a site crumb menu, update each of its URLs
     const siteLinks = document.querySelectorAll('#site-crumb-menu a[href]');
@@ -747,7 +754,7 @@ $.extend(Craft, {
 
     var arr = str.split(',');
     for (var i = 0; i < arr.length; i++) {
-      arr[i] = $.trim(arr[i]);
+      arr[i] = arr[i].trim();
     }
     return arr;
   },
@@ -1763,17 +1770,30 @@ $.extend(Craft, {
    * @param {string} [options.action] The `action` param value override
    * @param {string} [options.redirect] The `redirect` param value override
    * @param {string} [options.confirm] A confirmation message that should be shown to the user before submit
+   * @param {Object} [options.deletionBlockers] The subject `type` and `id` that `Craft.DeletionBlockersModal` should check before submit. If it shows any blockers, `confirm` isn’t shown.
    * @param {Object} [options.params] Additional params that should be added to the form, defined as name/value pairs
    * @param {Object} [options.data] Additional data to be passed to the submit event
    * @param {boolean} [options.retainScroll] Whether the scroll position should be stored and reapplied on the next page load
    * @param {boolean} [options.requireElevatedSession] Whether an elevated session is required
    */
-  submitForm: function ($form, options) {
+  submitForm: async function ($form, options) {
     if (typeof options === 'undefined') {
       options = {};
     }
 
-    if (options.confirm && !confirm(options.confirm)) {
+    let confirmed = false;
+    if (options.deletionBlockers) {
+      const modal = new Craft.DeletionBlockersModal(
+        options.deletionBlockers.type,
+        options.deletionBlockers.id
+      );
+      if (!(await modal.run())) {
+        return;
+      }
+      confirmed = modal.confirmed;
+    }
+
+    if (!confirmed && options.confirm && !confirm(options.confirm)) {
       return;
     }
 
@@ -2006,6 +2026,47 @@ if (typeof BroadcastChannel !== 'undefined') {
 // -------------------------------------------
 
 $.extend($.fn, {
+  /**
+   * Overrides jQuery’s `serializeArray()`, which `serialize()` calls, so it
+   * includes form-associated custom elements’ values.
+   *
+   * Backported from jQuery 4.1: https://github.com/jquery/jquery/commit/20ef757
+   * See https://github.com/craftcms/cms/issues/13124
+   */
+  serializeArray: function () {
+    return this.map(function () {
+      const elements = $.prop(this, 'elements');
+      if (elements) {
+        return $.makeArray(elements);
+      }
+
+      // Only check the node name for individual elements, so a form’s
+      // custom elements get included
+      return /^(?:input|select|textarea|keygen)/i.test(this.nodeName)
+        ? this
+        : [];
+    })
+      .filter(function () {
+        return (
+          this.name &&
+          !$(this).is(':disabled') &&
+          !/^(?:submit|button|image|reset|file)$/i.test(this.type) &&
+          (this.checked || !/^(?:checkbox|radio)$/i.test(this.type))
+        );
+      })
+      .map(function (_i, elem) {
+        const val = $(this).val();
+        if (val == null) {
+          return null;
+        }
+        return (Array.isArray(val) ? val : [val]).map((v) => ({
+          name: elem.name,
+          value: String(v).replace(/\r?\n/g, '\r\n'),
+        }));
+      })
+      .get();
+  },
+
   animateLeft: function (pos, duration, easing, complete) {
     if (Craft.orientation === 'ltr') {
       return this.velocity({left: pos}, duration, easing, complete);
@@ -2164,6 +2225,7 @@ $.extend($.fn, {
 
       Craft.submitForm($form, {
         confirm: $btn.data('confirm'),
+        deletionBlockers: $btn.data('deletion-blockers'),
         action: $btn.data('action'),
         redirect: $btn.data('redirect'),
         retainScroll: Garnish.hasAttr($btn, 'data-retain-scroll'),

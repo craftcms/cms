@@ -17,7 +17,7 @@ class Config
      * Normalizes a time duration value into the number of seconds it represents.
      *
      * Accepted formats:
-     * - integer (the duration in seconds)
+     * - integer or numeric string (the duration in seconds)
      * - string (a [duration interval](https://en.wikipedia.org/wiki/ISO_8601#Durations))
      * - DateInterval object
      * - an empty value (represents 0 seconds)
@@ -32,7 +32,7 @@ class Config
             return 0;
         }
 
-        if (is_int($value) || is_bool($value)) {
+        if (is_int($value) || is_bool($value) || is_numeric($value)) {
             return (int) $value;
         }
 

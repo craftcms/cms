@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Field\Elements;
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Concerns\NestedElement;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Queries\ContentBlockQuery;
@@ -100,7 +101,7 @@ class ContentBlock extends Element implements NestedElementInterface
         /** @var ContentBlockField[] $fields */
         $fields = app(Fields::class)->getFieldsByType(ContentBlockField::class)->all();
 
-        return array_map(fn (ContentBlockField $field) => $field->getFieldLayout(), $fields);
+        return array_map(fn (ContentBlockField $field): FieldLayout => $field->getFieldLayout(), $fields);
     }
 
     /**
@@ -158,6 +159,64 @@ class ContentBlock extends Element implements NestedElementInterface
 
     // Events
     // -------------------------------------------------------------------------
+
+    /**
+     * A content block created for an owner that already existed in its other sites gives those sites only the
+     * values it shares with them, as the owner’s own fields would, rather than everything it was saved with.
+     */
+    #[Override]
+    public function beforeSave(bool $isNew): bool
+    {
+        if (
+            $this->propagating &&
+            $this->isNewForSite &&
+            $this->propagatingFrom instanceof self &&
+            $this->propagatingFrom->firstSave &&
+            $this->ownerExistedInSite($this->propagatingFrom->getOwner(), $this->siteId)
+        ) {
+            foreach ($this->getFieldLayout()->getCustomFields() as $field) {
+                if (
+                    $field->getTranslationKey($this) !== $field->getTranslationKey($this->propagatingFrom) &&
+                    ! ($this->propagateRequired && $field->layoutElement?->required)
+                ) {
+                    $this->setFieldValue($field->handle, null);
+                }
+            }
+        }
+
+        return parent::beforeSave($isNew);
+    }
+
+    /**
+     * Lets the nested element fields of a content block created for an owner that already existed in its other sites
+     * follow their own propagation methods there, rather than copy their elements to every site the block is new in.
+     */
+    #[Override]
+    public function afterPropagate(bool $isNew): void
+    {
+        $owner = $this->getOwner();
+
+        if ($isNew && $owner && ! $owner->propagateAll && ! $owner->getIsFresh()) {
+            $this->propagateAll = false;
+            $this->newSiteIds = array_values(array_filter(
+                $this->newSiteIds,
+                fn (int $siteId): bool => ! $this->ownerExistedInSite($owner, $siteId),
+            ));
+        }
+
+        parent::afterPropagate($isNew);
+    }
+
+    /**
+     * Returns whether the owner had a copy in the site before it was saved with this content block.
+     */
+    private function ownerExistedInSite(?ElementInterface $owner, int $siteId): bool
+    {
+        return $owner &&
+            ! $owner->propagateAll &&
+            ! $owner->getIsFresh() &&
+            ! in_array($siteId, $owner->newSiteIds);
+    }
 
     #[Override]
     public function afterSave(bool $isNew): void

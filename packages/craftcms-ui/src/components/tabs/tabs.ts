@@ -157,6 +157,11 @@ const FIT_TOLERANCE = 1;
  * @slot panel - The panels, one per tab, in the same order. Omitted entirely
  *   in external-panel mode.
  *
+ * @event craft-before-tab-show - Fired before a click, arrow key, or overflow
+ *   menu pick selects another tab, with the tab's index in `detail.index`.
+ *   Cancelable: preventing it leaves the selection where it was, so a page can
+ *   ask before showing a tab, then set `selectedIndex` itself. Note it does not
+ *   bubble, so listen on the element itself.
  * @event craft-tab-show - Fired when the selected tab changes, by click or
  *   keyboard. Read `selectedIndex` off the target for the new index. Note it
  *   does not bubble, so listen on the element itself.
@@ -182,9 +187,10 @@ const FIT_TOLERANCE = 1;
  *   does nothing on the inline placements.
  *
  * @cssproperty --c-tabs-gap - Space between the tab strip and the panels.
- *   Defaults to `--c-spacing-lg`.
+ *   Defaults to `--c-spacing-lg`. Unused when the tabs control panels
+ *   elsewhere, which whatever holds them spaces instead.
  * @cssproperty --c-tabs-tab-gap - Space between adjacent tabs. Defaults to
- *   `--c-spacing-md`, or `--c-spacing-sm` with the `fill` appearance.
+ *   `--c-spacing-sm`, or `--c-spacing-md` on the inline placements.
  * @cssproperty --c-tabs-strip-min-inline-size - Minimum width of the tab
  *   strip on the inline placements. Defaults to `120rem / 16`.
  * @cssproperty --c-tabs-border - Color of the rule along the tab strip.
@@ -393,6 +399,9 @@ export default class CraftTabs extends LitElement {
     // count, so a strip that simply hasn't been filled in yet doesn't quietly
     // land in the wrong mode.
     this.#external = this.#tabs.some((tab) => tab.controls);
+    this.shadowRoot
+      ?.querySelector('.tabs')
+      ?.classList.toggle('tabs--external', this.#external);
 
     const tabSlot = this.shadowRoot?.querySelector('slot[name="tab"]');
     tabSlot?.addEventListener('slotchange', this.#setup);
@@ -884,6 +893,10 @@ export default class CraftTabs extends LitElement {
       menu.open = false;
     }
 
+    if (!this.#mayShow(index)) {
+      return;
+    }
+
     this.selectedIndex = index;
     this.#measureOverflow();
     tab.focus();
@@ -899,10 +912,23 @@ export default class CraftTabs extends LitElement {
     }
   };
 
+  /** Whether nothing cancels showing another tab. See `craft-before-tab-show`. */
+  #mayShow(index: number): boolean {
+    return (
+      index === this.selectedIndex ||
+      this.dispatchEvent(
+        new CustomEvent('craft-before-tab-show', {
+          cancelable: true,
+          detail: {index},
+        })
+      )
+    );
+  }
+
   #select(index: number, withFocus: boolean) {
     const tab = this.#tabs[index];
 
-    if (!tab || !this.#usable(index)) {
+    if (!tab || !this.#usable(index) || !this.#mayShow(index)) {
       return;
     }
 

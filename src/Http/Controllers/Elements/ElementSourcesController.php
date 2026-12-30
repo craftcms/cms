@@ -12,7 +12,6 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Http\Requests\ElementIndexRequest;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
-use CraftCms\Cms\Support\Facades\Conditions;
 use CraftCms\Cms\Ui\Controls\Choice;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\Rule;
@@ -37,7 +36,7 @@ readonly class ElementSourcesController
         return new JsonResponse([
             'multiPage' => $multiPage,
             'sources' => $sources
-                ->map(fn (array $source) => [
+                ->map(fn (array $source): array => [
                     'key' => $source['key'] ?? null,
                     'type' => $source['type'],
                     'label' => $source['label'] ?? null,
@@ -180,7 +179,7 @@ readonly class ElementSourcesController
                 if ($isCustom) {
                     $sourceConfig += [
                         'label' => $postedSettings['label'],
-                        'condition' => Conditions::createCondition($postedSettings['condition'])->getConfig(),
+                        'condition' => $elementSources->createSourceCondition($elementType, $postedSettings['condition'])->getConfig(),
                     ];
 
                     if (isset($postedSettings['sites']) && ! self::isAllScope($postedSettings['sites'])) {
@@ -230,7 +229,7 @@ readonly class ElementSourcesController
 
         if ($multiPage) {
             $elementSources->savePageSettings($elementType, array_map(
-                fn (array $settings) => array_filter($settings, fn ($setting) => $setting !== null && $setting !== ''),
+                fn (array $settings): array => array_filter($settings, fn ($setting): bool => $setting !== null && $setting !== ''),
                 $pageSettings,
             ));
         }
@@ -260,7 +259,7 @@ readonly class ElementSourcesController
         if (is_array($defaultSort) && (isset($defaultSort['attr']) || isset($defaultSort['dir']))) {
             return array_values(array_filter(
                 [$defaultSort['attr'] ?? null, $defaultSort['dir'] ?? null],
-                fn (mixed $value) => $value !== null && $value !== '',
+                fn (mixed $value): bool => $value !== null && $value !== '',
             ));
         }
 

@@ -8,9 +8,11 @@ use Closure;
 use CraftCms\Cms\Asset\AssetsHelper;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Support\Facades\Assets as AssetsService;
 use CraftCms\Cms\Support\Facades\Folders;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Support\Facades\DB;
 
 use function CraftCms\Cms\t;
 
@@ -58,7 +60,7 @@ readonly class AssetLocationRule implements ValidationRule
         }
 
         $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-        $allowedExtensions = $this->allowedExtensions ?? Cms::config()->allowedFileExtensions;
+        $allowedExtensions = $this->allowedExtensions ?? Cms::config()->assets->allowedFileExtensions;
 
         if (is_array($allowedExtensions) && ! in_array($extension, $allowedExtensions, true)) {
             $this->addLocationError(
@@ -72,7 +74,28 @@ readonly class AssetLocationRule implements ValidationRule
         }
 
         $filename = AssetsHelper::prepareAssetName($filename);
-        $suggestedFilename = AssetsService::getNameReplacementInFolder($filename, $folderId);
+
+        // A rename that only changes the case would conflict with the asset itself, so check other assets instead.
+        // Replacements keep the usual check, since they write the new file before deleting the old one.
+        if (
+            ! $hasNewFolderId &&
+            $this->asset->id &&
+            ! isset($this->asset->tempFilePath) &&
+            $this->asset->uploadSource === null &&
+            mb_convert_case($filename, MB_CASE_FOLD) === mb_convert_case((string) $this->asset->{$this->filenameAttribute}, MB_CASE_FOLD) &&
+            // Compare in PHP, since some databases only ignore the case of ASCII letters
+            DB::table(Table::ASSETS, 'assets')
+                ->join(Table::ELEMENTS.' as elements', 'elements.id', 'assets.id')
+                ->where('assets.folderId', $folderId)
+                ->whereNull('elements.dateDeleted')
+                ->where('assets.id', '!=', $this->asset->id)
+                ->pluck('assets.filename')
+                ->doesntContain(fn (string $otherFilename): bool => mb_convert_case($otherFilename, MB_CASE_FOLD) === mb_convert_case($filename, MB_CASE_FOLD))
+        ) {
+            $suggestedFilename = $filename;
+        } else {
+            $suggestedFilename = AssetsService::getNameReplacementInFolder($filename, $folderId);
+        }
 
         if ($suggestedFilename !== $filename) {
             $this->asset->{$this->conflictingFilenameAttribute} = $filename;
@@ -103,9 +126,9 @@ readonly class AssetLocationRule implements ValidationRule
         Closure $fail,
     ): void {
         $fail(strtr($message, array_map(
-            fn ($value) => (string) $value,
+            fn ($value): string => (string) $value,
             array_combine(
-                array_map(fn ($key) => "{{$key}}", array_keys($params)),
+                array_map(fn (string $key): string => "{{$key}}", array_keys($params)),
                 array_values($params),
             ),
         )));

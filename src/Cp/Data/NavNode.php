@@ -147,7 +147,7 @@ class NavNode implements Arrayable, JsonSerializable
     {
         return [
             ...Arr::except(get_object_vars($this), ['item', 'parent', 'defaultParent']),
-            'children' => array_map(fn (self $child) => $child->toArray(), $this->children),
+            'children' => array_map(fn (self $child): array => $child->toArray(), $this->children),
         ];
     }
 

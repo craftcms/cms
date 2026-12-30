@@ -21,8 +21,10 @@ afterEach(() => {
 });
 
 function setup(response: {ok: boolean; status: number; body: unknown}) {
+  const refreshListing = vi.fn();
   vi.stubGlobal('Craft', {
     t: (_category: string, message: string) => message,
+    authMethodSetup: {refresh: refreshListing},
   });
   vi.stubGlobal(
     'fetch',
@@ -46,7 +48,7 @@ function setup(response: {ok: boolean; status: number; body: unknown}) {
   button.focus();
   host.querySelector('form')!.requestSubmit(button);
 
-  return {host};
+  return {host, refreshListing};
 }
 
 it('keeps the form and shows the error when the elevated session has expired', async () => {
@@ -78,4 +80,32 @@ it('moves focus to the success heading after generating codes', async () => {
     'def-456',
   ]);
   expect(messages.showError).not.toHaveBeenCalled();
+});
+
+it('refreshes the method listing after generating codes, so the method shows as active', async () => {
+  const {host, refreshListing} = setup({
+    ok: true,
+    status: 200,
+    body: {message: 'Recovery codes generated.', codes: ['abc-123']},
+  });
+
+  await vi.waitFor(() =>
+    expect(
+      host.querySelector('.auth-method-setup-success-message')
+    ).not.toBeNull()
+  );
+  expect(refreshListing).toHaveBeenCalledOnce();
+});
+
+it('leaves the method listing alone when generating codes fails', async () => {
+  const {refreshListing} = setup({
+    ok: false,
+    status: 423,
+    body: {
+      message: 'This action may only be performed with an elevated session.',
+    },
+  });
+
+  await vi.waitFor(() => expect(messages.showError).toHaveBeenCalled());
+  expect(refreshListing).not.toHaveBeenCalled();
 });

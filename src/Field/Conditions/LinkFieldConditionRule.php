@@ -11,6 +11,7 @@ use CraftCms\Cms\Field\LinkTypes\BaseLinkType;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Nodes\Field;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Query\Builder;
 use Tpetry\QueryExpressions\Function\Conditional\Coalesce;
 
@@ -68,7 +69,7 @@ class LinkFieldConditionRule extends TextFieldConditionRule
         /** @var Link $field */
         $field = $this->field();
         $linkTypeOptions = array_map(
-            fn (BaseLinkType $linkType) => ['value' => $linkType::id(), 'label' => $linkType::displayName()],
+            fn (BaseLinkType $linkType): array => ['value' => $linkType::id(), 'label' => $linkType::displayName()],
             $field->getLinkTypes(),
         );
 
@@ -90,9 +91,9 @@ class LinkFieldConditionRule extends TextFieldConditionRule
         }
 
         /** @phpstan-ignore-next-line */
-        $valueSql = array_map(fn (Link $field) => $field->getValueSql('type'), $this->fieldInstances());
+        $valueSql = array_map(fn (Link $field): string|Expression|null => $field->getValueSql('type'), $this->fieldInstances());
 
-        $query->where(new Coalesce($valueSql), $this->linkType);
+        $query->whereNullSafeEquals(count($valueSql) === 1 ? $valueSql[0] : new Coalesce($valueSql), $this->linkType);
     }
 
     /** @param LinkData|null $value */
@@ -107,7 +108,8 @@ class LinkFieldConditionRule extends TextFieldConditionRule
             return $value?->getType() === $this->linkType;
         }
 
-        return parent::matchFieldValue($value);
+        // Queries compare the stored link value
+        return parent::matchFieldValue($value?->serialize()['value'] ?? null);
     }
 
     #[\Override]

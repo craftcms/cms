@@ -67,7 +67,7 @@ class DeleteEmptyVolumeFoldersCommand extends Command
             count($emptyFolderIds) === 1 ? 'folder' : 'folders',
         );
 
-        $this->components->task($message, function () use ($emptyFolderIds) {
+        $this->components->task($message, function () use ($emptyFolderIds): void {
             Folders::deleteFoldersByIds($emptyFolderIds);
         });
 

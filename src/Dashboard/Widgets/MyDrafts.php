@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Dashboard\Widgets;
 
+use CraftCms\Cms\Component\Contracts\ProjectConfigCompatible;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Image\Enums\ImageTransformMode;
@@ -19,7 +20,7 @@ use function CraftCms\Cms\t;
 /**
  * @since 6.0.0
  */
-class MyDrafts extends Widget
+class MyDrafts extends Widget implements ProjectConfigCompatible
 {
     #[Override]
     public static function displayName(): string

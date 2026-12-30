@@ -38,7 +38,7 @@ trait QueriesAssetUploaders
 
     protected function initQueriesAssetUploaders(): void
     {
-        $this->beforeQuery(static function (UserQuery $userQuery) {
+        $this->beforeQuery(static function (UserQuery $userQuery): void {
             static::applyAssetUploaders($userQuery, $userQuery->assetUploaders);
         });
     }

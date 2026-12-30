@@ -668,7 +668,7 @@ class Html
 
         foreach ($normalized as &$value) {
             if (is_array($value)) {
-                $value = array_filter($value, fn ($v) => $v !== null && $v !== false);
+                $value = array_filter($value, fn ($v): bool => $v !== null && $v !== false);
             }
         }
 
@@ -715,7 +715,7 @@ class Html
         if (is_string($value)) {
             // first match any css properties that contain 'url()'
             $markers = [];
-            $value = preg_replace_callback('/\burl\(.*\)/i', function ($match) use (&$markers) {
+            $value = preg_replace_callback('/\burl\(.*\)/i', function ($match) use (&$markers): string {
                 $marker = sprintf('{marker:%s}', mt_rand());
                 $markers[$marker] = $match[0];
 
@@ -864,8 +864,6 @@ class Html
     }
 
     /**
-     * Namespaces an input name.
-     *
      * @param  string  $inputName  The input name
      * @param  string|null  $namespace  The namespace
      * @return string The namespaced input name
@@ -880,8 +878,6 @@ class Html
     }
 
     /**
-     * Namespaces an ID.
-     *
      * @param  string  $id  The ID
      * @param  string|null  $namespace  The namespace
      * @return string The namespaced ID
@@ -957,7 +953,7 @@ class Html
         $html = preg_replace('/(?<![\w\-])(name=(\'|"))([^\'"\[\]]+)([^\'"]*)\2/i', '${1}'.$namespace.'[$3]$4$2', $html) ?? '';
 
         // Restore escaped elements
-        if (! empty($markers)) {
+        if ($markers !== []) {
             $html = strtr($html, $markers);
         }
     }
@@ -1086,7 +1082,7 @@ class Html
 
         // class attributes
         if ($withClasses) {
-            $html = preg_replace_callback('/(?<![\w\-])\bclass=(\'|")([^\'"]+)\\1/i', function ($match) use ($namespace) {
+            $html = preg_replace_callback('/(?<![\w\-])\bclass=(\'|")([^\'"]+)\\1/i', function ($match) use ($namespace): string {
                 $newClasses = [];
                 foreach (preg_split('/\s+/', $match[2]) as $class) {
                     $newClasses[] = "$namespace-$class";
@@ -1100,7 +1096,7 @@ class Html
         // such as `light-dark(#000,#fff)` or a URL's host name, are left alone. `url(#id)` references were handled above.
         $html = preg_replace_callback(
             '/(<style\b[^>]*>)(.*?)(<\/style>)/is',
-            fn (array $match) => $match[1].preg_replace_callback(
+            fn (array $match): string => $match[1].preg_replace_callback(
                 '/[^{};]+(?:\{|$)/',
                 function (array $selector) use ($namespace, $withClasses, $ids): string {
                     $selector = preg_replace_callback(
@@ -1170,7 +1166,7 @@ class Html
      */
     private static function _restoreTextareas(string $html, array $markers): string
     {
-        if (empty($markers)) {
+        if ($markers === []) {
             return $html;
         }
 
@@ -1189,13 +1185,18 @@ class Html
     }
 
     /**
-     * Sanitizes an SVG.
+     * @throws InvalidArgumentException if the SVG can’t be sanitized, such as when it’s malformed or its root isn’t `<svg>`
      */
     public static function sanitizeSvg(string $svg): string
     {
         $sanitizer = new Sanitizer;
         $sanitizer->setAllowedAttrs(new SvgAllowedAttributes);
         $svg = $sanitizer->sanitize($svg);
+
+        if ($svg === false) {
+            throw new InvalidArgumentException('The SVG could not be sanitized.');
+        }
+
         // Remove comments, title & desc
         $svg = preg_replace('/<!--.*?-->\s*/s', '', $svg);
         $svg = preg_replace(self::TITLE_TAG_RE, '', (string) $svg);
@@ -1373,8 +1374,8 @@ class Html
 
                 return '';
             }
-            // Only local file paths are allowed, not stream wrapper URLs (`ftp://`, `phar://`, etc.)
-            if (str_contains($svg, '://') || ! is_file($svg) || ! File::isSvg($svg)) {
+            $contents = self::svgFileContents($svg);
+            if ($contents === null) {
                 if ($throwException) {
                     throw new InvalidArgumentException("Invalid SVG path: $svg");
                 }
@@ -1382,7 +1383,7 @@ class Html
 
                 return '';
             }
-            $svg = file_get_contents($svg);
+            $svg = $contents;
 
             // This came from a file path, so pretty good chance that the SVG can be trusted.
             $sanitize ??= false;
@@ -1395,7 +1396,16 @@ class Html
 
         // Sanitize?
         if ($sanitize) {
-            $svg = self::sanitizeSvg($svg);
+            try {
+                $svg = self::sanitizeSvg($svg);
+            } catch (InvalidArgumentException $e) {
+                if ($throwException) {
+                    throw $e;
+                }
+                Log::error("Could not sanitize the SVG: {$e->getMessage()}", [__METHOD__]);
+
+                return '';
+            }
         }
 
         // Remove the XML declaration
@@ -1408,6 +1418,36 @@ class Html
         }
 
         return $svg;
+    }
+
+    /**
+     * Returns the contents of a local SVG file, or `null` if the path isn’t for one.
+     */
+    private static function svgFileContents(string $path): ?string
+    {
+        // Only local file paths are allowed, not stream wrapper URLs (`ftp://`, `phar://`, etc.)
+        if (str_contains($path, '://') || ! is_file($path)) {
+            return null;
+        }
+
+        $contents = null;
+
+        if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'svg') {
+            $contents = file_get_contents($path);
+
+            // Detecting the MIME type is slow, so skip it if the file clearly contains an SVG
+            if ($contents !== false && preg_match('/^\s*(?:<\?xml\b[^>]*\?>\s*)?<svg[\s>]/i', $contents)) {
+                return $contents;
+            }
+        }
+
+        if (! File::isSvg($path)) {
+            return null;
+        }
+
+        $contents ??= file_get_contents($path);
+
+        return $contents === false ? null : $contents;
     }
 
     /** @param array<string, mixed> $options */
@@ -1424,7 +1464,7 @@ class Html
      */
     public static function jsWithVars(callable $jsFn, array $vars): string
     {
-        $jsVars = array_map(fn ($variable) => Json::encode($variable), $vars);
+        $jsVars = array_map(fn ($variable): string|false => Json::encode($variable), $vars);
 
         return call_user_func($jsFn, ...array_values($jsVars));
     }

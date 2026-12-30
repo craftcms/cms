@@ -46,7 +46,7 @@ trait QueriesAuthors
 
     protected function initQueriesAuthors(): void
     {
-        $this->beforeQuery(static function (UserQuery $userQuery) {
+        $this->beforeQuery(static function (UserQuery $userQuery): void {
             static::applyAuthors($userQuery, $userQuery->authors);
             static::applyAuthorOf($userQuery, $userQuery->authorOf);
         });
@@ -60,7 +60,7 @@ trait QueriesAuthors
 
         $method = $value ? 'whereExists' : 'whereNotExists';
 
-        $query->$method(DB::table(Table::ENTRIES_AUTHORS)->whereColumn('authorId', 'elements.id'));
+        $query->{$method}(DB::table(Table::ENTRIES_AUTHORS)->whereColumn('authorId', 'elements.id'));
     }
 
     public static function applyAuthorOf(Builder $query, ?ElementInterface $value): void

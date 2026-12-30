@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\test\mockclasses\models\ExampleModel;
 use craft\test\TestCase;
 use craft\validators\UserPasswordValidator;
@@ -15,35 +17,22 @@ use TypeError;
 use UnitTester;
 
 /**
- * Class PasswordValidatorTest.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2
  */
 class PasswordValidatorTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var UserPasswordValidator
-     */
     protected UserPasswordValidator $passwordValidator;
 
-    /**
-     * @var ExampleModel
-     */
     protected ExampleModel $model;
 
     /**
-     * @dataProvider passwordValidationDataProvider
-     * @param string $inputValue
-     * @param bool $mustValidate
      * @param string|null $currentPass
      */
+    #[DataProvider('passwordValidationDataProvider')]
     public function testValidation(string $inputValue, bool $mustValidate, string $currentPass = null): void
     {
         $this->model->exampleParam = $inputValue;
@@ -55,19 +44,13 @@ class PasswordValidatorTest extends TestCase
         $this->passwordValidator->validateAttribute($this->model, 'exampleParam');
 
         if ($mustValidate) {
-            self::assertArrayNotHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayNotHasKey('exampleParam', $this->model->getErrors());
         } else {
-            self::assertArrayHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayHasKey('exampleParam', $this->model->getErrors());
         }
     }
 
-    /**
-     * @dataProvider customConfigDataProvider
-     * @param mixed $input
-     * @param bool $mustValidate
-     * @param int $min
-     * @param int $max
-     */
+    #[DataProvider('customConfigDataProvider')]
     public function testCustomConfig(mixed $input, bool $mustValidate, int $min, int $max): void
     {
         $passVal = new UserPasswordValidator(['min' => $min, 'max' => $max]);
@@ -75,18 +58,13 @@ class PasswordValidatorTest extends TestCase
         $passVal->validateAttribute($this->model, 'exampleParam');
 
         if ($mustValidate) {
-            self::assertArrayNotHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayNotHasKey('exampleParam', $this->model->getErrors());
         } else {
-            self::assertArrayHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayHasKey('exampleParam', $this->model->getErrors());
         }
     }
 
-    /**
-     * @dataProvider forceDiffValidationDataProvider
-     * @param bool $mustValidate
-     * @param string $input
-     * @param string $currentPassword
-     */
+    #[DataProvider('forceDiffValidationDataProvider')]
     public function testForceDiffValidation(bool $mustValidate, string $input, string $currentPassword): void
     {
         $this->passwordValidator->forceDifferent = true;
@@ -95,9 +73,9 @@ class PasswordValidatorTest extends TestCase
         $this->passwordValidator->validateAttribute($this->model, 'exampleParam');
 
         if ($mustValidate) {
-            self::assertArrayNotHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayNotHasKey('exampleParam', $this->model->getErrors());
         } else {
-            self::assertArrayHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayHasKey('exampleParam', $this->model->getErrors());
         }
     }
 
@@ -105,16 +83,13 @@ class PasswordValidatorTest extends TestCase
     {
         $passVal = $this->passwordValidator;
 
-        $this->tester->expectThrowable(TypeError::class, function() use ($passVal) {
+        $this->tester->expectThrowable(TypeError::class, function () use ($passVal): void {
             /** @phpstan-ignore-next-line */
             $passVal->isEmpty = 'craft_increment';
             $passVal->isEmpty(1);
         });
     }
 
-    /**
-     * @return array
-     */
     public static function passwordValidationDataProvider(): array
     {
         return [
@@ -125,9 +100,6 @@ class PasswordValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function customConfigDataProvider(): array
     {
         return [
@@ -141,9 +113,6 @@ class PasswordValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function forceDiffValidationDataProvider(): array
     {
         return [
@@ -158,9 +127,6 @@ class PasswordValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->passwordValidator = new UserPasswordValidator();

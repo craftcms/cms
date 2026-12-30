@@ -88,12 +88,12 @@ class ExportCommand extends Command
                 }
             }
 
-            unlink($path);
+            \Illuminate\Support\Facades\File::delete($path);
         }
 
         $this->components->task(
             'Exporting the '.($this->option('external') ? 'external' : 'loaded').' project config data ... ',
-            function () use ($projectConfig, $path) {
+            function () use ($projectConfig, $path): void {
                 $config = $projectConfig->get(null, $this->option('external'));
                 $content = Yaml::dump(ProjectConfigHelper::cleanupConfig($config), 20, 2, Yaml::DUMP_COMPACT_NESTED_MAPPING);
 

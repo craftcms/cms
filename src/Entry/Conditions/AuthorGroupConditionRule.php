@@ -30,11 +30,7 @@ class AuthorGroupConditionRule extends BaseMultiSelectConditionRule implements E
 {
     public static function isSelectableForCondition(ConditionInterface $condition): bool
     {
-        if (! $condition instanceof EntryCondition) {
-            return false;
-        }
-
-        return true;
+        return $condition instanceof EntryCondition;
     }
 
     public function getLabel(): string
@@ -55,7 +51,7 @@ class AuthorGroupConditionRule extends BaseMultiSelectConditionRule implements E
 
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
-        EntryQuery::applyAuthorGroupId($query, $this->paramValue(fn ($uid) => UserGroups::getGroupByUid($uid)->id ?? null));
+        EntryQuery::applyAuthorGroupId($query, $this->paramValue(fn ($uid): ?int => UserGroups::getGroupByUid($uid)->id ?? null));
     }
 
     public function matchElement(ElementInterface $element): bool

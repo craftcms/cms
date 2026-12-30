@@ -1,11 +1,15 @@
 import {beforeAll, beforeEach, describe, expect, it} from 'vite-plus/test';
 import {contrast, loadTokens} from '../../../test/contrast';
 import {Color} from '@src/constants/colors';
+import {statusFills, statusVariant} from '@src/constants/statuses';
+import {Variant} from '@src/constants/variants';
 import './badge.js';
 import '../icon/icon.js';
 import type CraftBadge from './badge.js';
 
-const fills = [...new Set(Object.values(Color))];
+const fills = [
+  ...new Set([...Object.values(Color), ...statusFills, Variant.Warning]),
+];
 
 beforeAll(loadTokens);
 
@@ -67,6 +71,31 @@ describe.each(['light', 'dark'])('in the %s theme', (theme) => {
           : dot.borderTopColor;
 
       expect(contrast(edge, surface), fill).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('tints a status badge’s pill in the variant that shares its colors', async () => {
+    const pill = async (fill: string) =>
+      getComputedStyle(
+        (await render(theme, fill)).shadowRoot!.querySelector('.badge')!
+      ).backgroundColor;
+    const gray = await pill('gray');
+
+    for (const [fill, variant] of [
+      ['live', Variant.Success],
+      ['enabled', Variant.Success],
+      ['pending', Variant.Info],
+      ['expired', Variant.Danger],
+      ['disabled', Variant.Neutral],
+    ] as const) {
+      expect(statusVariant(fill), fill).toBe(variant);
+      const variantPill = await pill(variant);
+
+      // A variant that resolved to nothing would fall back to the gray pill.
+      if (variant !== Variant.Neutral) {
+        expect(variantPill, variant).not.toBe(gray);
+      }
+      expect(await pill(fill), fill).toBe(variantPill);
     }
   });
 });

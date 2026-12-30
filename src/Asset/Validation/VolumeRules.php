@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Asset\Validation;
 
 use Closure;
+use CraftCms\Cms\Asset\AssetTransformers;
 use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Asset\Models\Volume as VolumeModel;
 use CraftCms\Cms\Cms;
@@ -53,8 +54,13 @@ class VolumeRules extends Ruleset
             ],
             'fieldLayout' => [fn (string $attribute, mixed $value, Closure $fail) => $this->subject->validateFieldLayout()],
             'disk' => [fn (string $attribute, mixed $value, Closure $fail) => $this->validateFilesystemHandle($attribute, $fail)],
+            'assetTransformer' => [new EnvValueRule([
+                'nullable',
+                'string',
+                Rule::in(app(AssetTransformers::class)->names()),
+            ])],
             'subpath' => [new EnvValueRule([
-                Rule::requiredIf(fn () => $this->subpathRequired()),
+                Rule::requiredIf(fn (): bool => $this->subpathRequired()),
                 fn (string $attribute, mixed $value, Closure $fail) => $this->validateUniqueSubpath($attribute, $fail),
             ])],
             'propagationMethod' => [
@@ -63,7 +69,7 @@ class VolumeRules extends Ruleset
             ],
         ];
 
-        $tempAssetUploadTarget = Cms::config()->getTempAssetUploadDisk();
+        $tempAssetUploadTarget = Cms::config()->assets->getTempUploadDisk();
         $rules['disk'][] = fn (string $attribute, mixed $value, Closure $fail) => $this->validateReservedTempUploadFilesystem($attribute, $tempAssetUploadTarget, $fail);
 
         return $rules;
@@ -92,7 +98,7 @@ class VolumeRules extends Ruleset
         $subpathRoot = $this->firstPathSegment($subpath);
 
         foreach ($records as $record) {
-            if (strcmp($this->firstPathSegment((string) $record->$attribute), $subpathRoot) === 0) {
+            if (strcmp($this->firstPathSegment((string) $record->{$attribute}), $subpathRoot) === 0) {
                 $this->pushValidationError($attribute, t('The subpath cannot overlap with any other volumes sharing the same filesystem.'), $fail);
             }
         }

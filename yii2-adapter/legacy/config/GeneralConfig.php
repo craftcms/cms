@@ -42,16 +42,17 @@ use function CraftCms\Cms\t;
 class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
 {
     protected static array $renamedSettings = [
-        'activateAccountFailurePath' => 'invalidUserTokenPath',
+        ...parent::RENAMED_SETTINGS,
+        'activateAccountFailurePath' => 'routing.invalidUserTokenPath',
         'allowAutoUpdates' => 'allowUpdates',
-        'backupDbOnUpdate' => 'backupOnUpdate',
+        'backupDbOnUpdate' => 'backups.onUpdate',
         'defaultFilePermissions' => 'defaultFileMode',
         'defaultFolderPermissions' => 'defaultDirMode',
-        'enableGraphQlCaching' => 'enableGraphqlCaching',
+        'enableGraphQlCaching' => 'gql.enableCaching',
         'environmentVariables' => 'aliases',
         'isSystemOn' => 'isSystemLive',
         'restoreDbOnUpdateFailure' => 'restoreOnUpdateFailure',
-        'tempAssetUploadFs' => 'tempAssetUploadDisk',
+        'tempAssetUploadFs' => 'assets.tempUploadDisk',
         'validationKey' => 'securityKey',
     ];
 
@@ -108,11 +109,11 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
      * ```
      *
      * @group Image Handling
-     * @deprecated in 6.0.0. Set `generate_transforms_before_page_load` in the disk’s `asset_transformer` config instead.
+     * @deprecated in 6.0.0. Use `assets(AssetsConfig::create()->addTransformer('craft', ['generateTransformsBeforePageLoad' => true]))` instead.
      */
     public ?bool $generateTransformsBeforePageLoad = null {
         set {
-            $this->whenBooting(fn() => $value === null
+            $this->whenBooting(fn () => $value === null
                 ? Context::forgetHidden(AssetTransformers::IMMEDIATE_TRANSFORMS_CONTEXT)
                 : Context::addHidden(AssetTransformers::IMMEDIATE_TRANSFORMS_CONTEXT, $value));
 
@@ -465,9 +466,6 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
      */
     public string $resourceBaseUrl = '@web/cpresources';
 
-    /**
-     * {@inheritdoc}
-     */
     protected ?string $filename = Config::CATEGORY_GENERAL;
 
     /**
@@ -832,25 +830,16 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
     public bool $enableTwigSandbox = true;
 
     /**
-     * {@inheritdoc}
-     *
      * @throws InvalidConfigException
      */
     public function init(): void
     {
         // (Re-)normalize everything.
         // Even if they were already set via the fluent methods, \Craft may not have been autoloaded yet,
-        // so some values would still be in need of normalization, e.g. defaultCpLanguage/extraAppLocales.
+        // so some values would still be in need of normalization, e.g. cp.defaultLanguage/extraAppLocales.
         $this
-            // file extensions
-            ->allowedFileExtensions($this->allowedFileExtensions)
-            ->extraAllowedFileExtensions($this->extraAllowedFileExtensions)
             // durations
-            ->cacheDuration($this->cacheDuration)
-            ->cooldownDuration($this->cooldownDuration)
-            ->defaultTokenDuration($this->defaultTokenDuration)
-            ->invalidLoginWindowDuration($this->invalidLoginWindowDuration)
-            ->previewTokenDuration($this->previewTokenDuration ?? $this->defaultTokenDuration);
+            ->cacheDuration($this->cacheDuration);
 
         // legacy-only durations
         $this->rememberedUserSessionDuration($this->rememberedUserSessionDuration);
@@ -859,16 +848,12 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
         $this
             // durations
             ->purgeStaleUserSessionDuration($this->purgeStaleUserSessionDuration)
-            ->purgePendingUsersDuration($this->purgePendingUsersDuration)
-            ->purgeUnsavedDraftsDuration($this->purgeUnsavedDraftsDuration)
-            ->rememberUsernameDuration($this->rememberUsernameDuration)
-            ->softDeleteDuration($this->softDeleteDuration)
             // locales
-            ->defaultCpLanguage($this->defaultCpLanguage)
             ->extraAppLocales($this->extraAppLocales)
             // misc
-            ->maxUploadFileSize($this->maxUploadFileSize)
             ->disabledPlugins($this->disabledPlugins);
+
+        $this->cp->defaultLanguage($this->cp->defaultLanguage);
     }
 
     /**
@@ -972,7 +957,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
     {
         $this->deprecate('blowfishHashCost', 'Configure `hashing.bcrypt.rounds` or set the `BCRYPT_ROUNDS` environment variable instead.');
 
-        $this->whenBooting(fn() => ConfigFacade::set('hashing.bcrypt.rounds', $value));
+        $this->whenBooting(fn () => ConfigFacade::set('hashing.bcrypt.rounds', $value));
 
         $this->blowfishHashCost = $value;
 
@@ -1044,7 +1029,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
     {
         $this->deprecate('devMode', 'Configure `app.debug` or set the `APP_DEBUG` environment variable instead.');
 
-        $this->whenBooting(fn() => ConfigFacade::set('app.debug', $value));
+        $this->whenBooting(fn () => ConfigFacade::set('app.debug', $value));
 
         $this->devMode = $value;
 
@@ -1061,12 +1046,12 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
      * @group Image Handling
      * @see $generateTransformsBeforePageLoad
      * @since 4.2.0
-     * @deprecated in 6.0.0. Set `generate_transforms_before_page_load` in the disk’s `asset_transformer` config instead.
+     * @deprecated in 6.0.0. Use `assets(AssetsConfig::create()->addTransformer('craft', ['generateTransformsBeforePageLoad' => true]))` instead.
      */
-    #[Deprecated(message: 'in 6.0.0. Set `generate_transforms_before_page_load` in the disk’s `asset_transformer` config instead.')]
+    #[Deprecated(message: 'in 6.0.0. Use `assets(AssetsConfig::create()->addTransformer("craft", ["generateTransformsBeforePageLoad" => true]))` instead.')]
     public function generateTransformsBeforePageLoad(?bool $value = true): self
     {
-        $this->deprecate('generateTransformsBeforePageLoad', 'Set `generate_transforms_before_page_load` in the disk’s `asset_transformer` config instead.');
+        $this->deprecate('generateTransformsBeforePageLoad', 'Use `assets(AssetsConfig::create()->addTransformer("craft", ["generateTransformsBeforePageLoad" => true]))` instead.');
 
         $this->generateTransformsBeforePageLoad = $value;
 
@@ -1092,7 +1077,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
     {
         $this->deprecate('defaultCookieDomain', 'Configure `session.domain` or set the `SESSION_DOMAIN` environment variable instead.');
 
-        $this->whenBooting(fn() => ConfigFacade::set('session.domain', $value));
+        $this->whenBooting(fn () => ConfigFacade::set('session.domain', $value));
 
         $this->defaultCookieDomain = $value;
 
@@ -1130,7 +1115,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
 
         $this->rememberedUserSessionDuration = $interval ? ConfigHelper::durationInSeconds($interval) : 0;
 
-        $this->whenBooting(fn() => ConfigFacade::set('auth.guards.craft.remember', floor($this->rememberedUserSessionDuration / 60)));
+        $this->whenBooting(fn () => ConfigFacade::set('auth.guards.craft.remember', floor($this->rememberedUserSessionDuration / 60)));
 
         return $this;
     }
@@ -1165,7 +1150,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
 
         $this->verificationCodeDuration = ConfigHelper::durationInSeconds($value);
 
-        $this->whenBooting(fn() => ConfigFacade::set('auth.passwords.craft.expire', floor($this->verificationCodeDuration / 60)));
+        $this->whenBooting(fn () => ConfigFacade::set('auth.passwords.craft.expire', floor($this->verificationCodeDuration / 60)));
 
         return $this;
     }
@@ -1267,7 +1252,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
 
         $this->elevatedSessionDuration = ConfigHelper::durationInSeconds($value);
 
-        $this->whenBooting(fn() => ConfigFacade::set('auth.password_timeout', $this->elevatedSessionDuration === 0 ? -1 : $this->elevatedSessionDuration));
+        $this->whenBooting(fn () => ConfigFacade::set('auth.password_timeout', $this->elevatedSessionDuration === 0 ? -1 : $this->elevatedSessionDuration));
 
         return $this;
     }
@@ -1448,7 +1433,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
     {
         $this->deprecate('phpSessionName', 'Configure `session.cookie` or set the `SESSION_COOKIE` environment variable instead.');
 
-        $this->whenBooting(fn() => ConfigFacade::set('session.cookie', $value));
+        $this->whenBooting(fn () => ConfigFacade::set('session.cookie', $value));
 
         $this->phpSessionName = $value;
 
@@ -1570,7 +1555,6 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
      *     'X-Forwarded-For',
      *     'X-Forwarded-Host',
      *     'X-Forwarded-Proto',
-     *     'X-Rewrite-Url',
      *     'X-Original-Host',
      *     'CF-Connecting-IP',
      * ])
@@ -1684,7 +1668,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
     {
         $this->deprecate('securityKey', 'Configure `app.key` or set the `APP_KEY` environment variable instead.');
 
-        $this->whenBooting(fn() => ConfigFacade::set('app.key', $value));
+        $this->whenBooting(fn () => ConfigFacade::set('app.key', $value));
 
         $this->securityKey = $value;
 
@@ -1874,7 +1858,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
     {
         $this->deprecate('useSecureCookies', 'Configure `session.secure` or set the `SESSION_SECURE_COOKIE` environment variable instead.');
 
-        $this->whenBooting(fn() => ConfigFacade::set('session.secure', $value === 'auto' ? null : $value));
+        $this->whenBooting(fn () => ConfigFacade::set('session.secure', $value === 'auto' ? null : $value));
 
         $this->useSecureCookies = $value;
 
@@ -1892,12 +1876,12 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
      * @group Assets
      * @see $tempAssetUploadFs
      * @since 5.0.0
-     * @deprecated in 6.0.0. [[tempAssetUploadDisk()]] should be used instead.
+     * @deprecated in 6.0.0. Set `tempUploadDisk` on the `assets` config setting instead.
      */
-    #[Deprecated(message: 'in 6.0.0. [[tempAssetUploadDisk()]] should be used instead.')]
+    #[Deprecated(message: 'in 6.0.0. Set `tempUploadDisk` on the `assets` config setting instead.')]
     public function tempAssetUploadFs(?string $value): self
     {
-        $this->tempAssetUploadDisk($value);
+        $this->assets->tempUploadDisk($value);
 
         return $this;
     }
@@ -2205,7 +2189,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
      */
     public static function registerBootingCallback(Application $app): void
     {
-        $app->booting(fn() => $app->instance(self::class . '::booting', true));
+        $app->booting(fn () => $app->instance(self::class . '::booting', true));
     }
 
     /**
@@ -2281,7 +2265,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
     {
         $this->middlewareSettings[$setting] = $value;
 
-        $this->whenBooting(function() use ($setting, $value): void {
+        $this->whenBooting(function () use ($setting, $value): void {
             if ($setting === 'trustedHosts') {
                 TrustProxies::at($value);
             } elseif ($setting === 'secureHeaders') {
@@ -2309,7 +2293,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
         $value = $this->middlewareSettings[$setting];
         unset($this->middlewareSettings[$setting]);
 
-        $this->whenBooting(function() use ($setting, $value): void {
+        $this->whenBooting(function () use ($setting, $value): void {
             $property = new ReflectionProperty(TrustProxies::class, $setting === 'trustedHosts' ? 'alwaysTrustProxies' : 'alwaysTrustHeaders');
 
             if ($property->getValue() === $value) {

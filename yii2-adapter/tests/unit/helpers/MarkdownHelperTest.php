@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,9 +19,6 @@ use craft\test\TestCase;
  */
 class MarkdownHelperTest extends TestCase
 {
-    /**
-     *
-     */
     public function testListStartNumber(): void
     {
         $md = <<<MD
@@ -29,6 +27,6 @@ class MarkdownHelperTest extends TestCase
 5. Five
 MD;
 
-        self::assertStringContainsString('<ol start="3">', Markdown::process($md));
+        $this->assertStringContainsString('<ol start="3">', Markdown::process($md));
     }
 }

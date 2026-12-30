@@ -26,7 +26,7 @@ it('can get the composer.lock path', function () {
 
     expect($this->composer->getLockPath())->toBe(File::normalizePath(base_path('composer.lock')));
 
-    unlink(base_path('composer.lock'));
+    Illuminate\Support\Facades\File::delete(base_path('composer.lock'));
 });
 
 it('can get the composer config', function () {
@@ -174,7 +174,7 @@ describe('system Composer', function () {
 
         $requirements = $operation === 'install' ? ['vendor/package' => '^1.0'] : ['vendor/package'];
 
-        expect(fn () => $this->composer->$operation($requirements))
+        expect(fn () => $this->composer->{$operation}($requirements))
             ->toThrow(RuntimeException::class, 'Composer 2.2.0 or later must be installed and available in the PATH environment variable.');
         expect(File::get($jsonPath))->toBe("{\n  \"require\": {}\n}\n")
             ->and(File::get($lockPath))->toBe('{}');

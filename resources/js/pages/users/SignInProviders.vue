@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {h, ref} from 'vue';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {router, useHttp, usePage} from '@inertiajs/vue3';
   import {t} from '@craftcms/ui';
   import {connect, destroy} from '@actions/Users/SignInProvidersController';
@@ -51,7 +52,13 @@
       return;
     }
 
-    if (!confirm(provider.disconnectWarning ?? t('Are you sure?'))) {
+    if (
+      !(await confirmInDialog({
+        label: t('Disconnect {provider}', {provider: provider.name}),
+        message: provider.disconnectWarning ?? t('Are you sure?'),
+        confirmLabel: t('Disconnect'),
+      }))
+    ) {
       return;
     }
 

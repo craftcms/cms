@@ -11,8 +11,10 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Jobs\PropagateElements;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Search\Jobs\UpdateSearchIndex;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Site\Events\PrimarySiteChanged;
@@ -192,8 +194,6 @@ class Sites
     }
 
     /**
-     * Sets the current site.
-     *
      * @param  Site|string|int|null  $site  the current site, or its handle/ID, or null
      *
      * @throws InvalidArgumentException if $site is invalid
@@ -389,7 +389,7 @@ class Sites
     public function getSitesByLanguage(string $language, ?bool $withDisabled = null): Collection
     {
         return $this->allSites($withDisabled)
-            ->where(fn (Site $site) => $site->getLanguage() === $language)
+            ->where(fn (Site $site): bool => $site->getLanguage() === $language)
             ->values();
     }
 
@@ -404,8 +404,6 @@ class Sites
     }
 
     /**
-     * Saves a site.
-     *
      * @param  Site  $site  The site to be saved
      *
      * @throws SiteNotFoundException if $site->id is invalid
@@ -552,7 +550,7 @@ class Sites
                     ->pluck('propagationMethod', 'id')
                 : collect();
             $propagatingVolumeIds = $volumeIds
-                ->reject(fn (string $propagationMethod) => $propagationMethod === PropagationMethod::Custom->value)
+                ->reject(fn (string $propagationMethod): bool => $propagationMethod === PropagationMethod::Custom->value)
                 ->keys()
                 ->all();
 
@@ -585,8 +583,6 @@ class Sites
     }
 
     /**
-     * Reorders sites.
-     *
      * @param  int[]  $siteIds  The site IDs in their new order
      * @return bool Whether the sites were reordered successfully
      *
@@ -636,8 +632,6 @@ class Sites
     }
 
     /**
-     * Deletes a site.
-     *
      * @param  Site  $site  The site to be deleted
      * @param  int|null  $transferContentTo  The site ID that should take over the deleted site’s contents
      * @return bool Whether the site was deleted successfully
@@ -689,7 +683,7 @@ class Sites
         }
 
         // Did we find any?
-        if (! empty($soloSectionIds)) {
+        if ($soloSectionIds !== []) {
             // Should we enable those for a different site?
             if ($transferContentTo !== null) {
                 DB::table(Table::SECTIONS_SITES)
@@ -768,6 +762,39 @@ class Sites
                                 'dateUpdated' => Query::prepareDateForDb(now()),
                             ]);
                     }
+
+                    $searchElementIds = $entryIds->merge($nestedEntryIds)->all();
+
+                    DB::table(Table::SEARCHINDEX)
+                        ->whereIn('elementId', $searchElementIds)
+                        ->where('siteId', $transferContentTo)
+                        ->delete();
+
+                    DB::table(Table::SEARCHINDEX)
+                        ->whereIn('elementId', $searchElementIds)
+                        ->where('siteId', $site->id)
+                        ->update(['siteId' => $transferContentTo]);
+
+                    $queuedElementIds = DB::table(Table::SEARCHINDEXQUEUE)
+                        ->whereIn('elementId', $searchElementIds)
+                        ->where('siteId', $site->id)
+                        ->where('reserved', false)
+                        ->pluck('elementId');
+
+                    DB::table(Table::SEARCHINDEXQUEUE)
+                        ->whereIn('elementId', $searchElementIds)
+                        ->where('siteId', $site->id)
+                        ->update(['siteId' => $transferContentTo]);
+
+                    // The already-dispatched jobs look for the deleted site’s queue rows
+                    foreach ($queuedElementIds as $elementId) {
+                        dispatch(new UpdateSearchIndex(
+                            elementType: Entry::class,
+                            elementId: (int) $elementId,
+                            siteId: $transferContentTo,
+                            queued: true,
+                        ))->onQueue(Cms::config()->queue->lowPriorityName)->afterCommit();
+                    }
                 }
             } else {
                 // Delete those sections
@@ -786,8 +813,6 @@ class Sites
     }
 
     /**
-     * Handle a deleted Site.
-     *
      * @throws Throwable
      */
     public function handleDeletedSite(ConfigEvent $event): void
@@ -804,15 +829,12 @@ class Sites
 
         event(new SiteDeletionApplying($site));
 
-        DB::transaction(function () use ($siteRecord) {
+        DB::transaction(function () use ($siteRecord): void {
             DB::table(Table::SITES)->softDelete($siteRecord->id);
         });
 
         // Refresh sites
         $this->refreshSites();
-
-        // Invalidate all element caches
-        $this->elementCaches->invalidateAll();
 
         // Was this the current site?
         if (isset($this->currentSite) && $this->currentSite->id === $site->id) {
@@ -846,11 +868,11 @@ class Sites
         $this->editableSiteIds = null;
         unset($this->isMultiSite);
         unset($this->isMultiSiteWithTrashed);
-        $this->loadAllSites();
+        $this->loadAllSites(refresh: true);
         $this->isMultiSite(true);
     }
 
-    private function loadAllSites(): void
+    private function loadAllSites(bool $refresh = false): void
     {
         if (isset($this->allSitesById)) {
             return;
@@ -859,7 +881,7 @@ class Sites
         $this->allSitesById = collect();
         $this->enabledSitesById = collect();
 
-        if (! Cms::isInstalled(true)) {
+        if (! Cms::isInstalled(strict: $refresh)) {
             return;
         }
 
@@ -976,7 +998,7 @@ class Sites
                 }
             }
 
-            if (! empty($nonLocalizedElementTypes)) {
+            if ($nonLocalizedElementTypes !== []) {
                 // To be sure we don't hit any unique constraint database errors, first make sure there are no rows for
                 // these elements that don't currently use the old primary site ID
                 foreach ([Table::ELEMENTS_SITES, Table::SEARCHINDEX] as $table) {

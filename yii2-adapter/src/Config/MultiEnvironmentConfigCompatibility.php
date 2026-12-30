@@ -23,7 +23,7 @@ readonly class MultiEnvironmentConfigCompatibility
         $files = new Finder()->files()->in(config_path('craft'))->name('*.php');
         $environment = $app->environment();
 
-        $names = collect($files)->map(fn(SplFileInfo $file) => $file->getFilenameWithoutExtension());
+        $names = collect($files)->map(fn(SplFileInfo $file): string => $file->getFilenameWithoutExtension());
 
         foreach ($files as $file) {
             $name = $file->getFilenameWithoutExtension();
@@ -46,7 +46,7 @@ readonly class MultiEnvironmentConfigCompatibility
 
             // Keep files Laravel nested inside this one, such as `general.web.php` inside `general`
             $nested = $names
-                ->filter(fn(string $fileName) => str_starts_with($fileName, "$name."))
+                ->filter(fn(string $fileName): bool => str_starts_with($fileName, "$name."))
                 ->map(fn(string $fileName) => Str::before(Str::after($fileName, "$name."), '.'))
                 ->all();
 

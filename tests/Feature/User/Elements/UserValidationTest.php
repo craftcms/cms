@@ -114,6 +114,18 @@ describe('String max length validation (255 chars)', function () {
     ]);
 });
 
+describe('Protocol validation', function () {
+    test('name fields reject values containing a protocol', function (string $field) {
+        Cms::config()->users->useEmailAsUsername = false;
+        $user = UserModel::factory()->createElement();
+        $user->{$field} = 'http://x';
+
+        $user->validate([$field]);
+
+        expect($user->errors()->first($field))->toBe('Invalid value “http://x”.');
+    })->with(['fullName', 'firstName', 'lastName', 'username']);
+});
+
 describe('Email required validation', function () {
     test('email required validation', function (mixed $email, ?int $draftId, bool $expectError) {
         $user = UserModel::factory()->createElement();
@@ -152,7 +164,7 @@ describe('IP address validation', function () {
 
 describe('Username validation', function () {
     beforeEach(function () {
-        Cms::config()->useEmailAsUsername = false;
+        Cms::config()->users->useEmailAsUsername = false;
     });
 
     test('username whitespace validation', function (string $username, bool $expectError, ?string $errorContains = null) {
@@ -263,7 +275,7 @@ describe('Email uniqueness validation', function () {
 
 describe('Username uniqueness validation', function () {
     beforeEach(function () {
-        Cms::config()->useEmailAsUsername = false;
+        Cms::config()->users->useEmailAsUsername = false;
     });
 
     test('username must be unique among active users', function () {
@@ -414,6 +426,27 @@ describe('Password validation', function () {
         expect($user->errors()->has('newPassword'))->toBeTrue();
         expect($user->errors()->first('newPassword'))->toContain('must be set to a new password');
     });
+
+    test('errors name newPassword by its attribute label', function () {
+        $user = UserModel::factory()->createElement();
+        $user->ruleset->useScenario(UserRules::SCENARIO_PASSWORD);
+
+        $user->validate(['newPassword']);
+
+        expect($user->errors()->first('newPassword'))->toBe('The New Password field is required.');
+    });
+
+    test('newPassword is still required in SCENARIO_PASSWORD when deferPublicRegistrationPassword is enabled', function () {
+        Cms::config()->users->deferPublicRegistrationPassword = true;
+
+        $user = UserModel::factory()->createElement();
+        $user->ruleset->useScenario(UserRules::SCENARIO_PASSWORD);
+        $user->newPassword = '';
+
+        $user->validate(['newPassword']);
+
+        expect($user->errors()->first('newPassword'))->toBe('The New Password field is required.');
+    });
 });
 
 describe('URL injection prevention', function () {
@@ -496,7 +529,7 @@ describe('Scenario validation', function () {
 
 describe('Name field validation with field layout', function () {
     test('firstName and lastName are required when showFirstAndLastNameFields is true and FullNameField is required in SCENARIO_LIVE', function () {
-        Cms::config()->showFirstAndLastNameFields = true;
+        Cms::config()->users->showFirstAndLastNameFields = true;
 
         $fullNameField = Mockery::mock(FullNameField::class);
         $fullNameField->required = true;
@@ -524,7 +557,7 @@ describe('Name field validation with field layout', function () {
     });
 
     test('firstName and lastName are not required when showFirstAndLastNameFields is true but FullNameField is not required in SCENARIO_LIVE', function () {
-        Cms::config()->showFirstAndLastNameFields = true;
+        Cms::config()->users->showFirstAndLastNameFields = true;
 
         $fullNameField = Mockery::mock(FullNameField::class);
         $fullNameField->required = false;
@@ -549,7 +582,7 @@ describe('Name field validation with field layout', function () {
     });
 
     test('fullName is required when showFirstAndLastNameFields is false and FullNameField is required in SCENARIO_LIVE', function () {
-        Cms::config()->showFirstAndLastNameFields = false;
+        Cms::config()->users->showFirstAndLastNameFields = false;
 
         $fullNameField = Mockery::mock(FullNameField::class);
         $fullNameField->required = true;
@@ -573,7 +606,7 @@ describe('Name field validation with field layout', function () {
     });
 
     test('fullName is not required when showFirstAndLastNameFields is false but FullNameField is not required in SCENARIO_LIVE', function () {
-        Cms::config()->showFirstAndLastNameFields = false;
+        Cms::config()->users->showFirstAndLastNameFields = false;
 
         $fullNameField = Mockery::mock(FullNameField::class);
         $fullNameField->required = false;
@@ -596,7 +629,7 @@ describe('Name field validation with field layout', function () {
     });
 
     test('name field required validation does not apply outside SCENARIO_LIVE', function () {
-        Cms::config()->showFirstAndLastNameFields = true;
+        Cms::config()->users->showFirstAndLastNameFields = true;
 
         $fullNameField = Mockery::mock(FullNameField::class);
         $fullNameField->required = true;
@@ -621,7 +654,7 @@ describe('Name field validation with field layout', function () {
     });
 
     test('handles missing FullNameField gracefully using null coalescing', function () {
-        Cms::config()->showFirstAndLastNameFields = true;
+        Cms::config()->users->showFirstAndLastNameFields = true;
 
         $fieldLayout = Mockery::mock(FieldLayout::class);
         $fieldLayout->shouldReceive('getFirstVisibleElementByType')
@@ -658,7 +691,7 @@ describe('Edge cases', function () {
     });
 
     test('special characters in username are allowed except whitespace', function () {
-        Cms::config()->useEmailAsUsername = false;
+        Cms::config()->users->useEmailAsUsername = false;
 
         $user = UserModel::factory()->createElement();
         $user->username = 'user@name.test_123-abc';

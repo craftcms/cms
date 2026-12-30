@@ -47,7 +47,7 @@ trait PublishesFiles
     private function publishableFilePaths(): array
     {
         return Collection::make($this->publishables)
-            ->map(fn (string $to) => public_path("vendor/{$this->packageName}/{$to}"))
+            ->map(fn (string $to): string => public_path("vendor/{$this->packageName}/{$to}"))
             ->all();
     }
 }

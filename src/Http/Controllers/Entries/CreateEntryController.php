@@ -110,9 +110,9 @@ readonly class CreateEntryController
 
         $editUrl = $entry->getCpEditUrl();
 
-        $response = $this->asModelSuccess($entry, t('{type} created.', [
-            'type' => Entry::displayName(),
-        ]), 'entry', array_filter([
+        // No message: the entry is only a draft until it's saved, which says
+        // "Entry created." itself.
+        $response = $this->asModelSuccess($entry, null, 'entry', array_filter([
             'cpEditUrl' => $this->request->isCpRequest() ? $editUrl : null,
         ]));
 
@@ -164,7 +164,7 @@ readonly class CreateEntryController
             if ($editableSiteIds->count() > 1 && $section->propagationMethod !== PropagationMethod::All) {
                 return response(template('_special/sitepicker', [
                     'siteIds' => $editableSiteIds->all(),
-                    'baseUrl' => sprintf('%s/new', $section->getCpIndexUri()),
+                    'baseUrl' => "entries/$section->handle/new",
                 ]));
             }
 
@@ -243,7 +243,7 @@ readonly class CreateEntryController
             return;
         }
 
-        if ($nextId = $this->request->input('before')) {
+        if ($nextId = $this->request->integer('before')) {
             $nextEntry = $this->entries->getEntryById($nextId, $site->id, [
                 'structureId' => $section->structureId,
             ]);
@@ -253,7 +253,7 @@ readonly class CreateEntryController
             return;
         }
 
-        if ($prevId = $this->request->input('after')) {
+        if ($prevId = $this->request->integer('after')) {
             $prevEntry = $this->entries->getEntryById($prevId, $site->id, [
                 'structureId' => $section->structureId,
             ]);

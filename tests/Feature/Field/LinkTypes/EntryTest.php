@@ -81,3 +81,12 @@ test('selection criteria no longer filters out unpermitted entries directly', fu
 
     expect($selectionCriteria->call($entry))->toBe(['uri' => 'not :empty:']);
 });
+
+test('the picker’s sources stay a list when unpermitted sources are left out', function () {
+    $entry = new Entry([
+        'sources' => ['section:missing', '*'],
+        'showUnpermittedSections' => false,
+    ]);
+
+    expect($entry->pickerConfig()['elementSelectConfig']['sources'])->toBe(['*']);
+});

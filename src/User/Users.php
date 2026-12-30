@@ -29,6 +29,7 @@ use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Assets as AssetsService;
 use CraftCms\Cms\Support\Facades\Folders;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\UserGroups;
 use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\Support\File;
@@ -61,18 +62,22 @@ use CraftCms\Cms\User\Events\UserUnlocking;
 use CraftCms\Cms\User\Events\UserUnsuspended;
 use CraftCms\Cms\User\Events\UserUnsuspending;
 use CraftCms\Cms\User\Models\User as UserModel;
+use CraftCms\Cms\User\Notifications\AccountLockedNotification;
 use CraftCms\Cms\User\Notifications\ActivationNotification;
 use CraftCms\Cms\User\Validation\UserRules;
-use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use DateTimeInterface;
 use Exception;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Container\Attributes\Scoped;
+use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Throwable;
 use Tpetry\QueryExpressions\Function\String\Lower;
@@ -106,9 +111,18 @@ class Users
      */
     public function ensureUserByEmail(string $email): User
     {
+        // Validate the email before looking it up, and match it exactly rather than through the
+        // `email()` query param, which reads `*`, `not`, `:notempty:` and escapes as syntax
+        $newUser = new User;
+        $newUser->email = trim($email);
+
+        if (! $newUser->validate(['email'])) {
+            throw new InvalidArgumentException($newUser->errors()->first('email'));
+        }
+
         /** @var User|null $user */
         $user = User::find()
-            ->email($email)
+            ->where(new Lower('email'), mb_strtolower($newUser->email))
             ->status([UserQuery::STATUS_CREDENTIALED, User::STATUS_INACTIVE])
             ->first();
 
@@ -116,12 +130,7 @@ class Users
             return $user;
         }
 
-        $user = new User;
-        $user->email = $email;
-
-        if (! $user->validate(['email'])) {
-            throw new InvalidArgumentException($user->errors()->first('email'));
-        }
+        $user = $newUser;
 
         if (! $this->elements->saveElement($user, false)) {
             throw new Exception('Unable to save user: '.implode(', ', $user->getFirstErrors()));
@@ -163,7 +172,7 @@ class Users
                 'users.passwordResetRequired as passwordResetRequired',
             ])
             ->status(null)
-            ->where(function (Builder $query) use ($usernameOrEmail) {
+            ->where(function (Builder $query) use ($usernameOrEmail): void {
                 $query->where(new Lower('username'), mb_strtolower($usernameOrEmail))
                     ->orWhere(new Lower('email'), mb_strtolower($usernameOrEmail));
             })
@@ -266,7 +275,7 @@ class Users
      */
     public function sendPasswordResetEmail(User $user): bool
     {
-        return Password::broker(Cms::config()->getAuthPasswordBroker())->sendResetLink(['email' => $user->email]) === Password::RESET_LINK_SENT;
+        return Password::broker(Cms::config()->security->getAuthPasswordBroker())->sendResetLink(['email' => $user->email]) === Password::RESET_LINK_SENT;
     }
 
     /**
@@ -276,7 +285,38 @@ class Users
      */
     public function sendActivationEmail(User $user, ?string $recipient = null): bool
     {
-        $user->notify(new ActivationNotification($this->setVerificationCodeOnUser($user), $user, $recipient));
+        // Users with a password activate through the verify email link; others set their password
+        $token = $user->getHasPassword()
+            ? $this->setEmailVerificationCodeOnUser($user)
+            : $this->setVerificationCodeOnUser($user);
+
+        $user->notify(new ActivationNotification($token, $user, $recipient));
+
+        return true;
+    }
+
+    /**
+     * Sends an email to a user letting them know their account has been locked.
+     *
+     * Users with control panel access get a link to its Forgot Password form. Other users get a link to the
+     * `setPasswordRequestPath` page, if it’s set.
+     *
+     * @param  User  $user  The locked user
+     * @return bool Whether the email was sent successfully.
+     */
+    public function sendAccountLockedEmail(User $user): bool
+    {
+        $siteId = $this->userSiteId($user);
+
+        if ($user->can('accessCp')) {
+            $url = $this->userUrl($user, CpAuthPath::Login->value, true, ['resetPassword' => 1]);
+        } else {
+            $siteHandle = $siteId !== null ? Sites::getSiteById($siteId)?->handle : null;
+            $path = Cms::config()->routing->getSetPasswordRequestPath($siteHandle);
+            $url = $path !== null ? $this->userUrl($user, $path, false) : null;
+        }
+
+        $user->notify(new AccountLockedNotification($url, $siteId ?? Sites::getCurrentSite()->id));
 
         return true;
     }
@@ -320,7 +360,8 @@ class Users
      */
     public function getEmailVerifyUrl(User $user, ?string $token = null): string
     {
-        $fePath = Cms::config()->getVerifyEmailPath();
+        $fePath = Cms::config()->routing->getVerifyEmailPath();
+        $token ??= $this->setEmailVerificationCodeOnUser($user);
 
         return $this->getUserUrl($user, $fePath, CpAuthPath::VerifyEmail->value, $token);
     }
@@ -336,7 +377,8 @@ class Users
      */
     public function getPasswordResetUrl(User $user, ?string $token = null): string
     {
-        $fePath = Cms::config()->getSetPasswordPath();
+        $fePath = Cms::config()->routing->getSetPasswordPath();
+        $token ??= $this->setVerificationCodeOnUser($user);
 
         return $this->getUserUrl($user, $fePath, CpAuthPath::SetPassword->value, $token);
     }
@@ -363,7 +405,7 @@ class Users
         $this->applyUserChanges($user, $changes);
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -429,7 +471,12 @@ class Users
      */
     public function relocateUserPhoto(User $user): void
     {
-        if (! $user->photoId || ($photo = $user->getPhoto()) === null) {
+        if (! $user->photoId || ! app(ProjectConfig::class)->get('users.photoVolumeUid')) {
+            return;
+        }
+
+        $photo = $user->getPhoto();
+        if ($photo === null) {
             return;
         }
 
@@ -475,6 +522,52 @@ class Users
     }
 
     /**
+     * Returns the asset picked in a user’s Photo field, which posts a list of at most one asset ID.
+     *
+     * Adds an error to the user and returns `null` if the asset can’t become their photo.
+     *
+     * @param  list<mixed>  $selection
+     *
+     * @internal
+     *
+     * @throws ValidationException if the selection isn’t a list of at most one asset ID
+     * @throws AuthorizationException if the current user can’t view the asset
+     */
+    public function selectedPhoto(User $user, array $selection): ?Asset
+    {
+        $photoId = Validator::validate(['photo' => $selection], [
+            'photo' => ['array', 'max:1'],
+            'photo.*' => ['required', 'integer'],
+        ])['photo'][0] ?? null;
+
+        if ($photoId === null) {
+            return null;
+        }
+
+        $photo = Asset::findOne((int) $photoId);
+
+        if ($photo === null || ! ImageHelper::canManipulateAsImage($photo->getExtension())) {
+            $user->errors()->add('photo', t('The user photo provided is not an image.'));
+
+            return null;
+        }
+
+        if ($photo->id !== $user->photoId) {
+            Gate::authorize('view', $photo);
+
+            $folder = $this->userPhotoFolder($user);
+
+            if ($photo->volumeId !== $folder->volumeId || $photo->folderId !== $folder->id) {
+                $user->errors()->add('photo', t('The user photo provided is not valid.'));
+
+                return null;
+            }
+        }
+
+        return $photo;
+    }
+
+    /**
      * Returns the folder that a user’s photo should be stored.
      *
      * @throws VolumeException if the user photo volume doesn’t exist
@@ -488,8 +581,8 @@ class Users
         if ($subpath !== '') {
             try {
                 $subpath = renderObjectTemplate($subpath, $user);
-            } catch (Throwable) {
-                throw new InvalidSubpathException($subpath);
+            } catch (Throwable $e) {
+                throw new InvalidSubpathException($subpath, previous: $e);
             }
         }
 
@@ -538,7 +631,7 @@ class Users
             'invalidLoginCount' => null,
         ];
 
-        if (Cms::config()->storeUserIps) {
+        if (Cms::config()->security->storeUserIps) {
             $changes['lastLoginAttemptIp'] = request()->ip();
         }
 
@@ -546,7 +639,7 @@ class Users
         $this->applyUserChanges($user, $changes);
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -566,11 +659,11 @@ class Users
             $now = now('UTC');
             $changes = ['lastInvalidLoginDate' => $now];
 
-            if (Cms::config()->storeUserIps) {
+            if (Cms::config()->security->storeUserIps) {
                 $changes['lastLoginAttemptIp'] = request()->ip();
             }
 
-            $maxInvalidLogins = Cms::config()->maxInvalidLogins;
+            $maxInvalidLogins = Cms::config()->security->maxInvalidLogins;
             $alreadyLocked = (bool) $userModel->locked;
 
             if ($maxInvalidLogins) {
@@ -592,11 +685,22 @@ class Users
         $this->applyUserChanges($user, $changes);
 
         if (! $alreadyLocked && $user->locked) {
+            // Not worth sending if they'll be unlocked in a couple minutes anyway
+            $cooldownDuration = (int) Cms::config()->security->cooldownDuration;
+
+            if (! $cooldownDuration || $cooldownDuration >= 120) {
+                try {
+                    $this->sendAccountLockedEmail($user);
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            }
+
             event(new UserLocked($user));
         }
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -620,19 +724,17 @@ class Users
         $this->validateUserChanges($user, $changes);
         $changes += $this->emailVerificationChanges($user);
 
-        $indexAttributesChanged = DB::transaction(fn () => $this->saveUserChanges($user, $userModel, $changes));
+        $indexAttributesChanged = DB::transaction(fn (): bool => $this->saveUserChanges($user, $userModel, $changes));
         $this->applyUserChanges($user, $changes);
 
         event(new UserActivated($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
     /**
-     * Deactivates a user.
-     *
      * @param  User  $user  The user.
      *
      * @throws Throwable if reasons
@@ -651,7 +753,7 @@ class Users
         event(new UserDeactivated($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -674,7 +776,7 @@ class Users
         if ($userModel->pending) {
             $this->activateUser($user);
         } elseif ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -709,13 +811,11 @@ class Users
         event(new UserUnlocked($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
     /**
-     * Suspends a user.
-     *
      * @param  User  $user  The user.
      *
      * @throws InvalidElementException
@@ -738,7 +838,7 @@ class Users
         event(new UserSuspended($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -761,7 +861,7 @@ class Users
     {
         $userModel = UserModel::findOrFail($user->id);
         $changes = $transition->changes($userModel);
-        $indexAttributesChanged = DB::transaction(fn () => $this->saveUserChanges($user, $userModel, $changes));
+        $indexAttributesChanged = DB::transaction(fn (): bool => $this->saveUserChanges($user, $userModel, $changes));
         $this->applyUserChanges($user, $changes);
 
         return $indexAttributesChanged;
@@ -772,7 +872,7 @@ class Users
     {
         $original = [];
         foreach (array_keys(Arr::except($changes, ['invalidLoginWindowStart'])) as $attribute) {
-            $original[$attribute] = $user->$attribute;
+            $original[$attribute] = $user->{$attribute};
         }
 
         $user->ruleset->useScenario(UserRules::SCENARIO_ACTIVATION);
@@ -805,7 +905,7 @@ class Users
     private function applyUserChanges(User $user, array $changes): void
     {
         foreach (Arr::except($changes, ['invalidLoginWindowStart']) as $attribute => $value) {
-            $user->$attribute = $value;
+            $user->{$attribute} = $value;
         }
     }
 
@@ -842,7 +942,7 @@ class Users
         }
 
         $changes = ['email' => $user->unverifiedEmail, 'unverifiedEmail' => null];
-        if (Cms::config()->useEmailAsUsername) {
+        if (Cms::config()->users->useEmailAsUsername) {
             $changes['username'] = $user->unverifiedEmail;
         }
 
@@ -860,7 +960,7 @@ class Users
      */
     public function destroyOtherSessions(User $user): void
     {
-        DB::transaction(function () use ($user) {
+        DB::transaction(function () use ($user): void {
             $userModel = UserModel::findOrFail($user->id);
             $userModel->setRememberToken(Str::random(60));
             $userModel->save();
@@ -878,7 +978,7 @@ class Users
 
     public function invalidateUserSessions(User $user): void
     {
-        DB::transaction(function () use ($user) {
+        DB::transaction(function () use ($user): void {
             $userModel = UserModel::findOrFail($user->id);
             $userModel->setRememberToken(Str::random(60));
             $userModel->save();
@@ -890,8 +990,6 @@ class Users
     }
 
     /**
-     * Unsuspends a user.
-     *
      * @param  User  $user  The user.
      *
      * @throws InvalidElementException
@@ -909,7 +1007,7 @@ class Users
         event(new UserUnsuspended($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -926,11 +1024,10 @@ class Users
             ->upsert([
                 'userId' => $userId,
                 'message' => $message,
+                'expiryDate' => Query::prepareDateForDb($expiryDate),
                 'dateCreated' => Query::prepareDateForDb(now()),
                 'dateUpdated' => Query::prepareDateForDb(now()),
-            ], ['userId', 'message'], [
-                'expiryDate' => Query::prepareDateForDb($expiryDate),
-            ]);
+            ], ['userId', 'message'], ['expiryDate', 'dateUpdated']);
     }
 
     /**
@@ -959,7 +1056,7 @@ class Users
         return DB::table(Table::SHUNNEDMESSAGES)
             ->where('userId', $userId)
             ->where('message', $message)
-            ->where(function (Builder $query) {
+            ->where(function (Builder $query): void {
                 $query->whereNull('expiryDate')
                     ->orWhere('expiryDate', '>', Query::prepareDateForDb(now()));
             })
@@ -967,31 +1064,90 @@ class Users
     }
 
     /**
-     * Sets a new verification code on the user’s record.
+     * Sets a new verification code on the user’s record, for setting their password.
      *
      * @param  User  $user  The user.
      * @return string The user’s brand new verification code.
      *
      * @throws InvalidElementException if the user doesn't validate
+     *
+     * @see setEmailVerificationCodeOnUser()
      */
     public function setVerificationCodeOnUser(User $user): string
+    {
+        return $this->issueVerificationCode($user, $user);
+    }
+
+    /**
+     * Sets a new email verification code on the user’s record.
+     *
+     * Email verification codes are stored apart from the codes that set passwords, so neither can stand in for the other.
+     *
+     * @param  User  $user  The user.
+     * @return string The user’s brand new email verification code.
+     *
+     * @throws InvalidElementException if the user doesn't validate
+     */
+    public function setEmailVerificationCodeOnUser(User $user): string
+    {
+        return $this->issueVerificationCode($user, $this->emailVerificationTokenOwner($user));
+    }
+
+    /**
+     * Returns whether a code is the user’s current, unexpired email verification code.
+     */
+    public function isEmailVerificationCodeValid(User $user, string $code): bool
+    {
+        /** @var PasswordBroker $broker */
+        $broker = Password::broker(Cms::config()->security->getAuthPasswordBroker());
+
+        return $broker->tokenExists($this->emailVerificationTokenOwner($user), $code);
+    }
+
+    /**
+     * Stores a new code under the given token owner and makes an inactive user pending.
+     *
+     * @throws InvalidElementException if the user doesn't validate
+     */
+    private function issueVerificationCode(User $user, CanResetPassword $tokenOwner): string
     {
         $userModel = UserModel::findOrFail($user->id);
         $changes = UserAccountTransition::SendVerification->changes($userModel);
         $this->validateUserChanges($user, $changes);
 
         /** @var PasswordBroker $broker */
-        $broker = Password::broker(Cms::config()->getAuthPasswordBroker());
-        $token = $broker->createToken($user);
+        $broker = Password::broker(Cms::config()->security->getAuthPasswordBroker());
+        $token = $broker->createToken($tokenOwner);
 
         $indexAttributesChanged = $this->saveUserChanges($user, $userModel, $changes);
         $this->applyUserChanges($user, $changes);
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
 
         return $token;
+    }
+
+    /**
+     * Returns the owner the password broker stores a user’s email verification code under.
+     *
+     * The code is stored under the user’s UID instead of their email address, which is where password reset codes go.
+     * UIDs never contain `@`, so they can’t match an email address.
+     */
+    private function emailVerificationTokenOwner(User $user): CanResetPassword
+    {
+        return new readonly class($user->uid) implements CanResetPassword
+        {
+            public function __construct(private string $uid) {}
+
+            public function getEmailForPasswordReset(): string
+            {
+                return $this->uid;
+            }
+
+            public function sendPasswordResetNotification($token): void {}
+        };
     }
 
     /**
@@ -1005,20 +1161,22 @@ class Users
      */
     public function purgeExpiredPendingUsers(): void
     {
-        if (Cms::config()->purgePendingUsersDuration === 0) {
+        if (Cms::config()->garbageCollection->purgePendingUsersDuration === 0) {
             return;
         }
 
         User::find()
             ->status('pending')
-            ->whereNotExists(function (Builder $query) {
+            ->whereNotExists(function (Builder $query): void {
                 $query->from(Table::PASSWORD_RESET_TOKENS, 'password_reset_tokens')
-                    ->whereColumn('password_reset_tokens.email', 'users.email')
+                    ->where(fn (Builder $query) => $query
+                        ->whereColumn('password_reset_tokens.email', 'users.email')
+                        ->orWhereColumn('password_reset_tokens.email', 'elements.uid'))
                     // Laravel's password broker writes this table, in the system time zone
-                    ->where('password_reset_tokens.created_at', '>=', now()->subSeconds(Cms::config()->purgePendingUsersDuration)->toDateTimeString());
+                    ->where('password_reset_tokens.created_at', '>=', now()->subSeconds(Cms::config()->garbageCollection->purgePendingUsersDuration)->toDateTimeString());
             })
             ->cursor()
-            ->each(function (User $user) {
+            ->each(function (User $user): void {
                 try {
                     $this->elements->deleteElement($user);
                     Log::info("Just deleted pending user $user->username ($user->id), because they took too long to activate their account.", [__METHOD__]);
@@ -1058,7 +1216,7 @@ class Users
             }
         }
 
-        if (empty($removedGroupIds) && empty($newGroupIds)) {
+        if ($removedGroupIds === [] && $newGroupIds === []) {
             // Nothing to do here
             return true;
         }
@@ -1089,7 +1247,7 @@ class Users
             // Add the new groups
             if (! empty($newGroupIds)) {
                 DB::table(Table::USERGROUPS_USERS)
-                    ->insert(array_map(fn (int $groupId) => [
+                    ->insert(array_map(fn (int $groupId): array => [
                         'userId' => $userId,
                         'groupId' => $groupId,
                         'dateCreated' => $now = now('UTC'),
@@ -1118,7 +1276,9 @@ class Users
             newGroupIds: $newGroupIds,
         ));
 
-        $this->invalidateIndexCaches();
+        if ($user = $this->getUserById($userId)) {
+            $this->invalidateIndexCaches($user);
+        }
 
         return true;
     }
@@ -1157,7 +1317,7 @@ class Users
     {
         $groups = $this->getDefaultUserGroups($user);
 
-        if (empty($groups)) {
+        if ($groups === []) {
             return false;
         }
 
@@ -1254,52 +1414,66 @@ class Users
         }
 
         return $userModel->invalidLoginWindowStart
-            ->addSeconds(Cms::config()->invalidLoginWindowDuration)
+            ->addSeconds(Cms::config()->security->invalidLoginWindowDuration)
             ->isFuture();
     }
 
     /**
-     * Sets a new verification code on a user, and returns a verification URL.
+     * Returns a verification URL for a user.
      *
-     * @param  User  $user  The user that should get the new Password Reset URL
+     * @param  User  $user  The user that should get the URL
      * @param  string  $fePath  The URL or path to use if we end up linking to the front end
      * @param  string  $cpPath  The path to use if we end up linking to the control panel
-     * @param  string|null  $token  The password reset token.
-     *
-     * @throws InvalidElementException if the user doesn't validate
+     * @param  string  $token  The verification code.
      *
      * @see getEmailVerifyUrl()
      * @see getPasswordResetUrl()
      */
-    private function getUserUrl(User $user, string $fePath, string $cpPath, ?string $token = null): string
+    private function getUserUrl(User $user, string $fePath, string $cpPath, string $token): string
     {
-        $token ??= $this->setVerificationCodeOnUser($user);
-
         $params = [
             'code' => $token,
             'uid' => $user->uid,
         ];
 
-        $isCpRequest = request()->isCpRequest();
-
         $cp = (
             Edition::get()->value < Edition::Pro->value ||
-            (($isCpRequest || app()->runningInConsole()) && $user->can('accessCp')) ||
+            ((request()->isCpRequest() || app()->runningInConsole()) && $user->can('accessCp')) ||
             (Cms::config()->headlessMode && ! Url::isAbsoluteUrl($fePath))
         );
         $scheme = Url::getSchemeForTokenizedUrl($cp);
-        $siteId = $isCpRequest ? $user->affiliatedSiteId : null;
+
+        return $this->userUrl($user, $cp ? $cpPath : $fePath, $cp, $params, $scheme);
+    }
+
+    /**
+     * Returns the site that URLs sent to a user in an email should use, or `null` for the current site.
+     */
+    private function userSiteId(User $user): ?int
+    {
+        return request()->isCpRequest() ? $user->affiliatedSiteId : null;
+    }
+
+    /**
+     * Returns a control panel or site URL to send to a user in an email.
+     *
+     * @param  array<string, mixed>  $params
+     */
+    private function userUrl(User $user, string $path, bool $cp, array $params = [], ?string $scheme = null): string
+    {
+        $isCpRequest = request()->isCpRequest();
+        $siteId = $this->userSiteId($user);
 
         if (! $cp) {
-            return Url::siteUrl($fePath, $params, $scheme, siteId: $siteId);
+            return Url::siteUrl($path, $params, $scheme, siteId: $siteId);
         }
 
         // Only use cpUrl() if this is a control panel request, or the base control panel URL has been explicitly set,
         // so UrlHelper won't use HTTP_HOST
-        if (Cms::config()->baseCpUrl || $isCpRequest) {
-            $url = Url::cpUrl($cpPath, $params, $scheme);
+        if (Cms::config()->routing->baseCpUrl || $isCpRequest) {
+            $url = Url::cpUrl($path, $params, $scheme);
         } else {
-            $path = Url::prependCpTrigger($cpPath);
+            $path = Url::prependCpTrigger($path);
             $url = Url::siteUrl($path, $params, $scheme, siteId: $siteId);
         }
 
@@ -1332,8 +1506,12 @@ class Users
         return ! $maxUsers || $maxUsers > User::find()->status(null)->count();
     }
 
-    private function invalidateIndexCaches(): void
+    /**
+     * Invalidates the user’s element caches, including cached element index queries, after a change that doesn’t
+     * save the user element.
+     */
+    private function invalidateIndexCaches(User $user): void
     {
-        TagDependency::invalidate(sprintf('element-index-query::%s', User::class));
+        $this->elementCaches->invalidateForElement($user);
     }
 }

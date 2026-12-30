@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\Component;
 use craft\helpers\Cp;
 use craft\test\mockclasses\components\ComponentExample;
@@ -32,55 +34,41 @@ use yii\base\InvalidConfigException;
  */
 class ComponentHelperTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**
-     * @dataProvider validateComponentClassDataProvider
-     * @param bool $expected
-     * @param string $class
      * @phpstan-param class-string $class
-     * @param string|null $instanceOf
      * @phpstan-param class-string|null $instanceOf
-     * @param string $exceptionClass
      * @phpstan-param class-string $exceptionClass
      */
+    #[DataProvider('validateComponentClassDataProvider')]
     public function testValidateComponentClass(bool $expected, string $class, ?string $instanceOf = null, string $exceptionClass = Throwable::class): void
     {
-        self::assertSame($expected, Component::validateComponentClass($class, $instanceOf));
+        $this->assertSame($expected, Component::validateComponentClass($class, $instanceOf));
         if (!$expected) {
-            self::expectException($exceptionClass);
+            $this->expectException($exceptionClass);
             Component::validateComponentClass($class, $instanceOf, true);
         }
     }
 
     /**
      * Tests whether the $callback will evaluate to an instance of the componentInterface.
-     *
-     * @dataProvider successfulComponentCreationDataProvider
-     * @param callable $callback
      */
+    #[DataProvider('successfulComponentCreationDataProvider')]
     public function testSuccessfulComponentCreation(callable $callback): void
     {
-        self::assertInstanceOf(
+        $this->assertInstanceOf(
             ComponentInterface::class,
             $callback()
         );
     }
 
-    /**
-     * @dataProvider failingComponentCreationDataProvider
-     * @param array $settings
-     * @param string|null $desiredParent
-     * @param string $requiredException
-     */
+    #[DataProvider('failingComponentCreationDataProvider')]
     public function testFailedComponentExceptions(array $settings, ?string $desiredParent, string $requiredException): void
     {
         $this->tester->expectThrowable(
             $requiredException,
-            function() use ($settings, $desiredParent) {
+            function () use ($settings, $desiredParent): void {
                 Component::createComponent($settings, $desiredParent);
             }
         );
@@ -93,44 +81,28 @@ class ComponentHelperTest extends TestCase
     {
     }
 
-    /**
-     * @dataProvider mergeSettingsDataProvider
-     * @param array $expected
-     * @param array $config
-     */
+    #[DataProvider('mergeSettingsDataProvider')]
     public function testMergeSettings(array $expected, array $config): void
     {
-        self::assertSame($expected, Component::mergeSettings($config));
+        $this->assertSame($expected, Component::mergeSettings($config));
     }
 
-    /**
-     * @dataProvider iconSvgDataProvider
-     * @param string $needle
-     * @param string|null $icon
-     * @param string $label
-     */
+    #[DataProvider('iconSvgDataProvider')]
     public function testIconSvg(string $needle, ?string $icon, string $label): void
     {
         if ($icon === null) {
-            self::assertStringContainsString($needle, Cp::fallbackIconSvg($label));
+            $this->assertStringContainsString($needle, Cp::fallbackIconSvg($label));
         } else {
-            self::assertStringContainsString($needle, Cp::iconSvg($icon, $label));
+            $this->assertStringContainsString($needle, Cp::iconSvg($icon, $label));
         }
     }
 
-    /**
-     * @dataProvider cleanseConfigDataProvider
-     * @param array $expected
-     * @param array $config
-     */
-    public function testCleanseConfig(array $expected, array $config)
+    #[DataProvider('cleanseConfigDataProvider')]
+    public function testCleanseConfig(array $expected, array $config): void
     {
-        self::assertSame($expected, Component::cleanseConfig($config));
+        $this->assertSame($expected, Component::cleanseConfig($config));
     }
 
-    /**
-     * @return array
-     */
     public static function validateComponentClassDataProvider(): array
     {
         return [
@@ -143,22 +115,19 @@ class ComponentHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function successfulComponentCreationDataProvider(): array
     {
         return [
             'string-to-class-conversion' => [
-                fn() => Component::createComponent(ComponentExample::class),
+                fn (): ComponentInterface => Component::createComponent(ComponentExample::class),
             ],
             'successful-basic' => [
-                fn() => Component::createComponent([
+                fn (): ComponentInterface => Component::createComponent([
                     'type' => ComponentExample::class,
                 ]),
             ],
             'dependency-heavy' => [
-                function() {
+                function () {
                     /** @var DependencyHeavyComponentExample $component */
                     $component = Component::createComponent([
                         'type' => DependencyHeavyComponentExample::class,
@@ -181,8 +150,6 @@ class ComponentHelperTest extends TestCase
     /**
      * Returns data for failed component creations. Defines settings, the required exception
      * and if the 'type' class must have a class as parent.
-     *
-     * @return array
      */
     public static function failingComponentCreationDataProvider(): array
     {
@@ -227,9 +194,6 @@ class ComponentHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function mergeSettingsDataProvider(): array
     {
         $mergedComponentArray = [
@@ -296,9 +260,6 @@ class ComponentHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function iconSvgDataProvider(): array
     {
         return [
@@ -311,9 +272,6 @@ class ComponentHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function cleanseConfigDataProvider(): array
     {
         return [

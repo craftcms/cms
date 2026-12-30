@@ -23,6 +23,8 @@ class Tab extends Container
 
     private bool $deferred = false;
 
+    private bool $hideFooter = false;
+
     /** @param list<Node> $children */
     private function __construct(
         string $uid,
@@ -85,6 +87,17 @@ class Tab extends Container
         return $this;
     }
 
+    /**
+     * Whether the screen's footer, with its Save button, is hidden while the tab is selected, for a tab with
+     * nothing to save, such as one that only lists things edited elsewhere.
+     */
+    public function hideFooter(bool $hideFooter = true): static
+    {
+        $this->hideFooter = $hideFooter;
+
+        return $this;
+    }
+
     public function component(): string
     {
         return 'craft:tab';
@@ -97,6 +110,7 @@ class Tab extends Container
             'icon' => $this->icon,
             'sidebar' => $this->sidebar ?: null,
             'deferred' => $this->deferred ?: null,
+            'hideFooter' => $this->hideFooter ?: null,
         ], fn (string|bool|null $value): bool => $value !== null);
     }
 }

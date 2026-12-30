@@ -26,7 +26,7 @@ trait BackupTrait
         }
 
         $result = spin(
-            callback: function () {
+            callback: function (): bool {
                 try {
                     $this->backupPath = app(Backups::class)->backup();
                 } catch (Throwable $e) {
@@ -64,7 +64,7 @@ trait BackupTrait
             return $flag;
         }
 
-        $backupOnUpdate = Cms::config()->getBackupOnUpdate();
+        $backupOnUpdate = Cms::config()->backups->shouldBackUpOnUpdate();
 
         if (! $this->input->isInteractive()) {
             return $backupOnUpdate;

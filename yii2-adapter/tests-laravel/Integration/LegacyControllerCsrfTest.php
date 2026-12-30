@@ -29,12 +29,12 @@ beforeEach(function(): void {
         ],
     ]);
 
-    YiiEvent::on(UrlManager::class, UrlManager::EVENT_REGISTER_SITE_URL_RULES, function(RegisterUrlRulesEvent $event) {
+    YiiEvent::on(UrlManager::class, UrlManager::EVENT_REGISTER_SITE_URL_RULES, function(RegisterUrlRulesEvent $event): void {
         $event->rules['api/webhook'] = 'test-plugin/webhook/handle';
         $event->rules['api/form'] = 'test-plugin/form/handle';
     });
 
-    YiiEvent::on(UrlManager::class, UrlManager::EVENT_REGISTER_CP_URL_RULES, function(RegisterUrlRulesEvent $event) {
+    YiiEvent::on(UrlManager::class, UrlManager::EVENT_REGISTER_CP_URL_RULES, function(RegisterUrlRulesEvent $event): void {
         $event->rules['test-plugin/webhook'] = 'test-plugin/webhook/handle';
         $event->rules['test-plugin/hook'] = 'test-plugin/hook/handle';
         $event->rules['test-plugin/form'] = 'test-plugin/form/handle';

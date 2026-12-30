@@ -2,9 +2,13 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Support\Facades\Drafts;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Auth;
 
@@ -43,7 +47,8 @@ it('creates a draft and redirects to it', function () {
     get(cp_url('entries/blog/new'))->assertFound()
         ->assertRedirectContains(cp_url('content/entries/blog/'))
         ->assertRedirectContains('draftId')
-        ->assertRedirectContains('fresh=1');
+        ->assertRedirectContains('fresh=1')
+        ->assertNoCpMessages();
 
     getJson(cp_url('entries/blog/new'))
         ->assertJsonStructure([
@@ -52,8 +57,8 @@ it('creates a draft and redirects to it', function () {
             'modelClass',
             'entry',
             'modelId',
-            'message',
-        ]);
+        ])
+        ->assertJsonMissingPath('message');
 });
 
 it('passes the index it was created from on to the editor', function () {
@@ -83,3 +88,27 @@ it('does not assign authors when the section disallows them', function () {
     expect($draft->sectionId)->toBe($section->id)
         ->and($draft->getAuthors())->toBeEmpty();
 });
+
+it('places the new entry before or after an entry in a structure section', function (string $param, array $expectedOrder) {
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [
+        Sites::getPrimarySite()->id => '{slug}',
+    ]);
+    $siteIds = [Sites::getPrimarySite()->id];
+    $first = saveEntryWithSlug($section, $entryType, 'first', $siteIds);
+    $second = saveEntryWithSlug($section, $entryType, 'second', $siteIds);
+    $target = $param === 'before' ? $second : $first;
+
+    $response = getJson(cp_url("entries/$section->handle/new").'?'.http_build_query([$param => $target->id]))
+        ->assertOk()
+        ->json();
+
+    $new = Drafts::applyDraft(Elements::getElementById($response['modelId']));
+    $ids = ['first' => $first->id, 'second' => $second->id, 'new' => $new->id];
+
+    expect(Entry::find()->sectionId($section->id)->status(null)->ids())
+        ->toBe(array_map(fn (string $name) => $ids[$name], $expectedOrder));
+})->with([
+    'before' => ['before', ['first', 'new', 'second']],
+    'after' => ['after', ['first', 'new', 'second']],
+]);

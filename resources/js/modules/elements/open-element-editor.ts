@@ -1,4 +1,5 @@
 import EditElementController from '@/actions/CraftCms/Cms/Http/Controllers/Elements/EditElementController';
+import {getUrl} from '@/common/craft/url';
 import {
   openSlideout,
   type OpenSlideoutOptions,
@@ -14,25 +15,28 @@ export interface EditableElement {
 
 /**
  * Opens an element's editor in a slideout: its own edit screen, or the generic
- * one for an element type that has none.
+ * one for an element type that has none. `query` adds editor params, such as
+ * `prevalidate`.
  */
 export function openElementEditor(
   element: EditableElement,
   elementType: string,
-  options: OpenSlideoutOptions = {}
+  options: OpenSlideoutOptions = {},
+  query: Record<string, string | number> = {}
 ): Promise<SlideoutInstance | null> {
-  const href =
-    element.cpEditUrl ??
-    EditElementController['/{cpTrigger?}/{actionTrigger?}/elements/edit'].url(
-      undefined,
-      {
-        query: {
-          elementType,
-          elementId: element.id,
-          siteId: element.siteId ?? null,
-        },
-      }
-    );
+  const href = element.cpEditUrl
+    ? getUrl(element.cpEditUrl, query)
+    : EditElementController['/{cpTrigger?}/{actionTrigger?}/elements/edit'].url(
+        undefined,
+        {
+          query: {
+            elementType,
+            elementId: element.id,
+            siteId: element.siteId ?? null,
+            ...query,
+          },
+        }
+      );
 
   return openSlideout(href, options);
 }

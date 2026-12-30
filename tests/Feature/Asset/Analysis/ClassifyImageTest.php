@@ -103,6 +103,7 @@ it('makes images filterable by their type', function (): void {
 it('filters images by their type in GraphQL', function (): void {
     $logo = classifiableImage(['type' => 'logo']);
     classifiableImage(['type' => 'photo']);
+    enableGql();
     gqlActivateFullAccessSchema();
 
     graphQL('{ assets(imageType: ["logo"]) { id } }')
@@ -151,6 +152,7 @@ it('keeps what other tasks found in the same request', function (): void {
 
 it('exposes what kind of image an image is to GraphQL', function (): void {
     $asset = classifiableImage(['type' => 'diagram']);
+    enableGql();
     gqlActivateFullAccessSchema();
 
     graphQL("{ asset(id: {$asset->id}) { analysis { type } } }")

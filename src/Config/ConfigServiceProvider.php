@@ -7,7 +7,6 @@ namespace CraftCms\Cms\Config;
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Plugin\PluginSettings;
 use CraftCms\Cms\Support\Arr;
-use CraftCms\Cms\Support\Attributes\EnvName;
 use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\HtmlSanitizer\HtmlSanitizerManager;
@@ -35,7 +34,7 @@ class ConfigServiceProvider extends ServiceProvider
     #[Override]
     public function register(): void
     {
-        Env::extend(fn () => ConstAdapter::class, 'CraftConstAdapter');
+        Env::extend(fn (): string => ConstAdapter::class, 'CraftConstAdapter');
 
         $this->loadEnvironmentVariablesWhenConfigIsCached();
 
@@ -45,13 +44,13 @@ class ConfigServiceProvider extends ServiceProvider
 
         $this->normalizePluginSettings($this->app->make(ConfigRepository::class));
 
-        $this->app->singleton(GeneralConfig::class, function () {
+        $this->app->singleton(GeneralConfig::class, function (): GeneralConfig {
             $repository = $this->app->make(ConfigRepository::class);
 
             return $this->loadGeneralConfig($repository);
         });
 
-        collect($this->configFiles)->each(function (string $file) {
+        collect($this->configFiles)->each(function (string $file): void {
             if ($file === 'general') {
                 return;
             }
@@ -135,7 +134,7 @@ class ConfigServiceProvider extends ServiceProvider
             return;
         }
 
-        collect($this->configFiles)->each(function (string $file) {
+        collect($this->configFiles)->each(function (string $file): void {
             $source = $file === 'twig-sandbox'
                 ? __DIR__.'/../../stubs/twig-sandbox.php.stub'
                 : __DIR__."/../../config/$file.php";
@@ -163,6 +162,8 @@ class ConfigServiceProvider extends ServiceProvider
             }
         }
 
+        $this->applyRenamedEnvironmentOverrides($config);
+
         $envConfig = Env::config($config::class, 'CRAFT_');
         $this->deprecateEnvironmentOverrides($config::class, 'CRAFT_', $envConfig);
         Typecast::properties($config::class, $envConfig);
@@ -187,6 +188,47 @@ class ConfigServiceProvider extends ServiceProvider
     }
 
     /**
+     * Applies environment variables named after renamed settings, such as `CRAFT_ENABLE_GQL` for `gql.enabled`.
+     * Variables named after the new settings, such as `CRAFT_GQL` and `CRAFT_GQL_ENABLED`, are applied after them, so
+     * they win. A variable that's named after both, such as `CRAFT_QUEUE_NAME` for `queueName` and `queue.name`, is
+     * left to the new setting.
+     */
+    private function applyRenamedEnvironmentOverrides(GeneralConfig $config): void
+    {
+        foreach ($config::renamedSettings() as $setting => $newSetting) {
+            $envName = 'CRAFT_'.$this->renamedSettingEnvName($config, $setting, $newSetting);
+
+            if ($envName === 'CRAFT_'.Env::nameForSetting(str_replace('.', '_', $newSetting))) {
+                continue;
+            }
+
+            $value = Env::get($envName);
+
+            if ($value === null) {
+                continue;
+            }
+
+            $this->deprecateEnvironmentOverride($envName, $setting);
+            $config->{$setting} = $value;
+        }
+    }
+
+    /**
+     * Returns the environment variable name a renamed setting had, without the `CRAFT_` prefix. A setting that kept its
+     * name and has an `#[EnvName]` attribute, such as `disable2fa`, keeps the variable name it had, `DISABLE_2FA`.
+     */
+    private function renamedSettingEnvName(GeneralConfig $config, string $setting, string $newSetting): string
+    {
+        [$nested, $property] = array_pad(explode('.', $newSetting, 2), 2, null);
+
+        if ($property === $setting) {
+            return Env::nameForSetting(new ReflectionProperty($config->{$nested}, $property));
+        }
+
+        return Env::nameForSetting($setting);
+    }
+
+    /**
      * Applies `CRAFT_{SETTING}_{NESTED_SETTING}` environment variables to settings that hold config objects, such as
      * `CRAFT_MCP_INSTRUCTIONS` for `mcp.instructions`. Craft applies them after a whole-object variable such as
      * `CRAFT_MCP`, so they override it.
@@ -198,7 +240,7 @@ class ConfigServiceProvider extends ServiceProvider
                 continue;
             }
 
-            $prefix = 'CRAFT_'.str($setting)->snake()->upper()->value().'_';
+            $prefix = 'CRAFT_'.Env::nameForSetting($setting).'_';
             $envConfig = Env::config($nested::class, $prefix);
 
             if ($envConfig === []) {
@@ -209,9 +251,6 @@ class ConfigServiceProvider extends ServiceProvider
 
             Typecast::properties($nested::class, $envConfig);
 
-            // A cached config may share its nested objects with another copy, so change a clone
-            $nested = clone $nested;
-
             foreach ($envConfig as $property => $value) {
                 if (method_exists($nested, $property)) {
                     $nested->{$property}($value);
@@ -219,8 +258,6 @@ class ConfigServiceProvider extends ServiceProvider
                     $nested->{$property} = $value;
                 }
             }
-
-            $config->{$setting} = $nested;
         }
     }
 
@@ -233,11 +270,15 @@ class ConfigServiceProvider extends ServiceProvider
     private function deprecateEnvironmentOverrides(string $class, string $prefix, #[\SensitiveParameter] array $settings, string $settingPrefix = ''): void
     {
         foreach (array_keys($settings) as $setting) {
-            $attribute = Arr::first(new ReflectionProperty($class, $setting)->getAttributes(EnvName::class));
-            $var = $prefix.($attribute?->newInstance()->name ?? str($setting)->snake()->upper()->value());
+            $var = $prefix.Env::nameForSetting(new ReflectionProperty($class, $setting));
 
-            Deprecator::log("env:$var", "Setting `$settingPrefix$setting` with the `$var` environment variable is deprecated. Set it in `config/craft/general.php` instead, using an environment variable that doesn’t start with `CRAFT_`, such as `->allowAdminChanges(env('ALLOW_ADMIN_CHANGES'))`.");
+            $this->deprecateEnvironmentOverride($var, $settingPrefix.$setting);
         }
+    }
+
+    private function deprecateEnvironmentOverride(string $var, string $setting): void
+    {
+        Deprecator::log("env:$var", "Setting `$setting` with the `$var` environment variable is deprecated. Set it in `config/craft/general.php` instead, using an environment variable that doesn’t start with `CRAFT_`, such as `->allowAdminChanges(env('ALLOW_ADMIN_CHANGES'))`.");
     }
 
     private function applyGeneralConfigSetting(GeneralConfig $config, string $setting, mixed $value): void

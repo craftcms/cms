@@ -46,9 +46,9 @@ describe('with the workbench content', function () {
         'php info' => ['utilities/php-info', 'PHP Info'],
         'system messages' => ['utilities/system-messages', 'System Messages'],
         'updates' => ['utilities/updates', 'Updates'],
-        'graphql schemas' => ['graphql/schemas', 'GraphQL Schemas'],
-        'new graphql schema' => ['graphql/schemas/new', 'Create a new GraphQL Schema'],
-        'graphql schema' => [fn () => 'graphql/schemas/'.GqlSchema::query()->where('name', 'Headless front end')->value('id'), 'Headless front end'],
+        'graphql settings' => ['settings/graphql', 'GraphQL Settings'],
+        'new graphql schema' => ['settings/graphql/schemas/new', 'Create a new GraphQL Schema'],
+        'graphql schema' => [fn () => 'settings/graphql/schemas/'.GqlSchema::query()->where('name', 'Headless front end')->value('id'), 'Headless front end'],
         'graphql tokens' => ['graphql/tokens', 'GraphQL Tokens'],
         'new graphql token' => ['graphql/tokens/new', 'Create a new GraphQL token'],
         'graphql token' => [fn () => 'graphql/tokens/'.GqlToken::query()->where('name', 'Front end')->value('id'), 'Front end'],
@@ -64,7 +64,7 @@ describe('with the workbench content', function () {
  * and the uncaught exception page is the framework's debug page in tests, so neither is checked.
  */
 it('renders pages that draw their own document', function (string $path) {
-    $cpTrigger = trim((string) Cms::config()->cpTrigger, '/');
+    $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
 
     assertNoAccessibilityIssues(
         assertNoJavaScriptErrors(visit("/$cpTrigger/workbench/$path")->assertPresent('css=main')),

@@ -36,6 +36,8 @@ export interface SlideoutReloadOptions {
    * props. A failed load then rejects, leaving the screen as it was.
    */
   preserveState?: boolean;
+  /** Fetches this screen instead, from now on. */
+  href?: string;
 }
 
 export interface SlideoutSaveResult {

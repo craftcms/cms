@@ -31,7 +31,7 @@ class PluginServiceProvider extends ServiceProvider
             return;
         }
 
-        Event::listen(CommandStarting::class, function (CommandStarting $event) {
+        Event::listen(CommandStarting::class, function (CommandStarting $event): void {
             if ($event->command === 'vendor:publish' && ! Cms::isInstalled()) {
                 $this->app->make(Plugins::class)->registerPublishablesFromProjectConfigFiles();
             }

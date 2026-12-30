@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Twig\Extensions;
 
+use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Stringable;
 use Override;
 use Twig\Error\RuntimeError;
 use Twig\Extension\AbstractExtension;
@@ -72,16 +72,16 @@ class TextTwigExtension extends AbstractExtension
 
     public function kebabFilter(mixed $string, string $glue = '-', bool $lower = true, bool $removePunctuation = true): string
     {
-        return str($string)
-            ->when($removePunctuation, fn (Stringable $s) => $s->replace(['.', '_', '-'], ' '))
-            ->snake($glue)
-            ->when($lower, fn (Stringable $s) => $s->lower())
-            ->value();
+        $words = Str::toWords((string) $string, $lower, $removePunctuation);
+
+        return implode($glue, Arr::whereNotEmpty(array_map(fn (string $word): string => trim($word, $glue), $words)));
     }
 
     public function camelFilter(mixed $string): string
     {
-        return Str::camel((string) $string);
+        $words = Str::toWords((string) $string, true, true);
+
+        return array_shift($words).implode('', array_map(mb_ucfirst(...), $words));
     }
 
     /**
@@ -94,12 +94,12 @@ class TextTwigExtension extends AbstractExtension
 
     public function pascalFilter(mixed $string): string
     {
-        return Str::pascal((string) $string);
+        return implode('', array_map(mb_ucfirst(...), Str::toWords((string) $string, true, true)));
     }
 
     public function snakeFilter(mixed $string): string
     {
-        return Str::snake((string) $string);
+        return $this->kebabFilter($string, '_');
     }
 
     /**
@@ -135,7 +135,7 @@ class TextTwigExtension extends AbstractExtension
     {
         // http_build_query() encodes objects’ public properties without any sandbox checks
         if ($isSandboxed && is_array($url)) {
-            array_walk_recursive($url, function (mixed $value) {
+            array_walk_recursive($url, function (mixed $value): void {
                 if (is_object($value)) {
                     throw new RuntimeError('Arrays passed to the "url_encode" filter must not contain objects in sandbox mode.');
                 }
@@ -175,7 +175,7 @@ class TextTwigExtension extends AbstractExtension
                 $regex === false ||
                 (
                     $regex === null &&
-                    Collection::make($search)->keys()->doesntContain(fn (string $pattern) => $this->isRegex($pattern))
+                    Collection::make($search)->keys()->doesntContain(fn (string $pattern): bool => $this->isRegex($pattern))
                 )
             ) {
                 return strtr($str, $search);
@@ -201,10 +201,6 @@ class TextTwigExtension extends AbstractExtension
             return false;
         }
 
-        if (preg_match('/(?<!\\\)\//', $match[1])) {
-            return false;
-        }
-
-        return true;
+        return ! preg_match('/(?<!\\\)\//', $match[1]);
     }
 }

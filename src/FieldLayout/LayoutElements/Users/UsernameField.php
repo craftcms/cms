@@ -10,7 +10,9 @@ use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
 use CraftCms\Cms\FieldLayout\LayoutElements\TextField;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Ui\Contracts\Control;
+use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 use Override;
 
@@ -67,14 +69,34 @@ class UsernameField extends TextField
     #[Override]
     protected function uiControl(FieldLayoutElementContext $context): ?Control
     {
-        return Cms::config()->useEmailAsUsername ? null : parent::uiControl($context);
+        if (Cms::config()->users->useEmailAsUsername) {
+            return null;
+        }
+
+        $control = parent::uiControl($context);
+
+        // Show the username as read-only if the current user can't change it
+        if (
+            $control?->getMode() === ControlMode::Editable &&
+            $context->element instanceof User &&
+            ! Gate::check('changeUsername', $context->element)
+        ) {
+            $control->mode(ControlMode::ReadOnly);
+        }
+
+        return $control;
     }
 
     #[Override]
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
-        if (Cms::config()->useEmailAsUsername) {
+        if (Cms::config()->users->useEmailAsUsername) {
             return null;
+        }
+
+        if (! $static && $element instanceof User) {
+            // Show the username as read-only if the current user can't change it
+            $static = ! Gate::check('changeUsername', $element);
         }
 
         return parent::inputHtml($element, $static);

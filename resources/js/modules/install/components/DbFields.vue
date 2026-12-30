@@ -63,7 +63,7 @@
         id="db-host"
         v-model="host"
         :placeholder="currentDefaults.host ?? undefined"
-        :error="errors?.host"
+        :error="errors?.host || errors?.server"
       />
     </div>
 
@@ -79,10 +79,6 @@
         :error="errors?.port"
       />
     </div>
-
-    <ul class="error-list col-span-full" v-if="errors?.server">
-      <li>{{ errors?.server }}</li>
-    </ul>
   </div>
 
   <div class="grid grid-cols-2 gap-2" v-if="!isSqlite">
@@ -93,7 +89,7 @@
         id="db-username"
         v-model="username"
         :placeholder="currentDefaults.username ?? undefined"
-        :error="errors?.username"
+        :error="errors?.username || errors?.user"
       />
     </div>
 
@@ -106,10 +102,6 @@
         :error="errors?.password"
       />
     </div>
-
-    <ul class="error-list col-span-2" v-if="errors?.user">
-      <li>{{ errors?.user }}</li>
-    </ul>
   </div>
 
   <div class="grid grid-cols-4 gap-2">

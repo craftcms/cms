@@ -61,7 +61,7 @@ trait OverridesResults
         $result = $this->getResultOverride();
 
         if ($result !== null) {
-            $this->collectCacheInfoForLoadedElements($result);
+            $this->collectLoadedElementDependencies($result);
         }
 
         return $result;

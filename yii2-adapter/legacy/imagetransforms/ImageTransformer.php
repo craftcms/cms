@@ -54,17 +54,11 @@ class ImageTransformer extends Component implements EagerImageTransformerInterfa
         return $this->_transformer ??= new NewImageTransformer();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function getTransformUrl(Asset $asset, ImageTransform $imageTransform, bool $immediately): string
     {
         return $this->transformer()->getTransformUrl($asset, $imageTransform, $immediately);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function invalidateAssetTransforms(Asset $asset): void
     {
         $this->transformer()->invalidateAssetTransforms($asset);
@@ -76,17 +70,15 @@ class ImageTransformer extends Component implements EagerImageTransformerInterfa
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @param array<Asset|array<string, mixed>> $assets Assets, or asset rows with at least `id`, as Craft 5 accepted.
      */
     public function eagerLoadTransforms(array $transforms, array $assets): void
     {
-        $rowIds = array_column(array_filter($assets, fn(mixed $asset): bool => !$asset instanceof Asset), 'id');
+        $rowIds = array_column(array_filter($assets, fn (mixed $asset): bool => !$asset instanceof Asset), 'id');
 
         if ($rowIds !== []) {
             $assets = [
-                ...array_filter($assets, fn(mixed $asset): bool => $asset instanceof Asset),
+                ...array_filter($assets, fn (mixed $asset): bool => $asset instanceof Asset),
                 ...Asset::find()->id($rowIds)->site('*')->unique()->status(null)->all(),
             ];
         }
@@ -130,73 +122,46 @@ class ImageTransformer extends Component implements EagerImageTransformerInterfa
         return $this->transformer()->getTransformIndexModelById($transformId);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function startImageEditing(Asset $asset): void
     {
         $this->transformer()->startImageEditing($asset);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function flipImage(bool $flipX, bool $flipY): void
     {
         $this->transformer()->flipImage($flipX, $flipY);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function scaleImage(int $width, int $height): void
     {
         $this->transformer()->scaleImage($width, $height);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function rotateImage(float $degrees): void
     {
         $this->transformer()->rotateImage($degrees);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function getEditedImageWidth(): int
     {
         return $this->transformer()->getEditedImageWidth();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function getEditedImageHeight(): int
     {
         return $this->transformer()->getEditedImageHeight();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function crop(int $x, int $y, int $width, int $height): void
     {
         $this->transformer()->crop($x, $y, $width, $height);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function finishImageEditing(): string
     {
         return $this->transformer()->finishImageEditing();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function cancelImageEditing(): string
     {
         return $this->transformer()->cancelImageEditing();
@@ -204,7 +169,7 @@ class ImageTransformer extends Component implements EagerImageTransformerInterfa
 
     public static function registerEvents(): void
     {
-        EventFacade::listen(ImageTransforming::class, function(ImageTransforming $event) {
+        EventFacade::listen(ImageTransforming::class, function (ImageTransforming $event): void {
             $legacyTransformer = Craft::$app->getImageTransforms()->getImageTransformer(self::class);
 
             if (!$legacyTransformer->hasEventHandlers(self::EVENT_TRANSFORM_IMAGE)) {
@@ -222,7 +187,7 @@ class ImageTransformer extends Component implements EagerImageTransformerInterfa
             $event->tempPath = $legacyEvent->tempPath;
         });
 
-        EventFacade::listen(DeletingTransformedImage::class, function(DeletingTransformedImage $event) {
+        EventFacade::listen(DeletingTransformedImage::class, function (DeletingTransformedImage $event): void {
             $legacyTransformer = Craft::$app->getImageTransforms()->getImageTransformer(self::class);
 
             if (!$legacyTransformer->hasEventHandlers(self::EVENT_DELETE_TRANSFORMED_IMAGE)) {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,12 +21,6 @@ use CraftCms\Cms\User\Elements\User;
  */
 class AuthorizationCheckEvent extends Event
 {
-    /**
-     * Constructor
-     *
-     * @param User $user
-     * @param array $config
-     */
     public function __construct(User $user, array $config = [])
     {
         $this->user = $user;

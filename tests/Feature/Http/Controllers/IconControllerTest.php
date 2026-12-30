@@ -67,6 +67,20 @@ describe('iconSvg', function () {
             ->assertJsonStructure(['iconSvg']);
     });
 
+    test('svg picks the icon from the query string on GET requests, not the request body', function () {
+        $gear = get(action([IconController::class, 'svg'], ['icon' => 'gear']))->json('iconSvg');
+
+        $this->json('GET', action([IconController::class, 'svg'], ['icon' => 'gear']), ['icon' => 'info'])
+            ->assertOk()
+            ->assertExactJson(['iconSvg' => $gear]);
+        $this->json('GET', action([IconController::class, 'svg']), ['icon' => 'gear'])
+            ->assertJsonValidationErrors(['icon']);
+        // QUERY requests carry their input in the body.
+        $this->json('QUERY', action([IconController::class, 'svg']), ['icon' => 'gear'])
+            ->assertOk()
+            ->assertExactJson(['iconSvg' => $gear]);
+    });
+
     test('svg requires icon parameter', function () {
         postJson(action([IconController::class, 'svg']))
             ->assertJsonValidationErrors(['icon']);

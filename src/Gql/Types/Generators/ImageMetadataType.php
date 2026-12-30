@@ -31,7 +31,7 @@ class ImageMetadataType implements GeneratorInterface, SingleGeneratorInterface
     {
         $typeName = self::getName();
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn () => new ImageMetadata([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): ImageMetadata => new ImageMetadata([
             'name' => $typeName,
             'fields' => function () use ($typeName) {
                 $fields = [

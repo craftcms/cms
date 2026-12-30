@@ -35,7 +35,7 @@ it('says when the featured plugins couldn’t be loaded', async () => {
   const root = document.createElement('div');
   app = createApp({render: () => h(IndexPage)});
   app.mount(root);
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await getFeaturedSections.mock.results[0]!.value.catch(() => {});
   await nextTick();
 
   expect(root.querySelector('craft-spinner')).toBeNull();

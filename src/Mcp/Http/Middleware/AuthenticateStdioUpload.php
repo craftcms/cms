@@ -16,8 +16,9 @@ use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use function CraftCms\Cms\craftAuth;
 
 /**
- * Authenticates a request to an upload session started over stdio by the session’s credential, sent as a bearer
- * token, and acts as the user who started the session, so the session’s ownership and permission checks still apply.
+ * Authenticates a request to an MCP upload session by the session’s credential, sent as a bearer token, and acts as the
+ * user who started the session, so the session’s ownership and permission checks still apply. Sessions started over
+ * stdio and HTTP both use it.
  *
  * @since 6.0.0
  */

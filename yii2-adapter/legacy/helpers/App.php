@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,6 +12,7 @@ use Closure;
 use Craft;
 use craft\behaviors\SessionBehavior;
 use craft\config\DbConfig;
+use craft\config\GeneralConfig;
 use craft\db\Command;
 use craft\db\Connection;
 use craft\db\mysql\Schema as MysqlSchema;
@@ -18,6 +20,8 @@ use craft\db\pgsql\Schema as PgsqlSchema;
 use craft\db\Query;
 use craft\db\sqlite\Schema as SqliteSchema;
 use craft\db\Table;
+use craft\filters\ConditionalFilterTrait;
+use craft\filters\SiteFilterTrait;
 use craft\mail\Mailer;
 use craft\mail\Message;
 use craft\models\MailSettings;
@@ -35,6 +39,7 @@ use CraftCms\Cms\Email\Data\EmailSettings;
 use CraftCms\Cms\License\License;
 use CraftCms\Cms\ProjectConfig\ProjectConfig as ProjectConfigService;
 use CraftCms\Cms\Support\Env;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\PHP;
 use CraftCms\Cms\Support\Str;
@@ -44,9 +49,18 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Yii2Adapter\Cache;
 use CraftCms\Yii2Adapter\LooseEnds\LegacyUsage;
 use InvalidArgumentException;
+use yii\base\Action;
+use yii\base\ActionFilter;
+use yii\base\Controller;
 use yii\base\Event;
 use yii\base\Exception;
+use yii\base\Module;
 use yii\db\Exception as DbException;
+use yii\filters\AccessControl;
+use yii\filters\AccessRule;
+use yii\filters\auth\AuthMethod;
+use yii\filters\auth\CompositeAuth;
+use yii\filters\VerbFilter;
 use yii\mutex\FileMutex;
 use yii\mutex\MysqlMutex;
 use yii\mutex\PgsqlMutex;
@@ -71,7 +85,6 @@ class App
     /**
      * Returns whether Dev Mode is enabled.
      *
-     * @return bool
      * @since 4.0.0
      * @deprecated 6.0.0 use `app()->hasDebugModeEnabled()` instead.
      */
@@ -116,7 +129,6 @@ class App
      *
      * @param class-string $class The class name
      * @param string|null $envPrefix The environment variable name prefix
-     * @return array
      * @phpstan-return array<string, mixed>
      * @since 4.0.0
      */
@@ -142,7 +154,6 @@ class App
      * $value2 = App::parseEnv('@webroot');
      * ```
      *
-     * @param string|null $value
      * @return string|bool|null The parsed value, or the original value if it didn’t
      * reference an environment variable and/or alias.
      * @since 3.7.29
@@ -163,8 +174,6 @@ class App
      * $status = App::parseBooleanEnv('$SYSTEM_STATUS') ?? false;
      * ```
      *
-     * @param mixed $value
-     * @return bool|null
      * @since 3.7.29
      * @deprecated 6.0.0 use {@see Env::parseBoolean()} instead.
      */
@@ -193,7 +202,6 @@ class App
      *
      * @param string $name The option name, beginning with `--` or `-`
      * @param bool $unset Whether the option should be removed from `argv` if found
-     * @return string|float|int|bool|null
      * @since 4.0.0
      * @deprecated 6.0.0
      */
@@ -251,7 +259,7 @@ class App
      */
     public static function editions(): array
     {
-        return array_map(fn(Edition $edition) => $edition->value, Edition::cases());
+        return array_map(fn (Edition $edition): int => $edition->value, Edition::cases());
     }
 
     /**
@@ -349,8 +357,6 @@ class App
     /**
      * Removes distribution info from a version string, and returns the highest version number found in the remainder.
      *
-     * @param string $version
-     * @return string
      * @deprecated 6.0.0 use `CraftCms\Cms\normalizeVersion($version)` instead.
      */
     public static function normalizeVersion(string $version): string
@@ -460,7 +466,6 @@ class App
      * Returns a humanized class name.
      *
      * @param class-string $class
-     * @return string
      * @deprecated 6.0.0
      */
     public static function humanizeClass(string $class): string
@@ -484,9 +489,7 @@ class App
     /**
      * Calls the given closure with all error reporting silenced, and returns its response.
      *
-     * @param Closure|string $callable
      * @param int|null $mask Error levels to suppress, default value NULL indicates all warnings and below.
-     * @return mixed
      * @since 5.0.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\silence()} instead.
      */
@@ -507,7 +510,6 @@ class App
      * Returns the backtrace as a string (omitting the final frame where this method was called).
      *
      * @param int $limit The max number of stack frames to be included (0 means no limit)
-     * @return string
      * @since 3.0.13
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\backTraceAsString()} instead.
      */
@@ -519,7 +521,6 @@ class App
     /**
      * Returns whether the `CRAFT_EPHEMERAL` environment variable is enabled.
      *
-     * @return bool
      * @since 3.4.0
      * @deprecated 6.0.0 Craft no longer changes its behavior based on `CRAFT_EPHEMERAL`. Check whether the path you write to is writable instead.
      */
@@ -579,7 +580,6 @@ class App
     /**
      * Returns whether Craft is logging to stdout/stderr.
      *
-     * @return bool
      * @since 4.0.0
      */
     public static function isStreamLog(): bool
@@ -632,12 +632,11 @@ class App
     /**
      * Returns the `assetManager` component config for web requests.
      *
-     * @return array
      * @since 3.0.18
      */
     public static function assetManagerConfig(): array
     {
-        $generalConfig = \craft\config\GeneralConfig::current();
+        $generalConfig = GeneralConfig::current();
 
         return [
             'class' => AssetManager::class,
@@ -651,6 +650,7 @@ class App
                     'sourcePath' => null,
                     'js' => [
                         craftAsset('legacy/jquery/dist/jquery.js'),
+                        craftAsset('legacy/jquery/dist/jquery-migrate.js'),
                     ],
                 ],
             ],
@@ -660,7 +660,6 @@ class App
     /**
      * Returns the `cache` component config.
      *
-     * @return array
      * @since 3.0.18
      */
     public static function cacheConfig(): array
@@ -678,7 +677,6 @@ class App
      * Returns the `db` component config.
      *
      * @param DbConfig|null $dbConfig The database config settings
-     * @return array
      * @since 3.0.18
      */
     public static function dbConfig(?DbConfig $dbConfig = null): array
@@ -687,7 +685,13 @@ class App
             $dbConfig = Craft::$app->getConfig()->getDb();
         }
 
-        $driver = $dbConfig->dsn ? Db::parseDsn($dbConfig->dsn, 'driver') : config('database.default');
+        $connection = config('database.default');
+        $driver = $dbConfig->dsn ? Db::parseDsn($dbConfig->dsn, 'driver') : config("database.connections.$connection.driver");
+
+        // Craft’s MySQL classes support MariaDB too
+        if ($driver === 'mariadb') {
+            $driver = Connection::DRIVER_MYSQL;
+        }
 
         if ($driver === Connection::DRIVER_MYSQL) {
             $schemaConfig = [
@@ -714,7 +718,7 @@ class App
             'username' => $dbConfig->user,
             'password' => $dbConfig->password,
             'charset' => $dbConfig->getCharset(),
-            'tablePrefix' => config("database.connections.$driver.prefix") ?: ($dbConfig->tablePrefix ?? ''),
+            'tablePrefix' => config("database.connections.$connection.prefix") ?: ($dbConfig->tablePrefix ?? ''),
             'enableLogging' => app()->hasDebugModeEnabled(),
             'enableProfiling' => app()->hasDebugModeEnabled(),
             'schemaMap' => [
@@ -728,7 +732,7 @@ class App
         ];
 
         if ($driver === Connection::DRIVER_PGSQL && $dbConfig->setSchemaOnConnect && $dbConfig->schema) {
-            $config['on afterOpen'] = function(Event $event) use ($dbConfig) {
+            $config['on afterOpen'] = function (Event $event) use ($dbConfig): void {
                 /** @var Connection $db */
                 $db = $event->sender;
                 $db->createCommand("SET search_path TO $dbConfig->schema;")->execute();
@@ -741,7 +745,6 @@ class App
     /**
      * Returns the system email settings.
      *
-     * @return MailSettings
      * @since 3.1.0
      */
     public static function mailSettings(): MailSettings
@@ -754,7 +757,6 @@ class App
      * Returns the `mailer` component config.
      *
      * @param MailSettings|null $settings The system mail settings
-     * @return array
      * @phpstan-return array{class:class-string<Mailer>}
      * @since 3.0.18
      */
@@ -767,7 +769,7 @@ class App
             );
         }
 
-        if ($settings && !empty($settings->siteOverrides)) {
+        if ($settings && $settings->siteOverrides !== []) {
             LegacyUsage::record(
                 'craft\\models\\MailSettings::$siteOverrides',
                 '`craft\\models\\MailSettings::$siteOverrides` is deprecated and no longer has any effect. Use the email settings in Settings → Email instead.',
@@ -799,7 +801,6 @@ class App
     /**
      * Returns a database-based mutex driver config.
      *
-     * @return array
      * @since 4.6.0
      */
     public static function dbMutexConfig(): array
@@ -827,13 +828,12 @@ class App
      * when Dev Mode is enabled.
      * :::
      *
-     * @return array
      * @since 3.0.18
      * @deprecated in 4.6.0
      */
     public static function mutexConfig(): array
     {
-        $generalConfig = \craft\config\GeneralConfig::current();
+        $generalConfig = GeneralConfig::current();
 
         return [
             'class' => FileMutex::class,
@@ -856,7 +856,6 @@ class App
     /**
      * Returns the `session` component config for web requests.
      *
-     * @return array
      * @since 3.0.18
      */
     public static function sessionConfig(): array
@@ -873,7 +872,6 @@ class App
     /**
      * Returns the `user` component config for web requests.
      *
-     * @return array
      * @since 3.0.18
      */
     public static function userConfig(): array
@@ -882,7 +880,7 @@ class App
         $generalConfig = Craft::$app->getConfig()->getConfigSettings(Config::CATEGORY_GENERAL);
 
         if (app()->runningInConsole() || request()->isSiteRequest()) {
-            $loginUrl = Url::siteUrl($generalConfig->getLoginPath());
+            $loginUrl = Url::siteUrl($generalConfig->routing->getLoginPath());
         } else {
             $loginUrl = Url::cpUrl(Request::CP_PATH_LOGIN);
         }
@@ -900,7 +898,6 @@ class App
     /**
      * Returns the `view` component config.
      *
-     * @return array
      * @since 3.0.18
      */
     public static function viewConfig(): array
@@ -923,12 +920,11 @@ class App
     /**
      * Returns the `request` component config for web requests.
      *
-     * @return array
      * @since 3.0.18
      */
     public static function webRequestConfig(): array
     {
-        $generalConfig = \craft\config\GeneralConfig::current();
+        $generalConfig = GeneralConfig::current();
 
         $config = [
             'class' => WebRequest::class,
@@ -964,7 +960,6 @@ class App
     /**
      * Returns the `response` component config for web requests.
      *
-     * @return array
      * @since 3.3.0
      */
     public static function webResponseConfig(): array
@@ -988,7 +983,6 @@ class App
     /**
      * Creates a locale object that should be used for date and number formatting.
      *
-     * @return Locale
      * @since 3.6.0
      * @deprecated 6.0.0 use {I18N::getFormattingLocale()} instead.
      */
@@ -999,9 +993,6 @@ class App
 
     /**
      * Returns all known licensing issues.
-     *
-     * @param bool $withUnresolvables
-     * @param bool $fetch
      *
      * @return array{0:string,1:string,2:array|null}[]
      * @internal
@@ -1015,7 +1006,6 @@ class App
     /**
      * Returns the license_shun cookie name.
      *
-     * @return string
      * @internal
      * @deprecated 6.0.0 use {@see License::shunCookieName()} instead.
      */
@@ -1027,9 +1017,6 @@ class App
     /**
      * Returns a hash of the given licensing issues.
      *
-     * @param array $issues
-     *
-     * @return string
      * @internal
      * @deprecated 6.0.0 use {@see License::issuesHash()} instead.
      */
@@ -1051,7 +1038,7 @@ class App
     public static function configure(object $object, array $properties): void
     {
         foreach ($properties as $name => $value) {
-            $object->$name = $value;
+            $object->{$name} = $value;
         }
     }
 
@@ -1104,5 +1091,215 @@ class App
         } catch (DbException) {
             return Craft::$app->getCache()->get($assetManager->getCacheKeyForPathHash($hash));
         }
+    }
+
+    /**
+     * Normalizes an action or controller ID that Yii 2.0.55 and earlier accepted with a hyphen before a digit or
+     * underscore, such as `step-2`, to the ID Yii accepts now, such as `step2`. IDs that Yii never accepted, such as
+     * `-2fa`, are returned unchanged.
+     *
+     * @internal
+     */
+    public static function normalizeActionId(string $id): string
+    {
+        if (!preg_match('/^(?:[a-z0-9_]+-)*[a-z0-9_]+$/', $id)) {
+            return $id;
+        }
+
+        return preg_replace('/-(?=[0-9_])/', '', $id);
+    }
+
+    /**
+     * Creates a controller action, resolving IDs that Yii 2.0.55 and earlier accepted with a hyphen before a digit or
+     * underscore. The action gets the normalized ID, so access checks see the same ID for either form, and the old
+     * form is logged as deprecated.
+     *
+     * @param callable(string):(\yii\base\Action|null) $create The controller’s parent `createAction()` method
+     * @internal
+     */
+    public static function createAction(Controller $controller, string $id, callable $create): ?Action
+    {
+        if ($id === '') {
+            $id = $controller->defaultAction;
+        }
+
+        $action = $create($id);
+        if ($action !== null) {
+            return $action;
+        }
+
+        $normalizedId = static::normalizeActionId($id);
+        if ($normalizedId === $id) {
+            return null;
+        }
+
+        // Only restore inline actions, so the alias never runs an action from actions() that it didn't run before
+        if (isset($controller->actions()[$normalizedId])) {
+            return null;
+        }
+
+        $action = $create($normalizedId);
+        if ($action === null) {
+            return null;
+        }
+
+        // Yii's action filters match the action ID, so resolving the alias must not change which of them apply.
+        // runAction() sets the requested and current actions before it attaches behaviors, so behaviors() sees them here too.
+        $previousRequestedAction = Craft::$app->requestedAction;
+        $previousAction = $controller->action;
+        Craft::$app->requestedAction ??= $action;
+        $controller->action = $action;
+        try {
+            $filtersMatch = self::actionFiltersMatchAlike($controller, $id, $normalizedId);
+        } finally {
+            Craft::$app->requestedAction = $previousRequestedAction;
+            $controller->action = $previousAction;
+        }
+        if (!$filtersMatch) {
+            return null;
+        }
+
+        $route = $controller->getUniqueId() . "/$id";
+        Deprecator::log("action:$route", "The `$route` route is deprecated. Use `{$action->getUniqueId()}` instead.");
+
+        return $action;
+    }
+
+    /**
+     * Returns whether the action filters attached to a controller and its modules treat two of its action IDs alike. Filters
+     * with their own action ID or activation logic count as different, unless they're Craft's conditional filters and
+     * neither ID activates them.
+     */
+    private static function actionFiltersMatchAlike(Controller $controller, string $id1, string $id2): bool
+    {
+        $owners = [$controller];
+        for ($module = $controller->module; $module !== null; $module = $module->module) {
+            $owners[] = $module;
+        }
+
+        // Getting behaviors attaches them, which a request normally does later, after beforeAction() setup. When they
+        // aren't attached yet, inspect a clone's, so the owner still attaches its own at the usual point.
+        $behaviorsProperty = new \ReflectionProperty(\yii\base\Component::class, '_behaviors');
+
+        foreach ($owners as $owner) {
+            if ($behaviorsProperty->getValue($owner) !== null) {
+                $behaviors = $owner->getBehaviors();
+            } elseif ($owner === $controller && $controller->action !== null) {
+                // Give the clone its own copy of the action, as the current and requested action, so behaviors() sees
+                // the same action-controller relationship it does during the request
+                $inspected = clone $controller;
+                $inspected->action = clone $controller->action;
+                $inspected->action->controller = $inspected; // @phpstan-ignore assign.propertyType (Action's controller template is covariant)
+                $requestedAction = Craft::$app->requestedAction;
+                if ($requestedAction === $controller->action) {
+                    Craft::$app->requestedAction = $inspected->action;
+                }
+                try {
+                    $behaviors = $inspected->getBehaviors();
+                } finally {
+                    Craft::$app->requestedAction = $requestedAction;
+                }
+            } else {
+                $behaviors = (clone $owner)->getBehaviors();
+            }
+            foreach ($behaviors as $behavior) {
+                // VerbFilter isn't an ActionFilter, but it looks up the action ID too
+                if ($behavior instanceof VerbFilter) {
+                    // Compare the verbs the way VerbFilter checks them: uppercased, in any order
+                    $verbs = function (string $id) use ($behavior): ?array {
+                        $verbs = $behavior->actions[$id] ?? $behavior->actions['*'] ?? null;
+                        if ($verbs === null) {
+                            return null;
+                        }
+                        $verbs = array_unique(array_map(strtoupper(...), $verbs));
+                        sort($verbs);
+                        return $verbs;
+                    };
+                    if ($verbs($id1) !== $verbs($id2)) {
+                        return false;
+                    }
+                    continue;
+                }
+
+                if (!$behavior instanceof ActionFilter) {
+                    continue;
+                }
+
+                // A custom getActionId() changes the IDs that only/except see
+                if ((new \ReflectionMethod($behavior, 'getActionId'))->getDeclaringClass()->name !== ActionFilter::class) {
+                    return false;
+                }
+
+                // A custom isActive() may ignore only/except. Craft's conditional filters check them first, through
+                // the parent's isActive(), so they're only safe when the parent is ActionFilter's.
+                $isActive = new \ReflectionMethod($behavior, 'isActive');
+                $customIsActive = $isActive->getDeclaringClass()->name !== ActionFilter::class;
+                if ($customIsActive && (
+                    !in_array($isActive->getFileName(), [
+                        (new \ReflectionClass(ConditionalFilterTrait::class))->getFileName(),
+                        (new \ReflectionClass(SiteFilterTrait::class))->getFileName(),
+                    ], true) ||
+                    (new \ReflectionMethod(get_parent_class($isActive->class), 'isActive'))->getDeclaringClass()->name !== ActionFilter::class
+                )) {
+                    return false;
+                }
+
+                // Mirror ActionFilter::getActionId() and its wildcard matching
+                $matchesAny = function (array $patterns, string $id) use ($controller, $owner): bool {
+                    if ($owner instanceof Module) {
+                        $mid = $owner->getUniqueId();
+                        $id = $controller->getUniqueId() . "/$id";
+                        if ($mid !== '') {
+                            $id = substr($id, strlen($mid) + 1);
+                        }
+                    }
+                    foreach ($patterns as $pattern) {
+                        if (\yii\helpers\StringHelper::matchWildcard($pattern, $id)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                };
+                $applies = fn (string $id): bool => (empty($behavior->only) || $matchesAny($behavior->only, $id)) && !$matchesAny($behavior->except, $id);
+
+                $active = $applies($id1);
+                if ($active !== $applies($id2)) {
+                    return false;
+                }
+                if (!$active) {
+                    continue;
+                }
+
+                // Conditional filters' `when` callbacks may check the action ID
+                if ($customIsActive) {
+                    return false;
+                }
+
+                // Auth methods skip authentication for the actions in `optional`, and composite ones check each of
+                // their auth methods' own selectors
+                if ($behavior instanceof AuthMethod && (
+                    ($behavior instanceof CompositeAuth && !empty($behavior->authMethods)) ||
+                    (new \ReflectionMethod($behavior, 'isOptional'))->getDeclaringClass()->name !== AuthMethod::class ||
+                    $matchesAny($behavior->optional, $id1) !== $matchesAny($behavior->optional, $id2)
+                )) {
+                    return false;
+                }
+
+                // Access rules match the action ID too
+                if ($behavior instanceof AccessControl) {
+                    foreach ($behavior->rules as $rule) {
+                        // Custom rule objects, custom rule classes, and match callbacks may check the action ID
+                        if (!$rule instanceof AccessRule || $rule::class !== AccessRule::class || isset($rule->matchCallback)) {
+                            return false;
+                        }
+                        if (in_array($id1, $rule->actions ?? [], true) !== in_array($id2, $rule->actions ?? [], true)) {
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+
+        return true;
     }
 }

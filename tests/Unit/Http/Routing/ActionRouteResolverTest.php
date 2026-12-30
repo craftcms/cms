@@ -9,8 +9,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function () {
-    Cms::config()->cpTrigger = 'admin';
-    Cms::config()->actionTrigger = 'actions';
+    Cms::config()->routing->cpTrigger = 'admin';
+    Cms::config()->routing->actionTrigger = 'actions';
 });
 
 it('resolves site action routes from the request path', function () {
@@ -37,7 +37,7 @@ it('resolves control panel action routes from the request path', function () {
 });
 
 it('resolves root control panel action routes from the request path', function () {
-    Cms::config()->cpTrigger = null;
+    Cms::config()->routing->cpTrigger = null;
     $request = Request::create('/actions/users/login');
 
     $actionRoute = app(ActionRouteResolver::class)->resolve($request);
@@ -65,6 +65,13 @@ it('returns null when there is no action route', function () {
     expect(app(ActionRouteResolver::class)->resolve(Request::create('/news')))->toBeNull();
 });
 
+it('ignores an action param in the body of GET and HEAD requests', function (string $method) {
+    $request = Request::create('/news', $method, server: ['CONTENT_TYPE' => 'application/json'], content: '{"action":"users/login"}');
+
+    expect($request->input('action'))->toBe('users/login')
+        ->and(app(ActionRouteResolver::class)->resolve($request))->toBeNull();
+})->with(['GET', 'HEAD']);
+
 it('returns null when the action param has no segments', function () {
     expect(app(ActionRouteResolver::class)->resolve(Request::create('/news?action=/')))->toBeNull();
 });
@@ -84,7 +91,7 @@ it('builds action uris from explicit segments', function () {
 });
 
 it('builds root control panel action uris from explicit segments', function (?string $cpTrigger) {
-    Cms::config()->cpTrigger = $cpTrigger;
+    Cms::config()->routing->cpTrigger = $cpTrigger;
 
     expect(ActionRoute::uriForSegments(['users', 'login'], true))->toBe('/actions/users/login');
 })->with([

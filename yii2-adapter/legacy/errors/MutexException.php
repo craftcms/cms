@@ -13,14 +13,6 @@ use yii\base\Exception;
  */
 class MutexException extends Exception
 {
-    /**
-     * Constructor
-     *
-     * @param string $name
-     * @param string $message
-     * @param int $code
-     * @param Throwable|null $previous
-     */
     public function __construct(
         public string $name,
         string $message = '',
@@ -30,9 +22,6 @@ class MutexException extends Exception
         parent::__construct($message, $code, $previous);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getName()
     {
         return 'Mutex Exception';

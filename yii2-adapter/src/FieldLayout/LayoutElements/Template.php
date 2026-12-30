@@ -106,7 +106,7 @@ class Template extends BaseUiElement
             $content = TemplateMode::with(TemplateMode::Site, fn() => Twig::with(
                 self::twig(),
                 TemplateMode::Site,
-                fn() => trim(template($this->template, [
+                fn(): string => trim(template($this->template, [
                     'element' => $element,
                     'static' => $static,
                 ], templateMode: TemplateMode::from($this->templateMode))),
@@ -128,7 +128,7 @@ class Template extends BaseUiElement
     private static function twig(): Environment
     {
         if (!isset(self::$twig)) {
-            TemplateMode::with(TemplateMode::Site, function() {
+            TemplateMode::with(TemplateMode::Site, function(): void {
                 self::$twig = Twig::create();
                 self::$twig->addExtension(new CpExtension());
             });

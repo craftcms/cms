@@ -31,6 +31,11 @@ export interface ElementDetailsPanelDescriptor {
   /** Optional controls rendered at the end of the panel header. */
   headerActionsComponent?: Component;
   order?: number;
+  /**
+   * Whether the component scrolls its own content, so the panel body
+   * doesn't scroll too or keep room for a scrollbar beside it.
+   */
+  scrollsItself?: boolean;
   visible?: (payload: ElementEditPayload) => boolean;
   status?: (payload: ElementEditPayload) => ElementDetailsPanelStatus | null;
   props?: (context: ElementDetailsPanelContext) => Record<string, unknown>;

@@ -139,6 +139,23 @@ test('regenerate-yaml reports when the project config files can’t be written',
     }
 });
 
+test('regenerate-yaml offers a retry while another process changes the project config', function () {
+    app(ProjectConfig::class)->saveModifiedConfigData();
+    $lock = Cache::lock(ProjectConfig::MUTEX_NAME, 30);
+    expect($lock->get())->toBeTrue();
+
+    try {
+        postJson(action([ConfigSyncController::class, 'regenerateYaml']), [
+            'data' => $this->hashedData,
+        ])
+            ->assertOk()
+            ->assertJsonPath('error', 'Project config is being modified by another process.')
+            ->assertSee(t('Try again'));
+    } finally {
+        $lock->release();
+    }
+});
+
 test('uninstall-plugin', function () {
     Cache::put('test-uninstalled-plugin', []);
 
@@ -166,11 +183,12 @@ test('install-plugin', function () {
         'data' => Crypt::encrypt(Json::encode([
             'installPlugins' => [
                 'test-plugin',
+                'other-plugin',
             ],
         ])),
     ])
         ->assertOk()
-        ->assertSee('Applying changes from the project config YAML files');
+        ->assertSee('Installing other-plugin');
 
     expect(Cache::get('test-installed-plugin'))->toBe('test-plugin');
 });

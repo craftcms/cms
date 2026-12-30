@@ -700,7 +700,7 @@ export {
   type FocusReturnResolver,
 } from '@craftcms/ui/utilities/focus-return';
 
-/** Reading forms and showing a value to copy. */
+/** Reading forms, showing a value to copy, and asking in a dialog. */
 export {
   isVisible,
   serializeFormInputs,
@@ -710,6 +710,12 @@ export {
   showCopyTextPrompt,
   type CopyTextPromptConfig,
 } from '@craftcms/ui/utilities/copy-text-prompt';
+export {
+  confirmInDialog,
+  type ConfirmDialogConfig,
+} from '@craftcms/ui/utilities/confirm-dialog';
+export {promptInDialog} from './common/utils/prompt-dialog';
+export {type PromptDialogConfig} from '@craftcms/ui/utilities/prompt-dialog';
 
 /** Element type names, and custom elements that boot a controller around server-rendered markup. */
 export {elementTypeName} from './common/craft/element-types';

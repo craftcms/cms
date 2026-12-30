@@ -39,7 +39,7 @@ export function expectUnobscured(element: Element, inset = 2): void {
   expect(covered, `${describeElement(element)} is covered`).toEqual([]);
 }
 
-function describeElement(element: Element): string {
+export function describeElement(element: Element): string {
   const id = element.id ? `#${element.id}` : '';
   const classes = [...element.classList].map((name) => `.${name}`).join('');
   const text = element.textContent?.trim().slice(0, 40);

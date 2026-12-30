@@ -3,7 +3,7 @@ import {property, state} from 'lit/decorators.js';
 import {
   type ActionFeedback,
   type BaseAction,
-  type FeedbackData,
+  type ActionStateData,
   normalizeAction,
   runAction,
 } from '@src/actions';
@@ -30,7 +30,7 @@ export interface ActionableHost {
   feedbackMessage: string | null;
   /** Run {@link action} now, driving state + emitting `craft-state-change`. */
   triggerAction(sourceEvent?: Event): Promise<void>;
-  setActionState(state: AsyncState, detail?: FeedbackData): void;
+  setActionState(state: AsyncState, detail?: ActionStateData): void;
 }
 
 /**
@@ -101,7 +101,7 @@ export const Actionable = <T extends Constructor<LitElement>>(Base: T) => {
       void this.triggerAction(event);
     };
 
-    setActionState(state: AsyncState, detail: FeedbackData = {}) {
+    setActionState(state: AsyncState, detail: ActionStateData = {}) {
       this.actionState = state;
       this.feedbackMessage = detail.message ?? null;
 
@@ -129,17 +129,21 @@ export const Actionable = <T extends Constructor<LitElement>>(Base: T) => {
       // idle mustn't cut the new feedback short.
       this.#clearIdleTimeout();
 
-      // Loading state is only meaningful while a network request is in flight;
-      // clipboard/event actions resolve synchronously.
-      if (action.type === 'http') {
-        this.setActionState(AsyncStates.Loading, this.feedback?.loading);
-      }
-
       try {
         // The trigger lets an action target the element that ran it — a
         // confirm prompt anchors to it, a redirect can read its context.
-        await runAction(action, {trigger: this, sourceEvent});
-        this.setActionState(AsyncStates.Success, this.feedback?.success);
+        // Loading lasts only while a request is in flight, not while a
+        // confirm dialog waits for an answer.
+        const data = await runAction(action, {
+          trigger: this,
+          sourceEvent,
+          onRequest: () =>
+            this.setActionState(AsyncStates.Loading, this.feedback?.loading),
+        });
+        this.setActionState(AsyncStates.Success, {
+          ...this.feedback?.success,
+          ...(data ? {data} : {}),
+        });
       } catch (error) {
         this.setActionState(AsyncStates.Error, {
           message: error instanceof Error ? error.message : undefined,

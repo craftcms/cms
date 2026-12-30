@@ -8,10 +8,12 @@ use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Structure\Data\Structure;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\User\Contracts\CraftUser;
+use Illuminate\Container\Attributes\Scoped;
 
 /**
  * @since 6.0.0
  */
+#[Scoped]
 class StructurePolicy
 {
     public function edit(CraftUser $user, Structure $structure): bool
@@ -21,7 +23,7 @@ class StructurePolicy
         }
 
         $section = Sections::getAllSections()
-            ->first(fn ($section) => $section->type === SectionType::Structure && $section->structureId === $structure->id);
+            ->first(fn ($section): bool => $section->type === SectionType::Structure && $section->structureId === $structure->id);
 
         if (! $section) {
             return false;

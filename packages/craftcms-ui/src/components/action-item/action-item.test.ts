@@ -1,6 +1,7 @@
 import {expect, test, vi} from 'vite-plus/test';
 import {html, render} from 'lit';
 
+import * as confirmDialog from '@src/utilities/confirm-dialog';
 import './action-item.js';
 import '../button/button.js';
 
@@ -11,8 +12,6 @@ async function mount(template: unknown) {
   const element = host.firstElementChild as HTMLElement & {
     updateComplete: Promise<unknown>;
   };
-  await element.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve, 0));
   await element.updateComplete;
   return element;
 }
@@ -86,27 +85,80 @@ test('marks its own button as current, not just the host', async () => {
 });
 
 test('stops resetting its state once it is removed', async () => {
-  const item = (await mount(
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+  try {
+    const item = (await mount(
+      html`<craft-action-item
+        .action=${{type: 'event', name: 'action-item-test'}}
+        .feedbackDuration=${10}
+      >
+        Duplicate
+      </craft-action-item>`
+    )) as unknown as HTMLElement & {feedbackDuration: number};
+    const states: string[] = [];
+    item.addEventListener('craft-state-change', (event) => {
+      states.push((event as CustomEvent<{state: string}>).detail.state);
+    });
+
+    const succeeded = new Promise<void>((resolve) => {
+      item.addEventListener('craft-state-change', () => resolve(), {
+        once: true,
+      });
+    });
+    item.click();
+    await succeeded;
+    expect(states).toEqual(['success']);
+    item.remove();
+    await vi.advanceTimersByTimeAsync(item.feedbackDuration * 3);
+
+    expect(states).toEqual(['success']);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('loads only once its request is sent, and passes on the response when it succeeds', async () => {
+  let answer!: (confirmed: boolean) => void;
+  vi.spyOn(confirmDialog, 'confirmInDialog').mockReturnValue(
+    new Promise((resolve) => {
+      answer = resolve;
+    })
+  );
+  const body = {plugin: {handle: 'seo', isInstalled: true}, message: 'Done.'};
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(JSON.stringify(body)))
+  );
+  const item = await mount(
     html`<craft-action-item
-      .action=${{type: 'event', name: 'action-item-test'}}
-      .feedbackDuration=${10}
+      .action=${{type: 'http', url: '/actions/x', confirm: 'Sure?'}}
     >
-      Duplicate
+      Install
     </craft-action-item>`
-  )) as unknown as HTMLElement & {feedbackDuration: number};
-  const states: string[] = [];
-  item.addEventListener('craft-state-change', (event) => {
-    states.push((event as CustomEvent<{state: string}>).detail.state);
+  );
+  const details: Array<{state: string; data?: unknown}> = [];
+  const succeeded = new Promise<void>((resolve) => {
+    item.addEventListener('craft-state-change', (event) => {
+      const {detail} = event as CustomEvent<{state: string; data?: unknown}>;
+      details.push(detail);
+      if (detail.state === 'success') {
+        resolve();
+      }
+    });
   });
 
   item.click();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  item.remove();
-  await new Promise((resolve) =>
-    setTimeout(resolve, item.feedbackDuration * 3)
-  );
+  await vi.waitFor(() => expect(answer).toBeTypeOf('function'));
+  expect(details).toEqual([]);
 
-  expect(states).toEqual(['success']);
+  answer(true);
+  await succeeded;
+
+  expect(details.map(({state}) => state)).toEqual(['loading', 'success']);
+  expect(details[1]?.data).toEqual(body);
+  item.remove();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 test('announces its shortcut on its control', async () => {

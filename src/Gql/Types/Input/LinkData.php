@@ -18,13 +18,24 @@ class LinkData extends InputObjectType
         $typeName = 'LinkDataInput';
 
         /** @var InputObjectType $type */
-        $type = GqlEntityRegistry::getOrCreate($typeName, fn () => new InputObjectType([
+        $type = GqlEntityRegistry::getOrCreate($typeName, fn (): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'fields' => [
                 'type' => Type::string(),
                 'value' => Type::string(),
                 'label' => Type::string(),
                 'urlSuffix' => Type::string(),
+                'target' => [
+                    'type' => Type::string(),
+                    'description' => 'Set to `_blank` to open the link in a new tab.',
+                ],
+                'title' => Type::string(),
+                'class' => Type::string(),
+                'id' => Type::string(),
+                'rel' => Type::string(),
+                'ariaLabel' => Type::string(),
+                'download' => Type::boolean(),
+                'filename' => Type::string(),
             ],
         ]));
 

@@ -43,7 +43,9 @@ readonly class FieldLayoutConfig
             $config = $config['config'];
         }
 
-        $config['type'] = $elementType;
+        // Set the type first, so setTabs() can add any missing mandatory fields
+        unset($config['type']);
+        $config = ['type' => $elementType, ...$config];
         $config = $this->normalizeConditions($config, $elementType);
 
         if (! $existing) {
@@ -123,7 +125,7 @@ readonly class FieldLayoutConfig
     private function keepCustomFieldUids(FieldLayout $layout, FieldLayout $existing): void
     {
         $takenUids = array_flip(array_filter(array_map(
-            fn (FieldLayoutElement $element) => $element->uid,
+            fn (FieldLayoutElement $element): ?string => $element->uid,
             $layout->getAllElements(),
         )));
         $existingUids = [];

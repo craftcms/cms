@@ -45,6 +45,6 @@ abstract class Field extends CoreField implements LegacyField, LegacySettingsCom
 
     public function getReadOnlySettingsHtml(): ?string
     {
-        return Html::disableInputs(fn() => $this->getSettingsHtml());
+        return Html::disableInputs(fn(): ?string => $this->getSettingsHtml());
     }
 }

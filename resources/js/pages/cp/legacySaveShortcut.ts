@@ -1,3 +1,4 @@
+import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
 import {t} from '@craftcms/ui/utilities/translate';
 import {useShortcut} from '@/common/shortcuts';
 import {topStackedPanel, uiLayerManager} from '@/common/slideouts/panel-stack';
@@ -84,7 +85,10 @@ export function legacySaveShortcuts(
  * Submits `#main-form` the way Craft 5's save shortcut did. The legacy CP
  * does it when it's loaded, so its `beforeSaveShortcut` listeners still run.
  */
-export function submitLegacyForm(options: SubmitOptions): void {
+export async function submitLegacyForm(
+  options: SubmitOptions,
+  label = t('Save')
+): Promise<void> {
   const cp = (window as any).Craft?.cp;
 
   if (cp?.submitPrimaryForm && cp.$primaryForm?.length) {
@@ -98,7 +102,15 @@ export function submitLegacyForm(options: SubmitOptions): void {
     return;
   }
 
-  if (options.confirm && !window.confirm(options.confirm)) {
+  if (
+    options.confirm &&
+    !(await confirmInDialog({
+      label,
+      message: options.confirm,
+      confirmLabel: label,
+      variant: 'primary',
+    }))
+  ) {
     return;
   }
 
@@ -153,7 +165,7 @@ export function useLegacySaveShortcut(
           return false;
         }
 
-        submitLegacyForm(shortcut.options);
+        void submitLegacyForm(shortcut.options, shortcut.label);
       },
       {
         description: () => current()?.label || t('Save'),

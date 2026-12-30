@@ -27,7 +27,7 @@ class ReleaseDraftPublished extends ActivityEventType
 {
     protected const string LABEL = 'Published with release';
 
-    protected const string ICON = 'check';
+    protected const string ICON = 'circle-check';
 
     /**
      * @param  array{id: int, name: string}  $release

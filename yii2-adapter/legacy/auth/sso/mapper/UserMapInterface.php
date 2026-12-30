@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,10 +18,5 @@ use CraftCms\Cms\User\Elements\User;
  */
 interface UserMapInterface
 {
-    /**
-     * @param User $user
-     * @param mixed $data
-     * @return User
-     */
     public function __invoke(User $user, mixed $data): User;
 }

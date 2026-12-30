@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,7 +17,7 @@ use CraftCms\Cms\View\LegacyAssets\InternalAssetRegistry;
  */
 class GeneralSettingsAsset extends AssetBundle
 {
-    public function registerAssetFiles($view)
+    public function registerAssetFiles($view): void
     {
         app(InternalAssetRegistry::class)->register(\CraftCms\Cms\View\LegacyAssets\GeneralSettingsAsset::class);
     }

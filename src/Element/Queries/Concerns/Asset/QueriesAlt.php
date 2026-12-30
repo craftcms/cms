@@ -24,7 +24,7 @@ trait QueriesAlt
 
     protected function initQueriesAlt(): void
     {
-        $this->beforeQuery(static function (AssetQuery $assetQuery) {
+        $this->beforeQuery(static function (AssetQuery $assetQuery): void {
             static::applyHasAlt($assetQuery, $assetQuery->hasAlt);
         });
     }
@@ -36,12 +36,12 @@ trait QueriesAlt
         }
 
         if ($value) {
-            $query->where(function (Builder $query) {
+            $query->where(function (Builder $query): void {
                 $query->where('assets_sites.alt', '!=', '')
                     ->whereNotNull('assets_sites.alt');
             });
         } else {
-            $query->where(function (Builder $query) {
+            $query->where(function (Builder $query): void {
                 $query->where('assets_sites.alt', '=', '')
                     ->orWhereNull('assets_sites.alt');
             });

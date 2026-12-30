@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Activity\DraftActivity;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementCaches;
@@ -267,7 +268,7 @@ it('returns a failure response when duplicating a matrix entry fails validation'
     $this->fixture = MatrixControllerFixture::refresh($this->fixture);
     $source = MatrixControllerFixture::entries($this->fixture)->sole();
 
-    app()->instance(Elements::class, new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class)) extends Elements
+    app()->instance(Elements::class, new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class)) extends Elements
     {
         public function duplicateElement(
             ElementInterface $element,

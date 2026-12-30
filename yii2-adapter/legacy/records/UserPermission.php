@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,9 +22,6 @@ use craft\db\Table;
  */
 class UserPermission extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     */
     public function rules(): array
     {
         return [
@@ -33,10 +31,6 @@ class UserPermission extends ActiveRecord
         ];
     }
 
-    /**
-     * @inheritdoc
-     * @return string
-     */
     public static function tableName(): string
     {
         return Table::USERPERMISSIONS;

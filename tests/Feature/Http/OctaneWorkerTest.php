@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Deprecator\Deprecator;
+use CraftCms\Cms\Deprecator\Models\DeprecationError;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Http\Controllers\PreviewController;
@@ -98,7 +100,7 @@ it('does not give later requests the previous site’s CRAFT_SITE env vars', fun
     Site::factory()->create(['handle' => 'secondSite']);
 
     $siteEnvVars = fn () => Env::get('CRAFT_SITE', 'none').' '.Env::get('CRAFT_SITE_UPPER', 'none');
-    $cpUrl = '/'.Cms::config()->cpTrigger.'/octane-site-env';
+    $cpUrl = '/'.Cms::config()->routing->cpTrigger.'/octane-site-env';
     Route::get('/octane-site-env', $siteEnvVars);
     Route::get($cpUrl, $siteEnvVars);
 
@@ -112,7 +114,7 @@ it('does not give later requests the previous site’s CRAFT_SITE env vars', fun
 });
 
 it('includes the legacy asset bundles on every control panel page', function () {
-    $loginUrl = '/'.Cms::config()->cpTrigger.'/login';
+    $loginUrl = '/'.Cms::config()->routing->cpTrigger.'/login';
 
     $responses = serveFromOctaneWorker([
         Request::create($loginUrl),
@@ -125,7 +127,7 @@ it('includes the legacy asset bundles on every control panel page', function () 
     }
 });
 
-it('drops cache headers queued before an exception on every request', function () {
+it('drops cache headers set before an exception on every request', function () {
     Route::middleware(['web', 'craft'])->get('/octane-error', function () {
         ResponseHeaders::setCache(3600);
         ResponseHeaders::add('X-Test', 'value');
@@ -143,4 +145,40 @@ it('drops cache headers queued before an exception on every request', function (
             ->and($response->headers->has('X-Test'))->toBeFalse()
             ->and($response->headers->hasCacheControlDirective('public'))->toBeFalse();
     }
+});
+
+it('gives later requests the worker’s starting memory limit', function () {
+    $startingMemoryLimit = ini_get('memory_limit');
+
+    Route::get('/octane-raise-memory-limit', function () {
+        ini_set('memory_limit', '5000M');
+
+        return ini_get('memory_limit');
+    });
+    Route::get('/octane-memory-limit', fn () => ini_get('memory_limit'));
+
+    $responses = serveFromOctaneWorker([
+        Request::create('/octane-raise-memory-limit'),
+        Request::create('/octane-memory-limit'),
+    ]);
+
+    expect($responses[0]->getContent())->toBe('5000M')
+        ->and($responses[1]->getContent())->toBe($startingMemoryLimit);
+});
+
+it('stores the deprecation warnings each request logs', function () {
+    Deprecator::$logTarget = 'db';
+    Deprecator::$throwExceptions = false;
+
+    Route::get('/octane-deprecation', function () {
+        trigger_deprecation('twig/twig', '3.0', 'Octane deprecation warning.');
+
+        return 'ok';
+    });
+
+    serveFromOctaneWorker([
+        Request::create('/octane-deprecation'),
+    ]);
+
+    expect(DeprecationError::query()->where('message', 'Since twig/twig 3.0: Octane deprecation warning.')->exists())->toBeTrue();
 });

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -32,7 +33,6 @@ class Proxy extends BaseJob
     public string $jobId;
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function execute($queue): void

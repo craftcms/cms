@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -69,12 +70,8 @@ class User extends \CraftCms\Yii2Adapter\Web\User
     }
 
     /**
-     * Sends a username cookie.
-     *
      * This method is used after a user is logged in. It saves the logged-in user’s username in a cookie,
      * so that login forms can remember the initial Username value on login forms.
-     *
-     * @param UserElement $user
      *
      * @see afterLogin()
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Auth\AuthMethods::setRememberedUsername()} instead.
@@ -85,7 +82,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see URL::returnUrl()} instead.
      */
     public function getReturnUrl($defaultUrl = null): string
@@ -96,7 +92,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
     /**
      * Returns the default return URL.
      *
-     * @return string
      * @since 5.6.2
      * @deprecated 6.0.0 use {@see URL::defaultReturnUrl()} instead.
      */
@@ -119,7 +114,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
     /**
      * Returns the user token from the session.
      *
-     * @return string|null
      * @since 3.6.11
      */
     public function getToken(): ?string
@@ -149,7 +143,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
      * </form>
      * ```
      *
-     * @return string|null
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Auth\AuthMethods::getRememberedUsername()} instead.
      */
     public function getRememberedUsername(): ?string
@@ -158,8 +151,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
     }
 
     /**
-     * @inheritdoc
-     *
      * ---
      *
      * ```php{1}
@@ -167,11 +158,11 @@ class User extends \CraftCms\Yii2Adapter\Web\User
      * ```
      * ```twig
      * {% if craft.app.user.isGuest %}
-     *   <a href="{{ url(craft.app.config.general.getLoginPath()) }}">
+     *   <a href="{{ url(craft.app.config.general.routing.getLoginPath()) }}">
      *     Login
      *   </a>
      * {% else %}
-     *   <a href="{{ url(craft.app.config.general.getLogoutPath()) }}">
+     *   <a href="{{ url(craft.app.config.general.routing.getLogoutPath()) }}">
      *     Logout
      *   </a>
      * {% endif %}
@@ -218,7 +209,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
     /**
      * Returns the original user, if the current user is being impersonated.
      *
-     * @return UserElement|null
      * @since 5.6.0
      * @deprecated 6.0.0 use {@see Impersonation::getImpersonator()} instead.
      */
@@ -230,7 +220,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
     /**
      * Returns the ID of the original user, if the current user is being impersonated.
      *
-     * @return int|null
      * @since 5.6.0
      * @deprecated 6.0.0 use {@see Impersonation::getImpersonatorId()} instead.
      */
@@ -241,8 +230,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
 
     /**
      * Sets the ID of the original user, if the current user is being impersonated.
-     *
-     * @param int|null $id
      *
      * @since 5.6.0
      * @deprecated 6.0.0 use {@see Impersonation::setImpersonatorId()} instead.
@@ -303,9 +290,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
         return $this->isPasswordConfirmed();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function login(IdentityInterface $identity, $duration = 0): bool
     {
         $authTimeout = $this->authTimeout;
@@ -326,9 +310,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
         return $success;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function afterLogin($identity, $cookieBased, $duration): void
     {
         if ($duration > 0) {
@@ -354,9 +335,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
         parent::afterLogin($identity, $cookieBased, $duration);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setReturnUrl($url): void
     {
         $scheme = parse_url($url, PHP_URL_SCHEME);
@@ -366,9 +344,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
         parent::setReturnUrl(strip_tags($url));
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function renewAuthStatus(): void
     {
         // Only renew if the request meets our user agent and IP requirements
@@ -403,9 +378,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function beforeLogout($identity): bool
     {
         if (!parent::beforeLogout($identity)) {
@@ -418,9 +390,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function afterLogout($identity): void
     {
         $this->_clearOtherSessionParams();

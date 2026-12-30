@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -191,7 +192,7 @@ class Gc extends Component
 
     public static function registerEvents(): void
     {
-        Event::listen(RunningGarbageCollection::class, function() {
+        Event::listen(RunningGarbageCollection::class, function(): void {
             if (Craft::$app->getGc()->hasEventHandlers(self::EVENT_RUN)) {
                 Craft::$app->getGc()->trigger(self::EVENT_RUN);
             }

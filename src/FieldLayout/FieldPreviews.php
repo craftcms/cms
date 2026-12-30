@@ -127,6 +127,7 @@ readonly class FieldPreviews
             uid: $node->uid,
             control: $node->control,
             children: $node->children,
+            gridItem: $node->gridItem,
         ));
 
         return new UiPayload(
@@ -181,6 +182,7 @@ readonly class FieldPreviews
                 $node->children,
                 static fn (NodePayload $child): bool => $child->type !== ActionMenu::class,
             ))),
+            gridItem: $node->gridItem,
         );
     }
 

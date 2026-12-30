@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,8 +23,6 @@ interface TransportAdapterInterface extends ConfigurableComponentInterface, Comp
 {
     /**
      * Returns the config array or an implementation of AbstractTransport object that should be passed to [[\craft\mail\Mailer::setTransport()]].
-     *
-     * @return array|AbstractTransport
      */
     public function defineTransport(): array|AbstractTransport;
 }

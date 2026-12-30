@@ -57,7 +57,7 @@ class SubjectTypeRegistry
         $this->register(
             'route',
             fn ($uid) => app(Routes::class)->getAllProjectConfigRoutes()->firstWhere('uid', (string) $uid),
-            fn (Route $route) => $route->getUri(),
+            fn (Route $route): string => $route->getUri(),
         );
         $this->register('section', fn ($id) => Sections::getSectionById((int) $id));
         $this->register('site', fn ($id) => Sites::getSiteById((int) $id, true));

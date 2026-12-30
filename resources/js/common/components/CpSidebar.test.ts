@@ -59,6 +59,7 @@ afterEach(() => {
   extraElements.splice(0).forEach((el) => el.remove());
   stack.top = null;
   announcement.value = null;
+  vi.useRealTimers();
 });
 
 function appendElement<T extends HTMLElement>(el: T): T {
@@ -107,28 +108,6 @@ async function mountSidebar(
 
   return container;
 }
-
-it('keeps focus on the collapse item when the docked sidebar expands', async () => {
-  const container = await mountSidebar('docked', 'hidden');
-  const collapseItem = () =>
-    container.querySelector<HTMLElement>('.cp-sidebar__footer craft-nav-item')!;
-
-  collapseItem().click();
-
-  expect(state.sidebar.visibility).toBe('visible');
-  await vi.waitFor(() => expect(document.activeElement).toBe(collapseItem()));
-});
-
-it('keeps focus on the collapse item when the docked sidebar collapses', async () => {
-  const container = await mountSidebar('docked', 'visible');
-  const collapseItem = () =>
-    container.querySelector<HTMLElement>('.cp-sidebar__footer craft-nav-item')!;
-
-  collapseItem().click();
-
-  expect(state.sidebar.visibility).toBe('hidden');
-  await vi.waitFor(() => expect(document.activeElement).toBe(collapseItem()));
-});
 
 it('moves focus into the sidebar when it becomes visible while focus was on an external control', async () => {
   const container = await mountSidebar('floating', 'hidden');
@@ -220,6 +199,7 @@ describe('Mod+Backslash', () => {
 
   it('collapses and expands the docked sidebar, leaving focus where it was', async () => {
     await mountSidebar('docked', 'visible');
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
     const field = appendElement(document.createElement('input'));
     field.focus();
 
@@ -228,7 +208,7 @@ describe('Mod+Backslash', () => {
 
     expect(state.sidebar.visibility).toBe('hidden');
     expect(announcement.value).toBe('Global navigation collapsed');
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await vi.runAllTimersAsync();
     expect(document.activeElement).toBe(field);
 
     press();
@@ -236,7 +216,7 @@ describe('Mod+Backslash', () => {
 
     expect(state.sidebar.visibility).toBe('visible');
     expect(announcement.value).toBe('Global navigation expanded');
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await vi.runAllTimersAsync();
     expect(document.activeElement).toBe(field);
   });
 

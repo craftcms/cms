@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -54,9 +55,6 @@ abstract class BaseContentFixture extends DbFixture
      */
     private array $_elements = [];
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -66,9 +64,6 @@ abstract class BaseContentFixture extends DbFixture
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function load(): void
     {
         foreach ($this->loadData($this->dataFile) as $key => $data) {
@@ -91,9 +86,6 @@ abstract class BaseContentFixture extends DbFixture
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function unload(): void
     {
         $this->_elements = [];
@@ -103,7 +95,6 @@ abstract class BaseContentFixture extends DbFixture
      * Get element model.
      *
      * @param string $key The key of the element in the [[$dataFile|data file]].
-     * @return ElementInterface|null
      */
     public function getElement(string $key): ?ElementInterface
     {
@@ -112,9 +103,6 @@ abstract class BaseContentFixture extends DbFixture
 
     /**
      * Finds an element with the given criteria.
-     *
-     * @param array $data
-     * @return ElementInterface|null
      */
     protected function findElement(array $data): ?ElementInterface
     {
@@ -128,15 +116,12 @@ abstract class BaseContentFixture extends DbFixture
 
     /**
      * Populates an element with the given attributes/custom field values.
-     *
-     * @param ElementInterface $element
-     * @param array $data
      */
     protected function populateElement(ElementInterface $element, array $data): void
     {
         if (isset($data['attributes'])) {
             foreach ($data['attributes'] as $name => $value) {
-                $element->$name = $value;
+                $element->{$name} = $value;
             }
         }
 

@@ -1,7 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
+import {fn} from 'storybook/test';
 
 import '../icon/icon.js';
 import '../button/button.js';
@@ -10,14 +10,13 @@ import type CraftActionItem from './action-item.js';
 import {Color} from '@src/constants/colors';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `action-item.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `action-item.ts` surfaces it here without touching this file.
  */
-const {args, argTypes, template} =
-  getStorybookHelpers<CraftActionItem>('craft-action-item');
-
-type ActionItemArgs = CraftActionItem & typeof args;
+type ActionItemArgs = Partial<CraftActionItem> &
+  Record<`${string}-slot`, string> &
+  Record<`${string}-event`, unknown>;
 
 /** Action items are sized by their menu, so the stories supply one. */
 const stage = (story: () => unknown) => html`
@@ -36,13 +35,15 @@ const stage = (story: () => unknown) => html`
 const meta = {
   title: 'Components/Action Item',
   component: 'craft-action-item',
-  args: {...args, 'default-slot': 'View in a new tab'},
-  argTypes,
+  // The default render binds every arg — attributes and slots — so every
+  // control drives the story. Stories below vary the args, not the render.
+  args: {
+    'default-slot': 'View in a new tab',
+    // Log the state changes in the Actions panel.
+    'craft-state-change-event': fn(),
+  },
   parameters: {layout: 'centered'},
   decorators: [stage],
-  // Render from args alone so every control — attributes and slots — drives
-  // the story. Stories below vary the args, not the template.
-  render: (args) => template(args),
 } satisfies Meta<ActionItemArgs>;
 
 export default meta;

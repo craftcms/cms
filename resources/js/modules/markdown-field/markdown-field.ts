@@ -105,6 +105,10 @@ class MarkdownField extends LitElement {
   @property({attribute: 'html-sanitizer'})
   htmlSanitizer: string | null = null;
 
+  /** The Markdown field whose settings the preview renders with. */
+  @property({attribute: 'field-id', type: Number})
+  fieldId: number | null = null;
+
   @property({attribute: 'link-advanced-fields', type: Array})
   linkAdvancedFields: string[] = [];
 
@@ -228,6 +232,7 @@ class MarkdownField extends LitElement {
       this.inlineOnly,
       this.sanitizeHtml,
       this.htmlSanitizer,
+      this.fieldId,
       this.previewDelay
     );
     this.previewController = previewController;

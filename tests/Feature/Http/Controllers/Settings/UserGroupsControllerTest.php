@@ -5,10 +5,11 @@ declare(strict_types=1);
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Http\Controllers\Settings\Users\UserGroupsController;
-use CraftCms\Cms\Http\Middleware\RequireEdition;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Facades\UserGroups;
 use CraftCms\Cms\Support\Facades\UserPermissions;
+use CraftCms\Cms\User\Data\Permission;
+use CraftCms\Cms\User\Data\PermissionGroup;
 use CraftCms\Cms\User\Data\UserGroup as UserGroupData;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Events\UserGroupPermissionsSaved;
@@ -21,6 +22,7 @@ use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia;
 use Symfony\Component\DomCrawler\Crawler;
 
+use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\delete;
 use function Pest\Laravel\deleteJson;
@@ -70,6 +72,9 @@ test('create requires pro edition', function () {
     config()->set('app.debug', false);
 
     get(action([UserGroupsController::class, 'create']))->assertNotFound();
+    postJson(action([UserGroupsController::class, 'store']), ['name' => 'Editors', 'handle' => 'editors'])->assertNotFound();
+    deleteJson(action([UserGroupsController::class, 'destroy'], [UserGroups::getTeamGroup()->id]))->assertNotFound();
+    expect(UserGroups::getGroupByHandle('editors'))->toBeNull();
 
     Edition::set(Edition::Pro);
 
@@ -143,6 +148,43 @@ test('edit renders team page when edition is team', function () {
         ->assertDontSee($group->name);
 });
 
+test('team page posts stored permissions that aren’t registered', function () {
+    Edition::set(Edition::Team);
+    $group = UserGroups::getTeamGroup();
+    UserPermissions::registerPermissionGroup('plugin:probe', fn () => new PermissionGroup(
+        handle: 'plugin:probe',
+        heading: 'Probe',
+        permissions: collect([new Permission('probe:view', 'View')]),
+    ));
+    UserPermissions::saveGroupPermissions($group->id, ['accessCp', 'probe:view']);
+    UserPermissions::removePermissionGroups('plugin:probe');
+
+    $response = get(action([UserGroupsController::class, 'edit'], $group->id))->assertOk();
+
+    $postedPermissions = new Crawler($response->inertiaProps('content'))
+        ->filter('#permissions input[type="hidden"][name="permissions[]"]')
+        ->each(fn (Crawler $input) => $input->attr('value'));
+    expect($postedPermissions)->toBe(['probe:view']);
+});
+
+test('team page form saves permissions and returns to the page', function () {
+    Edition::set(Edition::Team);
+    $group = UserGroups::getTeamGroup();
+    $url = action([UserGroupsController::class, 'edit'], $group->id);
+    $this->withSession(['auth.password_confirmed_at' => now()->unix()]);
+
+    $data = new Crawler(get($url)->assertOk()->inertiaProps('content'))
+        ->filter('input[type="hidden"][name]')
+        ->each(fn (Crawler $input) => [$input->attr('name'), $input->attr('value')]);
+    $data[] = ['permissions[]', 'accessSiteWhenSystemIsOff'];
+    parse_str(implode('&', array_map(fn (array $field) => urlencode($field[0]).'='.urlencode($field[1]), $data)), $data);
+
+    post($url, $data)->assertRedirect($url);
+
+    expect(UserPermissions::getPermissionsByGroupId($group->id)->all())->toContain('accessSiteWhenSystemIsOff');
+    get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('messages.0.message', 'Permissions saved.'));
+});
+
 test('edit renders user group page when edition is pro or higher', function () {
     $group = UserGroup::factory()->create();
 
@@ -196,6 +238,20 @@ test('store validates on unique handle and name', function () {
     expect(UserPermissions::getPermissionsByGroupId($newGroup->id)->all())->toEqualCanonicalizing(['viewUsers', 'editUsers', "assignUserGroup:$newGroup->uid"]);
 });
 
+test('store 404s when the group does not exist', function () {
+    Edition::set(Edition::Pro);
+
+    postJson(action([UserGroupsController::class, 'store']), [
+        'id' => 9999,
+        'name' => 'X',
+        'handle' => 'x',
+    ])
+        ->assertNotFound()
+        ->assertJsonPath('message', 'Invalid user group ID: 9999');
+
+    expect(UserGroup::count())->toBe(0);
+});
+
 it('lands on a new group when saved without a redirect', function () {
     Edition::set(Edition::Pro);
 
@@ -238,9 +294,6 @@ it('can delete a group', function (bool $json) {
 
 it('checks permission elevation before saving group metadata', function (array $initialPermissions, array $permissions, bool $confirmed, bool $allowed, bool $team = false) {
     Edition::set($team ? Edition::Team : Edition::Pro);
-    if ($team) {
-        $this->withoutMiddleware(RequireEdition::class);
-    }
 
     config()->set('auth.password_timeout', 300);
     $this->withSession(['auth.password_confirmed_at' => $confirmed ? now()->unix() : now()->subMinutes(10)->unix()]);
@@ -257,7 +310,7 @@ it('checks permission elevation before saving group metadata', function (array $
     $originalConfig = $projectConfig->get();
     Event::fake([UserGroupSaving::class, UserGroupSaved::class, UserGroupPermissionsSaved::class]);
 
-    $response = postJson(action([UserGroupsController::class, 'store']), [
+    $response = postJson($team ? cp_url("settings/users/groups/$group->id") : action([UserGroupsController::class, 'store']), [
         'id' => $group->id,
         'name' => 'Updated group',
         'handle' => 'updatedGroup',

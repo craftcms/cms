@@ -9,12 +9,13 @@ use CraftCms\Cms\Mcp\AdminInstructions;
 use CraftCms\Cms\Mcp\CapabilityContainer;
 use CraftCms\Cms\Mcp\CapabilityDiscovery;
 use Illuminate\Support\Facades\Context;
-use Mcp\Capability\Registry;
-use Mcp\Capability\Registry\ReferenceHandler;
-use Mcp\Capability\Registry\ToolReference;
 use Mcp\Schema\JsonRpc\Error;
+use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\CallToolRequest;
 use Mcp\Schema\Result\CallToolResult;
+use Mcp\Server\Capability\Registry;
+use Mcp\Server\Capability\Registry\ReferenceHandler;
+use Mcp\Server\Capability\Registry\ToolReference;
 use Mcp\Server\Handler\Request\CallToolHandler;
 use Mcp\Server\Session\InMemorySessionStore;
 use Mcp\Server\Session\Session;
@@ -87,7 +88,7 @@ class McpTools
         }
 
         $response = Context::scope(
-            fn () => $this->handler()->handle(
+            fn (): Response|Error => $this->handler()->handle(
                 new CallToolRequest($reference->tool->name, $arguments)->withId(1),
                 new Session(new InMemorySessionStore),
             ),
@@ -118,8 +119,9 @@ class McpTools
 
         foreach ($discovered->getTools() as $reference) {
             // The assistant loads skills with its own tool, but can still manage them. It can’t transfer files, so it
-            // has no use for upload sessions.
-            if (in_array($reference->tool->name, ['skills_list', 'skills_get', 'assets_upload_prepare'], true)) {
+            // has no use for upload sessions or download URLs, and it only gets the text of tool results, so it can’t
+            // see the images assets_view returns.
+            if (in_array($reference->tool->name, ['skills_list', 'skills_get', 'assets_upload_prepare', 'assets_download_url', 'assets_view'], true)) {
                 continue;
             }
 

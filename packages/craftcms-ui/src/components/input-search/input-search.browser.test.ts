@@ -26,7 +26,6 @@ async function type(element: CraftInputSearch, value: string) {
 describe('craft-input-search', () => {
   it('names the input with its visually hidden label', async () => {
     const element = await render('<craft-input-search></craft-input-search>');
-    await new Promise((resolve) => setTimeout(resolve));
 
     const input = element.querySelector('input')!;
     const label = element.querySelector<HTMLElement>(

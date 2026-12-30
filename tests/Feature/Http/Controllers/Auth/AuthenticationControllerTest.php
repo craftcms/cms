@@ -17,7 +17,7 @@ use function Pest\Laravel\get;
 
 describe('renderViewWithFallback', function () {
     test('username prop is empty when rememberUsernameDuration is disabled', function () {
-        Cms::config()->rememberUsernameDuration = 0;
+        Cms::config()->security->rememberUsernameDuration = 0;
 
         get(action([LoginController::class, 'showLogin']))
             ->assertOk()
@@ -28,7 +28,7 @@ describe('renderViewWithFallback', function () {
 
     describe('front-end requests', function () {
         beforeEach(function () {
-            Cms::config()->loginPath = 'member/login';
+            Cms::config()->routing->loginPath = 'member/login';
 
             Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
 
@@ -57,12 +57,18 @@ describe('renderViewWithFallback', function () {
             Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
             File::ensureDirectoryExists($this->templatesDir.'/member');
             File::put($this->templatesDir.'/member/login.twig', 'site-login-template {{ action }}');
+            (fn () => $this->isRunningInConsole = false)->call(app());
 
             get('https://localhost/member/login')
                 ->assertOk()
                 ->assertSeeText('site-login-template https://localhost/actions/users/login');
 
             get('https://localhost/fr/member/login')
+                ->assertOk()
+                ->assertSeeText('site-login-template https://localhost/fr/actions/users/login');
+
+            url()->forceScheme('https');
+            get('http://localhost/fr/member/login')
                 ->assertOk()
                 ->assertSeeText('site-login-template https://localhost/fr/actions/users/login');
         });

@@ -8,7 +8,7 @@
      * @var string $headingHtml
      * @var string $bodyHtml
      * @var string|null $statusIndicatorHtml
-     * @var string|null $avatarHtml
+     * @var string|null $sampleThumbHtml
      * @var string $labelText
      * @var bool $showHeader
      */
@@ -24,8 +24,8 @@
     @if ($statusIndicatorHtml)
         <div slot="status" data-cvd-status>{!! $statusIndicatorHtml !!}</div>
     @endif
-    @if ($avatarHtml)
-        <div slot="thumbnail">{!! $avatarHtml !!}</div>
+    @if ($sampleThumbHtml)
+        <div slot="thumbnail">{!! $sampleThumbHtml !!}</div>
     @elseif ($showThumb)
         <div slot="thumbnail" class="cvd-chip-thumbnail">{!! $thumbnailHtml !!}</div>
     @endif
@@ -46,8 +46,8 @@
     @endif
 
     @unless ($coverSrc)
-        @if ($avatarHtml)
-            <div slot="thumbnail" class="card-thumb">{!! $avatarHtml !!}</div>
+        @if ($sampleThumbHtml)
+            <div slot="thumbnail" class="card-thumb">{!! $sampleThumbHtml !!}</div>
         @elseif ($showThumb)
             <div slot="thumbnail" class="cvd-thumbnail">{!! $thumbnailHtml !!}</div>
         @endif

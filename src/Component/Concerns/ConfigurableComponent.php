@@ -32,7 +32,7 @@ trait ConfigurableComponent
 
     public function settingsAttributes(): array
     {
-        $attributes = array_keys(Utils::getPublicProperties($this, fn (ReflectionProperty $property) => ! $property->getDeclaringClass()->isAbstract()));
+        $attributes = array_keys(Utils::getPublicProperties($this, fn (ReflectionProperty $property): bool => ! $property->getDeclaringClass()->isAbstract()));
 
         event($event = new DefineSettingsAttributes(
             component: $this instanceof ConfigurableComponentInterface ? $this : throw new RuntimeException(sprintf('%s must implement %s.', static::class, ConfigurableComponentInterface::class)),
@@ -60,9 +60,9 @@ trait ConfigurableComponent
         foreach ($this->settingsAttributes() as $attribute) {
             try {
                 $value = match (true) {
-                    property_exists($this, $attribute) => $this->$attribute ?? null,
+                    property_exists($this, $attribute) => $this->{$attribute} ?? null,
                     /** @phpstan-ignore-next-line https://github.com/phpstan/phpstan/issues/13981 */
-                    method_exists($this, $method = 'get'.Str::studly($attribute)) => $this->$method(),
+                    method_exists($this, $method = 'get'.Str::studly($attribute)) => $this->{$method}(),
                     default => throw new RuntimeException,
                 };
             } catch (RuntimeException) {

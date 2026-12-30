@@ -52,7 +52,7 @@ class ViewServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        Event::listen(function (ViewAssetsRendering $event) {
+        Event::listen(function (ViewAssetsRendering $event): void {
             app(InternalAssetRegistry::class)->flush();
         });
 
@@ -103,7 +103,7 @@ class ViewServiceProvider extends ServiceProvider
 
     private function registerTemplateRoots(): void
     {
-        $this->app->afterBootstrapping(BootProviders::class, function () {
+        $this->app->afterBootstrapping(BootProviders::class, function (): void {
             /** @var Factory $factory */
             $factory = $this->app->make(ViewFactory::class);
 

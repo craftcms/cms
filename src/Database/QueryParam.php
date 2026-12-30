@@ -39,7 +39,7 @@ class QueryParam
 
         $values = self::toArray($value);
 
-        if (empty($values)) {
+        if ($values === []) {
             return $param;
         }
 

@@ -21,9 +21,9 @@ class Addresses extends InputObjectType
     {
         $typeName = 'AddressesInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn () => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): InputObjectType => new InputObjectType([
             'name' => $typeName,
-            'fields' => function () {
+            'fields' => function (): array {
                 $fields = [
                     'id' => [
                         'name' => 'id',
@@ -150,6 +150,7 @@ class Addresses extends InputObjectType
             'sortingCode',
             'addressLine1',
             'addressLine2',
+            'addressLine3',
             'organization',
             'organizationTaxId',
             'latitude',
@@ -164,8 +165,11 @@ class Addresses extends InputObjectType
             $addressId = Arr::pull($addressData, 'id', sprintf('new:%s', $addressCounter++));
             $normalized = [];
 
+            // Only given attributes are set, so a partial update keeps the others.
             foreach ($nativeFields as $field) {
-                $normalized[$field] = Arr::pull($addressData, $field);
+                if (array_key_exists($field, $addressData)) {
+                    $normalized[$field] = Arr::pull($addressData, $field);
+                }
             }
 
             // Whatever's left must be custom fields

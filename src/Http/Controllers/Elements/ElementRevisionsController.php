@@ -53,7 +53,7 @@ class ElementRevisionsController
             abort(400, 'Element doesn\'t have revisions');
         }
 
-        $pageParam = Cms::config()->getPageTriggerParam();
+        $pageParam = Cms::config()->routing->getPageTriggerParam();
         $paginator = $element::find()
             ->revisionOf($element)
             ->site('*')
@@ -118,7 +118,7 @@ class ElementRevisionsController
             abort(400, 'No revision was identified by the request.');
         }
 
-        Gate::authorize('save', $element->getCanonical(true));
+        Gate::authorize('saveCanonical', $element);
 
         $canonical = $revisions->revertToRevision($element, $this->request->craftUser()?->getCraftUserId());
 

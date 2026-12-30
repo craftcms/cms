@@ -15,7 +15,10 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-it('names the width button by its width, describes it by the field it sizes, and names its slider Width', async () => {
+function widthButton(width: number): {
+  button: CraftSlidePickerButton;
+  config: {uid: string; width: number};
+} {
   window.Craft = Object.assign(Object.create(null), {
     t: (_category: string, message: string) => message,
   });
@@ -26,9 +29,10 @@ it('names the width button by its width, describes it by the field it sizes, and
   container.dataset.hasCustomWidth = '';
   container.innerHTML = '<span class="fld-element-label">Body</span>';
   document.body.append(container);
+  const config = {uid: 'body-uid', width};
   const tab = {
     designer: {settings: {customizableUi: true, readOnly: false}},
-    config: {elements: [{uid: 'body-uid', width: 50}]},
+    config: {elements: [config]},
   } as unknown as Tab;
 
   new Element(tab, container);
@@ -36,16 +40,28 @@ it('names the width button by its width, describes it by the field it sizes, and
   const button = container.querySelector(
     'craft-slide-picker-button'
   ) as CraftSlidePickerButton;
+  return {button, config};
+}
+
+it('names the width button by its width, describes it by the field it sizes, and names its choices', async () => {
+  const {button} = widthButton(50);
   await button.updateComplete;
-  // The tooltip names the button once it has set up.
-  await new Promise((resolve) => setTimeout(resolve));
+  await button.shadowRoot!.querySelector('craft-tooltip')!.updateComplete;
   const invoker =
     button.shadowRoot!.querySelector<HTMLElement>('craft-button')!;
-  const slider = button.shadowRoot!.querySelector<HTMLElement>(
-    'craft-slide-picker-slider'
-  )!;
+  const group =
+    button.shadowRoot!.querySelector<HTMLElement>('craft-radio-group')!;
 
   expect(computeAccessibleName(invoker)).toBe('50% width');
   expect(computeAccessibleDescription(invoker)).toBe('Body');
-  expect(computeAccessibleName(slider)).toBe('Width');
+  expect(computeAccessibleName(group)).toBe('Width');
+});
+
+it('offers every width in the FieldWidth enum', () => {
+  const {button} = widthButton(33);
+
+  expect(button.choices!.map(({value}) => value)).toEqual([
+    25, 33, 50, 66, 75, 100,
+  ]);
+  expect(button.value).toBe(33);
 });

@@ -40,7 +40,7 @@ readonly class Utilities
     public function getAuthorizedUtilityTypes(): Collection
     {
         return Collection::make($this->getAllUtilityTypes())
-            ->filter(fn (string $class) => $this->checkAuthorization($class));
+            ->filter(fn (string $class): bool => $this->checkAuthorization($class));
     }
 
     /**
@@ -64,11 +64,7 @@ readonly class Utilities
         }
 
         // Make sure the utility isn't disabled
-        if (in_array($utilityId, $this->generalConfig->disabledUtilities)) {
-            return false;
-        }
-
-        return true;
+        return ! in_array($utilityId, $this->generalConfig->cp->disabledUtilities);
     }
 
     /**
@@ -80,6 +76,6 @@ readonly class Utilities
     {
         return $this->getAllUtilityTypes()
             /** @var class-string<Utility> $class */
-            ->first(fn (string $class) => $class::id() === $id);
+            ->first(fn (string $class): bool => $class::id() === $id);
     }
 }

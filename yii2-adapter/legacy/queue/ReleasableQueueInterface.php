@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,8 +24,6 @@ interface ReleasableQueueInterface
 
     /**
      * Releases a job from the queue.
-     *
-     * @param string $id
      */
     public function release(string $id): void;
 }

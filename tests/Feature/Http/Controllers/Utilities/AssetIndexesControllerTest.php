@@ -23,7 +23,7 @@ beforeEach(function () {
 });
 
 test('unauthorized users cannot access asset indexes utility', function () {
-    Cms::config()->disabledUtilities = [AssetIndexes::id()];
+    Cms::config()->cp->disabledUtilities = [AssetIndexes::id()];
 
     postJson(action([AssetIndexesController::class, 'startIndexing']), [
         'volumes' => [1],
@@ -42,6 +42,24 @@ test('start indexing with no allowed volumes returns error', function () {
         'volumes' => [99999],
     ])->assertBadRequest()
         ->assertJson(['message' => 'No volumes specified.']);
+});
+
+test('start indexing with “*” indexes every volume', function () {
+    config()->set('filesystems.disks.asset-indexes', [
+        'driver' => 'local',
+        'root' => storage_path('framework/testing/asset-indexes'),
+    ]);
+    Storage::fake('asset-indexes');
+    Storage::disk('asset-indexes')->put('photo.jpg', 'photo');
+    $volume = Volume::factory()->create(['disk' => 'asset-indexes']);
+
+    $response = postJson(action([AssetIndexesController::class, 'startIndexing']), [
+        'volumes' => ['*'],
+    ])->assertOk();
+
+    $session = AssetIndexingSession::findOrFail($response->json('session.id'));
+
+    expect(json_decode($session->indexedVolumes, true))->toHaveKey((string) $volume->id);
 });
 
 test('stop indexing session requires sessionId parameter', function () {

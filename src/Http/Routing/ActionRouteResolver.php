@@ -43,7 +43,7 @@ readonly class ActionRouteResolver
     /** @return list<string>|null */
     private function segmentsFromPath(Request $request): ?array
     {
-        $actionTrigger = trim(Cms::config()->actionTrigger, '/');
+        $actionTrigger = trim(Cms::config()->routing->actionTrigger, '/');
         $segmentIndex = $this->actionTriggerSegmentIndex($request);
 
         if ($request->segment($segmentIndex) === $actionTrigger && count($request->segments()) > $segmentIndex) {
@@ -56,7 +56,10 @@ readonly class ActionRouteResolver
     /** @return list<string>|null */
     private function segmentsFromActionParam(Request $request): ?array
     {
-        $actionParam = $request->input('action');
+        // A GET or HEAD body must not change the request's target (RFC 9110 §9.3.1).
+        $actionParam = in_array($request->method(), ['GET', 'HEAD'], true)
+            ? $request->query('action')
+            : $request->input('action');
 
         if ($actionParam === null) {
             return null;
@@ -77,6 +80,6 @@ readonly class ActionRouteResolver
             return 1;
         }
 
-        return trim((string) Cms::config()->cpTrigger, '/') === '' ? 1 : 2;
+        return trim((string) Cms::config()->routing->cpTrigger, '/') === '' ? 1 : 2;
     }
 }

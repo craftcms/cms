@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Events\ElementRevertingToRevision;
 use CraftCms\Cms\Element\Events\RevertedToRevision;
 use CraftCms\Cms\Element\Events\RevisionCreated;
@@ -11,12 +13,16 @@ use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\Number;
+use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Tests\TestClasses\Element\TestRevisionableElement;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
@@ -100,6 +106,67 @@ it('can revert an element to a revision', function () {
 
     Event::assertDispatchedOnce(ElementRevertingToRevision::class);
     Event::assertDispatchedOnce(RevertedToRevision::class);
+});
+
+it('restores the revision’s authors in order', function () {
+    $section = Section::factory()->create(['maxAuthors' => 2, 'enableVersioning' => true]);
+    $entry = Entry::factory()->forSection($section)->createElement();
+    [$first, $second] = UserModel::factory()->count(2)->admin()->create()->pluck('id')->all();
+    $entry->setAuthorIds([$second, $first]);
+    expect(Elements::saveElement($entry))->toBeTrue();
+    $revisionId = $this->revisions->createRevision(EntryElement::findOne($entry->id), force: true);
+    expect(Elements::getElementById($revisionId)->getAuthorIds())->toBe([$second, $first]);
+
+    $entry->setAuthorIds([auth()->id()]);
+    expect(Elements::saveElement($entry))->toBeTrue();
+    expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([auth()->id()]);
+
+    $this->travel(1)->second();
+    $drafts = app(Drafts::class);
+    $draft = $drafts->createDraft($entry, auth()->id());
+    expect(Elements::getElementById($draft->id)->getAuthorIds())->toBe([auth()->id()]);
+
+    $revision = Elements::getElementById($revisionId);
+    $this->revisions->revertToRevision($revision, auth()->id());
+    expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([$second, $first]);
+
+    $draft = Elements::getElementById($draft->id);
+    expect($draft->getAuthorIds())->toBe([auth()->id()]);
+    $drafts->applyDraft($draft);
+    expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([$second, $first]);
+});
+
+it('keeps live authors when reverting to a revision missing required authors', function () {
+    $section = Section::factory()->create(['minAuthors' => 1, 'enableVersioning' => true]);
+    $entry = Entry::factory()->forSection($section)->createElement();
+    $author = UserModel::factory()->admin()->createElement();
+    $entry->setAuthor($author);
+    expect(Elements::saveElement($entry))->toBeTrue();
+    $id = $this->revisions->createRevision($entry, force: true);
+    DB::table(Table::ENTRIES_AUTHORS)->where('entryId', $id)->delete();
+    expect(Elements::getElementById($id)->getAuthorIds())->toBe([]);
+
+    $this->revisions->revertToRevision(Elements::getElementById($id), auth()->id());
+    expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([$author->id]);
+});
+
+it('doesn’t revert an element while another process holds its lock', function () {
+    Entry::factory()->createElement(['title' => 'Original title']);
+    $element = EntryElement::findOne();
+    $revision = Elements::getElementById($this->revisions->createRevision($element));
+    $element->title = 'Changed title';
+    Elements::saveElement($element);
+
+    $lock = Cache::lock("element:$element->id", 15, 'other-process');
+    expect($lock->get())->toBeTrue();
+
+    try {
+        expect(fn () => $this->revisions->revertToRevision($revision, 1))->toThrow(LockTimeoutException::class);
+    } finally {
+        $lock->release();
+    }
+
+    expect(EntryElement::find()->id($element->id)->one()->title)->toBe('Changed title');
 });
 
 it('saves revisions for any element type that has revisions', function () {

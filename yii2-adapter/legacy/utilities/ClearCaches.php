@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -9,6 +10,7 @@ namespace craft\utilities;
 
 use craft\base\Utility;
 use craft\events\RegisterCacheOptionsEvent;
+use CraftCms\Cms\Ui\Ui;
 use yii\base\Event;
 
 /**
@@ -47,33 +49,26 @@ class ClearCaches extends Utility
      */
     public const EVENT_REGISTER_TAG_OPTIONS = 'registerTagOptions';
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return \CraftCms\Cms\Utility\Utilities\ClearCaches::displayName();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function id(): string
     {
         return \CraftCms\Cms\Utility\Utilities\ClearCaches::id();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return \CraftCms\Cms\Utility\Utilities\ClearCaches::icon();
     }
 
-    /**
-     * @inheritdoc
-     */
+    public static function ui(): ?Ui
+    {
+        return \CraftCms\Cms\Utility\Utilities\ClearCaches::ui();
+    }
+
     public static function contentHtml(): string
     {
         return \CraftCms\Cms\Utility\Utilities\ClearCaches::contentHtml();
@@ -81,8 +76,6 @@ class ClearCaches extends Utility
 
     /**
      * Returns all cache options
-     *
-     * @return array
      */
     public static function cacheOptions(): array
     {
@@ -92,7 +85,6 @@ class ClearCaches extends Utility
     /**
      * Returns all cache tag invalidation options.
      *
-     * @return array
      * @since 3.5.0
      */
     public static function tagOptions(): array
@@ -102,14 +94,14 @@ class ClearCaches extends Utility
 
     public static function registerEvents(): void
     {
-        \CraftCms\Cms\Utility\Utilities\ClearCaches::transformOptions(function(array $options): array {
+        \CraftCms\Cms\Utility\Utilities\ClearCaches::transformOptions(function (array $options): array {
             $yiiEvent = new RegisterCacheOptionsEvent(['options' => $options]);
             Event::trigger(self::class, self::EVENT_REGISTER_CACHE_OPTIONS, $yiiEvent);
 
             return $yiiEvent->options;
         });
 
-        \CraftCms\Cms\Utility\Utilities\ClearCaches::transformTagOptions(function(array $options): array {
+        \CraftCms\Cms\Utility\Utilities\ClearCaches::transformTagOptions(function (array $options): array {
             $yiiEvent = new RegisterCacheOptionsEvent(['options' => $options]);
             Event::trigger(self::class, self::EVENT_REGISTER_TAG_OPTIONS, $yiiEvent);
 

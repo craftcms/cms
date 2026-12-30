@@ -36,6 +36,7 @@ use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Translation\Locale;
 use CraftCms\Cms\Ui\Controls\ElementSelect;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Foundation\Bus\PendingDispatch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
@@ -48,10 +49,11 @@ use Laravel\Ai\Contracts\VerifiesConversationOwnership;
 use Laravel\Ai\Exceptions\StreamErrorException;
 use Laravel\Ai\Models\Conversation;
 use Laravel\Ai\Models\ConversationMessage;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
+use function CraftCms\Cms\maxPowerCaptain;
 use function CraftCms\Cms\t;
 
 /**
@@ -128,6 +130,10 @@ readonly class AssistantController
 
         abort_unless($this->belongsTo($threadId, $user), 404);
 
+        // The whole turn, with every step and tool call, streams in this request, so PHP’s time limit would cut a long
+        // one off partway through.
+        maxPowerCaptain();
+
         // What earlier messages were sent with comes after this message’s, so the model can keep working with it.
         $context = $request->array('forwardedProps.context');
         $refs = array_column(array_filter($context, is_array(...)), 'ref');
@@ -161,7 +167,7 @@ readonly class AssistantController
 
         if ($firstMessage !== null) {
             // Named by a queued job, so the title model’s request doesn’t hold the reply’s stream open.
-            $response->then(fn () => dispatch(new NameConversation($threadId, $firstMessage)));
+            $response->then(fn (): PendingDispatch => dispatch(new NameConversation($threadId, $firstMessage)));
         }
 
         return $response

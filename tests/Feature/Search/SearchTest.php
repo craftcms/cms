@@ -5,7 +5,9 @@ declare(strict_types=1);
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
+use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
@@ -19,12 +21,15 @@ use CraftCms\Cms\Search\Jobs\UpdateSearchIndex;
 use CraftCms\Cms\Search\SearchQuery;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Search;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Query;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Sleep;
 
 function createIndexedEntry(string $title, ?string $slug = null): EntryModel
 {
@@ -90,6 +95,40 @@ function indexedFieldKeywords(Entry $entry): array
 }
 
 describe('indexElementAttributes', function () {
+    test('retries only standalone deadlocks when indexing keywords', function (string $title, bool $inTransaction, string $message, bool $retry) {
+        $entry = EntryModel::factory()->title($title)->createElement();
+        if (! $inTransaction) {
+            DB::rollBack();
+        }
+
+        Sleep::fake();
+        $failed = false;
+        DB::connection()->beforeExecuting(function (string $sql, array $bindings) use (&$failed, $message): void {
+            if (! $failed && str_starts_with(strtolower($sql), 'insert into') && str_contains($sql, Table::SEARCHINDEX)) {
+                $failed = true;
+                throw new QueryException('mysql', $sql, $bindings, new PDOException($message));
+            }
+        });
+
+        $rows = DB::table(Table::SEARCHINDEX)->where('elementId', $entry->id);
+        try {
+            if ($retry) {
+                Search::indexElementAttributes($entry);
+                expect($failed)->toBeTrue();
+                expect((clone $rows)->where('attribute', 'title')->value('keywords'))->toBe(' orchard ');
+            } else {
+                expect(fn () => Search::indexElementAttributes($entry))->toThrow(QueryException::class, $message);
+                expect($rows->exists())->toBeFalse();
+            }
+        } finally {
+            $rows->delete();
+        }
+    })->with([
+        'standalone' => ['Orchard', false, 'SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction', true],
+        'in a transaction' => ['Orchard', true, 'Deadlock found when trying to get lock', false],
+        'deadlock in keywords only' => ['Breaking the deadlock', false, 'Duplicate entry', false],
+    ]);
+
     test('indexes element title in the search index', function () {
         $entry = createIndexedEntry('Hello World');
 
@@ -212,6 +251,26 @@ describe('indexElementAttributes', function () {
         expect($keywords)->toContain('custom keywords');
     });
 
+    test('truncates multibyte keywords at a word boundary', function () {
+        $word = str_repeat('語', 7);
+        Event::listen(function (KeywordsIndexing $event) use ($word) {
+            if ($event->attribute === 'title') {
+                $event->keywords = trim(str_repeat("$word ", 3000));
+            }
+        });
+
+        $entry = createIndexedEntry('Test Entry');
+
+        $keywords = DB::table(Table::SEARCHINDEX)
+            ->where('elementId', $entry->id)
+            ->where('attribute', 'title')
+            ->value('keywords');
+
+        expect(strlen($keywords))->toBeLessThan(3000 * strlen("$word "))
+            ->and($keywords)->toEndWith(' ')
+            ->and(array_unique(array_filter(explode(' ', $keywords))))->toBe([1 => $word]);
+    });
+
     test('indexes the element again after a failed index', function () {
         $entry = createIndexedEntry('Original Title');
         $entry->element->siteSettings->first()->update(['title' => 'Updated Title']);
@@ -252,6 +311,55 @@ describe('searchElements', function () {
         expect($query->one()->id)->toBe($entry1->id);
     });
 
+    test('deleting a field removes its keywords from search results', function () {
+        $field = new PlainText(['name' => 'Summary', 'handle' => 'summary', 'searchable' => true]);
+        expect(Fields::saveField($field))->toBeTrue();
+
+        $entry = EntryModel::factory()
+            ->withFieldLayout(FieldLayout::factory()->forField($field))
+            ->title('Orchard')
+            ->createElement();
+        $entry->setFieldValue('summary', 'Apricot');
+        Search::indexElementAttributes($entry);
+
+        expect(entryQuery()->search('apricot')->ids())->toBe([$entry->id]);
+        expect(Fields::deleteField($field))->toBeTrue();
+        expect(entryQuery()->search('apricot')->ids())->toBeEmpty()
+            ->and(entryQuery()->search('orchard')->ids())->toBe([$entry->id]);
+    });
+
+    test('deleting a nested field removes its keywords from the owner’s search results', function (bool $archived, bool $disableSearch) {
+        $field = new PlainText(['name' => 'Summary', 'handle' => 'summary', 'searchable' => true]);
+        expect(Fields::saveField($field))->toBeTrue();
+        $block = EntryType::factory()->withFieldLayout(FieldLayout::factory()->forField($field))
+            ->create(['handle' => 'block', 'hasTitleField' => false, 'titleFormat' => 'Orchard']);
+        $matrix = Field::factory()->create([
+            'handle' => 'blocks',
+            'type' => Matrix::class,
+            'searchable' => true,
+            'settings' => ['entryTypes' => [$block->id]],
+        ]);
+        $owner = EntryModel::factory()->withFieldLayout(FieldLayout::factory()->forField($matrix))->createElement();
+        $owner->archived = $archived;
+        $owner->setFieldValue('blocks', ['new1' => ['type' => 'block', 'fields' => ['summary' => 'Apricot']]]);
+        expect(Elements::saveElement($owner))->toBeTrue();
+        $matches = fn (string $term) => entryQuery()->id($owner->id)->archived($archived)->search($term)->exists();
+        expect($matches('apricot'))->toBeTrue();
+
+        if ($disableSearch) {
+            $field->searchable = false;
+            expect(Fields::saveField($field))->toBeTrue();
+        }
+
+        expect(Fields::deleteField($field))->toBeTrue();
+        expect($matches('apricot'))->toBeFalse()
+            ->and($matches('orchard'))->toBeTrue();
+    })->with([
+        'live' => [false, false],
+        'archived' => [true, false],
+        'search disabled before deletion' => [false, true],
+    ]);
+
     test('finds elements by a multi-instance field instance’s handle', function () {
         [, $entry2] = createEntriesWithMultiInstanceField();
 
@@ -265,11 +373,51 @@ describe('searchElements', function () {
         expect(entryQuery()->search('teaser:apple')->ids())->toBe([$entry2->id]);
     });
 
+    test('scores a phrase of zeros matching keywords made only of zeros as 0', function () {
+        $entry = createIndexedEntry('0 0');
+
+        expect(Search::searchElements(entryQuery()->search('"0 0"')))->toBe(["$entry->id-".Sites::getPrimarySite()->id => 0]);
+    });
+
     test('returns empty results for non-matching query', function () {
         createIndexedEntry('Hello World');
 
         expect(entryQuery()->search('zzzznonexistent')->count())->toBe(0);
     });
+
+    test('ignores terms that are empty after normalization when subLeft is enabled', function (string $query, array $expected) {
+        $entries = [
+            'hello' => createIndexedEntry('Hello World'),
+            'other' => createIndexedEntry('Something Else'),
+        ];
+
+        $ids = entryQuery()->search(['query' => $query, 'subLeft' => true])->ids();
+
+        expect($ids)->toEqualCanonicalizing(array_map(fn (string $key) => $entries[$key]->id, $expected));
+    })->with([
+        'punctuation' => ['&', []],
+        'empty phrase' => ['""', []],
+        'punctuation in an OR group' => ['hello OR &', ['hello']],
+        'explicit attribute wildcard' => ['title:*', ['hello', 'other']],
+    ]);
+
+    test('matches quoted wildcards in exact attribute terms', function (string $query, array $expected) {
+        $entries = [
+            'helloWorld' => createIndexedEntry('Hello World'),
+            'helloThere' => createIndexedEntry('Hello There'),
+            'otherWorld' => createIndexedEntry('Other World'),
+        ];
+
+        $ids = entryQuery()->search($query)->ids();
+
+        expect($ids)->toEqualCanonicalizing(array_map(fn (string $key) => $entries[$key]->id, $expected));
+    })->with([
+        'exact phrase' => ['title::"hello world"', ['helloWorld']],
+        'partial exact phrase' => ['title::"hello"', []],
+        'quoted wildcard' => ['title::"*"', ['helloWorld', 'helloThere', 'otherWorld']],
+        'quoted prefix wildcard' => ['title::"hello*"', ['helloWorld', 'helloThere']],
+        'quoted suffix wildcard' => ['title::"*world"', ['helloWorld', 'otherWorld']],
+    ]);
 
     test('finds elements by slug', function () {
         $entry = createIndexedEntry('My Title', 'my-custom-slug');
@@ -564,6 +712,23 @@ describe('queueIndexElement', function () {
 });
 
 describe('indexElementIfQueued', function () {
+    test('updates the indexed title of an archived entry', function () {
+        $entry = entryQuery()->id(createIndexedEntry('Sunflower')->id)->firstOrFail();
+        $entry->archived = true;
+        expect(Elements::saveElement($entry))->toBeTrue();
+        expect(entryQuery()->archived()->search('title:Sunflower')->ids())->toBe([$entry->id]);
+
+        Queue::fake();
+        $entry->updateSearchIndexImmediately = false;
+        $entry->title = 'Bluebell';
+        expect(Elements::saveElement($entry))->toBeTrue();
+
+        Search::indexElementIfQueued($entry->id, $entry->siteId, Entry::class);
+
+        expect(entryQuery()->archived()->search('title:Bluebell')->ids())->toBe([$entry->id])
+            ->and(entryQuery()->archived()->search('title:Sunflower')->ids())->toBeEmpty();
+    });
+
     test('indexes element when queued', function () {
         $entry = EntryModel::factory()->create();
         $entry->element->siteSettings->first()->update(['title' => 'Queued Entry']);

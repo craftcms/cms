@@ -55,8 +55,8 @@ class Twig
         $mode ??= TemplateMode::get();
 
         return match ($mode) {
-            TemplateMode::Cp => $this->cpTwig ??= TemplateMode::with($mode, fn () => $this->create()),
-            TemplateMode::Site => $this->siteTwig ??= TemplateMode::with($mode, fn () => $this->create()),
+            TemplateMode::Cp => $this->cpTwig ??= TemplateMode::with($mode, fn (): Environment => $this->create()),
+            TemplateMode::Site => $this->siteTwig ??= TemplateMode::with($mode, fn (): Environment => $this->create()),
         };
     }
 

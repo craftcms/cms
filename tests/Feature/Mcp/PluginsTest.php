@@ -7,7 +7,7 @@ use CraftCms\Cms\Mcp\Capabilities\Plugins;
 use CraftCms\Cms\Plugin\Plugins as PluginService;
 use CraftCms\Cms\Support\Composer;
 use CraftCms\Cms\Update\Updates;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 use function Pest\Laravel\mock;
 

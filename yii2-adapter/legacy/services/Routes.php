@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -52,8 +53,6 @@ class Routes extends Component
 
     /**
      * Returns the routes defined in `config/routes.php`
-     *
-     * @return array
      */
     public function getConfigFileRoutes(): array
     {
@@ -92,19 +91,19 @@ class Routes extends Component
 
     /**
      * Returns the routes defined in the project config.
-     *
-     * @return array
      */
     public function getProjectConfigRoutes(): array
     {
         return app(\CraftCms\Cms\Route\Routes::class)
             ->getProjectConfigRoutes()
-            ->map(function(Route $route) {
+            ->filter(fn (Route $route): bool => $route->route === null)
+            ->map(function (Route $route): array {
                 return [
                     'template' => $route->template,
                     'pattern' => $this->uriPattern($route->uriParts),
                 ];
             })
+            ->values()
             ->all();
     }
 
@@ -170,8 +169,6 @@ class Routes extends Component
     /**
      * Deletes a route by its ID.
      *
-     * @param string $routeUid
-     * @return bool
      * @since 3.1.0
      */
     public function deleteRouteByUid(string $routeUid): bool
@@ -180,8 +177,6 @@ class Routes extends Component
     }
 
     /**
-     * Updates the route order.
-     *
      * @param array $routeUids An array of each of the route UIDs, in their new order.
      */
     public function updateRouteOrder(array $routeUids): void
@@ -197,7 +192,7 @@ class Routes extends Component
             self::EVENT_BEFORE_DELETE_ROUTE => RouteDeleting::class,
             self::EVENT_AFTER_DELETE_ROUTE => RouteDeleted::class,
         ] as $old => $new) {
-            Event::listen($new, function(\CraftCms\Cms\Route\Events\RouteEvent $event) use ($old) {
+            Event::listen($new, function (\CraftCms\Cms\Route\Events\RouteEvent $event) use ($old): void {
                 if (Craft::$app->getRoutes()->hasEventHandlers($old)) {
                     Craft::$app->getRoutes()->trigger($old, new RouteEvent([
                         'uriParts' => $event->route->uriParts,

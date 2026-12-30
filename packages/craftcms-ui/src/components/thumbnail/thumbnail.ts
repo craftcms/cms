@@ -20,6 +20,8 @@ import styles from './thumbnail.styles.js';
  *
  * @csspart thumbnail - The outer thumbnail wrapper.
  * @csspart image - The rendered `<img>` element (only when `src` is set).
+ * @fires error - When the image fails to load.
+ *
  * @csspart cover - The frozen-frame canvas overlay, rendered in place of an
  *   animated source's motion (see `animated`).
  *
@@ -115,8 +117,9 @@ export default class CraftThumbnail extends LitElement {
   /**
    * Watches the real `<img>` until its box is a real, non-zero size, for
    * images that weren't visible or laid out yet when they loaded (e.g.
-   * inside a closed tab or accordion). Disconnected once the cover is
-   * painted, since the hidden `<img>` no longer reflects the layout.
+   * inside a closed tab or accordion). Once the cover is painted, the
+   * hidden `<img>` no longer reflects the layout, so it watches the
+   * thumbnail box instead, to repaint the cover when that resizes.
    */
   private resizeObserver: ResizeObserver | null = null;
 
@@ -188,8 +191,10 @@ export default class CraftThumbnail extends LitElement {
     super.connectedCallback();
     this.updateSlottedSvgs();
 
-    // Disconnecting stopped the resize observer an unfrozen image waits on.
-    if (this.hasUpdated && !this.frozen) {
+    // Disconnecting stopped the resize observer the image or cover waits on.
+    if (this.frozen) {
+      this.watchFrozenSize();
+    } else if (this.hasUpdated) {
       const image = this.shadowRoot?.querySelector('img');
       if (image?.complete) {
         this.attemptFreeze(image);
@@ -225,49 +230,54 @@ export default class CraftThumbnail extends LitElement {
         style="${styleMap(sized ? {} : placeholderStyles)}"
         part="thumbnail"
       >
-        ${this.src
-          ? html`<img
-              class="${classMap({
-                thumbnail__image: true,
-                'thumbnail__image--landscape': sized === 'landscape',
-                'thumbnail__image--portrait': sized === 'portrait',
-                'thumbnail__image--placeholder':
-                  Boolean(sized) && this.showsPlaceholder,
-                'cp-visually-hidden': this.frozen,
-              })}"
-              style="${styleMap(
-                sized
-                  ? {
-                      ...placeholderStyles,
-                      '--_width': `${this.width}px`,
-                      '--_height': `${this.height}px`,
-                      'aspect-ratio': `${this.width} / ${this.height}`,
-                    }
-                  : {}
-              )}"
-              part="image"
-              src="${this.src}"
-              srcset="${ifDefined(this.srcset ?? undefined)}"
-              sizes="${ifDefined(this.sizes ?? undefined)}"
-              width="${ifDefined(this.width ?? undefined)}"
-              height="${ifDefined(this.height ?? undefined)}"
-              alt="${this.alt}"
-              loading="${this.loading}"
-              decoding="async"
-              @load=${this.onImageLoad}
-            />`
-          : nothing}
-        ${this.src && this.isAnimated
-          ? html`<canvas
-              class="${classMap({
-                thumbnail__cover: true,
-                'thumbnail__cover--pending': !this.frozen,
-              })}"
-              part="cover"
-              aria-hidden="true"
-              role="presentation"
-            ></canvas>`
-          : nothing}
+        ${
+          this.src
+            ? html`<img
+                class="${classMap({
+                  thumbnail__image: true,
+                  'thumbnail__image--landscape': sized === 'landscape',
+                  'thumbnail__image--portrait': sized === 'portrait',
+                  'thumbnail__image--placeholder':
+                    Boolean(sized) && this.showsPlaceholder,
+                  'cp-visually-hidden': this.frozen,
+                })}"
+                style="${styleMap(
+                  sized
+                    ? {
+                        ...placeholderStyles,
+                        '--_width': `${this.width}px`,
+                        '--_height': `${this.height}px`,
+                        'aspect-ratio': `${this.width} / ${this.height}`,
+                      }
+                    : {}
+                )}"
+                part="image"
+                src="${this.src}"
+                srcset="${ifDefined(this.srcset ?? undefined)}"
+                sizes="${ifDefined(this.sizes ?? undefined)}"
+                width="${ifDefined(this.width ?? undefined)}"
+                height="${ifDefined(this.height ?? undefined)}"
+                alt="${this.alt}"
+                loading="${this.loading}"
+                decoding="async"
+                @load=${this.onImageLoad}
+                @error=${this.onImageError}
+              />`
+            : nothing
+        }
+        ${
+          this.src && this.isAnimated
+            ? html`<canvas
+                class="${classMap({
+                  thumbnail__cover: true,
+                  'thumbnail__cover--pending': !this.frozen,
+                })}"
+                part="cover"
+                aria-hidden="true"
+                role="presentation"
+              ></canvas>`
+            : nothing
+        }
         <slot @slotchange=${this.updateSlottedSvgs}></slot>
       </div>
     `;
@@ -292,6 +302,10 @@ export default class CraftThumbnail extends LitElement {
     return Boolean(this.placeholder && this.src && !this.loaded);
   }
 
+  private onImageError() {
+    this.dispatchEvent(new Event('error'));
+  }
+
   private onImageLoad(event: Event) {
     this.loaded = true;
     this.attemptFreeze(event.target as HTMLImageElement);
@@ -312,15 +326,50 @@ export default class CraftThumbnail extends LitElement {
     const frame = new Image();
     frame.onload = () => {
       this.capturedFrame = frame;
-      this.resizeObserver?.disconnect();
-      this.resizeObserver = new ResizeObserver(() => {
-        if (this.capturedFrame) {
-          this.paintCover(this.capturedFrame, image);
-        }
-      });
-      this.resizeObserver.observe(image);
+      this.watchImageSize(image);
     };
     frame.src = image.currentSrc;
+  }
+
+  /** Paints the cover once the `<img>` has a box to measure. */
+  private watchImageSize(image: HTMLImageElement) {
+    if (!this.isConnected) {
+      return;
+    }
+
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = new ResizeObserver(() => {
+      if (this.capturedFrame) {
+        this.paintCover(this.capturedFrame, image);
+      }
+    });
+    this.resizeObserver.observe(image);
+  }
+
+  /**
+   * Repaints the cover when the thumbnail box resizes: shows the `<img>`
+   * again, so its new box can be measured, before the next paint.
+   */
+  private watchFrozenSize() {
+    const box = this.shadowRoot?.querySelector<HTMLElement>('.thumbnail');
+    const image = this.shadowRoot?.querySelector('img');
+    if (!this.isConnected || !box || !image) {
+      return;
+    }
+
+    let {width, height} = box.getBoundingClientRect();
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = new ResizeObserver(async () => {
+      const rect = box.getBoundingClientRect();
+      if (rect.width === width && rect.height === height) {
+        return;
+      }
+      ({width, height} = rect);
+      this.frozen = false;
+      await this.updateComplete;
+      this.watchImageSize(image);
+    });
+    this.resizeObserver.observe(box);
   }
 
   private paintCover(frame: HTMLImageElement, image: HTMLImageElement) {
@@ -385,9 +434,8 @@ export default class CraftThumbnail extends LitElement {
     }
 
     // Freezing hides the <img> as a 1x1 box, which mustn't be measured again.
-    this.resizeObserver?.disconnect();
-    this.resizeObserver = null;
     this.frozen = true;
+    void this.updateComplete.then(() => this.watchFrozenSize());
   }
 }
 

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,8 +18,6 @@ use yii\validators\Validator;
 use function CraftCms\Cms\t;
 
 /**
- * Class DateTimeValidator.
- *
  * This is preferred over [[\yii\validators\DateValidator]] because it has tighter integration with Craft localization features,
  * without requiring as much configuration.
  *
@@ -53,9 +52,6 @@ class DateTimeValidator extends Validator
      */
     public ?string $tooLate = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -74,12 +70,11 @@ class DateTimeValidator extends Validator
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function validateAttribute($model, $attribute): void
     {
-        $value = $model->$attribute;
+        $value = $model->{$attribute};
         if ($normalized = (!$value instanceof DateTime)) {
             $value = DateTimeHelper::toDateTime($value);
         }
@@ -115,13 +110,10 @@ class DateTimeValidator extends Validator
 
         if ($normalized) {
             // Update the value on the model to the DateTime object
-            $model->$attribute = $value;
+            $model->{$attribute} = $value;
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isEmpty($value): bool
     {
         if (isset($this->isEmpty)) {

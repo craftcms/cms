@@ -5,7 +5,7 @@ declare(strict_types=1);
 use craft\base\Model;
 use craft\behaviors\EnvAttributeParserBehavior;
 
-test('legacy model arrays do not expose validation ruleset state', function() {
+test('legacy model arrays do not expose validation ruleset state', function(): void {
     $model = new class(['foo' => 'bar']) extends Model {
         public ?string $foo = null;
     };
@@ -14,7 +14,7 @@ test('legacy model arrays do not expose validation ruleset state', function() {
         ->and($model->toArray())->toBe(['foo' => 'bar']);
 });
 
-test('legacy model unsafe attribute assignment ignores validation ruleset state', function() {
+test('legacy model unsafe attribute assignment ignores validation ruleset state', function(): void {
     $model = new class(['foo' => 'bar']) extends Model {
         public ?string $foo = null;
     };
@@ -27,7 +27,7 @@ test('legacy model unsafe attribute assignment ignores validation ruleset state'
     expect($model->foo)->toBe('baz');
 });
 
-test('legacy model validation keeps environment variable references', function() {
+test('legacy model validation keeps environment variable references', function(): void {
     $_SERVER['LEGACY_MODEL_SECRET'] = 'resolved-secret';
 
     try {

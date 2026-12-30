@@ -66,7 +66,7 @@ it('returns readable resource links alongside element list data and checks acces
 
     $actor->admin = false;
     $actor->save();
-    app(UserPermissions::class)->saveUserPermissions($actor->id, ['accessCp']);
+    app(UserPermissions::class)->saveUserPermissions($actor->id, ['accessCp', 'accessMcp']);
     Passport::actingAs($actor, ['mcp:admin'], 'craft-mcp');
 
     McpRequest::send($this, 'resources/read', ['uri' => $uri])
@@ -118,7 +118,7 @@ it('reads entry type field layouts through their owner identifiers and requires 
     $layout = FieldLayout::factory()->forField($field)->create();
     $entryType = EntryType::factory()->withFieldLayout($layout)->create(['handle' => 'article']);
     EntryTypes::refreshEntryTypes();
-    $uri = 'craft://field-layouts/entry-types/'.$entryType->$identifier;
+    $uri = 'craft://field-layouts/entry-types/'.$entryType->{$identifier};
 
     McpRequest::send($this, 'resources/templates/list')
         ->assertOk()
@@ -140,7 +140,7 @@ it('reads entry type field layouts through their owner identifiers and requires 
 
     $actor->admin = false;
     $actor->save();
-    app(UserPermissions::class)->saveUserPermissions($actor->id, ['accessCp']);
+    app(UserPermissions::class)->saveUserPermissions($actor->id, ['accessCp', 'accessMcp']);
     Passport::actingAs($actor, ['mcp:admin'], 'craft-mcp');
 
     McpRequest::send($this, 'resources/read', ['uri' => $uri])

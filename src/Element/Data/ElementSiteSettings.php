@@ -7,7 +7,7 @@ namespace CraftCms\Cms\Element\Data;
 use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Cp\SelectOptions;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
-use CraftCms\Cms\Route\ElementRoute;
+use CraftCms\Cms\Route\RouteDestination;
 
 use function CraftCms\Cms\t;
 
@@ -21,7 +21,7 @@ class ElementSiteSettings extends Component
     public ?string $template = null;
 
     public ?string $route = null {
-        set => $value === null ? null : ElementRoute::normalize($value);
+        set => $value === null ? null : RouteDestination::normalize($value);
     }
 
     /**
@@ -56,7 +56,7 @@ class ElementSiteSettings extends Component
     /**
      * Applies posted site settings.
      *
-     * A `destination` value is resolved to a template or route via {@see ElementRoute::isRoute()}.
+     * A `destination` value is resolved to a template or route via {@see RouteDestination::isRoute()}.
      * Otherwise, explicit `template` and `route` values are used as-is.
      *
      * @param  array<string, mixed>  $data
@@ -65,7 +65,7 @@ class ElementSiteSettings extends Component
     {
         if (array_key_exists('destination', $data)) {
             $destination = trim((string) $data['destination']);
-            $isRoute = $destination !== '' && ElementRoute::isRoute($destination);
+            $isRoute = $destination !== '' && RouteDestination::isRoute($destination);
             $template = $destination !== '' && ! $isRoute ? $destination : null;
             $route = $isRoute ? $destination : null;
         } else {

@@ -47,7 +47,7 @@ class CommandPalette
     {
         return array_filter(
             $this->getSearchProviders(),
-            fn (SearchProvider $provider) => $provider->isAvailable($user),
+            fn (SearchProvider $provider): bool => $provider->isAvailable($user),
         );
     }
 

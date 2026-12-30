@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -47,9 +48,6 @@ class HelpController extends BaseHelpController
      */
     public $asJson = false;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -63,9 +61,6 @@ class HelpController extends BaseHelpController
         return $options;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function optionAliases(): array
     {
         $aliases = parent::optionAliases();
@@ -105,9 +100,6 @@ class HelpController extends BaseHelpController
         return ExitCode::OK;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function getDefaultHelpHeader()
     {
         return join("\n", [
@@ -131,8 +123,6 @@ class HelpController extends BaseHelpController
     /**
      * Return an array of information on the passed in CLI $command
      *
-     * @param string $command
-     * @return array
      * @throws Exception
      * @throws InvalidConfigException
      */
@@ -171,7 +161,7 @@ class HelpController extends BaseHelpController
                 'name' => $command,
                 'description' => $description,
                 'definition' => [
-                    'arguments' => array_map(fn($name, $info) => [
+                    'arguments' => array_map(fn ($name, $info): array => [
                         'name' => $name,
                         'required' => $info['required'],
                         'type' => $info['type'],
@@ -180,7 +170,7 @@ class HelpController extends BaseHelpController
                     ], array_keys($args), array_values($args)),
                     'options' => array_combine(
                         $optionNames,
-                        array_map(fn($name, $info) => [
+                        array_map(fn ($name, $info): array => [
                             'name' => '--' . $name,
                             'shortcut' => implode('|', $optionAliases[$name] ?? []),
                             'type' => $info['type'],
@@ -200,7 +190,6 @@ class HelpController extends BaseHelpController
     /**
      * Return an array of information for every CLI command
      *
-     * @return array
      * @throws Exception
      * @throws InvalidConfigException
      */
@@ -229,7 +218,7 @@ class HelpController extends BaseHelpController
         $commandsInfo = [];
         foreach ($commandNames as $commandName) {
             $commandInfo = $this->commandInfo($commandName);
-            if (!empty($commandInfo)) {
+            if ($commandInfo !== []) {
                 $commandsInfo[] = $commandInfo;
             }
         }
@@ -241,8 +230,6 @@ class HelpController extends BaseHelpController
      * Returns full description from the docblock without any kind of ANSI terminal formatting
      *
      * @see Controller::getActionHelp()
-     * @param ReflectionFunctionAbstract $reflection
-     * @return string
      */
     protected function unformattedActionHelp(ReflectionFunctionAbstract $reflection): string
     {
@@ -256,9 +243,6 @@ class HelpController extends BaseHelpController
 
     /**
      * Cleans up a comment.
-     *
-     * @param string $comment
-     * @return string
      */
     protected function commentCleanup(string $comment): string
     {

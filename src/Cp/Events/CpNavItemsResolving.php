@@ -33,11 +33,11 @@ use CraftCms\Cms\Cp\Data\NavItem;
  * - `id` _(optional)_ – The ID of the `<li>` element. If not specified, it will default to `nav-`.
  * - `subnav` _(optional)_ – A nested array of sub-navigation items that should be displayed if the main item is selected.
  *
- *   The keys of the array should define the items’ IDs, and the values should be nested arrays with `label` and `url` keys, and optionally
- *   `badgeCount` and `external` keys.
+ *   The values should be nested arrays with `label` and `url` keys, and optionally `badgeCount`, `external` and `id` keys. The array’s keys
+ *   are ignored.
  *
- * If a subnav is defined, subpages can specify which subnav item should be selected by defining a `selectedSubnavItem` variable that is set to
- * the selected item’s ID (its key in the `subnav` array).
+ * The nav selects the subnav item whose URL best matches the current page’s path: the item itself, or a page beneath it. The
+ * `selectedSubnavItem` variable doesn’t affect selection.
  *
  * @since 6.0.0
  */

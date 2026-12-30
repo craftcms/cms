@@ -126,7 +126,11 @@
 
   function updateScrollable(): void {
     const body = tableBody.value;
-    scrollable.value = !!body && body.scrollWidth > body.clientWidth;
+    // Only while it scrolls itself, rather than the pane around it.
+    scrollable.value =
+      !!body &&
+      getComputedStyle(body).overflowX !== 'visible' &&
+      body.scrollWidth > body.clientWidth;
   }
 
   useResizeObserver(tableBody, updateScrollable);
@@ -419,8 +423,9 @@
   .admin-table__header {
     margin-block-end: var(--c-spacing-md);
   }
+  /* Unless the pane it's in scrolls sideways itself. */
   .admin-table__body {
-    overflow-x: auto;
+    overflow-x: var(--cp-table-overflow-x, auto);
   }
   .admin-table__footer {
     position: sticky;

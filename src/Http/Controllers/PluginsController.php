@@ -71,7 +71,7 @@ readonly class PluginsController
         );
 
         return $success
-            ? $this->asSuccess(t('Plugin installed.'))
+            ? $this->asSuccess(t('Plugin installed.'), $this->pluginData($handle))
             : $this->asFailure(t('Couldn’t install plugin.'));
     }
 
@@ -83,7 +83,7 @@ readonly class PluginsController
 
         $this->plugins->switchEdition($handle, $request->input('edition'));
 
-        return $this->asSuccess(t('Plugin edition changed.'));
+        return $this->asSuccess(t('Plugin edition changed.'), $this->pluginData($handle));
     }
 
     public function uninstall(string $handle): Response
@@ -91,7 +91,7 @@ readonly class PluginsController
         $success = $this->plugins->uninstallPlugin($handle);
 
         return $success ?
-            $this->asSuccess(t('Plugin uninstalled.')) :
+            $this->asSuccess(t('Plugin uninstalled.'), $this->pluginData($handle)) :
             $this->asFailure(t('Couldn’t uninstall plugin.'));
     }
 
@@ -100,7 +100,7 @@ readonly class PluginsController
         $success = $this->plugins->enablePlugin($handle);
 
         return $success ?
-            $this->asSuccess(t('Plugin enabled.')) :
+            $this->asSuccess(t('Plugin enabled.'), $this->pluginData($handle)) :
             $this->asFailure(t('Couldn’t enable plugin.'));
     }
 
@@ -109,7 +109,7 @@ readonly class PluginsController
         $success = $this->plugins->disablePlugin($handle);
 
         return $success ?
-            $this->asSuccess(t('Plugin disabled.')) :
+            $this->asSuccess(t('Plugin disabled.'), $this->pluginData($handle)) :
             $this->asFailure(t('Couldn’t disable plugin.'));
     }
 
@@ -147,6 +147,17 @@ readonly class PluginsController
         return $success ?
             $this->asSuccess(t('Plugins disabled.')) :
             $this->asFailure(t('Couldn’t disable all plugins.'));
+    }
+
+    /**
+     * The plugin's row on the Plugins page as it is now, so the page can
+     * update it without reloading.
+     *
+     * @return array{plugin: array<string, mixed>}
+     */
+    private function pluginData(string $handle): array
+    {
+        return ['plugin' => ['handle' => $handle, ...$this->plugins->getPluginInfo($handle)]];
     }
 
     /** @return list<string> */

@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Http\Controllers;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Database\Backups;
 use CraftCms\Cms\Database\Migrator;
+use CraftCms\Cms\License\LicenseInfoRefresh;
 use CraftCms\Cms\ProjectConfig\Exceptions\BusyResourceException;
 use CraftCms\Cms\ProjectConfig\Exceptions\StaleResourceException;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
@@ -36,7 +37,7 @@ class MigrateController
     public function __invoke(Request $request, GeneralConfig $generalConfig, Updates $updates, ProjectConfig $projectConfig, Maintenance $maintenance, Backups $backups, Migrator $migrator): Response
     {
         $handles = $updates->pendingMigrationHandles(true);
-        $runMigrations = ! empty($handles);
+        $runMigrations = $handles !== [];
 
         if ($applyProjectConfigChanges = $request->boolean('applyProjectConfigChanges')) {
             $applyProjectConfigChanges = $projectConfig->areChangesPending(force: true);
@@ -55,7 +56,7 @@ class MigrateController
         $maintenance->startUpdate();
 
         // Backup the DB?
-        if ($generalConfig->getBackupOnUpdate()) {
+        if ($generalConfig->backups->shouldBackUpOnUpdate()) {
             try {
                 $backupPath = $backups->backup();
             } catch (Throwable $e) {
@@ -114,6 +115,9 @@ class MigrateController
         }
 
         $maintenance->finishUpdate();
+
+        // Report the changes to the Craft API after the response is sent
+        app(LicenseInfoRefresh::class)->queue();
 
         return response()->noContent();
     }

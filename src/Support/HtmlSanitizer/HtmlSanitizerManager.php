@@ -26,6 +26,9 @@ class HtmlSanitizerManager extends Manager
     /** @var list<Closure> */
     private array $defaultCallbacks = [];
 
+    /** @var array<string, array<int, HtmlSanitizerInterface>> */
+    private array $limitedSanitizers = [];
+
     public function getDefaultDriver(): string
     {
         return 'default';
@@ -40,7 +43,7 @@ class HtmlSanitizerManager extends Manager
     {
         $creator = $definition instanceof Closure
             ? $definition
-            : static fn () => $definition;
+            : static fn (): HtmlSanitizerInterface|array => $definition;
 
         parent::extend($driver, $creator);
 
@@ -76,7 +79,7 @@ class HtmlSanitizerManager extends Manager
     public function all(): Collection
     {
         return collect($this->names())
-            ->mapWithKeys(fn (string $name) => [$name => $this->sanitizer($name)]);
+            ->mapWithKeys(fn (string $name): array => [$name => $this->sanitizer($name)]);
     }
 
     public function sanitize(string $html, HtmlSanitizerInterface|string|null $sanitizer = null): string
@@ -151,6 +154,34 @@ class HtmlSanitizerManager extends Manager
         throw new InvalidArgumentException("HTML sanitizer [$name] not supported.");
     }
 
+    /**
+     * Returns a sanitizer that reads up to a different number of bytes of input, or `null` if the sanitizer was registered as an instance.
+     */
+    public function withMaxInputLength(?string $name, int $maxInputLength): ?HtmlSanitizerInterface
+    {
+        $name ??= $this->getDefaultDriver();
+
+        if (! isset($this->limitedSanitizers[$name][$maxInputLength])) {
+            $config = $this->config($name);
+
+            if ($config === null) {
+                return null;
+            }
+
+            $this->limitedSanitizers[$name][$maxInputLength] = new HtmlSanitizer($config->withMaxInputLength($maxInputLength));
+        }
+
+        return $this->limitedSanitizers[$name][$maxInputLength];
+    }
+
+    #[Override]
+    public function forgetDrivers(): static
+    {
+        $this->limitedSanitizers = [];
+
+        return parent::forgetDrivers();
+    }
+
     #[Override]
     protected function createDriver($driver): HtmlSanitizerInterface
     {
@@ -183,7 +214,7 @@ class HtmlSanitizerManager extends Manager
 
         foreach (['allow_safe_elements' => 'allowSafeElements', 'allow_static_elements' => 'allowStaticElements'] as $key => $method) {
             if ($settings[$key] ?? false) {
-                $config = $config->$method();
+                $config = $config->{$method}();
             }
         }
 
@@ -193,13 +224,13 @@ class HtmlSanitizerManager extends Manager
 
         foreach (['block_elements' => 'blockElement', 'drop_elements' => 'dropElement'] as $key => $method) {
             foreach ($settings[$key] ?? [] as $element) {
-                $config = $config->$method($element);
+                $config = $config->{$method}($element);
             }
         }
 
         foreach (['allow_attributes' => 'allowAttribute', 'drop_attributes' => 'dropAttribute'] as $key => $method) {
             foreach ($settings[$key] ?? [] as $attribute => $elements) {
-                $config = $config->$method($attribute, $elements);
+                $config = $config->{$method}($attribute, $elements);
             }
         }
 
@@ -220,13 +251,13 @@ class HtmlSanitizerManager extends Manager
             'max_input_length' => 'withMaxInputLength',
         ] as $key => $method) {
             if (array_key_exists($key, $settings)) {
-                $config = $config->$method($settings[$key]);
+                $config = $config->{$method}($settings[$key]);
             }
         }
 
         foreach (['with_attribute_sanitizers' => 'withAttributeSanitizer', 'without_attribute_sanitizers' => 'withoutAttributeSanitizer'] as $key => $method) {
             foreach ($settings[$key] ?? [] as $sanitizer) {
-                $config = $config->$method(is_string($sanitizer) ? app($sanitizer) : $sanitizer);
+                $config = $config->{$method}(is_string($sanitizer) ? app($sanitizer) : $sanitizer);
             }
         }
 

@@ -14,6 +14,7 @@
   import Modal from '@/common/components/Modal.vue';
   import StepScreen from '@/modules/install/components/StepScreen.vue';
   import type {SelectItem} from '@/common/types';
+  import {useAnnouncer} from '@/common/composables/useAnnouncer';
 
   type DbDriver = 'mysql' | 'mariadb' | 'pgsql' | 'sqlite';
   type InstallFormStep = 'account' | 'db' | 'site';
@@ -127,6 +128,7 @@
   });
 
   const modalActive = computed(() => !isCurrent('start'));
+  const {announce} = useAnnouncer();
 
   function handleSubmit(evt: Event) {
     if (formData.processing) {
@@ -149,8 +151,17 @@
         onSuccess: () => {
           goToNext();
         },
-        onError: (validationErrors) => {
+        onError: async (validationErrors) => {
           errors[step] = validationErrors;
+          await nextTick();
+          const invalid = form.querySelector<HTMLElement>(
+            '[aria-invalid="true"]'
+          );
+          if (invalid) {
+            invalid.focus();
+          } else {
+            announce(validationErrors['*'] ?? null);
+          }
         },
       });
   }
@@ -296,7 +307,11 @@
                 <craft-icon name="arrow-left" slot="prefix"></craft-icon>
               </craft-button>
               <ul class="flex gap-2 justify-center">
-                <li v-for="(step, id) in dotSteps" :key="id">
+                <li
+                  v-for="(step, id) in dotSteps"
+                  :key="id"
+                  :aria-current="isCurrent(id) ? 'step' : undefined"
+                >
                   <span
                     class="dot"
                     :class="{
@@ -368,6 +383,10 @@
   .dot--active {
     background-color: var(--c-color-accent-fill-loud);
     border: 1px solid var(--c-color-accent-border-loud);
+
+    @media (forced-colors: active) {
+      border-width: calc(5rem / 16);
+    }
   }
 
   .license {

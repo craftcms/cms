@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -33,10 +34,6 @@ class Relations extends Component
     /**
      * Saves some relations for a field.
      *
-     * @param BaseRelationField $field
-     * @param ElementInterface $source
-     * @param array $targetIds
-     *
      * @throws Throwable
      */
     public function saveRelations(BaseRelationField $field, ElementInterface $source, array $targetIds): void
@@ -51,7 +48,7 @@ class Relations extends Component
             ->where('sourceId', $source->id)
             ->when(
                 $field->localizeRelations,
-                fn(Builder $query) => $query->where(function(Builder $query) use ($source) {
+                fn (Builder $query) => $query->where(function (Builder $query) use ($source): void {
                     $query->whereNull('sourceSiteId')
                         ->orWhere('sourceSiteId', $source->siteId);
                 }),
@@ -86,7 +83,7 @@ class Relations extends Component
             }
         }
 
-        if (!empty($updateCommands) || !empty($deleteIds) || !empty($targetIds)) {
+        if ($updateCommands !== [] || $deleteIds !== [] || $targetIds !== []) {
             DB::beginTransaction();
             try {
                 foreach ($updateCommands as $command) {
@@ -99,7 +96,7 @@ class Relations extends Component
 
                 $now = now();
                 // Add the new ones
-                if (!empty($targetIds)) {
+                if ($targetIds !== []) {
                     $values = [];
                     foreach ($targetIds as $targetId => $sortOrder) {
                         $values[] = [
@@ -117,7 +114,7 @@ class Relations extends Component
                     DB::table(Table::RELATIONS)->insert($values);
                 }
 
-                if (!empty($deleteIds)) {
+                if ($deleteIds !== []) {
                     DB::table(Table::RELATIONS)
                         ->whereIn('id', $deleteIds)
                         ->delete();
@@ -133,8 +130,6 @@ class Relations extends Component
 
     /**
      * Deletes relations that don’t belong to a relational field on the given element’s field layout.
-     *
-     * @param ElementInterface $element
      *
      * @since 4.8.0
      */
@@ -165,8 +160,8 @@ class Relations extends Component
         $leftoverRelationIds = DB::table(Table::RELATIONS)
             ->where('sourceId', $element->id)
             ->when(
-                !empty($relationFieldIds),
-                fn(Builder $query) => $query->whereNotIn('fieldId', $relationFieldIds),
+                $relationFieldIds !== [],
+                fn (Builder $query) => $query->whereNotIn('fieldId', $relationFieldIds),
             )
             ->pluck('id');
 

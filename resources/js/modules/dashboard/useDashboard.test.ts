@@ -32,6 +32,18 @@ vi.mock('@/modules/messages/useMessages', () => ({
   useMessages: () => messages,
 }));
 vi.mock('@inertiajs/vue3', () => ({router: {reload: state.reload}}));
+
+/** Stands in for a reload that loads the new props. */
+function loadReload({
+  onSuccess,
+  onFinish,
+}: {
+  onSuccess?: () => void;
+  onFinish?: () => void;
+}) {
+  onSuccess?.();
+  onFinish?.();
+}
 vi.mock('@/common/utils/jquery', () => ({
   jq: () => () => ({children: () => ({each: vi.fn()}), data: vi.fn()}),
 }));
@@ -81,9 +93,10 @@ const WidgetFrame = defineComponent({
 
 function mount(
   widgets: DashboardWidget[],
-  widgetTypes: Record<string, WidgetType> = {}
+  widgetTypes: Record<string, WidgetType> = {},
+  selectedTab = 'main'
 ) {
-  const props = reactive({widgets, widgetTypes});
+  const props = reactive({widgets, widgetTypes, selectedTab});
   host = document.createElement('div');
   document.body.append(host);
   app = createApp(
@@ -123,6 +136,7 @@ function mount(
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
   state.post.mockReset();
   state.reload.mockClear();
   Object.values(messages).forEach((fn) => fn.mockReset());
@@ -131,6 +145,7 @@ beforeEach(() => {
 afterEach(() => {
   app?.unmount();
   host?.remove();
+  vi.useRealTimers();
 });
 
 it('keeps the saved layout when resizing or reordering fails', async () => {
@@ -252,6 +267,146 @@ it('undo restores a deleted widget at the end', async () => {
   expect(dashboard.deleted.value).toBeUndefined();
 });
 
+it('undo reloads the dashboard when it brings back an inherited widget', async () => {
+  mount([widget(1), widget(2)]);
+  state.post.mockResolvedValueOnce({data: {}});
+  await dashboard.remove(dashboard.widgets.value[0]!);
+
+  state.post.mockResolvedValueOnce({data: {info: widget(1), restored: true}});
+  await dashboard.undo();
+
+  expect(state.post).toHaveBeenLastCalledWith(
+    expect.anything(),
+    expect.objectContaining({id: 1})
+  );
+  expect(state.reload).toHaveBeenCalledWith({
+    only: ['widgets', 'dashboardTabs'],
+  });
+  expect(dashboard.widgets.value.map((item) => item.id)).toEqual([2]);
+  expect(dashboard.deleted.value).toBeUndefined();
+});
+
+it('resolves a deletion on another tab with false when the tabs don’t reload, keeping it deleted', async () => {
+  mount([widget(1)]);
+  state.post.mockResolvedValueOnce({data: {}});
+  // A failed or canceled reload finishes without succeeding.
+  state.reload.mockImplementationOnce(({onFinish}) => onFinish?.());
+
+  expect(await dashboard.remove(widget(5), 'u-other')).toBe(false);
+
+  expect(dashboard.deleted.value?.id).toBe(5);
+  expect(messages.error).not.toHaveBeenCalled();
+});
+
+it('resolves a deletion on another tab only once the tabs have reloaded', async () => {
+  mount([widget(1)]);
+  state.post.mockResolvedValueOnce({data: {}});
+  let finishReload: (() => void) | undefined;
+  state.reload.mockImplementationOnce(
+    ({onSuccess, onFinish}) =>
+      (finishReload = () => {
+        onSuccess?.();
+        onFinish?.();
+      })
+  );
+
+  let result: boolean | undefined;
+  const removal = dashboard
+    .remove(widget(5), 'u-other')
+    .then((removed) => (result = removed));
+  await vi.waitFor(() => expect(finishReload).toBeTypeOf('function'));
+
+  expect(state.reload).toHaveBeenCalledWith(
+    expect.objectContaining({only: ['dashboardTabs']})
+  );
+  expect(result).toBeUndefined();
+  expect(dashboard.busy.value).toBe(true);
+
+  finishReload!();
+  await removal;
+
+  expect(result).toBe(true);
+  expect(dashboard.busy.value).toBe(false);
+});
+
+it('resolves a reset only once the reset dashboard has loaded, so its message can take focus', async () => {
+  mount([widget(1)]);
+  state.post.mockResolvedValueOnce({data: {}});
+  let finishReload: (() => void) | undefined;
+  state.reload.mockImplementationOnce(
+    ({onSuccess, onFinish}) =>
+      (finishReload = () => {
+        onSuccess?.();
+        onFinish?.();
+      })
+  );
+
+  let result: boolean | undefined;
+  const resetting = dashboard.reset().then((done) => (result = done));
+  await vi.waitFor(() => expect(finishReload).toBeTypeOf('function'));
+
+  expect(dashboard.wasReset.value).toBe(true);
+  expect(result).toBeUndefined();
+  expect(dashboard.busy.value).toBe(true);
+
+  finishReload!();
+  await resetting;
+
+  expect(result).toBe(true);
+  expect(dashboard.busy.value).toBe(false);
+});
+
+it('resolves undoing a reset only once the dashboard has loaded again', async () => {
+  mount([widget(1)]);
+  state.post.mockResolvedValue({data: {}});
+  state.reload.mockImplementation(loadReload);
+  await dashboard.reset();
+  state.reload.mockReset();
+  let finishReload: (() => void) | undefined;
+  state.reload.mockImplementationOnce(
+    ({onSuccess, onFinish}) =>
+      (finishReload = () => {
+        onSuccess?.();
+        onFinish?.();
+      })
+  );
+
+  let result: boolean | undefined;
+  const undoing = dashboard.undoReset().then((done) => (result = done));
+  await vi.waitFor(() => expect(finishReload).toBeTypeOf('function'));
+
+  expect(dashboard.wasReset.value).toBe(false);
+  expect(result).toBeUndefined();
+
+  finishReload!();
+  await undoing;
+
+  expect(result).toBe(true);
+});
+
+it('resolves a failed reset, or a failed undo of one, with false', async () => {
+  mount([widget(1)]);
+  state.post.mockRejectedValueOnce(new Error('offline'));
+
+  expect(await dashboard.reset()).toBe(false);
+  expect(dashboard.wasReset.value).toBe(false);
+
+  state.post.mockResolvedValueOnce({data: {}});
+  state.reload.mockImplementationOnce(loadReload);
+  await dashboard.reset();
+  state.post.mockRejectedValueOnce(new Error('offline'));
+
+  expect(await dashboard.undoReset()).toBe(false);
+  expect(dashboard.wasReset.value).toBe(true);
+});
+
+it('resolves a failed deletion with false', async () => {
+  mount([widget(1)]);
+  state.post.mockRejectedValueOnce(new Error('offline'));
+
+  expect(await dashboard.remove(dashboard.widgets.value[0]!)).toBe(false);
+});
+
 it('keeps a widget and its undo state unchanged when deletion fails', async () => {
   mount([widget(1)]);
   state.post.mockRejectedValue(new Error('cancelled'));
@@ -268,7 +423,7 @@ it('reloads its widgets once elements are saved, after any open settings close',
 
   broadcast({event: 'saveElement', id: 7});
   broadcast({event: 'saveElement', id: 8});
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await vi.runOnlyPendingTimersAsync();
 
   expect(state.reload).not.toHaveBeenCalled();
 
@@ -279,8 +434,7 @@ it('reloads its widgets once elements are saved, after any open settings close',
 
   broadcast({event: 'saveElement', id: 7});
   broadcast({event: 'saveElement', id: 8});
-  await vi.waitFor(() => expect(state.reload).toHaveBeenCalledTimes(2));
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await vi.runOnlyPendingTimersAsync();
 
   expect(state.reload).toHaveBeenCalledTimes(2);
 });
@@ -300,11 +454,22 @@ it('sets aside widgets reloaded while settings are open, and reloads them once t
   expect(state.reload).toHaveBeenCalledWith({only: ['widgets']});
 });
 
+it('shows another tab’s widgets while settings are open, keeping new widgets being filled in', async () => {
+  const props = mount([widget(1), widget(2), widget(-1)]);
+  dashboard.settingsToggled(2, true);
+
+  props.selectedTab = 'news';
+  props.widgets = [widget(5)];
+  await nextTick();
+
+  expect(dashboard.widgets.value.map(({id}) => id)).toEqual([5, -1]);
+});
+
 it('doesn’t reload a page it’s left with settings open after elements were saved', async () => {
   mount([widget(1), widget(2)]);
   dashboard.settingsToggled(2, true);
   broadcast({event: 'saveElement', id: 7});
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await vi.runOnlyPendingTimersAsync();
 
   app.unmount();
   await Promise.resolve();
@@ -318,7 +483,7 @@ it('keeps focus in a widget that remounts when it’s reloaded', async () => {
   host.querySelectorAll<HTMLElement>('a')[1]!.focus();
 
   props.widgets = [widget(1), {...widget(2), data: {entries: []}}];
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await nextTick();
 
   expect(document.activeElement?.textContent).toBe('Widget 2');
 });
@@ -329,7 +494,7 @@ it('leaves focus alone when reloaded widgets come in another order', async () =>
   host.querySelectorAll<HTMLElement>('a')[1]!.focus();
 
   props.widgets = [{...widget(2), data: {entries: []}}, widget(1), widget(3)];
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await nextTick();
 
   expect(document.activeElement).toBe(document.body);
 });
@@ -340,7 +505,7 @@ it('keeps focus in a widget whose content comes in after it remounts', async () 
   host.querySelectorAll<HTMLElement>('a')[1]!.focus();
 
   props.widgets = [widget(1), {...widget(2), data: {later: true}}, widget(3)];
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await nextTick();
 
   expect(document.activeElement).toBe(document.body);
 
@@ -348,7 +513,7 @@ it('keeps focus in a widget whose content comes in after it remounts', async () 
   link.href = '#';
   link.textContent = 'Widget 2';
   host.querySelector('[data-id="2"] > div')!.append(link);
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await Promise.resolve();
 
   expect(document.activeElement).toBe(link);
 });

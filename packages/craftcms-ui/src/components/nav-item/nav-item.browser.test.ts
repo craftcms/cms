@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it} from 'vite-plus/test';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {contrast} from '../../../test/contrast';
 import type CraftNavItem from './nav-item.js';
 import {flyoutHoverIntent} from '@src/utilities/hover-intent.js';
@@ -8,6 +8,15 @@ import '../../styles/cp.css';
 
 beforeEach(() => {
   document.body.innerHTML = '';
+});
+
+const hoverTiming = {...flyoutHoverIntent.options};
+
+afterEach(() => {
+  document.body.innerHTML = '';
+  flyoutHoverIntent.reset();
+  flyoutHoverIntent.options = {...hoverTiming};
+  vi.useRealTimers();
 });
 
 it('aligns group headings when a nested plugin has a slotted icon', async () => {
@@ -36,6 +45,35 @@ it('aligns group headings when a nested plugin has a slotted icon', async () => 
       .getBoundingClientRect().left;
 
   expect(labelX(plugins)).toBeCloseTo(labelX(system), 1);
+});
+
+it('truncates a label with a long unbroken word to the nav width', async () => {
+  const fileName = 'Summer_Exhibition_Poster_Final_Version_2026.jpg';
+  document.body.innerHTML = `
+    <craft-nav-list style="display: block; inline-size: 216px">
+      <craft-nav-item href="/admin/settings" icon="gear">${fileName}</craft-nav-item>
+      <craft-nav-item href="/admin/assets">${fileName}</craft-nav-item>
+    </craft-nav-list>
+  `;
+
+  const list = document.querySelector('craft-nav-list')!;
+  const items = [...document.querySelectorAll<CraftNavItem>('craft-nav-item')];
+  await Promise.all(items.map((item) => item.updateComplete));
+
+  const listBox = list.getBoundingClientRect();
+  for (const item of items) {
+    const row = item.shadowRoot!.querySelector<HTMLElement>('.nav-item')!;
+    const label = item.shadowRoot!.querySelector<HTMLElement>(
+      '.nav-item__action-item'
+    )!;
+    expect(row.getBoundingClientRect().right).toBeLessThanOrEqual(
+      listBox.right + 0.5
+    );
+    expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+    // The label is clipped, not pushed past the row.
+    expect(label.scrollWidth).toBeGreaterThan(label.clientWidth);
+    expect(getComputedStyle(label).textOverflow).toBe('ellipsis');
+  }
 });
 
 /** A collapsed item with a subnav, so it renders both an icon and a chevron. */
@@ -491,6 +529,7 @@ function movePointer(x: number, y: number) {
 }
 
 it('keeps a flyout open while the pointer cuts across a neighbor', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout', 'Date']});
   flyoutHoverIntent.reset();
   flyoutHoverIntent.options = {...flyoutHoverIntent.options, warmUpDelay: 0};
 
@@ -501,9 +540,9 @@ it('keeps a flyout open while the pointer cuts across a neighbor', async () => {
   const row = rowOf(above);
   above.dispatchEvent(new MouseEvent('mouseenter'));
   movePointer(row.left + row.width / 2, row.top + row.height / 2);
+  await vi.advanceTimersByTimeAsync(0);
   await above.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
-  await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+  await above.shadowRoot!.querySelector('craft-popover')!.updateComplete;
 
   expect(above.flyoutOpen).toBe(true);
 
@@ -530,9 +569,7 @@ it('keeps a flyout open while the pointer cuts across a neighbor', async () => {
   expect(above.flyoutOpen).toBe(true);
   expect(below.flyoutOpen).toBe(false);
 
-  await new Promise((resolve) =>
-    setTimeout(resolve, flyoutHoverIntent.options.closeDelay + 50)
-  );
+  await vi.advanceTimersByTimeAsync(flyoutHoverIntent.options.closeDelay);
 
   expect(above.flyoutOpen).toBe(true);
 
@@ -593,6 +630,7 @@ async function groupedFixture(): Promise<CraftNavItem> {
 }
 
 it('keeps a flyout open when the pointer reaches it from across another group', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout', 'Date']});
   flyoutHoverIntent.reset();
   flyoutHoverIntent.options = {
     ...flyoutHoverIntent.options,
@@ -616,7 +654,9 @@ it('keeps a flyout open when the pointer reaches it from across another group', 
   const from = {x: row.left + row.width / 2, y: row.top + row.height / 2};
 
   await moveTo(from.x, from.y);
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await vi.advanceTimersByTimeAsync(0);
+  await trigger.updateComplete;
+  await trigger.shadowRoot!.querySelector('craft-popover')!.updateComplete;
 
   expect(trigger.flyoutOpen).toBe(true);
 
@@ -633,9 +673,7 @@ it('keeps a flyout open when the pointer reaches it from across another group', 
     );
   }
 
-  await new Promise((resolve) =>
-    setTimeout(resolve, flyoutHoverIntent.options.closeDelay + 50)
-  );
+  await vi.advanceTimersByTimeAsync(flyoutHoverIntent.options.closeDelay);
 
   expect(trigger.flyoutOpen).toBe(true);
 
@@ -711,10 +749,9 @@ it('keeps its flyout’s and tooltip’s events inside the item', async () => {
     document.querySelector('craft-nav-list')!.append(leaf);
     await leaf.updateComplete;
     const tooltip = leaf.shadowRoot!.querySelector('craft-tooltip')!;
-    await new Promise((resolve) => setTimeout(resolve));
+    await tooltip.updateComplete;
     await tooltip.show();
     await tooltip.hide();
-    await new Promise((resolve) => setTimeout(resolve));
 
     branch
       .querySelector('[slot="subnav"]')!

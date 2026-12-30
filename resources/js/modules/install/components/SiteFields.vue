@@ -28,14 +28,17 @@
 </script>
 
 <template>
-  <CraftInput
-    name="name"
-    :label="t('System Name')"
-    id="site-name"
-    v-model="name"
-    maxlength="255"
-    :error="errors?.name"
-  />
+  <craft-field :label="t('System Name')" required>
+    <CraftInput
+      slot="input"
+      name="name"
+      id="site-name"
+      v-model="name"
+      maxlength="255"
+      :error="errors?.name"
+      required
+    />
+  </craft-field>
 
   <CraftInput
     v-model="baseUrl"
@@ -47,17 +50,21 @@
     :text-expander-triggers="page.props.baseUrlTextExpanderTriggers"
   />
 
-  <Select
-    v-model="language"
-    :options="localeOptions"
-    :label="t('Language')"
-    id="site-language"
-    name="language"
-  >
-    <template #option-label="{option}">
-      {{ option.value }} ({{ option.label }})
-    </template>
-  </Select>
+  <craft-field :label="t('Language')" required>
+    <Select
+      slot="input"
+      v-model="language"
+      :options="localeOptions"
+      id="site-language"
+      name="language"
+      :error="errors?.language"
+      required
+    >
+      <template #option-label="{option}">
+        {{ option.value }} ({{ option.label }})
+      </template>
+    </Select>
+  </craft-field>
 
   <CraftCombobox
     v-model="timezone"

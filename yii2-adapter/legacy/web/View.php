@@ -57,8 +57,6 @@ use function CraftCms\Cms\t;
 use function CraftCms\Cms\template;
 
 /**
- * {@inheritdoc}
- *
  * @property string $templateMode the current template mode (either `site` or `cp`)
  * @property string $templatesPath the base path that templates should be found in
  * @property string|null $namespace the active namespace
@@ -280,9 +278,6 @@ class View extends \yii\web\View
         return app(TemplateHooks::class);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function init(): void
     {
         parent::init();
@@ -537,8 +532,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * Renders an object template.
-     *
      * The passed-in `$object` will be available to the template as an `object` variable.
      *
      * The template will be parsed for “property tags” (e.g. `{foo}`), which will get replaced with
@@ -596,9 +589,6 @@ class View extends \yii\web\View
     /**
      * Normalizes an object template for [[renderObjectTemplate()]].
      *
-     * @param string $template
-     *
-     * @return string
      * @deprecated 6.0.0 use {@see TemplateManager::normalizeObjectTemplate()} instead.
      */
     public function normalizeObjectTemplate(string $template): string
@@ -732,7 +722,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::js()} instead.
      */
     public function registerJs($js, $position = self::POS_READY, $key = null): void
@@ -742,15 +731,15 @@ class View extends \yii\web\View
         $key = $key ?: md5($js);
 
         match ($position) {
-            self::POS_HEAD => (function() use ($js, $key, $position) {
+            self::POS_HEAD => (function () use ($js, $key, $position): void {
                 $this->registry()->js($js, Position::Head, $key);
                 $this->_jsOriginalPositions[$key] = $position;
             })(),
-            self::POS_BEGIN => (function() use ($js, $key, $position) {
+            self::POS_BEGIN => (function () use ($js, $key, $position): void {
                 $this->registry()->js($js, Position::BodyBegin, $key);
                 $this->_jsOriginalPositions[$key] = $position;
             })(),
-            self::POS_END => (function() use ($js, $key, $position) {
+            self::POS_END => (function () use ($js, $key, $position): void {
                 $this->registry()->js($js, Position::BodyEnd, $key);
                 $this->_jsOriginalPositions[$key] = $position;
             }
@@ -783,7 +772,7 @@ class View extends \yii\web\View
      */
     public function registerJsWithVars(callable $jsFn, array $vars, int $position = self::POS_READY, ?string $key = null): void
     {
-        $jsVars = array_map(fn($variable) => Json::encode($variable), $vars);
+        $jsVars = array_map(fn ($variable): string|false => Json::encode($variable), $vars);
         $js = call_user_func($jsFn, ...array_values($jsVars));
         $this->registerJs($js, $position, $key);
     }
@@ -837,7 +826,7 @@ class View extends \yii\web\View
         $bufferedReadyJs = $this->_readyJs;
         $bufferedLoadJs = $this->_loadJs;
 
-        if (!empty($this->_readyLoadBuffers)) {
+        if ($this->_readyLoadBuffers !== []) {
             $previousReadyLoad = array_pop($this->_readyLoadBuffers);
             $this->_readyJs = $previousReadyLoad['ready'];
             $this->_loadJs = $previousReadyLoad['load'];
@@ -886,10 +875,10 @@ class View extends \yii\web\View
                 $bufferedJs[$originalPos][$key] = $js;
             }
         }
-        if (!empty($bufferedReadyJs)) {
+        if ($bufferedReadyJs !== []) {
             $bufferedJs[self::POS_READY] = $bufferedReadyJs;
         }
-        if (!empty($bufferedLoadJs)) {
+        if ($bufferedLoadJs !== []) {
             $bufferedJs[self::POS_LOAD] = $bufferedLoadJs;
         }
 
@@ -956,13 +945,13 @@ class View extends \yii\web\View
         // Map registry positions back to Yii2 positions
         $bufferedScripts = [];
         if (!empty($registryState[Position::Head->value])) {
-            $bufferedScripts[self::POS_HEAD] = array_map(fn($v) => (string) $v, $registryState[Position::Head->value]);
+            $bufferedScripts[self::POS_HEAD] = array_map(fn ($v): string => (string) $v, $registryState[Position::Head->value]);
         }
         if (!empty($registryState[Position::BodyBegin->value])) {
-            $bufferedScripts[self::POS_BEGIN] = array_map(fn($v) => (string) $v, $registryState[Position::BodyBegin->value]);
+            $bufferedScripts[self::POS_BEGIN] = array_map(fn ($v): string => (string) $v, $registryState[Position::BodyBegin->value]);
         }
         if (!empty($registryState[Position::BodyEnd->value])) {
-            $bufferedScripts[self::POS_END] = array_map(fn($v) => (string) $v, $registryState[Position::BodyEnd->value]);
+            $bufferedScripts[self::POS_END] = array_map(fn ($v): string => (string) $v, $registryState[Position::BodyEnd->value]);
         }
 
         return $bufferedScripts;
@@ -1002,7 +991,7 @@ class View extends \yii\web\View
         $registryState = $this->registry()->clearCssBuffer();
         $this->_cssBufferDepth--;
 
-        return array_map(fn($v) => (string) $v, $registryState);
+        return array_map(fn ($v): string => (string) $v, $registryState);
     }
 
     /**
@@ -1207,7 +1196,7 @@ class View extends \yii\web\View
      */
     public function clearAssetBundleBuffer(): array|false
     {
-        if (empty($this->_assetBundleBuffers)) {
+        if ($this->_assetBundleBuffers === []) {
             return false;
         }
 
@@ -1233,7 +1222,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::clearJsImportBuffer()} instead.
      */
     public function clearJsImportBuffer(): array|false
@@ -1249,7 +1237,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::jsFile()} instead.
      */
     public function registerJsFile($url, $options = [], $key = null): void
@@ -1280,7 +1267,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::metaTag()} instead.
      */
     public function registerMetaTag($options, $key = null): void
@@ -1289,7 +1275,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::linkTag()} instead.
      */
     public function registerLinkTag($options, $key = null): void
@@ -1298,7 +1283,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::css()} instead.
      */
     public function registerCss($css, $options = [], $key = null): void
@@ -1307,7 +1291,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::cssFile()} instead.
      */
     public function registerCssFile($url, $options = [], $key = null): void
@@ -1363,7 +1346,7 @@ class View extends \yii\web\View
      */
     public function registerScriptWithVars(callable $scriptFn, array $vars, int $position = self::POS_END, array $options = [], ?string $key = null): void
     {
-        $jsVars = array_map(fn($variable) => Json::encode($variable), $vars);
+        $jsVars = array_map(fn ($variable): string|false => Json::encode($variable), $vars);
 
         $script = call_user_func($scriptFn, ...array_values($jsVars));
         $this->registerScript($script, $position, $options);
@@ -1410,19 +1393,16 @@ class View extends \yii\web\View
         $this->registry()->jsImport($key, $value);
     }
 
-    public function head()
+    public function head(): void
     {
         app(PageLifecycle::class)->head();
     }
 
-    public function beginBody()
+    public function beginBody(): void
     {
         app(PageLifecycle::class)->beginBody();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function endBody(): void
     {
         app(PageLifecycle::class)->endBody();
@@ -1699,8 +1679,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * Namespaces an input name.
-     *
      * This method applies the same namespacing treatment that [[namespaceInputs()]] does to `name=` attributes,
      * but only to a single value, which is passed directly into this method.
      *
@@ -1716,8 +1694,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * Namespaces an input ID.
-     *
      * This method applies the same namespacing treatment that [[namespaceInputs()]] does to `id=` attributes,
      * but only to a single value, which is passed directly into this method.
      *
@@ -1843,9 +1819,6 @@ class View extends \yii\web\View
         $this->_registeredAssetBundles = array_flip($names);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function endPage($ajaxMode = false): void
     {
         if (!$ajaxMode && TemplateMode::is(TemplateMode::Cp)) {
@@ -1917,8 +1890,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws NotSupportedException unless [[allowEval]] has been set to `true`.
      */
     public function evaluateDynamicContent($statements)
@@ -1987,9 +1958,6 @@ class View extends \yii\web\View
         }
     }
 
-    /**
-     * {@inheritdoc}
-     */
     protected function renderHeadHtml(): string
     {
         $html = $this->registry()->headHtml(clear: false);
@@ -2001,17 +1969,11 @@ class View extends \yii\web\View
         return $html;
     }
 
-    /**
-     * {@inheritdoc}
-     */
     protected function renderBodyBeginHtml(): string
     {
         return $this->registry()->bodyBeginHtml(clear: false);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     protected function renderBodyEndHtml($ajaxMode): string
     {
         $html = $this->registry()->bodyEndHtml(clear: false);
@@ -2019,21 +1981,21 @@ class View extends \yii\web\View
         // Append POS_READY/POS_LOAD JS (kept in adapter, not registry)
         if ($ajaxMode) {
             $scripts = [];
-            if (!empty($this->_readyJs)) {
+            if ($this->_readyJs !== []) {
                 $scripts[] = implode("\n", $this->_readyJs);
             }
-            if (!empty($this->_loadJs)) {
+            if ($this->_loadJs !== []) {
                 $scripts[] = implode("\n", $this->_loadJs);
             }
-            if (!empty($scripts)) {
+            if ($scripts !== []) {
                 $html .= ($html !== '' ? "\n" : '') . Html::script(implode("\n", $scripts))->render();
             }
         } else {
-            if (!empty($this->_readyJs)) {
+            if ($this->_readyJs !== []) {
                 $js = $this->readyJs($this->_readyJs);
                 $html .= ($html !== '' ? "\n" : '') . Html::script($js)->render();
             }
-            if (!empty($this->_loadJs)) {
+            if ($this->_loadJs !== []) {
                 $js = $this->loadJs($this->_loadJs);
                 $html .= ($html !== '' ? "\n" : '') . Html::script($js)->render();
             }
@@ -2147,13 +2109,13 @@ JS;
      */
     private function flushReadyLoadJs(): void
     {
-        if (!empty($this->_readyJs)) {
+        if ($this->_readyJs !== []) {
             foreach ($this->_readyJs as $key => $js) {
                 $this->registry()->js($js, Position::Ready, is_string($key) ? $key : null);
             }
             $this->_readyJs = [];
         }
-        if (!empty($this->_loadJs)) {
+        if ($this->_loadJs !== []) {
             foreach ($this->_loadJs as $key => $js) {
                 $this->registry()->js($js, Position::Load, is_string($key) ? $key : null);
             }
@@ -2161,9 +2123,6 @@ JS;
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function registerAssetFiles($name): void
     {
         // Don't re-register bundles
@@ -2176,9 +2135,6 @@ JS;
         app(InternalAssetRegistry::class)->flush();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function registerAssetBundle($name, $position = null)
     {
         $bundle = parent::registerAssetBundle($name, $position);
@@ -2204,7 +2160,7 @@ JS;
      */
     private function _setJsProperty(string $property, array $names): void
     {
-        if (empty($names)) {
+        if ($names === []) {
             return;
         }
 
@@ -2250,7 +2206,7 @@ JS;
 
     public static function registerEvents(): void
     {
-        Event::listen(function(TwigCreated $event) {
+        Event::listen(function (TwigCreated $event): void {
             if (!Craft::$app->getView()->hasEventHandlers(self::EVENT_AFTER_CREATE_TWIG)) {
                 return;
             }
@@ -2261,7 +2217,7 @@ JS;
             ]));
         });
 
-        Event::listen(function(TemplateRendering $event) {
+        Event::listen(function (TemplateRendering $event): void {
             if (!Craft::$app->getView()->hasEventHandlers(self::EVENT_BEFORE_RENDER_TEMPLATE)) {
                 return;
             }
@@ -2280,7 +2236,7 @@ JS;
             $event->templateMode = TemplateMode::from($yiiEvent->templateMode);
         });
 
-        Event::listen(function(PageTemplateRendering $event) {
+        Event::listen(function (PageTemplateRendering $event): void {
             if (!Craft::$app->getView()->hasEventHandlers(self::EVENT_BEFORE_RENDER_PAGE_TEMPLATE)) {
                 return;
             }
@@ -2299,7 +2255,7 @@ JS;
             $event->templateMode = TemplateMode::from($yiiEvent->templateMode);
         });
 
-        Event::listen(function(TemplateRendered $event) {
+        Event::listen(function (TemplateRendered $event): void {
             if (!Craft::$app->getView()->hasEventHandlers(self::EVENT_AFTER_RENDER_TEMPLATE)) {
                 return;
             }
@@ -2316,7 +2272,7 @@ JS;
             $event->output = $yiiEvent->output;
         });
 
-        Event::listen(function(PageTemplateRendered $event) {
+        Event::listen(function (PageTemplateRendered $event): void {
             if (!Craft::$app->getView()->hasEventHandlers(self::EVENT_AFTER_RENDER_PAGE_TEMPLATE)) {
                 return;
             }
@@ -2333,11 +2289,11 @@ JS;
             $event->output = $yiiEvent->output;
         });
 
-        Event::listen(function(PageStarting $event) {
+        Event::listen(function (PageStarting $event): void {
             Craft::$app->getView()->trigger(self::EVENT_BEGIN_PAGE);
         });
 
-        Event::listen(function(PageEnded $event) {
+        Event::listen(function (PageEnded $event): void {
             Craft::$app->getView()->trigger(self::EVENT_END_PAGE);
 
             $html = Craft::$app->getView()->placeholderHtml();
@@ -2346,7 +2302,7 @@ JS;
             $event->bodyEndHtml = $html['bodyEndHtml'];
         });
 
-        Event::listen(function(ViewAssetsRendering $event) {
+        Event::listen(function (ViewAssetsRendering $event): void {
             Craft::$app->getView()->flushPendingAssets();
         });
     }

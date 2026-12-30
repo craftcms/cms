@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -8,6 +9,7 @@
 namespace craft\web;
 
 use craft\base\ApplicationTrait;
+use craft\config\GeneralConfig;
 use craft\errors\ExitException;
 use craft\helpers\App;
 use craft\queue\QueueLogBehavior;
@@ -35,6 +37,7 @@ use yii\base\ExitException as YiiExitException;
 use yii\base\InvalidArgumentException;
 use yii\base\InvalidRouteException;
 use yii\web\BadRequestHttpException;
+use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response as BaseResponse;
 
@@ -101,9 +104,6 @@ class Application extends \yii\web\Application
         $this->_processResourceRequest();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function bootstrap(): void
     {
         // Ensure that the request component has been instantiated
@@ -125,7 +125,6 @@ class Application extends \yii\web\Application
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0
      */
     public function setTimeZone($value): void
@@ -214,7 +213,6 @@ class Application extends \yii\web\Application
     }
 
     /**
-     * @inheritdoc
      * @param string $route
      * @param array $params
      * @return BaseResponse|null The result of the action, normalized into a Response object
@@ -336,7 +334,7 @@ class Application extends \yii\web\Application
             $request->getRequestUri(),
         );
 
-        Inertia::resolveUrlUsing(static function(IlluminateRequest $request): string {
+        Inertia::resolveUrlUsing(static function (IlluminateRequest $request): string {
             $original = $request->attributes->get(CaptureOriginalActionRequestUri::BRIDGED_ORIGINAL_REQUEST_URI);
 
             if (is_string($original) && $original !== '') {
@@ -440,9 +438,6 @@ class Application extends \yii\web\Application
         return $response;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function get($id, $throwException = true): ?object
     {
         // Is this the first time the queue component is requested?
@@ -465,7 +460,7 @@ class Application extends \yii\web\Application
      */
     private function _processResourceRequest(): void
     {
-        $generalConfig = \craft\config\GeneralConfig::current();
+        $generalConfig = GeneralConfig::current();
         $request = $this->getRequest();
 
         // Does this look like a resource request?
@@ -500,8 +495,6 @@ class Application extends \yii\web\Application
     /**
      * Processes install requests.
      *
-     * @param Request $request
-     * @return null|BaseResponse
      * @throws NotFoundHttpException
      * @throws ServiceUnavailableHttpException
      * @throws YiiExitException
@@ -555,14 +548,19 @@ class Application extends \yii\web\Application
     /**
      * Processes action requests.
      *
-     * @param Request $request
-     * @return BaseResponse|null
      * @throws Throwable if reasons
      */
     private function _processActionRequest(Request $request): ?BaseResponse
     {
         if ($request->getIsActionRequest()) {
-            $route = implode('/', $request->getActionSegments());
+            $actionSegments = $request->getActionSegments();
+
+            // Template routes can only be reached through URL rules, never requested directly
+            if (isset($actionSegments[0]) && strtolower($actionSegments[0]) === 'templates') {
+                throw new ForbiddenHttpException();
+            }
+
+            $route = implode('/', $actionSegments);
 
             try {
                 Log::debug("Route requested: '$route'", [__METHOD__]);
@@ -585,10 +583,7 @@ class Application extends \yii\web\Application
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
-    public function end($status = 0, $response = null)
+    public function end($status = 0, $response = null): void
     {
         // If we're already sending a template response, just throw an exception
         if (

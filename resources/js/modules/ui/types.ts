@@ -1,3 +1,4 @@
+import type {UiLayout} from './layout';
 import type {TextExpanderTriggers} from '@craftcms/ui/components/text-expander/text-expander';
 
 type GeneratedUiPayload = CraftCms.Cms.Ui.UiPayload;
@@ -59,16 +60,17 @@ export type TextControlProps = {
 };
 
 /**
- * `emptyValue` stays omitted rather than being retyped: `UiValue` is
+ * `emptyValue` and `initialValue` stay omitted rather than being retyped: `UiValue` is
  * recursive, and threading another branch of it through the payload puts
  * TypeScript over its instantiation depth wherever the payload is inferred.
- * `controlValueAt()` is the only thing that reads it, and narrows it there.
+ * `controlValueAt()` and `initialValueOf()` read them, and narrow them there.
  */
 export type UiControlPayload<Props extends object = UiProperties> = Omit<
   GeneratedUiControlPayload,
   | 'props'
   | 'uis'
   | 'reactive'
+  | 'reloadsScreen'
   | 'emptyValue'
   | 'nestsUis'
   | 'omitNullValue'
@@ -76,10 +78,14 @@ export type UiControlPayload<Props extends object = UiProperties> = Omit<
   | 'writable'
   | 'valueProps'
   | 'valueScope'
+  | 'hasInitialValue'
+  | 'initialValue'
 > & {
   props: Props;
   uis?: NestedUiPayload[];
   reactive?: boolean;
+  /** See `Control::reloadsScreen()`. Shipped only when true. */
+  reloadsScreen?: boolean;
   /** Whether the control renders nested uis. Shipped only when true. */
   nestsUis?: boolean;
   /** Omit presentation-only null values from mutations. Shipped only when true. */
@@ -103,6 +109,14 @@ export type UiControlPayload<Props extends object = UiProperties> = Omit<
   valueScope?: string;
 };
 
+/**
+ * How a node list lays its nodes out. `stack` puts each run of field-grid nodes
+ * in a field group, with other nodes as full-width blocks between them. `grid`
+ * puts every node in one field group. `none` adds no wrappers, for a host that
+ * lays the nodes out itself.
+ */
+export type UiNodeListLayout = 'stack' | 'grid' | 'none';
+
 export type UiNodePayload<
   Props extends object = UiProperties,
   ControlProps extends object = UiProperties,
@@ -115,9 +129,13 @@ export type UiNodePayload<
 export type UiPayload<
   ControlProps extends object = UiProperties,
   NodeProps extends object = UiProperties,
-> = Omit<GeneratedUiPayload, 'nodes' | 'values'> & {
+> = Omit<GeneratedUiPayload, 'nodes' | 'values' | 'gap' | 'alwaysShowTabs'> & {
   nodes: UiNodePayload<NodeProps, ControlProps>[];
   values: UiValues;
+  /** The space between the top-level nodes. */
+  gap?: UiLayout['gap'];
+  /** Whether the tab strip shows even when there's only one tab. */
+  alwaysShowTabs?: boolean;
 };
 
 /**
@@ -146,6 +164,13 @@ export type NestedUiPayload = {
   scope: string[];
   refreshable: boolean;
   nodes: UiNodePayload[];
+  /**
+   * A placeholder for a nested UI the request didn't change. The server sends
+   * one, with no nodes or values, only when the client asks for placeholders.
+   *
+   * @see withReusedUis
+   */
+  reused?: boolean;
 };
 
 export type UiChangeKind = 'discrete' | 'typing';
@@ -155,6 +180,8 @@ export type UiChange = {
   path: string[];
   scope?: string[];
   refreshable?: boolean;
+  /** Whether the change should fetch the screen again. See `Control::reloadsScreen()`. */
+  reloadsScreen?: boolean;
   /** Updated UI definitions when a control creates nested fields. */
   control?: UiControlPayload<object>;
 };

@@ -21,7 +21,7 @@ it('hard deletes soft deleted structures', function () {
     createStructureElement($element->id, $s2->id);
 
     // Old deleted
-    $s3 = Structure::factory()->create(['dateDeleted' => now()->subSeconds(Cms::config()->softDeleteDuration + 1)]);
+    $s3 = Structure::factory()->create(['dateDeleted' => now()->subSeconds(Cms::config()->garbageCollection->softDeleteDuration + 1)]);
     createStructureElement($element->id, $s3->id);
 
     $currentCount = DB::table(Table::STRUCTURES)->count();
@@ -29,6 +29,40 @@ it('hard deletes soft deleted structures', function () {
     app(HardDeleteStructures::class)();
 
     expect(DB::table(Table::STRUCTURES)->count())->toBe($currentCount - 1);
+});
+
+it('only hard deletes trashed structures without revisioned elements, including empty ones', function () {
+    $revisedElementId = Element::factory()->create()->id;
+    $unrevisedElementId = Element::factory()->create()->id;
+    Element::factory()->create([
+        'canonicalId' => $revisedElementId,
+        'revisionId' => DB::table(Table::REVISIONS)->insertGetId([
+            'canonicalId' => $revisedElementId,
+            'num' => 1,
+        ]),
+    ]);
+
+    $createStructure = function (int ...$elementIds): int {
+        $structure = Structure::factory()->create([
+            'dateDeleted' => now()->subSeconds(Cms::config()->garbageCollection->softDeleteDuration + 1),
+        ]);
+
+        foreach ($elementIds as $elementId) {
+            createStructureElement($elementId, $structure->id);
+        }
+
+        return $structure->id;
+    };
+
+    $empty = $createStructure();
+    $unrevised = $createStructure($unrevisedElementId);
+    $mixed = $createStructure($revisedElementId, $unrevisedElementId);
+    $revised = $createStructure($revisedElementId);
+
+    app(HardDeleteStructures::class)();
+
+    expect(DB::table(Table::STRUCTURES)->whereIn('id', [$empty, $unrevised, $mixed, $revised])->pluck('id')->all())
+        ->toEqualCanonicalizing([$mixed, $revised]);
 });
 
 function createStructureElement(int $elementId, int $structureId): void

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -48,7 +49,6 @@ class MoveElementEvent extends ElementEvent
      * Returns the element that [[element]] is being moved in reference to, or `null` if [[element]] is being
      * appended/prepended to the root of the structure.
      *
-     * @return ElementInterface|null
      * @since 4.5.0
      */
     public function getTargetElement(): ?ElementInterface

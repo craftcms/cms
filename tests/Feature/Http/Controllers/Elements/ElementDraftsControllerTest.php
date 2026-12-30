@@ -9,12 +9,16 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementActivity;
 use CraftCms\Cms\Element\Elements;
+use CraftCms\Cms\Element\Events\DraftApplied;
 use CraftCms\Cms\Element\Events\ElementLifecycleDeleting;
 use CraftCms\Cms\Element\Events\ElementLifecycleSaving;
 use CraftCms\Cms\Element\Revisions;
+use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Email;
+use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
@@ -24,6 +28,8 @@ use CraftCms\Cms\Http\Requests\ElementRequest;
 use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements as ElementsFacade;
+use CraftCms\Cms\Support\Facades\EntryTypes;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Json;
@@ -38,6 +44,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Workbench\App\Workflow\AutomaticApprovalStage;
@@ -324,6 +332,52 @@ describe('store', function () {
             ->and($updatedDraft->draftNotes)->toBe('Updated draft notes');
     });
 
+    it('keeps the draft name and clears the notes when they are posted empty', function () {
+        $entry = EntryModel::factory()->createElement(['title' => 'Canonical Title']);
+        /** @var Entry $draft */
+        $draft = app(Drafts::class)->createDraft($entry, auth()->id(), name: 'Existing Draft', notes: 'Existing notes');
+
+        postJson(action([ElementDraftsController::class, 'store']), [
+            'elementType' => Entry::class,
+            'draftId' => $draft->draftId,
+            'siteId' => $draft->siteId,
+            'draftName' => '',
+            'notes' => '',
+        ])->assertOk()
+            ->assertJsonPath('draftName', 'Existing Draft')
+            ->assertJsonPath('draftNotes', null);
+
+        expect(DB::table(Table::DRAFTS)->where('id', $draft->draftId)->first(['name', 'notes']))
+            ->name->toBe('Existing Draft')
+            ->notes->toBeNull();
+    });
+
+    it('saves field values that aren’t valid yet, and checks them once the draft is applied', function () {
+        $field = Field::factory()->create(['handle' => 'contactEmail', 'type' => Email::class]);
+        $entry = EntryModel::factory()
+            ->withFieldLayout(FieldLayout::factory()->forField($field))
+            ->createElement(['title' => 'Canonical Title']);
+
+        $response = postJson(action([ElementDraftsController::class, 'store']), [
+            'elementId' => $entry->id,
+            'siteId' => $entry->siteId,
+            'provisional' => true,
+            'title' => 'Typed Title',
+            'fields' => ['contactEmail' => 'someone at'],
+        ])->assertOk();
+
+        /** @var Entry $draft */
+        $draft = Entry::find()->draftId($response->json('draftId'))->provisionalDrafts()->status(null)->one();
+
+        expect($draft->title)->toBe('Typed Title')
+            ->and($draft->getFieldValue('contactEmail'))->toBe('someone at');
+
+        $draft->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
+
+        expect($draft->validate())->toBeFalse()
+            ->and($draft->errors()->has('contactEmail'))->toBeTrue();
+    });
+
     it('overwrites an existing provisional draft for the same element and user', function () {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
@@ -452,7 +506,6 @@ describe('store', function () {
             ->assertJsonPath('docTitle', fn (string $docTitle) => str_contains($docTitle, '(CP Draft)'))
             ->assertJsonStructure([
                 'previewTargets',
-                'previewParamValue',
                 'deltaNames',
                 'initialDeltaValues',
                 'updatedTimestamp',
@@ -553,7 +606,6 @@ describe('store', function () {
             'docTitle',
             'title',
             'previewTargets',
-            'previewParamValue',
             'updatedTimestamp',
             'canonicalUpdatedTimestamp',
         ]);
@@ -971,6 +1023,42 @@ describe('apply', function () {
             ->and(Entry::find()->draftOf($entry->id)->drafts()->status(null)->count())->toBe(0);
     });
 
+    it('publishes unpublished entry drafts without their draft metadata', function () {
+        $entryType = EntryType::factory()->create();
+        $section = Section::factory()->withEntryTypes($entryType)->create();
+        $entry = new Entry([
+            'sectionId' => $section->id,
+            'typeId' => $entryType->id,
+            'title' => 'Unpublished Title',
+        ]);
+        expect(app(Drafts::class)->saveElementAsDraft($entry, auth()->id(), 'New entry', 'Some notes'))->toBeTrue();
+
+        $applied = null;
+        Event::listen(DraftApplied::class, function (DraftApplied $event) use (&$applied) {
+            $applied = $event;
+        });
+
+        postJson(action([ElementDraftsController::class, 'apply']), [
+            'elementType' => Entry::class,
+            'draftId' => $entry->draftId,
+            'siteId' => $entry->siteId,
+        ])->assertOk()
+            ->assertJson(fn (AssertableJson $json) => $json
+                ->where('element.id', $entry->id)
+                ->where('element.isDraft', false)
+                ->where('element.isProvisionalDraft', false)
+                ->where('element.draftCreatorId', null)
+                ->where('element.draftName', null)
+                ->where('element.draftNotes', null)
+                ->etc()
+            );
+
+        expect(Entry::find()->id($entry->id)->status(null)->one()?->draftCreatorId)->toBeNull()
+            ->and($applied?->creatorId)->toBe(auth()->id())
+            ->and($applied->draftName)->toBe('New entry')
+            ->and($applied->draftNotes)->toBe('Some notes');
+    });
+
     it('applies email changes from unpublished user drafts', function () {
         $admin = UserModel::factory()->admin()->createElement();
 
@@ -990,7 +1078,9 @@ describe('apply', function () {
         ])->assertOk()
             ->assertJsonPath('message', t('{type} created.', [
                 'type' => User::displayName(),
-            ]));
+            ]))
+            ->assertJsonPath('element.isDraft', false)
+            ->assertJsonPath('element.draftCreatorId', null);
 
         expect(User::find()
             ->email('new-user@example.com')
@@ -1093,6 +1183,75 @@ describe('apply', function () {
             'siteId' => $draft->siteId,
             'title' => 'Unauthorized Apply',
         ])->assertForbidden();
+    });
+
+    it('doesn’t let an unpublished nested draft be applied into a live owner the user can’t save', function () {
+        $blockType = EntryType::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
+        $matrixField = Field::factory()->create([
+            'handle' => 'blocks',
+            'type' => Matrix::class,
+            'settings' => ['entryTypes' => [$blockType->id]],
+        ]);
+        $ownerType = EntryType::factory()->withField($matrixField)->create(['handle' => 'owner']);
+        $section = Section::factory()->withEntryTypes($ownerType)->create(['handle' => 'owners']);
+        $otherSection = Section::factory()->withEntryTypes($ownerType)->create(['handle' => 'others']);
+        $owner = EntryModel::factory()->forSection($section)->forEntryType($ownerType)->createElement(['title' => 'Owner']);
+        $otherOwner = EntryModel::factory()->forSection($otherSection)->forEntryType($ownerType)->createElement(['title' => 'Other Owner']);
+        EntryTypes::refreshEntryTypes();
+        Fields::invalidateCaches();
+
+        $editor = UserModel::factory()
+            ->withPermissions([
+                'accessCp',
+                sprintf('editSite:%s', Sites::getPrimarySite()->uid),
+                sprintf('viewEntries:%s', $section->uid),
+                sprintf('viewPeerEntries:%s', $section->uid),
+                sprintf('saveEntries:%s', $section->uid),
+                sprintf('savePeerEntries:%s', $section->uid),
+                sprintf('viewEntries:%s', $otherSection->uid),
+                sprintf('viewPeerEntries:%s', $otherSection->uid),
+            ])
+            ->createElement();
+        expect(Gate::forUser($editor)->check('save', Entry::find()->id($otherOwner->id)->one()))->toBeFalse();
+
+        // A nested entry created in the owner, not yet published
+        $block = new Entry([
+            'fieldId' => $matrixField->id,
+            'ownerId' => $owner->id,
+            'typeId' => $blockType->id,
+            'title' => 'New block',
+        ]);
+        expect(app(Drafts::class)->saveElementAsDraft($block, $editor->id))->toBeTrue()
+            ->and($block->getIsUnpublishedDraft())->toBeTrue();
+
+        actingAs($editor);
+
+        $params = [
+            'elementType' => Entry::class,
+            'draftId' => $block->draftId,
+            'siteId' => $block->siteId,
+            'ownerId' => $owner->id,
+            'fieldId' => $matrixField->id,
+        ];
+        $publishedIn = fn (int $ownerId): int => Entry::find()->fieldId($matrixField->id)->ownerId($ownerId)->status(null)->count();
+
+        postJson(action([ElementDraftsController::class, 'apply']), [
+            ...$params,
+            'primaryOwnerId' => $otherOwner->id,
+        ])->assertForbidden();
+
+        expect(DB::table(Table::ELEMENTS_OWNERS)->where('elementId', $block->id)->pluck('ownerId')->all())->toBe([$owner->id])
+            ->and($publishedIn($otherOwner->id))->toBe(0)
+            ->and(Entry::find()->id($block->id)->drafts()->status(null)->one())->not->toBeNull();
+
+        // The route keeps its controller, and the request injected into it, from the request above
+        Route::getRoutes()->getByAction(ElementDraftsController::class.'@apply')->flushController();
+        app()->forgetScopedInstances();
+
+        postJson(action([ElementDraftsController::class, 'apply']), $params)->assertOk();
+
+        expect($publishedIn($owner->id))->toBe(1)
+            ->and($publishedIn($otherOwner->id))->toBe(0);
     });
 
     it('returns a failure response and preserves the draft when applying fails validation', function () {

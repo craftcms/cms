@@ -2,13 +2,16 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Controllers\ApiController;
+use CraftCms\Cms\Support\Facades\UserPermissions;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Cache;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 
 beforeEach(function () {
@@ -45,7 +48,11 @@ test('processResponseHeaders applies the Craft response headers', function () {
 });
 
 test('processResponseHeaders only applies licensing headers for admins', function (bool $admin, bool $expectAllowTrials) {
-    actingAs($admin ? UserModel::factory()->admin()->createElement() : UserModel::factory()->createElement());
+    $user = $admin ? UserModel::factory()->admin()->createElement() : UserModel::factory()->createElement();
+    UserPermissions::saveUserPermissions($user->id, ['accessCp']);
+    actingAs($user);
+    // Tests run as a console app, which caches the trial info under the control panel's host
+    Cms::config()->routing->baseCpUrl = 'https://cms.example.com/';
 
     postJson(action([ApiController::class, 'processResponseHeaders']), [
         'headers' => [
@@ -54,23 +61,43 @@ test('processResponseHeaders only applies licensing headers for admins', functio
         ],
     ])->assertOk();
 
-    expect(Cache::has('editionTestableDomain@localhost'))->toBe($expectAllowTrials)
+    expect(Cache::has('editionTestableDomain@cms.example.com'))->toBe($expectAllowTrials)
         ->and(Cache::get('licensedDomain'))->toBe('example.com');
 })->with([
     'admin' => [true, true],
     'non-admin' => [false, false],
 ]);
 
-test('processResponseHeaders ignores licensing headers for guests', function () {
+test('requires a user who can access the control panel', function (string $action) {
     auth()->logout();
 
-    postJson(action([ApiController::class, 'processResponseHeaders']), [
+    postJson(action([ApiController::class, $action]), [
+        'headers' => ['X-Craft-License-Domain' => 'example.com'],
+    ])->assertUnauthorized();
+
+    actingAs(UserModel::factory()->createElement());
+
+    postJson(action([ApiController::class, $action]), [
+        'headers' => ['X-Craft-License-Domain' => 'example.com'],
+    ])->assertForbidden();
+
+    expect(Cache::has('licensedDomain'))->toBeFalse();
+})->with(['headers', 'processResponseHeaders']);
+
+test('processResponseHeaders does not apply headers on a GET request', function () {
+    $user = UserModel::factory()->admin()->createElement();
+    UserPermissions::saveUserPermissions($user->id, ['accessCp']);
+    actingAs($user);
+    // Tests run as a console app, which caches the trial info under the control panel's host
+    Cms::config()->routing->baseCpUrl = 'https://cms.example.com/';
+
+    getJson(action([ApiController::class, 'processResponseHeaders']).'?'.http_build_query([
         'headers' => [
             'X-Craft-Allow-Trials' => '1',
             'X-Craft-License-Domain' => 'example.com',
         ],
-    ])->assertOk();
+    ]))->assertClientError();
 
-    expect(Cache::has('editionTestableDomain@localhost'))->toBeFalse()
-        ->and(Cache::get('licensedDomain'))->toBe('example.com');
+    expect(Cache::has('editionTestableDomain@cms.example.com'))->toBeFalse()
+        ->and(Cache::has('licensedDomain'))->toBeFalse();
 });

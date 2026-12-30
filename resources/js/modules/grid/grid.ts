@@ -621,10 +621,18 @@ export class Grid extends Base<GridSettings> {
       // Update the height and reposition the items
       const newHeight = this.items[item]!.offsetHeight;
 
-      if (
-        newHeight !==
-        this.itemHeightsByColspan[item]![this.layout!.colspans[item]!]
-      ) {
+      const oldHeight =
+        this.itemHeightsByColspan[item]![this.layout!.colspans[item]!];
+
+      if (newHeight !== oldHeight) {
+        // An item that had no height when the layout was planned, such as one
+        // whose content renders later, was packed as if it took no room, so
+        // the layout is planned again. Others keep their columns.
+        if (!oldHeight) {
+          this.queueRefreshCols(true);
+          return;
+        }
+
         this.itemHeightsByColspan[item]![this.layout!.colspans[item]!] =
           newHeight;
         this.positionItems();

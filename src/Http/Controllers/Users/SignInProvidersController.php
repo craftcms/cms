@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Controllers\Users;
 
 use CraftCms\Cms\Auth\Concerns\ConfirmsPasswords;
+use CraftCms\Cms\Auth\Impersonation;
 use CraftCms\Cms\Auth\OAuth\OAuth;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
@@ -27,6 +28,7 @@ readonly class SignInProvidersController
 
     public function __construct(
         private OAuth $oauth,
+        private Impersonation $impersonation,
     ) {}
 
     public function index(Request $request): CpScreenResponse
@@ -46,6 +48,8 @@ readonly class SignInProvidersController
     public function connect(Request $request, string $provider): JsonResponse
     {
         $this->requireConfirmedPassword(t('An elevated session is required to connect a sign-in provider.'));
+        // An impersonator mustn't connect an account they could use to sign in as the user later
+        abort_if($this->impersonation->hasImpersonationSession(), 403, 'Sign-in providers can’t be connected while impersonating another user.');
 
         if (! $currentUser = $request->craftUser()) {
             abort(401);

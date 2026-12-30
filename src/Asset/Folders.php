@@ -25,6 +25,7 @@ use CraftCms\Cms\Filesystem\Exceptions\FsObjectNotFoundException;
 use CraftCms\Cms\Image\ImageTransformer;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Volumes;
+use CraftCms\Cms\Support\Str;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Filesystem\FilesystemAdapter;
@@ -117,7 +118,7 @@ class Folders
         }
 
         return $query->get()
-            ->map(fn ($result) => $this->hydrateFolder($result))
+            ->map(fn ($result): VolumeFolder => $this->hydrateFolder($result))
             ->keyBy('id');
     }
 
@@ -145,10 +146,20 @@ class Folders
             ->where('volumeId', $parentFolder->volumeId)
             ->whereNotNull('parentId');
 
-        if ($parentFolder->path !== null) {
-            $escapedPath = str_replace('_', '\\_', $parentFolder->path);
-            $query->where('path', 'like', $escapedPath.'%');
-        }
+        $grammar = $query->getGrammar();
+        $table = $grammar->wrapTable(Table::VOLUMEFOLDERS);
+        $parentId = $grammar->wrap('parentId');
+        $query->whereRaw(<<<SQL
+            id IN (
+                WITH RECURSIVE folders AS (
+                    SELECT id FROM $table WHERE id = ?
+                    UNION
+                    SELECT child.id FROM $table child
+                    JOIN folders ON child.$parentId = folders.id
+                )
+                SELECT id FROM folders
+            )
+            SQL, [$parentFolder->id]);
 
         if ($orderBy) {
             $query->orderBy($orderBy);
@@ -181,7 +192,7 @@ class Folders
             // Trashed volumes keep their folders, but have no root folder to return. Temporary upload folders
             // belong to no volume.
             $this->findFolders(['parentId' => ':empty:'])
-                ->filter(fn (VolumeFolder $folder) => $folder->volumeId !== null && Volumes::getVolumeById($folder->volumeId) !== null)
+                ->filter(fn (VolumeFolder $folder): bool => $folder->volumeId !== null && Volumes::getVolumeById($folder->volumeId) !== null)
                 ->each(fn (VolumeFolder $folder) => $this->rootFolderIds[$folder->volumeId] ??= $folder->id);
         }
 
@@ -342,12 +353,17 @@ class Folders
             throw new AssetOperationException(t("It\u{2019}s not possible to rename the top folder of a Volume."));
         }
 
-        $conflictingFolder = $this->findFolder([
+        if ($newName === $folder->name) {
+            return $newName;
+        }
+
+        // Skip the folder itself, so it can change only the case of its name on case-insensitive databases
+        $folderExists = $this->findFolders([
             'parentId' => $folder->parentId,
             'name' => $newName,
-        ]);
+        ])->contains(fn (VolumeFolder $conflictingFolder): bool => $conflictingFolder->id !== $folder->id);
 
-        if ($conflictingFolder) {
+        if ($folderExists) {
             throw new FsObjectExistsException(t('A folder with the name “{folderName}” already exists in the folder.', [
                 'folderName' => $newName,
             ]));
@@ -391,7 +407,7 @@ class Folders
         while ($parentIds) {
             array_push($folderIds, ...$parentIds);
             $childFolders = $this->findFolders(['parentId' => $parentIds]);
-            $parentIds = $childFolders->map(fn (VolumeFolder $childFolder) => $childFolder->id)->values()->all();
+            $parentIds = $childFolders->map(fn (VolumeFolder $childFolder): ?int => $childFolder->id)->values()->all();
 
             foreach ($childFolders as $childFolder) {
                 $oldChildPath = (string) $childFolder->path;
@@ -419,7 +435,7 @@ class Folders
 
                     // Its files were served under its old path, which the renamed folder’s doesn’t cover. Subfolders
                     // are found parent first, so a path already covered by one in the list is skipped
-                    if (! array_any($oldSubfolderPaths, fn (string $path) => str_starts_with($oldChildPath, $path))) {
+                    if (! array_any($oldSubfolderPaths, fn (string $path): bool => str_starts_with($oldChildPath, $path))) {
                         $oldSubfolderPaths[] = $oldChildPath;
                     }
                 }
@@ -446,6 +462,8 @@ class Folders
     /**
      * @param  int|list<int>  $folderIds
      * @param  bool  $deleteDir  Whether the volume directory should be deleted along the record.
+     *
+     * @throws AssetOperationException if any of the folders’ assets couldn’t be deleted, in which case the folders are kept
      */
     public function deleteFoldersByIds(int|array $folderIds, bool $deleteDir = true): void
     {
@@ -462,27 +480,25 @@ class Folders
             $folders[] = $folder;
             $allFolderIds[] = $folder->id;
             $descendants = $this->getAllDescendantFolders($folder, withParent: false);
-            array_push($allFolderIds, ...array_map(fn (VolumeFolder $folder) => $folder->id, $descendants));
-
-            if ($folder->path && $deleteDir) {
-                $volume = $folder->getVolume();
-                try {
-                    $volume->sourceDisk()->deleteDirectory(trim($folder->path, '/'));
-                } catch (Throwable $exception) {
-                    report($exception);
-                }
-            }
+            array_push($allFolderIds, ...array_map(fn (VolumeFolder $folder): ?int => $folder->id, $descendants));
         }
 
-        $deleteAssets = fn () => Asset::find()
-            ->folderId($allFolderIds)
-            ->site('*')
-            ->unique()
-            ->cursor()
-            ->each(function (Asset $asset) use ($deleteDir) {
-                $asset->keepFileOnDelete = ! $deleteDir;
-                Elements::deleteElement($asset, true);
-            });
+        // Delete the assets before the directories, so an interrupted request
+        // can't leave assets whose files are already gone
+        $vetoed = false;
+        $deleteAssets = function () use ($allFolderIds, $deleteDir, &$vetoed): void {
+            Asset::find()
+                ->folderId($allFolderIds)
+                ->site('*')
+                ->unique()
+                ->cursor()
+                ->each(function (Asset $asset) use ($deleteDir, &$vetoed): void {
+                    $asset->keepFileOnDelete = ! $deleteDir;
+                    if (! Elements::deleteElement($asset, true)) {
+                        $vetoed = true;
+                    }
+                });
+        };
 
         // The control panel deletes folders from one volume at a time. Temporary upload folders have no volume.
         $volumeId = $folders[0]->volumeId ?? null;
@@ -494,6 +510,25 @@ class Folders
                 $volumeId,
                 implode(', ', array_map(fn (VolumeFolder $folder): string => (string) $folder->name, $folders)),
             )->scope($deleteAssets);
+        }
+
+        // Keep the folders and their files if any assets weren't deleted
+        if ($vetoed) {
+            throw new AssetOperationException(t('Some assets in the folder couldn’t be deleted.'));
+        }
+
+        if ($deleteDir) {
+            foreach ($folders as $folder) {
+                if (! $folder->path) {
+                    continue;
+                }
+
+                try {
+                    $folder->getVolume()->sourceDisk()->deleteDirectory(trim($folder->path, '/'));
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
+            }
         }
 
         VolumeFolderModel::whereIn('id', $allFolderIds)->delete();
@@ -613,7 +648,7 @@ class Folders
             $this->applyParam($query, 'parentId', $criteria->parentId);
         }
 
-        if ($criteria->name) {
+        if ($criteria->name !== null) {
             $this->applyParam($query, 'name', $criteria->name);
         }
 
@@ -656,19 +691,17 @@ class Folders
     private function buildFolderTree(array $folders): array
     {
         $tree = [];
-        /** @var VolumeFolder[] $referenceStore */
-        $referenceStore = [];
 
         foreach ($folders as $folder) {
             $folder->setChildren([]);
+        }
 
-            if ($folder->parentId && isset($referenceStore[$folder->parentId])) {
-                $referenceStore[$folder->parentId]->addChild($folder);
+        foreach ($folders as $folder) {
+            if (isset($folders[$folder->parentId])) {
+                $folders[$folder->parentId]->addChild($folder);
             } else {
                 $tree[] = $folder;
             }
-
-            $referenceStore[$folder->id] = $folder;
         }
 
         return $tree;
@@ -695,12 +728,33 @@ class Folders
             return;
         }
 
+        // On case-insensitive storage, both paths point to the same directory, which would be deleted once its files
+        // were moved, so move them through a temporary directory instead. The paths are only known to be separate when
+        // the target doesn't exist yet, or when the parent lists both under their exact names, which only
+        // case-sensitive storage does.
+        if (
+            mb_convert_case($targetPath, MB_CASE_FOLD) === mb_convert_case($sourcePath, MB_CASE_FOLD) &&
+            $disk->directoryExists($targetPath)
+        ) {
+            $parentPath = str_contains($sourcePath, '/') ? substr($sourcePath, 0, strrpos($sourcePath, '/') + 1) : '';
+            $siblings = array_map(fn (string $path): string => trim($path, '/'), $disk->directories($parentPath));
+
+            if (! in_array($sourcePath, $siblings, true) || ! in_array($targetPath, $siblings, true)) {
+                // Use a short name, since appending to a long one could exceed the filesystem's name limit
+                $tempPath = $parentPath.Str::random(16);
+                $this->renameDirectoryOnDisk($disk, $sourcePath, $tempPath);
+                $this->renameDirectoryOnDisk($disk, $tempPath, $targetPath);
+
+                return;
+            }
+        }
+
         if (! $disk->makeDirectory($targetPath)) {
             throw new FilesystemException("Unable to create directory at path: $targetPath");
         }
 
         $directories = $disk->allDirectories($sourcePath);
-        usort($directories, fn (string $a, string $b) => substr_count($a, '/') <=> substr_count($b, '/'));
+        usort($directories, fn (string $a, string $b): int => substr_count($a, '/') <=> substr_count($b, '/'));
 
         foreach ($directories as $directory) {
             $targetDirectory = preg_replace(

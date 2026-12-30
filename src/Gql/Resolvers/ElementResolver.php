@@ -27,7 +27,7 @@ abstract class ElementResolver extends Resolver
     public static function resolveOne(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         $query = self::prepareElementQuery($source, $arguments, $context, $resolveInfo);
-        $value = $query instanceof ElementQueryInterface ? $query->one() : $query;
+        $value = $query instanceof ElementQueryInterface ? $query->one() : $query->first();
 
         return GqlHelper::applyDirectives($source, $resolveInfo, $value);
     }
@@ -115,7 +115,7 @@ abstract class ElementResolver extends Resolver
         }
 
         // Apply max result config
-        $maxGraphqlResults = Cms::config()->maxGraphqlResults;
+        $maxGraphqlResults = Cms::config()->gql->maxResults;
 
         // Reset negative limit to zero
         if ((int) $query->getLimit() < 0) {

@@ -32,7 +32,7 @@ class TableRowType implements GeneratorInterface, SingleGeneratorInterface
     {
         $typeName = self::getName($context);
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn () => new TableRow([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): TableRow => new TableRow([
             'name' => $typeName,
             'columns' => $context->columns,
             'fields' => function () use ($context, $typeName) {

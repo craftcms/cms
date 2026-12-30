@@ -94,7 +94,7 @@ export const baseFieldStyles = css`
 
   ::slotted(label) {
     line-height: 1;
-    font-weight: var(--c-field-label-font-weight, bold);
+    font-weight: var(--c-field-label-font-weight, 600);
     font-size: var(--c-field-label-font-size, var(--text-sm));
   }
 

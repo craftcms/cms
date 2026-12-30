@@ -18,7 +18,7 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
  * {@see urls()} to purge the URL the file was served from, or for a restored file, the URL it’s served from again.
  *
  * The file is changed before the save is committed, and disks aren’t part of the transaction. If the save is rolled
- * back after that, this isn’t dispatched, even though the file may already have been moved or replaced.
+ * back after that, this isn’t dispatched. A moved file is moved back, but a replaced file stays replaced.
  *
  * @since 6.0.0
  */

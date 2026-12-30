@@ -80,7 +80,7 @@ readonly class LegacyApp
 
             DeprecatedConcepts::bootYiiEvents();
 
-            $laravelApp->booted(function() use ($eventCompatibility) {
+            $laravelApp->booted(function() use ($eventCompatibility): void {
                 if (!Cms::isInstalled(strict: true)) {
                     return;
                 }

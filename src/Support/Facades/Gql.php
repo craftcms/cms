@@ -18,6 +18,7 @@ use Override;
  * @method static void setActiveSchema(\CraftCms\Cms\Gql\Data\GqlSchema|null $schema = null)
  * @method static \CraftCms\Cms\Gql\Data\GqlToken[] getTokens()
  * @method static \CraftCms\Cms\Gql\Data\GqlSchema|null getPublicSchema()
+ * @method static \Illuminate\Support\Collection getSchemaPermissionGroups()
  * @method static array getAllSchemaComponents()
  * @method static \CraftCms\Cms\Gql\Data\GqlSchema getSchemaForUser(\CraftCms\Cms\User\Elements\User $user, bool $includeMutations = true)
  * @method static void flushCaches()

@@ -85,9 +85,10 @@ abstract class BaseField extends FieldLayoutElement
 
     public function __construct($config = [])
     {
-        if (Arr::pull($config, 'labelHidden')) {
+        if (! empty($config['labelHidden'])) {
             $config['label'] = '__blank__';
         }
+        unset($config['labelHidden']);
 
         parent::__construct($config);
     }
@@ -228,7 +229,7 @@ abstract class BaseField extends FieldLayoutElement
         //     'title' => $indicator['label'],
         // ]), $this->selectorIndicators()));
 
-        $indicatorHtml = implode('', array_map(fn (array $indicator) => Html::tag('craft-icon', '', [
+        $indicatorHtml = implode('', array_map(fn (array $indicator): string => Html::tag('craft-icon', '', [
             'name' => $indicator['icon'],
             'label' => $indicator['label'],
             'data-color' => $indicator['iconColor'] ?? null,
@@ -242,9 +243,8 @@ abstract class BaseField extends FieldLayoutElement
         }
 
         if ($label !== null) {
-            $label = Html::encode($label);
             $innerHtml .= Html::tag('div',
-                Html::tag('h4', $label, [
+                Html::tag('h4', Html::encode($label), [
                     'title' => $label,
                 ]).$indicatorHtml, [
                     'class' => 'fld-element-label',
@@ -358,7 +358,7 @@ abstract class BaseField extends FieldLayoutElement
         if (isset($this->warning)) {
             $indicators[] = [
                 'label' => t('This field has a warning'),
-                'icon' => 'alert',
+                'icon' => 'circle-exclamation',
                 'iconColor' => 'amber',
             ];
         }
@@ -756,7 +756,7 @@ abstract class BaseField extends FieldLayoutElement
             return null;
         }
 
-        return new Thumb(fn (int $size, ImageTransformMode $mode) => $this->thumbHtml($element, $size, $mode));
+        return new Thumb(fn (int $size, ImageTransformMode $mode): ?string => $this->thumbHtml($element, $size, $mode));
     }
 
     /**
@@ -768,7 +768,7 @@ abstract class BaseField extends FieldLayoutElement
     {
         $attribute = $this->attribute();
 
-        return app(ElementAttributeRenderer::class)->attributeHtml($element->$attribute);
+        return app(ElementAttributeRenderer::class)->attributeHtml($element->{$attribute});
     }
 
     /**
@@ -1182,7 +1182,7 @@ abstract class BaseField extends FieldLayoutElement
     {
         $config += [
             'id' => sprintf('action-copy-handle-%s', mt_rand()),
-            'icon' => 'clipboard',
+            'icon' => 'clone-dashed',
             'label' => t('Copy attribute name'),
             'promptLabel' => t('Attribute Name'),
             'attribute' => $this->attribute(),

@@ -14,7 +14,7 @@ use CraftCms\Yii2Adapter\Tests\DatabaseTestCase;
 
 uses(DatabaseTestCase::class);
 
-it('includes the field layouts of the element type when no source is specified', function(string $elementType, string $layoutType) {
+it('includes the field layouts of the element type when no source is specified', function(string $elementType, string $layoutType): void {
     $layout = FieldLayoutModel::factory()->create(['type' => $layoutType]);
     Fields::refreshFields();
 
@@ -25,7 +25,7 @@ it('includes the field layouts of the element type when no source is specified',
     'tags' => [Tag::class, Tag::class],
 ]);
 
-it('applies custom field params to legacy asset queries', function() {
+it('applies custom field params to legacy asset queries', function(): void {
     $field = new PlainText(['name' => 'Code', 'handle' => 'code']);
     expect(Fields::saveField($field))->toBeTrue();
     FieldLayoutModel::factory()->forField($field)->create(['type' => NativeAsset::class]);

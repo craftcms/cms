@@ -181,17 +181,25 @@ describe('craft-input prefix and suffix', () => {
       const button = document.createElement('craft-button');
       button.slot = slot;
       button.textContent = 'Refresh';
-      element.append(button);
-      await new Promise((resolve) => setTimeout(resolve));
+      const mutate = (action: () => void) =>
+        new Promise<void>((resolve) => {
+          const observer = new MutationObserver(() => {
+            observer.disconnect();
+            resolve();
+          });
+          observer.observe(element, {childList: true});
+          action();
+        });
+      await mutate(() => element.append(button));
       await element.updateComplete;
+      await button.updateComplete;
 
       const wrapper = () =>
         element.shadowRoot!.querySelector(`.input-group__${slot}`);
       expect(wrapper()).not.toBeNull();
       expect(button.getBoundingClientRect().width).toBeGreaterThan(0);
 
-      button.remove();
-      await new Promise((resolve) => setTimeout(resolve));
+      await mutate(() => button.remove());
       await element.updateComplete;
 
       expect(wrapper()).toBeNull();

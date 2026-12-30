@@ -19,7 +19,7 @@ it('is only selectable by admins', function () {
 
     expect(CraftSupport::isSelectable())->toBeFalse();
 
-    UserModel::first()->update(['admin' => true]);
+    UserModel::first()->update(['admin' => true, 'hasDashboard' => true]);
     actingAs(User::find()->one());
 
     expect(CraftSupport::isSelectable())->toBeTrue();

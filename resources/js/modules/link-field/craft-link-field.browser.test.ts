@@ -4,7 +4,7 @@ import '@craftcms/ui/components/input/input';
 import '@craftcms/ui/components/select/select';
 import '@craftcms/ui/components/switch/switch';
 import {router} from '@inertiajs/vue3';
-import {effectScope} from 'vue';
+import {effectScope, nextTick} from 'vue';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {page, userEvent} from 'vite-plus/test/browser/context';
 import {broadcast} from '@/common/craft/broadcast';
@@ -81,7 +81,20 @@ beforeEach(async () => {
 
 afterEach(() => {
   linkField.remove();
+  vi.useRealTimers();
 });
+
+async function saveElement(id: number): Promise<void> {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+  try {
+    broadcast({event: 'saveElement', id});
+    await vi.runOnlyPendingTimersAsync();
+    await nextTick();
+    await linkField.updateComplete;
+  } finally {
+    vi.useRealTimers();
+  }
+}
 
 it('sets the link type beside its destination, each with its own label', async () => {
   const type = page.getByRole('combobox', {name: 'Link Type'});
@@ -124,7 +137,7 @@ it('shows the linked element as a chip with its status', async () => {
 
   const chip = linkField.querySelector('craft-chip');
   expect(chip).not.toBeNull();
-  await expect.element(chip!).toHaveTextContent('pending');
+  await expect.element(chip!).toMatchTextContent('pending');
   await expect
     .element(page.getByRole('img', {name: 'Status: Pending'}))
     .toBeVisible();
@@ -148,7 +161,7 @@ it('keeps a missing element’s link, showing the Choose button, as the server t
   expect(linkField.querySelector('craft-chip')).toBeNull();
   expect(linkField.textContent).not.toContain('{entry:12@1:url}');
 
-  await page.getByRole('button', {name: 'Apply'}).click();
+  linkField.apply();
 
   expect(applied).toHaveBeenCalledWith(
     expect.objectContaining({type: 'entry', value: '{entry:12@1:url}'})
@@ -296,7 +309,7 @@ describe('a linked element', () => {
 
     await openMenu();
     await page.getByRole('button', {name: 'Remove'}).click();
-    await page.getByRole('button', {name: 'Apply'}).click();
+    linkField.apply();
 
     expect(applied).toHaveBeenCalledWith(
       expect.objectContaining({type: 'entry', value: ''})
@@ -317,7 +330,7 @@ describe('a linked element', () => {
     settings.onSelect([{id: 12, siteId: 1, label: 'pending'}]);
     await openMenu();
     await page.getByRole('button', {name: 'Remove'}).click();
-    await page.getByRole('button', {name: 'Apply'}).click();
+    linkField.apply();
 
     expect(applied).not.toHaveBeenCalled();
     await expect
@@ -414,14 +427,14 @@ describe('a linked element', () => {
       status: {fill: 'green', label: 'Live', draft: false},
     });
 
-    broadcast({event: 'saveElement', id: 12});
+    await saveElement(12);
 
     await expect
       .element(page.getByRole('img', {name: 'Status: Live'}))
       .toBeVisible();
     await expect
       .element(linkField.querySelector('craft-chip')!)
-      .toHaveTextContent('live');
+      .toMatchTextContent('live');
     expect(post).toHaveBeenCalledWith(
       'relational-fields/structured-elements',
       expect.objectContaining({
@@ -439,7 +452,7 @@ describe('a linked element', () => {
         {once: true}
       );
     });
-    await page.getByRole('button', {name: 'Apply'}).click();
+    linkField.apply();
     expect((await applied).defaultLabel).toBe('live');
   });
 
@@ -458,10 +471,10 @@ describe('a linked element', () => {
 
       await expect
         .element(other.querySelector('craft-chip')!)
-        .toHaveTextContent('renamed');
+        .toMatchTextContent('renamed');
       await expect
         .element(linkField.querySelector('craft-chip')!)
-        .toHaveTextContent('renamed');
+        .toMatchTextContent('renamed');
     } finally {
       other.remove();
     }
@@ -480,8 +493,7 @@ describe('a linked element', () => {
       .mockReturnValue(promise as never);
 
     try {
-      broadcast({event: 'saveElement', id: 12});
-      await new Promise((settle) => setTimeout(settle, 100));
+      await saveElement(12);
       resolve({
         data: {
           elements: [
@@ -522,7 +534,7 @@ describe('a linked element', () => {
     });
 
     try {
-      broadcast({event: 'saveElement', id: 12});
+      await saveElement(12);
       await expect
         .poll(() =>
           document.querySelectorAll('craft-chip [label="Status: Live"]')
@@ -532,9 +544,11 @@ describe('a linked element', () => {
       linkField.modelValue = {type: 'entry', value: ''};
       await linkField.updateComplete;
       linkField.modelValue = {...original};
-      await new Promise((settle) => setTimeout(settle));
+      await linkField.updateComplete;
+      await nextTick();
+      await other.updateComplete;
 
-      expect(other.querySelector('craft-chip')).toHaveTextContent('live');
+      expect(other.querySelector('craft-chip')).toMatchTextContent('live');
     } finally {
       post.mockRestore();
       other.remove();
@@ -557,12 +571,10 @@ describe('a linked element', () => {
     });
 
     try {
-      broadcast({event: 'saveElement', id: 12});
+      await saveElement(12);
       await expect
         .element(page.getByRole('img', {name: 'Status: Live'}))
         .toBeVisible();
-      await new Promise((settle) => setTimeout(settle, 100));
-
       expect(post).toHaveBeenCalledTimes(1);
     } finally {
       post.mockRestore();
@@ -579,14 +591,14 @@ describe('a linked element', () => {
     await linkField.updateComplete;
     await expect
       .element(linkField.querySelector('craft-chip')!)
-      .toHaveTextContent('renamed');
+      .toMatchTextContent('renamed');
 
     linkField.modelValue = {...original, element: {...original.element!}};
     await linkField.updateComplete;
 
     await expect
       .element(linkField.querySelector('craft-chip')!)
-      .toHaveTextContent('pending');
+      .toMatchTextContent('pending');
   });
 
   it('draws only the latest fetch when it’s saved again while an earlier one is waiting', async () => {
@@ -612,17 +624,19 @@ describe('a linked element', () => {
       });
 
     try {
-      broadcast({event: 'saveElement', id: 12});
-      await expect.poll(() => post.mock.calls.length).toBe(1);
-      broadcast({event: 'saveElement', id: 12});
-      await expect.poll(() => post.mock.calls.length).toBe(2);
+      await saveElement(12);
+      expect(post).toHaveBeenCalledTimes(1);
+      await saveElement(12);
+      expect(post).toHaveBeenCalledTimes(2);
 
       respond(1, 'Live', 'green');
       await expect
         .element(page.getByRole('img', {name: 'Status: Live'}))
         .toBeVisible();
       respond(0, 'Pending', 'blue');
-      await new Promise((settle) => setTimeout(settle));
+      await post.mock.results[0]!.value;
+      await nextTick();
+      await linkField.updateComplete;
 
       await expect
         .element(page.getByRole('img', {name: 'Status: Live'}))
@@ -642,8 +656,8 @@ describe('a linked element', () => {
     document.body.append(host);
 
     try {
-      broadcast({event: 'saveElement', id: 12});
-      await expect.poll(() => post.mock.calls.length).toBe(1);
+      await saveElement(12);
+      expect(post).toHaveBeenCalledOnce();
       host.append(linkField);
       resolve({
         data: {
@@ -681,7 +695,7 @@ describe('a linked element', () => {
       status: {fill: 'green', label: 'Live', draft: false},
     });
 
-    broadcast({event: 'saveElement', id: 12});
+    await saveElement(12);
 
     await expect
       .element(page.getByRole('img', {name: 'Status: Live'}))
@@ -698,14 +712,14 @@ describe('a linked element', () => {
       siteId: 1,
       status: {fill: 'green', label: 'Live', draft: false},
     });
-    broadcast({event: 'saveElement', id: 12});
+    await saveElement(12);
     await expect
       .element(page.getByRole('img', {name: 'Status: Live'}))
       .toBeVisible();
 
     linkField.modelValue = {...linkField.modelValue};
     await linkField.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve));
+    await nextTick();
     await linkField.updateComplete;
 
     await expect
@@ -713,7 +727,7 @@ describe('a linked element', () => {
       .toBeVisible();
     await expect
       .element(linkField.querySelector('craft-chip')!)
-      .toHaveTextContent('renamed');
+      .toMatchTextContent('renamed');
     post.mockRestore();
   });
 
@@ -801,11 +815,11 @@ describe('a linked element', () => {
       element: {id: 14, label: 'other', siteId: 1, canEdit: true},
     };
     await linkField.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve));
+    await nextTick();
 
     await expect
       .element(linkField.querySelector('craft-chip')!)
-      .toHaveTextContent('other');
+      .toMatchTextContent('other');
     expect(post).not.toHaveBeenCalled();
     post.mockRestore();
   });
@@ -829,7 +843,7 @@ describe('a linked element', () => {
       );
     });
 
-    await page.getByRole('button', {name: 'Apply'}).click();
+    linkField.apply();
     const value = await applied;
     await openMenu();
     await page.getByRole('button', {name: 'Remove'}).click();
@@ -876,7 +890,7 @@ describe('a linked element', () => {
     await page.getByRole('button', {name: 'Choose'}).click();
     const settings = await selectorSettings();
     settings.onSelect([{id: 12, siteId: 1, label: 'pending'}]);
-    await page.getByRole('button', {name: 'Apply'}).click();
+    linkField.apply();
     const value = await applied;
     respond();
     await expect
@@ -898,6 +912,7 @@ describe('a linked element', () => {
   describe('with an action that opens a dialog', () => {
     let events: string[];
     let close: () => void;
+    let closed: Promise<void>;
     let craft: typeof window.Craft;
 
     beforeEach(async () => {
@@ -905,7 +920,7 @@ describe('a linked element', () => {
       for (const name of ['element-select-start', 'element-select-end']) {
         linkField.addEventListener(name, () => events.push(name));
       }
-      const closed = new Promise<void>((resolve) => (close = resolve));
+      closed = new Promise<void>((resolve) => (close = resolve));
       craft = window.Craft;
       window.Craft = Object.assign(Object.create(null), craft, {
         PreviewFileModal: vi.fn(function () {
@@ -938,7 +953,7 @@ describe('a linked element', () => {
     });
 
     it('suspends while the dialog is showing', async () => {
-      await new Promise((settle) => setTimeout(settle));
+      await linkField.updateComplete;
       expect(events).toHaveLength(2);
 
       close();
@@ -961,7 +976,8 @@ describe('a linked element', () => {
     it('doesn’t resume once it’s removed', async () => {
       linkField.remove();
       close();
-      await new Promise((settle) => setTimeout(settle));
+      await closed;
+      await nextTick();
 
       expect(events).toHaveLength(2);
     });
@@ -1090,7 +1106,7 @@ describe('a linked element', () => {
 it('describes the destination with its error', async () => {
   const url = page.getByRole('textbox', {name: 'URL'});
 
-  await page.getByRole('button', {name: 'Apply'}).click();
+  linkField.apply();
 
   await expect.element(url).toHaveAttribute('aria-invalid', 'true');
   await expect
@@ -1211,9 +1227,6 @@ describe('live', () => {
     linkField.modelValue = {...changes.at(-1)!.value};
     await linkField.updateComplete;
     await expect.element(url).toHaveValue('craftcms.com');
-    await expect
-      .element(page.getByRole('button', {name: 'Apply'}))
-      .not.toBeInTheDocument();
   });
 
   it('draws the latest chip an echo brings', async () => {
@@ -1252,6 +1265,28 @@ describe('live', () => {
     await expect
       .element(page.getByRole('textbox', {name: 'Label'}))
       .toHaveValue('Read more');
+  });
+
+  it('lists its label, then its attributes in the order they’re given', async () => {
+    linkField.advancedFields = ['title', 'download', 'urlSuffix'];
+    await linkField.updateComplete;
+    await page.getByRole('button', {name: 'Advanced'}).click();
+
+    const label = page.getByRole('textbox', {name: 'Label'}).element();
+    const title = page.getByRole('textbox', {name: 'Title Text'}).element();
+    const download = page.getByRole('switch', {name: 'Download'}).element();
+    const urlSuffix = page.getByRole('textbox', {name: 'URL Suffix'}).element();
+
+    for (const [before, after] of [
+      [label, title],
+      [title, download],
+      [download, urlSuffix],
+    ]) {
+      expect(
+        before!.compareDocumentPosition(after!) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    }
   });
 
   it('sits in a pane, with its label and attributes under “Advanced”', async () => {

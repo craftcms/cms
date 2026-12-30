@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,8 +13,6 @@ use CraftCms\Cms\Support\Str;
 use function CraftCms\Cms\t;
 
 /**
- * Class StringValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -30,9 +29,6 @@ class StringValidator extends \yii\validators\StringValidator
      */
     public ?string $containsMb4 = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -42,12 +38,9 @@ class StringValidator extends \yii\validators\StringValidator
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateAttribute($model, $attribute): void
     {
-        $value = $model->$attribute;
+        $value = $model->{$attribute};
 
         parent::validateAttribute($model, $attribute);
 
@@ -56,9 +49,6 @@ class StringValidator extends \yii\validators\StringValidator
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateValue($value): ?array
     {
         if (!empty($result = parent::validateValue($value))) {

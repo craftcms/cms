@@ -8,7 +8,7 @@ use CraftCms\Cms\Support\Json;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * The AI assistant’s tool that proposes changes to an element in the context, which the user reviews and applies to

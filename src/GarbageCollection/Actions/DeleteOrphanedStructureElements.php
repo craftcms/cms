@@ -16,14 +16,14 @@ class DeleteOrphanedStructureElements extends GarbageCollectionAction
     {
         $this->components->task(
             'deleting orphaned structure elements',
-            function () {
+            function (): void {
                 DB::table(Table::STRUCTUREELEMENTS, 'se')
                     ->leftJoin(Table::ELEMENTS.' as e', 'e.id', 'se.elementId')
                     ->whereNotNull('se.elementId')
                     ->whereNull('e.id')
                     ->pluck('se.id')
                     ->chunk($this->garbageCollection::CHUNK_SIZE)
-                    ->each(function ($idsChunk) {
+                    ->each(function ($idsChunk): void {
                         DB::table(Table::STRUCTUREELEMENTS)
                             ->whereIn('id', $idsChunk)
                             ->delete();

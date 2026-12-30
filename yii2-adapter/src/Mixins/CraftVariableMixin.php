@@ -20,7 +20,7 @@ class CraftVariableMixin
     public function rebrand(): Closure
     {
         return function() {
-            LegacyUsage::record('craft-variable.rebrand', '`craft.rebrand` is used. Set the `cpIconPath` and `cpLogoPath` general config settings instead.');
+            LegacyUsage::record('craft-variable.rebrand', '`craft.rebrand` is used. Set the `cp.iconPath` and `cp.logoPath` general config settings instead.');
 
             return app()->make(Rebrand::class);
         };
@@ -40,8 +40,6 @@ class CraftVariableMixin
         /**
          * Returns a new [category query](https://craftcms.com/docs/5.x/reference/element-types/categories.html#querying-categories).
          *
-         * @param array $criteria
-         * @return CategoryQuery
          * @deprecated in 6.0.0
          */
         return function(array $criteria = []): CategoryQuery {
@@ -57,8 +55,6 @@ class CraftVariableMixin
         /**
          * Returns a new [global set query](https://craftcms.com/docs/5.x/reference/element-types/globals.html#querying-globals).
          *
-         * @param array $criteria
-         * @return GlobalSetQuery
          * @since 3.0.4
          * @deprecated in 6.0.0
          */
@@ -75,8 +71,6 @@ class CraftVariableMixin
         /**
          * Returns a new [tag query](https://craftcms.com/docs/5.x/reference/element-types/tags.html#querying-tags).
          *
-         * @param array $criteria
-         * @return TagQuery
          * @deprecated in 6.0.0
          */
         return function(array $criteria = []): TagQuery {

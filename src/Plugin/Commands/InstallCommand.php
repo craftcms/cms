@@ -8,7 +8,6 @@ use CraftCms\Cms\Console\CraftCommand;
 use CraftCms\Cms\Plugin\Contracts\PluginInterface;
 use CraftCms\Cms\Plugin\Exceptions\InvalidPluginException;
 use CraftCms\Cms\Plugin\Plugins;
-use CraftCms\Cms\Support\Api;
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -21,6 +20,7 @@ class InstallCommand extends Command
 {
     use CraftCommand;
     use PromptsForMissingHandle;
+    use UpdatesLicenseInfo;
 
     #[\Override]
     protected $signature = 'craft:plugin:install {handle?} {edition?} {--all}';
@@ -33,20 +33,17 @@ class InstallCommand extends Command
 
     protected Plugins $plugins;
 
-    private Api $api;
-
-    public function handle(Plugins $plugins, Api $api): int
+    public function handle(Plugins $plugins): int
     {
         $this->ensureProjectConfigFileExists();
 
         $this->plugins = $plugins;
-        $this->api = $api;
 
         if ($this->option('all')) {
             return $this->installAll();
         }
 
-        $handle = $this->getHandle(fn (array $info) => ! $info['isInstalled']);
+        $handle = $this->getHandle(fn (array $info): bool => ! $info['isInstalled']);
         $edition = $this->argument('edition');
 
         if ($this->plugins->isPluginInstalled($handle)) {
@@ -71,14 +68,14 @@ class InstallCommand extends Command
                     label: 'Which edition?',
                     options: $editions,
                     default: reset($editions),
-                    validate: fn ($value) => in_array($value, $editions) ? null : 'The edition must be one of: '.implode(', ', $editions),
+                    validate: fn ($value): ?string => in_array($value, $editions) ? null : 'The edition must be one of: '.implode(', ', $editions),
                 );
             }
         }
 
         $this->installPluginByHandle($handle, $edition);
 
-        $this->refreshPluginLicenseInfo();
+        $this->updateLicenseInfo();
 
         return self::SUCCESS;
     }
@@ -96,12 +93,12 @@ class InstallCommand extends Command
             return self::SUCCESS;
         }
 
-        $pluginInfo->each(function (string $handle) {
+        $pluginInfo->each(function (string $handle): void {
             $this->installPluginByHandle($handle);
             $this->newLine();
         });
 
-        $this->refreshPluginLicenseInfo();
+        $this->updateLicenseInfo();
 
         return self::SUCCESS;
     }
@@ -135,19 +132,6 @@ class InstallCommand extends Command
 
     private function installPluginByHandle(string $handle, ?string $edition = null): void
     {
-        $this->components->task("Installing $handle", fn () => $this->plugins->installPlugin($handle, $edition));
-    }
-
-    private function refreshPluginLicenseInfo(): void
-    {
-        $this->components->task('Updating license info', function () {
-            try {
-                $this->api->request('GET', 'cms-licenses', [
-                    'query' => ['include' => 'plugins'],
-                ]);
-            } catch (Throwable) {
-                // do nothing
-            }
-        });
+        $this->components->task("Installing $handle", fn (): bool => $this->plugins->installPlugin($handle, $edition));
     }
 }

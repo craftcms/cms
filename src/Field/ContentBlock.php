@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Field;
 
 use CraftCms\Cms\Cp\Cp;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
@@ -34,17 +35,22 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Json as JsonHelper;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\ContentBlock as ContentBlockControl;
 use CraftCms\Cms\Ui\Controls\FieldLayoutDesigner;
 use CraftCms\Cms\Ui\Enums\ChoicePresentation;
+use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\User\Elements\User;
 use GraphQL\Type\Definition\Type;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Validator;
 use InvalidArgumentException;
 use Override;
@@ -100,6 +106,68 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
     }
 
     /**
+     * Supports the `:empty:` and `:notempty:` params. A content block counts as not empty when any of its
+     * fields matches `:notempty:`.
+     */
+    #[Override]
+    public static function modifyQuery(Builder $query, array $instances, mixed $value, ElementQueryInterface $elementQuery): void
+    {
+        // GraphQL arguments and params like `[':notempty:']` arrive as one-item lists
+        if (is_array($value) && count($value) === 1) {
+            $value = reset($value);
+        }
+
+        if ($value === 'not :empty:') {
+            $value = ':notempty:';
+        }
+
+        if (! in_array($value, [':empty:', ':notempty:'], true)) {
+            return;
+        }
+
+        /** @var self $field */
+        $field = reset($instances);
+        $ns = $field->handle.'_'.Str::random(5);
+
+        // Alias the block's own rows as `elements` and `elements_sites`, which is where its fields look
+        // for their values and the element they belong to.
+        $blockHasContent = DB::table(Table::ELEMENTS, 'elements')
+            ->join(Table::ELEMENTS_SITES.' as elements_sites', 'elements_sites.elementId', '=', 'elements.id')
+            ->whereColumn('elements_sites.id', "elements_sites_$ns.id")
+            ->where(function (Builder $query) use ($field, $elementQuery): void {
+                $query->whereRaw('1 = 0');
+
+                foreach ($field->getFieldLayout()->getCustomFields() as $blockField) {
+                    $query->orWhere(function (Builder $query) use ($blockField, $elementQuery): void {
+                        $blockField::modifyQuery($query, [$blockField], ':notempty:', $elementQuery);
+                    });
+                }
+            });
+
+        $exists = DB::table(Table::CONTENTBLOCKS, "contentblocks_$ns")
+            ->join(Table::ELEMENTS." as elements_$ns", "elements_$ns.id", '=', "contentblocks_$ns.id")
+            ->join(Table::ELEMENTS_OWNERS." as elements_owners_$ns", "elements_owners_$ns.elementId", '=', "contentblocks_$ns.id")
+            ->join(Table::ELEMENTS_SITES." as elements_sites_$ns", function (JoinClause $join) use ($ns): void {
+                $join->on("elements_sites_$ns.elementId", '=', "contentblocks_$ns.id")
+                    ->on("elements_sites_$ns.siteId", '=', 'elements_sites.siteId');
+            })
+            ->where("contentblocks_$ns.fieldId", $field->id)
+            ->whereNull("elements_$ns.draftId")
+            // Revisions can still own content blocks that were trashed since
+            ->where(fn (Builder $query) => $query
+                ->whereNull("elements_$ns.dateDeleted")
+                ->orWhereNotNull('elements.revisionId'))
+            ->whereColumn("elements_owners_$ns.ownerId", 'elements.id')
+            ->whereExists($blockHasContent);
+
+        if ($value === ':empty:') {
+            $query->whereNotExists($exists);
+        } else {
+            $query->whereExists($exists);
+        }
+    }
+
+    /**
      * @var string The field’s view mode
      *
      * @phpstan-var self::VIEW_MODE_*
@@ -117,7 +185,7 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
     {
         $this->_contentBlockManager ??= new NestedElementManager(
             ContentBlockElement::class,
-            fn (ElementInterface $owner) => $this->createContentBlockQuery($owner),
+            fn (ElementInterface $owner): ContentBlockQuery => $this->createContentBlockQuery($owner),
             [
                 'field' => $this,
                 'criteria' => [
@@ -252,8 +320,6 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
     }
 
     /**
-     * Sets the field layout.
-     *
      * @param  FieldLayout|array<string, mixed>|string  $layout
      */
     public function setFieldLayout(FieldLayout|array|string $layout): void
@@ -279,8 +345,6 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
     }
 
     /**
-     * Sets the field layouts.
-     *
      * @param  array<string, array<string, mixed>>  $layouts
      */
     public function setFieldLayouts(array $layouts): void
@@ -410,7 +474,10 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
             ->ui(app(FieldLayoutCompiler::class)->ui(
                 $context->value->getFieldLayout(),
                 $context->value,
-                new UiContext(namespace: $context->resolvedPath(), preview: $context->ui->preview),
+                $context->ui->nested(
+                    $context->resolvedPath(),
+                    $context->mode === ControlMode::Editable ? $context->ui->mode : $context->mode,
+                ),
             ))
             ->value([]);
     }
@@ -527,9 +594,10 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
         }
 
         if (isset($element->elementQueryResult) && count($element->elementQueryResult) > 1) {
+            $isRevision = $element->getIsRevision();
             /** @var ElementInterface[] $sameSiteElements */
             $sameSiteElements = Collection::make($element->elementQueryResult)
-                ->filter(fn (ElementInterface $e) => $e->siteId === $element->siteId)
+                ->filter(fn (ElementInterface $e): bool => $e->siteId === $element->siteId && $e->getIsRevision() === $isRevision)
                 ->all();
 
             if (count($sameSiteElements) > 1) {
@@ -544,7 +612,7 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
                 // just because its owner was revisioned (it may still be the canonical row, merely
                 // relinked to the revision-owned owner). This mirrors the single-owner code path in
                 // createContentBlockQuery(). (see https://github.com/craftcms/cms/issues/19543)
-                if ($element->getIsRevision()) {
+                if ($isRevision) {
                     $query->revisions(null)->trashed(null);
                 }
 
@@ -590,37 +658,34 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
 
     private function createContentBlockQuery(?ElementInterface $owner): ContentBlockQuery
     {
-        $query = ContentBlockElement::find();
+        $query = ContentBlockElement::find()
+            ->fieldId($this->id)
+            ->siteId($owner->siteId ?? null);
 
         // Existing element?
         if ($owner?->id) {
-            $query
-                ->owner($owner)
-                ->excludeEagerLoadCriteria(['ownerId', 'primaryOwnerId']);
+            $query->owner($owner);
 
-            $query->beforeQuery(function (ContentBlockQuery $query) use ($owner) {
+            // If the owner is a revision, allow revision elements to be returned as well. (Set before the query is
+            // prepared, as its revision and trashed conditions are in place by the time beforeQuery() callbacks run.)
+            if ($owner->getIsRevision()) {
+                $query
+                    ->revisions(null)
+                    ->trashed(null);
+            }
+
+            $query->beforeQuery(function (ContentBlockQuery $query): void {
                 // Clear out id=false if this query was populated previously
                 if ($query->id === false) {
                     $query->id = null;
                 }
-
-                // If the owner is a revision, allow revision elements to be returned as well
-                if ($owner->getIsRevision()) {
-                    $query
-                        ->revisions(null)
-                        ->trashed(null);
-                }
             });
 
-            // Prepare the query for lazy eager loading
-            $query->prepForEagerLoading($this->handle, $owner);
+            // Not prepared for lazy eager loading: normalizeValue() loads the content blocks of the owner's query
+            // results itself, and the field has no eager-loading map to load them with
         } else {
             $query->id = false;
         }
-
-        $query
-            ->fieldId($this->id)
-            ->siteId($owner->siteId ?? null);
 
         return $query;
     }
@@ -857,7 +922,7 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
             $contentBlock->propagateAll = true;
         }
 
-        if (isset($value['fields'])) {
+        if (is_array($value['fields'] ?? null)) {
             if ($fromRequest) {
                 // Respect field layout conditions
                 ElementHelper::setNestedFieldValuesFromRequest($contentBlock, $value['fields']);

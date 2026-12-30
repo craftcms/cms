@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,8 +17,6 @@ use yii\validators\Validator;
 use function CraftCms\Cms\t;
 
 /**
- * Class TimeValidator.
- *
  * This is preferred over [[\yii\validators\DateValidator]] because it has tighter integration with Craft localization features,
  * without requiring as much configuration.
  *
@@ -54,9 +53,6 @@ class TimeValidator extends Validator
      */
     public ?string $outOfRange = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -79,12 +75,11 @@ class TimeValidator extends Validator
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function validateAttribute($model, $attribute): void
     {
-        $value = $model->$attribute;
+        $value = $model->{$attribute};
         if (!$value instanceof DateTime) {
             $value = DateTimeHelper::toDateTime(['time' => $value], true);
         }
@@ -94,9 +89,8 @@ class TimeValidator extends Validator
             return;
         }
 
-        // If min > max (e.g. 10pm - 2am),
-
-        $min = $max = null;
+        $min = null;
+        $max = null;
 
         if (isset($this->min)) {
             $min = DateTimeHelper::toDateTime(['time' => $this->min], true);
@@ -112,9 +106,13 @@ class TimeValidator extends Validator
             }
         }
 
+        $time = DateTimeHelper::timeToSeconds($value);
+        $minTime = DateTimeHelper::timeToSeconds($min);
+        $maxTime = DateTimeHelper::timeToSeconds($max);
+
         // Overnight time range? (e.g. 10pm-2am)
-        if ($min !== null && $max !== null && $min > $max) {
-            if ($value < $min && $value > $max) {
+        if ($minTime !== null && $maxTime !== null && $minTime > $maxTime) {
+            if ($time < $minTime && $time > $maxTime) {
                 $this->addError($model, $attribute, $this->outOfRange, [
                     'min' => Craft::$app->getFormatter()->asTime($min, Locale::LENGTH_SHORT),
                     'max' => Craft::$app->getFormatter()->asTime($max, Locale::LENGTH_SHORT),
@@ -123,13 +121,13 @@ class TimeValidator extends Validator
             return;
         }
 
-        if ($min !== null && $value < $min) {
+        if ($minTime !== null && $time < $minTime) {
             $this->addError($model, $attribute, $this->tooEarly, [
                 'min' => Craft::$app->getFormatter()->asTime($min, Locale::LENGTH_SHORT),
             ]);
         }
 
-        if ($max !== null && $value > $max) {
+        if ($maxTime !== null && $time > $maxTime) {
             $this->addError($model, $attribute, $this->tooLate, [
                 'max' => Craft::$app->getFormatter()->asTime($max, Locale::LENGTH_SHORT),
             ]);

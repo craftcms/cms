@@ -42,14 +42,15 @@ it('checks reserved and pending job presence without hydrating the backlog', fun
         ->and($retrieved)->toBe(0);
 });
 
-it('does not count jobs reserved for longer than the queue\'s retry_after', function () {
+it('does not count jobs reserved for longer than any connection\'s retry_after', function () {
     config()->set('queue.default', 'database');
     config()->set('queue.connections.database.retry_after', 600);
+    config()->set('queue.connections.sqs', ['driver' => 'sqs', 'retry_after' => 960]);
 
     $this->service->processing('reserved-job');
     expect($this->service->hasReservedJobs())->toBeTrue();
 
-    $this->travel(599)->seconds();
+    $this->travel(959)->seconds();
     expect($this->service->hasReservedJobs())->toBeTrue();
 
     $this->travel(2)->seconds();
@@ -211,8 +212,8 @@ it('can clear all job progress entries', function () {
 });
 
 it('clears the Laravel queue when clearing all job progress', function () {
-    Cms::config()->queueName = 'test-queue';
-    Cms::config()->lowPriorityQueueName = 'test-low-prio-queue';
+    Cms::config()->queue->name = 'test-queue';
+    Cms::config()->queue->lowPriorityName = 'test-low-prio-queue';
 
     // Create a mock queue connection that implements ClearableQueue
     $queueConnection = Mockery::mock(QueueContract::class, ClearableQueue::class);

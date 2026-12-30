@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Asset;
 
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Image\ColorGrid;
 use CraftCms\Cms\Image\ImageHash;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Container\Attributes\Singleton;
@@ -30,6 +31,12 @@ class ImageDuplicates
      * copies usually differ in up to four or so; cropped ones don’t count.
      */
     public const int MAX_DISTANCE = 5;
+
+    /**
+     * How far apart two images’ average colors can be, in any region and any channel from 0 to 255, including opacity,
+     * for them to still look like copies. Recompressed and resized copies stay within a few; a recolored or inverted one doesn’t.
+     */
+    public const int MAX_COLOR_DIFFERENCE = 32;
 
     private const int BANDS = 4;
 
@@ -116,6 +123,56 @@ class ImageDuplicates
             static fn (int $assetId): ?Asset => $assets[$assetId] ?? null,
             array_keys($distances),
         ))), 0, $limit);
+    }
+
+    /**
+     * Returns whether image B doesn’t look like a copy of image A, or `null` when that isn’t known.
+     *
+     * Their hashes must be as close as {@see find()} requires, and their regions’ average colors close too: a hash only
+     * follows where an image gets lighter or darker, so an inverted or recolored copy can share it. It isn’t known when
+     * either image has no hash, or no colors to check once their hashes match.
+     */
+    public function looksDifferent(Asset $a, Asset $b): ?bool
+    {
+        $hashA = $a->analysis?->hash;
+        $hashB = $b->analysis?->hash;
+
+        if (! ImageHash::isHash($hashA) || ! ImageHash::isHash($hashB)) {
+            return null;
+        }
+
+        if (ImageHash::distance($hashA, $hashB) > self::MAX_DISTANCE) {
+            return true;
+        }
+
+        $gridA = $a->analysis?->colors->grid ?? [];
+        $gridB = $b->analysis?->colors->grid ?? [];
+
+        if ($gridA === [] || $gridB === []) {
+            return null;
+        }
+
+        // Grids are shaped by orientation, so a landscape image doesn’t look like a copy of a portrait one
+        if (array_map(count(...), $gridA) !== array_map(count(...), $gridB)) {
+            return true;
+        }
+
+        foreach ($gridA as $row => $cells) {
+            foreach ($cells as $column => $hex) {
+                [$redA, $greenA, $blueA, $alphaA] = ColorGrid::parse($hex);
+                [$redB, $greenB, $blueB, $alphaB] = ColorGrid::parse($gridB[$row][$column]);
+                $channelsA = [$redA, $greenA, $blueA, $alphaA * 255];
+                $channelsB = [$redB, $greenB, $blueB, $alphaB * 255];
+
+                foreach ($channelsA as $channel => $valueA) {
+                    if (abs($valueA - $channelsB[$channel]) > self::MAX_COLOR_DIFFERENCE) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

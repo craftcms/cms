@@ -25,6 +25,7 @@ use CraftCms\Cms\Cp\Enums\ChipThumbSize;
 use CraftCms\Cms\Cp\Events\ElementCardPartsResolving;
 use CraftCms\Cms\Cp\Events\ElementChipHtmlResolving;
 use CraftCms\Cms\Cp\Icons;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Actions\ClientAction;
 use CraftCms\Cms\Element\Actions\Delete;
 use CraftCms\Cms\Element\Actions\Duplicate;
@@ -32,26 +33,32 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Data\NestedElementCard;
 use CraftCms\Cms\Element\ElementActions;
+use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\ElementHelper;
-use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Enums\AttributeStatus;
 use CraftCms\Cms\Element\NestedElementManager;
+use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\Contracts\NestedElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
+use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Image\Enums\ImageTransformMode;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\InputNamespace;
 use CraftCms\Cms\Support\Html;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Ui\Controls\ElementSelect;
+use DateTimeInterface;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use RuntimeException;
+use Yiisoft\Html\Tag\Li;
 
-use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
 
 /**
@@ -60,6 +67,30 @@ use function CraftCms\Cms\t;
 #[Singleton]
 readonly class ElementHtml
 {
+    /**
+     * Attributes that identify a nested element's revision, rather than describe its content. The status is left out
+     * too: it follows from the enabled states and dates, and a statically stored one can go out of date.
+     */
+    private const array NESTED_REVISION_IDENTITY_ATTRIBUTES = [
+        'canonicalId',
+        'cpEditUrl',
+        'dateCreated',
+        'dateUpdated',
+        'id',
+        'isRevision',
+        'ownerId',
+        'primaryOwnerId',
+        'ref',
+        'revisionCreatorId',
+        'revisionId',
+        'revisionNotes',
+        'revisionNum',
+        'sortOrder',
+        'status',
+        'uid',
+        'url',
+    ];
+
     public const string CHIP_SIZE_SMALL = 'small';
 
     public const string CHIP_SIZE_MEDIUM = 'medium';
@@ -211,7 +242,7 @@ readonly class ElementHtml
                 $indicators = $component->getIndicators();
                 if (! empty($indicators)) {
                     $labelHtml .= Html::beginTag('div', ['class' => 'indicators']).
-                        implode('', array_map(function (array $indicator) {
+                        implode('', array_map(function (array $indicator): string {
                             $color = $indicator['iconColor'] ?? null;
                             if ($color instanceof Color) {
                                 $color = $color->value;
@@ -364,7 +395,7 @@ readonly class ElementHtml
                 $element,
                 $config,
                 $config['attributes'],
-                fn () => $element->getChipLabelHtml(),
+                fn (): string|\Stringable => $element->getChipLabelHtml(),
             );
         }
 
@@ -455,12 +486,13 @@ readonly class ElementHtml
     private function elementCardParts(ElementInterface $element, array $config): ElementCardParts
     {
         [$showEditButton, $editAction] = $this->cardEditButtonConfig($element, $config);
+        $attributes = $this->cardAttributes($element, $config);
 
         $parts = new ElementCardParts(
-            attributes: $this->cardAttributes($element, $config),
+            attributes: $attributes,
             labelHtml: $this->elementCardLabelHtml($element, $config),
             actionsHtml: $this->cardActionsHtml($element, $config, $showEditButton, $editAction),
-            contentHtml: $this->cardContentHtml($element, $config),
+            contentHtml: $this->cardContentHtml($element, $config, $attributes),
             footerHtml: $this->elementCardFooterHtml($element, $config),
             thumbHtml: $config['withThumb'] ? $this->elementCardThumbHtml($element) : '',
             thumbAlignment: $this->elementCardThumbAlignment($element),
@@ -721,8 +753,8 @@ readonly class ElementHtml
     public function elementCardContentHtml(ElementInterface $element, array $config = []): string
     {
         $config = $this->normalizeCardConfig($element, $config);
-
-        $contentHtml = $this->cardContentHtml($element, $config);
+        $attributes = $this->cardAttributes($element, $config);
+        $contentHtml = $this->cardContentHtml($element, $config, $attributes);
 
         // Consumers that render the thumbnail themselves (e.g. a card
         // component's `thumbnail` slot, via `elementCardThumbHtml()`) can
@@ -738,12 +770,11 @@ readonly class ElementHtml
      * Renders a card’s `.card-content`.
      *
      * @param  array<string, mixed>  $config
+     * @param  array<string, mixed>  $attributes
      */
-    private function cardContentHtml(ElementInterface $element, array $config): string
+    private function cardContentHtml(ElementInterface $element, array $config, array $attributes): string
     {
-        $attributes = $this->cardAttributes($element, $config);
-
-        $headingContent = $this->elementLabelHtml($element, $config, $attributes, fn () => Html::encode($element->getUiLabel()));
+        $headingContent = $this->elementLabelHtml($element, $config, $attributes, fn (): string => Html::encode($element->getUiLabel()));
         $bodyContent = $element->getCardBodyHtml() ?? '';
 
         $labels = array_filter([
@@ -751,9 +782,9 @@ readonly class ElementHtml
             $element->isProvisionalDraft || $element->hasProvisionalChanges ? $this->statusHtml->editedStatusLabelHtml() : null,
         ]);
 
-        if (! empty($labels)) {
+        if ($labels !== []) {
             $bodyContent .= Html::ul()
-                ->items(...array_map(fn ($label) => Html::li($label)->encode(false), $labels))
+                ->items(...array_map(fn ($label): Li => Html::li($label)->encode(false), $labels))
                 ->class('flex gap-xs')
                 ->render();
         }
@@ -1133,12 +1164,14 @@ readonly class ElementHtml
      * owner's to be edited.
      *
      * An owner revision reuses a nested element's last revision when the
-     * element hasn't changed since, so a nested revision is changed when the
-     * owner's previous revision doesn't have it too, and new when that revision
-     * has no revision of the element at all. (Its primary owner doesn't tell:
-     * with versioning on, a nested element saves its own revision, owned by the
-     * canonical owner, before the owner revision reuses it.) Nothing is changed
-     * in an owner's first revision.
+     * element hasn't changed since, so a nested revision is unchanged when the
+     * owner's previous revision has it too, and new when that revision has no
+     * revision of the element at all. Otherwise it's changed when its content
+     * differs from the previous revision's, as restoring an owner revision
+     * saves a new revision of every nested element, edited or not. (Its primary
+     * owner doesn't tell: with versioning on, a nested element saves its own
+     * revision, owned by the canonical owner, before the owner revision reuses
+     * it.) Nothing is changed in an owner's first revision.
      */
     private function nestedElementIsNew(ElementInterface $element): ?bool
     {
@@ -1162,7 +1195,7 @@ readonly class ElementHtml
             return null;
         }
 
-        $previousCanonicalIds = $this->previousOwnerRevisionCanonicalIds(
+        $previous = $this->previousOwnerNestedRevisions(
             $owner::class,
             $owner->getCanonicalId(),
             $owner->revisionNum,
@@ -1170,24 +1203,173 @@ readonly class ElementHtml
             $element->siteId,
         );
 
-        if ($previousCanonicalIds === null || isset($previousCanonicalIds[$element->id])) {
+        if ($previous === null) {
             return null;
         }
 
-        return ! in_array($element->getCanonicalId(), $previousCanonicalIds, true);
+        $previousRevision = $previous['revisions'][$element->getCanonicalId()] ?? null;
+
+        if ($previousRevision === null) {
+            return true;
+        }
+
+        if ($previousRevision->id === $element->id) {
+            return null;
+        }
+
+        return $this->sameNestedRevisionContent($previousRevision, $element) ? null : false;
     }
 
     /**
-     * Returns the canonical IDs of the nested revisions owned by an owner's
-     * revision before the given one, indexed by their IDs, or `null` when
-     * that's the owner's first revision. Memoized, so a revision's cards
-     * share one lookup.
+     * Returns whether two revisions of a nested element have the same content:
+     * the same attributes, apart from those that identify the revision, the
+     * same site status, the same stored field content, and the same content in
+     * the nested elements of their own. Those are compared last, as they need
+     * queries.
+     */
+    private function sameNestedRevisionContent(ElementInterface $previous, ElementInterface $element): bool
+    {
+        if (Json::encode($this->nestedRevisionContent($previous)) !== Json::encode($this->nestedRevisionContent($element))) {
+            return false;
+        }
+
+        return array_all($this->containerFields($element), fn (FieldInterface $field): bool => ! (Json::encode($this->containerContent($field, $previous)) !== Json::encode($this->containerContent($field, $element))));
+    }
+
+    /**
+     * Returns the fields in an element's layout that hold nested elements of their own.
+     *
+     * @return list<FieldInterface>
+     */
+    private function containerFields(ElementInterface $element): array
+    {
+        return array_values(array_filter(
+            $element->getFieldLayout()?->getCustomFields() ?? [],
+            fn (FieldInterface $field): bool => $field instanceof ElementContainerFieldInterface,
+        ));
+    }
+
+    /**
+     * Returns a field's nested elements, disabled ones included, by what
+     * identifies them across revisions and their content, in order. They're
+     * loaded for all the elements their owner was queried with, so each
+     * owner doesn't run its own query. A field that holds one element, such
+     * as a Content Block field, loads it for them that way itself.
+     */
+    private function containerContent(FieldInterface $field, ElementInterface $element): mixed
+    {
+        $value = $element->getFieldValue($field->handle);
+
+        // An explicitly eager-loaded field holds a collection, which may leave out disabled elements, so compare
+        // the field's own query instead, as the other revision's is.
+        if ($value instanceof ElementCollection) {
+            $value = $field->normalizeValue(null, $element);
+        }
+
+        if ($value instanceof ElementInterface) {
+            return $value->id ? $this->nestedElementContent($value) : null;
+        }
+
+        if (! $value instanceof ElementQueryInterface) {
+            return $field->serializeValue($value, $element);
+        }
+
+        // Eager loading finds only revisions for a batch that has any, so it would leave out a canonical element's
+        // nested elements when its siblings are revisions, as a content block linked to an owner revision can be.
+        $eagerly = $element->getIsRevision() || array_all(
+            $element->elementQueryResult ?? [],
+            fn (ElementInterface $sibling): bool => ! $sibling->getIsRevision(),
+        );
+
+        return (clone $value)
+            ->status(null)
+            ->eagerly($eagerly ? "revisionComparison:$field->id:$field->handle" : false)
+            ->collect()
+            ->map($this->nestedElementContent(...))
+            ->all();
+    }
+
+    /**
+     * Returns what identifies a nested element across revisions, its content,
+     * and the content of its own nested elements.
+     *
+     * @return array{int|null, array{array<string, mixed>, bool|null, mixed}, list<mixed>}
+     */
+    private function nestedElementContent(ElementInterface $nested): array
+    {
+        return [
+            $nested->getCanonicalId(),
+            $this->nestedRevisionContent($nested),
+            array_map(fn (FieldInterface $field): mixed => $this->containerContent($field, $nested), $this->containerFields($nested)),
+        ];
+    }
+
+    /**
+     * Returns an array with its string keys sorted, at every level, as stored
+     * field content's keys follow its field layout's order when it was saved.
+     */
+    private function sortKeys(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        if (! array_is_list($value)) {
+            ksort($value);
+        }
+
+        return array_map($this->sortKeys(...), $value);
+    }
+
+    /**
+     * Returns a nested revision's attributes, site status, and stored field content.
+     *
+     * @return array{array<string, mixed>, bool|null, mixed}
+     */
+    private function nestedRevisionContent(ElementInterface $element): array
+    {
+        $attributes = [];
+
+        foreach (array_diff($element->attributes(), self::NESTED_REVISION_IDENTITY_ATTRIBUTES) as $attribute) {
+            $value = $element->{$attribute} ?? null;
+            $attributes[$attribute] = $value instanceof DateTimeInterface ? $value->getTimestamp() : $value;
+        }
+
+        $siblingIds = array_map(fn (ElementInterface $sibling): int => (int) $sibling->id, $element->elementQueryResult ?? [$element]);
+        $content = $this->storedContents($siblingIds, $element->siteId)[$element->id] ?? null;
+
+        return [$attributes, $element->getEnabledForSite(), $content === null ? null : $this->sortKeys(Json::decode($content))];
+    }
+
+    /**
+     * Returns the stored field content of the given elements, indexed by their
+     * IDs. Elements pass the IDs of everything they were queried with, so the
+     * elements of one query share one lookup.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, string|null>
+     */
+    private function storedContents(array $ids, int $siteId): array
+    {
+        return once(fn (): array => DB::table(Table::ELEMENTS_SITES)
+            ->whereIn('elementId', $ids)
+            ->where('siteId', $siteId)
+            ->pluck('content', 'elementId')
+            ->mapWithKeys(fn (?string $content, int|string $id): array => [(int) $id => $content])
+            ->all());
+    }
+
+    /**
+     * Returns the ID of an owner's revision before the given one and the
+     * nested revisions it owns, indexed by their canonical IDs, or `null` when
+     * that's the owner's first revision. Memoized, so a revision's cards share
+     * one lookup.
      *
      * @param  class-string<ElementInterface>  $ownerType
      * @param  class-string<ElementInterface>  $elementType
-     * @return array<int, int>|null
+     * @return array{ownerId: int, revisions: array<int, ElementInterface>}|null
      */
-    private function previousOwnerRevisionCanonicalIds(
+    private function previousOwnerNestedRevisions(
         string $ownerType,
         int $ownerCanonicalId,
         int $revisionNum,
@@ -1210,14 +1392,17 @@ readonly class ElementHtml
                 return null;
             }
 
-            return $query
-                ->revisions()
-                ->ownerId($previousOwnerRevisionId)
-                ->siteId($siteId)
-                ->status(null)
-                ->pluck('canonicalId', 'id')
-                ->map(fn (mixed $canonicalId) => (int) $canonicalId)
-                ->all();
+            return [
+                'ownerId' => $previousOwnerRevisionId,
+                'revisions' => $query
+                    ->revisions()
+                    ->ownerId($previousOwnerRevisionId)
+                    ->siteId($siteId)
+                    ->status(null)
+                    ->collect()
+                    ->keyBy(fn (ElementInterface $nested): int => (int) $nested->getCanonicalId())
+                    ->all(),
+            ];
         });
     }
 
@@ -1227,12 +1412,20 @@ readonly class ElementHtml
      */
     private function baseElementAttributes(ElementInterface $element, array $config): array
     {
-        $user = currentUser();
-        $editable = $user && $user->can('view', $element);
-        $capabilities = $config['capabilities'] ?? $this->elementCapabilities($element, $config['context']);
+        $state = $config['renderState'] ?? null;
+        if (! $state instanceof ElementRenderState || $state->element !== $element) {
+            $state = new ElementRenderState($element, $config['context']);
+        }
+        $capabilities = $config['capabilities'] ?? $state->capabilities();
+        $allowsActions = $state->allowsActions($config['context']);
+
+        // Entry subclasses can override either getHtmlAttributes() or htmlAttributes().
+        $attributes = $element::class === Entry::class && $state->entryMovable !== null
+            ? $element->indexHtmlAttributes($config['context'], $state->entryMovable)
+            : $element->getHtmlAttributes($config['context']);
 
         return Arr::merge(
-            Html::normalizeTagAttributes($element->getHtmlAttributes($config['context'])),
+            Html::normalizeTagAttributes($attributes),
             [
                 'id' => $config['id'],
                 'class' => array_filter([
@@ -1256,18 +1449,17 @@ readonly class ElementHtml
                     'status' => $element->getStatus(),
                     'label' => $element->getUiLabel(),
                     'url' => $element->getUrl(),
-                    'cp-url' => $editable ? $element->getCpEditUrl() : null,
+                    'cp-url' => $state->cpEditUrl(),
                     'level' => $element->level,
                     'trashed' => $element->trashed,
-                    'editable' => $editable,
-                    'savable' => $editable && $this->contextIsAdministrative($config['context']) && Gate::check('save', $element),
+                    'editable' => $state->canView,
+                    'savable' => $allowsActions && $state->canSave(),
                     'duplicatable' => $capabilities['duplicatable'],
-                    'duplicatable-as-draft' => $editable && $this->contextIsAdministrative($config['context']) && Gate::check('duplicateAsDraft', $element),
+                    'duplicatable-as-draft' => $allowsActions && Gate::check('duplicateAsDraft', $element),
                     'copyable' => $capabilities['copyable'],
                     'deletable' => $capabilities['deletable'],
                     'deletable-for-site' => (
-                        $editable &&
-                        $this->contextIsAdministrative($config['context']) &&
+                        $allowsActions &&
                         Gate::check('deleteForSite', $element) &&
                         ElementHelper::isMultiSite($element)
                     ),
@@ -1279,17 +1471,7 @@ readonly class ElementHtml
     /** @return array{copyable: bool, duplicatable: bool, deletable: bool, comparable: bool} */
     public function elementCapabilities(ElementInterface $element, string $context): array
     {
-        $user = currentUser();
-        $editable = $user && $user->can('view', $element);
-        $administrative = $this->contextIsAdministrative($context);
-
-        return [
-            'copyable' => $editable && $administrative && Gate::check('copy', $element),
-            'duplicatable' => $editable && $administrative && Gate::check('duplicate', $element),
-            'deletable' => $editable && $administrative && Gate::check('delete', $element),
-            // The Compare screen shows elements with their own edit pages, so not nested ones, nor unpublished drafts.
-            'comparable' => $editable && $context === 'index' && $element->id !== null && ! $element->getIsUnpublishedDraft(),
-        ];
+        return new ElementRenderState($element, $context)->capabilities();
     }
 
     public function elementOwnerIsCanonical(ElementInterface $element): bool
@@ -1337,7 +1519,7 @@ readonly class ElementHtml
     private function elementLabelHtml(ElementInterface $element, array $config, array $attributes, callable $uiLabel): string
     {
         $content = implode('', array_map(
-            fn (string $segment) => Html::tag('span', Html::encode($segment), ['class' => 'segment']),
+            fn (string $segment): string => Html::tag('span', Html::encode($segment), ['class' => 'segment']),
             $element->getUiLabelPath()
         )).
             $uiLabel();
@@ -1439,17 +1621,14 @@ readonly class ElementHtml
                 }
                 unset($item);
 
-                return ActionMenu::make()
-                    ->menuItems([...$actionMenuItems, ...$extraItems])
+                $menu = ActionMenu::make()->menuItems([...$actionMenuItems, ...$extraItems]);
+
+                // An empty menu is still rendered for JS to add items to, which unhides it
+                return $menu
+                    ->attributes(['hidden' => $menu->getItems() === []])
                     ->toHtml();
             },
             sprintf('action-menu-%s', mt_rand()),
         );
-    }
-
-    private function contextIsAdministrative(string $context): bool
-    {
-        // Legacy element HTML says `embedded-index`; element index requests say `embeddedIndex`.
-        return in_array($context, ['index', 'embedded-index', ElementSources::CONTEXT_EMBEDDED_INDEX, 'field']);
     }
 }

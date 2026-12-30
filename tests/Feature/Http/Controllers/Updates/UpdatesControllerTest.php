@@ -135,3 +135,32 @@ it('can cache new update info', function () {
             ],
         ]);
 });
+
+it('returns whether releases are critical and the advisories they patch', function () {
+    $advisory = [
+        'ghsaId' => 'GHSA-abcd-efgh-ijkl',
+        'cveId' => 'CVE-2026-12345',
+        'severity' => 'high',
+        'summary' => 'Stored XSS in entry titles',
+        'url' => 'https://github.com/craftcms/cms/security/advisories/GHSA-abcd-efgh-ijkl',
+        'affectedVersions' => '>= 6.0.0, < 6.0.3 || >= 5.0.0, < 5.8.4',
+    ];
+
+    postJson(action([UpdatesController::class, 'cache']), [
+        'includeDetails' => true,
+        'updates' => [
+            'cms' => [
+                'packageName' => 'craftcms/cms',
+                'releases' => [
+                    ['version' => '6.0.3', 'critical' => true, 'securityAdvisories' => [$advisory]],
+                    ['version' => '6.0.2', 'critical' => false],
+                ],
+            ],
+            'plugins' => [],
+        ],
+    ])->assertOk()
+        ->assertJsonPath('updates.cms.releases.0.critical', true)
+        ->assertJsonPath('updates.cms.releases.0.securityAdvisories', [$advisory])
+        ->assertJsonPath('updates.cms.releases.1.critical', false)
+        ->assertJsonPath('updates.cms.releases.1.securityAdvisories', []);
+});

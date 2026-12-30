@@ -9,6 +9,8 @@ import {
   NestedOwnerEditorKey,
   type NestedOwnerContext,
 } from '@/modules/elements/nested-owner';
+import {registerPreview} from '@/modules/elements/live-preview/previews';
+import type {LivePreviewController} from '@/modules/elements/live-preview/useLivePreview';
 import type {UiControlPayload} from '../types';
 import type {NestedElementsProps, NestedElement} from './nested-elements';
 import NestedElementsControl from './NestedElementsControl.vue';
@@ -180,7 +182,6 @@ describe('NestedElementsControl', () => {
     vi.stubGlobal('Craft', {
       openSlideout: vi.fn(),
       cp: {},
-      Preview: {refresh: vi.fn()},
       broadcaster: new EventTarget(),
     });
     root = document.createElement('div');
@@ -595,6 +596,34 @@ describe('NestedElementsControl', () => {
       'noopener'
     );
     expect(slideout).not.toHaveBeenCalled();
+  });
+
+  it('reloads Live Preview on each nested editor save', async () => {
+    const preview = {refresh: vi.fn(async () => {})};
+    const unregister = registerPreview(
+      preview as unknown as LivePreviewController
+    );
+    mount({
+      cards: [
+        nestedElement({
+          id: 41,
+          editUrl: '/admin/actions/elements/edit?elementId=41',
+          cardAttributes: {data: {editable: true}},
+        }),
+      ],
+    });
+    await nextTick();
+    root
+      .querySelector('[data-nested-id="41"] span')!
+      .dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
+    await vi.waitFor(() => expect(slideout).toHaveBeenCalledOnce());
+    const {onSaved} = slideout.mock.lastCall![1];
+
+    onSaved({draft: true});
+    expect(preview.refresh).toHaveBeenCalledOnce();
+    onSaved();
+    expect(preview.refresh).toHaveBeenCalledTimes(2);
+    unregister();
   });
 
   it('refreshes the owner once a nested editor’s draft saves settle', async () => {

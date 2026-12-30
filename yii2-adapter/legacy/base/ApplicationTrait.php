@@ -98,8 +98,6 @@ use yii\queue\Queue;
 use yii\web\ServerErrorHttpException;
 
 /**
- * ApplicationTrait
- *
  * @property bool $isInstalled Whether Craft is installed
  * @property-read Addresses $addresses The addresses service
  * @property-read Announcements $announcements The announcements service
@@ -164,7 +162,6 @@ use yii\web\ServerErrorHttpException;
  * @property-read bool $isInitialized Whether Craft is fully initialized
  * @property-read bool $isMultiSite Whether this site has multiple sites
  * @property-read bool $isSystemLive Whether the system is live
- * @property-read string $installedSchemaVersion The installed schema version
  *
  * @method AssetManager getAssetManager() Returns the asset manager component.
  * @method Connection getDb() Returns the database connection component.
@@ -184,14 +181,6 @@ use yii\web\ServerErrorHttpException;
  */
 trait ApplicationTrait
 {
-    /**
-     * @var string Craft’s schema version number.
-     */
-    public string $schemaVersion {
-        get => Cms::SCHEMA_VERSION;
-        set(string $value) => $this->schemaVersion = $value;
-    }
-
     /**
      * @var string The minimum Craft build number required to update to this build.
      */
@@ -336,7 +325,7 @@ trait ApplicationTrait
             }
 
             // Fall back on the default control panel language, if there is one, otherwise the browser language
-            return Cms::config()->defaultCpLanguage ?? $this->_getFallbackLanguage();
+            return Cms::config()->cp->defaultLanguage ?? $this->_getFallbackLanguage();
         }
 
         /** @noinspection PhpUnhandledExceptionInspection */
@@ -366,17 +355,6 @@ trait ApplicationTrait
     }
 
     /**
-     * Returns the installed schema version.
-     *
-     * @since 3.2.0
-     * @deprecated in 4.0.0
-     */
-    public function getInstalledSchemaVersion(): string
-    {
-        return \CraftCms\Cms\Shared\Models\Info::fetch()->schemaVersion ?: $this->schemaVersion;
-    }
-
-    /**
      * Returns whether Craft has been fully initialized.
      *
      * @since 3.0.13
@@ -398,7 +376,7 @@ trait ApplicationTrait
         if ($this->_isInitialized) {
             $callback();
         } else {
-            $this->on(WebApplication::EVENT_INIT, function () use ($callback) {
+            $this->on(WebApplication::EVENT_INIT, function () use ($callback): void {
                 $callback();
             });
         }
@@ -443,7 +421,7 @@ trait ApplicationTrait
     /**
      * {@inheritdoc}
      */
-    public function trigger($name, ?Event $event = null)
+    public function trigger($name, ?Event $event = null): void
     {
         // call the onAfterRequest() callbacks directly
         if ($name === self::EVENT_AFTER_REQUEST && ! empty($this->afterRequestCallbacks)) {
@@ -625,8 +603,6 @@ trait ApplicationTrait
     }
 
     /**
-     * Enables Maintenance Mode.
-     *
      * @see getIsInMaintenanceMode()
      * @see disableMaintenanceMode()
      */
@@ -638,8 +614,6 @@ trait ApplicationTrait
     }
 
     /**
-     * Disables Maintenance Mode.
-     *
      * @see getIsInMaintenanceMode()
      * @see disableMaintenanceMode()
      */
@@ -662,7 +636,8 @@ trait ApplicationTrait
     {
         $info = \CraftCms\Cms\Shared\Models\Info::fetch($throwException);
 
-        return new Info($info->toArray());
+        // Craft 6 adds columns to the info table that the legacy model doesn't have
+        return new Info(array_intersect_key($info->toArray(), array_flip(new Info()->attributes())));
     }
 
     /**
@@ -675,7 +650,7 @@ trait ApplicationTrait
         if (! $this->_waitingToSaveInfo) {
             $this->_waitingToSaveInfo = true;
 
-            $this->onAfterRequest(function () {
+            $this->onAfterRequest(function (): void {
                 $this->saveInfoAfterRequestHandler();
             });
         }
@@ -708,7 +683,7 @@ trait ApplicationTrait
     public function saveInfo(Info $info, ?array $attributeNames = null): bool
     {
         if ($attributeNames === null) {
-            $attributeNames = ['version', 'schemaVersion', 'maintenance', 'configVersion'];
+            $attributeNames = ['version', 'maintenance', 'configVersion'];
         }
 
         if (! $info->validate($attributeNames)) {
@@ -1447,7 +1422,7 @@ trait ApplicationTrait
     private function _registerConfigListeners(): void
     {
         // Prune deleted sites from site settings
-        Event::on(Sites::class, Sites::EVENT_AFTER_DELETE_SITE, function (DeleteSiteEvent $event) {
+        Event::on(Sites::class, Sites::EVENT_AFTER_DELETE_SITE, function (DeleteSiteEvent $event): void {
             if (! app(ProjectConfig::class)->isApplyingExternalChanges) {
                 $this->getCategories()->pruneDeletedSite($event);
             }

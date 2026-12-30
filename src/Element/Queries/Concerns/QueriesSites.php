@@ -37,7 +37,7 @@ trait QueriesSites
 
     protected function initQueriesSites(): void
     {
-        $this->beforeQuery(static function (ElementQuery $elementQuery) {
+        $this->beforeQuery(static function (ElementQuery $elementQuery): void {
             // A nested condition leaves the default site to the query it’s nested in
             if ($elementQuery->isNestedCondition && $elementQuery->siteId === null) {
                 return;
@@ -135,6 +135,8 @@ trait QueriesSites
     #[ElementQueryParam(ElementQueryParamType::StringOrStrings, 'Determines which site(s) the {elements} should be queried in. Defaults to the current (requested) site.')]
     public function site($value): static
     {
+        $this->eagerLoadSiteIdCustomized = true;
+
         if ($value === null) {
             $this->siteId = null;
         } elseif ($value === '*') {
@@ -142,10 +144,10 @@ trait QueriesSites
         } elseif ($value instanceof Site || $value instanceof SiteModel) {
             $this->siteId = $value->id;
         } elseif (is_string($value)) {
-            $handles = str($value)->explode(',')->map(fn ($handle) => trim($handle))->all();
+            $handles = str($value)->explode(',')->map(fn ($handle): string => trim($handle))->all();
 
             $this->siteId = array_map(
-                fn (string $handle) => Sites::getSiteByHandle($handle)->id ?? throw new InvalidArgumentException('Invalid site handle: '.$value),
+                fn (string $handle): int => Sites::getSiteByHandle($handle)->id ?? throw new InvalidArgumentException('Invalid site handle: '.$value),
                 $handles,
             );
         } else {
@@ -203,6 +205,8 @@ trait QueriesSites
     #[ElementQueryParam(ElementQueryParamType::IntOrInts, 'Determines which site(s) the {elements} should be queried in. Defaults to the current (requested) site.')]
     public function siteId($value): static
     {
+        $this->eagerLoadSiteIdCustomized = true;
+
         $this->siteId = self::normalizeSiteId($value);
 
         return $this;
@@ -243,6 +247,8 @@ trait QueriesSites
     #[ElementQueryParam(ElementQueryParamType::StringOrStrings, 'Determines which site(s) the {elements} should be queried in, based on their language.')]
     public function language(mixed $value): static
     {
+        $this->eagerLoadSiteIdCustomized = true;
+
         $this->siteId = self::siteIdsFromLanguage($value);
 
         return $this;
@@ -273,7 +279,7 @@ trait QueriesSites
             }
         }
 
-        if (empty($siteIds)) {
+        if ($siteIds === []) {
             throw new InvalidArgumentException('Invalid language param: ['.($not ? 'not, ' : '').implode(', ', $value).']');
         }
 
@@ -302,11 +308,11 @@ trait QueriesSites
         if (is_string($siteId)) {
             $siteId = str($siteId)
                 ->explode(',')
-                ->map(fn ($id) => trim($id))
+                ->map(fn ($id): string => trim($id))
                 ->all();
         }
 
-        if (is_array($siteId) && empty($siteId)) {
+        if (is_array($siteId) && $siteId === []) {
             return [];
         }
 
@@ -330,7 +336,7 @@ trait QueriesSites
 
         // Filter out any invalid site IDs
         $filteredSiteIds = Collection::make((array) $siteId)
-            ->filter(fn ($siteId) => Sites::getSiteById($siteId, true) !== null)
+            ->filter(fn ($siteId): bool => Sites::getSiteById($siteId, true) !== null)
             ->all();
 
         if (empty($filteredSiteIds)) {

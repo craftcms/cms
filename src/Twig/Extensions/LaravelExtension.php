@@ -13,6 +13,7 @@ use Illuminate\Foundation\Vite;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\ViewErrorBag;
 use Override;
 use Throwable;
@@ -34,8 +35,8 @@ class LaravelExtension extends AbstractExtension implements GlobalsInterface
                 ->renderTemplate($view, $variables, TemplateMode::get()), ['is_safe' => ['html']]),
             new TwigFunction('can', Gate::check(...)),
             new TwigFunction('config', config(...)),
-            new TwigFunction('csrf_token', fn () => csrf_token(), ['is_safe' => ['html']]),
-            new TwigFunction('csrf_field', fn () => csrf_field(), ['is_safe' => ['html']]),
+            new TwigFunction('csrf_token', fn (): ?string => csrf_token(), ['is_safe' => ['html']]),
+            new TwigFunction('csrf_field', fn (): HtmlString => csrf_field(), ['is_safe' => ['html']]),
             new TwigFunction('fonts', [app(Vite::class), 'fonts'], ['is_safe' => ['html']]),
             new TwigFunction('method_field', method_field(...), ['is_safe' => ['html']]),
             new TwigFunction('old', old(...)),
@@ -57,8 +58,8 @@ class LaravelExtension extends AbstractExtension implements GlobalsInterface
             'errors' => $errors,
             'Auth' => new FacadeVariable(Auth::class),
         ], collect(AliasLoader::getInstance()->getAliases())
-            ->filter(fn (string $class) => class_exists($class) && is_subclass_of($class, Facade::class))
-            ->map(fn (string $class) => new FacadeVariable($class))
+            ->filter(fn (string $class): bool => class_exists($class) && is_subclass_of($class, Facade::class))
+            ->map(fn (string $class): FacadeVariable => new FacadeVariable($class))
             ->all()
         );
     }

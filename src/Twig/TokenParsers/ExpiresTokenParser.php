@@ -11,6 +11,7 @@ use Twig\TokenParser\AbstractTokenParser;
 
 /**
  * @since 6.0.0
+ * @deprecated in 6.0.0. Use `ResponseHeaders.cacheControl` instead.
  */
 class ExpiresTokenParser extends AbstractTokenParser
 {

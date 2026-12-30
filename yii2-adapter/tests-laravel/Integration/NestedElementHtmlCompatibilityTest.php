@@ -11,6 +11,7 @@ use craft\fields\Matrix as LegacyMatrix;
 use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Queries\AddressQuery;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
@@ -33,11 +34,11 @@ use Symfony\Component\DomCrawler\Crawler;
 
 uses(DatabaseTestCase::class);
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->actingAs(User::findOne());
 });
 
-it('renders the core control for plugin nested fields without their own input HTML', function(string $fieldType, string $viewMode, bool $inline = false, string $mode = 'form') {
+it('renders the core control for plugin nested fields without their own input HTML', function(string $fieldType, string $viewMode, bool $inline = false, string $mode = 'form'): void {
     $isMatrix = is_a($fieldType, LegacyMatrix::class, true);
     $entryType = $isMatrix
         ? EntryTypeModel::factory()->withFieldLayout(FieldLayout::factory()->withContentTab([
@@ -147,9 +148,9 @@ it('renders the core control for plugin nested fields without their own input HT
     'disabled Addresses cards' => [PluginAddressesField::class, LegacyAddresses::VIEW_MODE_CARDS, false, 'disabled'],
 ]);
 
-it('renders an attribute-backed legacy index on a plugin manager subclass with owner-scoped reorder actions', function() {
+it('renders an attribute-backed legacy index on a plugin manager subclass with owner-scoped reorder actions', function(): void {
     $owner = User::findOne();
-    $manager = new class(Address::class, fn(ElementInterface $owner) => Address::find()->ownerId($owner->id), ['attribute' => 'addresses']) extends LegacyNestedElementManager {
+    $manager = new class(Address::class, fn(ElementInterface $owner): AddressQuery => Address::find()->ownerId($owner->id), ['attribute' => 'addresses']) extends LegacyNestedElementManager {
     };
     $html = $manager->getIndexHtml($owner, ['sortable' => true]);
     $settings = json_decode(new Crawler($html)->filter('craft-nested-element-manager')->attr('settings'), true, flags: JSON_THROW_ON_ERROR);
@@ -165,7 +166,7 @@ it('renders an attribute-backed legacy index on a plugin manager subclass with o
         ->and(SessionAuth::checkAuthorization("reorderNestedElements::{$owner->id}::addresses"))->toBeTrue();
 });
 
-it('adapts creation choices to the legacy HTML manager protocol', function(bool $multiple) {
+it('adapts creation choices to the legacy HTML manager protocol', function(bool $multiple): void {
     $owner = User::findOne();
     $icon = __DIR__ . '/../../tests/_data/assets/files/craft-logo.svg';
     $choices = [['label' => 'First', 'attributes' => ['typeId' => 17], 'icon' => $icon]];

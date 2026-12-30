@@ -36,6 +36,7 @@ use CraftCms\Cms\Cp\Components\SelectRich;
 use CraftCms\Cms\Cp\Components\Textarea;
 use CraftCms\Cms\Cp\Enums\CheckboxSelectPresentation;
 use CraftCms\Cms\Cp\Enums\Size;
+use CraftCms\Cms\Cp\Html\StatusHtml;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\DateTimeHelper;
@@ -461,7 +462,7 @@ readonly class FormFields
         $rawOptions = is_iterable($rawOptions) ? $rawOptions : [$rawOptions];
 
         $options = collect($rawOptions)
-            ->map(fn ($option, $key) => is_array($option) ? $option : [
+            ->map(fn ($option, $key): array => is_array($option) ? $option : [
                 'label' => $option,
                 'value' => $key,
             ])
@@ -545,7 +546,7 @@ readonly class FormFields
         $custom = (bool) ($config['custom'] ?? false);
 
         if ($custom) {
-            HtmlStack::jsWithVars(fn ($radio, $text) => <<<JS
+            HtmlStack::jsWithVars(fn ($radio, $text): string => <<<JS
                 (() => {
                   const radio = document.querySelector($radio);
                   const text = document.querySelector($text);
@@ -1502,11 +1503,15 @@ JS, Json::encode(InputNamespace::namespaceId($id)), Json::encode(InputNamespace:
             'disabled' => (bool) ($option['disabled'] ?? false),
             'data' => array_filter([
                 ...$data,
-                'indicator' => $status !== null ? ['fill' => Color::tryFromStatus((string) $status)->value ?? $status] : null,
+                'indicator' => $status !== null ? ['fill' => app(StatusHtml::class)->statusFill((string) $status) ?? match ((string) $status) {
+                    'turquoise' => Color::Teal->value,
+                    'grey' => Color::Gray->value,
+                    default => (string) $status,
+                }] : null,
                 'icon' => $icon,
                 'color' => $color,
                 'hint' => $hint,
-            ], fn (mixed $value) => $value !== null && $value !== ''),
+            ], fn (mixed $value): bool => $value !== null && $value !== ''),
         ];
     }
 

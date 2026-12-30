@@ -15,22 +15,22 @@ use function CraftCms\Cms\cp_url;
 
 beforeEach(function () {
     $this->updates = $this->mock(Updates::class);
-    $this->updates->shouldReceive('isCraftSchemaVersionCompatible')->andReturn(true)->byDefault();
+    $this->updates->shouldReceive('isCraftDatabaseCompatible')->andReturn(true)->byDefault();
 
     TemplateMode::set(TemplateMode::Cp);
 });
 
-it('aborts 503 for site requests when the schema version is incompatible', function () {
-    $this->updates->shouldReceive('isCraftSchemaVersionCompatible')->andReturn(false);
+it('aborts 503 for site requests when the database ran newer migrations', function () {
+    $this->updates->shouldReceive('isCraftDatabaseCompatible')->andReturn(false);
 
     app(CheckForUpdates::class)->handle(Request::create('/site-page'), fn () => 'passed');
 })->throws(HttpException::class);
 
-it('throws for CP requests when the schema version is incompatible', function () {
-    $this->updates->shouldReceive('isCraftSchemaVersionCompatible')->andReturn(false);
+it('throws for CP requests when the database ran newer migrations', function () {
+    $this->updates->shouldReceive('isCraftDatabaseCompatible')->andReturn(false);
 
     app(CheckForUpdates::class)->handle(
-        Request::create('/'.Cms::config()->cpTrigger.'/dashboard'),
+        Request::create('/'.Cms::config()->routing->cpTrigger.'/dashboard'),
         fn () => 'passed',
     );
 })->throws(RuntimeException::class);
@@ -102,7 +102,7 @@ it('renders db update page for cp request when craft update pending', function (
     File::put($staleView, '<?php echo $headHtml->toHtml(); ?>');
 
     $middleware = app(CheckForUpdates::class);
-    $request = Request::create(Cms::config()->cpTrigger);
+    $request = Request::create(Cms::config()->routing->cpTrigger);
 
     $response = $middleware->handle($request, fn () => 'passed');
 
@@ -110,6 +110,7 @@ it('renders db update page for cp request when craft update pending', function (
         ->toContain('Complete the Update')
         ->toContain(sprintf('action="%s"', cp_url('updates')))
         ->not->toContain('name="action"')
+        ->and($response->headers->get('Cache-Control'))->toBe('no-store, private')
         ->and(File::exists($staleView))->toBeFalse();
 });
 
@@ -122,7 +123,7 @@ it('renders db update page for cp request when plugin update pending', function 
     $this->updates->shouldReceive('areMigrationsPending')->andReturn(false);
 
     $middleware = app(CheckForUpdates::class);
-    $request = Request::create(Cms::config()->cpTrigger);
+    $request = Request::create(Cms::config()->routing->cpTrigger);
 
     $response = $middleware->handle($request, fn () => 'passed');
 
@@ -153,7 +154,7 @@ it('allows updater CP routes when update pending', function () {
     $this->updates->shouldReceive('isCraftUpdatePending')->andReturn(true);
 
     $middleware = app(CheckForUpdates::class);
-    $request = Request::create('/'.Cms::config()->cpTrigger.'/updates/migrate');
+    $request = Request::create('/'.Cms::config()->routing->cpTrigger.'/updates/migrate');
     $request->setRouteResolver(fn () => Route::getRoutes()->getByName('craft.cp.updates.migrate'));
 
     $result = $middleware->handle($request, fn () => 'passed');
@@ -176,7 +177,7 @@ it('allows migrate action when update pending', function () {
     $this->updates->shouldReceive('isCraftUpdatePending')->andReturn(true);
 
     $middleware = app(CheckForUpdates::class);
-    $request = Request::create('/'.Cms::config()->actionTrigger.'/migrate');
+    $request = Request::create('/'.Cms::config()->routing->actionTrigger.'/migrate');
 
     $result = $middleware->handle($request, fn () => 'passed');
 
@@ -201,7 +202,7 @@ it('allows users login action when update pending', function () {
     $this->updates->shouldReceive('areMigrationsPending')->andReturn(false);
 
     $middleware = app(CheckForUpdates::class);
-    $request = Request::create(Cms::config()->cpTrigger.'/actions/users/login');
+    $request = Request::create(Cms::config()->routing->cpTrigger.'/actions/users/login');
 
     $response = $middleware->handle($request, fn () => 'passed');
 
@@ -222,7 +223,7 @@ it('throws exception when craft breakpoint was skipped', function () {
     $this->updates->shouldReceive('wasCraftBreakpointSkipped')->andReturn(true);
 
     $middleware = app(CheckForUpdates::class);
-    $request = Request::create(Cms::config()->cpTrigger);
+    $request = Request::create(Cms::config()->routing->cpTrigger);
     $request->attributes->set('isCpRequest', true);
 
     $middleware->handle($request, fn () => 'passed');

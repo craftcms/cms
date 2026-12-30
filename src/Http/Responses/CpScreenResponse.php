@@ -8,9 +8,11 @@ use CraftCms\Cms\Cp\Components\ActionMenu;
 use CraftCms\Cms\Cp\Components\Button;
 use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Cp\Data\NavItem;
+use CraftCms\Cms\Cp\Events\FormActionsResolving;
 use CraftCms\Cms\Cp\Html\MenuHtml;
 use CraftCms\Cms\Cp\LegacyTabsShim;
 use CraftCms\Cms\Support\Facades\DeltaRegistry;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use CraftCms\Cms\Support\Facades\InputNamespace;
 use CraftCms\Cms\Support\Html;
@@ -99,11 +101,9 @@ class CpScreenResponse implements Responsable
     public ?string $title = null;
 
     /**
-     * @var string|null The selected subnav item’s key in the global sidebar.
+     * @var string|null A subnav item key, sent with the screen as `selectedSubnavItem`.
      *
-     * This will only be used by full-page screens.
-     *
-     * @see selectedSubnavItem()
+     * @deprecated in 6.0.0. The nav selects the subnav item whose URL best matches the page’s path.
      */
     public ?string $selectedSubnavItem = null;
 
@@ -335,12 +335,14 @@ class CpScreenResponse implements Responsable
     }
 
     /**
-     * Sets the selected subnav item’s key in the global sidebar.
+     * Sets a subnav item key, sent with the screen as `selectedSubnavItem`.
      *
-     * This will only be used by full-page screens.
+     * @deprecated in 6.0.0. The nav selects the subnav item whose URL best matches the page’s path.
      */
     public function selectedSubnavItem(?string $value): self
     {
+        Deprecator::log(__METHOD__, '`CpScreenResponse::selectedSubnavItem()` is deprecated. The nav selects the subnav item whose URL best matches the page’s path.');
+
         $this->selectedSubnavItem = $value;
 
         return $this;
@@ -439,8 +441,6 @@ class CpScreenResponse implements Responsable
     }
 
     /**
-     * Adds a tab.
-     *
      * @param  string|string[]|null  $class
      */
     public function addTab(
@@ -600,7 +600,7 @@ class CpScreenResponse implements Responsable
     public function toolbarTemplate(string $template, array $variables = []): self
     {
         return $this->toolbarHtml(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp),
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp),
         );
     }
 
@@ -659,7 +659,7 @@ class CpScreenResponse implements Responsable
     public function additionalButtonsTemplate(string $template, array $variables = []): self
     {
         return $this->additionalButtonsHtml(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp),
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp),
         );
     }
 
@@ -680,7 +680,7 @@ class CpScreenResponse implements Responsable
     public function contentTemplate(string $template, array $variables = []): self
     {
         return $this->contentHtml(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp),
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp),
         );
     }
 
@@ -731,7 +731,7 @@ class CpScreenResponse implements Responsable
     public function metaSidebarTemplate(string $template, array $variables = []): self
     {
         return $this->metaSidebarHtml(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp),
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp),
         );
     }
 
@@ -752,7 +752,7 @@ class CpScreenResponse implements Responsable
     public function pageSidebarTemplate(string $template, array $variables = []): self
     {
         return $this->pageSidebarHtml(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp),
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp),
         );
     }
 
@@ -773,7 +773,7 @@ class CpScreenResponse implements Responsable
     public function noticeTemplate(string $template, array $variables = []): self
     {
         return $this->noticeHtml(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp),
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp),
         );
     }
 
@@ -794,7 +794,7 @@ class CpScreenResponse implements Responsable
     public function errorSummaryTemplate(string $template, array $variables = []): self
     {
         return $this->errorSummary(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp),
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp),
         );
     }
 
@@ -861,17 +861,17 @@ class CpScreenResponse implements Responsable
         if ($this->prepareScreen) {
             abort_unless((bool) $containerId, 400, 'Request missing the X-Craft-Container-Id header.');
 
-            InputNamespace::with($namespace, fn () => call_user_func($this->prepareScreen, $this, $containerId));
+            InputNamespace::with($namespace, fn (): mixed => call_user_func($this->prepareScreen, $this, $containerId));
         }
 
         $extraToolbarItems = ! is_string($this->toolbarHtml) && is_callable($this->toolbarHtml) ? call_user_func($this->toolbarHtml) : $this->toolbarHtml;
         $notice = $this->noticeHtml ? InputNamespace::namespaceInputs($this->noticeHtml, $namespace) : null;
 
-        $tabs = count($this->tabs) > 1 ? InputNamespace::namespaceInputs(fn () => template('_includes/tabs', [
+        $tabs = count($this->tabs) > 1 ? InputNamespace::namespaceInputs(fn (): string => template('_includes/tabs', [
             'tabs' => $this->tabs,
         ], templateMode: TemplateMode::Cp), $namespace) : null;
 
-        $content = InputNamespace::namespaceInputs(function () {
+        $content = InputNamespace::namespaceInputs(function (): string {
             $components = [];
 
             if ($this->contentHtml) {
@@ -955,7 +955,7 @@ class CpScreenResponse implements Responsable
     private function slideoutInertiaResponse(Request $request, array $parts): Response
     {
         $props = $parts['inertiaProps'];
-        $props['formActions'] = array_merge($this->resolvedAltActions(), $props['formActions'] ?? []);
+        $props['formActions'] = $this->formActions(null, $props['formActions'] ?? []);
 
         return Inertia::render($this->inertiaPage ?? 'cp/Screen', $props)
             ->with($this->screenProps('slideout', [
@@ -1080,7 +1080,6 @@ class CpScreenResponse implements Responsable
             'mainAttributes' => $this->mainAttributes,
             'mainFormAttributes' => $this->formAttributes,
             'redirectUrl' => $this->redirectUrl ? Crypt::encrypt($this->redirectUrl) : null,
-            'formActions' => $this->resolvedAltActions($altActions ?? []),
             'saveShortcutRedirect' => $this->saveShortcutRedirectUrl,
             'contentNotice' => $notice,
             'content' => $content,
@@ -1159,15 +1158,27 @@ class CpScreenResponse implements Responsable
             ? $this->inertiaProps->toArray()
             : $this->inertiaProps;
 
-        $templateProps['formActions'] = array_merge(
-            $templateProps['formActions'],
-            $props['formActions'] ?? [],
-        );
+        $templateProps['formActions'] = $this->formActions($altActions ?? [], $props['formActions'] ?? []);
 
         return Inertia::render($page, $props)
             ->with($templateProps)
             ->with($this->screenProps('page', withAssets: $request->inertia()))
             ->toResponse($request);
+    }
+
+    /**
+     * The Save menu's actions: the screen's alternate actions, then the page's
+     * own, as {@see FormActionsResolving} listeners leave them.
+     *
+     * @param  list<array<string, mixed>>|null  $altActions
+     * @param  list<array<string, mixed>>  $pageActions
+     * @return list<array<string, mixed>>
+     */
+    private function formActions(?array $altActions, array $pageActions): array
+    {
+        event($event = new FormActionsResolving(array_merge($this->resolvedAltActions($altActions), $pageActions)));
+
+        return $event->formActions;
     }
 
     /**
@@ -1249,9 +1260,9 @@ class CpScreenResponse implements Responsable
             return $this->actionMenuItems;
         }
 
-        return fn () => array_filter(
+        return fn (): array => array_filter(
             call_user_func($this->actionMenuItems),
-            fn (array $item) => ! ($item['destructive'] ?? false),
+            fn (array $item): bool => ! ($item['destructive'] ?? false),
         );
     }
 

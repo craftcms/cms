@@ -21,7 +21,7 @@ return new class extends Migration
             return;
         }
 
-        Schema::create(Table::RELEASES, function (Blueprint $table) {
+        Schema::create(Table::RELEASES, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->string('name');
             $table->text('description')->nullable();
@@ -37,7 +37,7 @@ return new class extends Migration
             $table->char('uid', 36)->unique();
         });
 
-        Schema::create(Table::RELEASE_ITEMS, function (Blueprint $table) {
+        Schema::create(Table::RELEASE_ITEMS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('releaseId');
             $table->integer('draftId')->nullable();

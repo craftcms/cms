@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\helpers\DateTimeHelper;
@@ -23,17 +25,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ResponseTest extends TestCase
 {
-    /**
-     * @var Response
-     */
     public Response $response;
 
-    /**
-     * @dataProvider getContentTypeDataProvider
-     * @param string|null $expected
-     * @param string|null $format
-     * @param string|null $contentType
-     */
+    #[DataProvider('getContentTypeDataProvider')]
     public function testGetContentType(?string $expected, ?string $format = null, ?string $contentType = null): void
     {
         $this->response->format = $format ?? Response::FORMAT_RAW;
@@ -42,29 +36,23 @@ class ResponseTest extends TestCase
             $this->response->getHeaders()->set('content-type', $contentType);
         }
 
-        self::assertSame($expected, $this->response->getContentType());
+        $this->assertSame($expected, $this->response->getContentType());
     }
 
-    /**
-     *
-     */
     public function testSetCacheHeaders(): void
     {
         DateTimeHelper::pause();
         $this->response->setCacheHeaders();
         $headers = $this->response->getHeaders();
         $cacheTime = 31536000; // 1 year
-        self::assertSame('cache', $headers->get('Pragma'));
-        self::assertSame('cache', $headers->get('Pragma'));
-        self::assertSame('public, max-age=31536000', $headers->get('Cache-Control'));
+        $this->assertSame('cache', $headers->get('Pragma'));
+        $this->assertSame('cache', $headers->get('Pragma'));
+        $this->assertSame('public, max-age=31536000', $headers->get('Cache-Control'));
         $expectedExpires = DateTimeHelper::currentTimeStamp() + $cacheTime;
-        self::assertSame(gmdate('D, d M Y H:i:s', $expectedExpires) . ' GMT', $headers->get('Expires'));
+        $this->assertSame(gmdate('D, d M Y H:i:s', $expectedExpires) . ' GMT', $headers->get('Expires'));
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testSetLastModifiedHeader(): void
     {
         // Use the current file
@@ -73,19 +61,15 @@ class ResponseTest extends TestCase
 
         $this->response->setLastModifiedHeader($path);
 
-        self::assertSame(gmdate('D, d M Y H:i:s', $modifiedTime) . ' GMT', $this->response->getHeaders()->get('Last-Modified'));
+        $this->assertSame(gmdate('D, d M Y H:i:s', $modifiedTime) . ' GMT', $this->response->getHeaders()->get('Last-Modified'));
     }
 
-    /**
-     * @param string $expected
-     * @param mixed $url
-     * @dataProvider testRedirectDataProvider
-     */
+    #[DataProvider('redirectDataProvider')]
     public function testRedirect(string $expected, mixed $url): void
     {
         Craft::$app->getRequest()->setIsConsoleRequest(false);
 
-        self::assertEquals(
+        $this->assertEquals(
             $expected,
             str_replace(':80', '', $this->response->redirect($url)->headers->get('location')),
         );
@@ -99,8 +83,8 @@ class ResponseTest extends TestCase
             ->redirect('/admin/stripe/settings')
             ->getIlluminateResponse(true);
 
-        self::assertSame(302, $illuminateResponse->getStatusCode());
-        self::assertSame('https://localhost/admin/stripe/settings', str_replace(':80', '', $illuminateResponse->headers->get('Location')));
+        $this->assertSame(302, $illuminateResponse->getStatusCode());
+        $this->assertSame('https://localhost/admin/stripe/settings', str_replace(':80', '', $illuminateResponse->headers->get('Location')));
     }
 
     public function testGetIlluminateResponseForStreamedResponse(): void
@@ -114,14 +98,14 @@ class ResponseTest extends TestCase
                 ->sendFile($path)
                 ->getIlluminateResponse(true);
 
-            self::assertInstanceOf(StreamedResponse::class, $illuminateResponse);
-            self::assertSame(200, $illuminateResponse->getStatusCode());
+            $this->assertInstanceOf(StreamedResponse::class, $illuminateResponse);
+            $this->assertSame(200, $illuminateResponse->getStatusCode());
 
             ob_start();
             $illuminateResponse->sendContent();
             $content = ob_get_clean();
 
-            self::assertSame('streamed content', $content);
+            $this->assertSame('streamed content', $content);
         } finally {
             while (ob_get_level() > $obLevel) {
                 ob_end_clean();
@@ -131,9 +115,6 @@ class ResponseTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function getContentTypeDataProvider(): array
     {
         return [
@@ -147,19 +128,13 @@ class ResponseTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
         $this->response = new Response();
     }
 
-    /**
-     * @return array
-     */
-    public static function testRedirectDataProvider(): array
+    public static function redirectDataProvider(): array
     {
         return [
             ['https://localhost', ''],

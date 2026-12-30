@@ -17,8 +17,6 @@ use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Translation\I18N;
 use CraftCms\Cms\Validation\Rules\EnvValueRule;
 use Illuminate\Console\Command;
-use Illuminate\Console\ConfirmableTrait;
-use Illuminate\Database\Console\Migrations\MigrateCommand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -40,7 +38,6 @@ use function Laravel\Prompts\warning;
  */
 class InstallCommand extends Command
 {
-    use ConfirmableTrait;
     use CraftCommand;
     use SiteDefaults;
 
@@ -72,10 +69,6 @@ class InstallCommand extends Command
             return self::SUCCESS;
         }
 
-        if (! $this->confirmToProceed()) {
-            return 1;
-        }
-
         try {
             $connection = DB::connection();
 
@@ -94,26 +87,26 @@ class InstallCommand extends Command
         $defaultSiteLanguage = $this->defaultSiteLanguage();
 
         $responses = form()
-            ->addIf(! $generalConfig->useEmailAsUsername && ! $this->option('username'), fn ($form) => text(
+            ->addIf(! $generalConfig->users->useEmailAsUsername && ! $this->option('username'), fn ($form): string => text(
                 label: 'What is the username?',
                 required: true,
                 validate: ['alpha_dash']
             ), 'username')
-            ->addIf(! $this->option('email'), fn () => text(
+            ->addIf(! $this->option('email'), fn (): string => text(
                 label: 'What is the email address?',
                 required: true,
                 validate: [
                     'email:strict',
                 ]
             ), 'email')
-            ->addIf(! $this->option('password'), fn () => password(
+            ->addIf(! $this->option('password'), fn (): string => password(
                 label: 'What is the password?',
                 required: true,
                 validate: [
                     Password::required(),
                 ]
             ), 'password')
-            ->addIf(! $this->option('siteName'), fn () => text(
+            ->addIf(! $this->option('siteName'), fn (): string => text(
                 label: 'What is the site name?',
                 default: $defaultSiteName ?? '',
                 required: true,
@@ -121,7 +114,7 @@ class InstallCommand extends Command
                     'max:255',
                 ]
             ), 'siteName')
-            ->addIf(! $this->option('siteUrl'), fn () => text(
+            ->addIf(! $this->option('siteUrl'), fn (): string => text(
                 label: 'What is the site url?',
                 default: $defaultSiteUrl ?? '',
                 required: true,
@@ -129,13 +122,13 @@ class InstallCommand extends Command
                     'max:255',
                 ]
             ), 'siteUrl')
-            ->addIf(! $this->option('language'), fn () => suggest(
+            ->addIf(! $this->option('language'), fn (): string => suggest(
                 label: 'What is the site language?',
                 options: fn (string $value) => $i18n->getAllLocaleIds()
-                    ->filter(fn (string $locale) => str_contains($locale, $value))
+                    ->filter(fn (string $locale): bool => str_contains($locale, $value))
                     ->all(),
                 default: $defaultSiteLanguage,
-                validate: function (string $value) use ($i18n) {
+                validate: function (string $value) use ($i18n): ?string {
                     try {
                         $value = $i18n->normalizeLanguage($value);
                     } catch (Throwable) {
@@ -153,7 +146,7 @@ class InstallCommand extends Command
                     return null;
                 }
             ), 'language')
-            ->addIf(! $this->option('timezone'), function () {
+            ->addIf(! $this->option('timezone'), function (): string {
                 $timezoneBaseOptions = array_column(SelectOptions::getTimeZoneOptions(), 'value');
                 $timezoneEnvOptions = array_column(SelectOptions::getEnvOptions($timezoneBaseOptions)[0]['options'] ?? [], 'value');
 
@@ -180,7 +173,7 @@ class InstallCommand extends Command
         $language = $this->option('language') ?? $responses['language'];
         $timezone = $this->option('timezone') ?? $responses['timezone'];
 
-        if ($generalConfig->useEmailAsUsername) {
+        if ($generalConfig->users->useEmailAsUsername) {
             $username = $email;
         }
 
@@ -206,12 +199,14 @@ class InstallCommand extends Command
 
         info('Installing Craft CMS...');
 
-        PromptTask::run('Running initial migrations', function (Logger $logger) {
-            $this->callSilent(MigrateCommand::class, [
-                '--force' => true,
-            ]);
-            $logger->success('Initial migrations completed.');
-        }, keepSummary: true, output: $this->output);
+        $skeletonMigrations = $migrator->getSkeletonMigrationFiles();
+
+        if ($skeletonMigrations !== []) {
+            PromptTask::run('Running initial migrations', function (Logger $logger) use ($migrator, $skeletonMigrations): void {
+                $migrator->track('content')->run($skeletonMigrations);
+                $logger->success('Initial migrations completed.');
+            }, keepSummary: true, output: $this->output);
+        }
 
         $migrator->track('craft')->runMigration(new Install(
             username: $username,
@@ -223,10 +218,15 @@ class InstallCommand extends Command
 
         $migrator->getRepository()->log('Install', 1);
 
-        PromptTask::run('Finishing up', function (Logger $logger) use ($migrator) {
+        PromptTask::run('Finishing up', function (Logger $logger) use ($migrator): void {
             $this->markPendingMigrationsAsApplied($migrator);
             $this->ensureProjectConfigFileExists();
             $logger->success('Done.');
+        }, keepSummary: true, output: $this->output);
+
+        PromptTask::run('Running app migrations', function (Logger $logger) use ($migrator): void {
+            $migrator->track('content')->run();
+            $logger->success('App migrations completed.');
         }, keepSummary: true, output: $this->output);
 
         outro('Craft CMS installed successfully!');

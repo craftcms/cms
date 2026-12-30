@@ -154,8 +154,11 @@ async function worstContrast(element: HTMLElement): Promise<number> {
 
 async function hover(element: HTMLElement) {
   await userEvent.hover(element);
-  // Past the hover transition
-  await new Promise((resolve) => setTimeout(resolve, 400));
+  await Promise.all(
+    element
+      .getAnimations({subtree: true})
+      .map((animation) => animation.finished)
+  );
   expect(getComputedStyle(element).backgroundColor).not.toBe(
     'rgba(0, 0, 0, 0)'
   );

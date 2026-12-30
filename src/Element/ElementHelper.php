@@ -10,6 +10,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementActionInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Contracts\PreviewableFieldInterface;
 use CraftCms\Cms\Field\Exceptions\FieldNotFoundException;
@@ -25,14 +26,17 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites as SitesFacade;
+use CraftCms\Cms\Support\Facades\Twig;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Translation\Locale;
+use CraftCms\Cms\View\TemplateMode;
 use DateTimeInterface;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +54,11 @@ use function CraftCms\Cms\renderObjectTemplate;
 class ElementHelper
 {
     private const int URI_MAX_LENGTH = 255;
+
+    /**
+     * How many levels of owners [[publicOwnerQuery()]] checks. Nested elements deeper than this don't match.
+     */
+    private const int PUBLIC_OWNER_MAX_DEPTH = 5;
 
     /**
      * The prefix the browser puts on nested element identities it minted itself, so the
@@ -97,14 +106,14 @@ class ElementHelper
      * - Periods and underscores will be converted to dashes, whereas `normalizeSlug()` will leave those intact.
      * - The string may be converted to ASCII.
      *
-     * If `$ascii` is `null`, whether ASCII conversion happens depends on the `limitAutoSlugsToAscii`
+     * If `$ascii` is `null`, whether ASCII conversion happens depends on the `slugs.limitAutoToAscii`
      * config setting. `$language` is used to determine ASCII character mappings when needed.
      */
     public static function generateSlug(string $value, ?bool $ascii = null, ?string $language = null): string
     {
         $slug = str_replace(['.', '_', '-'], ' ', $value);
 
-        if ($ascii ?? Cms::config()->limitAutoSlugsToAscii) {
+        if ($ascii ?? Cms::config()->slugs->limitAutoToAscii) {
             $slug = Str::ascii($slug, $language);
         }
 
@@ -112,8 +121,6 @@ class ElementHelper
     }
 
     /**
-     * Normalizes a slug.
-     *
      * @param  string|null  $language  The slug's language.
      */
     public static function normalizeSlug(string $slug, ?string $language = null): string
@@ -127,13 +134,13 @@ class ElementHelper
 
         $generalConfig = Cms::config();
 
-        if (! $generalConfig->allowUppercaseInSlug) {
+        if (! $generalConfig->slugs->allowUppercase) {
             $slug = Str::lower((string) $slug, $language);
         }
 
         $words = Arr::whereNotEmpty(preg_split('/[^\p{L}\p{N}\p{M}\._\-]+/u', (string) $slug));
 
-        return implode($generalConfig->slugWordSeparator, $words);
+        return implode($generalConfig->slugs->wordSeparator, $words);
     }
 
     /**
@@ -170,12 +177,12 @@ class ElementHelper
         }
 
         $generalConfig = Cms::config();
-        $maxSlugIncrement = $generalConfig->maxSlugIncrement;
+        $maxSlugIncrement = $generalConfig->slugs->maxIncrement;
         $originalSlug = $element->slug ?? '';
         $originalSlugLength = mb_strlen($originalSlug);
 
         for ($index = 1; $index <= $maxSlugIncrement; $index++) {
-            $suffix = $index !== 1 ? $generalConfig->slugWordSeparator.$index : '';
+            $suffix = $index !== 1 ? $generalConfig->slugs->wordSeparator.$index : '';
             $element->slug = $originalSlug.$suffix;
             $testUri = self::renderUriFormat($uriFormat, $element);
             $testUriLength = mb_strlen($testUri);
@@ -191,8 +198,8 @@ class ElementHelper
 
                 $trimmedSlug = mb_substr($originalSlug, 0, -$overage);
 
-                if ($generalConfig->slugWordSeparator) {
-                    $trimmedSlug = rtrim($trimmedSlug, $generalConfig->slugWordSeparator);
+                if ($generalConfig->slugs->wordSeparator) {
+                    $trimmedSlug = rtrim($trimmedSlug, $generalConfig->slugs->wordSeparator);
                 }
 
                 $element->slug = $trimmedSlug.$suffix;
@@ -273,8 +280,8 @@ class ElementHelper
     public static function siteStatusesForElement(ElementInterface $element, bool $editableOnly = false): array
     {
         $supportedSites = self::supportedSitesForElement($element, true);
-        $propagatedSites = array_values(array_filter($supportedSites, fn (array $site) => $site['propagate']));
-        $propagatedSiteIds = array_map(fn (array $site) => $site['siteId'], $propagatedSites);
+        $propagatedSites = array_values(array_filter($supportedSites, fn (array $site): bool => $site['propagate']));
+        $propagatedSiteIds = array_map(fn (array $site): int => $site['siteId'], $propagatedSites);
 
         if ($editableOnly) {
             $propagatedSiteIds = array_values(array_intersect($propagatedSiteIds, app(Sites::class)->getEditableSiteIds()->all()));
@@ -283,7 +290,7 @@ class ElementHelper
         if (! $element->enabled || ! $element->id) {
             $defaultStatus = ! $element->id && $element->enabled && $element->getEnabledForSite();
 
-            return array_combine($propagatedSiteIds, array_map(fn () => $defaultStatus, $propagatedSiteIds));
+            return array_combine($propagatedSiteIds, array_map(fn (): bool => $defaultStatus, $propagatedSiteIds));
         }
 
         return $element::find()
@@ -297,7 +304,7 @@ class ElementHelper
             ->asArray()
             ->select(['siteId', 'elements_sites.enabled as enabledForSite'])
             ->pluck('enabledForSite', 'siteId')
-            ->map(fn ($enabled) => (bool) $enabled)
+            ->map(fn ($enabled): bool => (bool) $enabled)
             ->all();
     }
 
@@ -329,7 +336,7 @@ class ElementHelper
             return true;
         }
 
-        return array_any(self::supportedSitesForElement($element), fn ($siteInfo) => $user->can(sprintf('editSite:%s', $siteInfo['siteUid'])));
+        return array_any(self::supportedSitesForElement($element), fn (array $siteInfo) => $user->can(sprintf('editSite:%s', $siteInfo['siteUid'])));
     }
 
     /**
@@ -410,6 +417,20 @@ class ElementHelper
         }
 
         return self::isDraft($owner);
+    }
+
+    /**
+     * @internal
+     */
+    public static function isSavedNamedDraft(ElementInterface $element): bool
+    {
+        if (! $element->getIsDraft() || $element->isProvisionalDraft || ! $element->draftId) {
+            return false;
+        }
+
+        return (bool) DB::table(Table::DRAFTS)
+            ->where('id', $element->draftId)
+            ->value('saved');
     }
 
     /**
@@ -616,6 +637,26 @@ class ElementHelper
     }
 
     /**
+     * Returns whether canonical changes should be merged into the given derivative element before it’s published.
+     *
+     * Dates are stored to the second, so unlike [[isOutdated()]], this is also `true` when the canonical element was
+     * updated in the same second as the derivative’s last merge, which may have been before the update.
+     *
+     * @internal
+     */
+    public static function needsMergeBeforePublishing(ElementInterface $element): bool
+    {
+        if (self::isOutdated($element)) {
+            return true;
+        }
+
+        return
+            ! $element->getIsCanonical() &&
+            $element->dateLastMerged &&
+            $element->dateLastMerged == $element->getCanonical()->dateUpdated;
+    }
+
+    /**
      * Given an iterable of elements, sets the appropriate next and previous elements on them.
      *
      * @param  iterable<ElementInterface>  $elements
@@ -662,7 +703,7 @@ class ElementHelper
             if (
                 isset($words[$attribute]) &&
                 Typecast::isDateTimeProperty($element::class, $attribute) &&
-                ($value = $element->$attribute ?? null) instanceof DateTimeInterface
+                ($value = $element->{$attribute} ?? null) instanceof DateTimeInterface
             ) {
                 $variables[$attribute] = Date::instance($value)->settings(['toStringFormat' => $formatDatetime]);
             }
@@ -693,7 +734,7 @@ class ElementHelper
         $fieldLayout = $element->getFieldLayout();
 
         if (! $fieldLayout) {
-            return empty($element->$attribute);
+            return empty($element->{$attribute});
         }
 
         foreach ($fieldLayout->getTabs() as $tab) {
@@ -716,7 +757,7 @@ class ElementHelper
             }
         }
 
-        return empty($element->$attribute);
+        return empty($element->{$attribute});
     }
 
     /**
@@ -743,7 +784,10 @@ class ElementHelper
      */
     public static function elementEditorUrl(ElementInterface $element, bool $withParams = true): string
     {
-        $url = sprintf('edit/%s', $element->getCanonicalId());
+        // A draft or revision is edited through its canonical element's URL with its own `draftId` or `revisionId`,
+        // but an owner draft's copy of a nested element is neither, so its URL needs its own ID.
+        $id = $element->getIsDraft() || $element->getIsRevision() ? $element->getCanonicalId() : $element->id;
+        $url = sprintf('edit/%s', $id);
 
         if ($element->slug && ! self::isTempSlug($element->slug)) {
             $url .= "-$element->slug";
@@ -789,7 +833,7 @@ class ElementHelper
             }
         }
 
-        return $element->getPostEditUrl() ?? Cms::config()->getPostCpLoginRedirect();
+        return $element->getPostEditUrl() ?? Cms::config()->routing->getPostCpLoginRedirect();
     }
 
     /**
@@ -880,9 +924,9 @@ class ElementHelper
             return false;
         }
 
-        return collect([Url::baseCpUrl(), ...SitesFacade::getAllSites(true)->map(fn (Site $site) => $site->getBaseUrl())])
+        return collect([Url::baseCpUrl(), ...SitesFacade::getAllSites(true)->map(fn (Site $site): ?string => $site->getBaseUrl())])
             ->filter()
-            ->map(fn (string $baseUrl) => strtolower((string) Uri::of($baseUrl)->authority()))
+            ->map(fn (string $baseUrl): string => strtolower((string) Uri::of($baseUrl)->authority()))
             ->push(strtolower(request()->getHttpHost()))
             ->filter()
             ->contains(strtolower((string) $uri->authority()));
@@ -920,7 +964,7 @@ class ElementHelper
             return false;
         }
 
-        $propagatedSites = array_filter($supportedSites, fn (array $site) => $site['propagate']);
+        $propagatedSites = array_filter($supportedSites, fn (array $site): bool => $site['propagate']);
 
         if (count($propagatedSites) <= 1) {
             return false;
@@ -931,8 +975,8 @@ class ElementHelper
         }
 
         $otherSiteIds = array_values(array_filter(
-            array_map(fn (array $site) => $site['siteId'], $propagatedSites),
-            fn (int $siteId) => $siteId !== $element->siteId,
+            array_map(fn (array $site): int => $site['siteId'], $propagatedSites),
+            fn (int $siteId): bool => $siteId !== $element->siteId,
         ));
 
         return DB::table(Table::ELEMENTS_SITES)
@@ -949,21 +993,33 @@ class ElementHelper
      */
     public static function cleanseQueryCriteria(array $criteria): array
     {
-        Arr::forget($criteria, [
+        $forbidden = [
             'where',
-            'orderBy',
-            'indexBy',
+            'orderby',
+            'orders',
+            'indexby',
             'select',
-            'selectOption',
+            'selectoption',
             'from',
-            'groupBy',
+            'groupby',
             'join',
             'having',
             'union',
             'with',
-            'withQueries',
+            'withqueries',
             'params',
-        ]);
+        ];
+
+        // Element queries call the method a criteria key names, and PHP method names are case-insensitive,
+        // so compare keys case-insensitively and drop magic method names such as `__construct`
+        $criteria = array_filter(
+            $criteria,
+            fn (int|string $key): bool => ! is_string($key) || (
+                ! str_starts_with($key, '__') &&
+                ! in_array(strtolower($key), $forbidden, true)
+            ),
+            ARRAY_FILTER_USE_KEY,
+        );
 
         if (isset($criteria['search']) && ! is_string($criteria['search'])) {
             unset($criteria['search']);
@@ -1011,7 +1067,10 @@ class ElementHelper
             }
         }
 
-        $uri = renderObjectTemplate($uriFormat, $element, $variables);
+        // Render dates in the system time zone, so the URI doesn't depend on who saves the element.
+        // Create the Twig environment first, so it doesn't keep the system time zone for later renders.
+        Twig::get(TemplateMode::Site);
+        $uri = Cms::withTimezone(Cms::systemTimezone(), fn (): string => renderObjectTemplate($uriFormat, $element, $variables));
 
         return preg_replace('/^\/+|(?<=\/)\/+|\/+$/', '', $uri);
     }
@@ -1068,7 +1127,7 @@ class ElementHelper
             return [];
         }
 
-        $layoutHandles = array_map(fn (FieldInterface $field) => $field->handle, $fieldLayout->getCustomFields());
+        $layoutHandles = array_map(fn (FieldInterface $field): ?string => $field->handle, $fieldLayout->getCustomFields());
         $values = array_intersect_key($values, array_flip($layoutHandles));
 
         // Run through this multiple times, in case any fields become visible or editable as a result of other field
@@ -1083,7 +1142,7 @@ class ElementHelper
                     $processedAnyFields = true;
                 }
             }
-        } while ($processedAnyFields && ! empty($values));
+        } while ($processedAnyFields && $values !== []);
 
         return array_map(strval(...), array_keys($values));
     }
@@ -1125,5 +1184,81 @@ class ElementHelper
         }
 
         self::setEditableFieldValuesFromRequest($element, $values);
+    }
+
+    /**
+     * Returns a query for `whereExists()` that matches when the nested element in `$elementIdColumn` has at least one
+     * owner that is public: not trashed, not a draft or revision unless allowed, and unless inactive owners are
+     * allowed, enabled, not archived, enabled in the queried site and (for entries) live. An owner that's nested
+     * itself needs a public owner too.
+     *
+     * The query refers to the element query's `elements_sites.siteId` column.
+     *
+     * @param  string  $elementIdColumn  The column with the nested element's ID
+     * @param  bool  $allowDrafts  Whether owners may be drafts
+     * @param  bool  $allowRevisions  Whether owners may be revisions
+     * @param  bool  $allowInactive  Whether owners may be disabled, archived, pending or expired
+     *
+     * @internal
+     */
+    public static function publicOwnerQuery(
+        string $elementIdColumn,
+        bool $allowDrafts,
+        bool $allowRevisions,
+        bool $allowInactive,
+        int $depth = 1,
+    ): Builder {
+        $ownership = "public_owners_$depth";
+        $owners = "public_owner_elements_$depth";
+        $ownerSites = "public_owner_sites_$depth";
+        $ownerEntries = "public_owner_entries_$depth";
+        $ownerOwnership = "public_owner_owners_$depth";
+
+        $query = DB::table(Table::ELEMENTS_OWNERS, $ownership)
+            ->selectRaw('1')
+            ->join(Table::ELEMENTS." as $owners", "$owners.id", '=', "$ownership.ownerId")
+            ->whereColumn("$ownership.elementId", $elementIdColumn)
+            ->whereNull("$owners.dateDeleted")
+            ->unless($allowDrafts, fn (Builder $query) => $query->whereNull("$owners.draftId"))
+            ->unless($allowRevisions, fn (Builder $query) => $query->whereNull("$owners.revisionId"));
+
+        if (! $allowInactive) {
+            // Round "now" up to the end of the minute, as EntryQuery::statusCondition() does
+            $now = now()->endOfMinute();
+            $query
+                ->join(Table::ELEMENTS_SITES." as $ownerSites", fn (JoinClause $join) => $join
+                    ->on("$ownerSites.elementId", '=', "$owners.id")
+                    ->on("$ownerSites.siteId", '=', 'elements_sites.siteId'))
+                ->leftJoin(Table::ENTRIES." as $ownerEntries", "$ownerEntries.id", '=', "$owners.id")
+                ->whereBool("$owners.enabled", true)
+                ->whereBool("$owners.archived", false)
+                ->whereBool("$ownerSites.enabled", true)
+                ->where(fn (Builder $query) => $query
+                    ->whereNull("$ownerEntries.id")
+                    // Match EntryQuery::statusCondition(), which uses the stored status when statuses are static
+                    ->when(
+                        Cms::config()->staticStatuses,
+                        fn (Builder $query) => $query->orWhere("$ownerEntries.status", Entry::STATUS_LIVE),
+                        fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query
+                            ->where("$ownerEntries.postDate", '<=', $now)
+                            ->where(fn (Builder $query) => $query
+                                ->whereNull("$ownerEntries.expiryDate")
+                                ->orWhere("$ownerEntries.expiryDate", '>', $now))),
+                    ));
+        }
+
+        $ownerIsNested = DB::table(Table::ELEMENTS_OWNERS, $ownerOwnership)
+            ->selectRaw('1')
+            ->whereColumn("$ownerOwnership.elementId", "$owners.id");
+
+        if ($depth < self::PUBLIC_OWNER_MAX_DEPTH) {
+            $query->where(fn (Builder $query) => $query
+                ->whereNotExists($ownerIsNested)
+                ->orWhereExists(self::publicOwnerQuery("$owners.id", $allowDrafts, $allowRevisions, $allowInactive, $depth + 1)));
+        } else {
+            $query->whereNotExists($ownerIsNested);
+        }
+
+        return $query;
     }
 }

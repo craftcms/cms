@@ -37,6 +37,22 @@ it('opens around its contents and tears down without jQuery', () => {
   expect(Slideout.instances['my-slideout']).toBeUndefined();
 });
 
+it('runs the scripts in its contents once it is in the page', async () => {
+  const slideout = new Slideout(`
+    <div class="so-body">
+      <script>window.slideoutClassicRan = document.querySelector('.so-body') !== null;</script>
+      <script type="module">window.slideoutModuleRan = true;</script>
+    </div>`);
+
+  await vi.waitFor(() =>
+    expect(window).toHaveProperty('slideoutModuleRan', true)
+  );
+  expect(window).toHaveProperty('slideoutClassicRan', true);
+
+  slideout.close();
+  slideout.destroy();
+});
+
 it('exposes its container as a jQuery collection when jQuery is loaded', () => {
   vi.stubGlobal('jQuery', $);
 

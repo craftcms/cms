@@ -37,9 +37,6 @@ class Module extends \yii\debug\Module
 
     public ?FilesystemAdapter $disk = null;
 
-    /**
-     * {@inheritdoc}
-     */
     public function bootstrap($app): void
     {
         $this->disk = $this->resolveDisk();
@@ -53,9 +50,6 @@ class Module extends \yii\debug\Module
         $this->logTarget = $app->getLog()->targets['debug'] = new LogTarget($this);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function renderToolbar($event): void
     {
         if (!$this->checkAccess() || Craft::$app->getRequest()->getIsAjax()) {

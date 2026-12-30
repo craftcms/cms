@@ -31,7 +31,7 @@ trait QueriesAffiliatedSite
             return;
         }
 
-        $this->beforeQuery(static function (UserQuery $userQuery) {
+        $this->beforeQuery(static function (UserQuery $userQuery): void {
             static::applyAffiliatedSiteId($userQuery, $userQuery->affiliatedSiteId);
         });
     }
@@ -112,7 +112,7 @@ trait QueriesAffiliatedSite
             }
         }
 
-        if (empty($siteId)) {
+        if ($siteId === []) {
             throw new InvalidArgumentException('Invalid affiliatedSite param: ['.($not ? 'not, ' : '').implode(', ', $value).']');
         }
 

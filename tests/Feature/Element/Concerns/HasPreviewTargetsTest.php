@@ -38,7 +38,7 @@ class TestPreviewTargetsElement extends Element
     #[Override]
     protected function previewTargets(): array
     {
-        if (! empty($this->customPreviewTargets)) {
+        if ($this->customPreviewTargets !== []) {
             return $this->customPreviewTargets;
         }
 

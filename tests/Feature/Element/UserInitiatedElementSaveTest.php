@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Address\Models\Address as AddressModel;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
@@ -85,7 +86,7 @@ it('saves canonical changes with caller-selected cross-site validation and remov
     app(Drafts::class)->createDraft($entry, $this->actor->id, provisional: true);
     $entry->title = 'Updated title';
 
-    $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class)) extends ElementsService
+    $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class)) extends ElementsService
     {
         public ?bool $crossSiteValidate = null;
 
@@ -184,7 +185,7 @@ it('returns exception validation failures without leaking persistence exceptions
         ->forEntryType($this->entryType)
         ->createElement(['title' => 'Canonical title']);
 
-    $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class)) extends ElementsService
+    $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class)) extends ElementsService
     {
         /** @var class-string<InvalidElementException|UnsupportedSiteException> */
         public string $exceptionClass;
@@ -235,7 +236,7 @@ it('marks nested elements to update their owner search index before saving', fun
         ->withOwnedElement($this->actor->asElement(), 1)
         ->createElement();
 
-    $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class)) extends ElementsService
+    $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class)) extends ElementsService
     {
         public bool $updatesOwnerSearchIndex = false;
 
@@ -290,4 +291,24 @@ it('rejects a concurrent save of the same existing element', function () {
     }
 
     expect(Entry::find()->id($entry->id)->status(null)->one()->title)->toBe('Canonical title');
+});
+
+it('saves a draft while another process holds the canonical element’s lock', function () {
+    $entry = EntryModel::factory()
+        ->forSection($this->section)
+        ->forEntryType($this->entryType)
+        ->createElement(['title' => 'Canonical title']);
+    $draft = app(Drafts::class)->createDraft($entry, $this->actor->id, provisional: true);
+    $draft->title = 'Draft title';
+    $lock = Cache::lock("element:{$entry->id}", 15, 'other-process');
+    expect($lock->get())->toBeTrue();
+
+    try {
+        $result = app(UserInitiatedElementSave::class)->save($draft, $this->actor);
+    } finally {
+        $lock->release();
+    }
+
+    expect($result->successful)->toBeTrue()
+        ->and(Entry::find()->drafts()->provisionalDrafts()->id($draft->id)->status(null)->one()->title)->toBe('Draft title');
 });

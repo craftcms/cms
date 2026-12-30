@@ -14,10 +14,10 @@ use Illuminate\Support\Facades\Crypt;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function () {
-    Cms::config()->cpTrigger = 'admin';
-    Cms::config()->actionTrigger = 'actions';
-    Cms::config()->pageTrigger = 'p';
-    Cms::config()->tokenParam = 'token';
+    Cms::config()->routing->cpTrigger = 'admin';
+    Cms::config()->routing->actionTrigger = 'actions';
+    Cms::config()->routing->pageTrigger = 'p';
+    Cms::config()->routing->tokenParam = 'token';
 });
 
 afterEach(function () {
@@ -63,7 +63,7 @@ describe('craftUser', function () {
                 return null;
             }
 
-            public function setRememberToken($value) {}
+            public function setRememberToken($value): void {}
 
             public function getRememberTokenName()
             {
@@ -92,7 +92,7 @@ describe('isCpRequest', function () {
     });
 
     it('returns true for root control panel requests', function (?string $cpTrigger) {
-        Cms::config()->cpTrigger = $cpTrigger;
+        Cms::config()->routing->cpTrigger = $cpTrigger;
 
         expect(Request::create('/dashboard')->isCpRequest())->toBeTrue();
     })->with([
@@ -137,6 +137,37 @@ describe('isSiteRequest', function () {
     it('returns false for control panel requests', function () {
         expect(Request::create('/admin/settings')->isSiteRequest())->toBeFalse();
     });
+});
+
+describe('isFromStatefulDomain', function () {
+    afterEach(function () {
+        Cms::config()->security->statefulDomains = [];
+    });
+
+    it('matches the Origin or Referer against the stateful domains', function (bool $expected, array $domains, array $headers) {
+        Cms::config()->security->statefulDomains = $domains;
+        $request = Request::create('/api', 'POST');
+        $request->headers->add($headers);
+
+        expect($request->isFromStatefulDomain())->toBe($expected);
+    })->with([
+        'not configured' => [false, [], ['Origin' => 'https://shop.example.com']],
+        'exact host' => [true, ['shop.example.com'], ['Origin' => 'https://shop.example.com']],
+        'case-insensitive' => [true, ['Shop.Example.com'], ['Origin' => 'https://SHOP.example.com']],
+        'scheme in config is ignored' => [true, ['https://shop.example.com/'], ['Origin' => 'http://shop.example.com']],
+        'lookalike suffix' => [false, ['example.com'], ['Origin' => 'https://evil-example.com']],
+        'lookalike prefix' => [false, ['shop.example.com'], ['Origin' => 'https://shop.example.com.evil.test']],
+        'port must match' => [false, ['localhost:3000'], ['Origin' => 'http://localhost:4000']],
+        'port matches' => [true, ['localhost:3000'], ['Origin' => 'http://localhost:3000']],
+        'port required when configured without one' => [false, ['localhost'], ['Origin' => 'http://localhost:3000']],
+        'wildcard subdomain' => [true, ['*.example.com'], ['Origin' => 'https://shop.example.com']],
+        'wildcard needs a subdomain' => [false, ['*.example.com'], ['Origin' => 'https://example.com']],
+        'dots are literal' => [false, ['shop.example.com'], ['Origin' => 'https://shopxexample.com']],
+        'referer fallback' => [true, ['shop.example.com'], ['Referer' => 'https://shop.example.com/cart?x=1']],
+        'null origin falls back to referer' => [true, ['shop.example.com'], ['Origin' => 'null', 'Referer' => 'https://shop.example.com/']],
+        'origin wins over referer' => [false, ['shop.example.com'], ['Origin' => 'https://evil.test', 'Referer' => 'https://shop.example.com/']],
+        'no headers' => [false, ['shop.example.com'], []],
+    ]);
 });
 
 describe('craftPath', function () {
@@ -237,28 +268,35 @@ describe('previewParam', function () {
     it('returns a preview param via the X-Craft-Preview-Token header', function () {
         expect(Request::create('/news', server: ['HTTP_X_CRAFT_PREVIEW_TOKEN' => ['foobar']])->previewParam())->toBe('foobar');
     });
+
+    it('returns null for array preview params', function (string $param) {
+        $request = Request::create('/news', parameters: [$param => ['foobar']]);
+
+        expect($request->previewParam())->toBeNull()
+            ->and($request->isPreview())->toBeFalse();
+    })->with(['x-craft-preview', 'x-craft-live-preview']);
 });
 
 describe('isPreview', function () {
-    it('returns false when no preview token was provided', function () {
-        expect(Request::create('/news')->isPreview())->toBeFalse();
+    it('returns false without a token', function () {
+        $previewParam = Crypt::encrypt('preview-param');
+
+        expect(Request::create('/news')->isPreview())->toBeFalse()
+            ->and(Request::create("/news?x-craft-preview={$previewParam}")->isPreview())->toBeFalse();
     });
 
-    it('returns false when the preview token cannot be decrypted', function () {
-        expect(Request::create('/news?x-craft-preview=invalid')->isPreview())->toBeFalse();
-    });
-
-    it('returns false when there is no active token context', function () {
-        $previewToken = Crypt::encrypt('preview-token');
-
-        expect(Request::create("/news?x-craft-preview={$previewToken}")->isPreview())->toBeFalse();
-    });
-
-    it('returns true for a valid preview request with token context', function () {
-        $previewToken = Crypt::encrypt('preview-token');
+    it('returns false for a token that is not a preview token, even with a preview param', function () {
+        $previewParam = Crypt::encrypt('preview-param');
         Context::addHidden(HandleTokenRequest::TOKEN_KEY, 'route-token');
 
-        expect(Request::create("/news?x-craft-preview={$previewToken}")->isPreview())->toBeTrue();
+        expect(Request::create("/news?x-craft-live-preview={$previewParam}")->isPreview())->toBeFalse();
+    });
+
+    it('returns true for a preview token, without a preview param', function () {
+        Context::addHidden(HandleTokenRequest::TOKEN_KEY, 'route-token');
+        Context::addHidden(HandleTokenRequest::IS_PREVIEW_KEY, true);
+
+        expect(Request::create('/news')->isPreview())->toBeTrue();
     });
 });
 
@@ -320,5 +358,20 @@ describe('getSigned', function () {
 
         expect(fn () => $request->getSigned('payload'))
             ->toThrow(HttpException::class, 'Request contained an invalid body param');
+    });
+});
+
+describe('clientOs', function () {
+    it('detects the OS from the user agent', function () {
+        $request = Request::create('/admin', server: ['HTTP_USER_AGENT' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)']);
+
+        expect($request->clientOs())->toBe('Windows');
+    });
+
+    it('returns Other when the request has no user agent', function () {
+        $request = Request::create('/admin');
+        $request->headers->remove('User-Agent');
+
+        expect($request->clientOs())->toBe('Other');
     });
 });

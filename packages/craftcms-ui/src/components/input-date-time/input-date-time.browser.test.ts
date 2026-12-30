@@ -15,7 +15,7 @@ async function render(width: string | null): Promise<{
   document.body.innerHTML = `
     <div style="width: 800px">
       <craft-input-date-time ${width ? `width="${width}"` : ''}>
-        <craft-button icon="xmark-large" aria-label="Clear"></craft-button>
+        <craft-button icon="xmark" aria-label="Clear"></craft-button>
       </craft-input-date-time>
     </div>`;
   const field = document.querySelector('craft-input-date-time')!;
@@ -58,7 +58,7 @@ async function renderIn(width: number) {
   document.body.innerHTML = `
     <div style="width: ${width}px">
       <craft-input-date-time width="full">
-        <craft-button size="small" variant="plain" icon="xmark-large" aria-label="Clear"></craft-button>
+        <craft-button size="small" variant="plain" icon="xmark" aria-label="Clear"></craft-button>
       </craft-input-date-time>
     </div>`;
   const field = document.querySelector('craft-input-date-time')!;
@@ -140,7 +140,7 @@ it('draws the clear button at its own size inside the border, without a divider'
   await import('../../styles/cp.css');
   document.body.innerHTML = `
     <craft-input-date-time>
-      <craft-button size="small" variant="plain" icon="xmark-large" aria-label="Clear"></craft-button>
+      <craft-button size="small" variant="plain" icon="xmark" aria-label="Clear"></craft-button>
     </craft-input-date-time>`;
   const field = document.querySelector<CraftInputDateTime>(
     'craft-input-date-time'

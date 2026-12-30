@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,13 +8,12 @@
 
 namespace craft\helpers;
 
+use CraftCms\Cms\Support\Typecast;
 use InvalidArgumentException;
 use RuntimeException;
 use function CraftCms\Cms\t;
 
 /**
- * Class Number
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  * @deprecated 6.0.0
@@ -132,9 +132,6 @@ class Number
      *
      * If the variable is an object with a __toString() method, the numeric value of its string representation will be
      * returned.
-     *
-     * @param mixed $var
-     * @return float|int|string
      */
     public static function makeNumeric(mixed $var): float|int|string
     {
@@ -152,21 +149,17 @@ class Number
     /**
      * Returns whether the given value is an int or float, or a string that represents an int or float.
      *
-     * @param mixed $value
-     * @return bool
      * @since 4.0.5
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Support\Typecast::isIntOrFloat()} instead.
      */
     public static function isIntOrFloat(mixed $value): bool
     {
-        return \CraftCms\Cms\Support\Typecast::isIntOrFloat($value);
+        return Typecast::isIntOrFloat($value);
     }
 
     /**
      * Returns whether the given number lacks decimal points when typecast to a float.
      *
-     * @param float|int|string $value
-     * @return bool
      * @throws InvalidArgumentException if $value isn’t numeric
      * @since 4.0.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Support\Typecast::isInt()} instead.
@@ -174,17 +167,15 @@ class Number
     public static function isInt(float|int|string $value): bool
     {
         try {
-            return \CraftCms\Cms\Support\Typecast::isInt($value);
+            return Typecast::isInt($value);
         } catch (RuntimeException $e) {
-            throw new InvalidArgumentException($e->getMessage());
+            throw new InvalidArgumentException($e->getMessage(), previous: $e);
         }
     }
 
     /**
      * Typecasts the given number into an integer or a float.
      *
-     * @param float|int|string $value
-     * @return int|float
      * @throws InvalidArgumentException if $value isn’t numeric
      * @since 4.0.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Support\Typecast::toIntOrFloat()} instead.
@@ -192,9 +183,9 @@ class Number
     public static function toIntOrFloat(float|int|string $value): float|int
     {
         try {
-            return \CraftCms\Cms\Support\Typecast::toIntOrFloat($value);
+            return Typecast::toIntOrFloat($value);
         } catch (RuntimeException $e) {
-            throw new InvalidArgumentException($e->getMessage());
+            throw new InvalidArgumentException($e->getMessage(), previous: $e);
         }
     }
 }

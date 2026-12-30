@@ -19,6 +19,7 @@ import {
   type CpScreenSlideoutSettings,
 } from './cp-screen-slideout';
 import {refreshPreviews} from '@/modules/elements/live-preview/previews';
+import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
 import type {UiValues} from '@/modules/ui/types';
 import {t} from '@craftcms/ui/utilities/translate';
 
@@ -219,9 +220,13 @@ export class ElementEditorSlideout extends CpScreenSlideout {
         await this.elementEditor.checkForm();
       } else if (
         this.isDirty() &&
-        !confirm(
-          t('Are you sure you want to switch sites? Any changes will be lost.')
-        )
+        !(await confirmInDialog({
+          label: t('Discard changes'),
+          message: t(
+            'Are you sure you want to switch sites? Any changes will be lost.'
+          ),
+          confirmLabel: t('Discard'),
+        }))
       ) {
         return;
       }

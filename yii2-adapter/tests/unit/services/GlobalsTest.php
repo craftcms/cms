@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,9 +24,6 @@ use UnitTester;
  */
 class GlobalsTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected function _before(): void
@@ -51,7 +49,7 @@ class GlobalsTest extends TestCase
 
         Elements::partialMock()->shouldReceive('saveElement')->andReturn(false);
 
-        $this->tester->expectThrowable(ElementNotFoundException::class, function() use ($configEvent) {
+        $this->tester->expectThrowable(ElementNotFoundException::class, function () use ($configEvent): void {
             Craft::$app->getGlobals()->handleChangedGlobalSet($configEvent);
         });
     }

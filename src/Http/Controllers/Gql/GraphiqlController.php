@@ -61,13 +61,12 @@ readonly class GraphiqlController extends GqlController
 
         return new CpScreenResponse()
             ->title(t('Explore the GraphQL API'))
-            ->selectedSubnavItem('explore')
             ->crumbs([
                 new ActionItem()->label('GraphQL')->href(Url::cpUrl('graphql/explore')),
                 new ActionItem()->label('GraphiQL'),
             ])
             ->inertiaPage('graphql/Explore', [
-                'endpoint' => Url::actionUrl('graphql/api'),
+                'endpoint' => route('craft.cp.graphql.api'),
                 'exploreUrl' => Url::cpUrl('graphql/explore'),
                 'schemaOptions' => $schemas,
                 'selectedSchema' => [

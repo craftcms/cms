@@ -37,7 +37,7 @@ beforeEach(function (): void {
     $this->entry = Entry::factory()->createElement(['title' => 'Canonical title']);
     $this->section = $this->entry->getSection();
     app(UserPermissions::class)->saveUserPermissions($this->reviewer->id, [
-        'accessCp', "viewEntries:{$this->section->uid}", "viewPeerEntryDrafts:{$this->section->uid}",
+        'accessCp', 'accessMcp', "viewEntries:{$this->section->uid}", "viewPeerEntryDrafts:{$this->section->uid}",
     ]);
     $group = UserGroup::factory()->create();
     $group->users()->sync([$this->author->id, $this->reviewer->id]);
@@ -107,7 +107,7 @@ it('reviews and publishes a draft through MCP as distinct operations', function 
 });
 
 it('publishes an approved unpublished draft from an author who may not publish', function (): void {
-    $sectionPermissions = ['accessCp', "viewEntries:{$this->section->uid}", "createEntries:{$this->section->uid}"];
+    $sectionPermissions = ['accessCp', 'accessMcp', "viewEntries:{$this->section->uid}", "createEntries:{$this->section->uid}"];
     $author = User::factory()->withPermissions($sectionPermissions)->create(['admin' => false]);
     app(UserPermissions::class)->saveUserPermissions($this->reviewer->id, [
         ...$sectionPermissions,
@@ -247,7 +247,7 @@ it('keeps workflow administration private while allowing draft-scoped review ins
         ->assertBadRequest()
         ->assertJsonPath('error.code', -32602);
 
-    app(UserPermissions::class)->saveUserPermissions($this->reviewer->id, ['accessCp']);
+    app(UserPermissions::class)->saveUserPermissions($this->reviewer->id, ['accessCp', 'accessMcp']);
     ($this->callWorkflow)('workflows_review', actor: $this->reviewer)->assertJsonPath('result.isError', true);
 });
 

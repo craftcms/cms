@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\helpers\dbhelper;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\db\pgsql\Schema;
@@ -25,53 +27,35 @@ use yii\base\Exception;
 class PgsqlDbHelperTest extends TestCase
 {
     /**
-     * @dataProvider sqlTypesDataProvider
-     * @param string $type
-     * @param bool $supported
      * @throws NotSupportedException
      */
+    #[DataProvider('sqlTypesDataProvider')]
     public function testTypeSupport(string $type, bool $supported): void
     {
-        self::assertSame($supported, Db::isTypeSupported($type));
+        $this->assertSame($supported, Db::isTypeSupported($type));
     }
 
-    /**
-     * @dataProvider getTextualColumnStorageCapacityDataProvider
-     * @param int|null|false $expected
-     * @param string $columnType
-     */
+    #[DataProvider('getTextualColumnStorageCapacityDataProvider')]
     public function testGetTextualColumnStorageCapacity(int|null|false $expected, string $columnType): void
     {
-        self::assertSame($expected, Db::getTextualColumnStorageCapacity($columnType));
+        $this->assertSame($expected, Db::getTextualColumnStorageCapacity($columnType));
     }
 
-    /**
-     * @dataProvider parseParamDataProvider
-     * @param string|array $expected
-     * @param string $column
-     * @param mixed $value
-     * @param string $defaultOperator
-     * @param bool $caseInsensitive
-     */
+    #[DataProvider('parseParamDataProvider')]
     public function testParseParam(string|array $expected, string $column, mixed $value, string $defaultOperator = '=', bool $caseInsensitive = false): void
     {
-        self::assertSame($expected, Db::parseParam($column, $value, $defaultOperator, $caseInsensitive));
+        $this->assertSame($expected, Db::parseParam($column, $value, $defaultOperator, $caseInsensitive));
     }
 
     /**
-     * @dataProvider getTextualColumnTypeByContentLengthDataProvider
-     * @param string $expected
-     * @param int $contentLength
      * @throws Exception
      */
+    #[DataProvider('getTextualColumnTypeByContentLengthDataProvider')]
     public function testGetTextualColumnTypeByContentLength(string $expected, int $contentLength): void
     {
-        self::assertSame($expected, Db::getTextualColumnTypeByContentLength($contentLength));
+        $this->assertSame($expected, Db::getTextualColumnTypeByContentLength($contentLength));
     }
 
-    /**
-     * @return array
-     */
     public static function parseParamDataProvider(): array
     {
         return [
@@ -104,9 +88,6 @@ class PgsqlDbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getTextualColumnTypeByContentLengthDataProvider(): array
     {
         return [
@@ -117,9 +98,6 @@ class PgsqlDbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function sqlTypesDataProvider(): array
     {
         $mysqlSchema = new \craft\db\mysql\Schema();
@@ -138,9 +116,6 @@ class PgsqlDbHelperTest extends TestCase
         return $returnArray;
     }
 
-    /**
-     * @return array
-     */
     public static function getTextualColumnStorageCapacityDataProvider(): array
     {
         return [
@@ -148,9 +123,6 @@ class PgsqlDbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         if (!Craft::$app->getDb()->getIsPgsql()) {

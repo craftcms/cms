@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,19 +22,10 @@ class ExampleArrayable implements Arrayable
 {
     use ArrayableTrait;
 
-    /**
-     * @var string
-     */
     public string $exampleArrayableParam;
 
-    /**
-     * @var string
-     */
     public string $extraField;
 
-    /**
-     * @return array
-     */
     public function extraFields(): array
     {
         return [

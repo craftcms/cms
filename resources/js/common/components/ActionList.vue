@@ -25,6 +25,7 @@
   import {computed, type Component} from 'vue';
   import {t} from '@craftcms/ui/utilities/translate';
   import {attrs as serverAttributes} from '@craftcms/ui/utilities/attrs';
+  import type {BaseAction} from '@craftcms/ui';
   import CpLink from '@/common/components/CpLink.vue';
   import {useNavItemActions} from '@/common/composables/useNavItemActions';
   import type {
@@ -48,6 +49,7 @@
     href?: string;
     external?: boolean;
     label?: string;
+    iconSvg?: string;
     status?: string;
     badge?: ActionItemBadge;
     onClick?: (event: Event) => void;
@@ -163,6 +165,26 @@
     return renderControl(action);
   }
 
+  /**
+   * Names the dialog that asks an action's `confirm` question after the item
+   * that runs it, such as “Delete draft”, unless the action names it already.
+   */
+  function namedConfirm(
+    action: BaseAction | undefined,
+    label: string
+  ): BaseAction | undefined {
+    if (
+      !action ||
+      !('confirm' in action) ||
+      typeof action.confirm !== 'string' ||
+      !action.confirm
+    ) {
+      return action;
+    }
+
+    return {...action, confirm: {message: action.confirm, label}};
+  }
+
   function renderControl(
     action: ActionItemButton | ActionItemLink
   ): Array<Omit<RenderedAction, 'key'>> {
@@ -177,7 +199,7 @@
       '.checked': marks ? Boolean(action.selected) : undefined,
       variant: action.variant,
       'icon-color': action.iconColor,
-      '.action': action.action,
+      '.action': namedConfirm(action.action, action.label),
       '.feedback': action.feedback,
       // Menu affordances; neither of the others renders them.
       '.shortcut': isItem ? action.shortcut : undefined,
@@ -198,6 +220,7 @@
           // take over this tab instead.
           external: link.external || Boolean(link.target),
           label: action.label,
+          iconSvg: isItem ? action.iconSvg : undefined,
           status: isItem ? action.status : undefined,
           badge: isItem ? action.badge : undefined,
           onClick: action.onClick,
@@ -210,6 +233,7 @@
       {
         kind: 'button',
         label: action.label,
+        iconSvg: isItem ? action.iconSvg : undefined,
         status: isItem ? action.status : undefined,
         badge: isItem ? action.badge : undefined,
         onClick: action.onClick,
@@ -590,8 +614,13 @@
         :href="action.href"
         @click="action.onClick"
       >
+        <craft-icon
+          v-if="action.iconSvg"
+          slot="icon"
+          v-html="action.iconSvg"
+        ></craft-icon>
         <craft-indicator
-          v-if="action.status"
+          v-else-if="action.status"
           slot="icon"
           :fill="action.status"
         ></craft-indicator>
@@ -618,8 +647,13 @@
         :href="action.href!"
         :inertia="!action.external"
       >
+        <craft-icon
+          v-if="action.iconSvg"
+          slot="icon"
+          v-html="action.iconSvg"
+        ></craft-icon>
         <craft-indicator
-          v-if="action.status"
+          v-else-if="action.status"
           slot="icon"
           :fill="action.status"
         ></craft-indicator>
@@ -646,8 +680,13 @@
         :is="as"
         @click="action.onClick"
       >
+        <craft-icon
+          v-if="action.iconSvg"
+          slot="icon"
+          v-html="action.iconSvg"
+        ></craft-icon>
         <craft-indicator
-          v-if="action.status"
+          v-else-if="action.status"
           slot="icon"
           :fill="action.status"
         ></craft-indicator>

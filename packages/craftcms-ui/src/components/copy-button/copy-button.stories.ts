@@ -1,20 +1,22 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
+import {fn} from 'storybook/test';
 
 import './copy-button.js';
 import type CraftCopyButton from './copy-button.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `copy-button.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `copy-button.ts` surfaces it here without touching this file.
  */
-const {args, argTypes, template} =
-  getStorybookHelpers<CraftCopyButton>('craft-copy-button');
-
-type CopyButtonArgs = CraftCopyButton & typeof args;
+type CopyButtonArgs = Partial<CraftCopyButton> &
+  Record<`${string}-slot`, string> &
+  Record<`${string}-event`, unknown> & {
+    'tooltip-label'?: string;
+    'feedback-duration'?: number;
+  };
 
 /** A field to paste into, so the copy can actually be checked. */
 const withPasteTarget = (button: unknown) => html`
@@ -31,16 +33,17 @@ const withPasteTarget = (button: unknown) => html`
 const meta = {
   title: 'Components/Copy Button',
   component: 'craft-copy-button',
+  // The default render binds every arg — attributes and slot — so every
+  // control drives the story. Stories below vary the args, not the render.
   args: {
-    ...args,
     value: 'You copied me!',
     'default-slot': 'Copy to clipboard',
+    // Log the outcome of each copy in the Actions panel.
+    'craft-copy-event': fn(),
+    'craft-error-event': fn(),
   },
-  argTypes,
   parameters: {layout: 'centered'},
-  // Render from args alone so every control — attributes and slot — drives the
-  // story. Stories below vary the args, not the template.
-  render: (args) => withPasteTarget(template(args)),
+  decorators: [(story) => withPasteTarget(story())],
 } satisfies Meta<CopyButtonArgs>;
 
 export default meta;

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,16 +25,11 @@ use yii\web\IdentityInterface;
  */
 class BasicHttpAuthLogin extends HttpBasicAuth
 {
-    use SiteFilterTrait, BasicHttpAuthTrait;
+    use SiteFilterTrait;
+    use BasicHttpAuthTrait;
 
-    /**
-     * @inheritdoc
-     */
     public $realm;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         parent::__construct($config + [
@@ -50,7 +46,6 @@ class BasicHttpAuthLogin extends HttpBasicAuth
 
         $user = User::find()->username($username)->first();
 
-        /** @var ?IdentityWrapper $identity */
         $identity = $user ? new IdentityWrapper($user)->findIdentity($user->id) : null;
 
         if ($identity && Hash::check($password, $identity->password)) {

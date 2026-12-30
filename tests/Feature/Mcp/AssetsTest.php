@@ -41,7 +41,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Passport\Passport;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 use function Pest\Laravel\actingAs;
 
@@ -54,8 +54,8 @@ beforeEach(function () {
     config()->set('filesystems.disks.upload-destination', ['driver' => 'local', 'root' => storage_path('framework/testing/upload-destination')]);
     Storage::fake('upload-parts');
     Storage::fake('upload-destination');
-    Cms::config()->uploadSessionDisk = 'upload-parts';
-    Cms::config()->uploadChunkSize = 3;
+    Cms::config()->assets->uploadSessionDisk = 'upload-parts';
+    Cms::config()->assets->uploadChunkSize = 3;
 
     $volume = Volume::factory()->create(['disk' => 'upload-destination']);
     $this->folder = VolumeFolder::factory()->create(['volumeId' => $volume->id, 'path' => '']);
@@ -190,7 +190,7 @@ it('sets an asset’s uploader through elements_update', function (bool $peer, b
     $user = User::factory()->create(['admin' => false]);
     $volume = Volume::findOrFail($this->folder->volumeId);
     app(UserPermissions::class)->saveUserPermissions($user->id, [
-        'accessCp',
+        'accessCp', 'accessMcp',
         ...array_map(
             static fn (string $permission): string => "$permission:$volume->uid",
             ['viewAssets', 'saveAssets', ...($peer ? ['viewPeerAssets', 'savePeerAssets'] : [])],
@@ -263,7 +263,7 @@ it('checks destination permissions before downloading a file reference', functio
     $user = User::query()->firstOrFail();
     $user->admin = false;
     $user->save();
-    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp']);
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'accessMcp']);
     actingAs($user);
     app(Request::class)->setUserResolver(static fn (): User => $user);
     Http::fake();
@@ -291,7 +291,7 @@ it('rejects invalid source combinations without downloading or consuming an uplo
 });
 
 it('does not save assets or retain temporary files after a failed download', function (string $body, int $status, array $headers): void {
-    Cms::config()->maxUploadFileSize = 4;
+    Cms::config()->assets->maxUploadFileSize = 4;
     Http::fake(['https://files.example.test/*' => $status === 0
         ? Http::failedConnection('Cannot connect to https://files.example.test/download?signature=secret')
         : Http::response($body, $status, $headers)]);
@@ -340,7 +340,7 @@ it('creates assets from base64 data and redirected download URLs without file ID
 ]);
 
 it('rejects invalid file references without saving an asset', function (array $reference, string $message): void {
-    Cms::config()->maxUploadFileSize = 16;
+    Cms::config()->assets->maxUploadFileSize = 16;
     Http::fake([
         'https://files.example.test/loop' => Http::response('', 302, ['Location' => 'https://files.example.test/loop']),
         'https://files.example.test/downgrade' => Http::response('', 302, ['Location' => 'http://files.example.test/file.txt']),
@@ -391,7 +391,7 @@ it('creates assets from local project files through the stdio server', function 
     $response = collect(file($outputPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES))
         ->map(static fn (string $line): array => Json::decode($line))
         ->firstWhere('id', 'create');
-    unlink($outputPath);
+    File::delete($outputPath);
     $asset = Asset::findOne($response['result']['structuredContent']['asset']['id'] ?? null);
 
     expect($response['result']['isError'] ?? null)->toBeFalse()
@@ -418,7 +418,7 @@ it('prepares uploads over stdio that clients transfer with the upload’s own cr
         $response = collect(file($outputPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES))
             ->map(static fn (string $line): array => Json::decode($line))
             ->firstWhere('id', 'call');
-        unlink($outputPath);
+        File::delete($outputPath);
 
         return $response['result'];
     };
@@ -439,9 +439,47 @@ it('prepares uploads over stdio that clients transfer with the upload’s own cr
     $created = $serve('assets_create', ['uploadId' => $upload['id']]);
     $asset = Asset::findOne($created['structuredContent']['asset']['id'] ?? null);
 
-    expect(parse_url($upload['urls']['transfer'], PHP_URL_PATH))->toBe('/'.Cms::config()->actionTrigger."/mcp/upload-sessions/{$upload['id']}/transfer")
+    expect(parse_url($upload['urls']['transfer'], PHP_URL_PATH))->toBe('/'.Cms::config()->routing->actionTrigger."/mcp/upload-sessions/{$upload['id']}/transfer")
         ->and($upload['transport']['options']['url'])->toBe($upload['urls']['transfer'])
         ->and($asset->getFilename())->toBe('example.txt')
+        ->and(Storage::disk('upload-destination')->get($asset->getPath()))->toBe('abc');
+});
+
+it('prepares uploads over HTTP that clients transfer with the upload’s own credential, without the MCP access token', function (): void {
+    $key = passportKey();
+    config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
+    $guard = config('auth.defaults.guard');
+    $mcp = function (string $tool, array $arguments) use ($guard): array {
+        Passport::actingAs(User::query()->firstOrFail(), ['mcp:write'], 'craft-mcp');
+
+        try {
+            return McpRequest::send($this, 'tools/call', ['name' => $tool, 'arguments' => $arguments])
+                ->assertOk()
+                ->assertJsonPath('result.isError', false)
+                ->json('result.structuredContent');
+        } finally {
+            // The transfer is a separate request, which doesn't carry the MCP access token or use its guard
+            app(Factory::class)->forgetGuards();
+            app(Factory::class)->shouldUse($guard);
+        }
+    };
+
+    $upload = $mcp('assets_upload_prepare', ['filename' => 'example.txt', 'size' => 3, 'folderId' => $this->folder->id])['upload'];
+    $transfer = fn (?string $token) => $this->call('PATCH', $upload['urls']['transfer'], server: [
+        'CONTENT_TYPE' => 'application/offset+octet-stream',
+        'HTTP_TUS_RESUMABLE' => '1.0.0',
+        'HTTP_UPLOAD_OFFSET' => '0',
+        ...($token === null ? [] : ['HTTP_AUTHORIZATION' => "Bearer $token"]),
+    ], content: 'abc');
+
+    $transfer(null)->assertUnauthorized();
+    $transfer(hash('sha256', 'guess'))->assertUnauthorized()->assertJsonPath('message', 'Invalid upload credential.');
+    $transfer($upload['authorization']['token'] ?? null)->assertNoContent()->assertHeader('Upload-Offset', '3');
+
+    $asset = Asset::findOne($mcp('assets_create', ['uploadId' => $upload['id']])['asset']['id']);
+
+    expect($upload['urls']['transfer'])->toStartWith(url('/').'/')
+        ->and($upload['transport']['options']['url'])->toBe($upload['urls']['transfer'])
         ->and(Storage::disk('upload-destination')->get($asset->getPath()))->toBe('abc');
 });
 
@@ -459,7 +497,7 @@ it('rejects stdio upload credentials once their session expires', function (): v
     $upload = app(Assets::class)->prepareUpload('example.txt', 3, folderId: $this->folder->id)['upload'];
     Context::forgetHidden(StdioTransport::ContextStdio);
     app(Factory::class)->forgetGuards();
-    $this->travel(Cms::config()->uploadSessionDuration + 1)->seconds();
+    $this->travel(Cms::config()->assets->uploadSessionDuration + 1)->seconds();
 
     $this->call('DELETE', $upload['urls']['transfer'], server: [
         'HTTP_TUS_RESUMABLE' => '1.0.0',
@@ -490,7 +528,7 @@ it('responds to upload requests with JSON errors when clients accept any content
     $http = app(Assets::class)->prepareUpload('example.txt', 3, folderId: $this->folder->id)['upload'];
     app(Factory::class)->forgetGuards();
 
-    $patch($http['urls']['transfer'], null)->assertUnauthorized()->assertJsonStructure(['message']);
+    $patch(route('craft.mcp.uploads.transfer', ['upload' => $http['id']]), null)->assertUnauthorized()->assertJsonStructure(['message']);
 });
 
 it('rejects local paths where volumes could not be', function (string $path): void {
@@ -515,7 +553,7 @@ describe('field uploads', function (): void {
     beforeEach(function (): void {
         config()->set('filesystems.disks.temp-assets', ['driver' => 'local', 'root' => storage_path('framework/testing/temp-assets')]);
         Storage::fake('temp-assets');
-        Cms::config()->tempAssetUploadDisk = 'temp-assets';
+        Cms::config()->assets->tempUploadDisk = 'temp-assets';
 
         $caption = Field::factory()->create(['handle' => 'caption', 'type' => PlainText::class]);
         $this->volume = Volume::factory()->create([

@@ -16,6 +16,7 @@ use CraftCms\Cms\Field\Contracts\PreviewableFieldInterface;
 use CraftCms\Cms\Field\Contracts\ThumbableFieldInterface;
 use CraftCms\Cms\Field\Exceptions\FieldNotFoundException;
 use CraftCms\Cms\Field\FieldContext;
+use CraftCms\Cms\Field\Icon;
 use CraftCms\Cms\Field\MissingField;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
 use CraftCms\Cms\Image\Enums\ImageTransformMode;
@@ -123,7 +124,8 @@ class CustomField extends BaseField
     {
         // ensure we set the field last, so it has access to other properties that need to be set first
         // see https://github.com/craftcms/cms/issues/15752
-        $fieldUid = Arr::pull($config, 'fieldUid');
+        $fieldUid = $config['fieldUid'] ?? null;
+        unset($config['fieldUid']);
         if ($fieldUid) {
             $config['fieldUid'] = $fieldUid;
         }
@@ -315,10 +317,11 @@ class CustomField extends BaseField
             $label = $this->selectorLabel();
             $nestedOptions = app(CardDesigner::class)->previewOptions($field->getFieldLayout(), false);
             foreach ($nestedOptions as $key => $option) {
-                $options[] = [
+                $options[] = array_filter([
                     'label' => "$label → {$option['label']}",
                     'value' => "contentBlock:{uid}.$key",
-                ];
+                    'icon' => $option['icon'] ?? false,
+                ]);
             }
 
             return $options;
@@ -365,10 +368,12 @@ class CustomField extends BaseField
         }
 
         return [
-            [
+            array_filter([
                 'label' => $this->selectorLabel() ?? $this->attribute(),
                 'value' => 'layoutElement:{uid}',
-            ],
+                // Icon fields' thumbnails are icons, which never cover the card.
+                'icon' => $field instanceof Icon,
+            ]),
         ];
     }
 
@@ -410,7 +415,7 @@ class CustomField extends BaseField
             return null;
         }
 
-        return new Thumb(fn (int $size, ImageTransformMode $mode) => $field->getThumbHtml($value, $element, $size, $mode));
+        return new Thumb(fn (int $size, ImageTransformMode $mode): ?string => $field->getThumbHtml($value, $element, $size, $mode));
     }
 
     #[Override]
@@ -638,11 +643,11 @@ class CustomField extends BaseField
     public function fields(): array
     {
         return [
-            ...parent::fields(),
+            ...Arr::except(parent::fields(), 'oldFieldUid'),
             'fieldUid' => 'fieldUid',
             ...($this->oldFieldUid !== null ? ['oldFieldUid' => 'oldFieldUid'] : []),
-            'editCondition' => fn () => $this->getEditCondition()?->getConfig(),
-            'elementEditCondition' => fn () => $this->getElementEditCondition()?->getConfig(),
+            'editCondition' => fn (): ?array => $this->getEditCondition()?->getConfig(),
+            'elementEditCondition' => fn (): ?array => $this->getElementEditCondition()?->getConfig(),
         ];
     }
 
@@ -692,6 +697,23 @@ class CustomField extends BaseField
                     ...$this->noticeSettingsNodes($context),
                 ])->dependsOn('fieldId'),
             ]))),
+            // Group::make('custom-field-settings', array_values(array_filter([
+            //     $originalField === null ? null : Field::make(t('Field'), FieldSelect::make('fieldId')
+            //         ->limit(1)
+            //         ->value($originalField->id)
+            //         ->reactive())
+            //         ->warning(t('Changing this may result in data loss.')),
+            //     Group::make('custom-field-configuration', [
+            //         $this->labelSettingsNode($context),
+            //         Field::make(t('Handle'), Handle::make('handle')
+            //             ->maxLength(64)
+            //             ->value($this->handle)
+            //             ->placeholder($this->_originalHandle))
+            //             ->required(),
+            //         ...$this->instructionsSettingsNodes($context),
+            //         ...$this->noticeSettingsNodes($context),
+            //     ])->dependsOn('fieldId'),
+            // ]))),
         ];
     }
 

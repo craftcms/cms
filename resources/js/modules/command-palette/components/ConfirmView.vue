@@ -69,14 +69,14 @@
       <craft-button
         type="button"
         :variant="
-          item.variant === 'danger'
+          (view.variant ?? item.variant) === 'danger'
             ? ButtonVariant.Danger
             : ButtonVariant.Primary
         "
         .loading="running"
         @click="confirm"
       >
-        {{ item.label }}
+        {{ view.confirmLabel || view.label || item.label }}
       </craft-button>
     </div>
   </div>

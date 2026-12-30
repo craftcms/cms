@@ -31,7 +31,7 @@ class DeleteForSite extends ElementAction
     public function getTriggerHtml(): ?string
     {
         // Only enable for deletable elements, per canDelete()
-        HtmlStack::jsWithVars(fn ($type) => <<<JS
+        HtmlStack::jsWithVars(fn ($type): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,
@@ -76,7 +76,7 @@ JS, [static::class]);
         // Ignore any elements the user doesn’t have permission to delete, or that only exist in this site
         $elements = array_filter(
             $query->all(),
-            fn (ElementInterface $element) => (
+            fn (ElementInterface $element): bool => (
                 Gate::check('view', $element) &&
                 Gate::check('deleteForSite', $element) &&
                 ElementHelper::isMultiSite($element)

@@ -71,8 +71,8 @@ export function useDetailsResizer({
   return useResizable({
     target: column,
     edge: 'inline-start',
-    minWidth,
-    maxWidth,
+    minSize: minWidth,
+    maxSize: maxWidth,
     cssVariable: '--cp-content-details-width',
     storageKey: 'AppLayout.detailsWidth',
   });

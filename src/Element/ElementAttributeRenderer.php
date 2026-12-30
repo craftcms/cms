@@ -27,6 +27,7 @@ use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Translation\Locale;
+use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
@@ -97,7 +98,7 @@ readonly class ElementAttributeRenderer
             [$block, $nestedAttribute, $field] = $this->resolveContentBlockAttribute($element, $attribute);
 
             return $block ? InputNamespace::namespaceInputs(
-                fn () => $this->renderInlineInput($block, $nestedAttribute),
+                fn (): string|\Stringable => $this->renderInlineInput($block, $nestedAttribute),
                 "$field->handle[fields]",
             ) : '';
         }
@@ -136,7 +137,7 @@ readonly class ElementAttributeRenderer
                     $context = $this->inlineUiContext([
                         $field->handle => $element->errors()->get("field:$field->handle"),
                     ]);
-                    $control = InputNamespace::with(null, fn () => $field->uiControl(new FieldContext(
+                    $control = InputNamespace::with(null, fn (): Control => $field->uiControl(new FieldContext(
                         path: $field->handle,
                         value: $value,
                         element: $element,
@@ -181,7 +182,8 @@ readonly class ElementAttributeRenderer
     public function attributeHtml(mixed $value): string
     {
         if ($value instanceof DateTimeInterface) {
-            $formatter = I18N::getFormatter();
+            $localeId = I18N::getFormattingLocale()->id;
+            $formatter = once(fn () => I18N::getLocaleById($localeId)->getFormatter());
 
             return Html::tag('span', $formatter->asTimestamp($value, Locale::LENGTH_SHORT), [
                 'title' => $formatter->asDatetime($value, Locale::LENGTH_SHORT, true),
@@ -314,7 +316,7 @@ readonly class ElementAttributeRenderer
             $find = ['/'];
             $replace = ['/<wbr>'];
 
-            $wordSeparator = Cms::config()->slugWordSeparator;
+            $wordSeparator = Cms::config()->slugs->wordSeparator;
 
             if ($wordSeparator) {
                 $find[] = $wordSeparator;
@@ -412,7 +414,7 @@ readonly class ElementAttributeRenderer
             return '';
         }
 
-        return $this->attributeHtml($element->$attribute);
+        return $this->attributeHtml($element->{$attribute});
     }
 
     private function renderContentBlockAttribute(ElementInterface $element, string $attribute): string|Stringable
@@ -520,9 +522,9 @@ readonly class ElementAttributeRenderer
         $currentLayout = $element->getFieldLayout();
 
         $handle = $this->fields->getLayoutsByType($element::class)
-            ->filter(fn ($fieldLayout) => $fieldLayout->uid !== $currentLayout?->uid)
+            ->filter(fn ($fieldLayout): bool => $fieldLayout->uid !== $currentLayout?->uid)
             ->flatMap(fn ($fieldLayout) => $fieldLayout->getCustomFields())
-            ->first(fn ($field) => $field->layoutElement->uid === $layoutElementUid)
+            ->first(fn ($field): bool => $field->layoutElement->uid === $layoutElementUid)
             ?->layoutElement->handle;
 
         if (! $handle) {
@@ -530,6 +532,6 @@ readonly class ElementAttributeRenderer
         }
 
         return Collection::make($currentLayout?->getCustomFields() ?? [])
-            ->first(fn ($field) => $field->layoutElement->handle === $handle);
+            ->first(fn ($field): bool => $field->layoutElement->handle === $handle);
     }
 }

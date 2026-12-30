@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Revisions;
@@ -18,6 +19,8 @@ use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Section\Models\SectionSiteSettings;
+use CraftCms\Cms\Site\Models\Site as SiteModel;
+use CraftCms\Cms\Site\Sites;
 use CraftCms\Cms\Structure\Models\Structure;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
@@ -31,6 +34,7 @@ use CraftCms\Cms\Workflow\UserReview\UserReviewStage;
 use CraftCms\Cms\Workflow\Workflows;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia;
 use Workbench\App\Workflow\AutomaticApprovalStage;
@@ -371,6 +375,44 @@ it('ends the breadcrumbs with a revision switcher instead of naming the draft in
         );
 });
 
+it('lists the section switcher’s options when the user can’t edit every section', function () {
+    // Sorts first, so the user's sections don't start at the first position.
+    Section::factory()->withEntryTypes($this->entryType)->create(['name' => 'Aardvarks', 'handle' => 'aardvarks']);
+    $pages = Section::factory()->withEntryTypes($this->entryType)->create(['name' => 'Pages', 'handle' => 'pages']);
+    Sections::refreshSections();
+
+    actingAs(UserModel::factory()->withPermissions([
+        'accessCp',
+        "viewEntries:{$this->section->uid}",
+        "viewPeerEntries:{$this->section->uid}",
+        "viewEntries:$pages->uid",
+    ])->createElement());
+    // Console requests get every section as editable.
+    (fn () => $this->isRunningInConsole = false)->call(app());
+
+    $sectionCrumb = collect(get($this->entry->getCpEditUrl())->assertOk()->inertiaProps('crumbs'))
+        ->firstWhere('label', $this->section->name);
+
+    expect($sectionCrumb['items'])->toBeList()
+        ->and(array_column($sectionCrumb['items'], 'label'))->toEqualCanonicalizing([$this->section->name, 'Pages']);
+});
+
+it('describes Current by the entry’s save time while a draft saved later is open', function () {
+    // The entry has no revision from its own save time, and the draft is saved days after it.
+    DB::table(Table::ELEMENTS)->where('id', $this->entry->id)->update(['dateUpdated' => now()->subDays(3)]);
+    $draft = app(Drafts::class)->createDraft($this->entry, auth()->id(), name: 'Working Draft');
+    $draft->title = 'Draft Title';
+    Elements::saveElement($draft);
+    $current = function (string $url): string {
+        app()->forgetScopedInstances();
+
+        return collect(get($url)->assertOk()->inertiaProps('contextMenu.items'))->firstWhere('label', 'Current')['description'];
+    };
+
+    expect($current(cp_url(sprintf('entries/news/%d-%s?draftId=%d', $this->entry->id, $this->entry->slug, $draft->draftId))))
+        ->toBe($current($this->entry->getCpEditUrl()));
+});
+
 it('caps the context menu at ten revisions, listing every draft', function () {
     foreach (range(1, 12) as $i) {
         app(Drafts::class)->createDraft($this->entry, auth()->id(), name: "Draft $i");
@@ -430,7 +472,7 @@ it('renders a provisional draft in the Inertia editor', function () {
             ->where('applyDraftUrl', fn (string $url) => str_contains($url, 'elements/apply-draft'))
             ->where('sidebarUi.nodes', fn (Collection $nodes) => $nodes
                 ->contains(fn (array $node) => ($node['control']['path'] ?? null) === ['slug']
-                    && ! array_key_exists('autoGenerate', $node['control']['props'])))
+                    && ($node['control']['props']['autoGenerate'] ?? null) === false))
             ->etc()
         );
 });
@@ -466,6 +508,67 @@ it('renders an unpublished draft as a create screen', function () {
             ->where('editorActions.primary.label', 'Create entry')
             ->where('editorActions.primary.actionUrl', null)
             ->where('contextMenu', null)
+            ->etc()
+        );
+});
+
+it('generates an unpublished draft’s slug from its title until the slug is customized', function (string $title, string $slug, bool $autoGenerate, string $language = 'en-US') {
+    SiteModel::query()->whereKey($this->entry->siteId)->update(['language' => $language]);
+    app(Sites::class)->refreshSites();
+
+    $draft = app(Entry::class);
+    $draft->siteId = $this->entry->siteId;
+    $draft->sectionId = $this->section->id;
+    $draft->typeId = $this->entryType->id;
+    $draft->title = $title;
+    $draft->slug = $slug;
+    $draft->setAuthorIds([auth()->id()]);
+
+    app(Drafts::class)->saveElementAsDraft($draft, auth()->id(), markAsSaved: false);
+
+    get($draft->getCpEditUrl())
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('sidebarUi.nodes', fn (Collection $nodes) => $nodes
+                ->contains(fn (array $node) => ($node['control']['path'] ?? null) === ['slug']
+                    && ($node['control']['props']['autoGenerate'] ?? true) === $autoGenerate))
+            ->etc()
+        );
+})->with([
+    'slug generated from the title' => ['Unpublished Draft', 'unpublished-draft', true],
+    'custom slug' => ['Unpublished Draft', 'custom-slug', false],
+    'custom slug ending in a number' => ['Unpublished Draft', 'unpublished-draft-2026', false],
+    // The Slug field lowercases “I” to “i”, not to the Turkish “ı”.
+    'slug generated from the title on a Turkish site' => ['Istanbul', 'istanbul', true, 'tr'],
+    'slug generated from a title with an unclosed “<”' => ['I <3 Craft', 'i-3-craft', true],
+    'slug generated from a title with a letter outside the BMP' => ['foo𐐷bar', 'foo-bar', true],
+    // Saving shortens the slug to fit the URI column.
+    'slug generated from a long title' => [str_repeat('word ', 51), str_repeat('word-', 50).'word', true],
+]);
+
+it('keeps generating an unpublished draft’s slug after saving it makes the slug unique', function () {
+    // The factory doesn't set URIs.
+    Elements::saveElement($this->entry);
+    expect($this->entry->uri)->toBe('news/current-title');
+
+    $draft = app(Entry::class);
+    $draft->siteId = $this->entry->siteId;
+    $draft->sectionId = $this->section->id;
+    $draft->typeId = $this->entryType->id;
+    $draft->title = $this->entry->title;
+    $draft->slug = $this->entry->slug;
+    $draft->setAuthorIds([auth()->id()]);
+
+    app(Drafts::class)->saveElementAsDraft($draft, auth()->id(), markAsSaved: false);
+
+    expect($draft->slug)->toBe("{$this->entry->slug}-2");
+
+    get($draft->getCpEditUrl())
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('sidebarUi.nodes', fn (Collection $nodes) => $nodes
+                ->contains(fn (array $node) => ($node['control']['path'] ?? null) === ['slug']
+                    && ! array_key_exists('autoGenerate', $node['control']['props'])))
             ->etc()
         );
 });
@@ -524,7 +627,7 @@ it('creates a workflow entry as a draft before offering review', function () {
             ->where('editorActions.primary.actionUrl', fn (string $url) => str_contains($url, 'elements/save-draft'))
             ->where('editorActions.primary.params.dropProvisional', 1)
             ->where('editorActions.primary.params.workflowSave', 1)
-            ->where('workflow.current.canSubmit', true)
+            ->where('workflow.current.canSubmit', false)
             ->where('editorActions.menu', function (Collection $actions) {
                 $save = $actions->firstWhere('label', 'Save draft');
                 $duplicate = $actions->firstWhere('label', 'Save as a new entry');
@@ -693,7 +796,7 @@ it('reports whether a released draft blocks its release', function () {
 
     get($draft->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('release.blockers', ['The title field is required.'])->etc());
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('release.blockers', ['The Title field is required.'])->etc());
 });
 
 it('keeps draft actions visible and disables applying until workflow approval', function () {

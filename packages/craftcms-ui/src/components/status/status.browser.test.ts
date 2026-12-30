@@ -30,7 +30,7 @@ async function renderStatus(status: string): Promise<HTMLElement> {
   const element = document.querySelector<CraftStatus>('craft-status')!;
   await element.updateComplete;
 
-  return element.shadowRoot!.querySelector<HTMLElement>('.status')!;
+  return element.shadowRoot!.querySelector<HTMLElement>('.indicator')!;
 }
 
 it.each([
@@ -143,7 +143,7 @@ async function shortfalls(
     )!;
     const dot = container
       .querySelector<CraftStatus>('craft-status')!
-      .shadowRoot!.querySelector('.status')!;
+      .shadowRoot!.querySelector('.indicator')!;
     const backdrop = backdropOf(dot);
 
     // Guards against a dot that isn't where the case says it is, which would
@@ -228,7 +228,7 @@ describe.each(['light', 'dark'])('in the %s theme', (theme) => {
 
     for (const card of document.querySelectorAll<HTMLElement>('craft-card')) {
       const status = card.querySelector<CraftStatus>('craft-status')!;
-      const dot = status.shadowRoot!.querySelector<HTMLElement>('.status')!;
+      const dot = status.shadowRoot!.querySelector<HTMLElement>('.indicator')!;
       // Hit-testing only sees what's on screen.
       status.scrollIntoView({block: 'center'});
       expect(renderedShape(dot), card.dataset.case).toBe('triangle');

@@ -15,14 +15,14 @@ return new class extends Migration
             return;
         }
 
-        Schema::table(Table::INFO, function (Blueprint $table) {
+        Schema::table(Table::INFO, function (Blueprint $table): void {
             $table->dropColumn('maintenance');
         });
     }
 
     public function down(): void
     {
-        Schema::table(Table::INFO, function (Blueprint $table) {
+        Schema::table(Table::INFO, function (Blueprint $table): void {
             $table->boolean('maintenance')->default(false)->after('schemaVersion');
         });
     }

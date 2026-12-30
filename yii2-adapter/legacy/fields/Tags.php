@@ -52,9 +52,6 @@ class Tags extends BaseRelationField
         return 'tag';
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public static function elementType(): string
     {
         return Tag::class;
@@ -78,14 +75,8 @@ class Tags extends BaseRelationField
         return sprintf('\\%1$s<\\%3$s>|\\%2$s<int, \\%3$s>', TagQuery::class, ElementCollection::class, Tag::class);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public bool $allowMultipleSources = false;
 
-    /**
-     * {@inheritdoc}
-     */
     public bool $allowLimit = false;
 
     /**
@@ -201,7 +192,7 @@ class Tags extends BaseRelationField
         }
 
         $tagsService = Craft::$app->getTags();
-        $tagGroupIds = array_filter(array_map(function(string $uid) use ($tagsService) {
+        $tagGroupIds = array_filter(array_map(function (string $uid) use ($tagsService) {
             $tagGroup = $tagsService->getTagGroupByUid($uid);
 
             return $tagGroup->id ?? null;

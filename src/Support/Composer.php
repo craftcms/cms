@@ -351,7 +351,7 @@ class Composer
     public function sortPackages(array &$packages): void
     {
         // Adapted from JsonManipulator::sortPackages()
-        uksort($packages, fn ($a, $b) => strnatcmp($this->prefixPackage($a), $this->prefixPackage($b)));
+        uksort($packages, fn ($a, $b): int => strnatcmp($this->prefixPackage($a), $this->prefixPackage($b)));
     }
 
     private function prefixPackage(string $package): string

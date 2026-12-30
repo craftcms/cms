@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -32,18 +33,12 @@ class TestMailer extends Mailer
 
     public User|string|array|null $from = 'test@test.craft';
 
-    /**
-     * @inheritdoc
-     */
     protected function sendMessage($message): bool
     {
         call_user_func($this->callback, $message);
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function saveMessage($message): bool
     {
         call_user_func($this->callback, $message);

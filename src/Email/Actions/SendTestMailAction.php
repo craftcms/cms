@@ -25,7 +25,7 @@ readonly class SendTestMailAction
     public function handle(string $to, ?int $siteId = null): void
     {
         $report = collect($this->settings($siteId))
-            ->map(fn (string $value, string $label) => "- **$label:** $value")
+            ->map(fn (string $value, string $label): string => "- **$label:** $value")
             ->implode("\n");
 
         $user = new User(['username' => $to, 'email' => $to]);

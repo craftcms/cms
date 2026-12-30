@@ -17,6 +17,11 @@ class TestBatchedElementJob extends BatchedElementJob
     public array $processedElementIds = [];
 
     /**
+     * An event to dispatch for each element.
+     */
+    public ?string $event = null;
+
+    /**
      * @param  class-string<ElementInterface>  $elementType
      * @param  array<string, mixed>  $criteria
      */
@@ -33,5 +38,9 @@ class TestBatchedElementJob extends BatchedElementJob
     protected function processElement(ElementInterface $element): void
     {
         $this->processedElementIds[] = $element->id;
+
+        if ($this->event !== null) {
+            event($this->event);
+        }
     }
 }

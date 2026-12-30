@@ -104,7 +104,7 @@ it('updates the indexes of the given volumes', function (): void {
 });
 
 it('only offers utility tools to users who can use those utilities', function (): void {
-    $user = User::factory()->withPermissions(['accessCp', 'utility:clear-caches'])->create(['admin' => false]);
+    $user = User::factory()->withPermissions(['accessCp', 'accessMcp', 'utility:clear-caches'])->create(['admin' => false]);
     Passport::actingAs($user, ['mcp:write'], 'craft-mcp');
 
     $tools = array_column(McpRequest::tools($this), 'name');
@@ -117,7 +117,7 @@ it('only offers utility tools to users who can use those utilities', function ()
 });
 
 it('refuses utilities that are disabled', function (): void {
-    Cms::config()->disabledUtilities(['clear-caches']);
+    Cms::config()->cp->disabledUtilities(['clear-caches']);
 
     ($this->call)('caches_clear')
         ->assertJsonPath('result.isError', true)
@@ -133,7 +133,7 @@ it('turns maintenance mode on and off, staying reachable while it’s on', funct
 });
 
 it('only lets users who can access the system while it’s off use MCP during maintenance', function (array $permissions, int $status): void {
-    $user = User::factory()->withPermissions(['accessCp', ...$permissions])->create(['admin' => false]);
+    $user = User::factory()->withPermissions(['accessCp', 'accessMcp', ...$permissions])->create(['admin' => false]);
     Passport::actingAs($user, ['mcp:read'], 'craft-mcp');
     app()->maintenanceMode()->activate([]);
 

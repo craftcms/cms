@@ -22,13 +22,18 @@ export default css`
     min-block-size: 0;
   }
 
+  /* With its panels elsewhere, the panels region is empty. */
+  .tabs--external {
+    gap: 0;
+  }
+
   /*
-   * Room beside each label for its hover fill. The gap between tabs shrinks to
-   * make up for it, so the labels sit only a little further apart.
+   * Room beside each label for its hover fill. The gap between tabs is small
+   * to make up for it, just enough to keep neighbouring fills apart.
    */
   :host(:not([appearance='fill'])) {
     --c-tab-padding-inline: var(--c-spacing-md);
-    --c-tabs-tab-gap: var(--c-spacing-md);
+    --c-tabs-tab-gap: var(--c-spacing-sm);
   }
 
   /*
@@ -66,6 +71,21 @@ export default css`
     flex: 1;
     min-width: 0;
     gap: var(--c-tabs-tab-gap, var(--c-spacing-lg));
+  }
+
+  /*
+   * A row of tabs starts its first label and selected indicator at the strip's
+   * edge, in line with the content around it. The first tab's hover fill hangs
+   * past the edge instead. Equal-width tabs center their labels in their
+   * shares, and fill tabs sit inside a track, so they keep their padding.
+   */
+  :host(
+      :is([placement='block-start'], [placement='block-end']):not(
+          [appearance='fill']
+        ):not([equal-width])
+    )
+    .tabs__tab-group {
+    margin-inline-start: calc(-1 * var(--c-tab-padding-inline));
   }
 
   /*
@@ -168,6 +188,7 @@ export default css`
        the flex item open at its content's height. */
     min-block-size: 0;
     overflow-y: auto;
+    scrollbar-width: thin;
   }
 
   /*

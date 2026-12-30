@@ -27,7 +27,11 @@ it('leaves options disabled in its markup disabled when a group that arrives dis
     'craft-checkbox-group'
   ) as CraftCheckboxGroup;
   await group.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
+  await Promise.all(
+    [...group.querySelectorAll('craft-checkbox')].map(
+      (checkbox) => checkbox.updateComplete
+    )
+  );
 
   group.disabled = false;
   await group.updateComplete;

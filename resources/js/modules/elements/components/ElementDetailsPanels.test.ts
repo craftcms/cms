@@ -1,4 +1,5 @@
 import {setIconResolver} from '@craftcms/ui/utilities/icons';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {nothing} from 'lit';
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vite-plus/test';
 import {
@@ -113,10 +114,8 @@ function openIndex(): number {
 }
 
 async function settle(): Promise<void> {
-  for (let i = 0; i < 4; i++) {
-    await Promise.resolve();
-    await nextTick();
-  }
+  await flushPromises();
+  await nextTick();
 }
 
 /** Opens a panel from its trigger, leaving an already-open one alone. */

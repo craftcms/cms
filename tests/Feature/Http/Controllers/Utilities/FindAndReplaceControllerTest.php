@@ -17,7 +17,7 @@ beforeEach(function () {
 });
 
 test('unauthorized users cannot access find and replace utility', function () {
-    Cms::config()->disabledUtilities = [FindAndReplaceUtility::id()];
+    Cms::config()->cp->disabledUtilities = [FindAndReplaceUtility::id()];
 
     postJson(action(FindAndReplaceController::class), [
         'find' => 'oldtext',
@@ -33,7 +33,8 @@ test('can queue a find and replace job', function () {
         'find' => 'oldtext',
         'replace' => 'newtext',
     ])
-        ->assertRedirectBack();
+        ->assertOk()
+        ->assertJsonPath('message', 'Replace job dispatched.');
 
     Queue::assertPushed(FindAndReplace::class, fn (FindAndReplace $job) => $job->find === 'oldtext' && $job->replace === 'newtext');
 });

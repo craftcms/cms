@@ -69,6 +69,9 @@ it('resolves normalized cell values for their form inputs', function (array $col
     'date input' => [['type' => 'date'], '2026-04-17T13:45:00+00:00', '2026-04-17'],
     'time input in site timezone' => [['type' => 'time'], '2026-04-17T13:45:00+00:00', '06:45'],
     'normalized colour' => [['type' => 'color'], '#ABC', '#aabbcc'],
+    'link changed to text' => [['type' => 'singleline'], ['type' => 'url', 'value' => 'https://example.com'], null],
+    'link changed to number' => [['type' => 'number'], ['type' => 'url', 'value' => 'https://example.com'], null],
+    'link changed to color' => [['type' => 'color'], ['type' => 'url', 'value' => 'https://example.com'], null],
     'single-line text without line breaks' => [['type' => 'singleline'], "First\r\nsecond\nthird", 'First second third'],
     'multi-line text with line breaks' => [['type' => 'multiline'], "First\r\nsecond", "First\nsecond"],
     'configured select default' => [[
@@ -88,6 +91,17 @@ it('resolves normalized cell values for their form inputs', function (array $col
         'options' => [['label' => 'Draft', 'value' => 'draft', 'default' => true]],
     ], '', ''],
 ]);
+
+it('keeps the rows that fit when switching to static rows', function () {
+    $field = new Table([
+        'columns' => ['col1' => ['heading' => 'Name', 'type' => 'singleline']],
+        'staticRows' => true,
+        'defaults' => [['rowId' => 'first', 'col1' => '']],
+    ]);
+
+    expect($field->normalizeValue([['col1' => 'Ada'], ['col1' => 'Grace']], null))
+        ->toBe([['col1' => 'Ada', 'rowId' => 'first']]);
+});
 
 it('edits single-line cells in one-row textareas that keep their values on one line', function () {
     $field = new Table([

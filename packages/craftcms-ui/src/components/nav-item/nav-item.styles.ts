@@ -25,8 +25,9 @@ export default css`
   .nav-item {
     display: grid;
     gap: var(--c-spacing-md);
-    /* An item with no icon needs no prefix track. */
-    grid-template-columns: 1fr auto;
+    /* An item with no icon needs no prefix track. The label's track can
+       shrink below its longest word, which the label then truncates. */
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     text-decoration: none;
     color: var(--c-nav-item-color, inherit);
@@ -51,6 +52,8 @@ export default css`
   .nav-item__action-item {
     text-decoration: none;
     color: inherit;
+    overflow: hidden;
+    text-overflow: ellipsis;
     ${trimmedTextBoxStyles}
 
     &::after {
@@ -109,7 +112,7 @@ export default css`
 
   .nav-item--prefixed {
     padding-inline: var(--_prefixed-padding-inline);
-    grid-template-columns: var(--_prefix-size) 1fr auto;
+    grid-template-columns: var(--_prefix-size) minmax(0, 1fr) auto;
 
     /* The icon sits closer to the label than the row's gap allows. */
     > .nav-item__action-item {
@@ -128,7 +131,7 @@ export default css`
   :host([group]) .nav-item,
   .flyout__label {
     font-size: var(--c-text-sm);
-    font-weight: bold;
+    font-weight: 600;
   }
 
   /*
@@ -351,14 +354,9 @@ export default css`
           calc(100% - var(--c-spacing-xl)) 100%;
       }
 
-      /* Matches .cp-inner-scroller's thumb. */
+      /* Matches the CP's scrollbar thumb (see resources/css/cp.css). */
       .flyout:is(:hover, :focus-within) {
-        scrollbar-color: color-mix(
-            in oklab,
-            var(--color-slate-600),
-            var(--color-blue-500) 20%
-          )
-          transparent;
+        scrollbar-color: var(--color-slate-500) transparent;
       }
     }
   }

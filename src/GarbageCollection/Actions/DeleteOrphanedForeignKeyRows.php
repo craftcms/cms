@@ -21,7 +21,7 @@ class DeleteOrphanedForeignKeyRows extends GarbageCollectionAction
     {
         $this->components->task(
             'deleting orphaned foreign key rows',
-            function () {
+            function (): void {
                 // Find the orphaned rows a page at a time with plain SELECTs, which don't lock any rows,
                 // and delete each page in its own transaction.
                 // Foreign key checks stay enabled, so the deletions cascade and set columns to NULL as the schema says,
@@ -78,12 +78,12 @@ class DeleteOrphanedForeignKeyRows extends GarbageCollectionAction
         // (tables without one fall back to the foreign key values, which may match more rows).
         // Including the foreign key values means a row whose key changed since the SELECT won't be deleted.
         $keyColumns = array_values(array_unique([...$primaryKey, ...array_keys($columns)]));
-        $qualifiedKeyColumns = array_map(fn (string $column) => "child.$column", $keyColumns);
+        $qualifiedKeyColumns = array_map(fn (string $column): string => "child.$column", $keyColumns);
 
         $query = DB::table("$table as child")
             ->select($qualifiedKeyColumns)
             ->distinct()
-            ->whereNotExists(function (Builder $parent) use ($referencedTable, $columns) {
+            ->whereNotExists(function (Builder $parent) use ($referencedTable, $columns): void {
                 $parent->selectRaw('1')->from("$referencedTable as parent");
 
                 foreach ($columns as $column => $referencedColumn) {
@@ -107,7 +107,7 @@ class DeleteOrphanedForeignKeyRows extends GarbageCollectionAction
                 // Continue after the last page, skipping any rows that couldn't be deleted
                 ->when($lastKey !== null, fn (Builder $query) => $query->whereRowValues($qualifiedKeyColumns, '>', $lastKey))
                 ->get()
-                ->map(fn (object $row) => (array) $row)
+                ->map(fn (object $row): array => (array) $row)
                 ->all();
 
             if ($keys === []) {
@@ -116,7 +116,7 @@ class DeleteOrphanedForeignKeyRows extends GarbageCollectionAction
 
             try {
                 DB::transaction(fn () => DB::table($table)
-                    ->where(function (Builder $query) use ($keys) {
+                    ->where(function (Builder $query) use ($keys): void {
                         foreach ($keys as $key) {
                             $query->orWhere(fn (Builder $query) => $query->where($key));
                         }

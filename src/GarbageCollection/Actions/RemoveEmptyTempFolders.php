@@ -22,14 +22,14 @@ class RemoveEmptyTempFolders extends GarbageCollectionAction
     {
         $this->components->task(
             'removing empty temp folders',
-            function () {
+            function (): void {
                 $activeUploadFolderIds = UploadSession::query()
                     ->where('handler', AssetUploads::class)
                     ->whereNull('result')
                     ->where('expiresAt', '>', Query::prepareDateForDb(now()))
                     ->get(['parameters'])
                     ->pluck('parameters')
-                    ->map(fn (array $parameters) => (int) ($parameters['folderId'] ?? 0))
+                    ->map(fn (array $parameters): int => (int) ($parameters['folderId'] ?? 0))
                     ->filter()
                     ->unique()
                     ->values();

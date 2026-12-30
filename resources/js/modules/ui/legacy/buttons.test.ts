@@ -85,7 +85,7 @@ describe('createPasteButton', () => {
   it('creates a paste button with icon, default label, and class token', () => {
     const button = createPasteButton();
 
-    expect(button.icon).toBe('duplicate');
+    expect(button.icon).toBe('custom-icons/duplicate');
     expect(button.classList.contains('paste-btn')).toBe(true);
     expect(button.querySelector('.label')!.textContent).toBe('Paste elements');
   });

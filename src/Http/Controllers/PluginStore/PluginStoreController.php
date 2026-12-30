@@ -105,7 +105,7 @@ readonly class PluginStoreController
         return [
             'edition' => Edition::get()->handle(),
             'licensedEdition' => Edition::getLicensed()?->handle(),
-            'editions' => array_map(fn (Edition $edition) => $edition->handle(), Edition::cases()),
+            'editions' => array_map(fn (Edition $edition): string => $edition->handle(), Edition::cases()),
             'canTestEditions' => Edition::canTest(),
             'phpVersion' => PHP::version(),
             'composerPhpVersion' => $composerConfig['config']['platform']['php'] ?? null,

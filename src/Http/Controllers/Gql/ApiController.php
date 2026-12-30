@@ -11,6 +11,7 @@ use CraftCms\Cms\Gql\Exceptions\GqlException;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Gql\Http\Middleware\AuthenticateAccessToken;
+use CraftCms\Cms\Gql\Http\Middleware\AuthenticateStatefulRequest;
 use CraftCms\Cms\Http\Responses\GqlResponse;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Site\Sites as SiteSites;
@@ -18,6 +19,7 @@ use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Models\User as OAuthUser;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -31,7 +33,7 @@ use function CraftCms\Cms\t;
 /**
  * @since 6.0.0
  */
-readonly class ApiController extends GqlController
+readonly class ApiController extends GqlController implements HasMiddleware
 {
     /** The header that GraphQL tokens can be sent in, alongside a user’s access token in the Authorization header. */
     private const string GQL_TOKEN_HEADER = 'X-Craft-Gql-Token';
@@ -41,6 +43,16 @@ readonly class ApiController extends GqlController
         private Gql $gql,
         private SiteSites $sites,
     ) {}
+
+    /**
+     * Lets requests from stateful domains use the session, on every route to the API, including custom ones.
+     *
+     * @return list<class-string>
+     */
+    public static function middleware(): array
+    {
+        return [AuthenticateStatefulRequest::class];
+    }
 
     public function __invoke(Request $request): Response
     {
@@ -52,11 +64,11 @@ readonly class ApiController extends GqlController
 
         [$singleQuery, $queries] = $this->resolveQueries($request);
 
-        if ($this->generalConfig->maxGraphqlBatchSize && count($queries) > $this->generalConfig->maxGraphqlBatchSize) {
+        if ($this->generalConfig->gql->maxBatchSize && count($queries) > $this->generalConfig->gql->maxBatchSize) {
             abort(400, sprintf(
                 'No more than %s GraphQL %s can be executed in a single batch.',
-                $this->generalConfig->maxGraphqlBatchSize,
-                Str::plural('query', $this->generalConfig->maxGraphqlBatchSize),
+                $this->generalConfig->gql->maxBatchSize,
+                Str::plural('query', $this->generalConfig->gql->maxBatchSize),
             ));
         }
 
@@ -64,8 +76,8 @@ readonly class ApiController extends GqlController
         $cache = $request->headers->get('x-craft-gql-cache') ? ($cacheHeader === 'cache') : null;
 
         if ($cache !== null) {
-            $cacheSetting = $this->generalConfig->enableGraphqlCaching;
-            $this->generalConfig->enableGraphqlCaching = $cache;
+            $cacheSetting = $this->generalConfig->gql->enableCaching;
+            $this->generalConfig->gql->enableCaching = $cache;
         }
 
         $result = [];
@@ -111,12 +123,13 @@ readonly class ApiController extends GqlController
         }
 
         if (isset($cacheSetting)) {
-            $this->generalConfig->enableGraphqlCaching = $cacheSetting;
+            $this->generalConfig->gql->enableCaching = $cacheSetting;
         }
 
         $response = new GqlResponse($singleQuery ? reset($result) : $result);
 
-        if ($hasMutations || $cache === false) {
+        // Results for session requests can depend on the session, so keep them out of shared caches
+        if ($hasMutations || $cache === false || $schema->session) {
             $response->nocache();
         }
 
@@ -194,12 +207,18 @@ readonly class ApiController extends GqlController
             $schemaUid = (string) $requestHeaders->get('X-Craft-Gql-Schema');
 
             if ($schemaUid === '*') {
-                return GqlHelper::createFullAccessSchema();
+                $schema = GqlHelper::createFullAccessSchema();
+            } else {
+                $schema = $this->gql->getSchemaByUid($schemaUid);
+
+                abort_if(is_null($schema), 400, 'Invalid X-Craft-Gql-Schema header');
             }
 
-            $schema = $this->gql->getSchemaByUid($schemaUid);
-
-            abort_if(is_null($schema), 400, 'Invalid X-Craft-Gql-Schema header');
+            // Requests from stateful domains run with the session, so don’t change the cached schema
+            if ($request->attributes->get(AuthenticateStatefulRequest::ATTRIBUTE) === true) {
+                $schema = clone $schema;
+                $schema->session = true;
+            }
 
             return $schema;
         }
@@ -210,6 +229,14 @@ readonly class ApiController extends GqlController
 
         if ($oauthUser instanceof OAuthUser && ! $requestHeaders->has(self::GQL_TOKEN_HEADER)) {
             return $this->gql->getSchemaForUser($oauthUser->asElement(), $oauthUser->tokenCan(Gql::SCOPE_WRITE));
+        }
+
+        if ($request->attributes->get(AuthenticateStatefulRequest::ATTRIBUTE) === true) {
+            $schema = $this->resolveSessionSchema($request);
+
+            if ($schema) {
+                return $schema;
+            }
         }
 
         $token = $this->resolveToken($request, $this->gql);
@@ -233,6 +260,35 @@ readonly class ApiController extends GqlController
         }
 
         return $token->getSchema();
+    }
+
+    /**
+     * Returns the schema for a request from a first-party front end listed in the `security.statefulDomains` config
+     * setting, which {@see AuthenticateStatefulRequest} has checked.
+     *
+     * Signed-in users with permission to use the GraphQL API get the schema for their account, and everyone else gets
+     * the public schema, if it’s enabled. Either way, the schema can use the session.
+     */
+    private function resolveSessionSchema(Request $request): ?GqlSchema
+    {
+        $user = $request->craftUser();
+
+        if ($user?->can('accessGraphql')) {
+            $schema = $this->gql->getSchemaForUser($user->asElement());
+        } else {
+            $schema = $this->resolvePublicToken($this->gql)?->getSchema();
+
+            if (! $schema) {
+                return null;
+            }
+
+            // Don’t change the cached public schema
+            $schema = clone $schema;
+        }
+
+        $schema->session = true;
+
+        return $schema;
     }
 
     private function resolveToken(Request $request, Gql $gqlService): ?GqlToken
@@ -286,7 +342,7 @@ readonly class ApiController extends GqlController
     private function enforceSiteAccess(GqlSchema $schema): void
     {
         $allowedSites = GqlHelper::getAllowedSites($schema);
-        $allowedSiteIds = array_flip(array_map(fn (Site $site) => $site->id, $allowedSites));
+        $allowedSiteIds = array_flip(array_map(fn (Site $site): ?int => $site->id, $allowedSites));
 
         $currentSite = $this->sites->getCurrentSite();
 
@@ -336,7 +392,7 @@ readonly class ApiController extends GqlController
             'message' => $e->getMessage(),
             'file' => $e->getFile(),
             'line' => $e->getLine(),
-            'trace' => array_map(function (array $step) {
+            'trace' => array_map(function (array $step): array {
                 unset($step['args']);
 
                 return $step;

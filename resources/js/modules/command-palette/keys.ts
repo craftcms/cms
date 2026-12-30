@@ -58,8 +58,11 @@ function keyOf(key: string): Key {
       return {symbol: '[', name: t('Left bracket')};
     case ']':
       return {symbol: ']', name: t('Right bracket')};
-    default:
-      return {symbol: key, name: key};
+    default: {
+      // A physical letter key's code, such as `KeyM`, which shows as its letter
+      const letter = /^Key([A-Z])$/.exec(key)?.[1];
+      return letter ? {symbol: letter, name: letter} : {symbol: key, name: key};
+    }
   }
 }
 

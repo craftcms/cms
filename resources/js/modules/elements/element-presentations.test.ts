@@ -1,5 +1,6 @@
 import {
   afterEach,
+  beforeEach,
   describe,
   expect,
   it,
@@ -55,11 +56,16 @@ function consume(
 }
 
 async function settle(post: ReturnType<typeof respond>): Promise<void> {
-  await vi.waitFor(() => expect(post).toHaveBeenCalled());
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await vi.runOnlyPendingTimersAsync();
+  expect(post).toHaveBeenCalled();
 }
 
+beforeEach(() => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -158,7 +164,7 @@ describe('useElementPresentations()', () => {
     onTestFinished(() => scope.stop());
 
     broadcast({event: 'saveElement', id: 7});
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await vi.runOnlyPendingTimersAsync();
     expect(post).not.toHaveBeenCalled();
 
     elements.value = [{id: 7, siteId: 1}];
@@ -205,12 +211,12 @@ describe('useElementPresentations()', () => {
     ]);
 
     broadcast({event: 'saveElement', id: 7});
-    await vi.waitFor(() => expect(post).toHaveBeenCalled());
+    await settle(post);
     field.presentations.seed([{id: 7, label: 'Rendered later'}], 1, {
       replace: true,
     });
     answer();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await vi.runOnlyPendingTimersAsync();
 
     expect(field.presentations.get(7, 1)?.label).toBe('Rendered later');
   });
@@ -231,10 +237,10 @@ describe('useElementPresentations()', () => {
     const field = consume(list, [{id: 7, siteId: 1}]);
 
     broadcast({event: 'saveElement', id: 7});
-    await vi.waitFor(() => expect(post).toHaveBeenCalled());
+    await settle(post);
     consume(list, [{id: 7, siteId: 1}], [{id: 7, label: 'Old'}]);
     answer();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await vi.runOnlyPendingTimersAsync();
 
     expect(field.presentations.get(7, 1)?.label).toBe('Saved');
   });

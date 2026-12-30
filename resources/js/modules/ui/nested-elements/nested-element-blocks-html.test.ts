@@ -1,4 +1,5 @@
 import jquery from 'jquery';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {nextTick} from 'vue';
 import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import {
@@ -764,7 +765,7 @@ it('stops creating minimum blocks when the HTML owner form is removed', async ()
       },
     },
   });
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await flushPromises();
   expect(request).toHaveBeenCalledOnce();
 });
 
@@ -832,6 +833,11 @@ it.each([false, true])(
       'X-Craft-Ui-Root-Scope': JSON.stringify(scope),
       'X-Craft-Ui-Scope': JSON.stringify(scope),
     });
+    // The server builds the whole field, so it can't be asked for placeholders
+    // in place of the block this refresh is for.
+    expect(request.mock.calls[0]![2]?.headers).not.toHaveProperty(
+      'X-Craft-Ui-Reuse'
+    );
     expect(
       form.querySelector('input[name="editor[fields][body]"]')
     ).not.toBeNull();

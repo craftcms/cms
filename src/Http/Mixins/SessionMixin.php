@@ -120,16 +120,16 @@ class SessionMixin
 
     public function getSuccess(): Closure
     {
-        return fn () => Flash::getSuccess();
+        return fn (): ?string => Flash::getSuccess();
     }
 
     public function getError(): Closure
     {
-        return fn () => Flash::getError();
+        return fn (): ?string => Flash::getError();
     }
 
     public function getNotice(): Closure
     {
-        return fn () => Flash::getNotice();
+        return fn (): ?string => Flash::getNotice();
     }
 }

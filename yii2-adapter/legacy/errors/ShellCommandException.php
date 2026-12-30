@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -37,7 +38,6 @@ class ShellCommandException extends Exception
      * Creates a ShellCommandException from a [[Command]] object
      *
      * @param Command $command The failed Command object
-     * @return self|false
      */
     public static function createFromCommand(Command $command): self|false
     {
@@ -51,8 +51,6 @@ class ShellCommandException extends Exception
     }
 
     /**
-     * Constructor.
-     *
      * @param string $command The command that was executed
      * @param int $exitCode The command’s exit code
      * @param string|null $error The command’s error output

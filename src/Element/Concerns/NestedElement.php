@@ -23,8 +23,6 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * NestedElement
- *
  * @property ElementInterface|null $primaryOwner the primary owner element
  * @property ElementInterface|null $owner the owner element
  * @property int|null $primaryOwnerId the primary owner element’s ID
@@ -35,6 +33,8 @@ use RuntimeException;
  */
 trait NestedElement
 {
+    private const array OWNER_STATUSES = [Element::STATUS_ENABLED, Element::STATUS_DISABLED, Element::STATUS_ARCHIVED];
+
     /**
      * @var int|null Primary owner ID
      */
@@ -116,7 +116,7 @@ trait NestedElement
         return match ($handle) {
             'owner', 'primaryOwner' => [
                 /** @phpstan-ignore-next-line */
-                'map' => array_filter(array_map(function (NestedElementInterface $element) use ($handle) {
+                'map' => array_filter(array_map(function (NestedElementInterface $element) use ($handle): ?array {
                     $ownerId = match ($handle) {
                         'owner' => $element->getOwnerId(),
                         'primaryOwner' => $element->getPrimaryOwnerId(),
@@ -128,7 +128,7 @@ trait NestedElement
                     ] : null;
                 }, $sourceElements)),
                 'criteria' => [
-                    'status' => null,
+                    'status' => self::OWNER_STATUSES,
                 ],
             ],
             default => parent::eagerLoadingMap($sourceElements, $handle),
@@ -199,12 +199,12 @@ trait NestedElement
         }
 
         $sameSiteElements = isset($this->id, $this->elementQueryResult)
-            ? array_filter($this->elementQueryResult, fn (ElementInterface $element) => $element->siteId === $this->siteId)
+            ? array_filter($this->elementQueryResult, fn (ElementInterface $element): bool => $element->siteId === $this->siteId)
             : [];
 
-        if (! empty($sameSiteElements)) {
-            // Eager-load the primary owner for each of the elements in the result,
-            // as we're probably going to end up needing them too
+        if (in_array($this, $sameSiteElements, true)) {
+            // A clone can retain the original query result without being part of it.
+            // Eager loading that result would only populate the original elements.
             Elements::eagerLoadElements($this::class, $sameSiteElements, [
                 [
                     'path' => 'primaryOwner',
@@ -272,10 +272,10 @@ trait NestedElement
             }
 
             $sameSiteElements = isset($this->id, $this->elementQueryResult)
-                ? array_filter($this->elementQueryResult, fn (ElementInterface $element) => $element->siteId === $this->siteId)
+                ? array_filter($this->elementQueryResult, fn (ElementInterface $element): bool => $element->siteId === $this->siteId)
                 : [];
 
-            if (! empty($sameSiteElements)) {
+            if (in_array($this, $sameSiteElements, true)) {
                 // Eager-load the owner for each of the elements in the result,
                 // as we're probably going to end up needing them too
                 Elements::eagerLoadElements($this::class, $sameSiteElements, [
@@ -331,14 +331,14 @@ trait NestedElement
         return $this->_owners;
     }
 
-    /** @phpstan-return array{site: '*', preferSites: list<int|null>, unique: true, status: null, drafts: null, provisionalDrafts: null, revisions: null, trashed: null} */
+    /** @phpstan-return array{site: '*', preferSites: list<int|null>, unique: true, status: list<string>, drafts: null, provisionalDrafts: null, revisions: null, trashed: null} */
     private function ownerCriteria(): array
     {
         return [
             'site' => '*',
             'preferSites' => [$this->siteId],
             'unique' => true,
-            'status' => null,
+            'status' => self::OWNER_STATUSES,
             'drafts' => null,
             'provisionalDrafts' => null,
             'revisions' => null,
@@ -448,20 +448,12 @@ trait NestedElement
             return;
         }
 
-        if (! isset($this->sortOrder) && (! $isNew || $this->duplicateOf)) {
-            // figure out if we should proceed this way
-            // if we're dealing with an element that's being duplicated, and it has a draftId
-            // it means we're creating a draft of something
-            // if we're duplicating element via duplicate action - draftId would be empty
+        if (! isset($this->sortOrder)) {
             $elementId = null;
-
-            if ($this->duplicateOf) {
-                if ($this->draftId) {
-                    $elementId = $this->duplicateOf->id;
-                }
-            } else {
-                // if we're not duplicating, use this element's id
+            if (! $isNew) {
                 $elementId = $this->id;
+            } elseif ($this->draftId) {
+                $elementId = $this->duplicateOf?->id;
             }
 
             if ($elementId) {

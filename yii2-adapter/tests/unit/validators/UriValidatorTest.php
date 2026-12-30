@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,35 +8,26 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\test\mockclasses\models\ExampleModel;
 use craft\test\TestCase;
 use craft\validators\UriValidator;
 
 /**
- * Class UriValidatorTest.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2
  */
 class UriValidatorTest extends TestCase
 {
-    /**
-     * @var UriValidator
-     */
     protected UriValidator $uriValidator;
 
-    /**
-     * @var ExampleModel
-     */
     protected ExampleModel $model;
 
     /**
-     * @dataProvider validateValueDataProvider
-     * @param bool $mustValidate
-     * @param mixed $input
      * @param string|null $pattern
      */
+    #[DataProvider('validateValueDataProvider')]
     public function testValidateValue(bool $mustValidate, mixed $input, string $pattern = null): void
     {
         if ($pattern) {
@@ -45,15 +37,12 @@ class UriValidatorTest extends TestCase
         $validates = $this->uriValidator->validate($input);
 
         if ($mustValidate) {
-            self::assertTrue($validates);
+            $this->assertTrue($validates);
         } else {
-            self::assertFalse($validates);
+            $this->assertFalse($validates);
         }
     }
 
-    /**
-     * @return array
-     */
     public static function validateValueDataProvider(): array
     {
         return [
@@ -66,9 +55,6 @@ class UriValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->model = new ExampleModel();

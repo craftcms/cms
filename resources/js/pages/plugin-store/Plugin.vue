@@ -139,11 +139,7 @@
       :label="t('Couldn’t find that plugin.')"
     ></craft-empty>
 
-    <craft-callout
-      v-else-if="loadError === 'failed'"
-      variant="danger"
-      icon="triangle-exclamation"
-    >
+    <craft-callout v-else-if="loadError === 'failed'" variant="danger">
       {{ t('Couldn’t load the plugin.') }}
     </craft-callout>
 

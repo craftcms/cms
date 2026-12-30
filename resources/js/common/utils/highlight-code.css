@@ -50,3 +50,24 @@
   display: inline-block;
   min-width: 100%;
 }
+
+/* A diff's changed lines are colored across the whole block. */
+.language-diff :is(.th-inserted, .th-deleted, .th-meta) {
+  display: inline-block;
+  min-inline-size: 100%;
+}
+
+.language-diff .th-inserted {
+  background-color: var(--c-color-success-fill-normal);
+  color: var(--c-color-success-on-normal);
+}
+
+.language-diff .th-deleted {
+  background-color: var(--c-color-danger-fill-normal);
+  color: var(--c-color-danger-on-normal);
+}
+
+.language-diff .th-meta {
+  background-color: var(--c-color-info-fill-quiet);
+  color: var(--c-color-info-on-quiet);
+}

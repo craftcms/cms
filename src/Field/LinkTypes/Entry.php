@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Field\LinkTypes;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Entry\Conditions\ViewableConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
+use CraftCms\Cms\Gql\Resolvers\Elements\Entry as EntryResolver;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Support\Facades\ElementSources;
 use CraftCms\Cms\Support\Facades\Sections;
@@ -37,18 +38,24 @@ class Entry extends BaseElementLinkType
         return EntryElement::class;
     }
 
+    #[Override]
+    public static function elementResolverClass(): ?string
+    {
+        return EntryResolver::class;
+    }
+
     /** @param array<string, bool|list<string>|null> $config */
     public function __construct(array $config = [])
     {
         // Default showUnpermittedSections to true for existing Entries link types
-        if (! empty($config) && ! isset($config['showUnpermittedSections'])) {
+        if ($config !== [] && ! isset($config['showUnpermittedSections'])) {
             $config['showUnpermittedSections'] = true;
         }
 
         parent::__construct($config);
 
         // Add the “Viewable” rule by default
-        if (empty($config) && is_null($this->getSelectionCondition())) {
+        if ($config === [] && is_null($this->getSelectionCondition())) {
             $condition = $this->createSelectionCondition();
             $condition->getConditionRules()->addRule(new ViewableConditionRule(['value' => true]));
             $this->setSelectionCondition($condition);
@@ -89,7 +96,7 @@ class Entry extends BaseElementLinkType
 
         // Get all the native source keys, excluding URL-less sections
         $sources = ElementSources::getSources(self::elementType(), ElementSources::CONTEXT_FIELD)
-            ->filter(fn ($s) => (
+            ->filter(fn ($s): bool => (
                 $s['type'] === ElementSources::TYPE_NATIVE &&
                 ! isset($excludeKeys[$s['key']])
             ))
@@ -122,17 +129,18 @@ class Entry extends BaseElementLinkType
         if (! $this->showUnpermittedSections) {
             // get all the native & custom sources that user has permissions to view
             $permittedSources = ElementSources::getSources(EntryElement::class)
-                ->filter(fn ($source) => $source['type'] !== ElementSources::TYPE_HEADING)
+                ->filter(fn ($source): bool => $source['type'] !== ElementSources::TYPE_HEADING)
                 ->pluck('key')
                 ->flip()
                 ->all();
 
             $sourceKeys = $this->sources ?? Collection::make($this->availableSources())
-                ->map(fn (array $source) => $source['key'])
+                ->map(fn (array $source): string => $source['key'])
                 ->all();
 
             $config['sources'] = Collection::make((array) $sourceKeys)
-                ->filter(fn (string $sourceKey) => isset($permittedSources[$sourceKey]))
+                ->filter(fn (string $sourceKey): bool => isset($permittedSources[$sourceKey]))
+                ->values()
                 ->all();
         }
 

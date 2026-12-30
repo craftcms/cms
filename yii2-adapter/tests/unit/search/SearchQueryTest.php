@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace crafttests\unit\search;
 
+use Codeception\Attribute\DataProvider;
 use craft\search\SearchQuery;
 use craft\search\SearchQueryTerm;
 use craft\search\SearchQueryTermGroup;
@@ -35,12 +37,6 @@ class SearchQueryTest extends TestCase
         'phrase' => false,
     ];
 
-    /**
-     * @param SearchQueryTerm $token
-     * @param array|null $configOptions
-     * @param string|null $index
-     * @return SearchQueryTerm
-     */
     public function getWhatItShouldBe(SearchQueryTerm $token, ?array $configOptions, ?string $index): SearchQueryTerm
     {
         // Get whether the data provider gave us custom config options for this term based on the above searchParam
@@ -48,11 +44,6 @@ class SearchQueryTest extends TestCase
         return $this->createDefaultSearchQueryTermFromString($token->term, $config);
     }
 
-    /**
-     * @param string $term
-     * @param array $config
-     * @return SearchQueryTerm
-     */
     public function createDefaultSearchQueryTermFromString(string $term, array $config): SearchQueryTerm
     {
         if (!isset($config['term'])) {
@@ -64,19 +55,13 @@ class SearchQueryTest extends TestCase
 
     /**
      * Compare two searchQueryTerm objects to make sure they are the same.
-     *
-     * @param SearchQueryTerm $one
-     * @param SearchQueryTerm $two
      */
-    public function ensureIdenticalSearchTermObjects(SearchQueryTerm $one, SearchQueryTerm $two)
+    public function ensureIdenticalSearchTermObjects(SearchQueryTerm $one, SearchQueryTerm $two): void
     {
         $properties = ['subLeft', 'subRight', 'exclude', 'exact', 'attribute', 'term', 'phrase'];
-        self::assertSame(Arr::pluck((array) $one, $properties), Arr::pluck((array) $two, $properties));
+        $this->assertSame(Arr::pluck((array) $one, $properties), Arr::pluck((array) $two, $properties));
     }
 
-    /**
-     *
-     */
     public function testSearchQueryGrouping(): void
     {
         $search = new SearchQuery('i live OR die');
@@ -86,7 +71,7 @@ class SearchQueryTest extends TestCase
 
         $this->ensureIdenticalSearchTermObjects(new SearchQueryTerm($options), $search->getTokens()[0]);
 
-        self::assertInstanceOf(SearchQueryTermGroup::class, $search->getTokens()[1]);
+        $this->assertInstanceOf(SearchQueryTermGroup::class, $search->getTokens()[1]);
 
         $options['term'] = 'live';
         $this->ensureIdenticalSearchTermObjects(new SearchQueryTerm($options), $search->getTokens()[1]->terms[0]);
@@ -95,13 +80,10 @@ class SearchQueryTest extends TestCase
         $this->ensureIdenticalSearchTermObjects(new SearchQueryTerm($options), $search->getTokens()[1]->terms[1]);
     }
 
-    /**
-     *
-     */
     public function testOnlyOr(): void
     {
         $search = new SearchQuery('OR');
-        self::assertSame([], $search->getTokens());
+        $this->assertSame([], $search->getTokens());
     }
 
     /*
@@ -134,8 +116,8 @@ class SearchQueryTest extends TestCase
     {
         $search = new SearchQuery('search');
 
-        self::assertSame('search', $search->getQuery());
-        self::assertInstanceOf(SearchQueryTerm::class, $search->getTokens()[0]);
+        $this->assertSame('search', $search->getQuery());
+        $this->assertInstanceOf(SearchQueryTerm::class, $search->getTokens()[0]);
 
         $searchDefaults = new SearchQueryTerm([
             'exclude' => false,
@@ -152,18 +134,16 @@ class SearchQueryTest extends TestCase
     }
 
     /**
-     * @dataProvider searchQueryDataProviders
-     * @param string $query
-     * @param array|null $configOptions
      * @param int|null $sizeOfArray
      */
+    #[DataProvider('searchQueryDataProviders')]
     public function testSearchQuery(string $query, ?array $configOptions = null, int $sizeOfArray = null): void
     {
         $search = new SearchQuery($query);
 
         // If we have to count the array. Count the array.
         if ($sizeOfArray !== null) {
-            self::assertCount($sizeOfArray, $search->getTokens());
+            $this->assertCount($sizeOfArray, $search->getTokens());
         }
 
         // Loop through the given tokens.
@@ -175,10 +155,9 @@ class SearchQueryTest extends TestCase
     }
 
     /**
-     * @dataProvider searchQueryDataProviders
-     * @param string $query
      * @param array|null $configOptions
      */
+    #[DataProvider('searchQueryDataProviders')]
     public function testSearchQuerySortOrder(string $query, array $configOptions = null): void
     {
         $exploded = explode(' ', $query);
@@ -189,9 +168,6 @@ class SearchQueryTest extends TestCase
         }
     }
 
-    /**
-     *
-     */
     public static function searchQueryDataProviders(): array
     {
         // The $searchQueryTerm->term property will not contain the "" double quotes and will have ['phrase'] set to true
@@ -238,7 +214,7 @@ class SearchQueryTest extends TestCase
 
         return [
             ['i said "Hello"', ['2' => $quotedPhraseConfig], 3],
-            ['i said \'Hello\'', ['2' => $quotedPhraseConfig], 3],
+            ["i said 'Hello'", ['2' => $quotedPhraseConfig], 3],
             ['i said -Hello', ['2' => $excludeTermConfig], 3],
             ['i said *Hello', ['2' => $subtermLeft], 3],
             ['i said Hello*', ['2' => $subTermRight], 3],

@@ -17,8 +17,10 @@ it('empty usernames go last', function () {
     UserModel::firstOrFail()->update(['username' => null]);
     $firstUser = UserModel::firstOrFail();
     $secondUser = UserModel::factory()->create(['username' => 'z']);
+    $thirdUser = UserModel::factory()->create(['username' => 'a']);
 
-    expect(userQuery()->pluck('id')->all())->toBe([$secondUser->id, $firstUser->id]);
+    expect(userQuery()->ids())->toBe([$thirdUser->id, $secondUser->id, $firstUser->id])
+        ->and(userQuery()->inReverse()->ids())->toBe([$secondUser->id, $thirdUser->id, $firstUser->id]);
 });
 
 test('gets active users first', function () {
@@ -64,7 +66,7 @@ test('gets pending users first', function () {
 });
 
 it('can query by status', function (string $status, array $attributes, int $expectedCount) {
-    Cms::config()->cooldownDuration = 0;
+    Cms::config()->security->cooldownDuration = 0;
 
     UserModel::factory()->create($attributes);
 
@@ -79,7 +81,7 @@ it('can query by status', function (string $status, array $attributes, int $expe
 ]);
 
 it('leaves users whose cooldown has ended out of the locked status', function () {
-    Cms::config()->cooldownDuration = 300;
+    Cms::config()->security->cooldownDuration = 300;
 
     UserModel::factory()->create(['locked' => true, 'lockoutDate' => now('UTC')->subMinute()]);
     UserModel::factory()->create(['locked' => true, 'lockoutDate' => now('UTC')->subMinutes(10)]);

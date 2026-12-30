@@ -5,45 +5,66 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Field;
 
 use Closure;
-use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Data\EagerLoadPlan;
+use CraftCms\Cms\Element\Element;
+use CraftCms\Cms\Element\Events\SetEagerLoadedElements;
+use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Field\Concerns\ProvidesLinkField;
 use CraftCms\Cms\Field\Conditions\LinkFieldConditionRule;
+use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
 use CraftCms\Cms\Field\Contracts\InlineEditableFieldInterface;
 use CraftCms\Cms\Field\Contracts\InputSchemaFieldInterface;
 use CraftCms\Cms\Field\Contracts\MergeableFieldInterface;
 use CraftCms\Cms\Field\Contracts\TracksReferencesFieldInterface;
 use CraftCms\Cms\Field\Data\LinkData;
+use CraftCms\Cms\Field\Data\MissingLinkData;
 use CraftCms\Cms\Field\LinkTypes\BaseElementLinkType;
 use CraftCms\Cms\Field\LinkTypes\BaseLinkType;
 use CraftCms\Cms\Field\LinkTypes\Url as UrlType;
+use CraftCms\Cms\Gql\GqlHelper as Gql;
 use CraftCms\Cms\Gql\GqlInputSchema;
+use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Gql\Types\Generators\LinkDataType;
 use CraftCms\Cms\Gql\Types\Input\LinkData as LinkDataInput;
+use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Query;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\Number;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
+use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use Override;
+use ReflectionMethod;
+use WeakReference;
 
 use function CraftCms\Cms\t;
 
 /**
  * Link represents a Link field.
  *
+ * @phpstan-import-type EagerLoadingMap from ElementInterface
+ *
  * @since 6.0.0
  */
-class Link extends Field implements InlineEditableFieldInterface, InputSchemaFieldInterface, MergeableFieldInterface, TracksReferencesFieldInterface
+class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFieldInterface, InputSchemaFieldInterface, MergeableFieldInterface, TracksReferencesFieldInterface
 {
     use ProvidesLinkField;
+
+    /**
+     * @var array<class-string<BaseLinkType>, bool> Whether each link type’s elements can be eager-loaded
+     *
+     * @see canEagerLoad()
+     */
+    private static array $eagerLoadableTypes = [];
 
     #[Override]
     public static function displayName(): string
@@ -178,7 +199,7 @@ class Link extends Field implements InlineEditableFieldInterface, InputSchemaFie
                 ->instructions(t('The maximum length (in bytes) the field can hold.'))
                 ->control(Number::make('maxLength')->min(10)->value($this->maxLength)),
         )->when(
-            Cms::config()->enableGql,
+            app(GqlSettings::class)->enabled,
             fn (Ui $ui): Ui => $ui->add(
                 UiField::make(t('GraphQL Mode'))
                     ->control(Choice::make('graphqlMode')->options([
@@ -260,7 +281,160 @@ class Link extends Field implements InlineEditableFieldInterface, InputSchemaFie
             return $resolver->localize($value, $element);
         }
 
-        return $resolver->normalize($value);
+        if (is_array($value) && is_string($value['type'] ?? null) && ! isset(self::types()[$value['type']])) {
+            return is_string($value['value'] ?? null) && $value['value'] !== '' ? new MissingLinkData($value) : null;
+        }
+
+        $link = $resolver->normalize($value);
+
+        if ($link !== null && $link !== $value && $element !== null && isset($this->id, $this->handle) && self::canEagerLoad($link)) {
+            $this->setEagerLoader($link, $element, $this->id, $this->handle);
+        }
+
+        return $link;
+    }
+
+    #[Override]
+    public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
+    {
+        $link = $this->normalizeValue($value, $element);
+        if ($link instanceof MissingLinkData && $element && isset($this->handle)) {
+            // The picker can only remove an unavailable link, but it posts empty attributes for it.
+            $saved = $element->getFieldValue($this->handle);
+            if ($saved instanceof MissingLinkData && $saved->getType() === $link->getType() &&
+                $saved->serialize()['value'] === $link->serialize()['value']) {
+                return $saved;
+            }
+        }
+
+        return $link;
+    }
+
+    /**
+     * Fetches the link’s element together with the elements this field links to on the other elements from the same
+     * query, the first time it’s needed.
+     */
+    private function setEagerLoader(LinkData $link, ElementInterface $element, int $fieldId, string $handle): void
+    {
+        $owner = WeakReference::create($element);
+
+        $link->setEagerLoader(static function () use ($owner, $fieldId, $handle): void {
+            $element = $owner->get();
+
+            if (! isset($element->elementQueryResult)) {
+                return;
+            }
+
+            $valuesByType = [];
+            foreach ($element->elementQueryResult as $sibling) {
+                if ($sibling->getFieldLayout()?->getFieldByHandle($handle)?->id !== $fieldId) {
+                    continue;
+                }
+
+                $link = $sibling->getFieldValue($handle);
+
+                if ($link instanceof LinkData && self::canEagerLoad($link)) {
+                    $valuesByType[self::elementLinkType($link)::class][] = $link->serialize()['value'] ?? '';
+                }
+            }
+
+            foreach ($valuesByType as $type => $values) {
+                $type::preloadElements($values);
+            }
+        });
+    }
+
+    /**
+     * @param  list<ElementInterface>  $sourceElements
+     * @return list<EagerLoadingMap>|null|false
+     */
+    public function getEagerLoadingMap(array $sourceElements): array|null|false
+    {
+        $valuesByType = [];
+        foreach ($sourceElements as $sourceElement) {
+            $link = $sourceElement->getFieldValue((string) $this->handle);
+
+            if ($link instanceof LinkData && self::canEagerLoad($link)) {
+                $valuesByType[self::elementLinkType($link)::class][$sourceElement->id] = $link->serialize()['value'] ?? '';
+            }
+        }
+
+        $maps = [];
+        foreach ($valuesByType as $type => $values) {
+            array_push($maps, ...$type::eagerLoadingMaps($values));
+        }
+
+        return $maps ?: false;
+    }
+
+    /**
+     * Sets eager-loaded elements on the Link field values they were eager-loaded for, rather than on the elements,
+     * so the field values remain links.
+     *
+     * Aliased plans are left alone, so the elements are stored under the alias, as they are for other fields. Plans
+     * that could load other elements than the links resolve to are discarded, see loadsLinkedElement().
+     *
+     * @internal
+     */
+    public static function handleSetEagerLoadedElements(SetEagerLoadedElements $event): void
+    {
+        if ($event->plan->alias !== $event->plan->handle) {
+            return;
+        }
+
+        $handle = Str::after((string) $event->plan->handle, ':');
+
+        if (! $event->element->getFieldLayout()?->getFieldByHandle($handle) instanceof self) {
+            return;
+        }
+
+        $event->handled = true;
+
+        if ($event->elements === []) {
+            return;
+        }
+
+        $link = $event->element->getFieldValue($handle);
+
+        if ($link instanceof LinkData && self::loadsLinkedElement($event->plan)) {
+            $link->setEagerLoadedElement($event->elements[0]);
+        }
+    }
+
+    /**
+     * Returns whether the plan loads the elements the links resolve to.
+     *
+     * Plans with extra criteria or a query callback could load other elements, and plans limited to some sites could
+     * change which site a link without one resolves to.
+     */
+    private static function loadsLinkedElement(EagerLoadPlan $plan): bool
+    {
+        return $plan->configureQuery === null &&
+            $plan->siteIds === null &&
+            array_diff(array_keys($plan->criteria), ['status', 'drafts', 'revisions', 'withTransforms']) === [];
+    }
+
+    /**
+     * Returns the element link type of a link that can be eager-loaded.
+     */
+    private static function elementLinkType(LinkData $link): BaseElementLinkType
+    {
+        /** @var BaseElementLinkType */
+        return $link->getLinkType();
+    }
+
+    /**
+     * Returns whether the link’s element can be eager-loaded, which requires an element link type that fetches
+     * elements the default way.
+     */
+    private static function canEagerLoad(LinkData $link): bool
+    {
+        $type = $link->getLinkType()::class;
+
+        return self::$eagerLoadableTypes[$type] ??= is_subclass_of($type, BaseElementLinkType::class) &&
+            new ReflectionMethod($type, 'element')->class === BaseElementLinkType::class &&
+            new ReflectionMethod($type, 'elementQuery')->class === BaseElementLinkType::class &&
+            new ReflectionMethod($type, 'referencedElementsQuery')->class === BaseElementLinkType::class;
     }
 
     #[Override]
@@ -274,11 +448,22 @@ class Link extends Field implements InlineEditableFieldInterface, InputSchemaFie
     public function getElementRules(ElementInterface $element): array
     {
         return [
-            function (string $attribute, ?LinkData $value, Closure $fail) {
+            function (string $attribute, ?LinkData $value, Closure $fail) use ($element): void {
                 if ($value === null) {
                     return;
                 }
-                $error = $this->linkResolver()->validate($value, $this->getUiLabel());
+                if ($value instanceof MissingLinkData) {
+                    $source = $element->propagatingFrom ?? $element;
+                    $changed = $source instanceof Element && $source->resaving
+                        ? in_array($this->handle, $source->getExplicitlyDirtyFields(), true)
+                        : $source->isFieldDirty($this->handle);
+                    if ($changed) {
+                        $fail(t('This link type is no longer available.'));
+                    }
+
+                    return;
+                }
+                $error = $this->linkResolver()->validate($value, ':attribute');
 
                 if ($error !== null) {
                     $fail($error);
@@ -308,8 +493,7 @@ class Link extends Field implements InlineEditableFieldInterface, InputSchemaFie
     #[Override]
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
-        /** @var LinkData|null $value */
-        $html = (string) ($value?->getLink() ?? '');
+        $html = $value instanceof LinkData ? (string) $value->getLink() : '';
 
         return $html === '' ? '' : Html::tag('craft-link', $html);
     }
@@ -325,25 +509,78 @@ class Link extends Field implements InlineEditableFieldInterface, InputSchemaFie
         return $this->getPreviewHtml($value, new EntryElement);
     }
 
+    /** @return array{name:string|null, type:Type, resolve:Closure} */
     #[Override]
-    public function getContentGqlType(): Type
+    public function getContentGqlType(): array
     {
-        if (! $this->fullGraphqlData) {
-            return parent::getContentGqlType();
-        }
+        return [
+            'name' => $this->handle,
+            'type' => $this->fullGraphqlData ? LinkDataType::generateType($this) : Type::string(),
+            'resolve' => function ($source, array $arguments, $context, ResolveInfo $resolveInfo) {
+                $value = $source->getFieldValue(Gql::getFieldNameWithAlias($resolveInfo, $source, $context));
 
-        return LinkDataType::generateType($this);
+                // Leave out links to elements the schema can't query
+                if ($value instanceof LinkData && ! self::canQueryLinkedElementWithGql($value)) {
+                    $value = null;
+                }
+
+                return Gql::applyDirectives($source, $resolveInfo, $value);
+            },
+        ];
     }
 
-    /** @return Type|array{name: string, type: Type, description: string|null} */
+    /**
+     * Returns whether the active GraphQL schema can query the element a link links to, if it links to one.
+     *
+     * @internal
+     */
+    public static function canQueryLinkedElementWithGql(LinkData $link): bool
+    {
+        $element = $link->getElement();
+        if (! $element instanceof ElementInterface) {
+            return true;
+        }
+
+        // Use the link's own type, which may no longer be one of the field's types
+        $linkType = $link->getLinkType();
+        $resolverClass = $linkType instanceof BaseElementLinkType ? $linkType::elementResolverClass() : null;
+        if ($resolverClass === null) {
+            return true;
+        }
+
+        $allowedSiteIds = array_map(fn (Site $site): int => $site->id, Gql::getAllowedSites());
+        if (! in_array($element->siteId, $allowedSiteIds, true)) {
+            return false;
+        }
+
+        // Check the linked element itself through the schema-scoped query, with the default status and without
+        // drafts or revisions, unless the schema can query them
+        $arguments = [
+            'id' => $element->id,
+            'siteId' => $element->siteId,
+            'drafts' => Gql::canQueryDrafts() ? null : false,
+            'revisions' => Gql::canQueryRevisions() ? null : false,
+        ];
+        if (Gql::canQueryInactiveElements()) {
+            $arguments['status'] = null;
+        }
+
+        $query = $resolverClass::prepareRootQuery($arguments);
+
+        return $query instanceof ElementQueryInterface && $query->exists();
+    }
+
+    /** @return array{name: string, type: Type, description: string|null, inputSchema: array<string, mixed>} */
     #[Override]
     public function getContentGqlMutationArgumentType(): Type|array
     {
-        if (! $this->fullGraphqlData) {
-            return parent::getContentGqlMutationArgumentType();
-        }
-
-        return LinkDataInput::getType();
+        return [
+            'name' => $this->handle,
+            'type' => $this->fullGraphqlData ? LinkDataInput::getType() : Type::string(),
+            'description' => $this->instructions,
+            // MCP describes values nested in other fields’ input, such as Matrix entries, with this field’s own schema
+            'inputSchema' => $this->getInputSchema(),
+        ];
     }
 
     public function getReferenceTargetIds(ElementInterface $element): array
@@ -372,6 +609,20 @@ class Link extends Field implements InlineEditableFieldInterface, InputSchemaFie
     /** @return array<string, mixed> */
     public function getInputSchema(): array
     {
-        return GqlInputSchema::fromType($this->getContentGqlMutationArgumentType());
+        // MCP accepts whole links whatever the GraphQL mode is, and still accepts the URL strings that fields in the
+        // “URL only” mode took before
+        $schema = GqlInputSchema::fromType(LinkDataInput::getType());
+        $schema['type'] = ['object', 'string', 'null'];
+
+        // LinkDataInput is shared by all Link fields, so leave out the advanced fields this one doesn’t show
+        $accepted = ['type', 'value', 'label', ...$this->advancedFields];
+        if (in_array('download', $this->advancedFields)) {
+            $accepted[] = 'filename';
+        }
+        $schema['properties'] = array_intersect_key($schema['properties'], array_flip($accepted));
+        // MCP merges link values with the current ones
+        $schema['description'] = 'A string, such as a URL or an element reference tag, changes only the link’s URL and keeps its label and advanced attributes. Advanced attributes left out of an object keep their current values. Set one to null to clear it.';
+
+        return $schema;
     }
 }

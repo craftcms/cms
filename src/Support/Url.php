@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Support;
 
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\RequestedSite;
+use CraftCms\Cms\Http\Middleware\StripSiteBasePath;
 use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Site\Exceptions\SiteNotFoundException;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -32,11 +33,7 @@ class Url extends \Illuminate\Support\Facades\URL
         }
 
         // Make sure it's not a Windows file path
-        if (preg_match('/^[a-z]:(?:$|\\\)/i', $url)) {
-            return false;
-        }
-
-        return true;
+        return ! preg_match('/^[a-z]:(?:$|\\\)/i', $url);
     }
 
     /**
@@ -81,7 +78,7 @@ class Url extends \Illuminate\Support\Facades\URL
     /** @param array<string, mixed> $params */
     public static function buildQuery(array $params): string
     {
-        if (empty($params)) {
+        if ($params === []) {
             return '';
         }
 
@@ -165,7 +162,7 @@ class Url extends \Illuminate\Support\Facades\URL
         [$url, $params, $fragment] = self::_extractParams($url);
 
         // Remove the params
-        if (! empty($except)) {
+        if ($except !== []) {
             foreach (array_keys($params) as $param) {
                 if (! in_array($param, $except)) {
                     unset($params[$param]);
@@ -190,7 +187,7 @@ class Url extends \Illuminate\Support\Facades\URL
         $url = static::urlWithScheme($url, $scheme);
 
         return static::urlWithParams($url, [
-            Cms::config()->tokenParam => $token,
+            Cms::config()->routing->tokenParam => $token,
         ]);
     }
 
@@ -351,7 +348,7 @@ class Url extends \Illuminate\Support\Facades\URL
     public static function actionUrl(string $path = '', array|string|null $params = null, ?string $scheme = null): string
     {
         $generalConfig = Cms::config();
-        $path = $generalConfig->actionTrigger.'/'.trim($path, '/');
+        $path = $generalConfig->routing->actionTrigger.'/'.trim($path, '/');
 
         if ($generalConfig->headlessMode || request()->isCpRequest()) {
             $path = static::prependCpTrigger($path);
@@ -391,7 +388,7 @@ class Url extends \Illuminate\Support\Facades\URL
      */
     public static function getSchemeForTokenizedUrl(bool $cp = false): string
     {
-        $useSslOnTokenizedUrls = Cms::config()->useSslOnTokenizedUrls;
+        $useSslOnTokenizedUrls = Cms::config()->routing->useSslOnTokenizedUrls;
 
         // If they've explicitly set `useSslOnTokenizedUrls` to true, use https.
         if ($useSslOnTokenizedUrls === true) {
@@ -453,8 +450,8 @@ class Url extends \Illuminate\Support\Facades\URL
     {
         // Is a custom base control panel URL being defined in the config?
         $generalConfig = Cms::config();
-        if ($generalConfig->baseCpUrl) {
-            return rtrim($generalConfig->baseCpUrl, '/').'/';
+        if ($generalConfig->routing->baseCpUrl) {
+            return rtrim($generalConfig->routing->baseCpUrl, '/').'/';
         }
 
         return self::fallbackBaseUrl();
@@ -509,7 +506,7 @@ class Url extends \Illuminate\Support\Facades\URL
      */
     public static function prependCpTrigger(string $path): string
     {
-        $cpTrigger = trim((string) Cms::config()->cpTrigger, '/');
+        $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
         $path = trim($path, '/');
 
         if ($cpTrigger !== '' && ($path === $cpTrigger || str_starts_with($path, "$cpTrigger/"))) {
@@ -524,7 +521,7 @@ class Url extends \Illuminate\Support\Facades\URL
      */
     public static function stripCpTrigger(string $path): string
     {
-        $cpTrigger = trim((string) Cms::config()->cpTrigger, '/');
+        $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
         $path = trim($path, '/');
 
         if ($cpTrigger === '') {
@@ -575,35 +572,34 @@ class Url extends \Illuminate\Support\Facades\URL
             }
         } else {
             // token/siteToken/preview params
-            if (! isset($params[$generalConfig->siteToken]) && ($siteToken = $request->siteToken()) !== null) {
-                $params[$generalConfig->siteToken] = $siteToken;
+            if (! isset($params[$generalConfig->routing->siteToken]) && ($siteToken = $request->siteToken()) !== null) {
+                $params[$generalConfig->routing->siteToken] = $siteToken;
             }
-            if ($request->isSiteRequest()) {
+            // Action URLs don't need tokens or preview params
+            if ($addToken && $request->isSiteRequest()) {
                 if (
-                    $addToken &&
-                    ! isset($params[$generalConfig->tokenParam]) &&
+                    ! isset($params[$generalConfig->routing->tokenParam]) &&
                     ($token = $request->getToken()) !== null &&
                     app(RouteTokens::class)->getRemainingTokenUsages($token) !== 0
                 ) {
-                    $params[$generalConfig->tokenParam] = $token;
+                    $params[$generalConfig->routing->tokenParam] = $token;
                 }
 
                 if (
-                    ! isset($params['x-craft-preview']) &&
                     ! isset($params['x-craft-live-preview']) &&
-                    $request->isPreview()
+                    $request->isPreview() &&
+                    ($previewToken = $request->query('x-craft-live-preview')) !== null
                 ) {
-                    if (($previewToken = $request->query('x-craft-preview')) !== null) {
-                        $params['x-craft-preview'] = $previewToken;
-                    } elseif (($previewToken = $request->query('x-craft-live-preview')) !== null) {
-                        $params['x-craft-live-preview'] = $previewToken;
-                    }
+                    $params['x-craft-live-preview'] = $previewToken;
                 }
             }
         }
 
         if ($useRequestHostInfo) {
-            $baseUrl = self::fallbackBaseUrl();
+            $appRoot = $request->attributes->get(StripSiteBasePath::ROOT_ATTRIBUTE);
+            $baseUrl = ! $cpUrl && is_string($appRoot)
+                ? url(Str::after($request->root(), $appRoot))
+                : self::fallbackBaseUrl();
         } elseif ($cpUrl) {
             $baseUrl = static::baseCpUrl();
         } elseif ($baseUrl === null) {
@@ -623,7 +619,7 @@ class Url extends \Illuminate\Support\Facades\URL
         if ($path) {
             $url = rtrim($baseUrl, '/').'/'.trim($path, '/');
 
-            if (! $cpUrl && $generalConfig->addTrailingSlashesToUrls && ! preg_match('/\.[^\/]+$/', $url)) {
+            if (! $cpUrl && $generalConfig->routing->addTrailingSlashesToUrls && ! preg_match('/\.[^\/]+$/', $url)) {
                 $url .= '/';
             }
         } elseif ($cpUrl) {
@@ -631,7 +627,7 @@ class Url extends \Illuminate\Support\Facades\URL
         } else {
             $url = rtrim($baseUrl, '/');
 
-            if ($url === '' || $generalConfig->addTrailingSlashesToUrls) {
+            if ($url === '' || $generalConfig->routing->addTrailingSlashesToUrls) {
                 $url .= '/';
             }
         }

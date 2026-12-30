@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Database\Factories\UserFactory;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Http\Controllers\Users\SaveUserController;
+use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
 
 use function Pest\Laravel\actingAs;
@@ -252,4 +256,117 @@ it('does not set affiliated site when editing another user', function () {
     $updatedUser = User::find()->id($targetUser->id)->one();
     expect($updatedUser)->not->toBeNull();
     expect($updatedUser->affiliatedSiteId)->toBeNull();
+});
+
+it('saves the posted affiliated site on a multi-site install', function () {
+    $secondSite = Site::factory()->create();
+    Sites::refreshSites();
+    $primarySiteId = Sites::getPrimarySite()->id;
+
+    $admin = UserFactory::new()->admin()->createElement();
+    $targetUser = UserFactory::new()->createElement();
+    DB::table(Table::USERS)->where('id', $targetUser->id)->update(['affiliatedSiteId' => $secondSite->id]);
+
+    actingAs($admin)->post(action(SaveUserController::class), [
+        'userId' => $targetUser->id,
+        'affiliatedSiteId' => (string) $primarySiteId,
+    ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect(DB::table(Table::USERS)->where('id', $targetUser->id)->value('affiliatedSiteId'))->toBe($primarySiteId);
+});
+
+it('saves and clears a user affiliated with a deleted site', function () {
+    $deletedSite = Site::factory()->create();
+    DB::table(Table::SITES)->where('id', $deletedSite->id)->update(['dateDeleted' => now()]);
+    Sites::refreshSites();
+
+    $admin = UserFactory::new()->admin()->createElement();
+    $targetUser = UserFactory::new()->createElement();
+    DB::table(Table::USERS)->where('id', $targetUser->id)->update(['affiliatedSiteId' => $deletedSite->id]);
+
+    actingAs($admin)->post(action(SaveUserController::class), [
+        'userId' => $targetUser->id,
+        'firstName' => 'Updated',
+    ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect(User::find()->id($targetUser->id)->one()->firstName)->toBe('Updated');
+    expect(DB::table(Table::USERS)->where('id', $targetUser->id)->value('affiliatedSiteId'))->toBe($deletedSite->id);
+
+    actingAs($admin)->post(action(SaveUserController::class), [
+        'userId' => $targetUser->id,
+        'affiliatedSiteId' => '',
+    ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect(DB::table(Table::USERS)->where('id', $targetUser->id)->value('affiliatedSiteId'))->toBeNull();
+});
+
+it('rejects an invalid affiliated site', function (Closure $affiliatedSiteId) {
+    $secondSite = Site::factory()->create();
+    Sites::refreshSites();
+
+    $admin = UserFactory::new()->admin()->createElement();
+    $targetUser = UserFactory::new()->createElement();
+    DB::table(Table::USERS)->where('id', $targetUser->id)->update(['affiliatedSiteId' => $secondSite->id]);
+
+    actingAs($admin)->postJson(action(SaveUserController::class), [
+        'userId' => $targetUser->id,
+        'affiliatedSiteId' => $affiliatedSiteId(),
+    ])
+        ->assertBadRequest()
+        ->assertJsonValidationErrors('affiliatedSiteId');
+
+    expect(DB::table(Table::USERS)->where('id', $targetUser->id)->value('affiliatedSiteId'))->toBe($secondSite->id);
+})->with([
+    'unknown site' => fn () => (string) (DB::table(Table::SITES)->max('id') + 100),
+    'zero' => fn () => '0',
+    'non-numeric' => fn () => 'not-a-site',
+    'numeric prefix' => fn () => Sites::getPrimarySite()->id.'invalid',
+]);
+
+it('only lets admins change another admin’s email and password reset requirement', function (bool $editorIsAdmin, bool $targetIsAdmin, bool $expectChanged) {
+    $editor = UserFactory::new()
+        ->admin($editorIsAdmin)
+        ->withPermissions(['accessCp', 'viewUsers', 'editUsers', 'administrateUsers'])
+        ->createElement();
+    $targetUser = UserFactory::new()->admin($targetIsAdmin)->createElement();
+    $originalEmail = $targetUser->email;
+
+    actingAs($editor)->post(action(SaveUserController::class), [
+        'userId' => $targetUser->id,
+        'email' => 'changed@example.com',
+        'passwordResetRequired' => '1',
+        'password' => 'password',
+    ])->assertRedirect();
+
+    $updatedUser = User::find()->id($targetUser->id)->status(null)->addSelect('passwordResetRequired')->first();
+    expect($updatedUser->email)->toBe($expectChanged ? 'changed@example.com' : $originalEmail);
+    expect($updatedUser->passwordResetRequired)->toBe($expectChanged);
+})->with([
+    'non-admin editing a non-admin' => [false, false, true],
+    'non-admin editing an admin' => [false, true, false],
+    'admin editing an admin' => [true, true, true],
+]);
+
+it('does not let a non-admin change an admin’s email through request attributes', function () {
+    $editor = UserFactory::new()
+        ->withPermissions(['accessCp', 'viewUsers', 'editUsers', 'administrateUsers'])
+        ->createElement();
+    $admin = UserFactory::new()->admin()->createElement();
+    $nonAdmin = UserFactory::new()->createElement();
+    $originalEmail = $admin->email;
+
+    actingAs($editor);
+    Session::passwordConfirmed();
+
+    $admin->setAttributesFromRequest(['email' => 'changed@example.com']);
+    $nonAdmin->setAttributesFromRequest(['email' => 'changed@example.com']);
+
+    expect($admin->email)->toBe($originalEmail);
+    expect($nonAdmin->email)->toBe('changed@example.com');
 });

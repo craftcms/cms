@@ -362,7 +362,7 @@ it('returns false for built-in abilities via __call', function (string $ability)
     $user = UserModel::factory()->create();
     $element = createElementPolicyElement();
 
-    $result = $this->policy->$ability($user, $element);
+    $result = $this->policy->{$ability}($user, $element);
 
     expect($result)->toBeFalse();
 })->with([

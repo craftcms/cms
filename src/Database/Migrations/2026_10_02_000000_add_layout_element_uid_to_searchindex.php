@@ -25,7 +25,7 @@ return new class extends Migration
             Schema::table(Table::SEARCHINDEX, fn (Blueprint $table) => $table->dropPrimary());
         }
 
-        Schema::table(Table::SEARCHINDEX, function (Blueprint $table) {
+        Schema::table(Table::SEARCHINDEX, function (Blueprint $table): void {
             $table->char('layoutElementUid', 36)->default('0')->after('fieldId');
             $table->primary(['elementId', 'attribute', 'fieldId', 'layoutElementUid', 'siteId']);
         });

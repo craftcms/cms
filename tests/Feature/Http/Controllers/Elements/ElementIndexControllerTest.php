@@ -19,6 +19,7 @@ use CraftCms\Cms\Entry\Conditions\EntryCondition;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Conditions\TextFieldConditionRule;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
@@ -289,6 +290,17 @@ it('returns different filtered and unfiltered counts when filters are applied', 
         ->assertJsonPath('unfilteredTotal', 2);
 });
 
+it('ignores query builder conditions in count-elements criteria', function (string $key) {
+    EntryModel::factory()->count(2)->create();
+
+    $entry = Entry::find()->status(null)->orderBy('elements.id')->first();
+
+    ($this->postIndexAction)('count-elements', [
+        'criteria' => [$key => [['elements.id', '=', $entry->id]]],
+    ])->assertOk()
+        ->assertJsonPath('total', 2);
+})->with(['whereNot', 'orWhereNot']);
+
 it('requires the whole owner scope for embedded index routes that name an owner', function () {
     EntryModel::factory()->create();
 
@@ -343,8 +355,8 @@ it('preserves the legacy action route contract for get-elements', function () {
     EntryModel::factory()->create();
 
     postJson('/'.implode('/', array_filter([
-        Cms::config()->cpTrigger,
-        Cms::config()->actionTrigger,
+        Cms::config()->routing->cpTrigger,
+        Cms::config()->routing->actionTrigger,
         'element-indexes/get-elements',
     ])), [
         'context' => ElementSources::CONTEXT_INDEX,
@@ -378,6 +390,22 @@ it('reopens an author filter with its selected user', function () {
     ])->assertOk();
 
     expect($response->json('builder.value.conditionRules.rules.0.elementIds'))->toBe([$author->id]);
+});
+
+it('reopens a filter after its last field was deleted', function () {
+    $uid = (string) Str::uuid();
+    ($this->postIndexAction)('filter-hud', [
+        'id' => 'filters',
+        'conditionConfig' => [
+            'class' => EntryCondition::class,
+            'elementType' => Entry::class,
+            'conditionRules' => [[
+                'uid' => $uid,
+                'class' => TextFieldConditionRule::class,
+                'fieldUid' => (string) Str::uuid(),
+            ]],
+        ],
+    ])->assertOk()->assertJsonPath("builder.rules.$uid.label", 'Missing');
 });
 
 it('accepts the modern filter HUD source descriptor', function () {
@@ -578,6 +606,9 @@ it('lists trashed nested entries in an embedded index, unlinked and without acti
         'source' => '__IMP__',
         'status' => 'trashed',
         'viewMode' => 'table',
+        'fieldLayouts' => $props['index']['initial']['fieldLayouts'],
+        'columns' => ["field:{$fixture['columnField']->uid}"],
+        'editable' => true,
     ])->assertOk();
 
     expect(array_slice($response->json('statusOptions.*.value'), -2))->toBe(['drafts', 'trashed'])
@@ -585,6 +616,8 @@ it('lists trashed nested entries in an embedded index, unlinked and without acti
         ->and($response->json('data.0.cpEditUrl'))->toBeNull()
         ->and($response->json('data.0.editUrl'))->toBeNull()
         ->and($response->json('data.0.actionMenuItems'))->toBe([])
+        ->and($response->json('data.0'))->not->toHaveKey('inlineEditable')
+        ->and($response->json('data.0'))->not->toHaveKey('inlineInputHtml')
         ->and($response->json('actions.0.label'))->toBe('Restore');
 });
 
@@ -649,24 +682,29 @@ it('scopes a read-only embedded Matrix index without granting mutation access', 
         ->and(SessionAuth::checkAuthorization("reorderNestedElements::{$owner->id}::field:matrixField"))->toBeFalse();
 })->with(['canonical owner' => false, 'revision owner' => true]);
 
-it('uses grid directions for embedded Matrix card actions', function () {
-    $fixture = embeddedMatrixIndexFixture(titles: ['Nested entry']);
+it('uses grid directions on initial and reloaded embedded Matrix cards', function () {
+    $fixture = embeddedMatrixIndexFixture(['includeTableView' => false, 'defaultIndexViewMode' => 'cards']);
     $props = $fixture['field']->uiControl(new FieldContext(path: 'matrixField', element: $fixture['owner']))->props();
+    $initial = $props['index']['initial'];
 
     $response = postJson(action([ElementIndexController::class, 'getElements']), [
         ...$props['manager'],
-        ...$props['index'],
         'elementType' => Entry::class,
         'context' => ElementSources::CONTEXT_EMBEDDED_INDEX,
-        'source' => '*',
+        'source' => '__IMP__',
+        'per_page' => 1,
+        'allowedViewModes' => ['cards'],
         'viewMode' => 'cards',
         'showInGrid' => true,
-    ])->assertOk();
+    ])->assertOk()->assertJsonPath('data.0.id', $initial['data'][0]['id']);
 
-    $labels = array_column($response->json('data.0.actionMenuItems'), 'label');
-
-    expect($labels)->toContain('Move forward', 'Move backward', 'Paste entry before')
-        ->not()->toContain('Move up', 'Move down', 'Paste entry above');
+    foreach ([$initial, $response->json()] as $index) {
+        expect($index['viewState']['mode'])->toBe('cards')
+            ->and($index['data'][0]['ownerId'])->toBe($fixture['owner']->id)
+            ->and(array_column($index['data'][0]['actionMenuItems'], 'label'))
+            ->toContain('Move forward', 'Move backward', 'Paste entry before')
+            ->not->toContain('Move up', 'Move down', 'Paste entry above');
+    }
 });
 
 it('uses the validated owner site for embedded Matrix rows', function () {
@@ -747,3 +785,21 @@ it('uses the validated owner site for embedded Matrix rows', function () {
                 ! str_contains($titles, 'Primary site child');
         });
 });
+
+it('rejects element ID templates in filter hud conditions', function (bool $serialized) {
+    $config = [
+        'class' => EntryCondition::class,
+        'elementType' => Entry::class,
+        'conditionRules' => [
+            ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '{{ currentUser.id }}'],
+        ],
+    ];
+
+    ($this->postIndexAction)('filter-hud', [
+        'id' => 'filters',
+        ...($serialized ? ['serialized' => http_build_query(['condition' => $config])] : ['conditionConfig' => $config]),
+    ])->assertJsonValidationErrorFor('conditionConfig');
+})->with([
+    'conditionConfig' => [false],
+    'serialized' => [true],
+]);

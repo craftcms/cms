@@ -38,6 +38,8 @@ export interface BulkActionItem {
   selectionAttribute?: keyof ElementCapabilities;
   /** How many rows must be selected for the action, when it takes an exact number, such as Compare's two. */
   selectionCount?: number;
+  /** Whether the selected elements' deletion blockers are shown before the action is performed, as Delete's are. */
+  deletionBlockers?: boolean;
   /** The primitive action descriptor. Ignored when `onClick` is set; absent for disabled/placeholder items. */
   action?:
     | {

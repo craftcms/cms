@@ -53,7 +53,7 @@ class PruneRevisionsCommand extends Command
 
         $this->components->task(
             'Finding elements with too many revisions',
-            function () use ($maxRevisions, $sectionIds, $connection, &$elements) {
+            function () use ($maxRevisions, $sectionIds, $connection, &$elements): void {
                 $elements = $this->elementsWithExtraRevisions($connection, $sectionIds, $maxRevisions);
             },
         );
@@ -114,7 +114,7 @@ class PruneRevisionsCommand extends Command
     {
         $handles = str((string) $this->option('section'))
             ->explode(',')
-            ->map(fn (string $handle) => trim($handle))
+            ->map(fn (string $handle): string => trim($handle))
             ->filter()
             ->values();
 
@@ -124,7 +124,7 @@ class PruneRevisionsCommand extends Command
             }
 
             $options = Sections::getAllSections()
-                ->mapWithKeys(fn ($section) => [$section->handle => sprintf('%s (%s)', $section->name, $section->handle)])
+                ->mapWithKeys(fn ($section): array => [$section->handle => sprintf('%s (%s)', $section->name, $section->handle)])
                 ->all();
 
             if ($options === []) {
@@ -175,8 +175,8 @@ class PruneRevisionsCommand extends Command
             label: 'What is the max number of revisions an element can have?',
             default: (string) $generalConfig->maxRevisions,
             required: true,
-            transform: fn (string $value) => trim($value),
-            validate: fn (string $value) => filter_var($value, FILTER_VALIDATE_INT) !== false && (int) $value >= 0
+            transform: fn (string $value): string => trim($value),
+            validate: fn (string $value): ?string => filter_var($value, FILTER_VALIDATE_INT) !== false && (int) $value >= 0
                 ? null
                 : 'The max revisions value must be an integer greater than or equal to 0.',
         );

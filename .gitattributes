@@ -27,7 +27,6 @@
 /CHANGELOG.md export-ignore
 /CONTRIBUTING.md export-ignore
 /README.md export-ignore
-/artisan export-ignore
 /boost.json export-ignore
 /composer.lock export-ignore
 /docs/ export-ignore
@@ -46,6 +45,8 @@
 /scripts/ export-ignore
 /testbench.yaml export-ignore
 /tests/ export-ignore
+/tests-playwright/ export-ignore
+/tally.php export-ignore
 /tsconfig.json export-ignore
 /vite.config.js export-ignore
 

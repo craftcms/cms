@@ -6,6 +6,7 @@ use CraftCms\Cms\Database\DatabaseServiceProvider;
 use Illuminate\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 
 it('uses the write connection for console requests', function () {
     $db = DB::connection();
@@ -49,7 +50,7 @@ it('introspects the read connection unless the connection reads from the write c
     } finally {
         DB::purge('split_schema_test');
         DB::purge('split_schema_test::read');
-        array_map(unlink(...), $databases);
+        array_map(File::delete(...), $databases);
     }
 });
 

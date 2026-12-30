@@ -8,6 +8,7 @@ export {
   closeSlideout,
   openSlideout,
   openSlideoutWith,
+  setSlideoutBusy,
 } from './store';
 export type {
   OpenSlideoutOptions,
