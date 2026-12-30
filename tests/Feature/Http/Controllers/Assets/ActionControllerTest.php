@@ -7,10 +7,15 @@ use CraftCms\Cms\Asset\Folders;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
+use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Field\Assets;
 use CraftCms\Cms\Http\Controllers\Assets\ActionController;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\UserPermissions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
@@ -108,6 +113,53 @@ describe('moveAsset', function () {
 
         expect(Asset::find()->id($asset->id)->one()->folderId)->toBe($targetFolder->id)
             ->and(Asset::find()->id($conflictingAsset->id)->one())->toBeNull();
+    });
+
+    it('replaces an image selected in a field restricted to the destination folder', function () {
+        config()->set('filesystems.disks.documents', config('filesystems.disks.test-disk'));
+        $images = Storage::fake('test-disk');
+        $documents = Storage::fake('documents');
+        $volume = Volume::factory()->create(['disk' => 'documents']);
+        $root = app(Folders::class)->getRootFolderByVolumeId($volume->id);
+        $press = VolumeFolderModel::factory()->create(['volumeId' => $volume->id, 'parentId' => $root->id, 'name' => 'Press', 'path' => 'Press/']);
+        $original = AssetModel::factory()->createElement(['volumeId' => $volume->id, 'folderId' => $press->id, 'filename' => 'cover.png']);
+        $replacement = AssetModel::factory()->createElement(['volumeId' => $this->volume->id, 'folderId' => $this->folder->id, 'filename' => 'cover.png']);
+        $contents = UploadedFile::fake()->image('cover.png', 30, 20)->get();
+        $documents->put('Press/cover.png', UploadedFile::fake()->image('cover.png')->get());
+        $images->put('cover.png', $contents);
+
+        $entry = EntryModel::factory()->withField('cover', Assets::class, settings: [
+            'restrictLocation' => true,
+            'restrictedLocationSource' => "volume:$volume->uid",
+            'restrictedLocationSubpath' => 'Press',
+        ], value: [$original->id])->createElementWithFields()->element;
+        expect($entry->getFieldValue('cover')->ids())->toBe([$original->id]);
+
+        postJson(action([ActionController::class, 'moveAsset']), [
+            'assetId' => $replacement->id,
+            'folderId' => $press->id,
+            'force' => true,
+        ])->assertOk()->assertJsonMissingPath('conflict');
+
+        expect(Asset::findOne($original->id))->toBeNull();
+
+        $assertReplaced = function () use ($entry, $replacement, $volume, $press, $documents, $images, $contents): Entry {
+            $saved = Entry::findOne($entry->id);
+            $moved = $saved->getFieldValue('cover')->one();
+            expect($moved->id)->toBe($replacement->id)
+                ->and($moved->volumeId)->toBe($volume->id)
+                ->and($moved->folderId)->toBe($press->id)
+                ->and($moved->filename)->toBe('cover.png')
+                ->and($documents->allFiles('Press'))->toBe(['Press/cover.png'])
+                ->and($documents->get('Press/cover.png'))->toBe($contents)
+                ->and($images->exists('cover.png'))->toBeFalse();
+
+            return $saved;
+        };
+
+        $saved = $assertReplaced();
+        expect(Elements::saveElement($saved))->toBeTrue();
+        $assertReplaced();
     });
 
     it('replaces only the asset with the new filename when forced', function () {
