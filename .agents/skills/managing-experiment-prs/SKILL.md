@@ -25,6 +25,24 @@ A feature can only be an experiment when all of these hold. Check them before st
 - **Nobody rebases or force-pushes the feature branch once the experiment PR merges.** `6.x-canary-src` then has its old commits, and rebased copies would conflict with them. Bring the release branch in with a merge instead.
 - **The feature PR merges with a merge commit, never squashed or rebased.** Then its commits are already ancestors of `6.x-canary-src`, and Canary sync brings in only what's new. A squashed copy would bring the feature's migrations back into `src/Database/Migrations/` beside the moved ones.
 
+### Features in cms-internal
+
+A feature developed in craftcms/cms-internal, with its PR targeting `6.x-internal`, has to move to craftcms/cms before it can be an experiment. An experiment makes the feature public: its code lands on a public branch, and its name, description and links appear on every Canary site's Experiments page. So moving it is a decision for the person who kept it private. Ask them before pushing it anywhere.
+
+Once they agree:
+
+1. Check that the feature branch has no commits from `6.x-internal` or any other cms-internal branch that craftcms/cms lacks. These are unpublished security fixes, which must stay private until their advisories are published.
+   ```sh
+   git fetch origin && git fetch internal
+   comm -12 <(git rev-list origin/6.x..internal/<branch> | sort) <(git rev-list origin/6.x..internal/6.x-internal | sort)
+   git log --oneline origin/6.x..internal/<branch>
+   ```
+   The `comm` output must be empty, and the log must show only the feature's own commits. If either shows something else, stop: the branch can't move until those fixes are published, or until the feature is rebuilt from `origin/6.x` without them.
+2. Merge `origin/6.x` into it, push it to craftcms/cms as `feature/<name>`, and open its PR there against `6.x`. Carry over the description, and link the old PR only by number, without its title or details. Close the cms-internal PR, saying where the feature moved.
+3. From then on, the feature branch merges `6.x`, never `6.x-internal`. Graduation waits for the feature PR's merge into the release branch, and Canary sync only sees that branch. A merge into `6.x-internal` would reach it only when the next security release merges forward.
+
+Feedback links must be public too. A link to a cms-internal PR shows a 404 to everyone outside the team.
+
 The person who opens the experiment PR owns the experiment, including its updates, graduation or cancellation. The feature PR's author owns the feature branch; ask before pushing to it.
 
 GitHub deletes a PR's branch when it merges, so `experiment/<handle>` only exists while an experiment PR is open. Always start it fresh from `origin/6.x-canary-src`, as the steps below do, and refer to the feature branch as `origin/feature/<name>`.
@@ -33,7 +51,7 @@ GitHub deletes a PR's branch when it merges, so `experiment/<handle>` only exist
 
 These apply to the feature branch, because its code and migrations run on Canary sites before they run anywhere else.
 
-- **Migrations add, they don't change core tables.** Store the feature's data in new tables, keyed to core rows with foreign keys that cascade on delete, not in new columns on `entries`, `elements` and the like. Don't rename or drop core columns, and don't add constraints to core tables. Sites should uninstall every experiment before switching back to `craftcms/cms`, but an admin who skips that keeps every change the experiment made, and only new tables are harmless there. If the finished feature needs core columns, add them as [Graduating](#graduating) describes.
+- **Migrations only make changes their `down()` can cleanly undo.** New tables are simplest. Changes to core tables are fine when dropping them restores the table exactly, such as a new column on `entrytypes`, or a new index or foreign key. Make new core columns nullable or give them a default: sites should uninstall every experiment before switching back to `craftcms/cms`, but an admin who skips that keeps the column, and `craftcms/cms` must still be able to insert rows without it. Don't rename, drop or retype core columns, add constraints that existing rows or `craftcms/cms` could violate, or rewrite existing data, since `down()` can't reliably take those back. If the finished feature needs one of those, add it as [Graduating](#graduating) describes.
 - **Every migration checks before every change**, in `up()` and in `down()`: `Schema::hasTable()`, `hasColumn()` and `hasIndex()`. The same file runs on the experiment's track first and on Craft's track later. `.ai/rules/migrations.md` on `6.x-canary-src` has the details (`git show origin/6.x-canary-src:.ai/rules/migrations.md`); the release branch's copy doesn't.
 - **Every migration has a `down()` that undoes exactly what its `up()` did.** Uninstalling the experiment runs it.
 - **Migrations don't change project config.** Installed experiments are recorded per environment, but `project.yaml` deploys to environments that never installed the experiment, and uninstalling can't take the change back there. If the feature itself writes project config, such as a new field type's settings, say so in the experiment's description, since those changes spread the same way.
@@ -53,7 +71,7 @@ These apply to the feature branch, because its code and migrations run on Canary
    ```
 5. Add the wiring commit, "Make <feature> an experiment":
    - Move each of the feature's migrations, unchanged and with the same filename, from `src/Database/Migrations/` to `src/Experiment/Migrations/<Name>/` with `git mv`. Keeping the name and contents lets git follow the move in later merges, and leaves the files identical to the release branch's once the experiment graduates. It doesn't stop sites from running them again: graduation runs them on Craft's track, which is why they must check before every change.
-   - Remove the feature's tables, indexes and foreign keys from `src/Database/Migrations/Install.php`, so fresh installs only get them by installing the experiment.
+   - Remove everything the feature's migrations add from `src/Database/Migrations/Install.php`: its tables, its columns on core tables, and every index and foreign key on either, so fresh installs only get them by installing the experiment.
    - Register the experiment in `src/Experiment/ExperimentsServiceProvider.php`, with its name, a description of what to try, `migrationsPath`, and `links` keyed by their labels, such as `'Share feedback'` and `'Documentation'`. If uninstalling could break work in progress, such as queued jobs that write to the feature's tables, add an `uninstallBlocker` that returns why it can't be uninstalled yet. Add each experiment's `register()` call as its own block at the end of `boot()`, so experiments merging at the same time conflict as little as possible.
    - Gate where the feature starts, not every line, so the wiring stays small and survives merges. Admins pass every permission check, so permissions alone don't gate anything:
      - Routes: add `RequireExperiment::class.':<handle>'` to each route's existing `middleware()` call rather than wrapping them in a new group, which would re-indent them and conflict with every later merge.
@@ -76,7 +94,7 @@ git merge origin/feature/<name>
 Check every merge for:
 
 - **New migrations.** Git leaves a new file in `src/Database/Migrations/`, where Canary would run it on Craft's track. Move it into `src/Experiment/Migrations/<Name>/` in the merge commit.
-- **The feature's tables in `Install.php`.** When the feature branch adds or changes its tables, indexes or foreign keys in `src/Database/Migrations/Install.php`, those changes merge back in, and fresh installs would get them without installing the experiment. Remove them again in the merge commit, so the experiment's migrations stay the only place they're created.
+- **The feature's schema in `Install.php`.** When the feature branch adds or changes its tables, its core columns, or their indexes or foreign keys in `src/Database/Migrations/Install.php`, those changes merge back in, and fresh installs would get them without installing the experiment. Remove them again in the merge commit, so the experiment's migrations stay the only place they're created.
 - **Changes to a moved migration.** Git usually follows the rename. A change to a migration that already merged into `6.x-canary-src` breaks the rule above; move it to a new migration on the feature branch.
 - **New entry points** that need a gate.
 
@@ -107,16 +125,16 @@ Anything the sync brings in beyond the last update lands outside the experiment.
 
 1. Bring the feature branch's final head into Canary with an update PR, and merge it.
 2. Don't push to the feature branch after that, except the release branch merges and conflict resolutions the feature PR needs. If it gains a migration, update the experiment again first.
-3. If the finished feature needs core columns or other changes that don't belong in an experiment, and they don't depend on the feature's tables, add them now, in a migration on the feature branch that never goes into the experiment. It reaches Canary on Craft's track with the feature PR's merge, as it does every other site.
+3. If the finished feature needs changes that don't belong in an experiment, because `down()` couldn't undo them, and they don't depend on anything the experiment's migrations add, add them now, in a migration on the feature branch that never goes into the experiment. It reaches Canary on Craft's track with the feature PR's merge, as it does every other site.
 
-   A change that depends on the feature's tables, such as a foreign key from a core table to one of them, can't go in yet: until graduation, those tables only exist on sites that installed the experiment, so the migration would fail on the others, or skip for good if it checks first. Put it in a follow-up PR into the release branch, and merge that PR only after the experiment graduates, so the tables are created on Craft's track before it runs.
+   A change that depends on what the experiment's migrations add, such as a foreign key from a core table to one of the feature's tables, or a backfill of a core column the experiment added, can't go in yet: until graduation, those tables and columns only exist on sites that installed the experiment, so the migration would fail on the others, or skip for good if it checks first. Put it in a follow-up PR into the release branch, and merge that PR only after the experiment graduates, so they're created on Craft's track before it runs.
 
 ### After the sync
 
 Graduate right after the sync that brings in the feature PR's merge. If that sync conflicts, merge `origin/6.x-canary-src` into the sync branch, resolve the feature's files to the release branch's version, and do the steps below on the sync branch instead of a new one.
 
 1. On a branch from `6.x-canary-src`, move the experiment's migrations back to `src/Database/Migrations/` with `git mv`, unchanged.
-2. Remove the gates and the registration, and put the feature's tables, indexes and foreign keys back in `Install.php`.
+2. Remove the gates and the registration, and put the feature's tables, core columns, indexes and foreign keys back in `Install.php`.
 3. Compare the feature's files with the release branch: `git diff origin/<release-branch> -- <paths>`. Files only the feature touches match exactly. Shared files, such as `Install.php`, routes and service providers, may still differ by Canary's own code and other experiments' wiring, but not by anything of this feature's.
 4. Add a cleanup migration to `src/Database/Migrations/`, as [Cleanup migrations](#cleanup-migrations) describes. It must not roll anything back or touch the feature's tables:
 
