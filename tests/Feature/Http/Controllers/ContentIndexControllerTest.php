@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
@@ -1735,7 +1736,7 @@ it('leaves out the source crumb on a page with only one source', function () {
             ->where('crumbs.0.label', 'Team')
         );
 
-    expect(array_map(fn ($crumb) => $crumb['label'], EntryElement::find()->id($entry->id)->one()->getCrumbs()))->toBe(['Team']);
+    expect(array_map(fn (ActionItem|array $crumb) => $crumb['label'], EntryElement::find()->id($entry->id)->one()->getCrumbs()))->toBe(['Team']);
 });
 
 it('adds an unlinked section crumb whose switcher links the section’s own index URL', function () {

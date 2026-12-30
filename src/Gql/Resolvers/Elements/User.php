@@ -58,7 +58,7 @@ class User extends ElementResolver
 
             if (Edition::get() < Edition::Pro) {
                 $availableGroupUids = UserGroups::getAllGroups()->pluck('uid')->all();
-                $pairs['usergroups'] = array_filter($pairs['usergroups'] ?? [], fn ($uid): bool => in_array($uid, $availableGroupUids));
+                $pairs['usergroups'] = array_filter($pairs['usergroups'] ?? [], fn (string $uid): bool => in_array($uid, $availableGroupUids));
             }
 
             $allowedGroupIds = array_filter(array_map(fn (string $uid): ?int => UserGroups::getGroupByUid($uid)->id ?? null, $pairs['usergroups'] ?? []));

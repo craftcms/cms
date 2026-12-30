@@ -97,11 +97,22 @@ return RectorConfig::configure()
             // the untyped compile() is the deprecation the test expects Craft to log
             __DIR__.'/tests/Unit/Twig/Twig4DeprecationsTest.php',
         ],
+        AddArrayAnyAllClosureParamTypeRector::class => [
+            // the items are only typed in a docblock, other types are passed too
+            __DIR__.'/src/Gql/GqlHelper.php',
+        ],
         AddArrayFunctionClosureParamTypeRector::class => [
             // the items are only typed in a docblock, other types are passed too
             __DIR__.'/src/Condition/BaseElementSelectConditionRule.php',
+            __DIR__.'/src/Element/Elements.php',
+            __DIR__.'/src/Element/Jobs/PropagateElements.php',
+            __DIR__.'/src/Element/Jobs/ReplaceRelations.php',
+            __DIR__.'/src/Entry/Elements/Entry.php',
+            __DIR__.'/src/Http/ViewModels/ContentIndexViewModel.php',
             __DIR__.'/src/Mcp/CapabilityRegistry.php',
             __DIR__.'/src/Section/Data/Section.php',
+            __DIR__.'/tests/Feature/Entry/Elements/EntryValidationTest.php',
+            __DIR__.'/tests/Feature/Mcp/OAuthTest.php',
         ],
         AddClosureParamTypeForArrayMapRector::class => [
             // the items are only typed in a docblock, other types are passed too

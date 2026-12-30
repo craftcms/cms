@@ -4529,9 +4529,9 @@ CSS,
         // Make sure it's *not* within a system directory though
         $systemDirs = Path::system();
         $systemDirs = array_map($this->_normalizeTempPath(...), $systemDirs);
-        $systemDirs = array_filter($systemDirs, fn ($value): bool => $value !== false);
+        $systemDirs = array_filter($systemDirs, fn (string|false $value): bool => $value !== false);
 
-        return array_all($systemDirs, fn ($dir): bool => ! str_starts_with($tempFilePath, (string) $dir));
+        return array_all($systemDirs, fn (string $dir): bool => ! str_starts_with($tempFilePath, $dir));
     }
 
     /**
