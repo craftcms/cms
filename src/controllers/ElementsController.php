@@ -1791,7 +1791,7 @@ JS, [
                         throw new ServerErrorHttpException('An error occurred when duplicating the element.', 0, $e);
                     }
 
-                    $newElementInfo[] = $newElement->toArray($newElement->attributes());
+                    $newElementInfo[] = $this->_elementResponseData($newElement);
                 }
 
                 return null;
@@ -3018,7 +3018,7 @@ JS, [
         // Don't call asModelSuccess() here so we can avoid including custom fields in the element data
         $data += [
             'modelName' => 'element',
-            'element' => $element->toArray($element->attributes()),
+            'element' => $this->_elementResponseData($element),
         ];
         $response = $this->asSuccess($message, $data, $this->getPostedRedirectUrl($element), [
             'details' => !$element->dateDeleted
@@ -3067,11 +3067,27 @@ JS, [
         return $response;
     }
 
+    /**
+     * Returns an element’s attributes for a JSON response, without its control panel edit URL
+     * unless the user can access the control panel.
+     */
+    private function _elementResponseData(ElementInterface $element): array
+    {
+        /** @var Element $element */
+        $data = $element->toArray($element->attributes());
+
+        if (!$this->request->getIsCpRequest() && !static::currentUser()?->can('accessCp')) {
+            unset($data['cpEditUrl']);
+        }
+
+        return $data;
+    }
+
     private function _asFailure(ElementInterface $element, string $message): ?Response
     {
         $data = [
             'modelName' => 'element',
-            'element' => $element->toArray($element->attributes()),
+            'element' => $this->_elementResponseData($element),
             'errors' => $element->getErrors(),
             'errorSummary' => $this->_errorSummary($element),
             'invalidNestedElementIds' => $element->getInvalidNestedElementIds(),

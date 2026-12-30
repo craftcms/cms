@@ -127,7 +127,7 @@ class Matrix extends Field implements
     {
         /** @var self $field */
         $field = reset($instances);
-        $ns = $field->handle . '_' . StringHelper::randomString(5);
+        $ns = sprintf('%s_%s', $field->id, StringHelper::randomString(5));
 
         $existsQuery = (new Query())
             ->from(["entries_$ns" => DbTable::ENTRIES])

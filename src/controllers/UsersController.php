@@ -988,7 +988,8 @@ class UsersController extends Controller
             return $this->_processInvalidToken($user);
         }
 
-        $pending = $user->pending;
+        // Suspended users stay suspended until someone lifts the suspension, so don't activate them
+        $pending = $user->pending && !$user->suspended;
         $usersService = Craft::$app->getUsers();
 
         // Do they have an unverified email?

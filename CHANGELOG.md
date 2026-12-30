@@ -1,6 +1,6 @@
 # Release Notes for Craft CMS 5
 
-## Unreleased
+## 5.12.10 - 2026-12-30
 
 - Fixed a bug where deleting an asset folder could delete files in other folders with similar names. ([#22106](https://github.com/craftcms/cms/pull/22106))
 - Fixed a bug where replacing an asset’s file could report success, and delete the source asset, when the asset couldn’t be saved. ([#22230](https://github.com/craftcms/cms/issues/22230))
@@ -15,7 +15,7 @@
 - Fixed an error that occurred when saving a nested element whose owner hadn’t been saved yet. ([#22042](https://github.com/craftcms/cms/issues/22042), [#22057](https://github.com/craftcms/cms/pull/22057))
 - Fixed a bug where changing a nested entry within another nested entry in a draft could add it to the live entry. ([#22189](https://github.com/craftcms/cms/issues/22189), [#22204](https://github.com/craftcms/cms/pull/22204))
 - Fixed a bug where reordering entries in a Matrix field could leave gaps in their sort order if another user had deleted an entry. ([#22097](https://github.com/craftcms/cms/pull/22097))
-- Fixed a PostgreSQL error that could occur when hard-deleting an element whose drafts or revisions were created in the same database transaction.
+- Fixed a PostgreSQL error that could occur when hard-deleting an element whose drafts or revisions were created in the same database transaction. ([#22179](https://github.com/craftcms/cms/pull/22179))
 - Fixed a bug where reordering routes with an unknown UID added an incomplete route to the project config. ([#22132](https://github.com/craftcms/cms/pull/22132))
 - Fixed an error that could occur when the control panel refreshed a field’s chip after its type changed. ([#22208](https://github.com/craftcms/cms/pull/22208))
 - Fixed a bug where searches in Settings → Fields matched field types’ PHP class names instead of their display names. ([#22238](https://github.com/craftcms/cms/pull/22238))
@@ -77,6 +77,33 @@
 - Fixed a bug where deleting an archived entry didn’t delete its nested entries in other sites, in Matrix fields that kept them per site. ([#22313](https://github.com/craftcms/cms/pull/22313))
 - Fixed a bug where Money fields could show and save incorrect amounts for users whose formatting locale had different separators for currencies than for numbers. ([#22366](https://github.com/craftcms/cms/issues/22366), [#22367](https://github.com/craftcms/cms/pull/22367))
 - Fixed a bug where `craft\helpers\Db::escapeParam()` and the `literal` Twig filter didn’t escape values that were, or began with, `and`, `or`, or `not`. ([#22364](https://github.com/craftcms/cms/issues/22364))
+
+## 5.12.9 - 2026-12-30
+
+- Suspended users are no longer activated when they verify their email address.
+- Duplicating an element now requires permission to edit its site, and the duplicate only goes to other sites the user can edit or that a new element would propagate to.
+- Option labels and Range field suffixes are no longer output as HTML in element index columns and cards.
+- Image transforms with an unsupported `mode` or `interlace` value are now generated with `crop` or `none` instead.
+- The `entries/move-to-section`, `utilities/apply-new-migrations`, and `utilities/db-backup-perform-action` actions now require POST requests.
+- The `auth/method-setup-html` action now requires an elevated session.
+- The `ul()` and `ol()` Twig functions’ `item` option must now be an arrow function in sandboxed templates.
+- GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them.
+- GraphQL queries can no longer pass arguments to fields selected on an interface or union type that doesn’t define them.
+- GraphQL element resolvers now only apply arguments that set element query params.
+- GraphQL Entries fields now only return entries from sections the schema can query, including in mutation results.
+- Added `craft\gql\ArgumentsOnDefinedFields`.
+- Added `craft\gql\base\ElementResolver::applyArguments()`.
+- Added `craft\gql\base\RelationArgumentHandler::criteriaType()`.
+- `craft\elements\Entry::canChangeAuthor()` is now public.
+- Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-846q-854f-jh7g)
+- Fixed [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerabilities. (GHSA-gwrf-wwf8-2r8p, GHSA-hgh5-ppcj-x9c7)
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-gv7f-2jq2-9cxp)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) path traversal vulnerability. (GHSA-4hch-6g6m-57xv)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) CSRF vulnerability. (GHSA-fjhh-qcmr-77vh)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-37xr-599c-vq4x)
+- Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-rj85-qqrr-j9vw, GHSA-ccmg-3v68-7jxj)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-f43q-rx7w-q44r)
+- Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-2cjh-8g4w-r6w8, GHSA-28gp-5g55-4683, GHSA-vwc4-74f2-rwv4)
 
 ## 5.12.8 - 2026-12-22
 

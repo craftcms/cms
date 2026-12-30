@@ -11,6 +11,8 @@ namespace craft\gql\handlers;
 use craft\elements\Entry;
 use craft\gql\base\RelationArgumentHandler;
 use craft\gql\resolvers\elements\Entry as EntryResolver;
+use craft\gql\types\input\criteria\EntryRelation;
+use GraphQL\Type\Definition\InputObjectType;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -29,5 +31,10 @@ class RelatedEntries extends RelationArgumentHandler
     protected function elementResolverClass(): ?string
     {
         return EntryResolver::class;
+    }
+
+    protected function criteriaType(): ?InputObjectType
+    {
+        return EntryRelation::getType();
     }
 }

@@ -125,6 +125,28 @@ class NestedFieldEmptyParamTest extends TestCase
         self::assertSame([$filled->id], $query()->$handle([$nested->id])->ids());
     }
 
+    /**
+     * Field layouts built from a request can give a field any handle, which must stay out of the SQL.
+     */
+    #[DataProvider('fieldHandleDataProvider')]
+    public function testInstanceHandlesStayOutOfTheSql(string $handle): void
+    {
+        $filled = $this->_saveEntry('testEmptyParamOwner');
+        $empty = $this->_saveEntry('testEmptyParamOwner');
+
+        $field = $this->fields[$handle];
+        $this->_saveElement($field instanceof Addresses
+            ? new Address(['fieldId' => $field->id, 'ownerId' => $filled->id, 'countryCode' => 'US', 'title' => 'Home'])
+            : new Entry(['fieldId' => $field->id, 'ownerId' => $filled->id, 'typeId' => $this->blockType->id, 'title' => 'Block']));
+
+        $instance = (new CustomField($field, ['handle' => 'x`)) OR 1=1 #']))->getField();
+        $params = [];
+        $condition = $instance::queryCondition([$instance], ':notempty:', $params);
+        $query = Entry::find()->id([$filled->id, $empty->id])->andWhere($condition, $params);
+
+        self::assertSame([$filled->id], $query->ids());
+    }
+
     public static function fieldHandleDataProvider(): array
     {
         return [
