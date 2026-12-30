@@ -7,6 +7,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Color;
 use CraftCms\Cms\Field\Data\JsonData;
+use CraftCms\Cms\Field\Data\NumberData;
 use CraftCms\Cms\Field\Date;
 use CraftCms\Cms\Field\Email;
 use CraftCms\Cms\Field\FieldContext;
@@ -149,4 +150,22 @@ test('JSON request values preserve user data and reject malformed input', functi
     'boolean' => ['false', true],
     'null' => ['null', true],
     'malformed' => [" \n{\"broken\":\t}\n ", false],
+]);
+
+test('Number fields only accept units removed from their settings on values that already have them', function (bool $new, mixed $value, bool $valid) {
+    $result = EntryModel::factory()
+        ->withField('distance', Number::class, ['showUnit' => true, 'unitType' => 'distance', 'units' => ['kilometer', 'mile']], value: new NumberData(5, 'mile'))
+        ->createElementWithFields();
+    $element = $new ? new Entry(['sectionId' => $result->element->sectionId, 'typeId' => $result->element->typeId]) : $result->element;
+    $element->getFieldLayout()->getFieldByHandle('distance')->units = ['kilometer'];
+    $element->setFieldValue('distance', $value);
+
+    $element->validate();
+
+    expect($element->errors()->get('distance'))->toBe($valid ? [] : ['Distance unit is invalid.']);
+})->with([
+    'a selected unit' => [false, ['value' => 8, 'unit' => 'kilometer'], true],
+    'the saved, removed unit' => [false, ['value' => 8, 'unit' => 'mile'], true],
+    'another unselected unit' => [false, ['value' => 8, 'unit' => 'meter'], false],
+    'a removed unit on a new value' => [true, ['value' => 8, 'unit' => 'mile'], false],
 ]);

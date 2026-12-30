@@ -53,6 +53,8 @@ All of the type’s units are selected by default. Drag them to change their ord
 
 When more than one unit is selected, authors choose one from a menu beside the number. A single unit is shown after the input, in place of the suffix text.
 
+Values can only be saved with one of the selected units, whether they come from the control panel, GraphQL, or a front-end form. When you deselect a unit, values that already have it keep it until someone chooses another unit.
+
 Units are identified by their [CLDR](https://cldr.unicode.org/) names, which JavaScript’s [`Intl.NumberFormat`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat/NumberFormat#unit) also accepts. Their labels and names are translated for each locale.
 
 When GraphQL is enabled, the **GraphQL Mode** setting determines whether the field’s [GraphQL](#graphql) values include the unit. New fields default to **Full data**; existing fields default to **Number only**, so existing queries continue to work.

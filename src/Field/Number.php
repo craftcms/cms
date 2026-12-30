@@ -23,6 +23,7 @@ use CraftCms\Cms\Gql\Types\Generators\NumberDataType;
 use CraftCms\Cms\Gql\Types\Input\NumberData as NumberDataInput;
 use CraftCms\Cms\Gql\Types\Number as NumberType;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Markdown;
 use CraftCms\Cms\Support\Html;
@@ -523,11 +524,13 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
             return $rules;
         }
 
-        // Validate the number as the field would without a unit
         return [
-            function (string $attribute, mixed $value, Closure $fail) use ($rules): void {
+            function (string $attribute, mixed $value, Closure $fail) use ($rules, $element): void {
+                [$number, $unit] = $this->splitUnit($value);
+
+                // Validate the number as the field would without a unit
                 $validator = Validator::make(
-                    [$attribute => $this->splitUnit($value)[0]],
+                    [$attribute => $number],
                     [$attribute => ['nullable', ...$rules]],
                     attributes: [$attribute => ':attribute'],
                 );
@@ -535,8 +538,31 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
                 foreach ($validator->errors()->get($attribute) as $error) {
                     $fail($error);
                 }
+
+                // Units removed from the settings are only kept on values that already have them
+                if ($unit !== null && ! in_array($unit, $this->units, true) && $unit !== $this->savedUnit($element)) {
+                    $fail(t('{attribute} is invalid.', [
+                        'attribute' => t('{label} unit', ['label' => ':attribute']),
+                    ]));
+                }
             },
         ];
+    }
+
+    /**
+     * Returns the unit of the element’s saved value, if it has one.
+     */
+    private function savedUnit(ElementInterface $element): ?string
+    {
+        if (! $element->id) {
+            return null;
+        }
+
+        $saved = $element->isFieldDirty($this->handle)
+            ? Elements::getElementById($element->id, $element::class, $element->siteId)?->getFieldValue($this->handle)
+            : $element->getFieldValue($this->handle);
+
+        return $saved instanceof NumberData ? $saved->unit : null;
     }
 
     public function getElementConditionRuleType(): array|string
