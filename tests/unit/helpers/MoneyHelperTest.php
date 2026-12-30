@@ -51,6 +51,16 @@ class MoneyHelperTest extends TestCase
         }
     }
 
+    #[DataProvider('toNumberRoundTripDataProvider')]
+    public function testToNumberRoundTrip(string $locale, Money $money): void
+    {
+        self::assertEquals($money, MoneyHelper::toMoney([
+            'value' => MoneyHelper::toNumber($money, $locale),
+            'currency' => $money->getCurrency(),
+            'locale' => $locale,
+        ]));
+    }
+
     #[DataProvider('toStringDataProvider')]
     public function testToString(mixed $value, mixed $expected, ?string $locale = null): void
     {
@@ -80,6 +90,33 @@ class MoneyHelperTest extends TestCase
             ['1,234.56', '1,234.56', null],
             [Money::USD('123456'), '1,234.56', null],
             [Money::USD('123456'), '1.234,56', 'nl'],
+            [Money::USD('100000000'), '1,000,000', null],
+            [Money::USD('-1999'), '-19.99', null],
+            [Money::JPY('123456'), '123,456', null],
+            [Money::BHD('123456'), '123.456', null],
+            // Locales with different separators for currencies than for numbers
+            [Money::USD('1999'), '19,99', 'fr-CH'],
+            [Money::CHF('1999'), '19,99', 'fr-CH'],
+            [Money::USD('123456'), '1.234,56', 'en-NL'],
+            [Money::EUR('123456'), '1.234,56', 'en-NL'],
+            // Euros have their own separators in en-DK
+            [Money::EUR('123456'), '1.234,56', 'en-DK'],
+            [Money::DKK('123456'), '1.234,56', 'en-DK'],
+        ];
+    }
+
+    public static function toNumberRoundTripDataProvider(): array
+    {
+        return [
+            ['en-US', Money::USD('123456')],
+            ['nl', Money::EUR('-123456')],
+            ['nl', Money::JPY('123456')],
+            ['nl', Money::BHD('123456')],
+            ['de-AT', Money::USD('123456')],
+            ['fr-CH', Money::USD('123456')],
+            ['en-NL', Money::USD('123456')],
+            ['en-NL', Money::EUR('123456')],
+            ['en-DK', Money::EUR('123456')],
         ];
     }
 
