@@ -1375,11 +1375,13 @@ JS, [
 
         $elementsById = ArrayHelper::index($elements, 'id');
 
+        // Ignore orphaned revision rows, like createRevision() does
         $latestNums = (new Query())
-            ->select(['canonicalId', 'num' => 'MAX([[num]])'])
-            ->from(Table::REVISIONS)
-            ->where(['canonicalId' => array_keys($elementsById)])
-            ->groupBy(['canonicalId']);
+            ->select(['r.canonicalId', 'num' => 'MAX([[r.num]])'])
+            ->from(['r' => Table::REVISIONS])
+            ->innerJoin(['e' => Table::ELEMENTS], '[[e.revisionId]] = [[r.id]]')
+            ->where(['r.canonicalId' => array_keys($elementsById)])
+            ->groupBy(['r.canonicalId']);
 
         $latestRevisions = Craft::$app->getDb()->usePrimary(fn () => (new Query())
             ->select(['e.id', 'r.canonicalId', 'e.dateCreated'])
@@ -1407,6 +1409,8 @@ JS, [
                     ->revisions()
                     ->status(null)
                     ->siteId($siteId)
+                    ->offset(null)
+                    ->limit(null)
                     ->ids();
                 foreach ($existingIds as $revisionId) {
                     $revisionIds[$elementIdsByRevisionId[$revisionId]] = (int)$revisionId;

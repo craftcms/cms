@@ -809,11 +809,16 @@ GQL);
 
         // Edit one nested entry on its own, then save the owner
         sleep(1);
-        $changed = $this->_nestedEntries($owner)[1];
+        [$unchanged, $changed] = $this->_nestedEntries($owner);
         $changed->setFieldValue('nemText', 'Second, changed');
         if (!$this->elements->saveElement($changed)) {
             throw new InvalidElementException($changed);
         }
+
+        // An orphaned revision row with a higher number mustn't keep the latest intact revision from being reused
+        Craft::$app->getDb()->createCommand()
+            ->insert(Table::REVISIONS, ['canonicalId' => $unchanged->id, 'num' => 99])
+            ->execute();
 
         $mutex = Craft::$app->getMutex();
         $countingMutex = new class(['mutex' => $mutex]) extends Mutex {
