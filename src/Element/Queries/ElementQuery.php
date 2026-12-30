@@ -1584,6 +1584,20 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     }
 
     /**
+     * Returns whether criteria can set a param by its name, by calling a query param method or setting a custom field.
+     *
+     * Calling a method by name reaches every public method of the query and, through `__call()`, of Laravel's query
+     * builder, such as `whereRaw()` or `delete()`. Code that calls methods named by criteria must check them with this
+     * first.
+     *
+     * @internal
+     */
+    public function isParam(string $name): bool
+    {
+        return method_exists($this, $name) ? $this->isParamSetter($name) : $this->isCustomFieldHandle($name);
+    }
+
+    /**
      * Returns whether criteria can call a method by its name, such as `section` in `craft.entries({section: 'news'})`.
      *
      * Query builder and execution methods, such as `orWhere()` or `pluck()`, aren't params, so criteria from a request

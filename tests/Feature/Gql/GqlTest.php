@@ -209,6 +209,21 @@ it('allows post-execution listeners to replace the result', function () {
     expect(app(Gql::class)->executeQuery($schema, '{ping}'))->toBe(['data' => 'different override']);
 });
 
+it('rejects cached introspection queries after introspection is disabled', function () {
+    Cms::config()->gql->enableCaching = true;
+    $gql = app(Gql::class);
+    $schema = $gql->getPublicSchema();
+    $query = '{ __schema { queryType { name } } }';
+
+    $result = $gql->executeQuery($schema, $query);
+    expect($result['data']['__schema']['queryType']['name'])->toBe('Query');
+
+    Cms::config()->gql->enableIntrospection = false;
+    $result = $gql->executeQuery($schema, $query);
+    expect($result)->not->toHaveKey('data')
+        ->and($result['errors'][0]['message'])->toContain('introspection is not allowed');
+});
+
 it('fills the cache when querying through the new service', function () {
     Cms::config()->gql->enableCaching = true;
 

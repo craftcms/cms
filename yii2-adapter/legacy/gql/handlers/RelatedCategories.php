@@ -12,6 +12,8 @@ use craft\elements\Category;
 use craft\gql\base\RelationArgumentHandler;
 use craft\gql\resolvers\elements\Category as CategoryResolver;
 use Override;
+use craft\gql\types\input\criteria\CategoryRelation;
+use GraphQL\Type\Definition\InputObjectType;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -32,5 +34,13 @@ class RelatedCategories extends RelationArgumentHandler
     protected function elementResolverClass(): ?string
     {
         return CategoryResolver::class;
+    }
+
+    /**
+     * @inheritdoc
+     */
+    protected function criteriaType(): ?InputObjectType
+    {
+        return CategoryRelation::getType();
     }
 }

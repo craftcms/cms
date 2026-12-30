@@ -13,7 +13,6 @@ use CraftCms\Cms\Auth\Methods\RecoveryCodes;
 use CraftCms\Cms\Auth\Methods\TOTP;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Http\RespondsWithFlash;
-use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\View\HtmlStack;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Contracts\View\View;
@@ -44,8 +43,7 @@ readonly class TwoFactorAuthenticationController
 
     public function showForm(Request $request, AuthMethods $auth, Impersonation $impersonation, HtmlStack $HtmlStack, AuthenticationViews $views): Response|View|InertiaResponse
     {
-        $user = $impersonation->getImpersonator()
-            ?? User::find()->id($request->session()->get('user.id'))->first();
+        $user = $impersonation->getImpersonator() ?? $auth->getUser();
 
         if (! $user) {
             if ($request->isSiteRequest()) {
