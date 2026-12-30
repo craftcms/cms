@@ -17,7 +17,8 @@ class UserCondition extends ElementCondition
     #[\Override]
     protected function validateConfiguredRule(ConditionRuleInterface $rule): bool
     {
-        if ($rule::class === AdminConditionRule::class && ! $rule::isSelectable()) {
+        // Keep saved Admin rules after a downgrade from Pro, and saved User Group rules after every user group is deleted.
+        if (in_array($rule::class, [AdminConditionRule::class, GroupConditionRule::class], true) && ! $rule::isSelectable()) {
             return $rule::isSelectableForCondition($this) && $this->hasConditionRuleType($rule);
         }
 
