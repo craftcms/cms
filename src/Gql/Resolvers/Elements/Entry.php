@@ -57,7 +57,7 @@ class Entry extends ElementResolver
             $query->where(function (Builder $query) use ($pairs): void {
                 $sectionIds = self::sectionIds($pairs);
 
-                if (! empty($sectionIds)) {
+                if ($sectionIds !== []) {
                     $query->orWhereIn('entries.sectionId', $sectionIds);
                 }
 
@@ -103,7 +103,7 @@ class Entry extends ElementResolver
         if ($source !== null && ! $nested && $query instanceof EntryQuery) {
             $sectionIds = self::sectionIds(GqlHelper::extractAllowedEntitiesFromSchema('read'));
 
-            if (empty($sectionIds)) {
+            if ($sectionIds === []) {
                 return ElementCollection::empty();
             }
 

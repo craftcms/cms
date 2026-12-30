@@ -3,6 +3,15 @@
 ## Unreleased
 
 - Fixed an error that occurred when opening a field’s settings in a field layout designer after the field had been deleted. ([#22378](https://github.com/craftcms/cms/pull/22378))
+- Fixed a bug where users couldn’t preview images they didn’t have permission to edit. ([#22389](https://github.com/craftcms/cms/pull/22389))
+- Fixed an error that occurred when querying a Checkboxes or Multi-select field used by multiple field layouts, if any elements stored a single option value for it. ([#22381](https://github.com/craftcms/cms/pull/22381))
+- Fixed a bug where `eagerly()` ignored `orderByRaw()` without bindings and `inRandomOrder()`. ([#22386](https://github.com/craftcms/cms/pull/22386))
+- Fixed an error that occurred when a user who had been suspended or deactivated while signed in made their next control panel request. ([#22384](https://github.com/craftcms/cms/pull/22384))
+- Fixed errors that occurred when saving or querying Number field values that were too large to store as integers. ([#22382](https://github.com/craftcms/cms/pull/22382))
+- Fixed a bug where the control panel didn’t show the number of failed sign-ins for locked accounts. ([#22392](https://github.com/craftcms/cms/pull/22392))
+- Fixed an error that occurred when reverting an entry to a revision whose entry type was no longer available in its section. ([#22377](https://github.com/craftcms/cms/pull/22377))
+- Fixed an error that occurred when moving an asset to replace one selected in an Assets field restricted to the destination folder. ([#22390](https://github.com/craftcms/cms/pull/22390))
+- Fixed an error that occurred when loading conditions with a User Group or Author Group rule after every user group was deleted. ([#22385](https://github.com/craftcms/cms/pull/22385))
 - Fixed a bug where the `@craftRequireLogin`, `@craftRequireAdmin`, and `@craftRequirePermission` Blade directives could return a 500 error when denying access. ([#22388](https://github.com/craftcms/cms/pull/22388))
 
 ## 6.0.0-beta.7 - 2026-12-30
@@ -1164,10 +1173,10 @@
 - Fixed a bug where elements and tabs in field layout designers could disappear after being dragged, and couldn’t be dragged again. ([#21295](https://github.com/craftcms/cms/issues/21295), [#21297](https://github.com/craftcms/cms/pull/21297))
 - Fixed a bug where Number fields’ “Preview Currency” setting was shown for every preview format. ([#20952](https://github.com/craftcms/cms/pull/20952))
 - Fixed a bug where <kbd>Command</kbd>/<kbd>Ctrl</kbd> + <kbd>S</kbd> opened the browser’s “Save page” dialog on Craft 5–style full-page forms. ([#20937](https://github.com/craftcms/cms/pull/20937))
-- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-9p3q-pccj-957r)
-- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-7xq7-8wfg-687g)
-- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-8gcv-rgxx-7mqp, GHSA-37m7-32hj-46r3, GHSA-mgxq-8fxf-37q8)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) permission escalation vulnerability. (GHSA-96wg-7qqw-9946)
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. ([GHSA-9p3q-pccj-957r](https://github.com/craftcms/cms/security/advisories/GHSA-9p3q-pccj-957r))
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. ([GHSA-7xq7-8wfg-687g](GHSA-7xq7-8wfg-687g))
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. ([GHSA-8gcv-rgxx-7mqp](https://github.com/craftcms/cms/security/advisories/GHSA-8gcv-rgxx-7mqp), [GHSA-37m7-32hj-46r3](https://github.com/craftcms/cms/security/advisories/GHSA-37m7-32hj-46r3), [GHSA-mgxq-8fxf-37q8](https://github.com/craftcms/cms/security/advisories/GHSA-mgxq-8fxf-37q8))
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) permission escalation vulnerability. ([GHSA-96wg-7qqw-9946](GHSA-96wg-7qqw-9946))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) vulnerability where sandboxed templates could replace the content of `Twig\Markup` and `Illuminate\Support\HtmlString` objects. ([#21081](https://github.com/craftcms/cms/pull/21081), [#21082](https://github.com/craftcms/cms/pull/21082))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability.
 - Deprecated `CraftCms\Cms\Ui\Controls\Link::registeredTypes()`. Links whose type isn’t available are now always kept as they are. ([#21097](https://github.com/craftcms/cms/pull/21097))

@@ -13,7 +13,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
 use function CraftCms\Cms\t;
 
@@ -71,13 +70,7 @@ readonly class PreviewController
         $variables = [];
 
         if (($previewHandler instanceof ImagePreview) && $asset->id !== $request->craftUser()?->asElement()->photoId) {
-            $variables['editFocal'] = true;
-
-            try {
-                Gate::authorize('editImage', $asset);
-            } catch (HttpException) {
-                $variables['editFocal'] = false;
-            }
+            $variables['editFocal'] = Gate::check('editImage', $asset);
         }
 
         if ($previewHandler) {
