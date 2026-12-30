@@ -225,7 +225,7 @@ trait FormatsResults
     {
         $orders = $elementQuery->query->orders;
 
-        if (is_null($orders)) {
+        if ($orders === null) {
             return;
         }
 
@@ -297,7 +297,7 @@ trait FormatsResults
     {
         $orders = $query->orders;
 
-        if (is_null($orders)) {
+        if ($orders === null) {
             return;
         }
 

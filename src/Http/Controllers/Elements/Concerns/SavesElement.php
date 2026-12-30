@@ -46,7 +46,7 @@ trait SavesElement
             return;
         }
 
-        if (! is_null($enabledForSite = $this->request->input('enabledForSite'))) {
+        if (($enabledForSite = $this->request->input('enabledForSite')) !== null) {
             if (is_array($enabledForSite)) {
                 // Make sure they are allowed to edit all of the posted site IDs
                 $editableSiteIds = Sites::getEditableSiteIds()->all();

@@ -106,6 +106,41 @@ export const Accordion: Story = {
   `,
 };
 
+// Sections of a page or form, each under a heading.
+export const Headings: Story = {
+  render: () => html`
+    <div style="display: grid; gap: var(--c-spacing-lg)">
+      <craft-disclosure
+        label="Pricing"
+        heading-level="2"
+        appearance="plain"
+        searchable
+        open
+      >
+        <span slot="summary">Price, Compare-at price</span>
+        <div slot="content">Price and compare-at price fields</div>
+      </craft-disclosure>
+      <craft-disclosure
+        label="Shipping"
+        heading-level="2"
+        appearance="plain"
+        searchable
+      >
+        <span slot="summary">Weight, Box size</span>
+        <div slot="content">Weight and box size fields</div>
+      </craft-disclosure>
+    </div>
+  `,
+  play: async ({canvas, userEvent}) => {
+    const heading = canvas.getByRole('heading', {name: 'Shipping'});
+    const button = heading.querySelector('craft-button') as HTMLElement;
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(button).toHaveAccessibleDescription('Weight, Box size');
+    await userEvent.click(button);
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+  },
+};
+
 // Without a slotted invoker, a default `craft-button` is rendered from the
 // `label` attribute.
 export const DefaultInvoker: Story = {

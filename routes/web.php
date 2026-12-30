@@ -11,6 +11,7 @@ use CraftCms\Cms\Http\Controllers\Auth\SetPasswordController;
 use CraftCms\Cms\Http\Controllers\Auth\TwoFactorAuthenticationController;
 use CraftCms\Cms\Http\Controllers\Auth\VerifyEmailController;
 use CraftCms\Cms\Http\Controllers\SiteRouteController;
+use CraftCms\Cms\Http\Middleware\EnsureTwoFactorChallengeIsRecent;
 use CraftCms\Cms\Http\Middleware\RequireEdition;
 use CraftCms\Cms\Route\Routes as CraftRoutes;
 use CraftCms\Cms\Site\Sites;
@@ -23,7 +24,8 @@ $routes = app(CraftRoutes::class);
 
 if (Edition::get()->registersFrontendUserRoutes()) {
     if (Cms::config()->routing->getLoginPath() !== false) {
-        Route::allowDuringMaintenance()->get(CpAuthPath::TwoFactorChallenge->value, [TwoFactorAuthenticationController::class, 'showForm']);
+        Route::allowDuringMaintenance()->get(CpAuthPath::TwoFactorChallenge->value, [TwoFactorAuthenticationController::class, 'showForm'])
+            ->middleware(EnsureTwoFactorChallengeIsRecent::class);
     }
 
     /*
@@ -66,11 +68,11 @@ if (OAuth::isAvailable()) {
     });
 }
 
-if (! is_null(Cms::config()->routing->setPasswordRequestPath)) {
+if (Cms::config()->routing->setPasswordRequestPath !== null) {
     Route::allowDuringMaintenance()->rootOnly()->get('.well-known/change-password', function (Sites $sites): Redirector|RedirectResponse {
         $uri = Cms::config()->routing->getSetPasswordRequestPath($sites->getCurrentSite()->handle);
 
-        abort_if(is_null($uri), 404);
+        abort_if($uri === null, 404);
 
         return redirect($uri);
     });

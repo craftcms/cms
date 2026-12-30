@@ -39,9 +39,12 @@ it('clears the previous legacy response before the next request', function(): vo
 
 class InitRegisteredAsset extends AssetBundle
 {
+    #[Override]
     public $baseUrl = '/';
 
+    #[Override]
     public $css = ['cms-2324.css'];
 
+    #[Override]
     public $js = ['cms-2324.js'];
 }

@@ -9,6 +9,7 @@ use CraftCms\Cms\Element\Actions\Duplicate;
 use CraftCms\Cms\Element\Actions\ElementAction;
 use CraftCms\Cms\Element\Actions\Restore;
 use CraftCms\Cms\Element\Actions\SetStatus;
+use CraftCms\Cms\Element\Contracts\ElementActionInterface;
 use CraftCms\Cms\Element\ElementActions;
 use CraftCms\Cms\Element\Events\ElementActionPerformed;
 use CraftCms\Cms\Element\Events\ElementActionPerforming;
@@ -225,7 +226,7 @@ it('puts compare after the duplicate actions an element type defines by key', fu
         }
     };
 
-    $ids = array_map(fn ($action) => $action instanceof ClientAction ? $action->key : $action, array_values($elementType::actions('*')));
+    $ids = array_map(fn (ClientAction|ElementActionInterface|string|array $action) => $action instanceof ClientAction ? $action->key : $action, array_values($elementType::actions('*')));
 
     expect($ids)->toBe(['view', 'edit', SetStatus::class, Duplicate::class, 'compare', Delete::class]);
 });

@@ -692,6 +692,25 @@ body:not(.dragging) .fld-element {
   margin: 0;
 }
 
+/* How a collapsible heading's section starts out */
+.fld-element-label > .fld-collapsible-indicator {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-inline-start: var(--c-spacing-xs);
+  color: var(--c-text-quiet);
+}
+
+.fld-collapsible-indicator svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fld-collapsible-indicator:dir(rtl) svg {
+  scale: -1 1;
+}
+
 /* UI element dividers (horizontal rule / line break) */
 .fld-hr,
 .fld-br {

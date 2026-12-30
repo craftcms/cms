@@ -11,6 +11,7 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementActivity;
 use CraftCms\Cms\Element\Enums\ElementActivityType;
 use CraftCms\Cms\Element\Revisions;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Http\Controllers\Elements\Concerns\ElementCrumbs;
 use CraftCms\Cms\Http\Requests\ElementRequest;
 use CraftCms\Cms\Http\Requests\TableRequest;
@@ -121,6 +122,10 @@ class ElementRevisionsController
         }
 
         Gate::authorize('saveCanonical', $element);
+
+        if ($element instanceof Entry && ! $element->isEntryTypeCompatible()) {
+            return new ElementResponse()->failure($element, t('This revision’s entry type is no longer available. You can still view it, but not revert to it.'));
+        }
 
         $canonical = $revisions->revertToRevision($element, $this->request->craftUser()?->getCraftUserId());
 

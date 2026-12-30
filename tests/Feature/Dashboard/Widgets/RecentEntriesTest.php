@@ -16,6 +16,7 @@ use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Ui\NodePayload;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\User\Elements\User;
@@ -130,7 +131,7 @@ it('titles itself after its section unless it has a custom title', function () {
     ];
     $placeholder = function (RecentEntries $widget): ?string {
         $nodes = flattenUiNodes(array_map(
-            fn ($node): array => $node->jsonSerialize(),
+            fn (NodePayload $node): array => $node->jsonSerialize(),
             app(UiResolver::class)->resolve($widget->settingsUi(), new UiContext(namespace: 'settings'))->nodes,
         ));
 

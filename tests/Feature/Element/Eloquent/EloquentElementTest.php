@@ -984,7 +984,6 @@ describe('GraphQL', function () {
         $gql = app(Gql::class);
         $gql->flushCaches();
 
-        // Debug mode reports fields the schema doesn’t have, rather than skipping them
         return $gql->executeQuery(new GqlSchema(['name' => 'Test', 'scope' => $scope]), $query, debugMode: true);
     }
 
@@ -1102,17 +1101,18 @@ describe('GraphQL', function () {
         Elements::saveElement($element);
 
         // The model hides its `company` attribute, so neither gets a field
-        expect(executeEloquentElementsGql(['eloquent.test-company-field-customer:read'], '{ testCompanyFieldCustomers { company } }')['errors'][0]['message'])
-            ->toContain('Cannot query field "company"');
+        expect(executeEloquentElementsGql(['eloquent.test-company-field-customer:read'], '{ testCompanyFieldCustomers { email company } }'))
+            ->toBe(['data' => ['testCompanyFieldCustomers' => [['email' => 'ada@example.com']]]]);
     });
 
     it('keeps out types the schema can’t query, and model attributes the model hides', function () {
         app(EloquentElements::class)->register(TestKeptCustomerElement::class);
+        TestKeptCustomerElement::findForModel(TestKeptCustomer::create(['name' => 'Ada', 'email' => 'ada@example.com', 'company' => 'Analytical Engines']));
 
-        expect(executeEloquentElementsGql(['eloquent.test-kept-customer:read'], '{ customers { email } }')['errors'][0]['message'])
-            ->toContain('Cannot query field "customers"')
-            ->and(executeEloquentElementsGql(['eloquent.test-kept-customer:read'], '{ testKeptCustomers { company } }')['errors'][0]['message'])
-            ->toContain('Cannot query field "company"');
+        expect(executeEloquentElementsGql(['eloquent.test-kept-customer:read'], '{ ping customers { email } }'))
+            ->toBe(['data' => ['ping' => 'pong']])
+            ->and(executeEloquentElementsGql(['eloquent.test-kept-customer:read'], '{ testKeptCustomers { email company } }'))
+            ->toBe(['data' => ['testKeptCustomers' => [['email' => 'ada@example.com']]]]);
     });
 
     it('resolves relation fields to the type’s elements in schemas that can query it', function () {
@@ -1128,8 +1128,8 @@ describe('GraphQL', function () {
 
         expect(executeEloquentElementsGql($scope, $query))
             ->toBe(['data' => ['entries' => [['customers' => [['__typename' => 'Customer', 'email' => 'grace@example.com']]]]]])
-            ->and(executeEloquentElementsGql(array_values(array_diff($scope, ['eloquent.customer:read'])), $query)['errors'][0]['message'])
-            ->toContain('Cannot query field "customers"');
+            ->and(executeEloquentElementsGql(array_values(array_diff($scope, ['eloquent.customer:read'])), $query))
+            ->toEqual(['data' => ['entries' => [new stdClass]]]);
     });
 
     it('lets authenticated requests query the type when the user can view its index', function () {
@@ -1169,13 +1169,13 @@ describe('GraphQL', function () {
         // A policy takes over from the View permission
         Gate::policy(Customer::class, TestRevocableCustomerPolicy::class);
         TestRevocableCustomerPolicy::$allowed = false;
-        expect($request()['errors'][0]['message'])->toContain('Cannot query field "customers"');
+        expect($request())->toBe(['data' => []]);
 
         TestRevocableCustomerPolicy::$allowed = true;
         expect($request())->toBe($granted);
 
         TestRevocableCustomerPolicy::$allowed = false;
-        expect($request()['errors'][0]['message'])->toContain('Cannot query field "customers"');
+        expect($request())->toBe(['data' => []]);
     });
 
     it('adds the type’s component to a group with the same label', function () {

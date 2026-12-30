@@ -19,6 +19,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\I18N;
+use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -34,6 +35,7 @@ use Inertia\Testing\AssertableInertia;
 use function CraftCms\Cms\cp_url;
 use function CraftCms\Cms\t;
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\from;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
@@ -272,6 +274,45 @@ describe('revert', function () {
             'revisionId' => $revision->revisionId,
             'siteId' => $revision->siteId,
         ])->assertForbidden();
+    });
+
+    it('doesn’t revert to a revision whose entry type the section no longer allows', function () {
+        $entry = EntryModel::factory()
+            ->forSection($this->section)
+            ->forEntryType($this->entryType)
+            ->createElement([
+                'title' => 'Original Title',
+                'slug' => 'original-title',
+            ]);
+        /** @var Entry $revision */
+        $revision = Elements::getElementById(app(Revisions::class)->createRevision($entry, auth()->id()));
+
+        $newEntryType = EntryType::factory()->create();
+        $this->section->entryTypes()->attach($newEntryType->id, ['sortOrder' => 2]);
+        $this->section->entryTypes()->detach($this->entryType->id);
+        EntryTypes::refreshEntryTypes();
+        Sections::refreshSections();
+
+        $entry = Entry::find()->id($entry->id)->status(null)->one();
+        $entry->setTypeId($newEntryType->id);
+        $entry->title = 'Updated Title';
+        Elements::saveElement($entry);
+
+        from($revision->getCpEditUrl())
+            ->post(action([ElementRevisionsController::class, 'revert']), [
+                'elementType' => Entry::class,
+                'revisionId' => $revision->revisionId,
+                'siteId' => $revision->siteId,
+            ], ['X-Inertia' => 'true'])
+            ->assertRedirect($revision->getCpEditUrl())
+            ->assertCpMessage('error', t('This revision’s entry type is no longer available. You can still view it, but not revert to it.'));
+
+        get($revision->getCpEditUrl())->assertOk();
+
+        $canonical = Entry::find()->id($entry->id)->status(null)->one();
+
+        expect($canonical->typeId)->toBe($newEntryType->id)
+            ->and($canonical->title)->toBe('Updated Title');
     });
 
     it('doesn’t let a nested entry be reverted into a live owner the user can’t save', function () {

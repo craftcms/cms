@@ -103,7 +103,7 @@ it('only lets write tokens delete entries the user may delete', function (): voi
         ->assertJsonPath('errors.0.message', 'Unable to perform the action.');
 
     gqlAsUser(gqlUserToken($this->editor), "mutation { deleteEntry(id: {$this->own->id}) }")
-        ->assertJsonPath('data', null);
+        ->assertJsonPath('data', []);
 
     expect(Entry::find()->id([$this->own->id, $this->peer->id])->status(null)->count())->toBe(2);
 

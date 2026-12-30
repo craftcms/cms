@@ -68,7 +68,7 @@ trait QueriesAuthors
 
     public static function applyAuthorId(Builder $query, mixed $value): void
     {
-        if (is_null($value)) {
+        if ($value === null) {
             return;
         }
 
@@ -108,7 +108,7 @@ trait QueriesAuthors
 
     public static function applyAuthorGroupId(Builder $query, mixed $value): void
     {
-        if (is_null($value)) {
+        if ($value === null) {
             return;
         }
 

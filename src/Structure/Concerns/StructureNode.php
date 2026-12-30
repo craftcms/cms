@@ -447,7 +447,7 @@ trait StructureNode
             ->where('lft', '<', $this->lft)
             ->where('rgt', '>', $this->rgt)
             ->unless(
-                is_null($depth),
+                $depth === null,
                 fn (Builder $query) => $query->where('level', '>=', $this->level - $depth),
             )
             ->orderBy('lft');
@@ -460,7 +460,7 @@ trait StructureNode
             ->where('lft', '>', $this->lft)
             ->where('rgt', '<', $this->rgt)
             ->unless(
-                is_null($depth),
+                $depth === null,
                 fn (Builder $query) => $query->where('level', '<=', $this->level + $depth),
             )
             ->orderBy('lft');

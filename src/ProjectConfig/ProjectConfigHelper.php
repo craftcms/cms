@@ -212,7 +212,9 @@ class ProjectConfigHelper
             }
         }
 
-        ksort($cleanConfig, SORT_NATURAL);
+        // Natural sorting reads the leading digits of a UUID as a number, so 02ca… would come after 2c8…
+        $allUuids = array_all(array_keys($cleanConfig), fn (int|string $key): bool => Str::isUuid($key));
+        ksort($cleanConfig, $allUuids ? SORT_STRING : SORT_NATURAL);
 
         return $cleanConfig;
     }
@@ -523,7 +525,7 @@ class ProjectConfigHelper
                     if (self::splitConfigIntoComponentsInternal($configData, $splitConfig, $subpath)) {
                         $split = true;
                         // Store whatever's left in the same folder
-                        if (! empty($configData)) {
+                        if ($configData !== []) {
                             $splitConfig["$subpath/$key.yaml"] = $configData;
                         }
                         unset($config[$key]);

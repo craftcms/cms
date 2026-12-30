@@ -69,7 +69,7 @@ class ResponseTest extends TestCase
     {
         Craft::$app->getRequest()->setIsConsoleRequest(false);
 
-        $this->assertEquals(
+        $this->assertSame(
             $expected,
             str_replace(':80', '', $this->response->redirect($url)->headers->get('location')),
         );

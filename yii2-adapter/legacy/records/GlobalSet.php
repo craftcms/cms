@@ -35,6 +35,9 @@ class GlobalSet extends ActiveRecord
         return Table::GLOBALSETS;
     }
 
+    /**
+     * @return ActiveQuery<static>
+     */
     public static function find(): ActiveQuery
     {
         return parent::find()
@@ -46,11 +49,17 @@ class GlobalSet extends ActiveRecord
             ]);
     }
 
+    /**
+     * @return ActiveQuery<static>
+     */
     public static function findWithTrashed(): ActiveQuery
     {
         return static::find()->where([]);
     }
 
+    /**
+     * @return ActiveQuery<static>
+     */
     public static function findTrashed(): ActiveQuery
     {
         return static::find()->where([

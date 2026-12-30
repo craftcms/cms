@@ -860,7 +860,6 @@ class Asset extends Element
                 : null;
             if (
                 $query instanceof AssetQuery &&
-                isset($query->search) &&
                 $query->includeSubfolders
             ) {
                 $actions[] = new ClientAction(
@@ -1324,6 +1323,11 @@ class Asset extends Element
         }
 
         if ($queryFolder->getVolume()->isTemporary()) {
+            return false;
+        }
+
+        // Filters don't apply to folders, so only list the files they match in subfolders, unless only folders are listed
+        if ($assetQuery->includeSubfolders && ! $assetQuery->search && ! self::isFolderIndex()) {
             return false;
         }
 
@@ -2300,7 +2304,7 @@ class Asset extends Element
 
         $volume = $this->getVolume();
 
-        if (! $volume->sourceHasUrls() || $volume->isTemporary() || is_null($volume->getResolvedDisk())) {
+        if (! $volume->sourceHasUrls() || $volume->isTemporary() || $volume->getResolvedDisk() === null) {
             return null;
         }
 
@@ -4525,9 +4529,9 @@ CSS,
         // Make sure it's *not* within a system directory though
         $systemDirs = Path::system();
         $systemDirs = array_map($this->_normalizeTempPath(...), $systemDirs);
-        $systemDirs = array_filter($systemDirs, fn ($value): bool => $value !== false);
+        $systemDirs = array_filter($systemDirs, fn (string|false $value): bool => $value !== false);
 
-        return array_all($systemDirs, fn ($dir): bool => ! str_starts_with($tempFilePath, (string) $dir));
+        return array_all($systemDirs, fn (string $dir): bool => ! str_starts_with($tempFilePath, $dir));
     }
 
     /**

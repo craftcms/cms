@@ -10,6 +10,7 @@ namespace craft\web\assets\graphiql;
 
 use craft\web\AssetBundle;
 use craft\web\assets\cp\CpAsset;
+use Override;
 
 /**
  * GraphiQL asset bundle.
@@ -20,12 +21,15 @@ use craft\web\assets\cp\CpAsset;
  */
 class GraphiqlAsset extends AssetBundle
 {
+    #[Override]
     public $sourcePath = __DIR__ . '/dist';
 
+    #[Override]
     public $depends = [
         CpAsset::class,
     ];
 
+    #[Override]
     public $js = [
         'graphiql.js',
     ];

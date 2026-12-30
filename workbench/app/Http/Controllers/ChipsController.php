@@ -10,6 +10,7 @@ use CraftCms\Cms\Cp\Html\ContentHtml;
 use CraftCms\Cms\Cp\Html\ElementHtml;
 use CraftCms\Cms\Cp\Html\PreviewHtml;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
 use CraftCms\Cms\Support\Html;
@@ -210,7 +211,7 @@ class ChipsController
                     ? $this->elementHtml->chipHtml($section, ['appearance' => Appearance::Plain->value, 'showThumb' => false])
                     : false,
                 'Entry type' => fn (): string => $this->elementHtml->chipHtml($entry->getType(), ['appearance' => Appearance::Plain->value]),
-                'Authors' => fn (): string|false => $authors ? $this->previewHtml->elementPreviewHtml($authors) : false,
+                'Authors' => fn (): string|false => $authors !== [] ? $this->previewHtml->elementPreviewHtml($authors) : false,
                 'Status' => Html::encode($entry->getStatus() ?? ''),
             ]), ['style' => 'max-width: 20rem']),
         );
@@ -245,7 +246,7 @@ class ChipsController
 
         return $this->section('Entry types', 'Non-element chips, as the entry types index renders them.',
             implode('', array_map(
-                fn ($type): string => Html::tag('div',
+                fn (EntryType $type): string => Html::tag('div',
                     $this->elementHtml->chipHtml($type, [
                         'labelHtml' => Html::a(Html::encode($type->getUiLabel()), $type->getCpEditUrl()),
                     ]),

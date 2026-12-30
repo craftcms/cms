@@ -9,6 +9,7 @@
 namespace crafttests\fixtures;
 
 use craft\test\fixtures\elements\GlobalSetFixture as BaseGlobalSetFixture;
+use Override;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -18,7 +19,9 @@ use craft\test\fixtures\elements\GlobalSetFixture as BaseGlobalSetFixture;
  */
 class GlobalSetFixture extends BaseGlobalSetFixture
 {
+    #[Override]
     public $dataFile = __DIR__ . '/data/global-sets.php';
 
+    #[Override]
     public $depends = [FieldLayoutFixture::class];
 }

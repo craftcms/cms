@@ -213,7 +213,7 @@ class DatabaseServiceProvider extends ServiceProvider
         Builder::macro('uidsByIds', fn (array $ids): array => $this->whereIn('id', $ids)->pluck('uid', 'id')->all());
 
         Builder::macro('softDelete', function (?int $id = null): int {
-            if (! is_null($id)) {
+            if ($id !== null) {
                 $this->where($this->from.'.id', '=', $id);
             }
 
@@ -221,7 +221,7 @@ class DatabaseServiceProvider extends ServiceProvider
         });
 
         Builder::macro('restore', function (?int $id = null): int {
-            if (! is_null($id)) {
+            if ($id !== null) {
                 $this->where($this->from.'.id', '=', $id);
             }
 

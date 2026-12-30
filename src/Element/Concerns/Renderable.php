@@ -45,7 +45,7 @@ trait Renderable
         $templates = $event->templates;
         $variables = $event->variables;
 
-        if (! empty($templates)) {
+        if ($templates !== []) {
             foreach (Arr::sort($templates, 'priority') as $template) {
                 if (! app(TemplateResolver::class)->exists($template['template'], TemplateMode::Site)) {
                     continue;

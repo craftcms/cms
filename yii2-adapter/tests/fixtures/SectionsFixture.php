@@ -17,6 +17,7 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Sections;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Override;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -25,10 +26,13 @@ use Illuminate\Support\Facades\DB;
  */
 class SectionsFixture extends ActiveFixture
 {
+    #[Override]
     public $dataFile = __DIR__ . '/data/sections.php';
 
+    #[Override]
     public $modelClass = Section::class;
 
+    #[Override]
     public $depends = [SectionSettingFixture::class, EntryTypeFixture::class];
 
     private array $entryTypeIds = [];

@@ -29,45 +29,45 @@ class DbConfigTest extends Unit
             ->driver(Connection::DRIVER_MYSQL)
             ->unixSocket('/foo/bar/mysql.sock')
             ->database('db');
-        $this->assertEquals("mysql:unix_socket=/foo/bar/mysql.sock;dbname=db", $config->dsn);
+        $this->assertSame("mysql:unix_socket=/foo/bar/mysql.sock;dbname=db", $config->dsn);
 
         $config = DbConfig::create()
             ->driver(Connection::DRIVER_MYSQL)
             ->server('127.0.0.1')
             ->database('db');
-        $this->assertEquals("mysql:host=127.0.0.1;dbname=db;port=3306", $config->dsn);
+        $this->assertSame("mysql:host=127.0.0.1;dbname=db;port=3306", $config->dsn);
 
         $config = DbConfig::create()
             ->driver(Connection::DRIVER_PGSQL)
             ->server('127.0.0.1')
             ->database('db');
-        $this->assertEquals("pgsql:host=127.0.0.1;dbname=db;port=5432", $config->dsn);
+        $this->assertSame("pgsql:host=127.0.0.1;dbname=db;port=5432", $config->dsn);
 
         $config = DbConfig::create()
             ->dsn("pgsql:host=127.0.0.1;dbname=db;port=5432")
             ->database('db2');
-        $this->assertEquals("pgsql:host=127.0.0.1;dbname=db2;port=5432", $config->dsn);
-        $this->assertEquals('pgsql', $config->driver);
-        $this->assertEquals('127.0.0.1', $config->server);
-        $this->assertEquals('db2', $config->database);
-        $this->assertEquals(5432, $config->port);
+        $this->assertSame("pgsql:host=127.0.0.1;dbname=db2;port=5432", $config->dsn);
+        $this->assertSame('pgsql', $config->driver);
+        $this->assertSame('127.0.0.1', $config->server);
+        $this->assertSame('db2', $config->database);
+        $this->assertSame(5432, $config->port);
 
         $config = DbConfig::create()
             ->url('mysql://127.0.0.1/db');
-        $this->assertEquals('mysql:host=127.0.0.1;dbname=db', $config->dsn);
+        $this->assertSame('mysql:host=127.0.0.1;dbname=db', $config->dsn);
 
         $config = DbConfig::create()
             ->url('pgsql://127.0.0.1:5432/db')
             ->database('db2');
-        $this->assertEquals('db2', $config->database);
-        $this->assertEquals("pgsql:host=127.0.0.1;dbname=db2;port=5432", $config->dsn);
+        $this->assertSame('db2', $config->database);
+        $this->assertSame("pgsql:host=127.0.0.1;dbname=db2;port=5432", $config->dsn);
 
         $config = new DbConfig([
             'dsn' => 'mysql:host=127.0.0.1;dbname=db',
         ]);
-        $this->assertEquals('mysql', $config->driver);
-        $this->assertEquals('127.0.0.1', $config->server);
-        $this->assertEquals('db', $config->database);
-        $this->assertEquals('utf8mb4', $config->getCharset());
+        $this->assertSame('mysql', $config->driver);
+        $this->assertSame('127.0.0.1', $config->server);
+        $this->assertSame('db', $config->database);
+        $this->assertSame('utf8mb4', $config->getCharset());
     }
 }

@@ -8,6 +8,7 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\Queries\AddressQuery;
 use CraftCms\Cms\Gql\Data\GqlSchema;
+use CraftCms\Cms\Gql\Exceptions\GqlException;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Gql\Resolvers\Elements\Address;
 use CraftCms\Cms\User\Elements\User as UserElement;
@@ -134,7 +135,7 @@ it('ignores null argument values without throwing', function () {
     expect($query)->toBeInstanceOf(AddressQuery::class);
 });
 
-it('throws BadMethodCallException for invalid non-null argument', function () {
+it('throws a GqlException for an argument with a value that isn’t a query param', function () {
     $group = UserGroup::factory()->create();
 
     app(Gql::class)->setActiveSchema(new GqlSchema([
@@ -144,7 +145,17 @@ it('throws BadMethodCallException for invalid non-null argument', function () {
     Address::prepareQuery(null, [
         'nonExistentMethod' => 'some_value',
     ]);
-})->throws(BadMethodCallException::class);
+})->throws(GqlException::class);
+
+it('only lets arguments set query params', function (string $key) {
+    $group = UserGroup::factory()->create();
+
+    app(Gql::class)->setActiveSchema(new GqlSchema([
+        'scope' => ["usergroups.{$group->uid}:read"],
+    ]));
+
+    Address::prepareQuery(null, [$key => 'not valid SQL (']);
+})->with(['whereRaw', 'WhereRaw', 'orderByRaw', 'delete', 'pluck', 'with'])->throws(GqlException::class);
 
 it('filters addresses by their address fields through the schema', function () {
     $group = UserGroup::factory()->create();

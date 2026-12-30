@@ -59,7 +59,7 @@ class ComponentHelper
         $pluginsService = app(Plugins::class);
         $pluginHandle = $pluginsService->getPluginHandleByClass($class);
 
-        if (is_null($pluginHandle)) {
+        if ($pluginHandle === null) {
             return true;
         }
 

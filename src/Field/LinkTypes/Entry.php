@@ -55,7 +55,7 @@ class Entry extends BaseElementLinkType
         parent::__construct($config);
 
         // Add the “Viewable” rule by default
-        if ($config === [] && is_null($this->getSelectionCondition())) {
+        if ($config === [] && $this->getSelectionCondition() === null) {
             $condition = $this->createSelectionCondition();
             $condition->getConditionRules()->addRule(new ViewableConditionRule(['value' => true]));
             $this->setSelectionCondition($condition);

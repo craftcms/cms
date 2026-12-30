@@ -1,7 +1,13 @@
 {
   "preset": "laravel",
   "rules": {
-    "no_empty_statement": false
+    "no_empty_statement": false,
+    "is_null": true,
+    "yoda_style": {
+      "equal": false,
+      "identical": false,
+      "less_and_greater": false
+    }
   },
   "exclude": ["resources/translations", "yii2-adapter"]
 }

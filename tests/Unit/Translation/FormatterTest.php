@@ -80,6 +80,7 @@ test('asCurrency', function (mixed $input, string $output, ?string $currency = n
     ['10', '€10.00', 'EUR'],
     ['10', '€ 10,00', 'EUR', 'nl'],
     ['10', '€ 10', 'EUR', 'nl', true],
+    [1e25, '$10,000,000,000,000,000,000,000,000', 'USD', null, true],
 ]);
 
 test('asTime', function (int|string|DateTime $input, string $output, ?string $format = null, ?string $locale = null) {

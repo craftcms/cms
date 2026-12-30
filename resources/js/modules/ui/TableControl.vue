@@ -7,6 +7,7 @@
   import {inputName} from './runtime';
   import {useOptionalUiRenderer} from './renderer/context';
   import type {
+    NestedUiPayload,
     UiChange,
     UiChangeKind,
     UiControlPayload,
@@ -43,7 +44,7 @@
       change?: UiChange
     ): void;
   }>();
-  defineSlots<{
+  const slots = defineSlots<{
     'row-actions'(props: {
       row: TableRow;
       index: number;
@@ -144,12 +145,12 @@
         ([, column]) => column.type === 'heading' && !column.html
       )?.[0]
   );
-  const renderedRows = computed(() =>
-    rows.value.map((row, index) => {
-      const fields = rowFields(rowUi(index)?.nodes ?? []);
+  /** Each row's cells by column. Reads no cell values, so editing a cell keeps every row's map. */
+  const rowCells = computed(() =>
+    rows.value.map((_, index) => {
       const cells = new Map<string, UiNodePayload>();
 
-      for (const field of fields) {
+      for (const field of rowFields(rowUi(index)?.nodes ?? [])) {
         const column = field.control?.path.at(-1);
 
         if (column !== undefined && !cells.has(column)) {
@@ -157,17 +158,47 @@
         }
       }
 
-      const name =
-        headingColumn.value === undefined
-          ? ''
-          : String(row.value[headingColumn.value] ?? '').trim();
-
-      return {row, cells, name, hidden: hiddenRows.value.has(rowKey(index))};
+      return cells;
     })
   );
 
+  function rowName(row: TableRow): string {
+    return headingColumn.value === undefined
+      ? ''
+      : String(row.value[headingColumn.value] ?? '').trim();
+  }
+
+  /**
+   * What a row's markup depends on besides its cells' own components, for
+   * `v-memo`, so editing a cell re-renders only its row. Edits give a row a new
+   * `value` object. The `row-actions` slot reads its owner's state, which this
+   * can't see, so rows always re-render when one is given.
+   */
+  function rowMemo(row: TableRow, index: number): unknown[] {
+    return [
+      row.value,
+      row.key,
+      index,
+      rowCells.value[index],
+      rows.value.length,
+      props.control,
+      props.editable,
+      props.errors,
+      props.values,
+      props.touchedPaths,
+      props.uiScope,
+      props.uiRefreshable,
+      errorsCleared.value,
+      pending.value,
+      hiddenRows.value,
+      getDragState(row.id),
+      getDropState(row.id),
+      slots['row-actions'] && {},
+    ];
+  }
+
   onMounted(() => {
-    structure?.(props.control, uis.value);
+    synchronizeStructure();
     if (!props.editable) return;
 
     let added = false;
@@ -204,9 +235,22 @@
     return keyed.value ? rows.value[index]!.key : String(index);
   }
 
+  let synchronizedUis: NestedUiPayload[] | undefined;
+
+  /**
+   * Tells the renderer about added, removed and reordered rows. `uis` only
+   * recomputes when rows or their UIs change, so a cell edit skips comparing
+   * every row's UI.
+   */
+  function synchronizeStructure(): void {
+    if (uis.value === synchronizedUis) return;
+    structure?.(props.control, uis.value);
+    synchronizedUis = uis.value;
+  }
+
   function commit(kind: UiChangeKind, path = props.control.path): void {
     const value = externalValue();
-    structure?.(props.control, uis.value);
+    synchronizeStructure();
     emit('update:value', value, kind, {
       kind,
       path,
@@ -245,11 +289,16 @@
     commit(kind, [...props.control.path, rowKey(index), key]);
   }
 
+  /** Gives each changed row a new `value` object, which tells its `v-memo` to re-render it. */
   function setCell(row: TableRow, key: string, value: UiValue): void {
-    autopopulation.update(row.id, row.value, key, value, autopopulations.value);
+    const rowValue = {...row.value};
+    autopopulation.update(row.id, rowValue, key, value, autopopulations.value);
+    row.value = rowValue;
     if (props.control.props.columns[key]?.radioMode && value) {
       for (const other of rows.value) {
-        if (other.id !== row.id) other.value[key] = false;
+        if (other.id !== row.id && other.value[key] !== false) {
+          other.value = {...other.value, [key]: false};
+        }
       }
     }
   }
@@ -527,9 +576,7 @@
       const row = rows.value[index + offset]!;
       for (const [cellIndex, cellText] of cells.entries()) {
         const column = visibleColumns.value[start + cellIndex]?.[0];
-        const field = renderedRows.value[index + offset]!.cells.get(
-          column ?? ''
-        );
+        const field = rowCells.value[index + offset]!.get(column ?? '');
         if (
           column &&
           compatible(column, 'tsvPaste') &&
@@ -598,17 +645,18 @@
         </thead>
         <tbody>
           <tr
-            v-for="({row, cells, name, hidden}, index) in renderedRows"
+            v-for="(row, index) in rows"
             :key="row.id"
+            v-memo="rowMemo(row, index)"
             :ref="
               (element) =>
                 setRowRef(element as HTMLTableRowElement | null, row.id)
             "
             :class="{
-              hidden,
+              hidden: hiddenRows.has(rowKey(index)),
               'row--dragging': getDragState(row.id).type === 'is-dragging',
             }"
-            :hidden="hidden"
+            :hidden="hiddenRows.has(rowKey(index))"
             :data-row-id="row.id"
           >
             <component
@@ -644,8 +692,8 @@
                 :value="row.value[rowIdField] ?? row.key"
               />
               <TableCell
-                v-if="cells.has(key)"
-                :node="cells.get(key)!"
+                v-if="rowCells[index]!.has(key)"
+                :node="rowCells[index]!.get(key)!"
                 :heading="heading(key)"
                 :info-html="column.infoHtml as string | undefined"
                 :invalid="
@@ -655,9 +703,11 @@
                   )
                 "
                 :value="row.value[key]"
-                :label="cellLabel(heading(key), name, index)"
+                :label="cellLabel(heading(key), rowName(row), index)"
                 :narrow-label="
-                  heading(key) ? undefined : cellLabel(t('Value'), name, index)
+                  heading(key)
+                    ? undefined
+                    : cellLabel(t('Value'), rowName(row), index)
                 "
                 :editable="
                   editable && !disabledCell(row, key) && !column.static
@@ -682,7 +732,7 @@
                       t('More info about {name}', {
                         name: cellLabel(
                           heading(key) || t('Value'),
-                          name,
+                          rowName(row),
                           index
                         ),
                       })
@@ -722,8 +772,8 @@
                     !control.props.staticRows
                   "
                   :label="
-                    name
-                      ? t('Reorder {name}', {name})
+                    rowName(row)
+                      ? t('Reorder {name}', {name: rowName(row)})
                       : t('Reorder row {row}', {row: index + 1})
                   "
                   :position="position(index)"
@@ -742,8 +792,8 @@
                   size="small"
                   .disabled="!canDelete"
                   :aria-label="
-                    name
-                      ? t('Delete {name}', {name})
+                    rowName(row)
+                      ? t('Delete {name}', {name: rowName(row)})
                       : t('Delete row {row}', {row: index + 1})
                   "
                   @click="deleteRow(index)"

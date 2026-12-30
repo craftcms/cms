@@ -116,6 +116,9 @@ readonly class ActionController
                 Gate::authorize('mergeFile', $conflictingAsset);
 
                 $elements->mergeElementsByIds($conflictingAsset->id, $asset->id);
+
+                // A restricted Assets field may have moved and renamed the asset while the merge resaved its owner.
+                $asset = $this->assets->getAssetById($assetId) ?? abort(400, 'The Asset cannot be found');
             } elseif ($folder->id !== $asset->folderId || $asset->conflictingFilename !== $asset->getFilename()) {
                 $volume = $folder->getVolume();
                 $volume->sourceDisk()->delete(rtrim($folder->path, '/').'/'.$asset->conflictingFilename);
