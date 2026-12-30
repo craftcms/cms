@@ -234,6 +234,7 @@ export default class CraftInfoIcon extends LitElement {
           size="zero"
           variant="plain"
           id="${this.#buttonId}"
+          ?disabled=${this.disabled}
           @click=${this.#onPress}
         >
           <craft-icon name="${this.icon}" label="${this.label}"></craft-icon>

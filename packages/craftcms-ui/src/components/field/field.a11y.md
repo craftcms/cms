@@ -38,7 +38,7 @@ The field supplies the label, instructions, notices, and errors around a slotted
 ### Keyboard and focus
 
 - [x] The translation indicator is a `craft-info-icon` whose button is named "More info about {label} translation", so each field's is distinct, and a press announces `translation-description`. It's reachable with Tab, opens on Enter, closes with Escape while keeping focus, and Tab then moves on to the control. Per WCAG 2.1.1 (Keyboard), 2.4.3 (Focus Order), 2.4.6 (Headings and Labels) and 4.1.2 (Name, Role, Value). Verified by `explains a translatable field in an info icon, opened and closed from the keyboard` and `keeps the translation help out of the name of %s, and names it by the field` in `field.browser.test.ts`.
-- [ ] The translation indicator is at least 24×24 CSS px, or has enough space around it. Per WCAG 2.5.8 (Target Size (Minimum)). Known gap: `craft-info-icon`'s button is only as big as its icon, about 16×13 CSS px, and beside a visible label a flush action button that follows it starts within 12px of its center.
+- [x] The translation indicator is at least 24×24 CSS px. Per WCAG 2.5.8 (Target Size (Minimum)). Verified by `gives the translation help a target of at least 24×24 CSS px beside its label` in `field.browser.test.ts`.
 
 ### Visual
 

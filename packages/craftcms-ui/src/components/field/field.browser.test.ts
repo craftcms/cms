@@ -328,6 +328,18 @@ it('names the translation help by a slotted label’s own text, as the control p
     .toHaveAccessibleName('More info about Summary translation');
 });
 
+it('gives the translation help a target of at least 24×24 CSS px beside its label', async () => {
+  await import('../../styles/cp.css');
+  document.body.innerHTML = `<craft-field label="Title" translatable required><input slot="input" type="text"></craft-field>`;
+  const field = document.querySelector<CraftField>('craft-field')!;
+  await field.updateComplete;
+  await field.querySelector('craft-info-icon')!.updateComplete;
+  const box = translationButton(field).getBoundingClientRect();
+
+  expect(box.width).toBeGreaterThanOrEqual(24);
+  expect(box.height).toBeGreaterThanOrEqual(24);
+});
+
 it('keeps the translation help out of a fieldset’s name', async () => {
   document.body.innerHTML = `<craft-field label="Width" fieldset translatable><input slot="input" type="checkbox"></craft-field>`;
   const field = document.querySelector<CraftField>('craft-field')!;

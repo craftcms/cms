@@ -194,11 +194,18 @@ it('closes when focus moves to another control', async () => {
   expect(status()).toBe('');
 });
 
-it('doesn’t open when disabled', async () => {
-  const {userEvent, element, tooltip, status} = await toggletip();
+it('exposes its button as disabled, and doesn’t open, when disabled', async () => {
+  const {page, userEvent, element, tooltip, status} = await toggletip();
   element.disabled = true;
   await element.updateComplete;
 
+  const button = page.getByRole('button', {
+    name: 'More info about Data caches',
+    disabled: true,
+  });
+  await expect.element(button).toBeInTheDocument();
+
+  await userEvent.click(button, {force: true});
   await userEvent.keyboard('{Tab}');
   await userEvent.keyboard(' ');
   await userEvent.keyboard('{Enter}');
@@ -206,6 +213,17 @@ it('doesn’t open when disabled', async () => {
 
   expect(tooltip.open).toBe(false);
   expect(status()).toBe('');
+
+  element.disabled = false;
+  await element.updateComplete;
+  await expect
+    .element(
+      page.getByRole('button', {
+        name: 'More info about Data caches',
+        disabled: false,
+      })
+    )
+    .toBeInTheDocument();
 });
 
 it('opens only on a press, never on hover or keyboard focus', async () => {
