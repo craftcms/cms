@@ -86,8 +86,6 @@ class NestedElementsRequest extends FormRequest
     {
         $this->validateReorder();
 
-        abort_if($this->elementIds === null, 400, 'Invalid elementIds param');
-
         return $this->elementIds;
     }
 
