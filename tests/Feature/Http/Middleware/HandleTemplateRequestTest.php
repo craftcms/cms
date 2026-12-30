@@ -48,6 +48,14 @@ it('requires a login before rendering protected Blade templates', function (stri
         ->assertSeeText('Members only');
 })->with(['@craftRequireLogin', '@craftRequireAdmin']);
 
+it('requires a login before rendering Blade templates that include protected Twig templates', function () {
+    view()->addLocation($this->tempDir);
+    File::put($this->tempDir.'/_access.twig', '{% requireLogin %}');
+    File::put($this->tempDir.'/members.blade.php', "@include('_access') Members only");
+
+    $this->get('/members')->assertUnauthorized();
+});
+
 it('requires a login before rendering protected Blade views from Laravel routes', function () {
     view()->addLocation($this->tempDir);
     File::put($this->tempDir.'/_members.blade.php', '@craftRequireLogin Members only');

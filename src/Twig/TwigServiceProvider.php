@@ -13,6 +13,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\ViewException;
 use Override;
 use Throwable;
+use Twig\Error\RuntimeError;
 use Twig\Loader\LoaderInterface;
 
 /**
@@ -29,12 +30,12 @@ class TwigServiceProvider extends ServiceProvider
 
         if ($handler instanceof Handler) {
             $handler->map(Throwable::class, function (Throwable $e): Throwable {
-                // Blade wraps exceptions thrown by views, once per included view, so the `@craftRequire*` directives
-                // would otherwise be reported and rendered as 500 errors.
+                // Blade wraps exceptions thrown by views, once per included view, and Twig wraps them again for Twig
+                // partials, so access denials in Blade templates would otherwise be reported and rendered as 500 errors.
                 if ($e instanceof ViewException) {
                     $cause = $e->getPrevious();
 
-                    while ($cause instanceof ViewException) {
+                    while ($cause instanceof ViewException || $cause instanceof RuntimeError) {
                         $cause = $cause->getPrevious();
                     }
 
