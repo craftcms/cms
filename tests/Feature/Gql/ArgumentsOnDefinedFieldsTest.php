@@ -163,14 +163,15 @@ it('only refuses arguments that GraphQL can’t validate', function (string $que
     ],
 ]);
 
-it('is only used when FieldsOnCorrectType, which refuses the fields themselves, isn’t', function () {
-    $ruleClasses = fn (bool $debug): array => array_map(
+it('is used in place of FieldsOnCorrectType, in and out of debug mode', function (bool $debug) {
+    $ruleClasses = array_map(
         fn (object $rule): string => $rule::class,
         app(Gql::class)->getValidationRules($debug),
     );
 
-    expect($ruleClasses(false))->toContain(ArgumentsOnDefinedFields::class)
-        ->and($ruleClasses(false))->not->toContain(FieldsOnCorrectType::class)
-        ->and($ruleClasses(true))->toContain(FieldsOnCorrectType::class)
-        ->and($ruleClasses(true))->not->toContain(ArgumentsOnDefinedFields::class);
-});
+    expect($ruleClasses)->toContain(ArgumentsOnDefinedFields::class)
+        ->and($ruleClasses)->not->toContain(FieldsOnCorrectType::class);
+})->with([
+    'debug mode' => [true],
+    'not debug mode' => [false],
+]);
