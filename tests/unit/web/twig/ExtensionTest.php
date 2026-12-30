@@ -1240,6 +1240,10 @@ class ExtensionTest extends TestCase
             '\\*foo\\*',
             '{{ "*foo*"|literal }}'
         );
+        $this->testRenderResult(
+            '\\Or Jazz',
+            '{{ "Or Jazz"|literal }}'
+        );
     }
 
     public function testMarkdownFilter(): void

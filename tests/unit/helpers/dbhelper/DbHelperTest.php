@@ -99,6 +99,32 @@ class DbHelperTest extends TestCase
         self::assertSame($expected, Db::escapeParam($value));
     }
 
+    #[DataProvider('unescapeParamDataProvider')]
+    public function testUnescapeParam(string $expected, string $value): void
+    {
+        self::assertSame($expected, Db::unescapeParam($value));
+    }
+
+    #[DataProvider('escapedParamDataProvider')]
+    public function testParseEscapedParam(string $value): void
+    {
+        $param = Db::escapeParam($value);
+
+        self::assertSame(['foo' => $value], Db::parseParam('foo', $param));
+        self::assertSame(['foo' => $value], Db::parseParam('foo', [$param]));
+        self::assertSame(['foo' => [$value, 'bar']], Db::parseParam('foo', [$param, 'bar']));
+        self::assertSame(['foo' => ['bar', $value]], Db::parseParam('foo', ['or', 'bar', $param]));
+        self::assertSame(['not', ['foo' => $value]], Db::parseParam('foo', ['not', $param]));
+        self::assertSame(['!=', 'foo', $value], Db::parseParam('foo', "!=$param"));
+        self::assertSame(['like', 'foo', "$value%", false], Db::parseParam('foo', "$param*"));
+    }
+
+    #[DataProvider('unescapedLogicalOperatorDataProvider')]
+    public function testParseUnescapedLogicalOperator(?array $expected, string|array $value): void
+    {
+        self::assertSame($expected, Db::parseParam('foo', $value));
+    }
+
     #[DataProvider('isSafeOrderByDataProvider')]
     public function testIsSafeOrderBy(bool $expected, mixed $orderBy): void
     {
@@ -526,6 +552,71 @@ class DbHelperTest extends TestCase
             ['\:NOTEMPTY:', ':NOTEMPTY:'],
             ['\:EMPTY:', ':EMPTY:'],
             [':foo:', ':foo:'],
+            ['\or', 'or'],
+            ['\AND', 'AND'],
+            ['\Not', 'Not'],
+            ['\Or Jazz', 'Or Jazz'],
+            ['\and then', 'and then'],
+            ['\Not Jazz', 'Not Jazz'],
+            ['\Or a\, b', 'Or a, b'],
+            ['Or\, b', 'Or, b'],
+            ['Oregon', 'Oregon'],
+            ['Andy', 'Andy'],
+            ['nothing', 'nothing'],
+            ['or-jazz', 'or-jazz'],
+            ['this or that', 'this or that'],
+        ];
+    }
+
+    public static function unescapeParamDataProvider(): array
+    {
+        return [
+            ['*', '\*'],
+            ['>10', '\>10'],
+            ['not :empty:', '\not :empty:'],
+            ['or', '\or'],
+            ['AND', '\AND'],
+            ['Not', '\Not'],
+            ['Or Jazz', '\Or Jazz'],
+            ['Or a, b', '\Or a\, b'],
+            ['Oregon', 'Oregon'],
+            ['\Oregon', '\Oregon'],
+            ['this \or that', 'this \or that'],
+            ['\or-jazz', '\or-jazz'],
+        ];
+    }
+
+    public static function escapedParamDataProvider(): array
+    {
+        return [
+            ['or'],
+            ['AND'],
+            ['Not'],
+            ['Or Jazz'],
+            ['and then'],
+            ['Not Jazz'],
+            ['Oregon'],
+            ['Andy'],
+            ['nothing'],
+            ['this or that'],
+        ];
+    }
+
+    public static function unescapedLogicalOperatorDataProvider(): array
+    {
+        return [
+            [null, 'or'],
+            [null, 'and'],
+            [null, 'not'],
+            [['foo' => ['a', 'b']], 'or a, b'],
+            [['foo' => ['a', 'b']], ['OR', 'a', 'b']],
+            [['and', ['>=', 'foo', '1'], ['<', 'foo', '5']], ['and', '>= 1', '< 5']],
+            [['and', ['>=', 'foo', '1'], ['<', 'foo', '5']], 'and >= 1, < 5'],
+            [['not', ['foo' => ['a', 'b']]], 'not a, b'],
+            [['foo' => 'Oregon'], 'Oregon'],
+            [['foo' => 'Andy'], 'Andy'],
+            [['foo' => 'nothing'], 'nothing'],
+            [['foo' => '\or-jazz'], '\or-jazz'],
         ];
     }
 

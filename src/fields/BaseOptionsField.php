@@ -118,7 +118,7 @@ abstract class BaseOptionsField extends Field implements
                 ) {
                     $condition[] = Db::parseParam($valueSql, $value, columnType: Schema::TYPE_JSON);
                 } else {
-                    $condition[] = $qb->jsonContains($valueSql, $value);
+                    $condition[] = $qb->jsonContains($valueSql, is_string($value) ? Db::unescapeParam($value) : $value);
                 }
             }
 

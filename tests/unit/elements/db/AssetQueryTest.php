@@ -49,6 +49,33 @@ class AssetQueryTest extends TestCase
         self::assertEqualsCanonicalizing(['shinybrad.png', 'shinybrad2.png'], $query->select('assets.filename')->column());
     }
 
+    #[DataProvider('folderPathDataProvider')]
+    public function testFolderPath(string $name, string $param): void
+    {
+        $asset = Asset::find()->filename('shinybrad.png')->one();
+        Db::update(Table::VOLUMEFOLDERS, ['path' => "$name/"], ['id' => $asset->folderId]);
+
+        self::assertSame(
+            Asset::find()->folderId($asset->folderId)->orderBy('elements.id')->ids(),
+            Asset::find()->folderPath($param)->orderBy('elements.id')->ids(),
+        );
+        self::assertSame(
+            Asset::find()->folderId($asset->folderId)->orderBy('elements.id')->ids(),
+            Asset::find()->folderPath(Db::escapeParam($param))->orderBy('elements.id')->ids(),
+        );
+    }
+
+    public static function folderPathDataProvider(): array
+    {
+        return [
+            ['foo', 'foo'],
+            ['foo', 'foo/'],
+            ['or', 'or'],
+            ['or jazz', 'or jazz'],
+            ['not', 'not'],
+        ];
+    }
+
     #[DataProvider('nestedSizeDataProvider')]
     public function testNestedSize(array $size, array $expected): void
     {
