@@ -3115,6 +3115,7 @@ return [
     'The email address Craft CMS will use when sending email.' => 'The email address Craft CMS will use when sending email.',
     'The email address {email} is already in use.' => 'The email address {email} is already in use.',
     'The field layout is invalid.' => 'The field layout is invalid.',
+    'The field no longer exists.' => 'The field no longer exists.',
     'The file failed to upload to the server properly.' => 'The file failed to upload to the server properly.',
     'The file “{name}” does not appear to be an image.' => 'The file “{name}” does not appear to be an image.',
     'The filesystem doesn’t contain any files.' => 'The filesystem doesn’t contain any files.',

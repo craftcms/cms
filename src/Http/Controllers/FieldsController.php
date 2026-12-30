@@ -18,6 +18,7 @@ use CraftCms\Cms\Element\Validation\Rules\ElementTypeRule;
 use CraftCms\Cms\Field\BaseOptionsField;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
+use CraftCms\Cms\Field\Exceptions\FieldNotFoundException;
 use CraftCms\Cms\Field\Field;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\MissingField;
@@ -873,6 +874,14 @@ class FieldsController
         $element = $layout->getElementByUid($uid);
 
         abort_if(! $element, 400, "Invalid layout element UUID: $uid");
+
+        if ($element instanceof CustomField) {
+            try {
+                $element->getField();
+            } catch (FieldNotFoundException) {
+                abort(404, t('The field no longer exists.'));
+            }
+        }
 
         return $element;
     }
