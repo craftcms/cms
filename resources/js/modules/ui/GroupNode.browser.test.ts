@@ -325,6 +325,24 @@ it.each([
   expect(lines()).toEqual([]);
 });
 
+it('names a group with a hidden label', async () => {
+  const props = {label: 'One', labelHidden: true};
+  await mountNodes([
+    layoutGroup('one', props),
+    layoutGroup('two', {...props, collapsible: true}),
+  ]);
+
+  const group = document.querySelector('[data-ui-node="one"]')!;
+  expect(group.querySelector('.group-label')).toBeNull();
+  expect(group.getAttribute('role')).toBe('group');
+  expect(group.getAttribute('aria-label')).toBe('One');
+
+  // A collapsible one still needs its button.
+  const disclosure = document.querySelector('craft-disclosure')!;
+  expect(disclosure.label).toBe('One');
+  expect(disclosure.hasAttribute('aria-label')).toBe(false);
+});
+
 it.each(['box', 'pane'])('puts the label above a %s', async (variant) => {
   await mountNodes([layoutGroup('one', {variant, label: 'One'})]);
 

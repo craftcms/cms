@@ -997,7 +997,7 @@ return [
     'When changes are requested:' => 'When changes are requested:',
     'Where' => 'Where',
     'Whether authors can collapse everything up to the next heading or horizontal rule.' => 'Whether authors can collapse everything up to the next heading or horizontal rule.',
-    'Whether authors can collapse the group. Without a label, it’s called “Advanced”.' => 'Whether authors can collapse the group. Without a label, it’s called “Advanced”.',
+    'Whether authors can collapse the group. Its label always shows then, and is “Advanced” if left blank.' => 'Whether authors can collapse the group. Its label always shows then, and is “Advanced” if left blank.',
     'Whether Craft should generate public URLs for assets in this volume.' => 'Whether Craft should generate public URLs for assets in this volume.',
     'Which asset transformer generates image transforms for this volume. Leave blank to use the default.' => 'Which asset transformer generates image transforms for this volume. Leave blank to use the default.',
     'Width Unit' => 'Width Unit',

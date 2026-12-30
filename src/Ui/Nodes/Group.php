@@ -74,6 +74,8 @@ class Group extends Container implements FieldGridItem
 
     private ?int $headingLevel = null;
 
+    private bool $labelHidden = false;
+
     /** The heading level for a labelled section that doesn’t set its own. */
     private static int $nextHeadingLevel = 2;
 
@@ -94,7 +96,8 @@ class Group extends Container implements FieldGridItem
 
         $collapsible = $node->props['collapsible'] ?? false;
         $heading = $collapsible && ($node->props['heading'] ?? false);
-        $section = $label && (! $collapsible || $heading);
+        $labelHidden = $label && ! $collapsible && ($node->props['labelHidden'] ?? false);
+        $section = $label && ! $labelHidden && (! $collapsible || $heading);
         // Nested sections take the next heading level down.
         $outerLevel = self::$nextHeadingLevel;
         $level = $node->props['headingLevel'] ?? $outerLevel;
@@ -138,6 +141,10 @@ class Group extends Container implements FieldGridItem
 
         if (! $label) {
             return Html::tag('div', $children, $attributes);
+        }
+
+        if ($labelHidden) {
+            return Html::tag('div', $children, [...$attributes, 'role' => 'group', 'aria-label' => $label]);
         }
 
         if ($node->props['fieldset'] ?? false) {
@@ -222,6 +229,18 @@ class Group extends Container implements FieldGridItem
     public function variant(?string $variant): static
     {
         $this->variant = $variant;
+
+        return $this;
+    }
+
+    /**
+     * Only gives the label to assistive technology, for a group whose fields
+     * speak for themselves. Section appearance only; ignored when the group is
+     * {@see self::collapsible()}, as its label is its button.
+     */
+    public function labelHidden(bool $labelHidden = true): static
+    {
+        $this->labelHidden = $labelHidden;
 
         return $this;
     }
@@ -318,6 +337,7 @@ class Group extends Container implements FieldGridItem
             ...($this->asField ? [] : Arr::whereNotNull([
                 'variant' => $this->variant,
                 'headingLevel' => $this->headingLevel,
+                'labelHidden' => $this->labelHidden ?: null,
             ])),
             ...Arr::whereNotNull([
                 'instructions' => $this->instructions,

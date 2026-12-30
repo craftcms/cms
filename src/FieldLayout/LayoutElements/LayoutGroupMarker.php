@@ -8,8 +8,10 @@ use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Ui\Contracts\Node;
+use CraftCms\Cms\Ui\Controls\Checkbox;
 use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\Text;
+use CraftCms\Cms\Ui\Nodes\Action;
 use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\UiContext;
@@ -37,9 +39,15 @@ class LayoutGroupMarker extends BaseUiElement
     public const string COLLAPSIBLE_CLOSED = 'closed';
 
     /**
-     * @var string The group’s label, if it has one
+     * @var string The group’s label
      */
     public string $label = '';
+
+    /**
+     * @var bool Whether the label should only be shown in the field layout designer and announced by assistive
+     *           technology. Collapsible groups always show theirs.
+     */
+    public bool $hideLabel = false;
 
     /**
      * @var self::STYLE_* How the group is set apart from the rest of the form
@@ -59,6 +67,13 @@ class LayoutGroupMarker extends BaseUiElement
     public function label(string $label): static
     {
         $this->label = $label;
+
+        return $this;
+    }
+
+    public function hideLabel(bool $hideLabel = true): static
+    {
+        $this->hideLabel = $hideLabel;
 
         return $this;
     }
@@ -127,7 +142,10 @@ class LayoutGroupMarker extends BaseUiElement
     protected function settingsNodes(UiContext $context): array
     {
         return [
-            Field::make(t('Label'), Text::make('label')->value($this->label)),
+            Field::make(t('Label'), Text::make('label')->value($this->label))
+                ->actions(Action::make(
+                    Checkbox::make('hideLabel')->label(t('Hide'))->value($this->hideLabel),
+                )),
             Field::make(t('Style'), Choice::make('style')
                 ->options([
                     ['label' => t('Plain'), 'value' => self::STYLE_PLAIN],
@@ -143,7 +161,7 @@ class LayoutGroupMarker extends BaseUiElement
                     ['label' => t('Yes, starts closed'), 'value' => self::COLLAPSIBLE_CLOSED],
                 ])
                 ->value($this->collapsible ?? ''))
-                ->instructions(t('Whether authors can collapse the group. Without a label, it’s called “Advanced”.')),
+                ->instructions(t('Whether authors can collapse the group. Its label always shows then, and is “Advanced” if left blank.')),
         ];
     }
 
@@ -157,6 +175,7 @@ class LayoutGroupMarker extends BaseUiElement
         // FieldLayoutCompiler adds what follows to it.
         $group = Group::make($this->uid)
             ->label($this->displayLabel(site: true) ?: null)
+            ->labelHidden($this->hideLabel && $this->collapsible === null)
             ->variant($this->style)
             ->width($this->width);
 

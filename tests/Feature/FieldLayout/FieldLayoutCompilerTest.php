@@ -301,6 +301,8 @@ it('puts what follows a layout group into it, inside the section it comes under'
             $tip('in-advanced'),
             $group('open-box', ['label' => 'Box', 'style' => 'box', 'collapsible' => 'open']),
             $tip('in-open-box'),
+            $group('unlabelled', ['label' => 'Unlabelled', 'hideLabel' => true]),
+            $tip('in-unlabelled'),
             $group('empty'),
         ));
 
@@ -326,6 +328,7 @@ it('puts what follows a layout group into it, inside the section it comes under'
         'after-rule' => [],
         'advanced' => ['in-advanced' => []],
         'open-box' => ['in-open-box' => []],
+        'unlabelled' => ['in-unlabelled' => []],
     ])
         ->and($children['first']->props)->toBe(['label' => 'First', 'variant' => 'plain', 'width' => 50])
         ->and($children['second']->props)->toBe(['label' => null, 'variant' => 'box', 'width' => 50])
@@ -338,6 +341,8 @@ it('puts what follows a layout group into it, inside the section it comes under'
     expect($level('first'))->toBe('h2')
         ->and($level('solar'))->toBe('h3')
         ->and($level('under-heading'))->toBe('h3')
+        ->and($crawler->filter('[data-ui-node="unlabelled"]')->attr('aria-label'))->toBe('Unlabelled')
+        ->and($crawler->filter('[data-ui-node="unlabelled"] .group-label')->count())->toBe(0)
         ->and($first->attr('role'))->toBe('group')
         ->and($first->attr('aria-labelledby'))->toBe($first->filter('.group-label')->attr('id'))
         ->and($crawler->filter('[data-ui-node="second"]')->attr('role'))->toBeNull();

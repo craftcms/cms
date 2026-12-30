@@ -45,6 +45,7 @@
     variant?: 'plain' | 'box' | 'pane';
     /** The label's level, when it's under a heading that isn't one of the groups it's in. */
     headingLevel?: number;
+    labelHidden?: boolean;
     /** Renders the group as one field rather than a section — see `Nodes\Group`. */
     asField?: boolean;
     /** Renders a labelled section as a `fieldset` rather than under a heading. */
@@ -91,8 +92,16 @@
     props.node.props.heading &&
     !props.node.props.asField
   );
+  /** Its label only names it, so there's no heading. */
+  const isLabelHidden = Boolean(
+    props.node.props.label &&
+    props.node.props.labelHidden &&
+    !props.node.props.collapsible &&
+    !props.node.props.asField
+  );
   const isSection = Boolean(
     props.node.props.label &&
+    !isLabelHidden &&
     !props.node.props.asField &&
     (!props.node.props.collapsible || isCollapsibleHeading)
   );
@@ -312,7 +321,8 @@
           : undefined
       "
       :searchable="isCollapsibleHeading || undefined"
-      :role="isNamedGroup ? 'group' : undefined"
+      :role="isNamedGroup || isLabelHidden ? 'group' : undefined"
+      :aria-label="isLabelHidden ? node.props.label : undefined"
       :aria-labelledby="isNamedGroup ? labelId : undefined"
       .open="node.props.collapsible ? open : undefined"
       :class="{
@@ -349,7 +359,9 @@
           {{ errorSummary }}
         </strong>
       </div>
-      <template v-if="!node.props.collapsible && node.props.label">
+      <template
+        v-if="!node.props.collapsible && node.props.label && !isLabelHidden"
+      >
         <legend v-if="node.props.fieldset">{{ node.props.label }}</legend>
         <component
           :is="`h${headingLevel}`"
