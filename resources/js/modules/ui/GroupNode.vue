@@ -418,14 +418,6 @@
     margin-block-start: var(--c-spacing-sm);
   }
 
-  /* Registered so that `cqi` is measured on the group, and not again on the
-     fields that inherit it. */
-  @property --_group-reach {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 0px;
-  }
-
   .group-variant {
     /* Columns with long content mustn't widen the grid. */
     min-inline-size: 0;
@@ -437,24 +429,15 @@
     font-weight: var(--font-weight-semibold);
   }
 
-  /* As a Content Block field's "grouped" and "pane" view modes; see
-     `content-block.css`. */
-  .group-variant--box,
-  .group-variant--pane {
-    /* Half the gap between columns, as in craft-field-group. */
-    --_half-gap: calc(
-      min(
-          var(--c-field-group-separator-spacing, var(--c-spacing-lg)) * 2,
-          100cqi / 12
-        ) /
-        2
-    );
-    /* How far it reaches into the gap beside another column, so its fields line
-       up with ones outside it. Boxes stay at least --c-spacing-md apart. */
-    --_group-reach: min(
-      var(--c-spacing-lg) + 1px,
-      var(--_half-gap) - var(--c-spacing-md) / 2
-    );
+  /* As a Content Block field's "grouped" and "pane" view modes, with the label
+     above; see `content-block.css`. */
+  .group-variant--box > .group-label,
+  .group-variant--pane > .group-label {
+    margin-block-end: var(--c-spacing-md);
+  }
+
+  .group-variant--box > .ui-node-list,
+  .group-variant--pane > .ui-node-list {
     /* Puts a changed field's bar on its edge, rather than out in the page's margin. */
     --c-field-indicator-inset: var(--c-spacing-lg);
     padding: var(--c-spacing-lg);
@@ -462,21 +445,8 @@
     border-radius: var(--c-radius-md);
   }
 
-  .group-variant--pane {
+  .group-variant--pane > .ui-node-list {
     background-color: var(--c-surface-sunken);
-  }
-
-  .group-variant--box:has(+ [data-follows-column]),
-  .group-variant--pane:has(+ [data-follows-column]) {
-    margin-inline-end: calc(var(--_group-reach) * -1);
-    padding-inline-end: calc(var(--_group-reach) - 1px);
-  }
-
-  .group-variant--box[data-follows-column],
-  .group-variant--pane[data-follows-column] {
-    --c-field-indicator-inset: calc(var(--_group-reach) - 1px);
-    margin-inline-start: calc(var(--_group-reach) * -1);
-    padding-inline-start: calc(var(--_group-reach) - 1px);
   }
 
   /* A box's edge already sets the columns on both sides of it apart. */

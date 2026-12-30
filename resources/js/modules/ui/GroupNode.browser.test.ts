@@ -251,14 +251,12 @@ const lines = () =>
     .filter((group) => {
       const {borderTopStyle, borderBottomStyle} = getComputedStyle(group);
 
-      // A box has a border on every side.
       return borderTopStyle === 'solid' && borderBottomStyle === 'none';
     })
     .map((group) => group.dataset.uiNode);
 
-async function mountNodes(nodes: UiNodePayload[], width = '') {
+async function mountNodes(nodes: UiNodePayload[]) {
   const container = document.createElement('div');
-  container.style.width = width;
   // Not the default gap, so the space around a line has to come from it.
   container.style.setProperty('--c-field-group-gap', '30px');
   document.body.append(container);
@@ -327,33 +325,25 @@ it.each([
   expect(lines()).toEqual([]);
 });
 
-it('keeps a changed field’s bar on the edge of its box', async () => {
-  await mountNodes(
-    [
-      {
-        ...section({expanded: true}),
-        children: ['one', 'two'].map((uid) =>
-          layoutGroup(uid, {variant: 'box', width: 50})
-        ),
-      },
-    ],
-    // Wide enough for the boxes to be side by side.
-    '700px'
-  );
-  await expect
-    .poll(() => document.querySelector('[data-follows-column]'))
-    .not.toBeNull();
+it.each(['box', 'pane'])('puts the label above a %s', async (variant) => {
+  await mountNodes([layoutGroup('one', {variant, label: 'One'})]);
 
-  for (const uid of ['one', 'two']) {
-    const group = document.querySelector(`[data-ui-node="${uid}"]`)!;
-    const probe = document.createElement('div');
-    probe.style.marginInlineStart = 'var(--c-field-indicator-inset)';
-    group.querySelector('craft-field-group')!.append(probe);
+  const group = document.querySelector('[data-ui-node="one"]')!;
+  const label = group.querySelector('.group-label')!.getBoundingClientRect();
+  const box = group.querySelector('.ui-node-list')!;
+  const {borderTopStyle, paddingInlineStart} = getComputedStyle(box);
 
-    expect(getComputedStyle(probe).marginInlineStart).toBe(
-      getComputedStyle(group).paddingInlineStart
-    );
-  }
+  expect(borderTopStyle).toBe('solid');
+  expect(getComputedStyle(group).borderTopStyle).toBe('none');
+  expect(label.bottom).toBeLessThan(box.getBoundingClientRect().top);
+  // It lines up with what's above and below the group.
+  expect(box.getBoundingClientRect().left).toBe(label.left);
+
+  // A changed field's bar sits on the edge.
+  const probe = document.createElement('div');
+  probe.style.marginInlineStart = 'var(--c-field-indicator-inset)';
+  group.querySelector('craft-field-group')!.append(probe);
+  expect(getComputedStyle(probe).marginInlineStart).toBe(paddingInlineStart);
 });
 
 it('puts no line between plain groups with a field between them', async () => {
