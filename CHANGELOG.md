@@ -1,5 +1,9 @@
 # Release Notes for Craft CMS 6
 
+## Unreleased
+
+- Fixed an error that occurred when a user who had been suspended or deactivated while signed in made their next control panel request.
+
 ## 6.0.0-beta.7 - 2026-12-30
 
 
