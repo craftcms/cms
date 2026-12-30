@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Fixed an error that occurred when querying a Checkboxes or Multi-select field used by multiple field layouts, if any elements stored a single option value for it.
+- Fixed an error that occurred when querying a Checkboxes or Multi-select field used by multiple field layouts, if any elements stored a single option value for it. ([#22381](https://github.com/craftcms/cms/pull/22381))
 
 ## 6.0.0-beta.7 - 2026-12-30
 
