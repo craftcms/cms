@@ -108,8 +108,21 @@ abstract class BaseOptionsField extends Field implements
             }
 
             $condition = [$param->operator];
-            $qb = Craft::$app->getDb()->getQueryBuilder();
+            $db = Craft::$app->getDb();
+            $qb = $db->getQueryBuilder();
             $valueSql = static::valueSql($instances);
+
+            // Check each field instance’s JSON directly. The value SQL returns a value stored as a
+            // single string as plain text, which can’t be read as JSON.
+            $column = $db->quoteColumnName('elements_sites.content');
+            $jsonSqls = [];
+            foreach ($instances as $field) {
+                if (isset($field->layoutElement)) {
+                    $jsonSqls[] = $db->getIsPgsql()
+                        ? sprintf('(%s#>%s)', $column, $db->quoteValue(sprintf('{"%s"}', $field->layoutElement->uid)))
+                        : sprintf('JSON_EXTRACT(%s, %s)', $column, $db->quoteValue(sprintf('$."%s"', $field->layoutElement->uid)));
+                }
+            }
 
             foreach ($param->values as $value) {
                 if (
@@ -118,7 +131,16 @@ abstract class BaseOptionsField extends Field implements
                 ) {
                     $condition[] = Db::parseParam($valueSql, $value, columnType: Schema::TYPE_JSON);
                 } else {
-                    $condition[] = $qb->jsonContains($valueSql, is_string($value) ? Db::unescapeParam($value) : $value);
+                    $value = is_string($value) ? Db::unescapeParam($value) : $value;
+                    // Skip empty instances, so they can’t make a negated condition null
+                    $condition[] = [
+                        'or',
+                        ...array_map(fn (string $jsonSql) => [
+                            'and',
+                            "$jsonSql IS NOT NULL",
+                            $qb->jsonContains($jsonSql, $value),
+                        ], $jsonSqls),
+                    ];
                 }
             }
 
