@@ -1,10 +1,17 @@
-import {beforeEach, expect, it} from 'vite-plus/test';
+import {afterEach, beforeEach, describe, expect, it} from 'vite-plus/test';
+import {contrast, isPainted} from '../../../test/contrast';
+import {deepActiveElement} from '../../../test/deep-active';
 import type CraftTooltip from '../tooltip/tooltip.js';
 import type CraftInfoIcon from './info-icon.js';
 import './info-icon.js';
 
 beforeEach(() => {
   document.body.innerHTML = '';
+});
+
+afterEach(async () => {
+  const {cdp} = await import('vite-plus/test/browser');
+  await cdp().send('Emulation.setEmulatedMedia', {features: []});
 });
 
 it('hides its tooltip on a click outside it, but not on one inside it', async () => {
@@ -87,6 +94,7 @@ it('opens its tooltip inside a checkbox’s label without toggling the checkbox'
   expect(checkbox.checked).toBe(false);
 
   await userEvent.keyboard(' ');
+  await userEvent.keyboard('{Escape}');
   await expect.poll(() => tooltip.open).toBe(false);
   expect(checkbox.checked).toBe(false);
 
@@ -94,4 +102,263 @@ it('opens its tooltip inside a checkbox’s label without toggling the checkbox'
     position: {x: 2, y: 2},
   });
   expect(checkbox.checked).toBe(true);
+});
+
+async function toggletip() {
+  const {page, userEvent} = await import('vite-plus/test/browser');
+  document.body.innerHTML = `<craft-info-icon label="More info about Data caches">Anything <em>cached</em> with the cache component</craft-info-icon><button type="button">Next</button>`;
+  const element = document.querySelector<CraftInfoIcon>('craft-info-icon')!;
+  await element.updateComplete;
+  const tooltip =
+    element.shadowRoot!.querySelector<CraftTooltip>('craft-tooltip')!;
+  const button = page.getByRole('button', {
+    name: 'More info about Data caches',
+  });
+  const status = () =>
+    element.shadowRoot!.querySelector('[role="status"]')?.textContent ?? null;
+  const buttonHasFocus = () => deepActiveElement() === button.element();
+
+  return {page, userEvent, element, tooltip, button, status, buttonHasFocus};
+}
+
+it('announces its text from a status region when pressed, rather than describing its button', async () => {
+  const {page, userEvent, tooltip, button, status, buttonHasFocus} =
+    await toggletip();
+
+  await expect.element(button).toHaveAccessibleDescription('');
+  expect(status()).toBe('');
+
+  await userEvent.keyboard('{Tab}');
+  await expect.poll(buttonHasFocus).toBe(true);
+  await userEvent.keyboard(' ');
+
+  await expect.poll(() => tooltip.open).toBe(true);
+  await expect.poll(status).toBe('Anything cached with the cache component');
+  await expect.element(button).toHaveAccessibleDescription('');
+  await expect.element(button).not.toHaveAttribute('aria-expanded');
+  expect(page.getByRole('tooltip').elements()).toHaveLength(0);
+});
+
+it('announces its text again when pressed while open, and stays open', async () => {
+  const {userEvent, element, tooltip, status} = await toggletip();
+
+  await userEvent.keyboard('{Tab}');
+  await userEvent.keyboard('{Enter}');
+  await expect.poll(status).toBe('Anything cached with the cache component');
+
+  const region = element.shadowRoot!.querySelector('[role="status"]')!;
+  const seen: string[] = [];
+  const observer = new MutationObserver(() =>
+    seen.push(region.textContent ?? '')
+  );
+  observer.observe(region, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
+
+  await userEvent.keyboard('{Enter}');
+  await expect.poll(status).toBe('Anything cached with the cache component');
+  observer.disconnect();
+
+  expect(seen).toContain('');
+  expect(seen.at(-1)).toBe('Anything cached with the cache component');
+  expect(tooltip.open).toBe(true);
+});
+
+it('clears its status region and keeps focus on its button when Escape closes it', async () => {
+  const {userEvent, tooltip, status, buttonHasFocus} = await toggletip();
+
+  await userEvent.keyboard('{Tab}');
+  await userEvent.keyboard(' ');
+  await expect.poll(status).toBe('Anything cached with the cache component');
+
+  await userEvent.keyboard('{Escape}');
+
+  await expect.poll(() => tooltip.open).toBe(false);
+  expect(status()).toBe('');
+  expect(buttonHasFocus()).toBe(true);
+});
+
+it('closes when focus moves to another control', async () => {
+  const {page, userEvent, tooltip, status} = await toggletip();
+
+  await userEvent.keyboard('{Tab}');
+  await userEvent.keyboard(' ');
+  await expect.poll(() => tooltip.open).toBe(true);
+
+  await userEvent.keyboard('{Tab}');
+
+  await expect.element(page.getByRole('button', {name: 'Next'})).toHaveFocus();
+  await expect.poll(() => tooltip.open).toBe(false);
+  expect(status()).toBe('');
+});
+
+it('doesn’t open when disabled', async () => {
+  const {userEvent, element, tooltip, status} = await toggletip();
+  element.disabled = true;
+  await element.updateComplete;
+
+  await userEvent.keyboard('{Tab}');
+  await userEvent.keyboard(' ');
+  await userEvent.keyboard('{Enter}');
+  await new Promise((resolve) => setTimeout(resolve, 300));
+
+  expect(tooltip.open).toBe(false);
+  expect(status()).toBe('');
+});
+
+it('opens only on a press, never on hover or keyboard focus', async () => {
+  const {userEvent, tooltip, button, buttonHasFocus} = await toggletip();
+
+  await userEvent.hover(button);
+  await userEvent.keyboard('{Tab}');
+  await expect.poll(buttonHasFocus).toBe(true);
+  // Longer than craft-tooltip's 200 ms hover delay.
+  await new Promise((resolve) => setTimeout(resolve, 400));
+
+  expect(tooltip.open).toBe(false);
+});
+
+/**
+ * A press on another icon already closes this one, as a click outside it or
+ * focus moving away, so this opens the second from code, which does neither.
+ */
+it('closes any other info icon when it opens', async () => {
+  const {page, userEvent} = await import('vite-plus/test/browser');
+  document.body.innerHTML = `
+    <craft-info-icon label="More info about Data caches">Anything cached</craft-info-icon>
+    <craft-info-icon label="More info about Asset caches">Thumbnails</craft-info-icon>`;
+  const [first, second] = Array.from(
+    document.querySelectorAll<CraftInfoIcon>('craft-info-icon')
+  ) as [CraftInfoIcon, CraftInfoIcon];
+  await Promise.all([first.updateComplete, second.updateComplete]);
+  const tooltipOf = (element: CraftInfoIcon) =>
+    element.shadowRoot!.querySelector<CraftTooltip>('craft-tooltip')!;
+
+  await userEvent.click(
+    page.getByRole('button', {name: 'More info about Data caches'})
+  );
+  await expect.poll(() => tooltipOf(first).open).toBe(true);
+
+  await tooltipOf(second).show();
+
+  expect(tooltipOf(second).open).toBe(true);
+  await expect.poll(() => tooltipOf(first).open).toBe(false);
+});
+
+it('leaves focus on its button when a press opens it', async () => {
+  const {userEvent, tooltip, buttonHasFocus} = await toggletip();
+
+  await userEvent.keyboard('{Tab}');
+  await userEvent.keyboard('{Enter}');
+  await expect.poll(() => tooltip.open).toBe(true);
+
+  expect(buttonHasFocus()).toBe(true);
+});
+
+it('clears its status region a while after announcing, and stays open', async () => {
+  const {userEvent, tooltip, status} = await toggletip();
+
+  await userEvent.keyboard('{Tab}');
+  await userEvent.keyboard(' ');
+  await expect.poll(status).toBe('Anything cached with the cache component');
+
+  await expect.poll(status, {timeout: 7000}).toBe('');
+  expect(tooltip.open).toBe(true);
+});
+
+it('keeps its own name, with no description, while open', async () => {
+  const {userEvent, tooltip, button} = await toggletip();
+
+  await userEvent.keyboard('{Tab}');
+  await userEvent.keyboard(' ');
+  await expect.poll(() => tooltip.open).toBe(true);
+
+  await expect
+    .element(button)
+    .toHaveAccessibleName('More info about Data caches');
+  await expect.element(button).toHaveAccessibleDescription('');
+});
+
+/**
+ * The surfaces info icons sit on: those a field's label can sit on, as in
+ * `field.browser.test.ts`, which is where most of them are.
+ */
+const surfaces = [
+  '--c-surface-default',
+  '--c-surface-sunken',
+  '--c-surface-page',
+  '--c-surface-details',
+];
+
+/** An info icon on `surface`, after a button to Tab from. */
+async function onSurface(theme: string, surface = '--c-surface-default') {
+  const {userEvent} = await import('vite-plus/test/browser');
+  await import('../../styles/cp.css');
+  document.body.innerHTML = `
+    <div data-theme="${theme}" style="background-color: var(${surface}); padding: 2rem">
+      <button type="button">Before</button>
+      <craft-info-icon label="More info about Data caches">Anything cached</craft-info-icon>
+    </div>`;
+  const element = document.querySelector<CraftInfoIcon>('craft-info-icon')!;
+  await element.updateComplete;
+  const button =
+    element.shadowRoot!.querySelector<HTMLElement>('craft-button')!;
+  const background = getComputedStyle(
+    document.querySelector('[data-theme]')!
+  ).backgroundColor;
+  // A misspelled surface paints nothing, and would be measured as white.
+  expect(isPainted(background), surface).toBe(true);
+
+  return {userEvent, element, button, background};
+}
+
+describe.each(['light', 'dark'])('in the %s theme', (theme) => {
+  it.for(surfaces)(
+    'rings its keyboard-focused button at 3:1 on %s',
+    async (surface) => {
+      const {userEvent, element, button, background} = await onSurface(
+        theme,
+        surface
+      );
+
+      document.querySelector<HTMLElement>('button')!.focus();
+      await userEvent.keyboard('{Tab}');
+      const ring = getComputedStyle(button);
+
+      expect(element.shadowRoot!.activeElement).toBe(button);
+      expect(ring.outlineStyle).toBe('solid');
+      expect(contrast(ring.outlineColor, background)).toBeGreaterThanOrEqual(3);
+    }
+  );
+
+  it.for(surfaces)('draws its icon at 3:1 on %s', async (surface) => {
+    const {element, background} = await onSurface(theme, surface);
+    const icon = element.shadowRoot!.querySelector('craft-icon')!;
+
+    expect(
+      contrast(getComputedStyle(icon).color, background)
+    ).toBeGreaterThanOrEqual(3);
+  });
+});
+
+it('keeps its icon and focus ring visible in forced colors mode', async () => {
+  const {cdp} = await import('vite-plus/test/browser');
+  await cdp().send('Emulation.setEmulatedMedia', {
+    features: [{name: 'forced-colors', value: 'active'}],
+  });
+  const {userEvent, element, button, background} = await onSurface('light');
+
+  document.querySelector<HTMLElement>('button')!.focus();
+  await userEvent.keyboard('{Tab}');
+  const ring = getComputedStyle(button);
+  const icon = getComputedStyle(
+    element.shadowRoot!.querySelector('craft-icon')!
+  );
+
+  expect(matchMedia('(forced-colors: active)').matches).toBe(true);
+  expect(ring.outlineStyle).not.toBe('none');
+  expect(contrast(ring.outlineColor, background)).toBeGreaterThanOrEqual(3);
+  expect(contrast(icon.color, background)).toBeGreaterThanOrEqual(3);
 });

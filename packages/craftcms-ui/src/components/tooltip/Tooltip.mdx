@@ -11,7 +11,7 @@ import * as TooltipStories from './tooltip.stories';
 
 ## Accessibility
 
-The content carries `role="tooltip"`, and the invoker references it with `aria-describedby`, or `aria-labelledby` when `invoker-relation="label"`. It shows on hover and on keyboard focus, and Escape dismisses it while the invoker has focus.
+The content carries `role="tooltip"`, and the invoker references it with `aria-describedby`, or `aria-labelledby` when `invoker-relation="label"`. `invoker-relation="none"` drops both, and the role, for `craft-info-icon`, which announces its text itself. It shows on hover and on keyboard focus, and Escape dismisses it while the invoker has focus.
 
 Because a tooltip describes its invoker by default, the invoker needs an accessible name of its own. An icon-only button still needs an `aria-label`, as `craft-field`'s translation indicator has.
 

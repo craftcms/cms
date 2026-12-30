@@ -38,11 +38,11 @@ The trigger is a real button with an accessible name from `label`, defaulting to
 
 Give it a more specific name when the page has several, so they are distinguishable in a list of controls: "More info about propagation" tells a screen reader user which one they have landed on, where three identical "More Info" buttons do not.
 
-The `id` ties the tooltip to its button, and is generated when you do not supply one — so a page can hold many info icons without collisions.
+It follows the toggletip in Heydon Pickering's [Tooltips & Toggletips](https://inclusive-components.design/tooltips-toggletips/). The text isn't part of the button's name or description, so a screen reader doesn't read it on focus. Each press announces it from a status region instead, including a press while it's already open. Escape, a click outside, or moving focus to another control closes it.
 
-Keep the content to plain text. The tooltip can't take focus, so a link or button inside it can't be reached from the keyboard. Use a [Popover](?path=/docs/components-popover--docs) for anything interactive.
+Keep the content to plain text. The bubble can't take focus, so a link or button inside it can't be reached from the keyboard, and the announcement reads its text without markup. Use a [Popover](?path=/docs/components-popover--docs) for anything interactive.
 
-The tooltip describes the button, so screen readers read its text when focus lands on the button, not when it opens. Don't rely on it for anything someone needs to complete a task.
+Someone has to ask for the text to get it. Don't rely on it for anything someone needs to complete a task: use visible help text.
 
 ## Properties
 
