@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Fixed errors that occurred when saving or querying Number field values that were too large to store as integers.
+- Fixed errors that occurred when saving or querying Number field values that were too large to store as integers. ([#22382](https://github.com/craftcms/cms/pull/22382))
 
 ## 6.0.0-beta.7 - 2026-12-30
 
