@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Support\Url;
+use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +29,26 @@ it('renders the homepage template through the frontend fallback route', function
     $this->get('/')
         ->assertOk()
         ->assertSeeText('homepage-template');
+});
+
+it('requires a login before rendering protected Blade templates', function (string $directive) {
+    File::put($this->tempDir.'/members.blade.php', "$directive Members only");
+
+    $this->get('/members')->assertUnauthorized();
+
+    Cms::config()->routing->loginPath = 'member/login';
+    $this->get('/members')->assertRedirect(Url::siteUrl('member/login'));
+
+    $this->actingAs(User::find()->admin()->one())->get('/members')
+        ->assertOk()
+        ->assertSeeText('Members only');
+})->with(['@craftRequireLogin', '@craftRequireAdmin']);
+
+it('returns 403 when a user lacks the permission required by a Blade template', function () {
+    File::put($this->tempDir.'/members.blade.php', '@craftRequirePermission("editUsers") Members only');
+    $user = UserModel::factory()->create(['admin' => false])->asElement();
+
+    $this->actingAs($user)->get('/members')->assertForbidden();
 });
 
 it('does not render CP views through the frontend fallback route', function () {

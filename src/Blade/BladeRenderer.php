@@ -6,9 +6,12 @@ namespace CraftCms\Cms\Blade;
 
 use CraftCms\Cms\View\Contracts\TemplateRendererInterface;
 use CraftCms\Cms\View\TemplateMode;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\View\Factory;
 use Illuminate\View\View;
+use Illuminate\View\ViewException;
 use Illuminate\View\ViewName;
 
 /**
@@ -31,19 +34,32 @@ class BladeRenderer implements TemplateRendererInterface
         ?string $resolvedTemplate = null,
     ): string {
         if ($resolvedTemplate === null) {
-            return view($template, $variables)->render();
+            $view = view($template, $variables);
+        } else {
+            $view = new View(
+                $this->factory,
+                $this->factory->getEngineFromPath($resolvedTemplate),
+                ViewName::normalize($template),
+                $resolvedTemplate,
+                $variables,
+            );
+            $this->factory->callCreator($view);
         }
 
-        $view = new View(
-            $this->factory,
-            $this->factory->getEngineFromPath($resolvedTemplate),
-            ViewName::normalize($template),
-            $resolvedTemplate,
-            $variables,
-        );
-        $this->factory->callCreator($view);
+        try {
+            return $view->render();
+        } catch (ViewException $e) {
+            $cause = $e->getPrevious();
+            while ($cause instanceof ViewException) {
+                $cause = $cause->getPrevious();
+            }
 
-        return $view->render();
+            if ($cause instanceof AuthenticationException || $cause instanceof AuthorizationException) {
+                throw $cause;
+            }
+
+            throw $e;
+        }
     }
 
     /** @param array<string, mixed> $variables */
