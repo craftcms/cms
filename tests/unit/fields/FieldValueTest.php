@@ -115,6 +115,8 @@ class FieldValueTest extends TestCase
             'empty, with JSON-like default' => [null, '[1,2]', false, 'Odd', true],
             'selected option, with default' => ['red', 'teal', false, 'Scarlet', false],
             'empty, with default and custom options' => [null, 'teal', true, 'Teal', true],
+            'empty, with blank default and custom options' => [null, '', true, 'None', false],
+            'empty, without default, with custom options' => [null, null, true, null, false],
             'custom value, with default' => ['Mauve', 'teal', true, 'Other:', false],
         ];
     }
