@@ -5,6 +5,7 @@ declare(strict_types=1);
 use craft\events\ExceptionEvent;
 use craft\web\ErrorHandler;
 use CraftCms\Yii2Adapter\Tests\DatabaseTestCase;
+use Override;
 use yii\base\Event as YiiEvent;
 use yii\base\Module;
 use yii\web\ForbiddenHttpException;
@@ -53,8 +54,10 @@ it('passes the original Yii exception to legacy before handle exception handlers
 
 class HttpExceptionTestController extends \craft\web\Controller
 {
+    #[Override]
     public $enableCsrfValidation = false;
 
+    #[Override]
     protected array|bool|int $allowAnonymous = ['requires-param'];
 
     public function actionProtected(): string

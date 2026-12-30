@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Http\Middleware\HandleInertiaRequests;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Yii2Adapter\Tests\DatabaseTestCase;
+use Override;
 use yii\base\Module;
 
 use function CraftCms\Cms\action_url;
@@ -62,6 +63,7 @@ it('keeps CP-prefixed protected legacy actions unavailable to guests during main
 
 class OfflineTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = self::ALLOW_ANONYMOUS_OFFLINE;
 
     public function actionIndex(): string

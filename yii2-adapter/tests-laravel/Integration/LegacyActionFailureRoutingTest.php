@@ -5,6 +5,7 @@ declare(strict_types=1);
 use craft\events\RegisterUrlRulesEvent;
 use craft\web\UrlManager;
 use CraftCms\Yii2Adapter\Tests\DatabaseTestCase;
+use Override;
 use yii\base\Event as YiiEvent;
 use yii\base\Module;
 
@@ -41,8 +42,10 @@ it('routes a failed action back through the url rule for the requested path', fu
 
 class ActionFailureTestController extends \craft\web\Controller
 {
+    #[Override]
     public $enableCsrfValidation = false;
 
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function actionIndex(string $message = 'none'): string

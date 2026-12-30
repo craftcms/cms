@@ -7,6 +7,7 @@ use craft\web\UrlManager;
 use CraftCms\Cms\Cms;
 use CraftCms\Yii2Adapter\Tests\DatabaseTestCase;
 use Illuminate\Contracts\Queue\Queue;
+use Override;
 use yii\base\Event as YiiEvent;
 use yii\base\Module;
 use yii\web\ForbiddenHttpException;
@@ -65,6 +66,7 @@ it('adds the queue runner once to HTML returned by a Yii action', function (): v
 
 class SiteRouteTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function actionRaw(): Response

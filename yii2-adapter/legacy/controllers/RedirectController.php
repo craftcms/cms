@@ -11,6 +11,7 @@ namespace craft\controllers;
 use craft\web\Controller;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
+use Override;
 use yii\web\BadRequestHttpException;
 use yii\web\Response;
 
@@ -21,6 +22,7 @@ use yii\web\Response;
  */
 class RedirectController extends Controller
 {
+    #[Override]
     public array|bool|int $allowAnonymous = true;
 
     /**

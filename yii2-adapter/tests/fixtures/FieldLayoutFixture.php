@@ -10,6 +10,7 @@ namespace crafttests\fixtures;
 
 use craft\test\fixtures\FieldLayoutFixture as BaseFieldLayoutFixture;
 use CraftCms\Cms\Support\Facades\Fields;
+use Override;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -18,8 +19,10 @@ use CraftCms\Cms\Support\Facades\Fields;
  */
 class FieldLayoutFixture extends BaseFieldLayoutFixture
 {
+    #[Override]
     public $dataFile = __DIR__ . '/data/field-layout.php';
 
+    #[Override]
     public $depends = [EntryTypeFixture::class, SectionsFixture::class];
 
     public function afterLoad(): void

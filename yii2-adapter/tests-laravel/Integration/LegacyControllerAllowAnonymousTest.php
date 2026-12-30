@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Yii2Adapter\Tests\DatabaseTestCase;
+use Override;
 use yii\base\Module;
 
 uses(DatabaseTestCase::class);
@@ -31,6 +32,7 @@ it('forbids guests when allowAnonymous is set to false after init()', function (
 class LateBoolAllowAnonymousTestController extends \craft\web\Controller
 {
     public static bool $allowAnonymousAfterInit;
+    #[Override]
     protected array|bool|int $allowAnonymous = ['foo'];
 
     public function beforeAction($action): bool

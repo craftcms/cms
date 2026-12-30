@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\User\Models\User;
 use CraftCms\Yii2Adapter\Tests\DatabaseTestCase;
+use Override;
 use yii\base\Module;
 
 uses(DatabaseTestCase::class);
@@ -52,8 +53,10 @@ it('validates the CSRF token of requests that authenticate with the session', fu
 
 class StatefulRequestTestController extends \craft\web\Controller
 {
+    #[Override]
     public $enableCsrfValidation = false;
 
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function actionHandle(): \yii\web\Response
