@@ -426,7 +426,15 @@ class Html
         if ($isVoid) {
             $htmlStart = $htmlEnd = null;
 
-            return compact('type', 'attributes', 'children', 'start', 'htmlStart', 'htmlEnd', 'end');
+            return [
+                'type' => $type,
+                'attributes' => $attributes,
+                'children' => $children,
+                'start' => $start,
+                'htmlStart' => $htmlStart,
+                'htmlEnd' => $htmlEnd,
+                'end' => $end,
+            ];
         }
 
         // Otherwise look for nested tags
@@ -466,7 +474,15 @@ class Html
             ];
         }
 
-        return compact('type', 'attributes', 'children', 'start', 'htmlStart', 'htmlEnd', 'end');
+        return [
+            'type' => $type,
+            'attributes' => $attributes,
+            'children' => $children,
+            'start' => $start,
+            'htmlStart' => $htmlStart,
+            'htmlEnd' => $htmlEnd,
+            'end' => $end,
+        ];
     }
 
     /**

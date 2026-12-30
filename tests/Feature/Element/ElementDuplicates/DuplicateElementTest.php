@@ -132,7 +132,13 @@ test('creates an unpublished draft and deletes provisional source draft', functi
             bool $trackChanges = false,
             bool $provisional = false,
         ) use (&$insertedDraftRows): int {
-            $insertedDraftRows[] = compact('name', 'creatorId', 'canonicalId', 'trackChanges', 'provisional');
+            $insertedDraftRows[] = [
+                'name' => $name,
+                'creatorId' => $creatorId,
+                'canonicalId' => $canonicalId,
+                'trackChanges' => $trackChanges,
+                'provisional' => $provisional,
+            ];
 
             return count($insertedDraftRows);
         });
@@ -278,7 +284,7 @@ test('uses auto mode when forcing an id in new attributes for structure placemen
     $mockStructures->shouldReceive('moveAfter')
         ->once()
         ->andReturnUsing(function (int $structureId, ElementInterface $element, ElementInterface|int $prevElement, Mode $mode = Mode::Auto) use (&$structureCalls): bool {
-            $structureCalls[] = compact('structureId', 'mode');
+            $structureCalls[] = ['structureId' => $structureId, 'mode' => $mode];
             $element->structureId = $structureId;
             $element->root = 1;
 
