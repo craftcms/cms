@@ -132,7 +132,7 @@ readonly class Query
         ?string $columnType = null,
         string $boolean = 'and',
     ): Builder {
-        if (is_null($value)) {
+        if ($value === null) {
             return $query;
         }
 
@@ -366,7 +366,7 @@ readonly class Query
         string $defaultOperator = '=',
         string $boolean = 'and',
     ): Builder {
-        if (is_null($value)) {
+        if ($value === null) {
             return $query;
         }
 
@@ -419,7 +419,7 @@ readonly class Query
         string $defaultOperator = '=',
         string $boolean = 'and',
     ): Builder {
-        if (is_null($value)) {
+        if ($value === null) {
             return $query;
         }
 

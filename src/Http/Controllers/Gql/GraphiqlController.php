@@ -40,7 +40,7 @@ readonly class GraphiqlController extends GqlController
                 abort(400, 'Invalid schema UID.');
             }
 
-            abort_if(is_null($selectedSchema), 400, 'Invalid schema UID.');
+            abort_if($selectedSchema === null, 400, 'Invalid schema UID.');
 
             SessionAuth::authorize("graphql-schema:$schemaUid");
         } else {

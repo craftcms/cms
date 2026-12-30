@@ -26,7 +26,7 @@ readonly class ValidateMixin
              *
              * @phpstan-ignore-next-line
              */
-            return is_null($attribute)
+            return $attribute === null
                 ? $this->errors()->isNotEmpty()
                 : $this->errors()->has($attribute);
         };
@@ -42,7 +42,7 @@ readonly class ValidateMixin
              *
              * @phpstan-ignore-next-line
              */
-            return is_null($attribute)
+            return $attribute === null
                 ? $this->errors()->getMessages()
                 : $this->errors()->get($attribute);
         };

@@ -433,7 +433,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     {
         $password = $this->getAuthPasswordAuthenticatable();
 
-        if (is_null($password)) {
+        if ($password === null) {
             return null;
         }
 

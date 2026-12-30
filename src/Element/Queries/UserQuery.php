@@ -88,7 +88,7 @@ class UserQuery extends ElementQuery
         $this->beforeQuery(static function (self $userQuery): void {
             $orders = $userQuery->query->orders;
 
-            if (is_null($orders)) {
+            if ($orders === null) {
                 return;
             }
 

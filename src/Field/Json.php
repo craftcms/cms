@@ -112,7 +112,7 @@ class Json extends Field implements MergeableFieldInterface
     {
         return [
             function ($attribute, ?JsonData $value, Closure $fail): void {
-                if (is_null($value)) {
+                if ($value === null) {
                     return;
                 }
 

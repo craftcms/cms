@@ -77,7 +77,7 @@ class QueryBatcher implements Batchable
         /**
          * Cannot use offset without limit in MySQL
          */
-        if (is_null($queryLimit) && !is_null($queryOffset)) {
+        if ($queryLimit === null && $queryOffset !== null) {
             $queryLimit = PHP_INT_MAX;
         }
 

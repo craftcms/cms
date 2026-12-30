@@ -31,7 +31,7 @@ class IdpAttributeUserMapper extends Component implements UserMapInterface
     {
         $value = Arr::get($data, $this->idpProperty);
 
-        if (is_null($value)) {
+        if ($value === null) {
             Log::warning(
                 sprintf(
                     "Attribute mapper value was not found in IdP data set: %s. Skipping",

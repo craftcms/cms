@@ -96,7 +96,7 @@ trait CollectsCacheDependencies
      */
     public function getCacheTags(): array
     {
-        if (! is_null($this->cacheTags)) {
+        if ($this->cacheTags !== null) {
             return $this->cacheTags;
         }
 

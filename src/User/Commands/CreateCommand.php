@@ -58,7 +58,7 @@ class CreateCommand extends Command
             'email' => $this->option('email'),
             'username' => $this->option('username'),
             'newPassword' => $this->option('password'),
-            'admin' => ! is_null($this->option('admin'))
+            'admin' => $this->option('admin') !== null
                 ? filter_var($this->option('admin'), FILTER_VALIDATE_BOOLEAN)
                 : null,
         ]);
@@ -92,7 +92,7 @@ class CreateCommand extends Command
             );
         }
 
-        $user->admin = ! is_null($this->option('admin'))
+        $user->admin = $this->option('admin') !== null
             ? filter_var($this->option('admin'), FILTER_VALIDATE_BOOLEAN)
             : ($this->input->isInteractive() && confirm('Make this user an admin?'));
 
@@ -108,7 +108,7 @@ class CreateCommand extends Command
             }
         }
 
-        if (! is_null($this->option('activate'))) {
+        if ($this->option('activate') !== null) {
             $user->active = filter_var($this->option('activate'), FILTER_VALIDATE_BOOLEAN);
         } else {
             $defaultActivate = $user->newPassword !== null;

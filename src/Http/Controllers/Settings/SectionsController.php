@@ -117,7 +117,7 @@ readonly class SectionsController
     public function edit(Sections $sections, Sites $sites, SectionModel $section): CpScreenResponse
     {
         $sectionData = $sections->getSectionById($section->id);
-        abort_if(is_null($sectionData), 404, 'Section not found');
+        abort_if($sectionData === null, 404, 'Section not found');
 
         return new CpScreenResponse()
             ->editUrl($sectionData->getCpEditUrl())
@@ -165,7 +165,7 @@ readonly class SectionsController
 
         if ($sectionId) {
             $sectionId = (int) $sectionId;
-            abort_if(is_null($section = $sections->getSectionById($sectionId)), 404, "Invalid section ID: $sectionId");
+            abort_if(($section = $sections->getSectionById($sectionId)) === null, 404, "Invalid section ID: $sectionId");
         } else {
             $section = new SectionData;
         }
@@ -202,7 +202,7 @@ readonly class SectionsController
         foreach ($sites->getAllSites() as $site) {
             $postedSettings = $request->input('sites')[$site->handle] ?? null;
 
-            if (is_null($postedSettings)) {
+            if ($postedSettings === null) {
                 continue;
             }
 

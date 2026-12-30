@@ -38,7 +38,7 @@ class InfoCommand extends Command
 
     public function handle(Plugins $plugins): int
     {
-        if (! is_null($exitCode = $this->checkLicense())) {
+        if (($exitCode = $this->checkLicense()) !== null) {
             return $exitCode;
         }
 
