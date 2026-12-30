@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fixed an error that occurred when opening a field’s settings in a field layout designer after the field had been deleted. ([#22378](https://github.com/craftcms/cms/pull/22378))
+- Fixed an error that occurred when moving an asset to replace one selected in an Assets field restricted to the destination folder.
 
 ## 6.0.0-beta.7 - 2026-12-30
 
