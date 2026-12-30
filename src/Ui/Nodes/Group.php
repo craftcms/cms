@@ -199,9 +199,8 @@ class Group extends Container implements FieldGridItem
 
     /**
      * Puts a collapsible group's button in a heading, for one that divides up a
-     * form rather than tucking away a few settings. While it's closed, the
-     * names of its fields show under the heading, and each person's open and
-     * closed ones are remembered. Ignored unless the group is
+     * form rather than tucking away a few settings. In forms rendered with Vue,
+     * each person's open and closed ones are remembered. Ignored unless the group is
      * {@see self::collapsible()}, as other sections' labels are already headings.
      */
     public function heading(bool $heading = true): static

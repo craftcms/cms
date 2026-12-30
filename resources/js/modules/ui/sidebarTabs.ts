@@ -51,7 +51,19 @@ function forSidebarElement(node: UiNodePayload): UiNodePayload {
 
   if (node.props?.width != null) {
     const {width: _width, ...props} = node.props;
-    result = {...result, props};
+    // Field groups need their width to get a line between them.
+    result = {
+      ...result,
+      props: props.variant ? {...props, width: 100} : props,
+    };
+  }
+
+  // Collapsible headings' sections and field groups hold layout elements too.
+  if (
+    node.children &&
+    (node.props?.variant || (node.props?.collapsible && node.props.heading))
+  ) {
+    result = {...result, children: node.children.map(forSidebarElement)};
   }
 
   if (

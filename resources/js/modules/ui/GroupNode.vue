@@ -134,11 +134,6 @@
 
     return visibleFields(props.node.children ?? []);
   });
-  const fieldNames = computed(() =>
-    [
-      ...new Set(fields.value.map(({props: {label}}) => label).filter(Boolean)),
-    ].join(', ')
-  );
   const fieldsWithErrors = computed(() => {
     if (!props.node.props.collapsible) {
       return [];
@@ -181,13 +176,16 @@
     {immediate: true}
   );
 
-  /** Remembers what the user chose, but not what was opened for them. */
+  /**
+   * Remembers what the user chose, but not what was opened for them, which
+   * doesn't click the invoker. Not limited to trusted clicks, as `craft-button`
+   * handles <kbd>Enter</kbd> and <kbd>Space</kbd> by calling `click()`.
+   */
   function onDisclosureClick(event: MouseEvent): void {
     const target = event.target as Element;
 
     if (
       isCollapsibleHeading &&
-      event.isTrusted &&
       target.closest('[slot="invoker"]')?.parentElement === event.currentTarget
     ) {
       rememberCollapsedState(
@@ -327,26 +325,23 @@
         node.props.collapsible
           ? {
               click: onDisclosureClick,
-              'craft-show': () => (open = true),
-              'craft-hide': () => (open = false),
+              // Popovers and tooltips within it fire these too, and they bubble.
+              'craft-show': (event: Event) =>
+                event.target === event.currentTarget && (open = true),
+              'craft-hide': (event: Event) =>
+                event.target === event.currentTarget && (open = false),
             }
           : {}
       "
     >
       <div
-        v-if="
-          node.props.collapsible &&
-          (fieldsWithErrors.length > 0 || (isCollapsibleHeading && fieldNames))
-        "
+        v-if="node.props.collapsible && fieldsWithErrors.length > 0"
         slot="summary"
       >
-        <strong v-if="fieldsWithErrors.length > 0" class="group-errors">
+        <strong class="group-errors">
           <craft-icon name="triangle-exclamation" />
           {{ errorSummary }}
         </strong>
-        <span v-if="isCollapsibleHeading" class="group-field-names">{{
-          fieldNames
-        }}</span>
       </div>
       <template v-if="!node.props.collapsible && node.props.label">
         <legend v-if="node.props.fieldset">{{ node.props.label }}</legend>
@@ -498,12 +493,6 @@
     margin-block: var(--c-spacing-xs);
     color: var(--c-color-danger-on-quiet);
     font-weight: var(--font-weight-semibold);
-  }
-
-  .group-field-names {
-    display: block;
-    color: var(--c-text-quiet);
-    font-size: var(--c-text-sm);
   }
 
   /* Dims the fields rather than the group: in Chrome, changing a

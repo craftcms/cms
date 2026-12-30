@@ -98,12 +98,12 @@ async function mount(
   };
 }
 
-it('names the fields of a closed section under its heading', async () => {
+it('shows only its heading while closed', async () => {
   const {disclosure, button, summary} = await mount();
 
   expect(button.parentElement?.localName).toBe('h2');
   expect(disclosure.open).toBe(false);
-  expect(summary()).toEqual(['Weight, Box size']);
+  expect(summary()).toBeUndefined();
 });
 
 it('leaves collapsible groups that aren’t headings a single line', async () => {
@@ -127,7 +127,7 @@ it('opens for a new error, and notes it once closed again', async () => {
 
   disclosure.hide();
   await disclosure.updateComplete;
-  expect(summary()).toEqual(['1 field has an error', 'Weight, Box size']);
+  expect(summary()).toEqual(['1 field has an error']);
 
   await setErrors([{...weight}]);
   expect(disclosure.open).toBe(false);
@@ -136,16 +136,29 @@ it('opens for a new error, and notes it once closed again', async () => {
   expect(disclosure.open).toBe(true);
   disclosure.hide();
   await disclosure.updateComplete;
-  expect(summary()?.[0]).toBe('2 fields have errors');
+  expect(summary()).toEqual(['2 fields have errors']);
 
   await setErrors([]);
-  expect(summary()).toEqual(['Weight, Box size']);
+  expect(summary()).toBeUndefined();
 });
 
 it('starts open when it has an error', async () => {
   const {disclosure} = await mount(section(), [
     {path: ['weight'], messages: ['Too heavy.']},
   ]);
+
+  expect(disclosure.open).toBe(true);
+});
+
+it('stays open when a popover in it closes', async () => {
+  const {disclosure} = await mount(section({expanded: true}));
+  const field = disclosure.querySelector('craft-field')!;
+
+  field.dispatchEvent(
+    new CustomEvent('craft-hide', {bubbles: true, composed: true})
+  );
+  await nextTick();
+  await disclosure.updateComplete;
 
   expect(disclosure.open).toBe(true);
 });
@@ -169,6 +182,16 @@ it('remembers what the user opened, but not what an error did', async () => {
   app!.unmount();
 
   expect((await mount(section({expanded: true}))).disclosure.open).toBe(false);
+  app!.unmount();
+
+  // From the keyboard too.
+  const fourth = await mount();
+  fourth.button.focus();
+  await userEvent.keyboard('{Enter}');
+  await expect.poll(() => fourth.disclosure.open).toBe(true);
+  app!.unmount();
+
+  expect((await mount()).disclosure.open).toBe(true);
 });
 
 it('spaces an open section as a plain heading and its fields', async () => {
@@ -203,12 +226,11 @@ it('spaces an open section as a plain heading and its fields', async () => {
     .poll(() => below(disclosure.querySelector('h2')!, weight!))
     .toBeCloseTo(below(plain, sku!), 0);
 
-  // Closed, it takes up no more than its heading and field names.
+  // Closed, it takes up no more than its heading.
   disclosure.hide();
   await disclosure.updateComplete;
   expect(disclosure.getBoundingClientRect().bottom).toBeCloseTo(
-    disclosure.querySelector('[slot="summary"]')!.getBoundingClientRect()
-      .bottom,
+    disclosure.querySelector('h2')!.getBoundingClientRect().bottom,
     0
   );
 });

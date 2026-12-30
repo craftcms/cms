@@ -307,14 +307,23 @@ export default class CraftDisclosure extends LitElement {
 
     trigger?.setAttribute('aria-expanded', String(open));
 
-    if (summary) {
+    if (summary && trigger) {
       summary.id ||= uniqueId('disclosure-summary');
 
-      // An open section's content says it all, so it isn't summarized.
-      if (open) {
-        trigger?.removeAttribute('aria-describedby');
+      // An open section's content says it all, so it isn't summarized. Other
+      // descriptions the trigger has are left alone.
+      const ids = (trigger.getAttribute('aria-describedby') ?? '')
+        .split(/\s+/)
+        .filter((id) => id && id !== summary.id);
+
+      if (!open) {
+        ids.push(summary.id);
+      }
+
+      if (ids.length) {
+        trigger.setAttribute('aria-describedby', ids.join(' '));
       } else {
-        trigger?.setAttribute('aria-describedby', summary.id);
+        trigger.removeAttribute('aria-describedby');
       }
     }
 
@@ -331,6 +340,11 @@ export default class CraftDisclosure extends LitElement {
         content.setAttribute('hidden', 'until-found');
       }
     } else {
+      // Left from when it was searchable.
+      if (content.getAttribute('hidden') === 'until-found') {
+        content.removeAttribute('hidden');
+      }
+
       content.style.setProperty('display', open ? '' : 'none');
     }
   }
@@ -362,12 +376,12 @@ export default class CraftDisclosure extends LitElement {
     heading.className = `cp-h${level}`;
     heading.slot = 'invoker';
     button.removeAttribute('slot');
-    button.setAttribute('flush', 'inline-start block');
     button.setAttribute('align', 'start');
+    // Takes the heading's color, with hover and press fills tinted to match.
+    button.toggleAttribute('inherit', true);
     // The whole heading is the target, and a long one wraps.
     heading.style.display = 'flex';
-    button.style.cssText =
-      'flex: 1; color: inherit; text-align: start; white-space: normal;';
+    button.style.cssText = 'flex: 1; text-align: start; white-space: normal;';
     heading.append(button);
     this.prepend(heading);
   }

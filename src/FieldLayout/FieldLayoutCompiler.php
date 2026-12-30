@@ -106,7 +106,7 @@ class FieldLayoutCompiler
      * Returns a tab’s nodes, with what follows a collapsible heading or a field group inside its group.
      *
      * A heading’s section ends at the next heading or horizontal rule. A field group also ends at the next field
-     * group or a line break, and goes into the section it comes under.
+     * group or a line break, and goes into the section it comes under. Hidden elements end them too.
      *
      * @return list<Node>
      */
@@ -118,12 +118,20 @@ class FieldLayoutCompiler
         $headingLevel = null;
 
         foreach ($layoutTab->getElements() as $layoutElement) {
-            if (! $layoutElement->showInForm($element)) {
-                // What follows a hidden field group doesn't belong to the one before it.
-                if ($layoutElement instanceof FieldGroup) {
-                    $group = null;
-                }
+            // These end what comes before them even when they're hidden.
+            $endsSection = $layoutElement instanceof Heading || $layoutElement instanceof HorizontalRule;
+            $endsGroup = $group !== null
+                && ($endsSection || $layoutElement instanceof FieldGroup || $layoutElement instanceof LineBreak);
 
+            if ($endsSection) {
+                $section = null;
+            }
+
+            if ($endsGroup) {
+                $group = null;
+            }
+
+            if (! $layoutElement->showInForm($element)) {
                 continue;
             }
 
@@ -135,10 +143,6 @@ class FieldLayoutCompiler
 
             if ($node === null) {
                 continue;
-            }
-
-            if ($layoutElement instanceof Heading || $layoutElement instanceof HorizontalRule) {
-                $section = $group = null;
             }
 
             if ($layoutElement instanceof Heading) {
@@ -162,9 +166,7 @@ class FieldLayoutCompiler
                 continue;
             }
 
-            if ($layoutElement instanceof LineBreak && $group !== null) {
-                $group = null;
-
+            if ($layoutElement instanceof LineBreak && $endsGroup) {
                 continue;
             }
 

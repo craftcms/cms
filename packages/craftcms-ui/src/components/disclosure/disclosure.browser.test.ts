@@ -211,8 +211,27 @@ it('puts the default invoker in a heading, which is all a target', async () => {
   expect(height).toBeGreaterThan(24);
   expect(document.elementFromPoint(right - 4, top + 8)).toBe(button);
 
+  // Its background reaches as far past the disclosure on both sides.
+  const edges = disclosure.getBoundingClientRect();
+  const target = button.getBoundingClientRect();
+  expect(edges.left - target.left).toBeGreaterThan(0);
+  expect(target.right - edges.right).toBeCloseTo(edges.left - target.left, 1);
+
   heading.style.color = 'rgb(1, 2, 3)';
   expect(getComputedStyle(button).color).toBe('rgb(1, 2, 3)');
+
+  // Hovered, it keeps that color, on a fill tinted from it.
+  await userEvent.hover(button);
+  await expect
+    .poll(() => getComputedStyle(button).backgroundColor)
+    .not.toBe('rgba(0, 0, 0, 0)');
+  expect(getComputedStyle(button).color).toBe('rgb(1, 2, 3)');
+  const darkFill = getComputedStyle(button).backgroundColor;
+  heading.style.color = 'rgb(200, 0, 0)';
+  expect(getComputedStyle(button).color).toBe('rgb(200, 0, 0)');
+  expect(getComputedStyle(button).backgroundColor).not.toBe(darkFill);
+  await userEvent.unhover(button);
+  heading.style.color = 'rgb(1, 2, 3)';
 
   // The label starts where the summary under it does, rather than in the middle.
   const label = document.createRange();
@@ -260,6 +279,15 @@ it('describes the trigger with the summary only while the content is hidden', as
   await disclosure.updateComplete;
   expect(summary.checkVisibility()).toBe(false);
   expect(button.hasAttribute('aria-describedby')).toBe(false);
+
+  // Its other descriptions stay put.
+  button.setAttribute('aria-describedby', 'help');
+  disclosure.hide();
+  await disclosure.updateComplete;
+  expect(button.getAttribute('aria-describedby')).toBe(`help ${summary.id}`);
+  disclosure.show();
+  await disclosure.updateComplete;
+  expect(button.getAttribute('aria-describedby')).toBe('help');
 });
 
 it('hides searchable content without leaving room for it or a Tab stop', async () => {
@@ -275,6 +303,14 @@ it('hides searchable content without leaving room for it or a Tab stop', async (
   button.focus();
   await userEvent.keyboard('{Tab}');
   expect(document.activeElement?.textContent).toBe('After');
+
+  // Once it's no longer searchable, opening it still shows the content.
+  disclosure.searchable = false;
+  await disclosure.updateComplete;
+  disclosure.show();
+  await disclosure.updateComplete;
+  expect(content.hasAttribute('hidden')).toBe(false);
+  expect(content.getBoundingClientRect().height).toBeGreaterThan(0);
 });
 
 it('opens when the browser finds something in searchable content', async () => {
@@ -292,7 +328,9 @@ it('opens when the browser finds something in searchable content', async () => {
 
 it('wraps a long heading', async () => {
   const {disclosure} = await section();
-  document.body.style.width = '320px';
+  // The button's background reaches into the padding.
+  document.body.style.cssText =
+    'box-sizing: border-box; width: 320px; padding-inline: 16px;';
   const before = disclosure.querySelector('h3')!.getBoundingClientRect().height;
   disclosure.label = 'Shipping and handling '.repeat(5);
   await disclosure.updateComplete;
@@ -301,6 +339,6 @@ it('wraps a long heading', async () => {
   expect(
     disclosure.querySelector('h3')!.getBoundingClientRect().height
   ).toBeGreaterThan(before);
-  expect(disclosure.scrollWidth).toBeLessThanOrEqual(320);
-  document.body.style.width = '';
+  expect(document.body.scrollWidth).toBeLessThanOrEqual(320);
+  document.body.style.cssText = '';
 });
