@@ -446,7 +446,8 @@ it('opens, saves and queries Number field values outside the integer range', fun
     ])->assertRedirect()->assertSessionHasNoErrors();
 
     $entry = Entry::find()->id($entryModel->id)->status(null)->one();
-    expect($entry->getFieldValue('amount'))->toBe(-2.0e25);
+    // MySQL’s JSON parser can be one bit off for floats this large
+    expect($entry->getFieldValue('amount'))->toEqualWithDelta(-2.0e25, 1e10);
 
     $result = app(Gql::class)->executeQuery(
         new GqlSchema(['name' => 'Public', 'uid' => Str::uuid()->toString(), 'scope' => [
@@ -456,7 +457,7 @@ it('opens, saves and queries Number field values outside the integer range', fun
         '{ entries(section: "blog") { ... on article_Entry { amount } } }',
     );
 
-    expect($result)->toBe(['data' => ['entries' => [['amount' => -2.0e25]]]]);
+    expect($result['data']['entries'][0]['amount'])->toEqualWithDelta(-2.0e25, 1e10);
 });
 
 it('rejects Money field values that aren’t amounts instead of failing', function (array $value) {
