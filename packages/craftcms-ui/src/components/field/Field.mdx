@@ -55,7 +55,7 @@ Errors render in the `feedback` slot and are wired to the control with `aria-des
 
 <Canvas of={FieldStories.Translatable} sourceState="shown" />
 
-The status badge marks a field whose value is outdated or overridden. The translation indicator, an info icon, marks a field whose value is per-site; pressing it shows `translation-description`, explaining the scope.
+The status badge marks a field whose value is outdated or overridden. The translation indicator, an info icon, marks a field whose value is per-site. It sits after the label, not in it, so it isn't part of the control's name, and it's named "More info about {label} translation". Pressing it shows and announces `translation-description`, explaining the scope.
 
 ## Fieldsets
 

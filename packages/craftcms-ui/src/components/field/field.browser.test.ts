@@ -226,7 +226,9 @@ it('explains a translatable field in an info icon, opened and closed from the ke
   const tooltip = infoIcon.shadowRoot!.querySelector('craft-tooltip')!;
 
   await expect.element(button).toBeVisible();
-  await expect.element(button).toHaveAccessibleName('Translated per site.');
+  await expect
+    .element(button)
+    .toHaveAccessibleName('More info about Title translation');
   await userEvent.tab();
   expect(infoIcon.shadowRoot!.activeElement).toBe(button);
   expect(tooltip.open).toBe(false);
@@ -250,7 +252,102 @@ it.each([
     '<craft-input slot="input"><input slot="input"></craft-input>',
   ],
 ])(
-  'keeps focus on the translation help when it is activated in a label for %s',
+  'keeps the translation help out of the name of %s, and names it by the field',
+  async (_case, control) => {
+    document.body.innerHTML = `<craft-field label="Title" translatable required>${control}</craft-field>`;
+    const field = document.querySelector<CraftField>('craft-field')!;
+    field.translationDescription = 'This field is translated for each site.';
+    await field.updateComplete;
+    const infoIcon = field.querySelector('craft-info-icon')!;
+    await infoIcon.updateComplete;
+
+    await expect
+      .element(page.getByRole('textbox'))
+      .toHaveAccessibleName('Title Required');
+    await expect
+      .element(page.getByRole('button'))
+      .toHaveAccessibleName('More info about Title translation');
+    expect(infoIcon.closest('label')).toBeNull();
+
+    await userEvent.click(translationButton(field));
+    await expect
+      .poll(
+        () => infoIcon.shadowRoot!.querySelector('[role="status"]')?.textContent
+      )
+      .toBe('This field is translated for each site.');
+  }
+);
+
+it('settles once its translation help is in place, and updates it rather than replacing it', async () => {
+  document.body.innerHTML = `<craft-field label="Title" translatable required><input slot="input" type="text"></craft-field>`;
+  const field = document.querySelector<CraftField>('craft-field')!;
+  await field.updateComplete;
+  const infoIcon = field.querySelector('craft-info-icon')!;
+  let changes = 0;
+  const observer = new MutationObserver((records) => {
+    changes += records.length;
+  });
+  observer.observe(field, {childList: true});
+
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  expect(changes).toBe(0);
+
+  field.translationDescription = 'This field is translated for each language.';
+  field.label = 'Headline';
+  await field.updateComplete;
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  observer.disconnect();
+
+  expect(field.querySelector('craft-info-icon')).toBe(infoIcon);
+  expect(infoIcon.textContent).toBe(
+    'This field is translated for each language.'
+  );
+  expect(infoIcon.label).toBe('More info about Headline translation');
+  expect(changes).toBe(0);
+
+  field.translatable = false;
+  await field.updateComplete;
+  expect(field.querySelector('craft-info-icon')).toBeNull();
+});
+
+it('names the translation help by a slotted label’s own text, as the control panel renders it', async () => {
+  document.body.innerHTML = `<craft-field translatable required><label slot="label">Summary</label><input slot="input" type="text"></craft-field>`;
+  const field = document.querySelector<CraftField>('craft-field')!;
+  await field.updateComplete;
+  const infoIcon = field.querySelector('craft-info-icon')!;
+  await infoIcon.updateComplete;
+
+  field.requestUpdate('translationDescription');
+  await field.updateComplete;
+
+  await expect
+    .element(page.getByRole('textbox'))
+    .toHaveAccessibleName('Summary Required');
+  await expect
+    .element(page.getByRole('button'))
+    .toHaveAccessibleName('More info about Summary translation');
+});
+
+it('keeps the translation help out of a fieldset’s name', async () => {
+  document.body.innerHTML = `<craft-field label="Width" fieldset translatable><input slot="input" type="checkbox"></craft-field>`;
+  const field = document.querySelector<CraftField>('craft-field')!;
+  await field.updateComplete;
+  await field.querySelector('craft-info-icon')!.updateComplete;
+
+  await expect.element(page.getByRole('group')).toHaveAccessibleName('Width');
+  await expect
+    .element(page.getByRole('button'))
+    .toHaveAccessibleName('More info about Width translation');
+});
+
+it.each([
+  ['an input', '<input slot="input" type="text">'],
+  [
+    'a craft-input',
+    '<craft-input slot="input"><input slot="input"></craft-input>',
+  ],
+])(
+  'keeps focus on the translation help when it is pressed, for %s',
   async (_case, control) => {
     const field = document.createElement('craft-field');
     field.label = 'Title';

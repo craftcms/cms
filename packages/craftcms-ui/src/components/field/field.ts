@@ -9,6 +9,7 @@ import {property} from 'lit/decorators.js';
 import {classMap} from 'lit/directives/class-map.js';
 import {ifDefined} from 'lit/directives/if-defined.js';
 import '../info-icon/info-icon.js';
+import type CraftInfoIcon from '../info-icon/info-icon.js';
 import '../button/button.js';
 import {baseFieldStyles} from '@src/styles/form.styles';
 import {FormControl, type AriaReferenceConfig} from '@src/mixins/FormControl';
@@ -63,10 +64,10 @@ export default class CraftField extends FormControl(LitElement) {
   /** Renders the required indicator inside the label. */
   @property({type: Boolean, reflect: true}) required = false;
 
-  /** Renders the translation icon inside the label. */
+  /** Renders the translation icon after the label. */
   @property({type: Boolean, reflect: true}) translatable = false;
 
-  /** Accessible description for the translation icon. */
+  /** What the translation icon shows, and announces, when pressed. */
   @property({attribute: 'translation-description'})
   translationDescription: string = t('This field is translatable.');
 
@@ -441,8 +442,10 @@ export default class CraftField extends FormControl(LitElement) {
         this.labelSrOnly && hasOtherContent
           ? html`<span class="cp-visually-hidden"
               ><slot name="label"></slot
+              ><slot name="translation-indicator"></slot
             ></span>`
-          : html`<slot name="label"></slot>`;
+          : html`<slot name="label"></slot
+              ><slot name="translation-indicator"></slot>`;
     }
 
     return html`
@@ -712,10 +715,10 @@ export default class CraftField extends FormControl(LitElement) {
   }
 
   /**
-   * Renders the required indicator and translation icon inside the label
-   * node, matching `FormFields::fieldHtml()`'s label internals. These live in
-   * the light DOM (like the server-rendered markup), so they pick up the CP's
-   * global `.visually-hidden`, `.required` and `.t9n-indicator` styles.
+   * Renders the required indicator inside the label node, so "Required" is
+   * part of the control's name, and the translation icon right after it, so
+   * its name isn't. Both live in the light DOM, like the server-rendered
+   * markup.
    */
   /** Whether the label gets a required indicator or translation icon. */
   private get __hasLabelDecorations(): boolean {
@@ -734,23 +737,24 @@ export default class CraftField extends FormControl(LitElement) {
       el.remove();
     }
 
+    this.__syncTranslationIndicator();
+
     if (!this.label || !this.__hasLabelDecorations) {
       return;
     }
 
-    // One flex item, so only the gap after the label's text widens to make
-    // up for the space beside each icon's glyph.
-    const decorations = document.createElement('span');
-    decorations.setAttribute('data-craft-field-decoration', '');
-    Object.assign(decorations.style, {
-      display: 'inline-flex',
-      alignItems: 'center',
-      gap: 'var(--_heading-gap)',
-      marginInlineStart: 'var(--_label-text-bearing)',
-    });
-    labelNode.append(decorations);
-
     if (this.required) {
+      // One flex item, so only the gap after the label's text widens to make
+      // up for the space beside the glyph.
+      const decorations = document.createElement('span');
+      decorations.setAttribute('data-craft-field-decoration', '');
+      Object.assign(decorations.style, {
+        display: 'inline-flex',
+        alignItems: 'center',
+        marginInlineStart: 'var(--_label-text-bearing)',
+      });
+      labelNode.append(decorations);
+
       const srLabel = document.createElement('craft-visually-hidden');
       srLabel.textContent = t('Required');
       srLabel.setAttribute('data-craft-field-decoration', '');
@@ -768,19 +772,63 @@ export default class CraftField extends FormControl(LitElement) {
 
       decorations.append(srLabel, indicator);
     }
+  }
 
-    if (this.translatable) {
-      const infoIcon = document.createElement('craft-info-icon');
+  /**
+   * The label's own text. `label` falls back to the slotted label's text,
+   * which includes the visually hidden "Required" when the label is markup,
+   * as the control panel renders it.
+   */
+  private get __labelText(): string {
+    const labelNode = this._labelNode;
+    if (!labelNode) {
+      return this.label;
+    }
+    const copy = labelNode.cloneNode(true) as HTMLElement;
+    copy
+      .querySelectorAll('[data-craft-field-decoration]')
+      .forEach((el) => el.remove());
+
+    return copy.textContent?.trim() || this.label;
+  }
+
+  /**
+   * Puts the translation icon after the label, not in it, so the control's
+   * name doesn't take in the icon's. It's named by the field, and a press
+   * announces how the field is translated.
+   *
+   * It's a child of the field, which watches its children, so it's updated in
+   * place: adding or removing it again every time would never settle.
+   */
+  private __syncTranslationIndicator(): void {
+    let infoIcon = this.querySelector<CraftInfoIcon>(
+      ':scope > craft-info-icon[slot="translation-indicator"]'
+    );
+
+    if (!this.label || !this.translatable) {
+      infoIcon?.remove();
+      return;
+    }
+
+    if (!infoIcon) {
+      infoIcon = document.createElement('craft-info-icon');
+      infoIcon.slot = 'translation-indicator';
       infoIcon.icon = 'language';
-      infoIcon.label = this.translationDescription;
-      infoIcon.textContent = this.translationDescription;
       infoIcon.className = 't9n-indicator prevent-autofocus';
       infoIcon.setAttribute('data-craft-field-decoration', '');
-      // Keeps the label it sits in from moving focus to the control.
-      infoIcon.addEventListener('click', (event) => event.preventDefault());
-
-      decorations.append(infoIcon);
+      this.append(infoIcon);
     }
+
+    infoIcon.label = t('More info about {name} translation', {
+      name: this.__labelText,
+    });
+    if (infoIcon.textContent !== this.translationDescription) {
+      infoIcon.textContent = this.translationDescription;
+    }
+    // Beside the label's text, the gap makes up for the glyph's bearing.
+    infoIcon.style.marginInlineStart = this.required
+      ? ''
+      : 'var(--_label-text-bearing)';
   }
 }
 

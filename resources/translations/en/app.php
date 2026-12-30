@@ -2399,6 +2399,7 @@ return [
     'Months' => 'Months',
     'More actions' => 'More actions',
     'More info about {name}' => 'More info about {name}',
+    'More info about {name} translation' => 'More info about {name} translation',
     'More info' => 'More info',
     'More items' => 'More items',
     'More' => 'More',
