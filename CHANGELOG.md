@@ -4,6 +4,7 @@
 
 - Fixed an error that occurred when opening a field’s settings in a field layout designer after the field had been deleted. ([#22379](https://github.com/craftcms/cms/pull/22379))
 - Fixed a bug where the control panel didn’t show the number of failed sign-ins for locked accounts. ([#22393](https://github.com/craftcms/cms/pull/22393))
+- Fixed an error that occurred when querying a Checkboxes or Multi-select field, if any elements stored a single option value for it. ([#22380](https://github.com/craftcms/cms/pull/22380))
 
 ## 5.12.10 - 2026-12-30
 
