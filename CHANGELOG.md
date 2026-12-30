@@ -1,6 +1,6 @@
 # Release Notes for Craft CMS 5
 
-## Unreleased
+## 5.12.10 - 2026-12-30
 
 - Fixed a bug where deleting an asset folder could delete files in other folders with similar names. ([#22106](https://github.com/craftcms/cms/pull/22106))
 - Fixed a bug where replacing an asset’s file could report success, and delete the source asset, when the asset couldn’t be saved. ([#22230](https://github.com/craftcms/cms/issues/22230))
