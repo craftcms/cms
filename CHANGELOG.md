@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Fixed an error that occurred when opening a field’s settings in a field layout designer after the field had been deleted.
+- Fixed an error that occurred when opening a field’s settings in a field layout designer after the field had been deleted. ([#22379](https://github.com/craftcms/cms/pull/22379))
 
 ## 5.12.10 - 2026-12-30
 
