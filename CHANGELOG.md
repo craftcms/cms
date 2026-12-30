@@ -14,6 +14,7 @@
 - Condition rules’ operator menus are now only as wide as the selected operator. ([#22264](https://github.com/craftcms/cms/pull/22264))
 - Uploaded images now keep their EXIF orientation when the `images.preserveExifData` config setting is enabled and `images.rotateOnUploadByExifData` is disabled. ([#6947](https://github.com/craftcms/cms/issues/6947))
 - Improved the performance of element queries that use `relatedTo()`. ([#22236](https://github.com/craftcms/cms/pull/22236))
+- Improved the performance of creating revisions for elements with many nested elements. ([#22349](https://github.com/craftcms/cms/issues/22349))
 - Element indexes that use `Craft.BaseElementIndex` now add a browser history entry when switching sources or opening asset folders, so the browser’s Back and Forward buttons return to the previous source or folder. ([#12826](https://github.com/craftcms/cms/discussions/12826))
 - Asset indexes’ “Search in subfolders” checkbox is now shown when filters are applied, so filters can include files in subfolders. ([#12875](https://github.com/craftcms/cms/issues/12875), [#22329](https://github.com/craftcms/cms/pull/22329))
 - PNG image transforms now get the highest compression level when the `images.optimizeFilesize` config setting is enabled. ([#22315](https://github.com/craftcms/cms/pull/22315))

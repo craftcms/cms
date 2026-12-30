@@ -27,6 +27,7 @@ use CraftCms\Cms\Http\ViewModels\EmbeddedIndexViewModel;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Drafts as DraftsFacade;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\I18N;
@@ -1423,12 +1424,13 @@ class NestedElementManager extends Component
         }
 
         $revisionsService = app(Revisions::class);
+        $unchangedRevisionIds = $this->unchangedRevisionIds($elements);
         $elementRevisionIds = [];
         $ownershipData = [];
         $map = [];
 
         foreach ($elements as $element) {
-            $elementRevisionId = $elementRevisionIds[] = $revisionsService->createRevision($element, null, null, [
+            $elementRevisionId = $elementRevisionIds[] = $unchangedRevisionIds[$element->id] ?? $revisionsService->createRevision($element, null, null, [
                 'primaryOwnerId' => $revision->id,
                 'saveOwnership' => false,
             ]);
@@ -1455,6 +1457,68 @@ class NestedElementManager extends Component
                 newElementIds: $map,
             ));
         }
+    }
+
+    /**
+     * Returns the IDs of the latest revisions of the given nested elements which haven’t changed since then,
+     * indexed by the nested elements’ IDs.
+     *
+     * This makes the same check as {@see Revisions::createRevision()} does before reusing an element’s
+     * latest revision, for all the elements at once.
+     *
+     * @param  NestedElementInterface[]  $elements
+     * @return array<int, int>
+     */
+    private function unchangedRevisionIds(array $elements): array
+    {
+        if ($elements === []) {
+            return [];
+        }
+
+        $elementsById = Arr::keyBy($elements, 'id');
+
+        $latestNums = DB::table(Table::REVISIONS)
+            ->select('canonicalId')
+            ->selectRaw('MAX(num) as num')
+            ->whereIn('canonicalId', array_keys($elementsById))
+            ->groupBy('canonicalId');
+
+        $latestRevisions = DB::useWriteConnectionWhenReading()
+            ->table(Table::ELEMENTS, 'e')
+            ->select(['e.id', 'r.canonicalId', 'e.dateCreated'])
+            ->join(Table::REVISIONS.' as r', 'r.id', 'e.revisionId')
+            ->joinSub($latestNums, 'l', fn ($join) => $join
+                ->on('l.canonicalId', 'r.canonicalId')
+                ->on('l.num', 'r.num'))
+            ->get();
+
+        // Group the revisions that are as recent as their elements by element type and site
+        $candidates = [];
+        foreach ($latestRevisions as $row) {
+            $element = $elementsById[$row->canonicalId];
+            if (DateTimeHelper::toDateTime($row->dateCreated)->getTimestamp() === $element->dateUpdated->getTimestamp()) {
+                $candidates[$element::class][$element->siteId][$row->id] = $element->id;
+            }
+        }
+
+        // Make sure all their data is intact
+        $revisionIds = [];
+        /** @var class-string<ElementInterface> $elementType */
+        foreach ($candidates as $elementType => $candidatesBySite) {
+            foreach ($candidatesBySite as $siteId => $elementIdsByRevisionId) {
+                $existingIds = $elementType::find()
+                    ->id(array_keys($elementIdsByRevisionId))
+                    ->revisions()
+                    ->status(null)
+                    ->siteId($siteId)
+                    ->ids();
+                foreach ($existingIds as $revisionId) {
+                    $revisionIds[$elementIdsByRevisionId[$revisionId]] = (int) $revisionId;
+                }
+            }
+        }
+
+        return $revisionIds;
     }
 
     private function mergeCanonicalChanges(ElementInterface $owner): void

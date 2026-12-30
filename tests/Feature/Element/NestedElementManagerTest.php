@@ -278,6 +278,91 @@ it('creates matrix nested revisions for a target owner', function () {
         ->toBeTrue();
 });
 
+function nestedRevisionIds(int $ownerId): array
+{
+    return DB::table(Table::ELEMENTS_OWNERS)
+        ->where('ownerId', $ownerId)
+        ->orderBy('sortOrder')
+        ->pluck('elementId')
+        ->map(fn (mixed $id): int => (int) $id)
+        ->all();
+}
+
+// #22349: creating an owner revision called Revisions::createRevision() for every nested element,
+// which took a lock and looked up its latest revision one element at a time, even though nearly
+// all of them hadn't changed since then.
+it('reuses unchanged nested revisions without calling createRevision() for them', function () {
+    ['owner' => $owner, 'field' => $field, 'entryType' => $entryType, 'ownerType' => $ownerType, 'section' => $section, 'manager' => $manager] = createMatrixOwnerFixture();
+
+    $nested = [
+        createMatrixNestedEntry($owner, $field, $entryType, 1, 'First'),
+        createMatrixNestedEntry($owner, $field, $entryType, 2, 'Second'),
+        createMatrixNestedEntry($owner, $field, $entryType, 3, 'Third'),
+    ];
+    $createTarget = fn () => EntryModel::factory()->forSection($section)->forEntryType($ownerType)->createElement();
+    $method = new ReflectionMethod($manager, 'createRevisions');
+
+    $target1 = $createTarget();
+    $method->invoke($manager, $owner, $target1);
+    $before = nestedRevisionIds($target1->id);
+    expect($before)->toHaveCount(3);
+
+    $this->travel(2)->seconds();
+    $nested[1]->title = 'Second, changed';
+    expect(app(Elements::class)->saveElement($nested[1]))->toBeTrue();
+
+    $calls = new ArrayObject;
+    app()->instance(Revisions::class, new readonly class(app(Elements::class), $calls) extends Revisions
+    {
+        public function __construct(Elements $elements, private ArrayObject $calls)
+        {
+            parent::__construct($elements);
+        }
+
+        public function createRevision(ElementInterface $canonical, ?int $creatorId = null, ?string $notes = null, array $newAttributes = [], bool $force = false): int
+        {
+            $this->calls[] = $canonical->id;
+
+            return parent::createRevision($canonical, $creatorId, $notes, $newAttributes, $force);
+        }
+    });
+
+    $target2 = $createTarget();
+    $method->invoke($manager, $owner, $target2);
+    $after = nestedRevisionIds($target2->id);
+
+    expect($calls->getArrayCopy())->toBe([$nested[1]->id])
+        ->and([$after[0], $after[2]])->toBe([$before[0], $before[2]])
+        ->and($after[1])->not->toBe($before[1])
+        ->and(EntryElement::find()->id($after)->revisions()->status(null)->fixedOrder()->pluck('title')->all())
+        ->toBe(['First', 'Second, changed', 'Third']);
+});
+
+it('creates a new nested revision when the latest one is missing data', function () {
+    ['owner' => $owner, 'field' => $field, 'entryType' => $entryType, 'ownerType' => $ownerType, 'section' => $section, 'manager' => $manager] = createMatrixOwnerFixture();
+
+    createMatrixNestedEntry($owner, $field, $entryType, 1, 'First');
+    $createTarget = fn () => EntryModel::factory()->forSection($section)->forEntryType($ownerType)->createElement();
+    $method = new ReflectionMethod($manager, 'createRevisions');
+
+    $target1 = $createTarget();
+    $method->invoke($manager, $owner, $target1);
+    [$revisionId] = nestedRevisionIds($target1->id);
+
+    // The nested revision lost its content in the owner's site, so it can't be reused
+    DB::table(Table::ELEMENTS_SITES)
+        ->where('elementId', $revisionId)
+        ->where('siteId', $owner->siteId)
+        ->delete();
+
+    $target2 = $createTarget();
+    $method->invoke($manager, $owner, $target2);
+    $after = nestedRevisionIds($target2->id);
+
+    expect($after)->toHaveCount(1)
+        ->and($after[0])->not->toBe($revisionId);
+});
+
 it('saves nested provisional draft ownership for derivative and primary owners', function () {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType] = createMatrixOwnerFixture();
 
