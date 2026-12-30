@@ -187,6 +187,14 @@ it.each([
         .shadowRoot!.querySelector('[role="group"]')!
         .querySelector('slot[name="end-actions"]')
     ).not.toBeNull();
+
+    field.querySelector<HTMLElement>('[slot="actions"]')!.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(
+      field.querySelector('[slot="end-actions"]')
+    );
+    await userEvent.tab();
+    expect(document.activeElement).toBe(field.querySelector('input'));
   }
 );
 
