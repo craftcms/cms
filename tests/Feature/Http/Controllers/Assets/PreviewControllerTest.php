@@ -7,6 +7,7 @@ use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
 use CraftCms\Cms\Http\Controllers\Assets\PreviewController;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\actingAs;
@@ -104,4 +105,46 @@ it('can preview a file', function () {
         ->assertOk()
         ->assertJsonStructure(['previewHtml', 'requestId'])
         ->assertJsonPath('requestId', 'req-123');
+});
+
+describe('image previews', function () {
+    beforeEach(function () {
+        $this->volume->update(['hasUrls' => true]);
+        $this->image = AssetModel::factory()->createElement([
+            'volumeId' => $this->volume->id,
+            'folderId' => $this->folder->id,
+            'uploaderId' => auth()->id(),
+            'width' => 640,
+            'height' => 480,
+        ]);
+    });
+
+    it('respects focal point permissions', function (array $permissions, string|false $mode) {
+        $uid = $this->volume->uid;
+        actingAs(UserModel::factory()->withPermissions([
+            'accessCp', "viewAssets:$uid", "viewPeerAssets:$uid",
+            ...array_map(fn (string $permission) => "$permission:$uid", $permissions),
+        ])->createElement());
+
+        $html = postJson(action([PreviewController::class, 'previewFile']), [
+            'assetId' => $this->image->id,
+            'requestId' => 'req-123',
+        ])->assertOk()->json('previewHtml');
+
+        expect($html)->toContainTag('img', ['data-uid' => $this->image->uid])
+            ->toContainTag('div', ['data-focal-point' => $mode, 'data-focal-point-toggle' => $mode === 'edit']);
+    })->with([
+        'view only' => [[], false],
+        'edit own images only' => [['saveAssets', 'savePeerAssets', 'editImages'], 'view'],
+        'edit peer images' => [['saveAssets', 'savePeerAssets', 'editImages', 'editPeerImages'], 'edit'],
+    ]);
+
+    it('forbids previewing another user’s image without permission to view it', function () {
+        actingAs(UserModel::factory()->withPermissions(['accessCp', "viewAssets:{$this->volume->uid}"])->createElement());
+
+        postJson(action([PreviewController::class, 'previewFile']), [
+            'assetId' => $this->image->id,
+            'requestId' => 'req-123',
+        ])->assertForbidden();
+    });
 });

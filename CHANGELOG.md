@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fixed an error that occurred when opening a field’s settings in a field layout designer after the field had been deleted. ([#22378](https://github.com/craftcms/cms/pull/22378))
+- Fixed a bug where users couldn’t preview images they didn’t have permission to edit. ([#22389](https://github.com/craftcms/cms/pull/22389))
 
 ## 6.0.0-beta.7 - 2026-12-30
 
