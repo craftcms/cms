@@ -297,8 +297,10 @@ it('puts what follows a layout group into it, inside the section it comes under'
             $tip('in-under-heading'),
             new HorizontalRule(['uid' => 'rule']),
             $tip('after-rule'),
-            $group('advanced', ['style' => 'collapsible']),
+            $group('advanced', ['collapsible' => 'closed']),
             $tip('in-advanced'),
+            $group('open-box', ['label' => 'Box', 'style' => 'box', 'collapsible' => 'open']),
+            $tip('in-open-box'),
             $group('empty'),
         ));
 
@@ -323,10 +325,12 @@ it('puts what follows a layout group into it, inside the section it comes under'
         'rule' => [],
         'after-rule' => [],
         'advanced' => ['in-advanced' => []],
+        'open-box' => ['in-open-box' => []],
     ])
         ->and($children['first']->props)->toBe(['label' => 'First', 'variant' => 'plain', 'width' => 50])
         ->and($children['second']->props)->toBe(['label' => null, 'variant' => 'box', 'width' => 50])
-        ->and($children['advanced']->props)->toMatchArray(['label' => 'Advanced', 'collapsible' => true]);
+        ->and($children['advanced']->props)->toMatchArray(['label' => 'Advanced', 'collapsible' => true, 'variant' => 'plain', 'width' => 100])
+        ->and($children['open-box']->props)->toMatchArray(['label' => 'Box', 'collapsible' => true, 'expanded' => true, 'variant' => 'box']);
 
     $crawler = new Crawler(app(UiHtmlRenderer::class)->render($payload));
     $level = fn (string $uid) => $crawler->filter("[data-ui-node=\"$uid\"] > .group-label")->nodeName();

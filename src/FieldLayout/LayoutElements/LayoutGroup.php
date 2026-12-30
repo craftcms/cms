@@ -32,7 +32,9 @@ class LayoutGroup extends BaseUiElement
 
     public const string STYLE_PANE = 'pane';
 
-    public const string STYLE_COLLAPSIBLE = 'collapsible';
+    public const string COLLAPSIBLE_OPEN = 'open';
+
+    public const string COLLAPSIBLE_CLOSED = 'closed';
 
     /**
      * @var string The group’s label, if it has one
@@ -43,6 +45,11 @@ class LayoutGroup extends BaseUiElement
      * @var self::STYLE_* How the group is set apart from the rest of the form
      */
     public string $style = self::STYLE_PLAIN;
+
+    /**
+     * @var self::COLLAPSIBLE_*|null How the group starts out, if it can be collapsed
+     */
+    public ?string $collapsible = null;
 
     public static function make(string $label = ''): static
     {
@@ -60,6 +67,18 @@ class LayoutGroup extends BaseUiElement
     public function style(string $style): static
     {
         $this->style = $style;
+
+        return $this;
+    }
+
+    /**
+     * Makes the group collapsible.
+     *
+     * @param  self::COLLAPSIBLE_*|null  $collapsible  How the group starts out, or `null` to always show it
+     */
+    public function collapsible(?string $collapsible = self::COLLAPSIBLE_CLOSED): static
+    {
+        $this->collapsible = $collapsible;
 
         return $this;
     }
@@ -83,13 +102,14 @@ class LayoutGroup extends BaseUiElement
     #[Override]
     protected function selectorIndicatorHtml(): string
     {
-        if ($this->style !== self::STYLE_COLLAPSIBLE) {
+        if ($this->collapsible === null) {
             return parent::selectorIndicatorHtml();
         }
 
-        $label = t('Collapsible, starts closed');
+        $open = $this->collapsible === self::COLLAPSIBLE_OPEN;
+        $label = $open ? t('Collapsible, starts open') : t('Collapsible, starts closed');
 
-        return Html::tag('div', Icons::svg('chevron-right'), [
+        return Html::tag('div', Icons::svg($open ? 'chevron-down' : 'chevron-right'), [
             'class' => ['cp-icon', 'fld-collapsible-indicator'],
             'title' => $label,
             'role' => 'img',
@@ -113,10 +133,17 @@ class LayoutGroup extends BaseUiElement
                     ['label' => t('Plain'), 'value' => self::STYLE_PLAIN],
                     ['label' => t('Box'), 'value' => self::STYLE_BOX],
                     ['label' => t('Pane'), 'value' => self::STYLE_PANE],
-                    ['label' => t('Collapsible'), 'value' => self::STYLE_COLLAPSIBLE],
                 ])
                 ->value($this->style))
-                ->instructions(t('How to show everything up to the next layout group, heading, or horizontal rule. Full-width plain groups get a line between them. Collapsible groups start closed.')),
+                ->instructions(t('How to show everything up to the next layout group, heading, or horizontal rule. Full-width plain groups get a line between them.')),
+            Field::make(t('Collapsible'), Choice::make('collapsible')
+                ->options([
+                    ['label' => t('No, always open'), 'value' => ''],
+                    ['label' => t('Yes, starts open'), 'value' => self::COLLAPSIBLE_OPEN],
+                    ['label' => t('Yes, starts closed'), 'value' => self::COLLAPSIBLE_CLOSED],
+                ])
+                ->value($this->collapsible ?? ''))
+                ->instructions(t('Whether authors can collapse the group. Without a label, it’s called “Advanced”.')),
         ];
     }
 
@@ -130,11 +157,12 @@ class LayoutGroup extends BaseUiElement
         // FieldLayoutCompiler adds what follows to it.
         $group = Group::make($this->uid)
             ->label($this->displayLabel(site: true) ?: null)
+            ->variant($this->style)
             ->width($this->width);
 
-        return $this->style === self::STYLE_COLLAPSIBLE
-            ? $group->collapsible()->variant(Group::VARIANT_PLAIN)
-            : $group->variant($this->style);
+        return $this->collapsible === null
+            ? $group
+            : $group->collapsible()->expanded($this->collapsible === self::COLLAPSIBLE_OPEN);
     }
 
     /** A collapsible group needs something to click. */
@@ -144,6 +172,6 @@ class LayoutGroup extends BaseUiElement
             return $site ? t($this->label, category: 'site') : $this->label;
         }
 
-        return $this->style === self::STYLE_COLLAPSIBLE ? t('Advanced') : '';
+        return $this->collapsible === null ? '' : t('Advanced');
     }
 }

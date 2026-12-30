@@ -103,6 +103,8 @@
   const isNamedGroup = Boolean(
     props.node.props.variant && isSection && !props.node.props.collapsible
   );
+  /** The box or pane its fields are in, if any. */
+  const isFramed = ['box', 'pane'].includes(props.node.props.variant ?? '');
   const refreshingFields = useOptionalUiRenderer()?.refreshingFields;
   const loading = computed(() => {
     if (!props.node.props.dependsOn) {
@@ -304,7 +306,11 @@
       "
       :label="node.props.collapsible ? node.props.label : undefined"
       :heading-level="isCollapsibleHeading ? headingLevel : undefined"
-      :appearance="isCollapsibleHeading ? 'plain' : undefined"
+      :appearance="
+        node.props.collapsible && (isCollapsibleHeading || isFramed)
+          ? 'plain'
+          : undefined
+      "
       :searchable="isCollapsibleHeading || undefined"
       :role="isNamedGroup ? 'group' : undefined"
       :aria-labelledby="isNamedGroup ? labelId : undefined"
@@ -315,7 +321,7 @@
         'group-container': true,
         'collapsible-heading': isCollapsibleHeading,
         [`group-variant group-variant--${node.props.variant}`]: Boolean(
-          node.props.variant && !node.props.collapsible
+          node.props.variant && (isFramed || !node.props.collapsible)
         ),
       }"
       :hidden="node.props.hidden || undefined"

@@ -12,7 +12,7 @@
 - Radio Buttons fields now select their default option for existing elements without a valid value, like Dropdown fields. ([#13689](https://github.com/craftcms/cms/issues/13689))
 - Text condition rules now have “does not begin with” and “does not end with” operators. ([#16276](https://github.com/craftcms/cms/pull/16276), [#22264](https://github.com/craftcms/cms/pull/22264))
 - Heading field layout elements now have a “Collapsible” setting, which lets authors collapse everything up to the next heading or horizontal rule. ([#14016](https://github.com/craftcms/cms/discussions/14016), [#22336](https://github.com/craftcms/cms/pull/22336))
-- Field layouts can now have Layout Group elements, which group the fields after them side by side, in a box or pane, or behind a collapsible label.
+- Field layouts can now have Layout Group elements, which group the fields after them side by side, in a box or pane, and optionally let authors collapse them.
 - Condition rules’ operator menus are now only as wide as the selected operator. ([#22264](https://github.com/craftcms/cms/pull/22264))
 - Uploaded images now keep their EXIF orientation when the `images.preserveExifData` config setting is enabled and `images.rotateOnUploadByExifData` is disabled. ([#6947](https://github.com/craftcms/cms/issues/6947))
 - Improved the performance of element queries that use `relatedTo()`. ([#22236](https://github.com/craftcms/cms/pull/22236))

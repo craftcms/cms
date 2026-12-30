@@ -214,7 +214,8 @@ class Group extends Container implements FieldGridItem
      * Sets the group apart from the fields around it: in a box, in a filled
      * pane, or as a plain group, which gets a line between it and a plain group
      * right above it when both are full width. Its label names it for assistive
-     * technology. Section appearance only.
+     * technology. A collapsible group's box or pane shows while it's open.
+     * Section appearance only.
      *
      * @param  self::VARIANT_*|null  $variant
      */

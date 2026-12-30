@@ -346,6 +346,34 @@ it.each(['box', 'pane'])('puts the label above a %s', async (variant) => {
   expect(getComputedStyle(probe).marginInlineStart).toBe(paddingInlineStart);
 });
 
+it.each([
+  ['plain', '0px', '1px'],
+  ['box', '1px', '1px'],
+  ['pane', '1px', '1px'],
+])('collapses a %s group like any other', async (variant, end, start) => {
+  await mountNodes([
+    layoutGroup('one', {variant, label: 'One', collapsible: true}),
+  ]);
+
+  const disclosure = document.querySelector('craft-disclosure')!;
+  await disclosure.updateComplete;
+  const box = disclosure.querySelector('.ui-node-list')!;
+  const button = disclosure.querySelector('craft-button')!;
+
+  // Closed, there's only its label, in the usual style.
+  expect(getComputedStyle(box).display).toBe('none');
+  expect(getComputedStyle(button).fontWeight).toBe('400');
+  expect(disclosure.getBoundingClientRect().height).toBeLessThanOrEqual(
+    button.getBoundingClientRect().height
+  );
+
+  disclosure.show();
+  await disclosure.updateComplete;
+  const style = getComputedStyle(box);
+  expect(style.borderInlineStartWidth).toBe(start);
+  expect(style.borderInlineEndWidth).toBe(end);
+});
+
 it('puts no line between plain groups with a field between them', async () => {
   await mountNodes([
     layoutGroup('one'),
