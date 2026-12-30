@@ -386,7 +386,12 @@ class TestElements extends Elements
     #[Override]
     public function getElementById(int $elementId, ?string $elementType = null, array|int|string|null $siteId = null, array $criteria = []): ?ElementInterface
     {
-        $this->getElementByIdCalls[] = compact('elementId', 'elementType', 'siteId', 'criteria');
+        $this->getElementByIdCalls[] = [
+            'elementId' => $elementId,
+            'elementType' => $elementType,
+            'siteId' => $siteId,
+            'criteria' => $criteria,
+        ];
 
         return $this->fetchedElement;
     }
