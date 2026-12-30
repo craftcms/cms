@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Gql\Types;
 use CraftCms\Cms\Gql\Contracts\SingularTypeInterface;
 use CraftCms\Cms\Gql\Exceptions\GqlException;
 use CraftCms\Cms\Gql\GqlEntityRegistry;
+use CraftCms\Cms\Support\Typecast;
 use GraphQL\Language\AST\FloatValueNode;
 use GraphQL\Language\AST\IntValueNode;
 use GraphQL\Language\AST\NullValueNode;
@@ -41,11 +42,7 @@ class Number extends ScalarType implements SingularTypeInterface
             return empty($value) ? null : $value;
         }
 
-        return match (true) {
-            (int) $value == $value => (int) $value,
-            (float) $value == $value => (float) $value,
-            default => $value,
-        };
+        return Typecast::toIntOrFloat($value);
     }
 
     public function parseValue($value)

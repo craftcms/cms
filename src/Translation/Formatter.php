@@ -78,7 +78,7 @@ class Formatter
             NumberFormatter::CURRENCY,
         );
 
-        $omitDecimals = ($stripZeros && (int) $value == $value);
+        $omitDecimals = ($stripZeros && floor($value) == $value);
 
         if ($omitDecimals) {
             $formatter->setAttribute(NumberFormatter::MIN_FRACTION_DIGITS, 0);
