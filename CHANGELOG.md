@@ -77,6 +77,7 @@
 - Fixed a bug where deleting an archived entry didn’t delete its nested entries in other sites, in Matrix fields that kept them per site. ([#22313](https://github.com/craftcms/cms/pull/22313))
 - Fixed a bug where Money fields could show and save incorrect amounts for users whose formatting locale had different separators for currencies than for numbers. ([#22366](https://github.com/craftcms/cms/issues/22366), [#22367](https://github.com/craftcms/cms/pull/22367))
 - Fixed a bug where `craft\helpers\Db::escapeParam()` and the `literal` Twig filter didn’t escape values that were, or began with, `and`, `or`, or `not`. ([#22364](https://github.com/craftcms/cms/issues/22364))
+- Fixed a bug where entries could be placed under the wrong parent, and structures could become corrupted, when entries in the same structure were saved at the same time. ([#22368](https://github.com/craftcms/cms/issues/22368))
 
 ## 5.12.8 - 2026-12-22
 
