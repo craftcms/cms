@@ -60,10 +60,10 @@ export type TextControlProps = {
 };
 
 /**
- * `emptyValue` stays omitted rather than being retyped: `UiValue` is
+ * `emptyValue` and `initialValue` stay omitted rather than being retyped: `UiValue` is
  * recursive, and threading another branch of it through the payload puts
  * TypeScript over its instantiation depth wherever the payload is inferred.
- * `controlValueAt()` is the only thing that reads it, and narrows it there.
+ * `controlValueAt()` and `initialValueOf()` read them, and narrow them there.
  */
 export type UiControlPayload<Props extends object = UiProperties> = Omit<
   GeneratedUiControlPayload,
@@ -78,6 +78,8 @@ export type UiControlPayload<Props extends object = UiProperties> = Omit<
   | 'writable'
   | 'valueProps'
   | 'valueScope'
+  | 'hasInitialValue'
+  | 'initialValue'
 > & {
   props: Props;
   uis?: NestedUiPayload[];
