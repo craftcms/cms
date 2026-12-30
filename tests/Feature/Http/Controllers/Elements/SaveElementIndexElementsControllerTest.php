@@ -98,14 +98,7 @@ function embeddedInlineEditFixture(): array
     $draft = app(Drafts::class)->createDraft($owner, auth()->id(), provisional: true);
     $control = $field->uiControl(new FieldContext(path: 'matrixField', element: $draft));
 
-    return [
-        'owner' => $owner,
-        'field' => $field,
-        'nested' => $nested,
-        'draft' => $draft,
-        'control' => $control,
-        'lockedText' => $lockedText,
-    ];
+    return compact('owner', 'field', 'nested', 'draft', 'control', 'lockedText');
 }
 
 it('requires authentication', function () {

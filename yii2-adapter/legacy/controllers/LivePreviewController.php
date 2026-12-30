@@ -66,7 +66,7 @@ class LivePreviewController extends Controller
             throw new ServerErrorHttpException('Could not create a Live Preview token.');
         }
 
-        return $this->asJson(['token' => $token]);
+        return $this->asJson(compact('token'));
     }
 
     /**

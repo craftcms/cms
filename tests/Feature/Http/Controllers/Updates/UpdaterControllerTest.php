@@ -136,7 +136,7 @@ test('finish only turns off maintenance mode that an update turned on', function
 
     // The index hands out data anonymously
     $data = post(action([UpdaterController::class, 'index']))->inertiaProps('initialState.data');
-    postJson(action([UpdaterController::class, 'finish']), ['data' => $data])->assertOk();
+    postJson(action([UpdaterController::class, 'finish']), compact('data'))->assertOk();
 
     expect($maintenance->isEnabled())->toBe($turnedOnByAdmin);
 
@@ -155,8 +155,8 @@ test('a forced update leaves maintenance mode turned on by an admin as it was', 
         'migrate' => ['craft'],
     ]));
 
-    postJson(action([UpdaterController::class, 'forceUpdate']), ['data' => $data])->assertOk();
-    postJson(action([UpdaterController::class, 'finish']), ['data' => $data])->assertOk();
+    postJson(action([UpdaterController::class, 'forceUpdate']), compact('data'))->assertOk();
+    postJson(action([UpdaterController::class, 'finish']), compact('data'))->assertOk();
 
     expect($maintenance->isEnabled())->toBeTrue()
         ->and(app()->maintenanceMode()->data()['retry'])->toBe(60);
@@ -386,7 +386,7 @@ test('retrying a rollback restores previous versions without restarting the upda
     ]));
     app()->maintenanceMode()->activate([]);
 
-    $retry = postJson(action([UpdaterController::class, 'revert']), ['data' => $data])
+    $retry = postJson(action([UpdaterController::class, 'revert']), compact('data'))
         ->assertOk()->json();
 
     $available = true;
@@ -400,9 +400,9 @@ test('retrying a rollback restores previous versions without restarting the upda
 test('updater data can’t be replayed to another updater controller', function () {
     $data = post(action([UpdaterController::class, 'index']))->inertiaProps('initialState.data');
 
-    postJson(action([UpdaterController::class, 'finish']), ['data' => $data])->assertOk();
+    postJson(action([UpdaterController::class, 'finish']), compact('data'))->assertOk();
 
-    postJson(action([RemoveController::class, 'finish']), ['data' => $data])
+    postJson(action([RemoveController::class, 'finish']), compact('data'))
         ->assertJsonValidationErrors(['data']);
 });
 
@@ -411,6 +411,6 @@ test('precheck rejects data with nothing to update', function () {
     auth()->logout();
     $data = post(action([UpdaterController::class, 'index']))->inertiaProps('initialState.data');
 
-    postJson(action([UpdaterController::class, 'precheck']), ['data' => $data])
+    postJson(action([UpdaterController::class, 'precheck']), compact('data'))
         ->assertJsonValidationErrors(['data']);
 });

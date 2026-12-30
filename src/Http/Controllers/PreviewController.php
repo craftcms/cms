@@ -113,7 +113,7 @@ readonly class PreviewController
             return redirect($tokenData->redirect);
         }
 
-        return new JsonResponse(['token' => $token]);
+        return new JsonResponse(compact('token'));
     }
 
     /**

@@ -61,17 +61,7 @@ readonly class AuthorizationView
         $routePrefix = $resource ? "$resource->routeName." : 'passport.authorizations.';
         $approveAction = route($routePrefix.'approve');
         $denyAction = route($routePrefix.'deny');
-        $viewData = [
-            'clientName' => $clientName,
-            'redirectUri' => $redirectUri,
-            'redirectHost' => $redirectHost,
-            'scopes' => $scopes,
-            'accessOptions' => $accessOptions,
-            'authToken' => $authToken,
-            'csrfToken' => $csrfToken,
-            'approveAction' => $approveAction,
-            'denyAction' => $denyAction,
-        ];
+        $viewData = compact('clientName', 'redirectUri', 'redirectHost', 'scopes', 'accessOptions', 'authToken', 'csrfToken', 'approveAction', 'denyAction');
 
         $response = $this->views->render(
             request: $request,
