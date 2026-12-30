@@ -21,5 +21,10 @@ return new class extends Migration
         }
     }
 
-    public function down(): void {}
+    public function down(): void
+    {
+        if (Schema::hasColumn(Table::ENTRYTYPES, 'schema')) {
+            Schema::dropColumns(Table::ENTRYTYPES, 'schema');
+        }
+    }
 };
