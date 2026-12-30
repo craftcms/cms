@@ -11,8 +11,10 @@ namespace crafttests\unit;
 use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\test\TestCase;
+use ReflectionProperty;
 use stdClass;
 use Twig\Markup;
+use Yii;
 use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
 
@@ -91,6 +93,11 @@ class CraftTest extends TestCase
     private function _withNestedAliases(callable $callback): void
     {
         $aliases = Craft::$aliases;
+        // Craft::alias() reads these
+        $aliasPaths = new ReflectionProperty(Yii::class, '_aliasPaths');
+        $aliasesChanged = new ReflectionProperty(Yii::class, '_aliasesChanged');
+        $oldAliasPaths = $aliasPaths->getValue();
+        $oldAliasesChanged = $aliasesChanged->getValue();
 
         try {
             Craft::setAlias('@nested', '/nested');
@@ -103,6 +110,8 @@ class CraftTest extends TestCase
             $callback();
         } finally {
             Craft::$aliases = $aliases;
+            $aliasPaths->setValue(null, $oldAliasPaths);
+            $aliasesChanged->setValue(null, $oldAliasesChanged);
         }
     }
 }
