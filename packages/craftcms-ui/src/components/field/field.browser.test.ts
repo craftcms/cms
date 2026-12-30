@@ -188,6 +188,17 @@ it.each([
         .querySelector('slot[name="end-actions"]')
     ).not.toBeNull();
 
+    const note = document.createElement('span');
+    note.slot = 'end-actions';
+    note.textContent = 'Hide';
+    field.append(note);
+    await field.updateComplete;
+    expect(
+      getComputedStyle(field.shadowRoot!.querySelector('.form-field__label')!)
+        .fontWeight
+    ).toBe('600');
+    expect(getComputedStyle(note).fontWeight).toBe('400');
+
     field.querySelector<HTMLElement>('[slot="actions"]')!.focus();
     await userEvent.tab();
     expect(document.activeElement).toBe(

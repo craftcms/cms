@@ -103,12 +103,15 @@ export default css`
     flex: 1 0 auto;
   }
 
+  /* End actions, such as a “Hide” checkbox, are controls rather than part of
+     the label, so their text doesn't take the heading's weight. */
   .field-actions__end {
     display: flex;
     flex-wrap: nowrap;
     gap: inherit;
     align-items: center;
     margin-inline-start: auto;
+    font-weight: normal;
   }
 
   .field-actions--after-text {
