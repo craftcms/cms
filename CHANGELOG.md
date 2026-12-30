@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Fixed an error that occurred when querying a Checkboxes or Multi-select field, if any elements stored a single option value for it.
+- Fixed an error that occurred when querying a Checkboxes or Multi-select field, if any elements stored a single option value for it. ([#22380](https://github.com/craftcms/cms/pull/22380))
 
 ## 5.12.10 - 2026-12-30
 
