@@ -71,6 +71,12 @@ it('returns the response a Twig partial chooses when a Blade template includes i
     $this->get('/moved')->assertRedirect(Url::url('elsewhere'));
 });
 
+it('returns 500 when a Blade template throws an error caused by an access denial', function () {
+    File::put($this->tempDir.'/broken.blade.php', '@php throw new RuntimeException("Broken", previous: new Illuminate\Auth\Access\AuthorizationException()); @endphp');
+
+    $this->get('/broken')->assertInternalServerError();
+});
+
 it('requires a login before rendering protected Blade views from Laravel routes', function () {
     view()->addLocation($this->tempDir);
     File::put($this->tempDir.'/_members.blade.php', '@craftRequireLogin Members only');
