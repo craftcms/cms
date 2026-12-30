@@ -30,21 +30,22 @@ class TwigServiceProvider extends ServiceProvider
 
         if ($handler instanceof Handler) {
             $handler->map(Throwable::class, function (Throwable $e): Throwable {
-                // Blade wraps exceptions thrown by views, once per included view, and Twig wraps them again for Twig
-                // partials, so access denials in Blade templates would otherwise be reported and rendered as 500 errors.
-                if ($e instanceof ViewException) {
-                    $cause = $e->getPrevious();
+                $mapper = $this->app->make(TwigExceptionMapper::class);
 
-                    while ($cause instanceof ViewException || $cause instanceof RuntimeError) {
-                        $cause = $cause->getPrevious();
-                    }
+                // Blade and Twig each wrap exceptions thrown while rendering, once per template, in either order when
+                // one renders the other. Access denials from the `@craftRequire*` directives and the `require*` tags
+                // would otherwise be reported and rendered as 500 errors.
+                $cause = $e;
 
-                    if ($cause instanceof AuthenticationException || $cause instanceof AuthorizationException) {
-                        return $cause;
-                    }
+                while ($cause instanceof ViewException || $cause instanceof RuntimeError) {
+                    $cause = $cause->getPrevious();
                 }
 
-                return $this->app->make(TwigExceptionMapper::class)->map($e);
+                if ($cause instanceof AuthenticationException || $cause instanceof AuthorizationException) {
+                    return $mapper->map($cause);
+                }
+
+                return $mapper->map($e);
             });
         }
     }

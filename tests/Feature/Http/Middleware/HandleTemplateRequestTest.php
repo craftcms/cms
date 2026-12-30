@@ -48,13 +48,16 @@ it('requires a login before rendering protected Blade templates', function (stri
         ->assertSeeText('Members only');
 })->with(['@craftRequireLogin', '@craftRequireAdmin']);
 
-it('requires a login before rendering Blade templates that include protected Twig templates', function () {
+it('requires a login before rendering templates that combine Blade and Twig', function (string $partial, string $partialContents, string $page, string $pageContents) {
     view()->addLocation($this->tempDir);
-    File::put($this->tempDir.'/_access.twig', '{% requireLogin %}');
-    File::put($this->tempDir.'/members.blade.php', "@include('_access') Members only");
+    File::put("{$this->tempDir}/{$partial}", $partialContents);
+    File::put("{$this->tempDir}/{$page}", $pageContents);
 
     $this->get('/members')->assertUnauthorized();
-});
+})->with([
+    'Blade including Twig' => ['_access.twig', '{% requireLogin %}', 'members.blade.php', "@include('_access') Members only"],
+    'Twig rendering Blade' => ['_access.blade.php', '@craftRequireLogin', 'members.twig', "{{ blade('_access') }} Members only"],
+]);
 
 it('requires a login before rendering protected Blade views from Laravel routes', function () {
     view()->addLocation($this->tempDir);
