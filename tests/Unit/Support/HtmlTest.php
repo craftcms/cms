@@ -482,6 +482,8 @@ test('Svg files', function (string $expected, string $filename, string $contents
         'uppercase extension' => [$svg, 'icon.SVG', $svg],
         'leading whitespace' => ["\n$svg", 'icon.svg', "\n$svg"],
         'xml declaration' => [$svg, 'icon.svg', "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n$svg"],
+        'longer than the part that’s checked' => [$longSvg = str_replace('</svg>', str_repeat('<g></g>', 200).'</svg>', $svg), 'icon.svg', $longSvg],
+        'svg tag after the part that’s checked' => [$lateSvg = str_repeat(' ', 1100).$svg, 'icon.svg', $lateSvg],
         'comment before the svg tag' => ["<!-- Comment -->\n$svg", 'icon.svg', "<!-- Comment -->\n$svg"],
         'png with an svg extension' => ['', 'icon.svg', $png],
         'png with an svg extension that contains an svg tag' => ['', 'icon.svg', $png.$svg],
