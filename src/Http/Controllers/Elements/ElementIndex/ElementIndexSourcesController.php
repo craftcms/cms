@@ -87,11 +87,11 @@ class ElementIndexSourcesController
             ->values()
             ->all();
 
-        return new JsonResponse(compact(
-            'sortOptions',
-            'tableColumns',
-            'defaultTableColumns',
-        ));
+        return new JsonResponse([
+            'sortOptions' => $sortOptions,
+            'tableColumns' => $tableColumns,
+            'defaultTableColumns' => $defaultTableColumns,
+        ]);
     }
 
     public function getSourceTreeHtml(ElementIndexRequest $request, CurrentElementIndex $currentElementIndex): JsonResponse
