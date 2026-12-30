@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Asset\Conditions;
 
 use CraftCms\Cms\Condition\BaseLightswitchConditionRule;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
+use CraftCms\Cms\Element\Conditions\Contracts\CurrentUserConditionRuleInterface;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionRuleInterface;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementQueryConditionRuleInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -19,7 +20,7 @@ use function CraftCms\Cms\t;
 /**
  * @since 6.0.0
  */
-class SavableConditionRule extends BaseLightswitchConditionRule implements ElementConditionRuleInterface, ElementQueryConditionRuleInterface
+class SavableConditionRule extends BaseLightswitchConditionRule implements CurrentUserConditionRuleInterface, ElementConditionRuleInterface, ElementQueryConditionRuleInterface
 {
     public static function isSelectableForCondition(ConditionInterface $condition): bool
     {

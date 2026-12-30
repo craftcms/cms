@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Field;
 
 use Closure;
-use CraftCms\Cms\Asset\Conditions\SavableConditionRule as AssetSavableConditionRule;
-use CraftCms\Cms\Asset\Conditions\ViewableConditionRule as AssetViewableConditionRule;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
 use CraftCms\Cms\Condition\Enums\GroupOperator;
 use CraftCms\Cms\Cp\Cp;
@@ -19,6 +17,7 @@ use CraftCms\Cms\Database\Expressions\FixedOrderExpression;
 use CraftCms\Cms\Database\Expressions\JsonContains;
 use CraftCms\Cms\Database\Expressions\OrderByPlaceholderExpression;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Conditions\Contracts\CurrentUserConditionRuleInterface;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -34,8 +33,6 @@ use CraftCms\Cms\Element\Jobs\LocalizeRelations;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Element\Validation\ElementRules;
-use CraftCms\Cms\Entry\Conditions\SavableConditionRule as EntrySavableConditionRule;
-use CraftCms\Cms\Entry\Conditions\ViewableConditionRule as EntryViewableConditionRule;
 use CraftCms\Cms\Field\Conditions\RelationalFieldConditionRule;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
 use CraftCms\Cms\Field\Contracts\InlineEditableFieldInterface;
@@ -1624,8 +1621,8 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
 
     /**
      * Returns the field’s selection condition as an import’s lookup of related elements applies it: with the rules
-     * that depend on the current user, such as the “Viewable” rule new Entries and Assets fields get, treated as met,
-     * for the reason `importSourceKeys()` gives.
+     * that depend on the current user (see `CurrentUserConditionRuleInterface`), such as the “Viewable” rule new Entries
+     * and Assets fields get, treated as met, for the reason `importSourceKeys()` gives.
      */
     private function importSelectionCondition(): ?ElementConditionInterface
     {
@@ -1662,12 +1659,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 $rule = self::withCurrentUserRulesMet($rule);
                 $met = $rule === null;
             } else {
-                $met = in_array($rule['class'] ?? null, [
-                    EntryViewableConditionRule::class,
-                    EntrySavableConditionRule::class,
-                    AssetViewableConditionRule::class,
-                    AssetSavableConditionRule::class,
-                ], true);
+                $met = is_string($rule['class'] ?? null) && is_a($rule['class'], CurrentUserConditionRuleInterface::class, true);
             }
 
             if (! $met) {
