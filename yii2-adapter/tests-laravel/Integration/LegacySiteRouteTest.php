@@ -7,7 +7,6 @@ use craft\web\UrlManager;
 use CraftCms\Cms\Cms;
 use CraftCms\Yii2Adapter\Tests\DatabaseTestCase;
 use Illuminate\Contracts\Queue\Queue;
-use Override;
 use yii\base\Event as YiiEvent;
 use yii\base\Module;
 use yii\web\ForbiddenHttpException;

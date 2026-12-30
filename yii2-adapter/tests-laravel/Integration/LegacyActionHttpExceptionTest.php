@@ -5,7 +5,6 @@ declare(strict_types=1);
 use craft\events\ExceptionEvent;
 use craft\web\ErrorHandler;
 use CraftCms\Yii2Adapter\Tests\DatabaseTestCase;
-use Override;
 use yii\base\Event as YiiEvent;
 use yii\base\Module;
 use yii\web\ForbiddenHttpException;

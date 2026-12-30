@@ -7,7 +7,6 @@ use craft\web\UrlManager;
 use CraftCms\Cms\User\Models\User;
 use CraftCms\Yii2Adapter\Tests\DatabaseTestCase;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
-use Override;
 use yii\base\Event as YiiEvent;
 use yii\base\Module;
 

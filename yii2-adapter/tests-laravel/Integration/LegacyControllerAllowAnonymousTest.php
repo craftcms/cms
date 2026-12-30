@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use CraftCms\Yii2Adapter\Tests\DatabaseTestCase;
-use Override;
 use yii\base\Module;
 
 uses(DatabaseTestCase::class);

@@ -5,7 +5,6 @@ declare(strict_types=1);
 use CraftCms\Cms\Http\Middleware\HandleInertiaRequests;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Yii2Adapter\Tests\DatabaseTestCase;
-use Override;
 use yii\base\Module;
 
 use function CraftCms\Cms\action_url;
