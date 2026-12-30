@@ -1,5 +1,9 @@
 # Release Notes for Craft CMS 6
 
+## Unreleased
+
+- Fixed an error that occurred when opening a field’s settings in a field layout designer after the field had been deleted. ([#22378](https://github.com/craftcms/cms/pull/22378))
+
 ## 6.0.0-beta.7 - 2026-12-30
 
 
