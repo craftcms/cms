@@ -38,5 +38,14 @@ class ExperimentsServiceProvider extends ServiceProvider
                 ? t('Wait for the running imports to finish before uninstalling “Content importing”.')
                 : null,
         ));
+
+        $experiments->register(new Experiment(
+            handle: 'markdownResponses',
+            name: 'Markdown responses',
+            description: 'Serve front-end pages as Markdown at their `.md` URLs, to `Accept: text/markdown` requests, and to AI crawlers. Turn it on with the `markdownResponses` config setting, such as `CRAFT_MARKDOWN_RESPONSES_ENABLED=true`.',
+            links: [
+                'Documentation' => 'https://github.com/craftcms/cms/blob/feature/markdown-responses/docs/development/markdown-responses.md',
+            ],
+        ));
     }
 }

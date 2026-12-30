@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\MarkdownResponses;
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Site\Sites;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Container\Attributes\Singleton;
@@ -36,7 +37,7 @@ readonly class MarkdownResponses
     {
         $config = Cms::config()->markdownResponses;
 
-        if (! $config->enabled || ! $config->detectViaMdSuffix) {
+        if (! $config->enabled || ! $config->detectViaMdSuffix || ! app(Experiments::class)->isInstalled('markdownResponses')) {
             return null;
         }
 
@@ -59,7 +60,8 @@ readonly class MarkdownResponses
             && $request->isSiteRequest()
             && ! $request->isActionRequest()
             && ! $request->isPreview()
-            && ! $request->getHadToken();
+            && ! $request->getHadToken()
+            && app(Experiments::class)->isInstalled('markdownResponses');
     }
 
     public function isExcluded(Request $request): bool

@@ -9,6 +9,7 @@ use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Http\Controllers\Utilities\ClearCachesController;
 use CraftCms\Cms\Image\ImageTransformer;
@@ -354,7 +355,7 @@ class ClearCaches extends Utility
             $options['graphql'] = t('GraphQL queries');
         }
 
-        if (Cms::config()->markdownResponses->enabled) {
+        if (Cms::config()->markdownResponses->enabled && app(Experiments::class)->isInstalled('markdownResponses')) {
             $options[MarkdownResponses::CACHE_TAG] = t('Markdown responses');
         }
 
