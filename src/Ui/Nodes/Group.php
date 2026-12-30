@@ -53,11 +53,11 @@ class Group extends Container implements FieldGridItem
     use HasLayout;
     use HasVisibility;
 
-    public const string VARIANT_PLAIN = 'plain';
+    public const string VIEW_MODE_INLINE = 'inline';
 
-    public const string VARIANT_BOX = 'box';
+    public const string VIEW_MODE_GROUPED = 'grouped';
 
-    public const string VARIANT_PANE = 'pane';
+    public const string VIEW_MODE_PANE = 'pane';
 
     private bool $collapsible = false;
 
@@ -69,8 +69,8 @@ class Group extends Container implements FieldGridItem
 
     private bool $fieldset = false;
 
-    /** @var self::VARIANT_*|null */
-    private ?string $variant = null;
+    /** @var self::VIEW_MODE_*|null */
+    private ?string $viewMode = null;
 
     private ?int $headingLevel = null;
 
@@ -123,8 +123,8 @@ class Group extends Container implements FieldGridItem
             $attributes['class'] = trim(($attributes['class'] ?? '')." width-{$node->props['width']}");
         }
 
-        if (isset($node->props['variant'])) {
-            $attributes['class'] = trim(($attributes['class'] ?? '')." group-variant group-variant--{$node->props['variant']}");
+        if (isset($node->props['viewMode'])) {
+            $attributes['class'] = trim(($attributes['class'] ?? '')." group-view-mode group-view-mode--{$node->props['viewMode']}");
         }
 
         if ($collapsible) {
@@ -153,7 +153,7 @@ class Group extends Container implements FieldGridItem
 
         $labelAttributes = ['class' => 'group-label'];
 
-        if (isset($node->props['variant'])) {
+        if (isset($node->props['viewMode'])) {
             $labelAttributes['id'] = Html::id("$node->uid-label");
             $attributes['role'] = 'group';
             $attributes['aria-labelledby'] = $labelAttributes['id'];
@@ -219,16 +219,16 @@ class Group extends Container implements FieldGridItem
 
     /**
      * Sets the group apart from the fields around it: in a box, in a filled
-     * pane, or as a plain group, which gets a line between it and a plain group
+     * pane, or as an inline group, which gets a line between it and an inline group
      * right above it when both are full width. Its label names it for assistive
      * technology. A collapsible group's box or pane shows while it's open.
      * Section appearance only.
      *
-     * @param  self::VARIANT_*|null  $variant
+     * @param  self::VIEW_MODE_*|null  $viewMode
      */
-    public function variant(?string $variant): static
+    public function viewMode(?string $viewMode): static
     {
-        $this->variant = $variant;
+        $this->viewMode = $viewMode;
 
         return $this;
     }
@@ -335,7 +335,7 @@ class Group extends Container implements FieldGridItem
             ...($this->fieldset && ! $this->asField && ! $this->collapsible ? ['fieldset' => true] : []),
             ...($this->asField && $this->required ? ['required' => true] : []),
             ...($this->asField ? [] : Arr::whereNotNull([
-                'variant' => $this->variant,
+                'viewMode' => $this->viewMode,
                 'headingLevel' => $this->headingLevel,
                 'labelHidden' => $this->labelHidden ?: null,
             ])),

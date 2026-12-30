@@ -41,8 +41,8 @@
     expanded?: boolean;
     /** Puts a collapsible group's button in a heading — see `Nodes\Group::heading()`. */
     heading?: boolean;
-    /** Sets the group apart from the fields around it — see `Nodes\Group::variant()`. */
-    variant?: 'plain' | 'box' | 'pane';
+    /** Sets the group apart from the fields around it — see `Nodes\Group::viewMode()`. */
+    viewMode?: 'inline' | 'grouped' | 'pane';
     /** The label's level, when it's under a heading that isn't one of the groups it's in. */
     headingLevel?: number;
     labelHidden?: boolean;
@@ -110,10 +110,12 @@
   }
   /** Its label names it, as nothing else says which fields it holds. */
   const isNamedGroup = Boolean(
-    props.node.props.variant && isSection && !props.node.props.collapsible
+    props.node.props.viewMode && isSection && !props.node.props.collapsible
   );
   /** The box or pane its fields are in, if any. */
-  const isFramed = ['box', 'pane'].includes(props.node.props.variant ?? '');
+  const isFramed = ['grouped', 'pane'].includes(
+    props.node.props.viewMode ?? ''
+  );
   const refreshingFields = useOptionalUiRenderer()?.refreshingFields;
   const loading = computed(() => {
     if (!props.node.props.dependsOn) {
@@ -330,8 +332,8 @@
         hidden: Boolean(node.props.hidden),
         'group-container': true,
         'collapsible-heading': isCollapsibleHeading,
-        [`group-variant group-variant--${node.props.variant}`]: Boolean(
-          node.props.variant && (isFramed || !node.props.collapsible)
+        [`group-view-mode group-view-mode--${node.props.viewMode}`]: Boolean(
+          node.props.viewMode && (isFramed || !node.props.collapsible)
         ),
       }"
       :hidden="node.props.hidden || undefined"
@@ -379,7 +381,7 @@
           (isCollapsibleHeading ? undefined : {direction: 'vertical'})
         "
         :field-group="
-          isCollapsibleHeading || node.props.variant
+          isCollapsibleHeading || node.props.viewMode
             ? {separated: true}
             : undefined
         "
@@ -436,12 +438,12 @@
     margin-block-start: var(--c-spacing-sm);
   }
 
-  .group-variant {
+  .group-view-mode {
     /* Columns with long content mustn't widen the grid. */
     min-inline-size: 0;
   }
 
-  .group-variant > .group-label {
+  .group-view-mode > .group-label {
     margin-block: 0 var(--c-spacing-lg);
     font-size: var(--c-text-md);
     font-weight: var(--font-weight-semibold);
@@ -449,13 +451,13 @@
 
   /* As a Content Block field's "grouped" and "pane" view modes, with the label
      above; see `content-block.css`. */
-  .group-variant--box > .group-label,
-  .group-variant--pane > .group-label {
+  .group-view-mode--grouped > .group-label,
+  .group-view-mode--pane > .group-label {
     margin-block-end: var(--c-spacing-md);
   }
 
-  .group-variant--box > .ui-node-list,
-  .group-variant--pane > .ui-node-list {
+  .group-view-mode--grouped > .ui-node-list,
+  .group-view-mode--pane > .ui-node-list {
     /* Puts a changed field's bar on its edge, rather than out in the page's margin. */
     --c-field-indicator-inset: var(--c-spacing-lg);
     padding: var(--c-spacing-lg);
@@ -463,21 +465,21 @@
     border-radius: var(--c-radius-md);
   }
 
-  .group-variant--pane > .ui-node-list {
+  .group-view-mode--pane > .ui-node-list {
     background-color: var(--c-surface-sunken);
   }
 
   /* A box's edge already sets the columns on both sides of it apart. */
-  .group-variant--box[data-follows-column]::before,
-  .group-variant--pane[data-follows-column]::before,
-  .group-variant--box + :deep([data-follows-column])::before,
-  .group-variant--pane + :deep([data-follows-column])::before {
+  .group-view-mode--grouped[data-follows-column]::before,
+  .group-view-mode--pane[data-follows-column]::before,
+  .group-view-mode--grouped + :deep([data-follows-column])::before,
+  .group-view-mode--pane + :deep([data-follows-column])::before {
     display: none;
   }
 
-  /* Nothing else shows where one plain group ends and the next one starts. The
+  /* Nothing else shows where one inline group ends and the next one starts. The
      space under the line is the gap that's above it. */
-  .group-variant--plain.width-100 + .group-variant--plain.width-100 {
+  .group-view-mode--inline.width-100 + .group-view-mode--inline.width-100 {
     padding-block-start: var(
       --gap,
       var(--c-field-group-gap, var(--c-spacing-lg))

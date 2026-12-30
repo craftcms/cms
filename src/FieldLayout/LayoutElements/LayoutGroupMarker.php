@@ -30,11 +30,11 @@ use function CraftCms\Cms\t;
  */
 class LayoutGroupMarker extends BaseUiElement
 {
-    public const string STYLE_PLAIN = 'plain';
+    public const string VIEW_MODE_INLINE = 'inline';
 
-    public const string STYLE_BOX = 'box';
+    public const string VIEW_MODE_GROUPED = 'grouped';
 
-    public const string STYLE_PANE = 'pane';
+    public const string VIEW_MODE_PANE = 'pane';
 
     public const string COLLAPSIBLE_OPEN = 'open';
 
@@ -52,9 +52,9 @@ class LayoutGroupMarker extends BaseUiElement
     public bool $hideLabel = false;
 
     /**
-     * @var self::STYLE_* How the group is set apart from the rest of the form
+     * @var self::VIEW_MODE_* How the group is set apart from the rest of the form
      */
-    public string $style = self::STYLE_PLAIN;
+    public string $viewMode = self::VIEW_MODE_INLINE;
 
     /**
      * @var self::COLLAPSIBLE_*|null How the group starts out, if it can be collapsed
@@ -80,10 +80,10 @@ class LayoutGroupMarker extends BaseUiElement
         return $this;
     }
 
-    /** @param self::STYLE_* $style */
-    public function style(string $style): static
+    /** @param self::VIEW_MODE_* $viewMode */
+    public function viewMode(string $viewMode): static
     {
-        $this->style = $style;
+        $this->viewMode = $viewMode;
 
         return $this;
     }
@@ -148,19 +148,18 @@ class LayoutGroupMarker extends BaseUiElement
                 ->actions(Action::make(
                     Checkbox::make('hideLabel')->label(t('Hide'))->value($this->hideLabel),
                 )),
-            Field::make(t('View Mode'), Choice::make('style')
+            Field::make(t('View Mode'), Choice::make('viewMode')
                 ->presentation(ChoicePresentation::Radios)
                 ->options(array_map(fn (array $mode): array => [
-                    'label' => $mode['label'],
-                    'value' => $mode['value'],
-                    'thumbnail' => Cp::illustration("images/content-block/{$mode['image']}.svg"),
+                    ...$mode,
+                    'thumbnail' => Cp::illustration("images/content-block/{$mode['value']}.svg"),
                 ], [
                     // The same as Content Block fields’
-                    ['label' => t('Grouped'), 'value' => self::STYLE_BOX, 'image' => 'grouped'],
-                    ['label' => t('In a pane'), 'value' => self::STYLE_PANE, 'image' => 'pane'],
-                    ['label' => t('Inline'), 'value' => self::STYLE_PLAIN, 'image' => 'inline'],
+                    ['label' => t('Grouped'), 'value' => self::VIEW_MODE_GROUPED],
+                    ['label' => t('In a pane'), 'value' => self::VIEW_MODE_PANE],
+                    ['label' => t('Inline'), 'value' => self::VIEW_MODE_INLINE],
                 ]))
-                ->value($this->style))
+                ->value($this->viewMode))
                 ->instructions(t('How everything up to the next layout group, heading, or horizontal rule should be presented.')),
             Field::make(t('Collapsible'), Choice::make('collapsible')
                 ->options([
@@ -184,7 +183,7 @@ class LayoutGroupMarker extends BaseUiElement
         $group = Group::make($this->uid)
             ->label($this->displayLabel(site: true) ?: null)
             ->labelHidden($this->hideLabel && $this->collapsible === null)
-            ->variant($this->style)
+            ->viewMode($this->viewMode)
             ->width($this->width);
 
         return $this->collapsible === null

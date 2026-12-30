@@ -283,7 +283,7 @@ it('puts what follows a layout group into it, inside the section it comes under'
         ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(
             $group('first', ['label' => 'First', 'width' => 50]),
             $tip('in-first'),
-            $group('second', ['style' => 'box', 'width' => 50]),
+            $group('second', ['viewMode' => 'grouped', 'width' => 50]),
             $tip('in-second'),
             new LineBreak(['uid' => 'break']),
             $tip('also-in-second'),
@@ -293,13 +293,13 @@ it('puts what follows a layout group into it, inside the section it comes under'
             $group('battery'),
             $tip('in-battery'),
             new Heading(['uid' => 'plain', 'heading' => 'Details']),
-            $group('under-heading', ['label' => 'Under heading', 'style' => 'pane']),
+            $group('under-heading', ['label' => 'Under heading', 'viewMode' => 'pane']),
             $tip('in-under-heading'),
             new HorizontalRule(['uid' => 'rule']),
             $tip('after-rule'),
             $group('advanced', ['collapsible' => 'closed']),
             $tip('in-advanced'),
-            $group('open-box', ['label' => 'Box', 'style' => 'box', 'collapsible' => 'open']),
+            $group('open-box', ['label' => 'Box', 'viewMode' => 'grouped', 'collapsible' => 'open']),
             $tip('in-open-box'),
             $group('unlabelled', ['label' => 'Unlabelled', 'hideLabel' => true]),
             $tip('in-unlabelled'),
@@ -330,10 +330,10 @@ it('puts what follows a layout group into it, inside the section it comes under'
         'open-box' => ['in-open-box' => []],
         'unlabelled' => ['in-unlabelled' => []],
     ])
-        ->and($children['first']->props)->toBe(['label' => 'First', 'variant' => 'plain', 'width' => 50])
-        ->and($children['second']->props)->toBe(['label' => null, 'variant' => 'box', 'width' => 50])
-        ->and($children['advanced']->props)->toMatchArray(['label' => 'Advanced', 'collapsible' => true, 'variant' => 'plain', 'width' => 100])
-        ->and($children['open-box']->props)->toMatchArray(['label' => 'Box', 'collapsible' => true, 'expanded' => true, 'variant' => 'box']);
+        ->and($children['first']->props)->toBe(['label' => 'First', 'viewMode' => 'inline', 'width' => 50])
+        ->and($children['second']->props)->toBe(['label' => null, 'viewMode' => 'grouped', 'width' => 50])
+        ->and($children['advanced']->props)->toMatchArray(['label' => 'Advanced', 'collapsible' => true, 'viewMode' => 'inline', 'width' => 100])
+        ->and($children['open-box']->props)->toMatchArray(['label' => 'Box', 'collapsible' => true, 'expanded' => true, 'viewMode' => 'grouped']);
 
     $crawler = new Crawler(app(UiHtmlRenderer::class)->render($payload));
     $level = fn (string $uid) => $crawler->filter("[data-ui-node=\"$uid\"] > .group-label")->nodeName();

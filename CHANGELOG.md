@@ -26,7 +26,7 @@
 - Added `CraftCms\Cms\FieldLayout\LayoutElements\Heading::$collapsible`. ([#14016](https://github.com/craftcms/cms/discussions/14016), [#22336](https://github.com/craftcms/cms/pull/22336))
 - Added `CraftCms\Cms\Ui\Nodes\Group::heading()`. ([#14016](https://github.com/craftcms/cms/discussions/14016), [#22336](https://github.com/craftcms/cms/pull/22336))
 - Added `CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroupMarker`. ([#22358](https://github.com/craftcms/cms/pull/22358))
-- Added `CraftCms\Cms\Ui\Nodes\Group::headingLevel()`, `labelHidden()`, and `variant()`. ([#22358](https://github.com/craftcms/cms/pull/22358))
+- Added `CraftCms\Cms\Ui\Nodes\Group::headingLevel()`, `labelHidden()`, and `viewMode()`. ([#22358](https://github.com/craftcms/cms/pull/22358))
 - Added `CraftCms\Cms\Gql\Data\GqlSchema::$session`. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
 - Added the `Request::isFromStatefulDomain()` macro. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
 - Added `craft\web\Request::getIsFromStatefulDomain()`. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))

@@ -2160,7 +2160,7 @@ describe('UiRenderer', () => {
         type: 'CraftCms\\Cms\\Ui\\Nodes\\Group',
         component: 'craft:group',
         uid: 'field-group',
-        props: {label: 'Dates', variant: 'plain', width: 50},
+        props: {label: 'Dates', viewMode: 'inline', width: 50},
         children: meta.children,
       },
     ] as typeof meta.children;

@@ -54,14 +54,14 @@ function forSidebarElement(node: UiNodePayload): UiNodePayload {
     // Layout groups need their width to get a line between them.
     result = {
       ...result,
-      props: props.variant ? {...props, width: 100} : props,
+      props: props.viewMode ? {...props, width: 100} : props,
     };
   }
 
   // Collapsible headings' sections and layout groups hold layout elements too.
   if (
     node.children &&
-    (node.props?.variant || (node.props?.collapsible && node.props.heading))
+    (node.props?.viewMode || (node.props?.collapsible && node.props.heading))
   ) {
     result = {...result, children: node.children.map(forSidebarElement)};
   }

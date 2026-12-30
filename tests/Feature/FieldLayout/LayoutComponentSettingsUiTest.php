@@ -92,6 +92,7 @@ it('offers layout groups the same view modes as Content Block fields', function 
 
         return [$props['presentation'], collect($props['options'])->map(fn (array $option) => [
             $option['label'],
+            $option['value'],
             // The IDs in it are unique to each.
             preg_replace('/(id="|#)[\w-]+/', '$1', (string) $option['thumbnail']['svg']),
         ])->all()];
