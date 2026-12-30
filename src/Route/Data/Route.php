@@ -118,7 +118,7 @@ class Route implements ProvidesInertiaProperty
 
     public function uriDisplayHtml(): string
     {
-        if (empty($this->uriParts)) {
+        if ($this->uriParts === []) {
             return '';
         }
 

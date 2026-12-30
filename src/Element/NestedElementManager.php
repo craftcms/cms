@@ -1123,7 +1123,7 @@ class NestedElementManager extends Component
             }
         }
 
-        if ($deleteOwnership) {
+        if ($deleteOwnership !== []) {
             DB::table(Table::ELEMENTS_OWNERS)
                 ->whereIn('elementId', $deleteOwnership)
                 ->where('ownerId', $owner->id)

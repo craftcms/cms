@@ -151,7 +151,7 @@ class CreateCommand extends Command
             ),
         );
 
-        if ($groupIds) {
+        if ($groupIds !== []) {
             $this->components->task(
                 description: 'Assigning the user to groups',
                 task: function () use ($users, $user, $groupIds): void {

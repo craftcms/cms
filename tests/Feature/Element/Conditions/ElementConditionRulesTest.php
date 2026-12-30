@@ -51,7 +51,7 @@ function createEntryWithAttributes(array $siteAttributes = [], array $modelAttri
 {
     $model = EntryModel::factory()->create($modelAttributes);
 
-    if ($siteAttributes) {
+    if ($siteAttributes !== []) {
         DB::table(Table::ELEMENTS_SITES)
             ->where('elementId', $model->id)
             ->update($siteAttributes);

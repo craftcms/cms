@@ -479,7 +479,7 @@ it('renders a page load that names no view mode for the view state the browser p
         'all' => true,
     ])->assertNoContent();
 
-    $response = get("/{$this->cpTrigger}/content/entries".($requestQuery ? '?'.http_build_query($requestQuery) : ''))
+    $response = get("/{$this->cpTrigger}/content/entries".($requestQuery !== [] ? '?'.http_build_query($requestQuery) : ''))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('data', 2)

@@ -138,7 +138,7 @@ readonly class Query
 
         $parsed = QueryParam::parse($value);
 
-        if (empty($parsed->values)) {
+        if ($parsed->values === []) {
             return $query;
         }
 
@@ -372,7 +372,7 @@ readonly class Query
 
         $param = QueryParam::parse($value);
 
-        if (empty($param->values)) {
+        if ($param->values === []) {
             return $query;
         }
 
@@ -425,7 +425,7 @@ readonly class Query
 
         $param = QueryParam::parse($value);
 
-        if (empty($param->values)) {
+        if ($param->values === []) {
             return $query;
         }
 
