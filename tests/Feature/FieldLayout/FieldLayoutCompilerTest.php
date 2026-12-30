@@ -286,7 +286,7 @@ it('puts what follows a field group into it, inside the section it comes under',
             $group('second', ['style' => 'box', 'width' => 50]),
             $tip('in-second'),
             new LineBreak(['uid' => 'break']),
-            $tip('after-break'),
+            $tip('also-in-second'),
             new Heading(['uid' => 'section', 'heading' => 'Energy', 'collapsible' => 'closed']),
             $group('solar', ['label' => 'Solar']),
             $tip('in-solar'),
@@ -316,8 +316,7 @@ it('puts what follows a field group into it, inside the section it comes under',
 
     expect($tree($payload->nodes))->toBe([
         'first' => ['in-first' => []],
-        'second' => ['in-second' => []],
-        'after-break' => [],
+        'second' => ['in-second' => [], 'break' => [], 'also-in-second' => []],
         'section' => ['solar' => ['in-solar' => []], 'battery' => ['in-battery' => []]],
         'plain' => [],
         'under-heading' => ['in-under-heading' => []],
@@ -357,7 +356,7 @@ it('ends a field group at what would end it, even when that is hidden', function
     $children = app(FieldLayoutCompiler::class)->compile($layout)->nodes;
 
     expect(array_column($children, 'uid'))->toBe(['shown', 'after-hidden']);
-})->with([FieldGroup::class, Heading::class, HorizontalRule::class, LineBreak::class]);
+})->with([FieldGroup::class, Heading::class, HorizontalRule::class]);
 
 it('preserves missing persisted UI providers without submitting their values', function () {
     $missingNodeType = 'Acme\\Forms\\MissingLayoutElement';

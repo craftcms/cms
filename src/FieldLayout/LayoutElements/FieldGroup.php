@@ -19,8 +19,8 @@ use Override;
 use function CraftCms\Cms\t;
 
 /**
- * FieldGroup groups the elements that follow it in a field layout, up to the next field group, heading, line break,
- * or horizontal rule.
+ * FieldGroup groups the elements that follow it in a field layout, up to the next field group, heading, or horizontal
+ * rule.
  *
  * @since 6.0.0
  */
@@ -116,7 +116,7 @@ class FieldGroup extends BaseUiElement
                     ['label' => t('Collapsible'), 'value' => self::STYLE_COLLAPSIBLE],
                 ])
                 ->value($this->style))
-                ->instructions(t('How to show everything up to the next field group, heading, line break, or horizontal rule. Full-width plain groups get a line between them. Collapsible groups start closed.')),
+                ->instructions(t('How to show everything up to the next field group, heading, or horizontal rule. Full-width plain groups get a line between them. Collapsible groups start closed.')),
         ];
     }
 

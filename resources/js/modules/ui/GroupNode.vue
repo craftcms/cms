@@ -424,7 +424,7 @@
   }
 
   .group-variant > .group-label {
-    margin-block: 0 var(--c-spacing-md);
+    margin-block: 0 var(--c-spacing-lg);
     font-size: var(--c-text-md);
     font-weight: var(--font-weight-semibold);
   }

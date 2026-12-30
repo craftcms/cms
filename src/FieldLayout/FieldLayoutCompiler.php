@@ -11,7 +11,6 @@ use CraftCms\Cms\FieldLayout\Events\FieldLayoutUiResolving;
 use CraftCms\Cms\FieldLayout\LayoutElements\FieldGroup;
 use CraftCms\Cms\FieldLayout\LayoutElements\Heading;
 use CraftCms\Cms\FieldLayout\LayoutElements\HorizontalRule;
-use CraftCms\Cms\FieldLayout\LayoutElements\LineBreak;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\Tab;
@@ -106,7 +105,7 @@ class FieldLayoutCompiler
      * Returns a tab’s nodes, with what follows a collapsible heading or a field group inside its group.
      *
      * A heading’s section ends at the next heading or horizontal rule. A field group also ends at the next field
-     * group or a line break, and goes into the section it comes under. Hidden elements end them too.
+     * group, and goes into the section it comes under. Hidden elements end them too.
      *
      * @return list<Node>
      */
@@ -120,14 +119,12 @@ class FieldLayoutCompiler
         foreach ($layoutTab->getElements() as $layoutElement) {
             // These end what comes before them even when they're hidden.
             $endsSection = $layoutElement instanceof Heading || $layoutElement instanceof HorizontalRule;
-            $endsGroup = $group !== null
-                && ($endsSection || $layoutElement instanceof FieldGroup || $layoutElement instanceof LineBreak);
 
             if ($endsSection) {
                 $section = null;
             }
 
-            if ($endsGroup) {
+            if ($endsSection || $layoutElement instanceof FieldGroup) {
                 $group = null;
             }
 
@@ -163,10 +160,6 @@ class FieldLayoutCompiler
                     $group->headingLevel($headingLevel + 1);
                 }
 
-                continue;
-            }
-
-            if ($layoutElement instanceof LineBreak && $endsGroup) {
                 continue;
             }
 

@@ -418,7 +418,7 @@ return [
     'Hide field handles in edit forms' => 'Hide field handles in edit forms',
     'Home' => 'Home',
     'Host' => 'Host',
-    'How to show everything up to the next field group, heading, line break, or horizontal rule. Full-width plain groups get a line between them. Collapsible groups start closed.' => 'How to show everything up to the next field group, heading, line break, or horizontal rule. Full-width plain groups get a line between them. Collapsible groups start closed.',
+    'How to show everything up to the next field group, heading, or horizontal rule. Full-width plain groups get a line between them. Collapsible groups start closed.' => 'How to show everything up to the next field group, heading, or horizontal rule. Full-width plain groups get a line between them. Collapsible groups start closed.',
     'Illustration' => 'Illustration',
     'Image Transform' => 'Image Transform',
     'Image editor' => 'Image editor',
