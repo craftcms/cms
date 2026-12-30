@@ -15,6 +15,7 @@ use CraftCms\Cms\Condition\Events\ConditionRulesResolving;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Field\Conditions\Contracts\FieldConditionRuleInterface;
 use CraftCms\Cms\Field\Conditions\GeneratedFieldConditionRule;
+use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Conditions;
 use CraftCms\Cms\Support\Json;
@@ -293,7 +294,7 @@ abstract class BaseCondition extends Component implements ConditionInterface, Pr
         }
 
         if ($rule instanceof GeneratedFieldConditionRule) {
-            return array_all($this->getFieldLayouts(), fn ($layout): bool => ! in_array($rule->fieldUid, array_column($layout->getGeneratedFields(), 'uid'), true));
+            return array_all($this->getFieldLayouts(), fn (FieldLayout $layout): bool => ! in_array($rule->fieldUid, array_column($layout->getGeneratedFields(), 'uid'), true));
         }
 
         return false;
@@ -349,7 +350,7 @@ abstract class BaseCondition extends Component implements ConditionInterface, Pr
             }
         }
 
-        return array_any($this->getSelectableConditionRules(), fn ($selectableRule): bool => $rule::class === $selectableRule::class);
+        return array_any($this->getSelectableConditionRules(), fn (ConditionRuleInterface $selectableRule): bool => $rule::class === $selectableRule::class);
     }
 
     /** @internal */

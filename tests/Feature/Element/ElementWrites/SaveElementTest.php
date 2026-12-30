@@ -509,7 +509,7 @@ it('stores generated field values after save', function () {
     });
 
     expect($this->writes->saveElement($latest, updateSearchIndex: false))->toBeTrue()
-        ->and(count(Event::getListeners(ElementLifecyclePropagated::class)))->toBe($listeners + 1);
+        ->and(Event::getListeners(ElementLifecyclePropagated::class))->toHaveCount($listeners + 1);
 });
 
 it('formats dates that generated fields print in the site’s locale', function () {

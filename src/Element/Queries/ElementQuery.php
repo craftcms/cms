@@ -394,7 +394,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
 
         if (! isset($initializers[$class])) {
             $uses = class_uses_recursive($class);
-            $conventionalInitMethods = array_map(static fn ($trait): string => 'init'.class_basename($trait), $uses);
+            $conventionalInitMethods = array_map(static fn (string $trait): string => 'init'.class_basename($trait), $uses);
             $initializers[$class] = [];
 
             foreach (new ReflectionClass($class)->getMethods() as $method) {

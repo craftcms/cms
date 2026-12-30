@@ -23,7 +23,11 @@ use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictNewArrayRector
 use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\AddClosureVoidReturnTypeWhereNoReturnRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclaration\Rector\FuncCall\AddArrayAnyAllClosureParamTypeRector;
+use Rector\TypeDeclaration\Rector\FuncCall\AddArrayFunctionClosureParamTypeRector;
 use Rector\TypeDeclaration\Rector\FuncCall\AddArrowFunctionParamArrayWhereDimFetchRector;
+use Rector\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeForArrayMapRector;
+use Rector\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeForArrayReduceRector;
 use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRector;
 use RectorLaravel\Rector\ArrayDimFetch\EnvVariableToEnvHelperRector;
 use RectorLaravel\Rector\Class_\AnonymousMigrationsRector;
@@ -94,6 +98,29 @@ return RectorConfig::configure()
             // the untyped compile() is the deprecation the test expects Craft to log
             __DIR__.'/tests/Unit/Twig/Twig4DeprecationsTest.php',
         ],
+        AddArrayAnyAllClosureParamTypeRector::class => [
+            // the items are only typed in a docblock, other types are passed too
+            __DIR__.'/src/Gql/GqlHelper.php',
+        ],
+        AddArrayFunctionClosureParamTypeRector::class => [
+            // the items are only typed in a docblock, other types are passed too
+            __DIR__.'/src/Condition/BaseElementSelectConditionRule.php',
+            __DIR__.'/src/Element/Elements.php',
+            __DIR__.'/src/Element/Jobs/PropagateElements.php',
+            __DIR__.'/src/Element/Jobs/ReplaceRelations.php',
+            __DIR__.'/src/Entry/Elements/Entry.php',
+            __DIR__.'/src/Http/ViewModels/ContentIndexViewModel.php',
+            __DIR__.'/src/Mcp/CapabilityRegistry.php',
+            __DIR__.'/src/Section/Data/Section.php',
+            __DIR__.'/tests/Feature/Entry/Elements/EntryValidationTest.php',
+            __DIR__.'/tests/Feature/Mcp/OAuthTest.php',
+        ],
+        AddClosureParamTypeForArrayMapRector::class => [
+            // the items are only typed in a docblock, other types are passed too
+            __DIR__.'/src/Condition/BaseElementSelectConditionRule.php',
+            __DIR__.'/src/Mcp/CapabilityRegistry.php',
+            __DIR__.'/src/Section/Data/Section.php',
+        ],
         // tests follow in a separate pull-request
         AddArrowFunctionReturnTypeRector::class => [__DIR__.'/tests'],
         NarrowObjectReturnTypeRector::class => [__DIR__.'/tests'],
@@ -137,6 +164,10 @@ return RectorConfig::configure()
         UseComponentPropertyWithinCommandsRector::class,
         ArrayExplicitBoolCompareRector::class,
         SimplifyEmptyCheckOnEmptyArrayRector::class,
+        AddArrayAnyAllClosureParamTypeRector::class,
+        AddArrayFunctionClosureParamTypeRector::class,
+        AddClosureParamTypeForArrayMapRector::class,
+        AddClosureParamTypeForArrayReduceRector::class,
     ])
     ->withPreparedSets(
         deadCode: true,

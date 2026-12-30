@@ -10,12 +10,16 @@ use Rector\DeadCode\Rector\ClassMethod\RemoveUselessReturnTagRector;
 use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
 use Rector\Php85\Rector\Property\AddOverrideAttributeToOverriddenPropertiesRector;
+use Rector\Php84\Rector\Param\ExplicitNullableParamTypeRector;
+use Rector\Php80\Rector\FuncCall\ClassOnObjectRector;
 use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertEmptyNullableObjectToAssertInstanceofRector;
+use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertEqualsToSameRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
 use Rector\TypeDeclaration\Rector\ClassLike\AddVoidReturnTypeWhereNoReturnRector;
 use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\AddClosureVoidReturnTypeWhereNoReturnRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeForArrayMapRector;
 
 return RectorConfig::configure()
     ->withPaths([
@@ -66,12 +70,16 @@ return RectorConfig::configure()
     ->withRules([
         AddArrowFunctionReturnTypeRector::class,
         AddClosureNeverReturnTypeRector::class,
+        AddClosureParamTypeForArrayMapRector::class,
         AddClosureVoidReturnTypeWhereNoReturnRector::class,
         AddOverrideAttributeToOverriddenPropertiesRector::class,
         AddVoidReturnTypeWhereNoReturnRector::class,
         AssertEmptyNullableObjectToAssertInstanceofRector::class,
+        AssertEqualsToSameRector::class,
+        ClassOnObjectRector::class,
         ClosureReturnTypeRector::class,
         CompactToVariablesRector::class,
+        ExplicitNullableParamTypeRector::class,
         PreferPHPUnitThisCallRector::class,
         RemoveUselessParamTagRector::class,
         RemoveUselessReturnTagRector::class,

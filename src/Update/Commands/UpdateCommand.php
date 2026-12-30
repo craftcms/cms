@@ -224,7 +224,7 @@ class UpdateCommand extends Command
         }
 
         if ($this->option('except')) {
-            $handles = array_filter($handles, fn ($handle): bool => ! in_array(Str::before($handle, ':'), $this->option('except')));
+            $handles = array_filter($handles, fn (string|int $handle): bool => ! in_array(Str::before($handle, ':'), $this->option('except')));
         }
 
         foreach ($handles as $handle) {

@@ -41,7 +41,7 @@ it('delegates unpublished save canonical checks to a cloned save check', functio
 
     Event::listen(ElementAuthorizing::class, function (ElementAuthorizing $event) use ($element): void {
         expect($event->ability)->toBe('save')
-            ->and($event->element === $element)->toBeFalse()
+            ->and($event->element)->not->toBe($element)
             ->and($event->element->draftId)->toBeNull();
 
         $event->authorize();
@@ -80,7 +80,7 @@ it('allows gate save canonical checks for unpublished drafts when save is author
             return;
         }
 
-        expect($event->element === $element)->toBeFalse()
+        expect($event->element)->not->toBe($element)
             ->and($event->element->draftId)->toBeNull();
 
         $event->authorize();
