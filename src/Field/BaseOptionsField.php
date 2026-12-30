@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Field;
 
 use CraftCms\Cms\Cp\Icons;
-use CraftCms\Cms\Database\Expressions\JsonContains;
 use CraftCms\Cms\Database\QueryParam;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
@@ -134,7 +133,14 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
         $isEmptyValueParam = fn (mixed $value): bool => is_string($value) &&
             in_array(strtolower($value), [':empty:', ':notempty:', 'not :empty:'], true);
 
-        $applyConditions = function (Builder $query) use ($param, $valueSql, $isEmptyValueParam): void {
+        // Check each field instance's JSON directly. The coalesced value SQL returns a value
+        // stored as a single string as plain text, which can't be read as JSON.
+        $jsonColumns = array_map(
+            fn (self $field): string => "elements_sites.content->{$field->layoutElement->uid}",
+            array_filter($instances, fn (self $field): bool => isset($field->layoutElement)),
+        );
+
+        $applyConditions = function (Builder $query) use ($param, $valueSql, $jsonColumns, $isEmptyValueParam): void {
             foreach ($param->values as $value) {
                 if ($isEmptyValueParam($value)) {
                     $query->whereParam($valueSql, $value, columnType: Query::TYPE_JSON, boolean: $param->operator);
@@ -146,16 +152,24 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
                     $value = Query::unescapeParam($value);
                 }
 
-                is_string($valueSql)
-                    ? $query->whereJsonContains($valueSql, $value, boolean: $param->operator)
-                    : $query->where(new JsonContains($valueSql, $value), boolean: $param->operator);
+                $query->where(function (Builder $query) use ($jsonColumns, $value): void {
+                    // Skip empty instances, so they can't make a negated condition null
+                    foreach ($jsonColumns as $column) {
+                        $query->orWhere(fn (Builder $query) => $query
+                            ->whereNotNull($column)
+                            ->whereJsonContains($column, $value));
+                    }
+                }, boolean: $param->operator);
             }
         };
 
         if ($negate && Collection::make($param->values)->doesntContain($isEmptyValueParam)) {
-            $query->where(function (Builder $query) use ($valueSql, $applyConditions): void {
-                $query->whereNull($valueSql)
-                    ->orWhereNot($applyConditions);
+            $query->where(function (Builder $query) use ($jsonColumns, $applyConditions): void {
+                $query->where(function (Builder $query) use ($jsonColumns): void {
+                    foreach ($jsonColumns as $column) {
+                        $query->whereNull($column);
+                    }
+                })->orWhereNot($applyConditions);
             });
 
             return;
