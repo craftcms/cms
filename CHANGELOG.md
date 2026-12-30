@@ -1,5 +1,9 @@
 # Release Notes for Craft CMS 5
 
+## Unreleased
+
+- Fixed an error that occurred when opening a field’s settings in a field layout designer after the field had been deleted.
+
 ## 5.12.10 - 2026-12-30
 
 - Fixed a bug where deleting an asset folder could delete files in other folders with similar names. ([#22106](https://github.com/craftcms/cms/pull/22106))

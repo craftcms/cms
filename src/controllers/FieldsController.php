@@ -20,6 +20,7 @@ use craft\base\FieldLayoutElement;
 use craft\base\FieldLayoutProviderInterface;
 use craft\base\Iconic;
 use craft\elements\GlobalSet;
+use craft\errors\FieldNotFoundException;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\Matrix;
 use craft\fields\MissingField;
@@ -728,6 +729,15 @@ JS, [
         if (!$element) {
             throw new BadRequestHttpException("Invalid layout element UUID: $uid");
         }
+
+        if ($element instanceof CustomField) {
+            try {
+                $element->getField();
+            } catch (FieldNotFoundException) {
+                throw new NotFoundHttpException(Craft::t('app', 'The field no longer exists.'));
+            }
+        }
+
         return $element;
     }
 }

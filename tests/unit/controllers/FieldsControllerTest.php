@@ -7,6 +7,8 @@ namespace crafttests\unit\controllers;
 use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\FieldsController;
+use craft\elements\Entry;
+use craft\fieldlayoutelements\CustomField;
 use craft\fields\Matrix;
 use craft\fields\Money;
 use craft\fields\Number;
@@ -14,6 +16,7 @@ use craft\fields\PlainText;
 use craft\helpers\Html;
 use craft\test\TestCase;
 use yii\web\BadRequestHttpException;
+use yii\web\NotFoundHttpException;
 
 class FieldsControllerTest extends TestCase
 {
@@ -74,5 +77,33 @@ class FieldsControllerTest extends TestCase
                 $_SERVER['REQUEST_METHOD'] = $method;
             }
         }
+    }
+
+    public function testLayoutComponentSettingsForDeletedField(): void
+    {
+        $fields = Craft::$app->getFields();
+        $field = new PlainText(['name' => 'Notes', 'handle' => 'notes']);
+        self::assertTrue($fields->saveField($field));
+        self::assertTrue($fields->deleteField($field));
+
+        Craft::$app->getRequest()->setBodyParams([
+            'uid' => 'field-notes',
+            'elementType' => Entry::class,
+            'layoutConfig' => [
+                'tabs' => [[
+                    'uid' => 'tab-content',
+                    'name' => 'Content',
+                    'elements' => [[
+                        'uid' => 'field-notes',
+                        'type' => CustomField::class,
+                        'fieldUid' => $field->uid,
+                    ]],
+                ]],
+            ],
+        ]);
+
+        $this->expectException(NotFoundHttpException::class);
+        $this->expectExceptionMessage('The field no longer exists.');
+        (new FieldsController('fields', Craft::$app))->actionRenderLayoutComponentSettings();
     }
 }
