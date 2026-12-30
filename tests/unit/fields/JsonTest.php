@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\fields;
 
+use Codeception\Attribute\DataProvider;
 use craft\elements\Entry;
 use craft\fields\Json;
 use craft\test\TestCase;
@@ -22,9 +23,7 @@ use DOMXPath;
  */
 class JsonTest extends TestCase
 {
-    /**
-     * @dataProvider previewDataProvider
-     */
+    #[DataProvider('previewDataProvider')]
     public function testPreviewShowsJsonAsText(string $value): void
     {
         $field = new Json();

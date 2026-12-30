@@ -127,9 +127,8 @@ class NestedFieldEmptyParamTest extends TestCase
 
     /**
      * Field layouts built from a request can give a field any handle, which must stay out of the SQL.
-     *
-     * @dataProvider fieldHandleDataProvider
      */
+    #[DataProvider('fieldHandleDataProvider')]
     public function testInstanceHandlesStayOutOfTheSql(string $handle): void
     {
         $filled = $this->_saveEntry('testEmptyParamOwner');

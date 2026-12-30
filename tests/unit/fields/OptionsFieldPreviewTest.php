@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\fields;
 
+use Codeception\Attribute\DataProvider;
 use craft\elements\Entry;
 use craft\fields\BaseOptionsField;
 use craft\fields\Checkboxes;
@@ -26,9 +27,7 @@ use DOMXPath;
  */
 class OptionsFieldPreviewTest extends TestCase
 {
-    /**
-     * @dataProvider previewDataProvider
-     */
+    #[DataProvider('previewDataProvider')]
     public function testPreviewShowsLabelsAndValuesAsText(BaseOptionsField $field, mixed $value): void
     {
         $doc = new DOMDocument();
