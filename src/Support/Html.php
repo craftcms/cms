@@ -1430,15 +1430,22 @@ class Html
             return null;
         }
 
-        // Detecting the MIME type is slow, so skip it if the file clearly begins with an SVG tag
-        $isSvg = strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'svg' &&
-            preg_match('/^\s*(?:<\?xml\b[^>]*\?>\s*)?<svg[\s>]/i', (string) file_get_contents($path, length: 1024));
+        $contents = null;
 
-        if (! $isSvg && ! File::isSvg($path)) {
+        if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'svg') {
+            $contents = file_get_contents($path);
+
+            // Detecting the MIME type is slow, so skip it if the file clearly contains an SVG
+            if ($contents !== false && preg_match('/^\s*(?:<\?xml\b[^>]*\?>\s*)?<svg[\s>]/i', $contents)) {
+                return $contents;
+            }
+        }
+
+        if (! File::isSvg($path)) {
             return null;
         }
 
-        $contents = file_get_contents($path);
+        $contents ??= file_get_contents($path);
 
         return $contents === false ? null : $contents;
     }
