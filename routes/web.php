@@ -66,11 +66,11 @@ if (OAuth::isAvailable()) {
     });
 }
 
-if (! is_null(Cms::config()->routing->setPasswordRequestPath)) {
+if (Cms::config()->routing->setPasswordRequestPath !== null) {
     Route::allowDuringMaintenance()->rootOnly()->get('.well-known/change-password', function (Sites $sites): Redirector|RedirectResponse {
         $uri = Cms::config()->routing->getSetPasswordRequestPath($sites->getCurrentSite()->handle);
 
-        abort_if(is_null($uri), 404);
+        abort_if($uri === null, 404);
 
         return redirect($uri);
     });

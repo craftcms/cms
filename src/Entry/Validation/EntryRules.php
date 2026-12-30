@@ -57,7 +57,7 @@ class EntryRules extends ElementRules
             }
         };
 
-        $rules['postDate'] = ['nullable', 'date', $unparsableDate, Rule::when($this->inScenarios(self::SCENARIO_LIVE) && ! is_null($this->subject->expiryDate), ['before:expiryDate'])];
+        $rules['postDate'] = ['nullable', 'date', $unparsableDate, Rule::when($this->inScenarios(self::SCENARIO_LIVE) && $this->subject->expiryDate !== null, ['before:expiryDate'])];
         $rules['expiryDate'] = ['nullable', 'date', $unparsableDate];
         $rules['typeId'] = [
             'required',
@@ -118,7 +118,7 @@ class EntryRules extends ElementRules
                 function (string $attribute, array $value, Closure $fail): void {
                     $section = $this->subject->getSection();
 
-                    if (is_null($section)) {
+                    if ($section === null) {
                         return;
                     }
 

@@ -32,7 +32,7 @@ readonly class NewUsersController
         $startDate = $request->date('startDate');
         $endDate = $request->date('endDate');
 
-        abort_if(is_null($startDate) || is_null($endDate), 400, 'Invalid date range.');
+        abort_if($startDate === null || $endDate === null, 400, 'Invalid date range.');
 
         // Start at midnight on the start date, end at midnight after the end date
         $startDate->startOfDay();

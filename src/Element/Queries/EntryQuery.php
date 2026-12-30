@@ -414,7 +414,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                 : null,
         ]);
 
-        return $dates ? min($dates) : null;
+        return $dates !== [] ? min($dates) : null;
     }
 
     #[Override]

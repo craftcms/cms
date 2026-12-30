@@ -24,6 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config as ConfigFacade;
 use Illuminate\Support\Facades\Context;
 use InvalidArgumentException;
+use Override;
 use ReflectionProperty;
 use RuntimeException;
 use yii\base\InvalidConfigException;
@@ -41,6 +42,7 @@ use function CraftCms\Cms\t;
  */
 class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
 {
+    #[Override]
     protected static array $renamedSettings = [
         ...parent::RENAMED_SETTINGS,
         'activateAccountFailurePath' => 'routing.invalidUserTokenPath',

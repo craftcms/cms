@@ -52,8 +52,10 @@ it('validates the CSRF token of requests that authenticate with the session', fu
 
 class StatefulRequestTestController extends \craft\web\Controller
 {
+    #[Override]
     public $enableCsrfValidation = false;
 
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function actionHandle(): \yii\web\Response

@@ -12,6 +12,7 @@ use craft\records\VolumeFolder;
 use craft\test\ActiveFixture;
 use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Yii2Adapter\Filesystem\LegacyFilesystems;
+use Override;
 
 /**
  * Class VolumeFolderFixture.
@@ -22,10 +23,13 @@ use CraftCms\Yii2Adapter\Filesystem\LegacyFilesystems;
  */
 class VolumesFolderFixture extends ActiveFixture
 {
+    #[Override]
     public $modelClass = VolumeFolder::class;
 
+    #[Override]
     public $dataFile = __DIR__ . '/data/volumefolder.php';
 
+    #[Override]
     public $depends = [VolumesFixture::class];
 
     public function load(): void

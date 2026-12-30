@@ -114,7 +114,7 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
 
         $param = QueryParam::parse($value);
 
-        if (empty($param->values)) {
+        if ($param->values === []) {
             return;
         }
 
@@ -523,7 +523,7 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
                 $selectedOptions[] = new OptionData($label, $selectedValue, true, $valid, $icon, $color);
             }
             $value = new MultiOptionsFieldData($selectedOptions);
-        } elseif (! empty($selectedValues)) {
+        } elseif ($selectedValues !== []) {
             // Convert the value to a SingleOptionFieldData object
             $selectedValue = reset($selectedValues);
             $index = array_search($selectedValue, $optionValues, true);

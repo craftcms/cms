@@ -277,7 +277,7 @@ class DateTimeHelper
      */
     public static function resume(): void
     {
-        if (empty(self::$_testNowStack)) {
+        if (self::$_testNowStack === []) {
             return;
         }
 

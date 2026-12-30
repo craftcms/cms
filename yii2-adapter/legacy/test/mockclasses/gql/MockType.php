@@ -4,9 +4,11 @@ namespace craft\test\mockclasses\gql;
 
 use craft\gql\GqlEntityRegistry;
 use GraphQL\Type\Definition\ScalarType;
+use Override;
 
 class MockType extends ScalarType
 {
+    #[Override]
     public string $name = 'mockType';
 
     /**

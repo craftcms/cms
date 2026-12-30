@@ -108,7 +108,7 @@ readonly class MoveEntryToSectionController
 
         $section = $this->sections->getSectionById((int) $sectionId);
 
-        abort_if(is_null($section), 400, 'Cannot find the section to move the entries to.');
+        abort_if($section === null, 400, 'Cannot find the section to move the entries to.');
 
         $this->requirePermission("saveEntries:$section->uid");
 

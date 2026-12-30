@@ -13,6 +13,7 @@ use craft\config\GeneralConfig;
 use CraftCms\Yii2Adapter\Http\CaptureOriginalActionRequestUri;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request as IlluminateRequest;
+use Override;
 use Yii;
 use yii\base\InvalidConfigException;
 use yii\web\Cookie;
@@ -49,6 +50,7 @@ class Request extends \yii\web\Request
     /**
      * {@inheritdoc}
      */
+    #[Override]
     public $csrfParam = '_token';
 
     private ?HeaderCollection $_headers = null;

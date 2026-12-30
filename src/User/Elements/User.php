@@ -433,7 +433,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     {
         $password = $this->getAuthPasswordAuthenticatable();
 
-        if (is_null($password)) {
+        if ($password === null) {
             return null;
         }
 
@@ -1395,7 +1395,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         return [
             'label' => $this->getName(),
             'src' => $urls[$size] ?? null,
-            'srcset' => $urls ? implode(', ', array_map(fn (int $width, string $url): string => "$url {$width}w", array_keys($urls), $urls)) : null,
+            'srcset' => $urls !== [] ? implode(', ', array_map(fn (int $width, string $url): string => "$url {$width}w", array_keys($urls), $urls)) : null,
             'animated' => $urls && in_array(strtolower($asset->getExtension()), ['gif', 'webp'], true) ? true : null,
             'style' => "--c-avatar-color-start: var(--color-$color1-500); --c-avatar-color-end: var(--color-$color2-500)",
         ];
