@@ -21,6 +21,7 @@ use CraftCms\Cms\Entry\Events\EntryTypeSaved;
 use CraftCms\Cms\Entry\Events\EntryTypeSaving;
 use CraftCms\Cms\Entry\Exceptions\EntryTypeNotFoundException;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Field\Field;
@@ -171,7 +172,7 @@ class EntryTypes
             ->whereNull('dateDeleted');
 
         // `craft:up` reads entry types to diff project config before running migrations.
-        $newerColumns = ['showPostDateField', 'showExpiryDateField', 'schema'];
+        $newerColumns = ['showPostDateField', 'showExpiryDateField', ...(app(Experiments::class)->isInstalled('structuredData') ? ['schema'] : [])];
         if (! Cms::isInstalled() || Updates::isCraftUpdatePending()) {
             $newerColumns = array_intersect($newerColumns, DB::getReadSchemaBuilder()->getColumnListing(Table::ENTRYTYPES));
         }

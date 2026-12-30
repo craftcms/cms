@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Experiment;
 
+use CraftCms\Cms\Gql\Events\GqlTypeFieldsResolving;
+use CraftCms\Cms\Gql\Interfaces\Elements\Entry as EntryInterface;
 use CraftCms\Cms\Import\Import;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 use function CraftCms\Cms\t;
@@ -38,5 +41,21 @@ class ExperimentsServiceProvider extends ServiceProvider
                 ? t('Wait for the running imports to finish before uninstalling “Content importing”.')
                 : null,
         ));
+
+        $experiments->register(new Experiment(
+            handle: 'structuredData',
+            name: 'JSON-LD and Open Graph',
+            description: 'Front-end pages get a JSON-LD graph in their `<head>`, built from new Structured Data tabs on sites and entry types, and templates can add Open Graph and X card tags with the `og` global. Entries also get `jsonLd`, `breadcrumbs` and `openGraph` GraphQL fields. The Structured Data settings are saved to project config, so they deploy to environments that haven’t installed the experiment.',
+            migrationsPath: __DIR__.'/Migrations/StructuredData',
+            links: [
+                'JSON-LD documentation' => 'https://github.com/craftcms/cms/blob/feature/json-ld/docs/development/json-ld.md',
+                'Open Graph documentation' => 'https://github.com/craftcms/cms/blob/feature/json-ld/docs/development/open-graph.md',
+            ],
+        ));
+        Event::listen(GqlTypeFieldsResolving::class, function (GqlTypeFieldsResolving $event) use ($experiments): void {
+            if ($event->typeName === EntryInterface::getName() && ! $experiments->isInstalled('structuredData')) {
+                unset($event->fields['jsonLd'], $event->fields['breadcrumbs'], $event->fields['openGraph']);
+            }
+        });
     }
 }

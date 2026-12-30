@@ -10,6 +10,7 @@ use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Cp\Data\NavItem;
 use CraftCms\Cms\Cp\SelectOptions;
 use CraftCms\Cms\Database\Table as DbTable;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
 use CraftCms\Cms\JsonLd\Data\SiteSchema;
@@ -432,7 +433,7 @@ readonly class SitesController
         $ui = Ui::make([
             HiddenField::make('siteId'),
             Tab::make('settings', t('Settings'), $nodes),
-            $this->structuredDataTab(),
+            ...(app(Experiments::class)->isInstalled('structuredData') ? [$this->structuredDataTab()] : []),
         ]);
 
         return $this->uiResolver->resolve($ui, new UiContext(

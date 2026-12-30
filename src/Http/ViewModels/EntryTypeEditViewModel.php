@@ -8,6 +8,7 @@ use CraftCms\Cms\Cp\Html\ContentHtml;
 use CraftCms\Cms\Cp\SelectOptions;
 use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Field\Markdown as MarkdownField;
 use CraftCms\Cms\FieldLayout\FieldLayout;
@@ -196,7 +197,7 @@ class EntryTypeEditViewModel extends ViewModel
                 ])->outlet('field-layout-designer.appearance'),
                 Outlet::make('card-view-designer', 'entry-type.card-view-designer'),
             ]),
-            $this->structuredDataTab($values),
+            ...(app(Experiments::class)->isInstalled('structuredData') ? [$this->structuredDataTab($values)] : []),
         ]);
 
         return app(UiResolver::class)->resolve($ui, new UiContext(

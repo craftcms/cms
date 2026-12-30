@@ -6,6 +6,7 @@ namespace CraftCms\Cms\PageMeta;
 
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\PageMeta\Contracts\RecordsCalls;
 use CraftCms\Cms\Route\MatchedElement;
 use CraftCms\Cms\Site\Data\Site;
@@ -107,7 +108,8 @@ class PageContext implements RecordsCalls
             Cms::isInstalled() &&
             request()->isSiteRequest() &&
             ! Cms::config()->headlessMode &&
-            ! $this->errorPage;
+            ! $this->errorPage &&
+            app(Experiments::class)->isInstalled('structuredData');
     }
 
     /**
