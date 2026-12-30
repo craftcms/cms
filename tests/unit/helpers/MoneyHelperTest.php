@@ -94,6 +94,7 @@ class MoneyHelperTest extends TestCase
             [Money::USD('-1999'), '-19.99', null],
             [Money::JPY('123456'), '123,456', null],
             [Money::BHD('123456'), '123.456', null],
+            [Money::CLF('12345'), '1.2345', null],
             // Locales with different separators for currencies than for numbers
             [Money::USD('1999'), '19,99', 'fr-CH'],
             [Money::CHF('1999'), '19,99', 'fr-CH'],
@@ -112,6 +113,7 @@ class MoneyHelperTest extends TestCase
             ['nl', Money::EUR('-123456')],
             ['nl', Money::JPY('123456')],
             ['nl', Money::BHD('123456')],
+            ['nl', Money::CLF('-12345')],
             ['de-AT', Money::USD('123456')],
             ['fr-CH', Money::USD('123456')],
             ['en-NL', Money::USD('123456')],
