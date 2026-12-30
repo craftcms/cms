@@ -945,10 +945,12 @@ class AssetQuery extends ElementQuery
         if ($this->folderPath) {
             $folderPath = (array)$this->folderPath;
             foreach ($folderPath as &$path) {
+                // Not checking for `and` or `or`, as those could be folder names
                 if (
                     is_strinG($path) &&
                     !str_ends_with($path, '/') &&
-                    Db::escapeParam($path) === $path
+                    Db::escapeParamValue($path) === $path &&
+                    !preg_match('/^(?:not |!=|[<>=])/i', $path)
                 ) {
                     $path .= '/';
                 }

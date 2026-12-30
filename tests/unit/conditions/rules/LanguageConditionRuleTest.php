@@ -89,6 +89,28 @@ class LanguageConditionRuleTest extends TestCase
         self::assertTrue($condition->matchElement($entry));
     }
 
+    /**
+     * The language code for Odia is also a query operator.
+     */
+    public function testOdia(): void
+    {
+        $site = Craft::$app->getSites()->getPrimarySite();
+        $language = $site->getLanguage(false);
+        $site->setLanguage('or');
+
+        try {
+            $query = Entry::find();
+            (new LanguageConditionRule(['operator' => 'in', 'values' => ['or']]))->modifyQuery($query);
+            self::assertSame([$site->id], $query->siteId);
+
+            $query = Entry::find();
+            (new LanguageConditionRule(['operator' => 'ni', 'values' => ['or']]))->modifyQuery($query);
+            self::assertNotContains($site->id, $query->siteId);
+        } finally {
+            $site->setLanguage($language);
+        }
+    }
+
     public static function operatorDataProvider(): array
     {
         return [
