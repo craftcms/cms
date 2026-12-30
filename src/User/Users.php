@@ -772,8 +772,8 @@ class Users
         $indexAttributesChanged = $this->saveUserChanges($user, $userModel, $changes);
         $this->applyUserChanges($user, $changes);
 
-        // If the user status is pending, let's activate them.
-        if ($userModel->pending) {
+        // If the user status is pending, let's activate them, unless they're suspended
+        if ($userModel->pending && ! $userModel->suspended) {
             $this->activateUser($user);
         } elseif ($indexAttributesChanged) {
             $this->invalidateIndexCaches($user);

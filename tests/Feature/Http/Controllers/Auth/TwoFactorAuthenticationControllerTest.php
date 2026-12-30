@@ -32,6 +32,23 @@ use function Pest\Laravel\postJson;
 use function Pest\Laravel\withServerVariables;
 use function Pest\Laravel\withSession;
 
+test('the site challenge redirects to sign-in without a recent pending user', function (array $session) {
+    Cms::config()->routing->loginPath = 'members/sign-in';
+    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
+
+    Authenticator::create([
+        'userId' => User::findOne()->id,
+        'auth2faSecret' => 'secret',
+    ]);
+    withSession($session);
+
+    get(site_url(CpAuthPath::TwoFactorChallenge->value))->assertRedirect('members/sign-in');
+})->with([
+    'guest' => [[]],
+    'missing user' => fn () => ['user.pending_2fa_at' => now()->timestamp],
+    'expired challenge' => fn () => ['user.id' => User::findOne()->id, 'user.pending_2fa_at' => now()->subMinutes(6)->timestamp],
+]);
+
 test('showForm redirects to login when user id in session is invalid', function () {
     withSession(['user.id' => 99999, 'user.pending_2fa_at' => now()->timestamp]);
 

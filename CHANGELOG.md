@@ -1,6 +1,7 @@
 # Release Notes for Craft CMS 6
 
-## Unreleased
+## 6.0.0-beta.7 - 2026-12-30
+
 
 - Improved the performance of control panel and site requests. ([#22030](https://github.com/craftcms/cms/pull/22030))
 - Improved the performance of requests when routes are cached. ([#22054](https://github.com/craftcms/cms/issues/22054), [#22184](https://github.com/craftcms/cms/pull/22184))
@@ -22,6 +23,16 @@
 - GraphQL queries are no longer validated more strictly when `devMode` is enabled, so fields defined by an interface’s implementing types can be selected without inline fragments in both modes. ([#7165](https://github.com/craftcms/cms/issues/7165))
 - Added the `security.statefulDomains` config setting, which lets first-party front ends authenticate GraphQL API requests with Craft’s session. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
 - Updated web-auth/webauthn-lib to 5.4. ([#22044](https://github.com/craftcms/cms/pull/22044))
+- Option labels and Range field suffixes are no longer output as HTML in element index columns and cards.
+- GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them.
+- GraphQL queries can no longer pass arguments to fields selected on an interface or union type that doesn’t define them.
+- GraphQL element resolvers now only apply arguments that set element query params.
+- GraphQL Entries fields now only return entries from sections the schema can query, including in mutation results.
+- `CraftCms\Cms\Http\Middleware\RequireToken` now only accepts tokens created for the current route, and replaces the request’s params with the token’s.
+- Suspended users are no longer activated when they verify their email address.
+- Front-end JSON responses no longer include `cpEditUrl` for users who can’t access the control panel.
+- Duplicating an element now requires permission to edit its site, and the duplicate only goes to other sites the user can edit or that a new element would propagate to.
+- The `auth/method-setup-html` action now requires an elevated session.
 - Added `CraftCms\Cms\FieldLayout\LayoutElements\Heading::$collapsible`. ([#14016](https://github.com/craftcms/cms/discussions/14016), [#22336](https://github.com/craftcms/cms/pull/22336))
 - Added `CraftCms\Cms\Ui\Nodes\Group::heading()`. ([#14016](https://github.com/craftcms/cms/discussions/14016), [#22336](https://github.com/craftcms/cms/pull/22336))
 - Added `CraftCms\Cms\Gql\Data\GqlSchema::$session`. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
@@ -33,6 +44,9 @@
 - Added `Craft.BaseElementIndex::addHistoryEntry()`. ([#12826](https://github.com/craftcms/cms/discussions/12826))
 - Added `craft\console\controllers\EntrifyController::EVENT_ENTRIFY_CATEGORIES`, `EVENT_ENTRIFY_GLOBAL_SET`, and `EVENT_ENTRIFY_TAGS`. ([#13391](https://github.com/craftcms/cms/pull/13391))
 - Added `craft\events\EntrifyCategoriesEvent`, `EntrifyGlobalSetEvent`, and `EntrifyTagsEvent`. ([#13391](https://github.com/craftcms/cms/pull/13391))
+- Added `CraftCms\Cms\Gql\ArgumentsOnDefinedFields`.
+- Added `CraftCms\Cms\Gql\Resolvers\ElementResolver::applyArguments()`.
+- Added `CraftCms\Cms\Gql\Handlers\RelationArgumentHandler::criteriaType()`.
 - Deprecated `CraftCms\Cms\Http\Responses\CpScreenResponse::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22062](https://github.com/craftcms/cms/pull/22062))
 - Deprecated `craft\web\CpScreenResponseBehavior::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22067](https://github.com/craftcms/cms/pull/22067))
 - Deprecated the `CraftCms\Cms\Http\Middleware\RunQueue` middleware. Set the `craft.runQueue` route metadata to `true` instead. ([#22050](https://github.com/craftcms/cms/issues/22050), [#22061](https://github.com/craftcms/cms/pull/22061))
@@ -182,6 +196,13 @@
 - Fixed an error that occurred when creating an entry before or after another entry in a Structure section. ([#22335](https://github.com/craftcms/cms/pull/22335))
 - Fixed a bug where Money fields could show and save incorrect amounts for users whose formatting locale had different separators for currencies than for numbers. ([#22366](https://github.com/craftcms/cms/issues/22366), [#22367](https://github.com/craftcms/cms/pull/22367))
 - Fixed a bug where `CraftCms\Cms\Support\Query::escapeParam()` and the `literal` Twig filter didn’t escape values that were, or began with, `and`, `or`, or `not`. ([#22364](https://github.com/craftcms/cms/issues/22364))
+- Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-846q-854f-jh7g)
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) permission escalation vulnerability. (GHSA-675r-5ghh-4jrj)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-37xr-599c-vq4x)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) path traversal vulnerability. (GHSA-v6g5-jvxj-cp4m)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-f43q-rx7w-q44r)
+- Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-chwx-g4q2-rfg3, GHSA-rj85-qqrr-j9vw, GHSA-ccmg-3v68-7jxj, GHSA-28gp-5g55-4683)
+- Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-vwc4-74f2-rwv4, GHSA-2cjh-8g4w-r6w8)
 
 ## 6.0.0-beta.6 - 2026-12-22
 

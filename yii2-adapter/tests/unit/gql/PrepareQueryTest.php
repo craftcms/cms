@@ -10,6 +10,9 @@ namespace crafttests\unit\gql;
 
 use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\gql\ArgumentManager;
+use craft\gql\handlers\RelatedCategories;
+use craft\gql\handlers\RelatedTags;
 use craft\gql\resolvers\elements\Asset as AssetResolver;
 use craft\gql\resolvers\elements\Category as CategoryResolver;
 use craft\gql\resolvers\elements\Entry as EntryResolver;
@@ -32,7 +35,9 @@ use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Queries\AssetQuery;
 use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Element\Queries\UserQuery;
+use CraftCms\Cms\Gql\Exceptions\GqlException;
 use CraftCms\Cms\Gql\Gql;
+use CraftCms\Cms\Gql\Resolvers\ElementResolver;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Section\Data\SectionSiteSettings;
 use CraftCms\Cms\Section\Enums\SectionType;
@@ -137,6 +142,78 @@ class PrepareQueryTest extends TestCase
 
         // Test if results valid
         $this->assertTrue($testFunction($result));
+    }
+
+    /**
+     * Arguments can only set query params, whichever resolver applies them and wherever they came from.
+     *
+     * @phpstan-param class-string $resolverClass
+     * @dataProvider elementResolverProvider
+     */
+    public function testArgumentsOnlySetParams(string $resolverClass): void
+    {
+        foreach (['whereRaw', 'WhereRaw', 'orderByRaw', 'delete', 'pluck', 'with', 'notAParam'] as $argument) {
+            $refused = false;
+
+            try {
+                $resolverClass::prepareRootQuery([$argument => 'not valid SQL (']);
+            } catch (GqlException) {
+                $refused = true;
+            }
+
+            $this->assertTrue($refused, "The `$argument` argument wasn’t refused.");
+        }
+    }
+
+    /**
+     * Every element resolver, so a new one is covered as soon as it’s added. Each resolver tries all of the
+     * arguments in one test rather than a test per argument, which keeps the suite within Postgres’s connection limit.
+     */
+    public static function elementResolverProvider(): array
+    {
+        $cases = [];
+
+        foreach (glob(dirname(__DIR__, 3) . '/legacy/gql/resolvers/elements/*.php') as $path) {
+            $type = basename($path, '.php');
+            $resolverClass = "craft\\gql\\resolvers\\elements\\$type";
+
+            if (is_subclass_of($resolverClass, ElementResolver::class)) {
+                $cases[$type] = [$resolverClass];
+            }
+        }
+
+        return $cases;
+    }
+
+    /**
+     * Relation arguments only pass their resolver the criteria that their input type defines. A resolver would refuse
+     * `whereRaw` rather than ignore it, and without either check the query would fail.
+     *
+     * @phpstan-param class-string $handlerClass
+     * @dataProvider relationArgumentProvider
+     */
+    public function testRelationCriteriaOnlySetParams(string $argument, string $handlerClass): void
+    {
+        $argumentManager = new ArgumentManager();
+        $handler = new $handlerClass();
+        $handler->setArgumentManager($argumentManager);
+        $argumentManager->setHandler($argument, $handler);
+
+        $arguments = $argumentManager->prepareArguments([
+            $argument => [['whereRaw' => 'not valid SQL (', 'limit' => 1]],
+        ]);
+
+        $this->assertArrayNotHasKey($argument, $arguments);
+        $this->assertSame('and', $arguments['relatedTo'][0]);
+        $this->assertArrayHasKey('element', $arguments['relatedTo'][1]);
+    }
+
+    public static function relationArgumentProvider(): array
+    {
+        return [
+            ['relatedToCategories', RelatedCategories::class],
+            ['relatedToTags', RelatedTags::class],
+        ];
     }
 
     public function relationalFieldQueryPreparationProvider(): array

@@ -6,6 +6,7 @@ use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\Queries\AssetQuery;
 use CraftCms\Cms\Gql\Data\GqlSchema;
+use CraftCms\Cms\Gql\Exceptions\GqlException;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Gql\Resolvers\Elements\Asset;
 use CraftCms\Cms\User\Elements\User;
@@ -64,6 +65,13 @@ it('returns preloaded data when source field is not a query', function () {
 
     expect($result)->toBe($preloaded);
 });
+
+it('only lets arguments set query params', function (string $key) {
+    Volume::factory()->create();
+    gqlActivateFullAccessSchema();
+
+    Asset::prepareQuery(null, [$key => 'not valid SQL (']);
+})->with(['whereRaw', 'WhereRaw', 'orderByRaw', 'delete', 'pluck', 'with', 'notAParam'])->throws(GqlException::class);
 
 it('applies arguments as method calls on the query', function () {
     $volume = Volume::factory()->create();
