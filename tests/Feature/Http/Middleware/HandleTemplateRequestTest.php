@@ -59,6 +59,18 @@ it('requires a login before rendering templates that combine Blade and Twig', fu
     'Twig rendering Blade' => ['_access.blade.php', '@craftRequireLogin', 'members.twig', "{{ blade('_access') }} Members only"],
 ]);
 
+it('returns the response a Twig partial chooses when a Blade template includes it', function () {
+    view()->addLocation($this->tempDir);
+    File::put($this->tempDir.'/_admin.twig', '{% requireAdmin %}');
+    File::put($this->tempDir.'/_redirect.twig', "{% redirect 'elsewhere' %}");
+    File::put($this->tempDir.'/admins.blade.php', "@include('_admin') Admins only");
+    File::put($this->tempDir.'/moved.blade.php', "@include('_redirect') Moved");
+    $user = UserModel::factory()->create(['admin' => false])->asElement();
+
+    $this->actingAs($user)->get('/admins')->assertForbidden();
+    $this->get('/moved')->assertRedirect(Url::url('elsewhere'));
+});
+
 it('requires a login before rendering protected Blade views from Laravel routes', function () {
     view()->addLocation($this->tempDir);
     File::put($this->tempDir.'/_members.blade.php', '@craftRequireLogin Members only');
