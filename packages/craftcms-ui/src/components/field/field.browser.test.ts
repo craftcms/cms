@@ -159,6 +159,38 @@ describe('spacing', () => {
 });
 
 it.each([
+  ['a visible label', 'label="Label"'],
+  ['a visually hidden label', 'label="Label" label-sr-only'],
+])(
+  'puts end actions at the end of the heading, after the other actions, with %s',
+  async (_case, attrs) => {
+    document.body.innerHTML = `<div style="width: 400px"><craft-field ${attrs}><input slot="input"><button slot="actions">Menu</button><button slot="end-actions">Hide</button></craft-field></div>`;
+    const field = document.querySelector<CraftField>('craft-field')!;
+    await field.updateComplete;
+    const rect = (element: Element) => element.getBoundingClientRect();
+    const heading = rect(
+      field.shadowRoot!.querySelector('.form-field__label')!
+    );
+    const menu = rect(field.querySelector('[slot="actions"]')!);
+    const hide = rect(field.querySelector('[slot="end-actions"]')!);
+
+    expect(heading.width).toBe(400);
+    expect(hide.right).toBe(heading.right);
+    expect(hide.top).toBeLessThan(heading.bottom);
+    expect(menu.right).toBeLessThan(hide.left);
+    if (!attrs.includes('label-sr-only')) {
+      const label = rect(field.querySelector('[slot="label"]')!);
+      expect(menu.left - label.right).toBeLessThan(16);
+    }
+    expect(
+      field
+        .shadowRoot!.querySelector('[role="group"]')!
+        .querySelector('slot[name="end-actions"]')
+    ).not.toBeNull();
+  }
+);
+
+it.each([
   [
     'a nested craft control',
     '<craft-field label="Width"><craft-input slot="input"><input slot="input"></craft-input></craft-field>',
