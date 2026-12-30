@@ -158,6 +158,7 @@ class ScalarTypesTest extends TestCase
             [Number::getType(), 8.2, 8.2],
             [Number::getType(), '8,0', '8,0'],
             [Number::getType(), '0', 0],
+            [Number::getType(), 1e25, 1e25],
 
             [QueryArgument::getType(), 'testString', 'testString'],
             [QueryArgument::getType(), 2, 2],
