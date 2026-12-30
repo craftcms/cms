@@ -7,10 +7,13 @@ use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Checkboxes;
+use CraftCms\Cms\Field\Dropdown;
 use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Field\MultiSelect;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -214,6 +217,42 @@ it('includes entries whose multi-option field is still empty in not one of queri
         ->toContain($neverModifiedEntry->id, $clearedEntry->id, $otherOptionEntry->id)
         ->not->toContain($excludedEntry->id);
 });
+
+it('matches option values that are also logical operators', function (string $fieldType) {
+    actingAs(User::findOne());
+
+    $options = ['x', 'or', 'and', 'not'];
+    $field = Field::factory()->create([
+        'handle' => 'optionsField',
+        'type' => $fieldType,
+        'settings' => [
+            'options' => array_map(fn (string $option): array => ['label' => $option, 'value' => $option], $options),
+        ],
+    ]);
+    $fieldLayout = FieldLayout::factory()->forField($field)->create();
+
+    $ids = [];
+    foreach ($options as $option) {
+        $entry = EntryModel::factory()->withFieldLayout($fieldLayout)->createElement();
+        $entry->setFieldValue('optionsField', $fieldType === Dropdown::class ? $option : [$option]);
+        Elements::saveElement($entry);
+        $ids[] = $entry->id;
+    }
+
+    foreach ([['or'], ['and'], ['not'], ['or', 'x'], ['x', 'or'], ['not', 'and']] as $values) {
+        $param = array_map(Query::escapeParam(...), $values);
+        $expected = array_values(array_filter($ids, fn (int $id, int $i) => in_array($options[$i], $values, true), ARRAY_FILTER_USE_BOTH));
+
+        expect(entryQuery()->id($ids)->optionsField($param)->orderBy('elements.id')->ids())
+            ->toBe($expected, 'in ['.implode(', ', $values).']')
+            ->and(entryQuery()->id($ids)->optionsField(['not', ...$param])->orderBy('elements.id')->ids())
+            ->toBe(array_values(array_diff($ids, $expected)), 'not in ['.implode(', ', $values).']');
+    }
+})->with([
+    'checkboxes' => [Checkboxes::class],
+    'dropdown' => [Dropdown::class],
+    'multi-select' => [MultiSelect::class],
+]);
 
 it('exposes the active query while applying custom field query params', function () {
     $field = Field::factory()->create([
