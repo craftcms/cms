@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Support\Html;
+use Illuminate\Support\Facades\File;
 
 test('EncodeParams', function (string $expected, string $html, array $variables) {
     $this->assertSame($expected, Html::encodeParams($html, $variables));
@@ -470,7 +471,7 @@ test('Svg files', function (string $expected, string $filename, string $contents
     try {
         expect(Html::svg($path))->toBe($expected);
     } finally {
-        unlink($path);
+        File::delete($path);
     }
 })->with(function () {
     $svg = '<svg xmlns="http://www.w3.org/2000/svg"><circle id="foo" r="1"/></svg>';
