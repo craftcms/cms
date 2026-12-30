@@ -23,6 +23,7 @@ use craft\enums\PropagationMethod;
 use craft\errors\InvalidElementException;
 use craft\gql\resolvers\mutations\Entry as EntryMutationResolver;
 use craft\helpers\Gql;
+use craft\mutex\Mutex;
 use craft\queue\jobs\PruneRevisions;
 use craft\services\Drafts;
 use craft\services\Elements;
@@ -792,6 +793,100 @@ GQL);
             self::assertSame(0, (int)$query->count(), "Site $siteId's nested elements weren't deleted");
             self::assertSame(1, (int)$query->trashed()->andWhere(['elements.deletedWithOwner' => true])->count());
         }
+    }
+
+    // #22349: creating an owner revision called Revisions::createRevision() for every nested element,
+    // which took a lock and looked up its latest revision one element at a time, even though nearly
+    // all of them hadn't changed since then.
+    public function testOwnerRevisionReusesUnchangedNestedRevisionsWithoutCreatingThem(): void
+    {
+        $owner = $this->_makeOwner([
+            'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'First']],
+            'new2' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Second']],
+            'new3' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Third']],
+        ], ['siteId' => 1]);
+        $before = $this->_latestNestedRevisionIds($owner);
+
+        // Edit one nested entry on its own, then save the owner
+        sleep(1);
+        $changed = $this->_nestedEntries($owner)[1];
+        $changed->setFieldValue('nemText', 'Second, changed');
+        if (!$this->elements->saveElement($changed)) {
+            throw new InvalidElementException($changed);
+        }
+
+        $mutex = Craft::$app->getMutex();
+        $countingMutex = new class(['mutex' => $mutex]) extends Mutex {
+            public array $revisionLocks = [];
+
+            protected function acquireLock($name, $timeout = 0): bool
+            {
+                if (str_starts_with($name, 'revision:')) {
+                    $this->revisionLocks[] = $name;
+                }
+                return parent::acquireLock($name, $timeout);
+            }
+        };
+        Craft::$app->set('mutex', $countingMutex);
+        try {
+            $owner = Entry::find()->id($owner->id)->siteId(1)->status(null)->one();
+            if (!$this->elements->saveElement($owner)) {
+                throw new InvalidElementException($owner);
+            }
+        } finally {
+            Craft::$app->set('mutex', $mutex);
+        }
+
+        // Only the owner and the changed nested entry got new revisions
+        self::assertEqualsCanonicalizing(["revision:$owner->id", "revision:$changed->id"], $countingMutex->revisionLocks);
+
+        $after = $this->_latestNestedRevisionIds($owner);
+        self::assertSame([$before[1][0], $before[1][2]], [$after[1][0], $after[1][2]]);
+        self::assertNotSame($before[1][1], $after[1][1]);
+        self::assertSame($before[1000], $after[1000]);
+
+        $revision = Entry::find()->revisionOf($owner)->siteId(1)->status(null)->orderBy(['num' => SORT_DESC])->one();
+        $texts = array_map(fn (Entry $entry) => $entry->getFieldValue('nemText'), $revision->getFieldValue('nemMatrix')->status(null)->all());
+        self::assertSame(['First', 'Second, changed', 'Third'], $texts);
+    }
+
+    public function testOwnerRevisionReplacesNestedRevisionWithMissingData(): void
+    {
+        $owner = $this->_makeOwner([
+            'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'First']],
+        ], ['siteId' => 1]);
+        $before = $this->_latestNestedRevisionIds($owner);
+
+        // The nested revision lost its content in the primary site, so it can't be reused
+        Craft::$app->getDb()->createCommand()
+            ->delete(Table::ELEMENTS_SITES, ['elementId' => $before[1][0], 'siteId' => 1])
+            ->execute();
+
+        sleep(1);
+        $owner = Entry::find()->id($owner->id)->siteId(1)->status(null)->one();
+        if (!$this->elements->saveElement($owner)) {
+            throw new InvalidElementException($owner);
+        }
+
+        $after = $this->_latestNestedRevisionIds($owner);
+        self::assertCount(1, $after[1]);
+        self::assertNotSame($before[1][0], $after[1][0]);
+        self::assertSame($before[1000], $after[1000]);
+    }
+
+    /**
+     * Returns the IDs of the nested elements of the owner’s latest revision, indexed by site ID.
+     *
+     * @return array<int, int[]>
+     */
+    private function _latestNestedRevisionIds(Entry $owner): array
+    {
+        $ids = [];
+        foreach ([1, 1000] as $siteId) {
+            $revision = Entry::find()->revisionOf($owner)->siteId($siteId)->status(null)->orderBy(['num' => SORT_DESC])->one();
+            $ids[$siteId] = $revision->getFieldValue('nemMatrix')->status(null)->ids();
+        }
+        return $ids;
     }
 
     public static function archivedOwnerDataProvider(): array
