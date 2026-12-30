@@ -340,6 +340,26 @@ query StationsQuery {
 
 In this example, `title` and `id` are fields available on _all_ entries, whereas `location`, `altitude`, and `douglasSeaScale` are fields available only on specific entry type interfaces (`terrestrialStation_Entry`, `atmosphericStation_Entry`, and `maritimeStation_Entry`, respectively).
 
+A custom field’s arguments, and the arguments of any fields nested within it, are only accepted when the field is selected within a fragment on a type that defines it. A query that passes them outside of one fails with a validation error. This applies whether or not <config5:devMode> is enabled, and to queries run with the Twig [`gql()` function](../reference/twig/functions.md#gql), too.
+
+```graphql
+query StationsQuery {
+  entries(section: "weatherBeacons") {
+    # Not accepted: the field is selected outside of a fragment
+    nearbyStations(limit: 3) {
+      title
+    }
+
+    # Accepted
+    ... on terrestrialStation_Entry {
+      nearbyStations(limit: 3) {
+        title
+      }
+    }
+  }
+}
+```
+
 While specific interfaces are required for _selecting_ fields, they aren’t required when using custom fields as query arguments. Here, we’re using a `sentiment` field to narrow a query for “Review” entries:
 
 ```graphql

@@ -58,6 +58,8 @@ class AuthController extends Controller
     {
         $this->requirePostRequest();
         $this->requireAcceptsJson();
+        // The setup HTML can include an active method’s secret, such as the TOTP key
+        $this->requireElevatedSession();
 
         $class = $this->request->getRequiredBodyParam('method');
         $method = Craft::$app->getAuth()->getMethod($class);

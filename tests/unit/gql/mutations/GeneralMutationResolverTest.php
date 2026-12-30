@@ -24,6 +24,7 @@ use craft\gql\GqlEntityRegistry;
 use craft\gql\resolvers\mutations\Entry as EntryMutationResolver;
 use craft\helpers\StringHelper;
 use craft\models\GqlSchema;
+use craft\models\Section;
 use craft\services\Elements;
 use craft\test\TestCase;
 use GraphQL\Error\Error;
@@ -108,6 +109,84 @@ class GeneralMutationResolverTest extends TestCase
             ]),
         ]);
         $this->invokeMethod($this->resolver, 'requireSchemaAction', ['missingScope', 'implode']);
+    }
+
+    /**
+     * Test that authenticated requests can only change an entry’s authors if the user is allowed to.
+     */
+    #[DataProvider('changingAuthorsDataProvider')]
+    public function testAuthenticatedUsersNeedPermissionToChangeAuthors(array $authorIds, bool $canChangePeerAuthors, array $arguments, bool $allowed): void
+    {
+        $user = $this->make(User::class, [
+            'id' => 9,
+            'can' => fn (string $permission): bool => $canChangePeerAuthors && $permission === 'changeAuthorForPeerEntries:section-uid',
+        ]);
+
+        $entry = $this->make(Entry::class, [
+            'id' => 12,
+            'sectionId' => 1,
+            'getSection' => new Section(['uid' => 'section-uid']),
+            'getOwner' => null,
+            'getPrimaryOwner' => null,
+            'getOwners' => [],
+        ]);
+        $entry->setAuthorIds($authorIds);
+
+        $query = $this->make(EntryQuery::class, ['one' => $entry]);
+
+        $this->tester->mockCraftMethods('elements', [
+            'canSaveWithOwners' => true,
+            'createElementQuery' => $query,
+        ]);
+        $this->tester->mockCraftMethods('gql', [
+            'getActiveSchema' => $this->make(GqlSchema::class, ['scope' => [], 'user' => $user]),
+        ]);
+
+        $populated = false;
+        $saved = false;
+        $mutationResolver = $this->make(EntryMutationResolver::class, [
+            'getEntryElement' => $entry,
+            // Populating custom fields can save nested drafts, so a refused change must be caught before it
+            'populateElementWithData' => function ($entry) use (&$populated) {
+                $populated = true;
+                return $entry;
+            },
+            'saveElement' => function ($entry) use (&$saved) {
+                $saved = true;
+                return $entry;
+            },
+            'performStructureOperations' => true,
+            'identifyEntry' => $query,
+        ]);
+
+        try {
+            $mutationResolver->saveEntry(null, $arguments + ['id' => 12], null, $this->make(ResolveInfo::class));
+            self::assertTrue($allowed, 'The entry’s authors were changed without permission.');
+            self::assertTrue($populated);
+            self::assertTrue($saved);
+        } catch (Error $e) {
+            self::assertFalse($allowed, 'The entry’s authors couldn’t be changed with permission.');
+            self::assertSame('Unable to perform the action.', $e->getMessage());
+            self::assertFalse($populated, 'The entry was populated before its author change was refused.');
+            self::assertFalse($saved);
+        }
+    }
+
+    public static function changingAuthorsDataProvider(): array
+    {
+        return [
+            // A peer’s entry, without permission to change its authors
+            'peer entry, authorId' => [[1], false, ['authorId' => 9], false],
+            'peer entry, authorIds' => [[1], false, ['authorIds' => [1, 9]], false],
+            'peer entry, reordered authors' => [[1, 2], false, ['authorIds' => [2, 1]], false],
+            'peer entry, unchanged authors' => [[1], false, ['authorId' => 1], true],
+            'peer entry, other arguments' => [[1], false, ['title' => 'Foo'], true],
+            // With permission to change peer entries’ authors
+            'peer entry, with permission' => [[1], true, ['authorId' => 9], true],
+            // The user’s own entry, or one without authors
+            'own entry' => [[9, 1], false, ['authorIds' => [1]], true],
+            'entry without authors' => [[], false, ['authorId' => 1], true],
+        ];
     }
 
     /**

@@ -493,6 +493,7 @@ This example resolver extends the base [ElementResolver](craft5:craft\gql\base\E
 ```php
 namespace mynamespace\gql\resolvers\elements;
 
+use craft\elements\db\ElementQueryInterface;
 use mynamespace\elements\Widget as WidgetElement;
 use mynamespace\helpers\Gql as GqlHelper;
 
@@ -508,21 +509,13 @@ class Widget extends \craft\gql\base\ElementResolver
             $query = $source->$fieldName;
         }
 
-        // Return the query if it’s preloaded
-        if (is_array($query)) {
+        // Return the elements if they’re preloaded
+        if (!$query instanceof ElementQueryInterface) {
             return $query;
         }
 
-        foreach ($arguments as $key => $value) {
-            if (method_exists($query, $key)) {
-                $query->$key($value);
-            } elseif (property_exists($query, $key)) {
-                $query->$key = $value;
-            } else {
-                // Catch custom field queries
-                $query->$key($value);
-            }
-        }
+        // Apply the arguments to the query
+        static::applyArguments($query, $arguments);
 
         // Don’t return anything that’s not allowed
         if (!GqlHelper::canQueryWidgets()) {
@@ -533,6 +526,8 @@ class Widget extends \craft\gql\base\ElementResolver
     }
 }
 ```
+
+[applyArguments()](craft5:craft\gql\base\ElementResolver::applyArguments()) calls the query param method, or sets the custom field, that each argument names. An argument with a value that names any other method of the query, such as `andWhere` or `count`, throws a <craft5:craft\errors\GqlException>, so use it rather than looping over `$arguments` and calling a method for each one. <Since ver="5.12.9" feature="The ElementResolver::applyArguments() method" />
 
 If this wasn’t a custom element type, we’d need a class to extend <craft5:craft\gql\base\Resolver> instead, implementing a [resolve()](craft5:craft\gql\base\Resolver::resolve()) method to return the field’s value rather than translating it into an element query.
 
@@ -1169,7 +1164,10 @@ This example class extends [RelationArgumentHandler](craft5:craft\gql\base\Relat
 namespace mynamespace\gql\argumenthandlers;
 
 use mynamespace\elements\Widget;
+use mynamespace\gql\resolvers\elements\Widget as WidgetResolver;
+use mynamespace\gql\types\input\criteria\WidgetRelation;
 use craft\gql\base\RelationArgumentHandler;
+use GraphQL\Type\Definition\InputObjectType;
 
 class RelatedWidgets extends RelationArgumentHandler
 {
@@ -1180,8 +1178,25 @@ class RelatedWidgets extends RelationArgumentHandler
         $argumentValue = parent::handleArgument($argumentValue);
         return $this->getIds(Widget::class, $argumentValue);
     }
+
+    protected function elementResolverClass(): ?string
+    {
+        return WidgetResolver::class;
+    }
+
+    protected function criteriaType(): ?InputObjectType
+    {
+        return WidgetRelation::getType();
+    }
 }
 ```
+
+The last two methods are optional, and determine how `getIds()` finds the elements for each criterion in the argument’s value:
+
+- `elementResolverClass()` returns the [ElementResolver](craft5:craft\gql\base\ElementResolver) class that each criterion is run through, so criteria only match elements the active schema can read. Handlers that don’t define it query the element type directly. <Since ver="5.12.8" feature="The RelationArgumentHandler::elementResolverClass() method" />
+- `criteriaType()` returns the `InputObjectType` that defines the criteria the argument accepts, which is `WidgetRelation` in this example. Its fields are the only criteria keys passed to the resolver. <Since ver="5.12.9" feature="The RelationArgumentHandler::criteriaType() method" />
+
+A handler that defines `elementResolverClass()` should define `criteriaType()` as well.
 
 #### Registering Argument Handlers
 

@@ -3661,10 +3661,12 @@ class ElementQuery extends Query implements ElementQueryInterface
             }
         }
 
+        // Give the params a unique suffix, in case this query is combined with others in the same SQL command
+        $paramSuffix = StringHelper::randomString(10);
         $caseSql = 'case';
         $caseParams = [];
         foreach ($preferSites as $index => $siteId) {
-            $param = 'preferSites' . $index;
+            $param = sprintf('preferSites%s_%s', $index, $paramSuffix);
             $caseSql .= " when [[elements_sites.siteId]] = :$param then $index";
             $caseParams[$param] = $siteId;
         }
@@ -3677,7 +3679,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         ) {
             // Pick each element's preferred row with a single DISTINCT ON subquery, rather than
             // a correlated subquery that PostgreSQL ends up evaluating against all elements_sites rows
-            $subSelectSql = (clone $this->subQuery)
+            $preferredSites = (clone $this->subQuery)
                 ->select([new Expression('distinct on ([[elements.id]]) [[elements_sites.id]]')])
                 ->orderBy([
                     'elements.id' => SORT_ASC,
@@ -3685,34 +3687,35 @@ class ElementQuery extends Query implements ElementQueryInterface
                     'elements_sites.id' => SORT_ASC,
                 ])
                 ->offset(null)
-                ->limit(null)
-                ->getRawSql();
+                ->limit(null);
 
-            $this->subQuery->andWhere(new Expression("[[elements_sites.id]] in ($subSelectSql)"));
+            $this->subQuery->andWhere(['in', 'elements_sites.id', $preferredSites]);
             return;
         }
 
-        $subSelectSql = (clone $this->subQuery)
-            ->select(['elements_sites.id'])
-            ->andWhere('[[subElements.id]] = [[tmpElements.id]]')
-            ->orderBy([
-                new Expression($caseSql, $caseParams),
-                'elements_sites.id' => SORT_ASC,
+        // Select the site rows through a derived table, so their `elements` alias doesn't clash with the outer
+        // query's, and every value stays a bound parameter
+        $siteRows = (clone $this->subQuery)
+            ->select([
+                'elements_sites.id',
+                'elements_sites.elementId',
+                'sitePriority' => new Expression($caseSql, $caseParams),
             ])
-            ->offset(0)
-            ->limit(1)
-            ->getRawSql();
+            ->orderBy([])
+            ->offset(null)
+            ->limit(null);
 
-        // `elements` => `subElements`
-        $qElements = $db->quoteTableName('elements');
-        $qSubElements = $db->quoteTableName('subElements');
-        $qTmpElements = $db->quoteTableName('tmpElements');
-        $q = $qElements[0];
-        $subSelectSql = str_replace("$qElements.", "$qSubElements.", $subSelectSql);
-        $subSelectSql = str_replace("$q $qElements", "$q $qSubElements", $subSelectSql);
-        $subSelectSql = str_replace($qTmpElements, $qElements, $subSelectSql);
+        $preferredSite = (new Query())
+            ->select(['uniqueSites.id'])
+            ->from(['uniqueSites' => $siteRows])
+            ->where('[[uniqueSites.elementId]] = [[elements.id]]')
+            ->orderBy([
+                'uniqueSites.sitePriority' => SORT_ASC,
+                'uniqueSites.id' => SORT_ASC,
+            ])
+            ->limit(1);
 
-        $this->subQuery->andWhere(new Expression("[[elements_sites.id]] = ($subSelectSql)"));
+        $this->subQuery->andWhere(['=', 'elements_sites.id', $preferredSite]);
     }
 
     /**

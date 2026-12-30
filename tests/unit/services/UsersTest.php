@@ -413,6 +413,7 @@ class UsersTest extends TestCase
             $user = $this->getUserQuery($this->activeUser->id);
             self::assertTrue((bool)$user['locked']);
             self::assertNull($user['invalidLoginCount']);
+            self::assertSame('3', $this->activeUser->getMetadata()['Login fail count']());
             self::assertNull($user['invalidLoginWindowStart']);
             $this->tester->assertEqualDates($this, $dateTime->format('Y-m-d H:i:s'), $user['lockoutDate'], 10);
         }, UserEvent::class, $this->tester->createEventItems([

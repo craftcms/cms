@@ -2038,6 +2038,11 @@ class Elements extends Component
             );
         }
 
+        $restrictedSiteIds = $this->_restrictedSiteIds($mainClone, $supportedSites);
+        foreach ($restrictedSiteIds as $siteId) {
+            $supportedSites[$siteId]['propagate'] = false;
+        }
+
         // Validate
         $mainClone->setScenario(Element::SCENARIO_ESSENTIALS);
         $mainClone->validate();
@@ -2055,6 +2060,7 @@ class Elements extends Component
         $this->ensureBulkOp(function () use (
             $mainClone,
             $supportedSites,
+            $restrictedSiteIds,
             $element,
             $copyModifiedFields,
             $placeInStructure,
@@ -2092,7 +2098,7 @@ class Elements extends Component
                 $mainClone->newSiteIds = [];
 
                 // Propagate it
-                $otherSiteIds = ArrayHelper::withoutValue(array_keys($supportedSites), $mainClone->siteId);
+                $otherSiteIds = array_values(array_diff(array_keys($supportedSites), [$mainClone->siteId, ...$restrictedSiteIds]));
                 if ($element->id && $otherSiteIds !== []) {
                     $siteElements = $this->_otherSiteElements($element)
                         ->siteId($otherSiteIds)
@@ -5513,7 +5519,10 @@ SQL;
             }
         }
 
-        return $this->_authCheck($element, $user, self::EVENT_AUTHORIZE_DUPLICATE) ?? $element->canDuplicate($user);
+        return (
+            $this->_siteAuthCheck($element, $user) &&
+            ($this->_authCheck($element, $user, self::EVENT_AUTHORIZE_DUPLICATE) ?? $element->canDuplicate($user))
+        );
     }
 
     /**
@@ -5530,8 +5539,10 @@ SQL;
             }
         }
 
-        return $this->_authCheck($element, $user, self::EVENT_AUTHORIZE_DUPLICATE_AS_DRAFT)
-            ?? $element->canDuplicateAsDraft($user);
+        return (
+            $this->_siteAuthCheck($element, $user) &&
+            ($this->_authCheck($element, $user, self::EVENT_AUTHORIZE_DUPLICATE_AS_DRAFT) ?? $element->canDuplicateAsDraft($user))
+        );
     }
 
     /**
@@ -5623,6 +5634,70 @@ SQL;
 
         $this->trigger($eventName, $event);
         return $event->authorized;
+    }
+
+    /**
+     * Returns the IDs of sites the current user can’t edit, which a duplicate shouldn’t be added to.
+     *
+     * A duplicate normally goes to every site its source is in, along with that site’s content. In sites the user
+     * can’t edit, a new, independent copy only goes where a new element would propagate to from its own site. Drafts,
+     * revisions, and updates to an existing element keep every site, and nested elements only go to sites their owner
+     * has been saved to.
+     *
+     * @param array<int,array{siteId:int,propagate:bool}> $supportedSites
+     * @return int[]
+     */
+    private function _restrictedSiteIds(ElementInterface $mainClone, array $supportedSites): array
+    {
+        $user = Craft::$app->getUser()->getIdentity();
+        $sitesService = Craft::$app->getSites();
+
+        if (
+            !$user ||
+            !Craft::$app->getIsMultiSite() ||
+            $mainClone->getCanonicalId() !== null
+        ) {
+            return [];
+        }
+
+        $ownerId = $mainClone instanceof NestedElementInterface ? $mainClone->getPrimaryOwnerId() : null;
+        $ownerSiteIds = null;
+        $newElementSites = null;
+        $restrictedSiteIds = [];
+
+        foreach ($supportedSites as $siteId => $siteInfo) {
+            if ($siteId === $mainClone->siteId || $user->can('editSite:' . $sitesService->getSiteById($siteId, true)?->uid)) {
+                continue;
+            }
+
+            if ($ownerId !== null) {
+                // Nested elements follow their owner, whose supported sites still include its source’s sites at this point
+                $ownerSiteIds ??= array_flip(array_map(intval(...), (new Query())
+                    ->select('siteId')
+                    ->from(Table::ELEMENTS_SITES)
+                    ->where(['elementId' => $ownerId])
+                    ->column()));
+
+                if (!isset($ownerSiteIds[$siteId])) {
+                    $restrictedSiteIds[] = $siteId;
+                }
+                continue;
+            }
+
+            if ($siteInfo['propagate']) {
+                $newElement = clone $mainClone;
+                $newElement->duplicateOf = null;
+                $newElementSites ??= ArrayHelper::index(ElementHelper::supportedSitesForElement($newElement), 'siteId');
+
+                if ($newElementSites[$siteId]['propagate'] ?? false) {
+                    continue;
+                }
+            }
+
+            $restrictedSiteIds[] = $siteId;
+        }
+
+        return $restrictedSiteIds;
     }
 
     private function _siteAuthCheck(ElementInterface $element, User $user): bool

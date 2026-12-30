@@ -108,8 +108,21 @@ abstract class BaseOptionsField extends Field implements
             }
 
             $condition = [$param->operator];
-            $qb = Craft::$app->getDb()->getQueryBuilder();
+            $db = Craft::$app->getDb();
+            $qb = $db->getQueryBuilder();
             $valueSql = static::valueSql($instances);
+
+            // Check each field instance’s JSON directly. The value SQL returns a value stored as a
+            // single string as plain text, which can’t be read as JSON.
+            $column = $db->quoteColumnName('elements_sites.content');
+            $jsonSqls = [];
+            foreach ($instances as $field) {
+                if (isset($field->layoutElement)) {
+                    $jsonSqls[] = $db->getIsPgsql()
+                        ? sprintf('(%s#>%s)', $column, $db->quoteValue(sprintf('{"%s"}', $field->layoutElement->uid)))
+                        : sprintf('JSON_EXTRACT(%s, %s)', $column, $db->quoteValue(sprintf('$."%s"', $field->layoutElement->uid)));
+                }
+            }
 
             foreach ($param->values as $value) {
                 if (
@@ -118,7 +131,16 @@ abstract class BaseOptionsField extends Field implements
                 ) {
                     $condition[] = Db::parseParam($valueSql, $value, columnType: Schema::TYPE_JSON);
                 } else {
-                    $condition[] = $qb->jsonContains($valueSql, is_string($value) ? Db::unescapeParam($value) : $value);
+                    $value = is_string($value) ? Db::unescapeParam($value) : $value;
+                    // Skip empty instances, so they can’t make a negated condition null
+                    $condition[] = [
+                        'or',
+                        ...array_map(fn (string $jsonSql): array => [
+                            'and',
+                            "$jsonSql IS NOT NULL",
+                            $qb->jsonContains($jsonSql, $value),
+                        ], $jsonSqls),
+                    ];
                 }
             }
 
@@ -523,7 +545,7 @@ abstract class BaseOptionsField extends Field implements
                 /** @var OptionData $option */
                 if (!$this->isValueEmpty($option, $element)) {
                     // Custom values have no label
-                    $labels[] = $option->label ? Craft::t('site', (string)$option->label) : (string)$option->value;
+                    $labels[] = Html::encode($option->label ? Craft::t('site', (string)$option->label) : (string)$option->value);
                 }
             }
 
@@ -551,7 +573,7 @@ abstract class BaseOptionsField extends Field implements
                     Html::endTag('div');
             }
             // Custom values have no label
-            $parts[] = Html::tag('div', $value->label ? Craft::t('site', (string)$value->label) : (string)$value->value);
+            $parts[] = Html::tag('div', Html::encode($value->label ? Craft::t('site', (string)$value->label) : (string)$value->value));
 
             return Html::beginTag('div', ['class' => ['flex', 'flex-inline', 'gap-xs']])
                 . implode('', $parts)

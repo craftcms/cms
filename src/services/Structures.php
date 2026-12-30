@@ -491,6 +491,12 @@ class Structures extends Component
             // See if there's an existing structure element record
             $elementRecord = $this->_getElementRecord($structureId, $element);
 
+            // Its position may have changed while we were waiting for the lock, which the active transaction’s snapshot
+            // wouldn’t include
+            if ($elementRecord !== null && !$elementRecord->refresh()) {
+                $elementRecord = null;
+            }
+
             if ($elementRecord !== null) {
                 $mode = self::MODE_UPDATE;
             }

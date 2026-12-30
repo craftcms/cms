@@ -28,6 +28,7 @@ use craft\events\RegisterGqlQueriesEvent;
 use craft\events\RegisterGqlSchemaComponentsEvent;
 use craft\events\RegisterGqlTypesEvent;
 use craft\gql\ArgumentManager;
+use craft\gql\ArgumentsOnDefinedFields;
 use craft\gql\base\Directive;
 use craft\gql\base\GeneratorInterface;
 use craft\gql\base\SingularTypeInterface;
@@ -485,6 +486,9 @@ class Gql extends Component
             $validationRules[FieldsOnCorrectType::class]
         );
 
+        // Without `FieldsOnCorrectType`, GraphQL can’t validate the arguments of every field
+        $validationRules[ArgumentsOnDefinedFields::class] = new ArgumentsOnDefinedFields();
+
         $generalConfig = Craft::$app->getConfig()->getGeneral();
 
         if (!$isIntrospectionQuery) {
@@ -499,7 +503,7 @@ class Gql extends Component
             }
         }
 
-        if (!$generalConfig->enableGraphqlIntrospection && Craft::$app->getUser()->getIsGuest()) {
+        if (!$this->allowsIntrospection()) {
             $validationRules[DisableIntrospection::class] = new DisableIntrospection();
         }
 
@@ -1541,6 +1545,11 @@ class Gql extends Component
         return $this->_typeDefinitions[$typeName];
     }
 
+    private function allowsIntrospection(): bool
+    {
+        return Craft::$app->getConfig()->getGeneral()->enableGraphqlIntrospection || !Craft::$app->getUser()->getIsGuest();
+    }
+
     /**
      * Generate a cache key for the GraphQL operation. Returns null if caching is disabled or unable to generate one.
      */
@@ -1577,6 +1586,7 @@ class Gql extends Component
             $cacheKey = self::CACHE_TAG .
                 '::' . Craft::$app->getSites()->getCurrentSite()->id .
                 '::' . $schema->uid .
+                ($this->allowsIntrospection() ? '' : '::no-introspection') .
                 '::' . md5($query) .
                 '::' . serialize($rootValue) .
                 '::' . Craft::$app->getInfo()->configVersion .
