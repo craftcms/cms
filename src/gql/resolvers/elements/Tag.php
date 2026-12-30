@@ -14,7 +14,6 @@ use craft\elements\ElementCollection;
 use craft\elements\Tag as TagElement;
 use craft\gql\base\ElementResolver;
 use craft\helpers\Gql as GqlHelper;
-use yii\base\UnknownMethodException;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -37,15 +36,7 @@ class Tag extends ElementResolver
             return $query;
         }
 
-        foreach ($arguments as $key => $value) {
-            try {
-                $query->$key($value);
-            } catch (UnknownMethodException $e) {
-                if ($value !== null) {
-                    throw $e;
-                }
-            }
-        }
+        static::applyArguments($query, $arguments);
 
         $pairs = GqlHelper::extractAllowedEntitiesFromSchema('read');
 
