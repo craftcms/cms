@@ -19,25 +19,19 @@ You can also execute GraphQL queries from [Twig templates](templates.md) with th
 
 ### Setting Up Your API Endpoint
 
-By default, none of your content is publicly accessible via GraphQL—you must explicitly authorize resources by defining a route and configuring one or more public or private [schemas](#define-your-schemas).
+By default, none of your content is publicly accessible via GraphQL—you must explicitly enable the API and configure one or more public or private [schemas](#define-your-schemas).
 
-#### Create a GraphQL Route
+#### Enable the API
 
-The GraphQL endpoint is always available via its [action path](../system/routing.md), at `/actions/graphql/api`.
-If you would prefer to access the API via a more concise path, create a [URL rule](../system/routing.md#advanced-routing-with-url-rules) in `routes/web.php` that maps to the `CraftCms\Cms\Http\Controllers\Gql\ApiController` controller.
-The following rule would make the GraphQL API available at `/api`:
+The GraphQL API is disabled by default.
+Enable it in <Journey path="Settings, GraphQL" />, where you can also change its **Endpoint**.
+Craft serves the API at `/graphql` by default, and registers the endpoint’s route itself.
 
-```php
-use CraftCms\Cms\Http\Controllers\Gql\ApiController;
-
-Route::any('api', ApiController::class);
-```
-
-These routes are _not_ evaluated when <config5:headlessMode> is enabled; you must use the built-in action URLs.
+If your `routes/web.php` file sends the endpoint’s path to `CraftCms\Cms\Http\Controllers\Gql\ApiController`, remove that route. Craft logs a deprecation warning until you do.
 
 ::: tip
 Craft sets an `access-control-allow-origin: *` header by default on GraphQL responses.
-The scope can be limited using Laravel’s [CORS config](laravel:routing#cors), so long as it applies to each way the API can be accessed (the default action path as well as any custom routes).
+The scope can be limited using Laravel’s [CORS config](laravel:routing#cors), so long as it applies to the GraphQL endpoint.
 :::
 
 #### Define Your Schemas
@@ -104,10 +98,10 @@ A variety of clients can communicate with Craft’s GraphQL API.
 
 ### CURL
 
-Assuming your project lives at `https://my-project.ddev.site` and your [route](#create-a-graphql-route) was configured like the example above, you can confirm the [public schema](#define-your-schemas) is working by sending a `{ping}` query to it via the command line:
+Assuming your project lives at `https://my-project.ddev.site` and the [API is enabled](#enable-the-api) at its default endpoint, you can confirm the [public schema](#define-your-schemas) is working by sending a `{ping}` query to it via the command line:
 
 ```bash
-curl -H "Content-Type: application/graphql" -d '{ping}' https://my-project.ddev.site/api
+curl -H "Content-Type: application/graphql" -d '{ping}' https://my-project.ddev.site/graphql
 ```
 
 If you get a `pong` in your response, your GraphQL API is up and running!
@@ -152,23 +146,23 @@ A GraphQL request can have three main formats:
   ```bash
   curl \
     --data-urlencode "query={ping}" \
-    http://my-project.ddev.site/api
+    http://my-project.ddev.site/graphql
   # or
-  curl https://my-project.ddev.site/api?query=%7Bping%7D
+  curl https://my-project.ddev.site/graphql?query=%7Bping%7D
   ```
 2. **A `POST` request with an `application/json` content type** and the GraphQL query defined by a `query` key:
   ```bash
   curl \
     -H "Content-Type: application/json" \
     -d '{"query":"{ping}"}' \
-    https://my-project.ddev.site/api
+    https://my-project.ddev.site/graphql
   ```
 3. **A `POST` request with an `application/graphql` content type** and the GraphQL query defined by the raw request body:
   ```bash
   curl \
     -H "Content-Type: application/graphql" \
     -d '{ping}' \
-    https://my-project.ddev.site/api
+    https://my-project.ddev.site/graphql
   ```
 
 Note that `curl` implicitly uses `-X POST` when supplying body params with `-d`.
@@ -185,7 +179,7 @@ curl \
         "query": "query($id:[Int]) { entries(id: $id) { id, title } }",
         "variables": { "id": [1, 2, 3] }
       }' \
-  https://my-project.ddev.site/api
+  https://my-project.ddev.site/graphql
 ```
 
 #### Querying a Private Schema
@@ -198,7 +192,7 @@ curl \
   -H "Authorization: Bearer xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
   -H "Content-Type: application/graphql" \
   -d '{ entries { id } }' \
-  https://my-project.ddev.site/api
+  https://my-project.ddev.site/graphql
 ```
 
 ::: warning
@@ -231,7 +225,7 @@ curl \
   -H "Authorization: Bearer {access-token}" \
   -H "Content-Type: application/graphql" \
   -d '{ currentUser { id, fullName } }' \
-  https://my-project.ddev.site/api
+  https://my-project.ddev.site/graphql
 ```
 
 Craft constructs the schema for an authorized request based on that user’s [permissions](../system/user-management.md#permissions) (and the token’s scopes), rather than a [predefined](#define-your-schemas) one.
@@ -247,7 +241,7 @@ The user also decides how much access a token gets when they authorize an app or
 - `graphql:read` (“Read only”) — The token can run queries.
 - `graphql:write` (“Read and write”) — The token can run queries and [mutations](#mutations).
 
-To create a personal access token, go to <Journey path="My Account, Tokens" /> and click **New token**. This requires an [elevated session](../system/user-management.md#elevated-sessions). Give the token a name, select the scopes it should have, and choose when it expires (7, 30, or 90 days, or one year). The token is only shown once, so copy it right away. The **Tokens** screen also lists the apps you’ve authorized. From there you can rename personal tokens, and revoke tokens or an app’s access. The screen only appears when an API offers personal access tokens. GraphQL does this whenever <config5:enableGql> is on.
+To create a personal access token, go to <Journey path="My Account, Tokens" /> and click **New token**. This requires an [elevated session](../system/user-management.md#elevated-sessions). Give the token a name, select the scopes it should have, and choose when it expires (7, 30, or 90 days, or one year). The token is only shown once, so copy it right away. The **Tokens** screen also lists the apps you’ve authorized. From there you can rename personal tokens, and revoke tokens or an app’s access. The screen only appears when an API offers personal access tokens. GraphQL does this while **Enable authenticated access** is on in <Journey path="Settings, GraphQL" />.
 
 Authenticated requests can use the [`currentUser` query](#the-currentuser-query) to get the user that authorized the token.
 
