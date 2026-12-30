@@ -96,7 +96,7 @@ class Api
     {
         $query = ['includeSecurityAdvisories' => 1];
 
-        if ($maxVersions) {
+        if ($maxVersions !== []) {
             $query['maxVersions'] = Collection::make($maxVersions)
                 ->map(fn ($version, $name): string => "$name:$version")
                 ->join(',');

@@ -130,7 +130,7 @@ readonly class RoutesController
 
             throw ValidationException::withMessages([
                 ...$errors,
-                ...($destinationErrors ? ['destination' => $destinationErrors] : []),
+                ...($destinationErrors !== [] ? ['destination' => $destinationErrors] : []),
             ]);
         }
 

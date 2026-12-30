@@ -190,11 +190,11 @@ class AssetQuery extends ElementQuery
             $userId = $user->getCraftUserId();
 
             $query->where(function (Builder $query) use ($userId, $fullyAuthorizedVolumeIds, $partiallyAuthorizedVolumeIds): void {
-                if ($fullyAuthorizedVolumeIds) {
+                if ($fullyAuthorizedVolumeIds !== []) {
                     $query->orWhereIn('assets.volumeId', $fullyAuthorizedVolumeIds);
                 }
 
-                if ($partiallyAuthorizedVolumeIds) {
+                if ($partiallyAuthorizedVolumeIds !== []) {
                     $query->orWhere(fn (Builder $query) => $query
                         ->whereIn('assets.volumeId', $partiallyAuthorizedVolumeIds)
                         ->where('assets.uploaderId', $userId),
@@ -214,11 +214,11 @@ class AssetQuery extends ElementQuery
         $userId = $user->getCraftUserId();
 
         $query->where(function (Builder $query) use ($userId, $unauthorizedVolumeIds, $partiallyAuthorizedVolumeIds): void {
-            if ($unauthorizedVolumeIds) {
+            if ($unauthorizedVolumeIds !== []) {
                 $query->orWhereIn('assets.volumeId', $unauthorizedVolumeIds);
             }
 
-            if ($partiallyAuthorizedVolumeIds) {
+            if ($partiallyAuthorizedVolumeIds !== []) {
                 $query->orWhere(function (Builder $query) use ($userId, $partiallyAuthorizedVolumeIds): void {
                     $query->whereIn('assets.volumeId', $partiallyAuthorizedVolumeIds)
                         ->where(function (Builder $query) use ($userId): void {

@@ -163,7 +163,7 @@ class ElementIndexes
                 unset($criteria['status']);
             }
 
-            if (! $criteria) {
+            if ($criteria === []) {
                 return false;
             }
 
@@ -221,7 +221,7 @@ class ElementIndexes
             $hasFilters = true;
         }
 
-        if (! $collapsedElementIds) {
+        if ($collapsedElementIds === []) {
             return [
                 'query' => $query,
                 'unfilteredQuery' => $hasFilters ? $unfilteredQuery : null,
