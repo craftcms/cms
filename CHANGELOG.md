@@ -338,11 +338,11 @@
 - Fixed a bug where `CustomFieldBehavior` wasn’t regenerated after its compiled class was deleted, if OPcache’s `enable_file_override` and `validate_permission` settings were enabled. ([#21218](https://github.com/craftcms/cms/issues/21218), [#21255](https://github.com/craftcms/cms/pull/21255))
 - Fixed an error that occurred when running migrations after a failed migration run’s backup was restored. ([#21246](https://github.com/craftcms/cms/issues/21246), [#21276](https://github.com/craftcms/cms/pull/21276))
 - Fixed a bug where `{% cache %}` tags could cache and serve content for requests with a site token. ([#21283](https://github.com/craftcms/cms/issues/21283), [#21291](https://github.com/craftcms/cms/pull/21291))
-- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-9p3q-pccj-957r)
-- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-7xq7-8wfg-687g)
-- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-8gcv-rgxx-7mqp, GHSA-37m7-32hj-46r3, GHSA-mgxq-8fxf-37q8)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) cache poisoning vulnerability. (GHSA-v7q4-6hr7-77w6)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) permission escalation vulnerability. (GHSA-96wg-7qqw-9946)
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. ([GHSA-9p3q-pccj-957r](https://github.com/craftcms/cms/security/advisories/GHSA-9p3q-pccj-957r))
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. ([GHSA-7xq7-8wfg-687g](https://github.com/craftcms/cms/security/advisories/GHSA-7xq7-8wfg-687g))
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. ([GHSA-8gcv-rgxx-7mqp](https://github.com/craftcms/cms/security/advisories/GHSA-8gcv-rgxx-7mqp), [GHSA-37m7-32hj-46r3](https://github.com/craftcms/cms/security/advisories/GHSA-37m7-32hj-46r3), [GHSA-mgxq-8fxf-37q8](https://github.com/craftcms/cms/security/advisories/GHSA-mgxq-8fxf-37q8))
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) cache poisoning vulnerability. ([GHSA-v7q4-6hr7-77w6](https://github.com/craftcms/cms/security/advisories/GHSA-v7q4-6hr7-77w6))
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) permission escalation vulnerability. ([GHSA-96wg-7qqw-9946](https://github.com/craftcms/cms/security/advisories/GHSA-96wg-7qqw-9946))
 
 ## 5.12.4 - 2026-11-25
 
