@@ -11,7 +11,7 @@ composer require craftcms/cms:dev-6.x-canary
 php artisan craft:up
 ```
 
-That's enough for projects with `"minimum-stability": "dev"` and `"prefer-stable": true`, as the starter project has. With a stricter minimum stability, Composer only installs dev branches the project requires itself. If any of the site's plugins use the Yii2 adapter, also require it:
+If any of the site's plugins use the Yii2 adapter, also require it:
 
 ```sh
 composer require craftcms/cms:dev-6.x-canary craftcms/yii2-adapter:dev-6.x-canary
