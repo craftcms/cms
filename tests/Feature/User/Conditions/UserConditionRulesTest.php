@@ -181,6 +181,25 @@ describe('GroupConditionRule', function () {
             ->not->toContain(GroupConditionRule::class);
     });
 
+    it('keeps saved “is not one of” User Group rules in “any” groups after every group is deleted', function () {
+        $group = UserGroupModel::factory()->create();
+        $config = ['operator' => 'or', 'rules' => [
+            ['class' => GroupConditionRule::class, 'operator' => 'ni', 'values' => [$group->uid]],
+            ['class' => EmailConditionRule::class, 'operator' => '=', 'value' => 'nobody@craft.test'],
+        ]];
+
+        DB::table(Table::USERGROUPS)->delete();
+        UserGroups::refreshGroups();
+
+        $condition = User::createCondition();
+        $condition->setConditionRules($config);
+        $query = User::find();
+        $condition->modifyQuery($query);
+
+        expect($query->count())->toBeGreaterThan(0)
+            ->and($query->count())->toBe(User::find()->count());
+    });
+
     it('matchElement returns true when user is in the specified group', function () {
         $group = UserGroupModel::factory()->create();
         $userModel = UserModel::factory()->create();

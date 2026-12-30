@@ -55,9 +55,10 @@ class GroupConditionRule extends BaseMultiSelectConditionRule implements Element
     {
         $groupIds = $this->paramValue(fn ($uid): ?int => UserGroups::getGroupByUid($uid)->id ?? null);
 
-        // Match no users when every selected group has been deleted, like matchElement().
-        if ($groupIds === null && $this->operator === self::OPERATOR_IN && $this->getValues() !== []) {
-            $query->whereRaw('0 = 1');
+        // When every selected group has been deleted, match no users or all of them, like matchElement(). The explicit
+        // clause keeps the rule from being dropped from an “any” group.
+        if ($groupIds === null && in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN], true) && $this->getValues() !== []) {
+            $query->whereRaw($this->operator === self::OPERATOR_IN ? '0 = 1' : '1 = 1');
 
             return;
         }

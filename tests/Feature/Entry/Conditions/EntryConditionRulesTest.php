@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Condition\Contracts\ConditionRuleInterface;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\Conditions\TitleConditionRule;
 use CraftCms\Cms\Entry\Conditions\AuthorConditionRule;
 use CraftCms\Cms\Entry\Conditions\AuthorGroupConditionRule;
 use CraftCms\Cms\Entry\Conditions\EntryCondition;
@@ -574,6 +575,27 @@ describe('AuthorGroupConditionRule', function () {
             ->and($restored->getConditionRules()->getRules())->toHaveCount(1)
             ->and(array_map(fn (ConditionRuleInterface $rule) => $rule::class, $restored->getSelectableConditionRules()))
             ->not->toContain(AuthorGroupConditionRule::class);
+    });
+
+    it('keeps saved “is not one of” Author Group rules in “any” groups after every group is deleted', function () {
+        $group = UserGroupModel::factory()->create();
+        EntryModel::factory()->create();
+        Sections::refreshSections();
+        $config = ['operator' => 'or', 'rules' => [
+            ['class' => AuthorGroupConditionRule::class, 'operator' => 'ni', 'values' => [$group->uid]],
+            ['class' => TitleConditionRule::class, 'operator' => '=', 'value' => 'No entry has this title'],
+        ]];
+
+        DB::table(Table::USERGROUPS)->delete();
+        UserGroups::refreshGroups();
+
+        $condition = Entry::createCondition();
+        $condition->setConditionRules($config);
+        $query = Entry::find();
+        $condition->modifyQuery($query);
+
+        expect($query->count())->toBeGreaterThan(0)
+            ->and($query->count())->toBe(Entry::find()->count());
     });
 
     it('matches an element whose author is in the selected group', function () {
