@@ -50,6 +50,7 @@ class ExperimentsServiceProvider extends ServiceProvider
             links: [
                 'JSON-LD documentation' => 'https://github.com/craftcms/cms/blob/feature/json-ld/docs/development/json-ld.md',
                 'Open Graph documentation' => 'https://github.com/craftcms/cms/blob/feature/json-ld/docs/development/open-graph.md',
+                'Share feedback' => 'https://github.com/craftcms/cms/pull/22429',
             ],
         ));
         Event::listen(GqlTypeFieldsResolving::class, function (GqlTypeFieldsResolving $event) use ($experiments): void {
