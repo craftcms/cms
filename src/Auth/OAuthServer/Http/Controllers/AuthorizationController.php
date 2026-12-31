@@ -20,6 +20,7 @@ use Laravel\Passport\Exceptions\OAuthServerException;
 use Laravel\Passport\Http\Controllers\AuthorizationController as PassportAuthorizationController;
 use Laravel\Passport\Http\Responses\SimpleViewResponse;
 use League\OAuth2\Server\AuthorizationServer;
+use League\OAuth2\Server\Entities\ScopeEntityInterface;
 use League\OAuth2\Server\Exception\OAuthServerException as LeagueException;
 use League\OAuth2\Server\RequestTypes\AuthorizationRequestInterface;
 use LogicException;
@@ -88,27 +89,45 @@ class AuthorizationController extends PassportAuthorizationController
     }
 
     /**
-     * Denies the request when the user doesn’t have the resource’s permissions. Passport parses the requested scopes
-     * once the user has signed in, before it shows the consent screen or reuses an earlier approval.
+     * Limits the request to the resource’s own scopes, so its tokens only work with its API, and denies it when the
+     * client asked for another resource or the user doesn’t have the resource’s permissions. Passport parses the
+     * requested scopes once the user has signed in, before it shows the consent screen or reuses an earlier approval.
      */
     #[Override]
     protected function parseScopes(AuthorizationRequestInterface $authRequest): array
     {
-        $resource = $this->resources->forRequest(request());
+        $request = request();
+        $resource = $this->resources->forRequest($request);
+
+        if (! $resource) {
+            return parent::parseScopes($authRequest);
+        }
+
+        $redirectUri = $authRequest->getRedirectUri() ?? Arr::wrap($authRequest->getClient()->getRedirectUri())[0];
+        $requestedResources = Arr::wrap($request->query('resource'));
+
+        if (! array_all($requestedResources, fn (mixed $url): bool => is_string($url) && $resource->isResourceUrl($url))) {
+            throw $this->redirectError($authRequest, new LeagueException(
+                'The requested resource is not served by this authorization endpoint.',
+                0,
+                'invalid_target',
+                redirectUri: $redirectUri,
+            ));
+        }
+
         $user = $this->guard->user();
 
-        if ($resource && $user instanceof CraftUser && ! $resource->allows($user)) {
-            $exception = LeagueException::accessDenied(
+        if ($user instanceof CraftUser && ! $resource->allows($user)) {
+            throw $this->redirectError($authRequest, LeagueException::accessDenied(
                 'This user is not permitted to access this resource.',
-                $authRequest->getRedirectUri() ?? Arr::wrap($authRequest->getClient()->getRedirectUri())[0],
-            );
-            $exception->setPayload([
-                'state' => $authRequest->getState(),
-                ...$exception->getPayload(),
-            ]);
-
-            throw new OAuthServerException($exception, $authRequest->getGrantTypeId() === 'implicit');
+                $redirectUri,
+            ));
         }
+
+        $authRequest->setScopes(array_values(array_filter(
+            $authRequest->getScopes(),
+            fn (ScopeEntityInterface $scope): bool => $resource->owns($scope->getIdentifier()),
+        )));
 
         return parent::parseScopes($authRequest);
     }
@@ -143,6 +162,17 @@ class AuthorizationController extends PassportAuthorizationController
         }
 
         return parent::approveRequest($authRequest, $psrResponse);
+    }
+
+    /** An error that redirects back to the client with the request’s `state`. */
+    private function redirectError(AuthorizationRequestInterface $authRequest, LeagueException $exception): OAuthServerException
+    {
+        $exception->setPayload([
+            'state' => $authRequest->getState(),
+            ...$exception->getPayload(),
+        ]);
+
+        return new OAuthServerException($exception, $authRequest->getGrantTypeId() === 'implicit');
     }
 
     /**

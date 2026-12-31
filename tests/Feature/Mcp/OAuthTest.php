@@ -200,7 +200,7 @@ it('keeps the Passport consent page out of frames', function (): void {
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
 
     $this->actingAs(User::query()->firstOrFail(), config('passport.guard'));
-    $this->get(route('passport.authorizations.authorize', mcpAuthorizationParameters($clientId)))
+    $this->get(route('passport.authorizations.authorize', mcpAuthorizationParameters($clientId, ['scope' => ''])))
         ->assertOk()
         ->assertHeader('X-Frame-Options', 'DENY')
         ->assertHeader('Content-Security-Policy', "frame-ancestors 'none'");
@@ -559,6 +559,74 @@ it('denies authorization to users without the MCP permission', function (): void
         ->toMatchArray(['error' => 'access_denied', 'state' => 'client-state'])
         ->and(Passport::token()->newQuery()->exists())->toBeFalse();
 });
+
+it('only grants the scopes of the resource whose endpoint authorized the client', function (): void {
+    enableGql();
+    $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
+
+    $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
+    $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($clientId, ['scope' => 'mcp:read graphql:write'])))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('scopes', []));
+    $location = $this->post(route('craft.mcp.oauth.approve'), ['auth_token' => session('authToken')])->headers->get('Location');
+    $token = mcpExchangeAuthorizationCode($this, $clientId, $location)->json('access_token');
+
+    Auth::forgetGuards();
+    Route::getRoutes()->getByName('craft.mcp.server')->flushController();
+    $this->postJson(route('craft.mcp.server'), McpRequest::payload('server/discover'), [
+        ...McpRequest::headers('server/discover'),
+        'Authorization' => "Bearer $token",
+    ])->assertOk();
+
+    Auth::forgetGuards();
+    graphQL('{ ping }', ['Authorization' => "Bearer $token"])->assertUnauthorized();
+});
+
+it('rejects authorization requests for another resource', function (?string $resource, bool $accepted): void {
+    enableGql();
+    $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
+    $resource = match ($resource) {
+        'MCP' => route('craft.mcp.authorization').'/',
+        'GraphQL' => route('craft.graphql.api'),
+        default => $resource,
+    };
+
+    $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
+    $response = $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($clientId, ['resource' => $resource])));
+
+    if ($accepted) {
+        $response->assertOk();
+
+        return;
+    }
+
+    parse_str(parse_url($response->assertRedirect()->headers->get('Location'), PHP_URL_QUERY), $callback);
+    expect($callback)->toMatchArray(['error' => 'invalid_target', 'state' => 'client-state']);
+})->with([
+    'its own URL' => ['MCP', true],
+    'no resource' => [null, true],
+    'another resource’s URL' => ['GraphQL', false],
+    'another site' => ['https://attacker.example/mcp/auth', false],
+]);
+
+it('keeps resource scopes out of Passport’s own authorization route', function (string $scope, bool $accepted): void {
+    $scopes = Passport::$scopes;
+    Passport::tokensCan(['app:read' => 'Read the app’s own API.', ...$scopes]);
+    $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
+
+    $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
+
+    try {
+        $response = $this->get(route('passport.authorizations.authorize', mcpAuthorizationParameters($clientId, ['scope' => $scope])));
+    } finally {
+        Passport::$scopes = $scopes;
+    }
+
+    $accepted ? $response->assertOk() : $response->assertStatus(400)->assertJsonPath('error', 'invalid_scope');
+})->with([
+    'the app’s own scope' => ['app:read', true],
+    'a resource’s scope' => ['app:read mcp:read', false],
+]);
 
 it('stops accepting tokens when their user loses the MCP permission, unless the user is an admin', function (bool $admin): void {
     Edition::set(Edition::Pro);

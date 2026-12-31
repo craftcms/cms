@@ -10,6 +10,7 @@ use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Policies\AssetPolicy;
 use CraftCms\Cms\Asset\Policies\VolumeFolderPolicy;
+use CraftCms\Cms\Auth\OAuthServer\OAuthResources;
 use CraftCms\Cms\Auth\PersonalAccessTokens\PersonalAccessTokens;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\Enums\Theme;
@@ -191,6 +192,20 @@ class AuthServiceProvider extends ServiceProvider
 
             if ($event->request->query('code_challenge_method') !== 'S256' || ! is_string($challenge) || trim($challenge) === '') {
                 throw new OAuthServerException(LeagueException::invalidRequest('code_challenge', 'Only S256 PKCE is supported.'));
+            }
+
+            // Passport’s own authorization route can’t grant an OAuth resource’s scopes. Only the resource’s route
+            // checks its permissions and access levels, and keeps its tokens from carrying other resources’ scopes.
+            $scope = $event->request->query('scope');
+
+            if (! isset($event->route->defaults['oauthResource']) && is_string($scope)) {
+                $resources = $this->app->make(OAuthResources::class);
+
+                foreach (explode(' ', $scope) as $identifier) {
+                    if ($identifier !== '' && $resources->owning($identifier)) {
+                        throw new OAuthServerException(LeagueException::invalidScope($identifier));
+                    }
+                }
             }
         });
 

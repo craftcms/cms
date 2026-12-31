@@ -83,6 +83,24 @@ class OAuthResources
         return isset($this->factories[$handle]) ? ($this->factories[$handle])() : null;
     }
 
+    /**
+     * The resource that owns a scope, if any.
+     *
+     * @since 6.0.0
+     */
+    public function owning(string $scope): ?OAuthResource
+    {
+        foreach (array_keys($this->factories) as $handle) {
+            $resource = $this->get($handle);
+
+            if ($resource?->owns($scope)) {
+                return $resource;
+            }
+        }
+
+        return null;
+    }
+
     /** The resource whose OAuth routes are handling the request. */
     public function forRequest(Request $request): ?OAuthResource
     {

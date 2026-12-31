@@ -157,6 +157,16 @@ readonly class OAuthResource
         return $requestedLevels === [] || ($level !== null && array_intersect($requestedLevels, $this->grantedBy($level)) !== []);
     }
 
+    /**
+     * Whether a client’s `resource` parameter ([RFC 8707](https://www.rfc-editor.org/rfc/rfc8707)) names this resource.
+     *
+     * @since 6.0.0
+     */
+    public function isResourceUrl(string $url): bool
+    {
+        return rtrim($url, '/') === rtrim($this->resourceUrl, '/');
+    }
+
     public function issuer(): string
     {
         return $this->url($this->authorizationRoute);

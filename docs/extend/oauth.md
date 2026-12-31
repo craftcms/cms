@@ -53,7 +53,7 @@ public function boot(OAuthResources $oauthResources): void
 | --- | --- |
 | `handle` | Your resource’s unique identifier. |
 | `levels` | Scopes, from narrowest to broadest. Users choose a single level on the consent screen, and narrower scopes are granted implicitly. |
-| `resourceUrl` | The canonical absolute URL of the API. Each resource needs a distinct URL path. |
+| `resourceUrl` | The canonical absolute URL of the API. Each resource needs a distinct URL path. Authorization requests with a `resource` parameter must name this URL. |
 | `authorizationRoute` | The base path for authorization routes. Craft appends `/oauth/register` and `/oauth/authorize` to this. |
 | `baseUrl` | Where your resource lives; determines how the discovery URLs are generated. |
 | `userLevels` | A closure (`function(User $user, array $scopes): array`) that returns which of the given scopes a user may grant. You can still check an authorized user’s permissions in middleware or a controller; this just narrows what a user is shown on the consent screen, and helps prevent pre-granting unnecessary scopes. |
@@ -177,7 +177,9 @@ Route::middleware([
     });
 ```
 
-By default, the Passport guard only checks a token’s validity and loads the corresponding User; middleware is responsible for checking scopes:
+By default, the Passport guard only checks a token’s validity and loads the corresponding User; middleware is responsible for checking scopes.
+Your resource’s authorization endpoint only grants your resource’s scopes, and Passport’s own `oauth/authorize` route doesn’t grant them at all, so requiring them confirms the token was issued for your API.
+Give your scopes a prefix that no other resource uses, such as `dealership-api:`.
 
 `Laravel\Passport\Http\Middleware\CheckToken`
 :   Require the provided token to have _all_ the listed scopes:
