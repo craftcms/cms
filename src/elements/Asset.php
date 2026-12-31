@@ -3357,7 +3357,8 @@ JS;
             ]);
         }
 
-        $upsert = false;
+        // If the asset is new for the site, its alt text was copied from the other site, but hasn’t been stored yet
+        $upsert = $this->propagating && $this->isNewForSite;
         if (
             $this->propagating &&
             $this->propagatingFrom &&

@@ -480,6 +480,9 @@ class AssetsController extends Controller
 
             // See if we can find an Asset to replace.
             if ($assetToReplace === null) {
+                // Clean it up the way saving the asset will, so the file moved aside is the one the asset replaces
+                $targetFilename = Assets::prepareAssetName($targetFilename);
+
                 // Make sure the extension didn't change
                 if (pathinfo($targetFilename, PATHINFO_EXTENSION) !== $sourceAsset->getExtension()) {
                     throw new Exception($targetFilename . " doesn't have the original file extension.");
