@@ -351,10 +351,21 @@ class ImageTransformsTest extends Unit
             try {
                 /** @var Raster $image */
                 $image = Craft::$app->getImages()->loadImage($path);
-                return $image->getImagineImage()->get('png');
+                $png = $image->getImagineImage()->get('png');
             } finally {
                 FileHelper::unlink($path);
             }
+
+            // Drop the chunks that record when the PNG was written (tIME, and text chunks such as
+            // date:create), so images rendered in different seconds compare equal.
+            $result = substr($png, 0, 8);
+            for ($offset = 8; $offset < strlen($png); $offset += $length + 12) {
+                $length = unpack('N', $png, $offset)[1];
+                if (!in_array(substr($png, $offset + 4, 4), ['tIME', 'tEXt', 'zTXt', 'iTXt'], true)) {
+                    $result .= substr($png, $offset, $length + 12);
+                }
+            }
+            return $result;
         };
 
         $centerCrop = $render(['mode' => 'crop']);
