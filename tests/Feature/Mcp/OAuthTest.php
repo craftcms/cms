@@ -179,7 +179,7 @@ it('names the requested endpoint as the resource in its challenge’s metadata',
     'authorization endpoint' => ['craft.mcp.authorization', [], []],
 ]);
 
-it('keeps the control panel trigger out of a site endpoint’s challenge', function (): void {
+it('doesn’t publish a site endpoint’s metadata when the authorization endpoint is in the control panel', function (): void {
     $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
     enableMcp(['route' => '/mcp', 'authorizationRoute' => "/$cpTrigger/mcp/auth"]);
 

@@ -204,7 +204,7 @@ readonly class OAuthResource
 
     public function resourceMetadataUrl(): string
     {
-        return $this->resourceMetadataUrlFor($this->resourceUrl);
+        return $this->wellKnownUrl('oauth-protected-resource', $this->resourceUrl);
     }
 
     /**
@@ -214,7 +214,9 @@ readonly class OAuthResource
      */
     public function resourceMetadataUrlFor(string $resourceUrl): string
     {
-        return $this->wellKnownUrl('oauth-protected-resource', $resourceUrl);
+        return $resourceUrl === $this->resourceUrl
+            ? $this->resourceMetadataUrl()
+            : $this->wellKnownUrl('oauth-protected-resource', $resourceUrl);
     }
 
     public function authorizationServerMetadataUrl(): string
@@ -225,7 +227,7 @@ readonly class OAuthResource
     /** The `WWW-Authenticate` header for requests without a valid access token. */
     public function challenge(?string $error = null): string
     {
-        return $this->challengeFor($this->resourceUrl, $error);
+        return $this->bearerChallenge($this->resourceMetadataUrl(), $error);
     }
 
     /**
@@ -235,12 +237,9 @@ readonly class OAuthResource
      */
     public function challengeFor(string $resourceUrl, ?string $error = null): string
     {
-        return sprintf(
-            'Bearer %sresource_metadata="%s", scope="%s"',
-            $error !== null ? "error=\"$error\", " : '',
-            $this->resourceMetadataUrlFor($resourceUrl),
-            implode(' ', $this->scopes()),
-        );
+        return $resourceUrl === $this->resourceUrl
+            ? $this->challenge($error)
+            : $this->bearerChallenge($this->resourceMetadataUrlFor($resourceUrl), $error);
     }
 
     /** @return array<string, mixed> */
@@ -263,7 +262,9 @@ readonly class OAuthResource
      */
     public function protectedResourceMetadataFor(string $resourceUrl): array
     {
-        return array_replace($this->protectedResourceMetadata(), ['resource' => $resourceUrl]);
+        return $resourceUrl === $this->resourceUrl
+            ? $this->protectedResourceMetadata()
+            : array_replace($this->protectedResourceMetadata(), ['resource' => $resourceUrl]);
     }
 
     /** @return array<string, mixed> */
@@ -286,6 +287,16 @@ readonly class OAuthResource
     public function routeUrl(string $name): string
     {
         return $this->url(route("$this->routeName.$name", absolute: false));
+    }
+
+    private function bearerChallenge(string $resourceMetadataUrl, ?string $error): string
+    {
+        return sprintf(
+            'Bearer %sresource_metadata="%s", scope="%s"',
+            $error !== null ? "error=\"$error\", " : '',
+            $resourceMetadataUrl,
+            implode(' ', $this->scopes()),
+        );
     }
 
     private static function path(string $url): string
