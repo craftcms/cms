@@ -1331,6 +1331,11 @@ class ElementHelper
      * needs a public owner too. If `$sectionIds` is set, the outermost owner must be an entry in one of those sections,
      * and if `$ownerIds` is set, it must be one of the elements that query selects.
      *
+     * Only the nested element's primary owner counts as an owner, along with drafts and revisions of it (or of its
+     * canonical element), which share its nested elements. Other owners don't, so adding a nested element to another
+     * owner doesn't make it public. Nested elements whose primary owner isn't known (ones that aren't entries,
+     * content blocks or addresses) may have any owner.
+     *
      * The condition refers to the element query's `elements_sites.siteId` column, so add it with `andWhere()`.
      *
      * @param string $elementIdColumn The column with the nested element's ID
@@ -1356,11 +1361,25 @@ class ElementHelper
         $ownerSites = "public_owner_sites_$depth";
         $ownerEntries = "public_owner_entries_$depth";
         $ownerOwnership = "public_owner_owners_$depth";
+        $primaryEntries = "public_primary_entries_$depth";
+        $primaryContentBlocks = "public_primary_contentblocks_$depth";
+        $primaryAddresses = "public_primary_addresses_$depth";
+        $primaryOwners = "public_primary_owners_$depth";
 
         $query = (new Query())
             ->from([$ownership => Table::ELEMENTS_OWNERS])
             ->innerJoin([$owners => Table::ELEMENTS], "[[$owners.id]] = [[$ownership.ownerId]]")
+            // The nested element's primary owner, if it's an entry, content block or address
+            ->leftJoin([$primaryEntries => Table::ENTRIES], "[[$primaryEntries.id]] = [[$ownership.elementId]]")
+            ->leftJoin([$primaryContentBlocks => Table::CONTENTBLOCKS], "[[$primaryContentBlocks.id]] = [[$ownership.elementId]]")
+            ->leftJoin([$primaryAddresses => Table::ADDRESSES], "[[$primaryAddresses.id]] = [[$ownership.elementId]]")
+            ->leftJoin([$primaryOwners => Table::ELEMENTS], "[[$primaryOwners.id]] = COALESCE([[$primaryEntries.primaryOwnerId]], [[$primaryContentBlocks.primaryOwnerId]], [[$primaryAddresses.primaryOwnerId]])")
             ->where("[[$ownership.elementId]] = [[$elementIdColumn]]")
+            // Only the primary owner counts, or a draft or revision of it, which share its nested elements
+            ->andWhere(['or',
+                ["$primaryOwners.id" => null],
+                "COALESCE([[$owners.canonicalId]], [[$owners.id]]) = COALESCE([[$primaryOwners.canonicalId]], [[$primaryOwners.id]])",
+            ])
             ->andWhere(["$owners.dateDeleted" => null]);
 
         if (!$allowDrafts) {
