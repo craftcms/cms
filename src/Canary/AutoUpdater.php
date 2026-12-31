@@ -753,13 +753,19 @@ class AutoUpdater
     }
 
     /**
-     * The Canary branch Composer installed Craft from, such as `dev-6.x-canary`, and its commit.
+     * The Canary branch Composer installed Craft from, such as `dev-6.x-canary`, and its commit. A checkout of Craft
+     * itself, such as its workbench, isn't an installed build, even when its root version names a Canary branch, as
+     * there's no project for Composer to update.
      *
      * @return array{branch: string, reference: string}|null
      */
     protected function installedBuild(): ?array
     {
         try {
+            if (InstalledVersions::getRootPackage()['name'] === self::PACKAGE) {
+                return null;
+            }
+
             $branch = InstalledVersions::getPrettyVersion(self::PACKAGE);
             $reference = InstalledVersions::getReference(self::PACKAGE);
         } catch (Throwable) {
