@@ -1,7 +1,7 @@
 import {Base, HUD} from '@craftcms/garnish';
 import {FieldLayoutDesigner} from './field-layout-designer';
 import {openLayoutComponentSettings} from './settings-slideout';
-import {Element as FldElement} from './element';
+import {Element as FldElement, GROUP_END_TYPE} from './element';
 import {keepLibraryHudTopEdge} from './library-hud';
 import {
   firstFocusableInSiblings,
@@ -30,6 +30,7 @@ export class Tab extends Base {
   uid: any = null;
   $container: any = null;
   $addBtn: any = null;
+  $tabContent!: HTMLElement;
   $actionBtn: any = null;
   hud: any = null;
   destroyed = false;
@@ -61,9 +62,9 @@ export class Tab extends Base {
     this.syncTypeUi();
 
     // initialize the elements
-    const $tabContent = this.$container.querySelector(
+    const $tabContent = (this.$tabContent = this.$container.querySelector(
       ':scope > .fld-tabcontent'
-    );
+    ));
 
     this.addListener($tabContent, 'resize', () => {
       this.designer.tabGrid?.queueRefreshCols(true);
@@ -115,9 +116,71 @@ export class Tab extends Base {
         element instanceof HTMLElement && element !== this.$addBtn
     );
 
+    // Layout groups hold the elements up to their end, which marks where it
+    // goes in the config.
+    let group: FldElement | null = null;
     for (const el of $elements) {
-      this.initElement(el);
+      if (el.matches('.fld-group-end')) {
+        if (group) {
+          group.endUid = el.dataset.uid ?? null;
+          group = null;
+        }
+        el.remove();
+        continue;
+      }
+
+      group?.$body!.appendChild(el);
+      const element = this.initElement(el);
+      if (element.isGroup) {
+        group = element;
+      }
     }
+  }
+
+  /**
+   * Orders the elements' config as they are in the tab, with a layout group's
+   * elements, then its end, after it.
+   */
+  syncElementOrder(): void {
+    this.updateConfig((config) => {
+      const remaining = new Map<string, any>(
+        config.elements.map((c: any) => [c.uid, c])
+      );
+      const elements: any[] = [];
+      const take = (uid: string) => {
+        if (remaining.has(uid)) {
+          elements.push(remaining.get(uid));
+          remaining.delete(uid);
+        }
+      };
+
+      const walk = ($parent: Element) => {
+        for (const $child of Array.from($parent.children)) {
+          const element = fldElementData.get($child);
+          if (!element) {
+            continue;
+          }
+          take(element.uid);
+          if (element.isGroup) {
+            element.endUid ??= uuid();
+            walk(element.$body!);
+            if (!remaining.has(element.endUid)) {
+              remaining.set(element.endUid, {
+                type: GROUP_END_TYPE,
+                uid: element.endUid,
+              });
+            }
+            take(element.endUid);
+          }
+        }
+      };
+      walk(this.$tabContent);
+
+      // Elements that aren't in the tab yet
+      elements.push(...remaining.values());
+
+      return {...config, elements};
+    });
   }
 
   createMenu(): void {

@@ -24,6 +24,7 @@ CP Styles
 @import './matrix.css';
 @import './range.css' layer(cp);
 @import './content-block.css';
+@import './ui-group.css';
 @import './messages.css';
 @import './compare.css';
 @import './slideout.css';
