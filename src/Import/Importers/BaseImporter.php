@@ -1250,7 +1250,7 @@ abstract class BaseImporter
      */
     public static function resolvedSourcePath(?string $source): ?string
     {
-        if (is_null($source)) {
+        if ($source === null) {
             return null;
         }
 

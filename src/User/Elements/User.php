@@ -2558,7 +2558,7 @@ XML;
             $addressesField = new Addresses;
             $addressData = $addressesField->normalizeValueForImport($item['addresses'], $importer, $this);
 
-            if (empty($addressData)) {
+            if ($addressData === []) {
                 return;
             }
 

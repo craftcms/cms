@@ -99,7 +99,7 @@ class ImportHelper
     {
         $keys = array_keys($item);
 
-        return array_combine($keys, array_map(fn ($key): string => self::prepKeyForAutoMatching((string) $key), $keys));
+        return array_combine($keys, array_map(fn (int|string $key): string => self::prepKeyForAutoMatching((string) $key), $keys));
     }
 
     /**
@@ -192,7 +192,7 @@ class ImportHelper
             }
         } while ($class = $class->getParentClass());
 
-        return self::$importableProperties[$targetClass] = array_values(array_map(function ($property): array {
+        return self::$importableProperties[$targetClass] = array_values(array_map(function (\ReflectionProperty $property): array {
             $attribute = $property->getAttributes(Importable::class)[0];
             $arguments = $attribute->getArguments();
 
@@ -250,7 +250,7 @@ class ImportHelper
 
         return $type instanceof \ReflectionNamedType
             ? [$type->getName()]
-            : ($type instanceof \ReflectionUnionType ? array_map(fn ($t): string => $t instanceof \ReflectionNamedType ? $t->getName() : '', $type->getTypes()) : []);
+            : ($type instanceof \ReflectionUnionType ? array_map(fn (\ReflectionNamedType|\ReflectionIntersectionType $t): string => $t instanceof \ReflectionNamedType ? $t->getName() : '', $type->getTypes()) : []);
     }
 
     /**

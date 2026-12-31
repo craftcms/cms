@@ -32,6 +32,7 @@ use CraftCms\Cms\Import\Import;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Tests\Support\ImportFixtures;
+use Illuminate\Database\Eloquent\Model;
 
 beforeEach(function () {
     $this->import = app(Import::class);
@@ -79,7 +80,7 @@ beforeEach(function () {
 
     Fields::refreshFields();
 
-    $layoutElements = array_map(fn ($field) => CustomField::make($field->handle), $allFields);
+    $layoutElements = array_map(fn (\Illuminate\Database\Eloquent\Collection|Model $field) => CustomField::make($field->handle), $allFields);
 
     $seed = ImportFixtures::seedEntry($layoutElements, ['name' => 'With All Fields', 'handle' => 'withAllFields']);
 

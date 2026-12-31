@@ -116,7 +116,7 @@ class Csv implements DataTypeInterface
         }
 
         $headings = array_shift($array);
-        $body = array_map(fn ($row): array => array_combine($headings, $row), $array);
+        $body = array_map(fn (array $row): array => array_combine($headings, $row), $array);
 
         return ['success' => true, 'data' => $body];
     }
