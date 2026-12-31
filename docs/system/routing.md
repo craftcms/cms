@@ -256,6 +256,8 @@ When an error is encountered, Craft looks in your `resources/views/errors/` dire
 
 Anything other than an `HttpException` is converted into a 500-level `HttpException` before resolving and rendering an error template.
 
+Before rendering a 404 template for a site request, Craft applies [redirects](#redirection), then serves [XML sitemaps](sitemaps.md) at their URLs, such as `sitemap.xml`.
+
 Localized error templates are also honored, so `resources/views/siteHandle/errors/*` is scanned before `resources/views/errors/*`.
 Unlike earlier versions of Craft, the location of error templates cannot be customized.
 
@@ -399,5 +401,7 @@ Enabling the `headlessMode` setting skips three routing steps:
 - No lookup is done against known element URIs;
 - [Project config routes](#project-config) are ignored;
 - The `resources/views/` folder is not checked for matching paths;
+
+Craft doesn’t serve [XML sitemaps](sitemaps.md) in headless mode, either. Front ends can get them with the [`sitemap` GraphQL query](sitemaps.md#headless-front-ends).
 
 Even when your Craft instance hosts no valid front-end URLs, you must access the control panel via its path (`/admin`, by default)—or set `cpTrigger` to `null` or `''` (an empty string).

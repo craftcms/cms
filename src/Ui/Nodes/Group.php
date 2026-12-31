@@ -91,6 +91,12 @@ class Group extends Container implements FieldGridItem
 
     private ?string $outlet = null;
 
+    private ?string $summary = null;
+
+    private int $headerCount = 0;
+
+    private bool $expandable = true;
+
     public static function renderHtml(NodePayload $node, UiPayload $payload, UiHtmlRenderer $renderer): string
     {
         $label = $node->props['label'] ?? null;
@@ -143,7 +149,7 @@ class Group extends Container implements FieldGridItem
 
         if ($collapsible) {
             return Html::tag('craft-disclosure', $children, [
-                'label' => $label,
+                'label' => isset($node->props['summary']) ? "$label {$node->props['summary']}" : $label,
                 // Without the Vue form, nothing would point to an error in a closed group.
                 'open' => ($node->props['expanded'] ?? false) || $renderer->nodeHasErrors($node, $payload),
                 'heading-level' => $heading ? $level : null,
@@ -307,6 +313,44 @@ class Group extends Container implements FieldGridItem
         return $this;
     }
 
+    /**
+     * Whether a collapsible group can be expanded. When it can't, the group stays collapsed and its expand button is
+     * disabled, such as while a header lightswitch has the group's settings turned off. Ignored unless the group is
+     * {@see self::collapsible()}.
+     */
+    public function expandable(bool $expandable = true): static
+    {
+        $this->expandable = $expandable;
+
+        return $this;
+    }
+
+    /**
+     * Short text beside a collapsible group's label, such as how many filters it holds, so the group can be scanned
+     * while it's collapsed. Ignored unless the group is {@see self::collapsible()}.
+     */
+    public function summary(?string $summary): static
+    {
+        $this->summary = $summary;
+
+        return $this;
+    }
+
+    /**
+     * Renders nodes on a collapsible group's header row, after the button that expands it, such as a lightswitch that
+     * turns the group's settings on. They stay visible and focusable while the group is collapsed. Ignored unless the
+     * group is {@see self::collapsible()}.
+     */
+    public function header(Node ...$nodes): static
+    {
+        $children = $this->nodeList();
+        array_splice($children, $this->headerCount, 0, $nodes);
+        $this->setNodeList($children);
+        $this->headerCount += count($nodes);
+
+        return $this;
+    }
+
     /** How wide the group itself should be within its own container. */
     public function width(FieldWidth|int|null $width): static
     {
@@ -358,7 +402,8 @@ class Group extends Container implements FieldGridItem
         return [
             'label' => $this->label,
             ...($this->collapsible && ! $this->asField ? ['collapsible' => true] : []),
-            ...($this->collapsible && ! $this->asField && $this->expanded ? ['expanded' => true] : []),
+            ...($this->collapsible && ! $this->asField && $this->expanded && $this->expandable ? ['expanded' => true] : []),
+            ...($this->collapsible && ! $this->asField && ! $this->expandable ? ['expandable' => false] : []),
             ...($this->collapsible && ! $this->asField && $this->heading ? ['heading' => true] : []),
             ...($this->asField ? ['asField' => true] : []),
             ...($this->flat && ! $this->asField ? ['flat' => true] : []),
@@ -375,6 +420,7 @@ class Group extends Container implements FieldGridItem
                 'width' => $this->width,
                 'dependsOn' => $this->dependsOn,
                 'outlet' => $this->outlet,
+                ...($this->collapsible && ! $this->asField ? ['summary' => $this->summary, 'headerCount' => $this->headerCount ?: null] : []),
             ]),
             ...$this->layoutProps(),
             ...$this->visibilityProps(),

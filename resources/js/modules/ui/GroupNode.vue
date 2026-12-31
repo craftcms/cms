@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import '@craftcms/ui/components/button/button';
   import '@craftcms/ui/components/field/field';
   import '@craftcms/ui/components/field-group/field-group';
   import '@craftcms/ui/components/disclosure/disclosure';
@@ -18,8 +19,8 @@
   } from 'vue';
   import {useDelayedLoading} from '@/common/composables/useDelayedLoading';
   import UiLayoutList from './UiLayoutList.vue';
-  import {collapsedState, rememberCollapsedState} from './collapsedSections';
   import UiNodeList from './UiNodeList.vue';
+  import {collapsedState, rememberCollapsedState} from './collapsedSections';
   import type {UiLayout} from './layout';
   import {useOptionalUiRenderer} from './renderer/context';
   import {useOutlets} from './outlets';
@@ -41,6 +42,12 @@
     showStatus?: boolean;
     collapsible?: boolean;
     expanded?: boolean;
+    /** False keeps a collapsible group collapsed, with its expand button disabled. */
+    expandable?: boolean;
+    /** Text beside a collapsible group's label, shown while it's collapsed. */
+    summary?: string;
+    /** How many leading children render on a collapsible group's header row. */
+    headerCount?: number;
     /** Puts a collapsible group's button in a heading — see `Nodes\Group::heading()`. */
     heading?: boolean;
     /** Sets the group apart from the fields around it — see `Nodes\Group::viewMode()`. */
@@ -160,6 +167,38 @@
   const outlet = outlets.outlet(() => props.node.props.outlet);
   const outletPending = outlets.pending(() => props.node.props.outlet);
   const mounted = useMounted();
+  const headerCount = computed(() =>
+    props.node.props.collapsible ? (props.node.props.headerCount ?? 0) : 0
+  );
+  const headerNodes = computed(() =>
+    (props.node.children ?? []).slice(0, headerCount.value)
+  );
+  const bodyNodes = computed(() =>
+    (props.node.children ?? []).slice(headerCount.value)
+  );
+  const locked = computed(
+    () =>
+      Boolean(props.node.props.collapsible) &&
+      props.node.props.expandable === false
+  );
+  const customInvoker = computed(
+    () =>
+      Boolean(props.node.props.collapsible) &&
+      (headerCount.value > 0 ||
+        Boolean(props.node.props.summary) ||
+        locked.value)
+  );
+  /** A collapsible group with only header children has nothing to expand, so it renders as a plain row. */
+  const headerOnly = computed(
+    () => headerCount.value > 0 && bodyNodes.value.length === 0
+  );
+  const container = ref<HTMLElement & {hide?: () => void}>();
+
+  watch(locked, (isLocked) => {
+    if (isLocked) {
+      container.value?.hide?.();
+    }
+  });
 
   /** The group's fields, including ones in groups within it, but not the ones nested in a field. */
   const fields = computed(() => {
@@ -358,13 +397,17 @@
     <component
       v-else
       :is="
-        node.props.collapsible
-          ? 'craft-disclosure'
-          : node.props.label && node.props.fieldset
-            ? 'fieldset'
-            : 'div'
+        headerOnly
+          ? 'div'
+          : node.props.collapsible
+            ? 'craft-disclosure'
+            : node.props.label && node.props.fieldset
+              ? 'fieldset'
+              : 'div'
       "
-      :label="node.props.collapsible ? node.props.label : undefined"
+      :label="
+        node.props.collapsible && !customInvoker ? node.props.label : undefined
+      "
       :heading-level="isCollapsibleHeading ? headingLevel : undefined"
       :appearance="
         node.props.collapsible && (isCollapsibleHeading || isFramed)
@@ -375,11 +418,15 @@
       :role="isNamedGroup || isLabelHidden ? 'group' : undefined"
       :aria-label="isLabelHidden ? node.props.label : undefined"
       :aria-labelledby="isNamedGroup ? labelId : undefined"
-      .open="node.props.collapsible ? open : undefined"
+      ref="container"
+      .open="
+        node.props.collapsible && !headerOnly ? !locked && open : undefined
+      "
       :class="{
         [`width-${node.props.width}`]: Boolean(node.props.width),
         hidden: Boolean(node.props.hidden),
         'group-container': true,
+        'group-has-header': headerCount > 0,
         'collapsible-heading': isCollapsibleHeading,
         [`group-view-mode group-view-mode--${node.props.viewMode}`]: Boolean(
           node.props.viewMode && (isFramed || !node.props.collapsible)
@@ -389,7 +436,7 @@
       :data-ui-node="node.uid"
       :aria-busy="showLoading || undefined"
       v-on="
-        node.props.collapsible
+        node.props.collapsible && !headerOnly
           ? {
               click: onDisclosureClick,
               // Popovers and tooltips within it fire these too, and they bubble.
@@ -401,8 +448,44 @@
           : {}
       "
     >
+      <span v-if="headerOnly" class="group-invoker group-row-label">
+        {{ node.props.label }}
+        <span v-if="node.props.summary" class="group-summary">{{
+          node.props.summary
+        }}</span>
+      </span>
+      <craft-button
+        v-else-if="customInvoker"
+        slot="invoker"
+        type="button"
+        variant="plain"
+        flush
+        icon="chevron-right"
+        icon-position="suffix"
+        class="group-invoker"
+        .disabled="locked"
+      >
+        {{ node.props.label }}
+        <span v-if="node.props.summary" class="group-summary">{{
+          node.props.summary
+        }}</span>
+      </craft-button>
+      <div v-if="headerCount > 0" slot="invoker" class="group-header">
+        <UiNodeList
+          layout="none"
+          :nodes="headerNodes"
+          :values="values"
+          :errors="errors"
+          :touched-paths="touchedPaths"
+          :scope="scope"
+          :refreshable="refreshable"
+          @change="emit('change', $event)"
+        />
+      </div>
       <div
-        v-if="node.props.collapsible && fieldsWithErrors.length > 0"
+        v-if="
+          node.props.collapsible && !headerOnly && fieldsWithErrors.length > 0
+        "
         slot="summary"
       >
         <strong class="group-errors">
@@ -433,6 +516,7 @@
         </component>
       </template>
       <UiLayoutList
+        v-if="!headerOnly"
         :slot="node.props.collapsible ? 'content' : undefined"
         :layout="
           node.props.layout ??
@@ -444,7 +528,7 @@
             : undefined
         "
         :class="{'group-fields-loading': showLoading}"
-        :nodes="node.children ?? []"
+        :nodes="bodyNodes"
         :values="values"
         :errors="errors"
         :touched-paths="touchedPaths"
@@ -512,6 +596,33 @@
   .group-fields-loading > :deep(:not(craft-field-group)),
   .group-fields-loading > :deep(craft-field-group > *) {
     opacity: 0.5;
+  }
+
+  .group-has-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--c-spacing-md);
+  }
+
+  .group-has-header > [slot='content'] {
+    grid-column: 1 / -1;
+  }
+
+  .group-invoker {
+    justify-self: start;
+    min-width: 0;
+  }
+
+  /* Matches the plain craft-button invoker that expandable rows get. */
+  .group-row-label {
+    color: var(--c-color-neutral-on-quiet);
+  }
+
+  .group-summary {
+    margin-inline-start: var(--c-spacing-sm);
+    color: var(--c-text-quiet);
+    font-weight: normal;
   }
 
   .group-spinner {

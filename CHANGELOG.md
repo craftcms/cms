@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added automatic XML sitemaps at `sitemap.xml`, with a shared index per host and per-site, paginated sitemaps for each section with URLs and, once included, each volume with public URLs. Craft serves sitemaps only as a fallback when nothing else handles the URL, skips them when disabled or when `disallowRobots` or `headlessMode` is enabled, and exposes them to headless front ends through the `sitemap` GraphQL query (“Query for XML sitemaps”). Sitemap responses can be cached by CDNs for an hour.
+- Added Settings → Sitemaps, where administrators can enable or disable XML sitemaps, set the number of URLs per page, exclude sections or plugin sources, include volumes, and filter channel and structure entries or volume assets with a condition. Craft builds sitemaps as a logged-out visitor, so the condition doesn’t offer rules that depend on the current user, such as “Viewable”.
+- Added the `sitemaps_get` and `sitemaps_update` MCP tools for reading and updating Settings → Sitemaps as an administrator.
 - Added the `markdownResponses` config setting for serving Markdown versions of front-end pages, configured with `CraftCms\Cms\Config\MarkdownResponsesConfig`. When enabled, `.md` URLs return pages as Markdown, with `index.md` for the home page. Requests with an `Accept: text/markdown` header receive Markdown at the page’s URL. Craft redirects user agents matching `detectViaUserAgents` to the `.md` URL, advertises it on HTML responses with a `Link` header, and caches converted Markdown for guests until it expires or an element on the page changes. The “Markdown responses” option in Utilities → Clear Caches clears the cache, and templates can return their own Markdown by setting a `text/markdown` content type.
 - Added the `|markdownUrl` Twig filter, which returns a page’s `.md` URL, or `null` when `.md` URLs are disabled.
 - Sites and entry types now have a “Structured Data” tab for JSON-LD settings. A site’s tab sets the organization or person that publishes it, with its name, logo, and profile links. An entry type’s tab sets the schema.org type of its entries, which defaults to `Article`, and maps its fields to that type’s properties. It lists each type’s most common properties first and leaves out properties that are already mapped, and a new mapping starts with `description` and `image`. Article entry types can also publish their authors’ names, which is off by default.
@@ -13,6 +16,9 @@
 - Field layouts can now have Layout Group elements, which hold the fields dragged into them in a column, box, or pane, and can let authors collapse them. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
 - Added the `end-actions` slot to the `craft-field` component. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Added `CraftCms\Cms\Cp\Components\Field::endActions()`. ([#22397](https://github.com/craftcms/cms/pull/22397))
+- Added `CraftCms\Cms\Sitemap\SitemapSources`, `CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface`, `CraftCms\Cms\Sitemap\Contracts\ElementSitemapSourceInterface`, and `CraftCms\Cms\Sitemap\Sources\ElementSitemapSource` so plugins can register custom sitemap sources, with optional element criteria on Settings → Sitemaps.
+- Added `CraftCms\Cms\Sitemap\Events\SitemapRendering` and `CraftCms\Cms\Sitemap\Events\SitemapUrlResolving` events for replacing a sitemap response or modifying and excluding individual URLs.
+- Added `CraftCms\Cms\Element\Conditions\ElementCondition::$excludedRuleTypes` to hide specific rule types from the condition builder.
 - Added `CraftCms\Cms\MarkdownResponses\MarkdownConverters`. Plugins can register HTML-to-Markdown converter drivers with its `extend()` method.
 - Added the `CraftCms\Cms\MarkdownResponses\Events\MarkdownConverting` and `MarkdownConverted` events.
 - Added `CraftCms\Cms\JsonLd\Events\SchemaGraphResolving`, for changing a page’s JSON-LD graph.

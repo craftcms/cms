@@ -101,6 +101,14 @@ class Settings
             ];
         }
 
+        if (app(Experiments::class)->isInstalled('sitemaps')) {
+            $settings[$label]['sitemaps'] = [
+                'url' => route('craft.cp.settings.sitemaps.index'),
+                'iconName' => 'sitemap',
+                'label' => t('Sitemaps'),
+            ];
+        }
+
         $settings[$label]['users'] = [
             'iconName' => 'user-group',
             'label' => t('Users'),

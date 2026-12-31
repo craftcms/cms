@@ -163,6 +163,7 @@ module.exports = {
         'system/plugins',
         'system/cli',
         'system/routing',
+        'system/sitemaps',
         'system/oauth',
         'system/ai',
         'system/mcp',
