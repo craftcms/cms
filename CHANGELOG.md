@@ -12,6 +12,7 @@
 - Fixed an error that occurred when reverting an entry to a revision whose entry type was no longer available in its section. ([#22376](https://github.com/craftcms/cms/pull/22376))
 - Fixed a bug where entries could be placed under the wrong parent, and structures could become corrupted, when entries in the same structure were saved at the same time. ([#22368](https://github.com/craftcms/cms/issues/22368))
 - Fixed a bug where entries could lose new fields’ values when saved in the same process that changed their entry type’s field layout. ([#22403](https://github.com/craftcms/cms/issues/22403))
+- Fixed a bug where assets’ alternative text wasn’t copied when they were added to another site, and could be lost for all sites the next time they were saved. ([#22427](https://github.com/craftcms/cms/issues/22427))
 
 ## 5.12.10 - 2026-12-30
 
