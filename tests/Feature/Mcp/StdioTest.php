@@ -6,6 +6,7 @@ use CraftCms\Cms\Activity\EventTypes\CommentCreated;
 use CraftCms\Cms\Activity\Models\ActivityEvent;
 use CraftCms\Cms\Ai\Models\AgentSkill;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
@@ -16,10 +17,13 @@ use CraftCms\Cms\Mcp\CapabilityRegistry;
 use CraftCms\Cms\Mcp\Events\CollectingAdminInstructions;
 use CraftCms\Cms\Mcp\StdioTransport;
 use CraftCms\Cms\ProjectConfig\ConfigStorage;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Json;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Tests\Support\McpCapabilities\Example;
 use CraftCms\Cms\User\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
@@ -274,7 +278,10 @@ it('sees records changed by other processes since an earlier message, and keeps 
             $uid = StdioTestOutput::$responses['create']['result']['structuredContent']['item']['uid'];
             DB::table('projectconfig')->where('path', "fields.$uid.instructions")->update(['value' => Json::encode('Changed elsewhere')]);
             DB::table('fields')->where('uid', $uid)->update(['instructions' => 'Changed elsewhere']);
-            app(ConfigStorage::class)->invalidate();
+            // Not ConfigStorage::invalidate(), which would also update this process's Info model
+            DB::table(Table::INFO)->update(['configVersion' => Str::random(12)]);
+            Cache::forget(ProjectConfig::STORED_CACHE_KEY);
+            Cache::forget(ProjectConfig::DIFF_CACHE_KEY);
         }
     };
     stream_wrapper_register('stdio-test-output', StdioTestOutput::class);
