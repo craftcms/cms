@@ -134,3 +134,14 @@ it('refuses reordering a peer entry’s authors without permission', function ()
     expect(executeAsAuthor($this->user, $mutation)['errors'][0]['message'])->toBe('Unable to perform the action.')
         ->and(authorIdsOf($this->entry))->toBe([$this->peer->id, $otherPeer->id]);
 });
+
+it('lets authenticated users query archived entries they can view', function (): void {
+    app(UserPermissions::class)->saveUserPermissions($this->user->id, ['accessCp', ...$this->permissions]);
+    DB::table(Table::ELEMENTS)->where('id', $this->entry->id)->update(['archived' => true]);
+    $user = UserModel::findOrFail($this->user->id);
+    actingAs($user);
+
+    $result = executeAsAuthor($user->asElement(), "{ entries(id: {$this->entry->id}, archived: true) { title } }");
+
+    expect($result['data']['entries'])->toBe([['title' => 'Peer entry']]);
+});
