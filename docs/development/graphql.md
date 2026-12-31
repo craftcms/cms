@@ -231,6 +231,7 @@ curl \
 Craft constructs the schema for an authorized request based on that user’s [permissions](../system/user-management.md#permissions) (and the token’s scopes), rather than a [predefined](#define-your-schemas) one.
 For example: entries in a section are only queryable if the user has the corresponding `viewEntries:{uuid}` permission; drafts, revisions, and disabled elements are only available to users with control panel access.
 The request runs as that user, so queries only return elements they can view, and mutations are only allowed if they can save, delete, or create drafts of the element in question.
+Nested entries, like those in Matrix and CKEditor fields, are returned when the user can view the entry they ultimately belong to. <Since ver="5.13.0" feature="Nested entries in authenticated GraphQL requests following their owners’ permissions" />
 
 ::: warning
 Category, tag, and global sets are not accessible via authenticated requests.
@@ -2257,6 +2258,9 @@ This is the interface implemented by all entries.
 | `prev`| `EntryInterface` | Returns the previous element relative to this one, from a given set of criteria.
 | `next`| `EntryInterface` | Returns the next element relative to this one, from a given set of criteria.
 | `enabledForSite`| `Boolean` | Whether the element is enabled for the site.
+| `jsonLd`| `String` | The [JSON-LD](json-ld.md#headless-sites) graph of the entry’s page, as JSON, or `null` if the entry has no URL.
+| `breadcrumbs`| `[Breadcrumb!]!` | The breadcrumb trail of the entry’s page, from the homepage to the entry. It’s empty when the trail has fewer than two items.
+| `openGraph`| `[MetaTag!]!` | The [Open Graph](open-graph.md) and X card tags for the entry’s page. It’s empty if the entry has no URL.
 
 
 ### The `GlobalSetInterface` interface

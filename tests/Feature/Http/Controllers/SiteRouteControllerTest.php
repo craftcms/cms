@@ -85,7 +85,8 @@ it('fills in the page lifecycle placeholders in views from matched element contr
 
     $this->get('/lifecycle-controller-route-entry')
         ->assertOk()
-        ->assertSee('<head><meta name="controller-route-head"></head>', false)
+        // JSON-LD follows the view's own head HTML
+        ->assertSee('<head><meta name="controller-route-head">', false)
         ->assertSee('<script>controllerRouteBodyEnd()</script>', false)
         ->assertDontSee(PageLifecycle::HEAD_PLACEHOLDER, false)
         ->assertDontSee(PageLifecycle::BODY_BEGIN_PLACEHOLDER, false)

@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http\Controllers\Settings;
 
+use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Cp\Data\NavItem;
 use CraftCms\Cms\Cp\SelectOptions;
 use CraftCms\Cms\Database\Table as DbTable;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
+use CraftCms\Cms\JsonLd\Data\SiteSchema;
+use CraftCms\Cms\JsonLd\Validation\Rules\SchemaTypeRule;
+use CraftCms\Cms\JsonLd\Vocabulary;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Site\Models\Site as SiteModel;
@@ -20,17 +25,20 @@ use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
+use CraftCms\Cms\Ui\Controls\AssetSelect;
 use CraftCms\Cms\Ui\Controls\BooleanMenu;
 use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\Combobox;
 use CraftCms\Cms\Ui\Controls\Handle;
 use CraftCms\Cms\Ui\Controls\Lightswitch;
+use CraftCms\Cms\Ui\Controls\Table as TableControl;
 use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\HiddenField;
+use CraftCms\Cms\Ui\Nodes\Tab;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
@@ -53,6 +61,22 @@ readonly class SitesController
     use RespondsWithFlash;
 
     private bool $readOnly;
+
+    /**
+     * Publisher types to list first. The other organization and person types follow them.
+     *
+     * @var list<string>
+     */
+    private const array COMMON_SCHEMA_TYPES = [
+        'Organization',
+        'Person',
+        'Corporation',
+        'LocalBusiness',
+        'NewsMediaOrganization',
+        'EducationalOrganization',
+        'NGO',
+        'GovernmentOrganization',
+    ];
 
     public function __construct(
         GeneralConfig $generalConfig,
@@ -213,6 +237,14 @@ readonly class SitesController
         $request->validate([
             'siteId' => ['nullable', Rule::exists(DbTable::SITES, 'id')],
             'group' => ['required', 'integer', Rule::exists(DbTable::SITEGROUPS, 'id')->whereNull('dateDeleted')],
+            'schema' => ['sometimes', 'array'],
+            'schema.type' => ['nullable', 'string', new SchemaTypeRule(['Organization', 'Person'])],
+            'schema.name' => ['nullable', 'string'],
+            'schema.logo' => ['nullable', 'array'],
+            'schema.logo.*' => ['integer'],
+            'schema.sameAs' => ['nullable', 'array'],
+            'schema.sameAs.*' => ['array'],
+            'schema.sameAs.*.url' => ['nullable', 'url'],
         ]);
 
         $siteId = $request->input('siteId');
@@ -232,6 +264,10 @@ readonly class SitesController
         $site->enabled = $request->input('enabled', true);
         $site->hasUrls = $request->boolean('hasUrls');
         $site->baseUrl = $request->input('baseUrl');
+
+        if (is_array($schema = $request->input('schema'))) {
+            $site->schema = $this->postedSchema($schema);
+        }
 
         if (! $this->sites->saveSite($site)) {
             throw ValidationException::withMessages($site->errors()->getMessages());
@@ -329,7 +365,6 @@ readonly class SitesController
         }
 
         $nodes = [
-            HiddenField::make('siteId'),
             $group,
             Field::make(t('Name'), Text::make('name')
                 ->textExpanderTriggers(SelectOptions::getEnvTextExpanderTriggers()))
@@ -395,7 +430,13 @@ readonly class SitesController
             ])->dependsOn('hasUrls');
         }
 
-        return $this->uiResolver->resolve(Ui::make($nodes), new UiContext(
+        $ui = Ui::make([
+            HiddenField::make('siteId'),
+            Tab::make('settings', t('Settings'), $nodes),
+            ...(app(Experiments::class)->isInstalled('structuredData') ? [$this->structuredDataTab()] : []),
+        ]);
+
+        return $this->uiResolver->resolve($ui, new UiContext(
             values: $values,
             mode: $this->readOnly ? ControlMode::ReadOnly : ControlMode::Editable,
             refreshable: ! $this->readOnly,
@@ -415,6 +456,74 @@ readonly class SitesController
             'primary' => $site->primary,
             'hasUrls' => $site->hasUrls,
             'baseUrl' => $site->getBaseUrl(false) ?? '',
+            'schema' => $this->schemaValues(SiteSchema::forSite($site)),
         ];
+    }
+
+    /**
+     * Returns the Structured Data tab, which sets what the site represents in its JSON-LD.
+     */
+    private function structuredDataTab(): Tab
+    {
+        return Tab::make('structured-data', t('Structured Data'), [
+            Field::make(t('Publisher Type'), Combobox::make(['schema', 'type'])
+                ->clearable()
+                ->showAllOnEmpty()
+                ->placeholder(SiteSchema::DEFAULT_TYPE)
+                ->options(array_map(fn (string $type): array => ['label' => $type, 'value' => $type], array_values(array_unique([
+                    ...self::COMMON_SCHEMA_TYPES,
+                    ...array_filter(app(Vocabulary::class)->types(), SiteSchema::isValidType(...)),
+                ])))))
+                ->instructions(t('The {url} type of the organization or person the site represents.', [
+                    'url' => '[schema.org](https://schema.org/Organization)',
+                ])),
+            Field::make(t('Publisher Name'), Text::make(['schema', 'name']))
+                ->instructions(t('Leave blank to use the site’s name.')),
+            Field::make(t('Logo'), AssetSelect::make(['schema', 'logo'])
+                ->elementType(Asset::class)
+                ->criteria(['kind' => 'image'])
+                ->limit(1))
+                ->instructions(t('The organization’s logo, or the person’s photo.')),
+            Field::make(t('Profiles'), TableControl::make(['schema', 'sameAs'])
+                ->columns(['url' => ['heading' => t('URL'), 'type' => 'url']])
+                ->addRowLabel(t('Add a profile'))
+                ->allowAdd()
+                ->allowDelete()
+                ->allowReorder())
+                ->instructions(t('Links to the organization’s or person’s profiles elsewhere, such as social networks or Wikipedia.')),
+        ]);
+    }
+
+    /**
+     * @return array{type: string, name: string, logo: list<int>, sameAs: list<array{url: string}>}
+     */
+    private function schemaValues(SiteSchema $schema): array
+    {
+        $logo = $schema->logo !== null ? Asset::find()->uid($schema->logo)->status(null)->one() : null;
+
+        return [
+            'type' => $schema->type !== SiteSchema::DEFAULT_TYPE ? $schema->type : '',
+            'name' => $schema->name ?? '',
+            'logo' => $logo !== null ? [$logo->id] : [],
+            'sameAs' => array_map(fn (string $url): array => ['url' => $url], $schema->sameAs),
+        ];
+    }
+
+    /**
+     * Converts the posted JSON-LD settings to their stored form, without default values. The logo is stored by its UID.
+     *
+     * @param  array{type?: ?string, name?: ?string, logo?: ?list<int|string>, sameAs?: ?list<array{url?: ?string}>}  $posted
+     * @return array{type?: string, name?: string, logo?: string, sameAs?: list<string>}
+     */
+    private function postedSchema(array $posted): array
+    {
+        $logoId = $posted['logo'][0] ?? null;
+
+        return SiteSchema::fromConfig([
+            'type' => $posted['type'] ?? null,
+            'name' => $posted['name'] ?? null,
+            'logo' => $logoId !== null ? Asset::find()->id((int) $logoId)->status(null)->one()?->uid : null,
+            'sameAs' => array_column($posted['sameAs'] ?? [], 'url'),
+        ])->toConfig();
     }
 }

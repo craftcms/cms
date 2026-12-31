@@ -2,9 +2,21 @@
 
 ## Unreleased
 
+- Sites and entry types now have a “Structured Data” tab for JSON-LD settings. A site’s tab sets the organization or person that publishes it, with its name, logo, and profile links. An entry type’s tab sets the schema.org type of its entries, which defaults to `Article`, and maps its fields to that type’s properties. It lists each type’s most common properties first and leaves out properties that are already mapped, and a new mapping starts with `description` and `image`. Article entry types can also publish their authors’ names, which is off by default.
+- Twig pages, and Blade pages whose layout prints `@craftHead`, now get a JSON-LD graph in their `<head>`. It describes the site’s publisher, the site, the page, the page’s breadcrumb trail, and the entry as its entry type’s schema.org type, filled from its mapped fields. The breadcrumb trail runs from the homepage, through the entry’s structure ancestors or the elements its URI starts with, to the entry.
+- Added the `jsonLd` Twig global and `JsonLd` facade. Templates change the page’s graph with `add()`, `merge()`, `remove()`, `disable()`, and `use()`, and `{% cache %}` tags replay those calls. Craft adds the graph to the `<head>` of Twig pages and of Blade pages whose layout prints `@craftHead`, and `breadcrumbs()` returns the breadcrumb trail for templates that show it.
+- Added the `og` Twig global and `Og` facade, for a page’s Open Graph and X card tags. Templates set values with `set()`, `tag()`, and `fromElement()`, which reads the entry type’s mapped fields, and `{% cache %}` tags replay those calls. Craft adds the tags to the `<head>` of pages that set any.
+- Entries now have `jsonLd`, `breadcrumbs`, and `openGraph` GraphQL fields, so headless front ends can print the same JSON-LD graph, breadcrumb trail, and Open Graph and X card tags as Twig pages.
+- Added the `images.shareTransform` config setting, which sets the transform for Open Graph and X card images. It defaults to a 1200×630 crop.
 - Field layouts can now have Layout Group elements, which hold the fields dragged into them in a column, box, or pane, and can let authors collapse them. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
 - Added the `end-actions` slot to the `craft-field` component. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Added `CraftCms\Cms\Cp\Components\Field::endActions()`. ([#22397](https://github.com/craftcms/cms/pull/22397))
+- Added `CraftCms\Cms\JsonLd\Events\SchemaGraphResolving`, for changing a page’s JSON-LD graph.
+- Added `CraftCms\Cms\JsonLd\Vocabulary`, for checking schema.org types and their properties.
+- Added `CraftCms\Cms\OpenGraph\Events\OpenGraphTagsRendering`, for changing a page’s Open Graph and X card tags.
+- Added `CraftCms\Cms\PageMeta\Events\BreadcrumbsResolving`, for changing a page’s breadcrumb trail.
+- Added `CraftCms\Cms\PageMeta\CallRecorders`, for page state that `{% cache %}` tags replay.
+- Added `CraftCms\Cms\View\Events\PagePlaceholdersReplacing`.
 - Added `CraftCms\Cms\FieldLayout\FieldLayoutTab::layoutGroup()`. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
 - Added `CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroup`. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
 - Added `CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroupEnd`. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
@@ -21,6 +33,7 @@
 - Added `CraftCms\Cms\Section\Sections::resolveSection()`.
 - Added `CraftCms\Cms\Site\Sites::resolveSite()`.
 - `CraftCms\Cms\User\UserGroups::resolveGroup()` now accepts `CraftCms\Cms\User\Data\UserGroup` objects, and has a `$by` argument for limiting which identifier types are accepted.
+- GraphQL requests authenticated as a user now return nested entries within entries the user can view, even if they can’t view every section. ([#22415](https://github.com/craftcms/cms/pull/22415))
 - Changed GraphQL and MCP queries for nested entries to check their primary owners. ([#22419](https://github.com/craftcms/cms/pull/22419))
 - Fixed a bug where GraphQL queries for CKEditor fields’ `entries` returned no nested entries. ([#22407](https://github.com/craftcms/cms/pull/22407))
 - Fixed a bug where “Hide” checkboxes in field layout elements’ settings weren’t right-aligned. ([#22397](https://github.com/craftcms/cms/pull/22397))
@@ -40,6 +53,7 @@
 - Fixed a bug where the `@craftRequireLogin`, `@craftRequireAdmin`, and `@craftRequirePermission` Blade directives could return a 500 error when denying access. ([#22388](https://github.com/craftcms/cms/pull/22388))
 - Fixed a bug where messages that Yii-based plugins logged in queue jobs weren’t saved when the control panel ran the jobs. ([#22402](https://github.com/craftcms/cms/issues/22402))
 - Fixed a bug where the stdio MCP server rejected every configuration change after another process changed the project config. ([#22401](https://github.com/craftcms/cms/issues/22401))
+- Fixed a bug where pasting a copied draft in an element index created a published element instead of a draft. ([#22423](https://github.com/craftcms/cms/issues/22423))
 - Fixed a bug where Number fields that format numbers for a locale didn’t offer to paste plain numbers. ([#22341](https://github.com/craftcms/cms/pull/22341))
 
 ## 6.0.0-beta.7 - 2026-12-30

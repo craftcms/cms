@@ -21,7 +21,9 @@ use CraftCms\Cms\Field\FieldsServiceProvider;
 use CraftCms\Cms\FieldLayout\FieldLayoutServiceProvider;
 use CraftCms\Cms\Gql\GqlServiceProvider;
 use CraftCms\Cms\Import\ImportServiceProvider;
+use CraftCms\Cms\JsonLd\JsonLdServiceProvider;
 use CraftCms\Cms\Mcp\McpServiceProvider;
+use CraftCms\Cms\OpenGraph\OpenGraphServiceProvider;
 use CraftCms\Cms\Plugin\PluginServiceProvider;
 use CraftCms\Cms\ProjectConfig\ProjectConfigServiceProvider;
 use CraftCms\Cms\Queue\QueueServiceProvider;
@@ -76,6 +78,8 @@ class CraftServiceProvider extends AggregateServiceProvider
         FieldsServiceProvider::class,
         FieldLayoutServiceProvider::class,
         SectionServiceProvider::class,
+        JsonLdServiceProvider::class,
+        OpenGraphServiceProvider::class,
         EntryServiceProvider::class,
         WorkflowServiceProvider::class,
         UserReviewServiceProvider::class,

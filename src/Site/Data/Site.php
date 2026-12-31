@@ -6,6 +6,8 @@ namespace CraftCms\Cms\Site\Data;
 
 use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Component\Contracts\Chippable;
+use CraftCms\Cms\JsonLd\Data\SiteSchema;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Site\Validation\SiteRules;
 use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Support\Facades\I18N;
@@ -80,6 +82,14 @@ class Site extends Component implements Chippable, Stringable
     public bool $hasUrls = true;
 
     public int $sortOrder = 1;
+
+    /**
+     * @var array<string, mixed>|null The site’s JSON-LD settings, or `null` until they’re loaded from project
+     *                                config
+     *
+     * @see self::getSchema()
+     */
+    public ?array $schema = null;
 
     public ?string $uid = null;
 
@@ -229,7 +239,31 @@ class Site extends Component implements Chippable, Stringable
             'sortOrder' => $this->sortOrder,
             'primary' => $this->primary,
             'enabled' => $this->getEnabled(false),
+            // Leave the key out when it has the defaults, so existing sites’ config doesn’t change
+            ...($this->getSchema() !== [] ? ['schema' => $this->getSchema()] : []),
         ];
+    }
+
+    /**
+     * Returns the site’s JSON-LD settings: its `type`, such as `Organization` or `Person`, and optionally its `name`,
+     * the UID of its `logo` asset, and its `sameAs` URLs.
+     *
+     * Only project config stores them, so they load the first time they’re needed rather than with every site.
+     *
+     * @return array<string, mixed>
+     *
+     * @see SiteSchema
+     */
+    public function getSchema(): array
+    {
+        if ($this->schema === null) {
+            $schema = $this->uid !== null
+                ? app(ProjectConfig::class)->get(ProjectConfig::PATH_SITES.".$this->uid.schema")
+                : null;
+            $this->schema = is_array($schema) ? $schema : [];
+        }
+
+        return $this->schema;
     }
 
     /** @return array<string, mixed> */
