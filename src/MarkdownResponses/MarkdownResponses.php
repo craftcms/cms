@@ -7,14 +7,16 @@ namespace CraftCms\Cms\MarkdownResponses;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Site\Sites;
 use CraftCms\Cms\Support\Str;
-use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Http\Request;
 use League\Uri\Uri;
 
 /**
+ * It depends on the current site, so it’s scoped to the request.
+ *
  * @since 6.0.0
  */
-#[Singleton]
+#[Scoped]
 readonly class MarkdownResponses
 {
     /** The request attribute that marks requests whose URL ended in `.md`. */

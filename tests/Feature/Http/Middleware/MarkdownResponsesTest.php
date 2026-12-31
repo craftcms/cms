@@ -133,6 +133,37 @@ it('does not cache Markdown rendered for logged-in users', function () {
     expect($this->get('/account.md')->getContent())->not->toBe($userMarkdown);
 });
 
+it('only caches guest Markdown that other guests may share', function () {
+    File::put($this->tempDir.'/shared.twig', '<p>{{ random() }}</p>');
+    File::put($this->tempDir.'/private.twig', '{% header "Cache-Control: private" %}<p>{{ random() }}</p>');
+    File::put($this->tempDir.'/no-store.twig', '{% header "Cache-Control: no-store" %}<p>{{ random() }}</p>');
+    File::put($this->tempDir.'/form.twig', '<p>{{ random() }}</p><form>{{ csrfInput() }}</form>');
+    $isCached = function (string $uri, array $headers = []): bool {
+        $first = $this->get($uri, $headers)->assertOk()->getContent();
+
+        return $this->get($uri, $headers)->assertOk()->getContent() === $first;
+    };
+
+    expect($isCached('/shared.md'))->toBeTrue()
+        ->and($isCached('/private.md'))->toBeFalse()
+        ->and($isCached('/no-store.md'))->toBeFalse()
+        ->and($isCached('/form.md'))->toBeFalse()
+        ->and($isCached('/shared.md?visitor=1', ['Cookie' => config('session.cookie').'=abc']))->toBeFalse()
+        ->and($isCached('/shared.md?visitor=2', ['Authorization' => 'Bearer abc']))->toBeFalse();
+});
+
+it('keeps the Markdown content type and caching policy when the page sets its own headers', function () {
+    File::put($this->tempDir.'/headers.twig', '{% header "Content-Type: text/html; charset=UTF-8" %}{% header "Cache-Control: public, max-age=60" %}{% header "Vary: Accept-Language" %}<h1>Headers</h1>');
+
+    $this->get('/headers.md')->assertOk()->assertHeader('Content-Type', 'text/markdown; charset=UTF-8');
+    $viaAccept = $this->get('/headers', ['Accept' => 'text/markdown'])
+        ->assertOk()
+        ->assertHeader('Content-Type', 'text/markdown; charset=UTF-8');
+
+    expect($viaAccept->headers->get('Cache-Control'))->toContain('private')->not->toContain('public')
+        ->and($viaAccept->baseResponse->getVary())->toContain('Accept', 'Accept-Language');
+});
+
 it('builds .md URLs for pages and the home page', function () {
     $urls = app(MarkdownResponses::class);
 

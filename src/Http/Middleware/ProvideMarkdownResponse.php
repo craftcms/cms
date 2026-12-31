@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Http\Middleware;
 use Closure;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\ElementCaches;
+use CraftCms\Cms\Http\CacheControlInspector;
 use CraftCms\Cms\Http\ResponseHeaders;
 use CraftCms\Cms\MarkdownResponses\Events\MarkdownConverted;
 use CraftCms\Cms\MarkdownResponses\Events\MarkdownConverting;
@@ -52,7 +53,7 @@ readonly class ProvideMarkdownResponse
             return $this->handleHtmlRequest($request, $next);
         }
 
-        $cacheKey = $this->shouldCache() ? $this->markdownResponses->cacheKey($request) : null;
+        $cacheKey = $this->shouldCache($request) ? $this->markdownResponses->cacheKey($request) : null;
 
         if ($cacheKey !== null && is_string($markdown = DependencyCache::get($cacheKey))) {
             return $this->markdownResponse($markdown, $viaAccept);
@@ -92,7 +93,7 @@ readonly class ProvideMarkdownResponse
         $converted = new MarkdownConverted($request, $this->converters->convert($event->html));
         event($converted);
 
-        if ($cacheKey !== null && $event->cache) {
+        if ($cacheKey !== null && $event->cache && $this->isShareable($request, $response)) {
             $duration = Cms::config()->markdownResponses->cacheDuration;
 
             if ($maxDuration !== null) {
@@ -163,13 +164,41 @@ readonly class ProvideMarkdownResponse
     }
 
     /**
-     * Logged-in users skip the cache because the cache key is shared and authenticated pages can vary.
+     * Requests from logged-in users, or with a session cookie or `Authorization` header, skip the cache, because the
+     * cache key is shared and their pages can vary.
      */
-    private function shouldCache(): bool
+    private function shouldCache(Request $request): bool
     {
         return Cms::config()->markdownResponses->cache
             && ! Cms::config()->devMode
-            && ! craftAuth()->check();
+            && ! craftAuth()->check()
+            && ! $request->headers->has('Authorization')
+            && ! $request->cookies->has((string) config('session.cookie'));
+    }
+
+    /**
+     * Returns whether other visitors may get the page's Markdown: once the page's pending headers are applied, it
+     * doesn't restrict caching with `private`, `no-cache` or `no-store`, set cookies, or contain the session's CSRF
+     * token.
+     */
+    private function isShareable(Request $request, SymfonyResponse $response): bool
+    {
+        $probe = clone $response;
+        $this->responseHeaders->applyTo($probe, $request);
+        $headers = $probe->headers;
+
+        if ($headers->getCookies() !== [] || $headers->hasCacheControlDirective('no-store')) {
+            return false;
+        }
+
+        // Symfony reports `no-cache, private` for a response that sets no directives, so only count ones code set
+        if (CacheControlInspector::isSet($headers) && ($headers->hasCacheControlDirective('private') || $headers->hasCacheControlDirective('no-cache'))) {
+            return false;
+        }
+
+        $token = $request->hasSession() ? $request->session()->token() : null;
+
+        return ! is_string($token) || $token === '' || ! str_contains((string) $probe->getContent(), $token);
     }
 
     private function isHtml(SymfonyResponse $response): bool
@@ -202,10 +231,24 @@ readonly class ProvideMarkdownResponse
 
     private function markdownResponse(string $markdown, bool $viaAccept): Response
     {
-        $response = new Response($markdown, 200, [
-            'Content-Type' => 'text/markdown; charset=UTF-8',
-            'X-Robots-Tag' => 'noindex',
-        ]);
+        $response = new Response($markdown);
+        $this->setMarkdownHeaders($response, $viaAccept);
+
+        // `SetHeaders` applies the page's pending headers, such as a `{% header %}` tag's, after this returns. Set the
+        // Markdown headers again after them, so they can't replace the content type or caching policy.
+        $this->responseHeaders->modify(function (SymfonyResponse $final) use ($response, $viaAccept): void {
+            if ($final === $response) {
+                $this->setMarkdownHeaders($final, $viaAccept);
+            }
+        });
+
+        return $response;
+    }
+
+    private function setMarkdownHeaders(SymfonyResponse $response, bool $viaAccept): void
+    {
+        $response->headers->set('Content-Type', 'text/markdown; charset=UTF-8');
+        $response->headers->set('X-Robots-Tag', 'noindex');
 
         $signals = Cms::config()->markdownResponses->contentSignals;
 
@@ -217,10 +260,8 @@ readonly class ProvideMarkdownResponse
 
         // The page URL also serves HTML, so shared caches must not store this Markdown response.
         if ($viaAccept) {
-            $response->headers->set('Vary', 'Accept');
+            $response->setVary(array_values(array_unique([...$response->getVary(), 'Accept'])));
             $response->headers->set('Cache-Control', 'private, no-cache');
         }
-
-        return $response;
     }
 }
