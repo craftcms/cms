@@ -250,6 +250,12 @@
 - `craft\base\McpOutputFieldInterface` has been replaced by `CraftCms\Cms\Field\Contracts\McpOutputFieldInterface`.
 - Updated `mcp/sdk` to 0.10. Its classes have moved to the `Mcp\Server`, `Mcp\Client`, and `Mcp\Schema` namespaces, and plugins’ MCP capabilities should update their imports, such as `Mcp\Server\Capability\Attribute\McpTool` and `Mcp\Server\Exception\ToolCallException`. The 0.9 class names still work, but are deprecated. ([#21836](https://github.com/craftcms/cms/pull/21836))
 
+#### Markdown Responses
+- Added the `markdownResponses` config setting for serving Markdown versions of front-end pages, configured with `CraftCms\Cms\Config\MarkdownResponsesConfig`. When enabled, `.md` URLs return pages as Markdown, with `index.md` for the home page. Requests with an `Accept: text/markdown` header receive Markdown at the page’s URL. Craft redirects user agents matching `detectViaUserAgents` to the `.md` URL, advertises it on HTML responses with a `Link` header, and caches converted Markdown for guests until it expires or an element on the page changes. The “Markdown responses” option in Utilities → Clear Caches clears the cache, and templates can return their own Markdown by setting a `text/markdown` content type.
+- Added the `|markdownUrl` Twig filter, which returns a page’s `.md` URL, or `null` when `.md` URLs are disabled.
+- Added `CraftCms\Cms\MarkdownResponses\MarkdownConverters`. Plugins can register HTML-to-Markdown converter drivers with its `extend()` method.
+- Added the `CraftCms\Cms\MarkdownResponses\Events\MarkdownConverting` and `MarkdownConverted` events.
+
 #### General
 - Sites and entry types now have a “Structured Data” tab for JSON-LD settings. A site’s tab sets the organization or person that publishes it, with its name, logo, and profile links. An entry type’s tab sets the schema.org type of its entries, which defaults to `Article`, and maps its fields to that type’s properties. It lists each type’s most common properties first and leaves out properties that are already mapped, and a new mapping starts with `description` and `image`. Article entry types can also publish their authors’ names, which is off by default.
 - GraphQL is now managed from Settings → GraphQL, which has the API’s status, its endpoint, the public schema’s settings, and the other schemas. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))

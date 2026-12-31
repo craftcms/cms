@@ -9,6 +9,7 @@ use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Exceptions\AssetException;
 use CraftCms\Cms\Field\Data\MarkdownData;
 use CraftCms\Cms\Markdown\Markdown as MarkdownService;
+use CraftCms\Cms\MarkdownResponses\MarkdownResponses;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Anchors;
 use CraftCms\Cms\Support\Facades\Deprecator;
@@ -41,6 +42,7 @@ class HtmlTwigExtension extends AbstractExtension
             new TwigFilter('explodeStyle', Html::explodeStyle(...)),
             new TwigFilter('id', Html::id(...)),
             new TwigFilter('markdown', $this->markdownFilter(...), ['is_safe' => ['html']]),
+            new TwigFilter('markdownUrl', fn (string $url): ?string => app(MarkdownResponses::class)->url($url)),
             new TwigFilter('md', $this->markdownFilter(...), ['is_safe' => ['html']]),
             new TwigFilter('namespace', app(InputNamespace::class)->namespaceInputs(...), ['is_safe' => ['html']]),
             new TwigFilter('namespaceAttributes', Html::namespaceAttributes(...), ['is_safe' => ['html']]),
