@@ -171,12 +171,12 @@ class EntryTypes
             ->whereNull('dateDeleted');
 
         // `craft:up` reads entry types to diff project config before running migrations.
-        $dateColumns = ['showPostDateField', 'showExpiryDateField'];
+        $newerColumns = ['showPostDateField', 'showExpiryDateField', 'schema'];
         if (! Cms::isInstalled() || Updates::isCraftUpdatePending()) {
-            $dateColumns = array_intersect($dateColumns, DB::getReadSchemaBuilder()->getColumnListing(Table::ENTRYTYPES));
+            $newerColumns = array_intersect($newerColumns, DB::getReadSchemaBuilder()->getColumnListing(Table::ENTRYTYPES));
         }
 
-        return $query->addSelect($dateColumns);
+        return $query->addSelect($newerColumns);
     }
 
     /**
@@ -390,6 +390,12 @@ class EntryTypes
             $entryTypeModel->showStatusField = $data['showStatusField'] ?? true;
             $entryTypeModel->showPostDateField = $data['showPostDateField'] ?? true;
             $entryTypeModel->showExpiryDateField = $data['showExpiryDateField'] ?? true;
+
+            // `craft:up` can apply entry type changes before the migration that adds this column runs
+            if (DB::getReadSchemaBuilder()->hasColumn(Table::ENTRYTYPES, 'schema')) {
+                $entryTypeModel->schema = ($data['schema'] ?? null) ?: null;
+            }
+
             $entryTypeModel->uid = $entryTypeUid;
             $entryTypeModel->description = $data['description'] ?? null;
 

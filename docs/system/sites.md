@@ -108,6 +108,10 @@ Suppose the primary site and this Labs mini-site shared most of their page struc
 
 (In this example, the layout template itself could also be controlled on a per-site basis!)
 
+## Structured Data
+
+Each site’s **Structured Data** tab sets the organization or person that publishes it, which Craft adds to the [JSON-LD](../development/json-ld.md#site-settings) graph on every page of the site.
+
 ## Propagating Entries
 
 [Entries](../reference/element-types/entries.md) support advanced rules for propagating content to other sites.
