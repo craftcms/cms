@@ -99,7 +99,9 @@ class Entry extends ElementResolver
         // their owners. `fieldId` is an argument too, so this is checked before the arguments are applied.
         $nested = $source !== null && $query instanceof EntryQuery && $query->fieldId;
 
-        // Other fields’ entries are limited to the schema’s sections, like they are when they’re eager-loaded
+        // Other fields’ entries are limited to the schema’s sections, like they are when they’re eager-loaded,
+        // and to nested entries within entries in those sections, which their owners’ fields return anyway
+        // (such as the entries within a CKEditor field’s content)
         if ($source !== null && ! $nested && $query instanceof EntryQuery) {
             $sectionIds = self::sectionIds(GqlHelper::extractAllowedEntitiesFromSchema('read'));
 
@@ -107,7 +109,17 @@ class Entry extends ElementResolver
                 return ElementCollection::empty();
             }
 
-            $query->whereIn('entries.sectionId', $sectionIds);
+            $query->where(fn (Builder $query) => $query
+                ->whereIn('entries.sectionId', $sectionIds)
+                ->orWhere(fn (Builder $query) => $query
+                    ->whereNotNull('entries.fieldId')
+                    ->whereExists(ElementHelper::publicOwnerQuery(
+                        'elements.id',
+                        GqlHelper::canQueryDrafts(),
+                        GqlHelper::canQueryRevisions(),
+                        GqlHelper::canQueryInactiveElements(),
+                        sectionIds: $sectionIds,
+                    ))));
         }
 
         static::applyArguments($query, $arguments);
