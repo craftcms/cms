@@ -10,9 +10,11 @@
 - Added `CraftCms\Cms\Ui\Controls\Number::units()`. ([#2884](https://github.com/craftcms/cms/issues/2884), [#22319](https://github.com/craftcms/cms/pull/22319))
 - Added the `end-actions` slot to the `craft-field` component. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Added `CraftCms\Cms\Cp\Components\Field::endActions()`. ([#22397](https://github.com/craftcms/cms/pull/22397))
+- Fixed a bug where GraphQL queries for CKEditor fields’ `entries` returned no nested entries. ([#22407](https://github.com/craftcms/cms/pull/22407))
 - Fixed a bug where “Hide” checkboxes in field layout elements’ settings weren’t right-aligned. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Fixed a bug where field layout elements’ icons weren’t vertically centered with their labels. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Fixed a bug where icons in chips that showed handles weren’t vertically centered with their labels. ([#22397](https://github.com/craftcms/cms/pull/22397))
+- Fixed a bug where elements dragged in field layout designers could land above the pointer when the page was scrolled. ([#22410](https://github.com/craftcms/cms/pull/22410))
 - Fixed an error that occurred when opening a field’s settings in a field layout designer after the field had been deleted. ([#22378](https://github.com/craftcms/cms/pull/22378))
 - Fixed a bug where users couldn’t preview images they didn’t have permission to edit. ([#22389](https://github.com/craftcms/cms/pull/22389))
 - Fixed an error that occurred when querying a Checkboxes or Multi-select field used by multiple field layouts, if any elements stored a single option value for it. ([#22381](https://github.com/craftcms/cms/pull/22381))
@@ -24,6 +26,9 @@
 - Fixed an error that occurred when moving an asset to replace one selected in an Assets field restricted to the destination folder. ([#22390](https://github.com/craftcms/cms/pull/22390))
 - Fixed an error that occurred when loading conditions with a User Group or Author Group rule after every user group was deleted. ([#22385](https://github.com/craftcms/cms/pull/22385))
 - Fixed a bug where the `@craftRequireLogin`, `@craftRequireAdmin`, and `@craftRequirePermission` Blade directives could return a 500 error when denying access. ([#22388](https://github.com/craftcms/cms/pull/22388))
+- Fixed a bug where messages that Yii-based plugins logged in queue jobs weren’t saved when the control panel ran the jobs. ([#22402](https://github.com/craftcms/cms/issues/22402))
+- Fixed a bug where the stdio MCP server rejected every configuration change after another process changed the project config. ([#22401](https://github.com/craftcms/cms/issues/22401))
+- Fixed a bug where Number fields that format numbers for a locale didn’t offer to paste plain numbers. ([#22341](https://github.com/craftcms/cms/pull/22341))
 
 ## 6.0.0-beta.7 - 2026-12-30
 

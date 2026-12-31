@@ -107,7 +107,9 @@ describe('acceptsValue', () => {
     expect(takes(formatted, {value: '1,999.50', locale: 'en-US'})).toBe(true);
     expect(takes(formatted, {value: '2.000,01', locale: 'de-DE'})).toBe(false);
     expect(takes(formatted, {value: null, locale: 'de-DE'})).toBe(true);
-    expect(takes(formatted, '1999.5')).toBe(false);
+    // A bare number stays raw in them, within the same bounds.
+    expect(takes(formatted, '1999.5')).toBe(true);
+    expect(takes(formatted, '2000.01')).toBe(false);
     // Numbers held with a unit take only the units the control offers.
     const units = [
       {label: 'mi', value: 'mile'},
