@@ -619,7 +619,7 @@ If used on anything besides a query, Twig’s built-in [length](https://twig.sym
 
 ### `literal`
 
-Runs a string through `CraftCms\Cms\Support\Query::escapeParam()` to escape commas and asterisks so they’re are not treated as special characters in query params.
+Runs a string through `CraftCms\Cms\Support\Query::escapeParam()` to escape commas, asterisks, and leading operators (such as `not`, `and`, and `or`) so they’re not treated as special characters in query params.
 
 ```twig
 {% set titleParam = Request.query('title') %}

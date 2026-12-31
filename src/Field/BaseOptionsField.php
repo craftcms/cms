@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Field;
 
 use CraftCms\Cms\Cp\Icons;
-use CraftCms\Cms\Database\Expressions\JsonContains;
 use CraftCms\Cms\Database\QueryParam;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
@@ -114,7 +113,7 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
 
         $param = QueryParam::parse($value);
 
-        if (empty($param->values)) {
+        if ($param->values === []) {
             return;
         }
 
@@ -134,7 +133,14 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
         $isEmptyValueParam = fn (mixed $value): bool => is_string($value) &&
             in_array(strtolower($value), [':empty:', ':notempty:', 'not :empty:'], true);
 
-        $applyConditions = function (Builder $query) use ($param, $valueSql, $isEmptyValueParam): void {
+        // Check each field instance's JSON directly. The coalesced value SQL returns a value
+        // stored as a single string as plain text, which can't be read as JSON.
+        $jsonColumns = array_map(
+            fn (self $field): string => "elements_sites.content->{$field->layoutElement->uid}",
+            array_filter($instances, fn (self $field): bool => isset($field->layoutElement)),
+        );
+
+        $applyConditions = function (Builder $query) use ($param, $valueSql, $jsonColumns, $isEmptyValueParam): void {
             foreach ($param->values as $value) {
                 if ($isEmptyValueParam($value)) {
                     $query->whereParam($valueSql, $value, columnType: Query::TYPE_JSON, boolean: $param->operator);
@@ -142,16 +148,28 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
                     continue;
                 }
 
-                is_string($valueSql)
-                    ? $query->whereJsonContains($valueSql, $value, boolean: $param->operator)
-                    : $query->where(new JsonContains($valueSql, $value), boolean: $param->operator);
+                if (is_string($value)) {
+                    $value = Query::unescapeParam($value);
+                }
+
+                $query->where(function (Builder $query) use ($jsonColumns, $value): void {
+                    // Skip empty instances, so they can't make a negated condition null
+                    foreach ($jsonColumns as $column) {
+                        $query->orWhere(fn (Builder $query) => $query
+                            ->whereNotNull($column)
+                            ->whereJsonContains($column, $value));
+                    }
+                }, boolean: $param->operator);
             }
         };
 
         if ($negate && Collection::make($param->values)->doesntContain($isEmptyValueParam)) {
-            $query->where(function (Builder $query) use ($valueSql, $applyConditions): void {
-                $query->whereNull($valueSql)
-                    ->orWhereNot($applyConditions);
+            $query->where(function (Builder $query) use ($jsonColumns, $applyConditions): void {
+                $query->where(function (Builder $query) use ($jsonColumns): void {
+                    foreach ($jsonColumns as $column) {
+                        $query->whereNull($column);
+                    }
+                })->orWhereNot($applyConditions);
             });
 
             return;
@@ -519,7 +537,7 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
                 $selectedOptions[] = new OptionData($label, $selectedValue, true, $valid, $icon, $color);
             }
             $value = new MultiOptionsFieldData($selectedOptions);
-        } elseif (! empty($selectedValues)) {
+        } elseif ($selectedValues !== []) {
             // Convert the value to a SingleOptionFieldData object
             $selectedValue = reset($selectedValues);
             $index = array_search($selectedValue, $optionValues, true);
@@ -651,9 +669,9 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
                 /** @var OptionData $option */
                 if (! $this->isValueEmpty($option, $element)) {
                     // Custom values have no label
-                    $labels[] = $option->label
+                    $labels[] = Html::encode($option->label
                         ? t((string) $option->label, category: 'site')
-                        : (string) $option->value;
+                        : (string) $option->value);
                 }
             }
 
@@ -674,10 +692,10 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
                 $parts[] = Html::tag('craft-indicator', '', ['fill' => $value->color]);
             }
             // Custom values have no label
-            $parts[] = Html::tag('div', $value->label
+            $parts[] = Html::tag('div', Html::encode($value->label
                 ? t((string) $value->label, category: 'site')
                 : (string) $value->value
-            );
+            ));
 
             return Html::beginTag('div', ['class' => ['flex', 'flex-inline', 'items-center', 'gap-sm']])
                 .implode('', $parts)
@@ -834,7 +852,8 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
             $selectedOptions = $value instanceof MultiOptionsFieldData ? $value : [$value];
             foreach ($selectedOptions as $option) {
                 /** @var OptionData $option */
-                if (! $option->valid) {
+                // An empty value isn't a custom option
+                if (! $option->valid && $option->value !== null && $option->value !== '') {
                     $translatedOptions[] = [
                         'label' => $option->value,
                         'value' => $option->value,

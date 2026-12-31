@@ -172,6 +172,7 @@
 ### Fields & Field Layouts
 - Added sidebar field layout tabs, whose fields are shown in element edit forms’ details sidebar. ([#20005](https://github.com/craftcms/cms/pull/20005))
 - Field layout tabs can now have icons. ([#20005](https://github.com/craftcms/cms/pull/20005))
+- Heading field layout elements now have a “Collapsible” setting, which lets authors collapse everything up to the next heading or horizontal rule. ([#14016](https://github.com/craftcms/cms/discussions/14016), [#22336](https://github.com/craftcms/cms/pull/22336))
 - Added a new core Markdown field type. ([#18960](https://github.com/craftcms/cms/pull/18960))
 - Added a “Selectable {Type} Condition” setting to Link and Markdown fields’ Entry and Asset link types. ([#19622](https://github.com/craftcms/cms/pull/19622))
 - Added a “Default Row Values” setting to Table fields. ([#3621](https://github.com/craftcms/cms/issues/3621))

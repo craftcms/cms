@@ -8,6 +8,9 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\FieldLayout\Enums\TabType;
 use CraftCms\Cms\FieldLayout\Events\FieldLayoutUiResolving;
+use CraftCms\Cms\FieldLayout\LayoutElements\Heading;
+use CraftCms\Cms\FieldLayout\LayoutElements\HorizontalRule;
+use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\Tab;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
@@ -71,8 +74,14 @@ class FieldLayoutCompiler
             }
 
             $nodes = [];
+            $section = null;
 
             foreach ($layoutTab->getElements() as $layoutElement) {
+                // A section ends at the next heading or horizontal rule, even one that's hidden.
+                if ($layoutElement instanceof Heading || $layoutElement instanceof HorizontalRule) {
+                    $section = null;
+                }
+
                 if (! $layoutElement->showInForm($element)) {
                     continue;
                 }
@@ -83,9 +92,30 @@ class FieldLayoutCompiler
                     $layoutElement->uiMode($element),
                 ));
 
-                if ($node !== null) {
-                    $nodes[] = $node;
+                if ($node === null) {
+                    continue;
                 }
+
+                // A collapsible heading's node is the group for what follows it, up to the next heading or
+                // horizontal rule.
+                if ($layoutElement instanceof Heading && $node instanceof Group) {
+                    $section = $node;
+
+                    continue;
+                }
+
+                if ($section === null) {
+                    $nodes[] = $node;
+
+                    continue;
+                }
+
+                // Only added once there's something in it, as there's nothing to open otherwise.
+                if ($section->children() === []) {
+                    $nodes[] = $section;
+                }
+
+                $section->add($node);
             }
 
             if ($nodes === []) {

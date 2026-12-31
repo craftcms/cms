@@ -505,7 +505,7 @@ class UserPermissions
 
         $groupPermissionVals = [];
 
-        if ($permissions) {
+        if ($permissions !== []) {
             $permissions = $this->canonicalPermissionNames($permissions);
             $now = Query::prepareDateForDb(now());
 

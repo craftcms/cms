@@ -53,7 +53,7 @@ function createTestTransform(array $overrides = []): ImageTransformData
     $service->reset();
 
     $transform = $service->getTransformByHandle($data['handle']);
-    if (is_null($transform)) {
+    if ($transform === null) {
         throw new RuntimeException('Failed to create image transform test fixture.');
     }
 

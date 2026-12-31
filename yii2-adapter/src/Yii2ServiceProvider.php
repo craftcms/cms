@@ -469,7 +469,8 @@ class Yii2ServiceProvider extends ServiceProvider
 
         // A worker runs many jobs, so onAfterRequest() callbacks run after the job that added them, as Laravel's
         // defer() callbacks do. EVENT_AFTER_REQUEST handlers still fire once, as they'd fire again after every job.
-        // Legacy usage is saved after each job too, rather than when the worker exits.
+        // Legacy usage and Yii log messages are saved after each job too, rather than when the worker exits. When
+        // queue/run runs the job in a terminating callback, the one above has already flushed the log.
         Event::listen(function(JobAttempted $event): void {
             if (in_array($event->connectionName, ['sync', 'deferred'], true)) {
                 return;
@@ -481,6 +482,7 @@ class Yii2ServiceProvider extends ServiceProvider
                 }
             } finally {
                 $this->app->make(LegacyUsage::class)->flush();
+                Craft::getLogger()->flush(true);
             }
         });
 

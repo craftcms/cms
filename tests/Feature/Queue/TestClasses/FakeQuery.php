@@ -30,7 +30,7 @@ class FakeQuery extends Builder
     #[\Override]
     public function get($columns = ['*']): Collection
     {
-        if (! is_null($this->offset) && ! is_null($this->limit)) {
+        if ($this->offset !== null && $this->limit !== null) {
             return $this->result->skip($this->offset)->take($this->limit);
         }
 

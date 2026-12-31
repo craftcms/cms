@@ -132,7 +132,7 @@ class CacheInvalidator
             return false;
         }
 
-        return $tags === null || array_any($tags, fn ($tag): bool => isset($this->pendingTags[$tag]));
+        return $tags === null || array_any($tags, fn (string $tag): bool => isset($this->pendingTags[$tag]));
     }
 
     /**

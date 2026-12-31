@@ -389,7 +389,12 @@ readonly class TestPropagateElementsWrites extends ElementWrites
         bool $saveContent = true,
         ?ElementSiteSettings &$siteSettingsRecord = null,
     ): bool {
-        $this->propagateCalls[] = compact('element', 'supportedSites', 'siteId', 'siteElement');
+        $this->propagateCalls[] = [
+            'element' => $element,
+            'supportedSites' => $supportedSites,
+            'siteId' => $siteId,
+            'siteElement' => $siteElement,
+        ];
 
         if ($this->exceptionToThrow !== null) {
             throw $this->exceptionToThrow;

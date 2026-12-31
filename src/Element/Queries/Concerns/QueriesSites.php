@@ -83,7 +83,7 @@ trait QueriesSites
             return;
         }
 
-        if (is_null($siteId)) {
+        if ($siteId === null) {
             return;
         }
 
@@ -293,7 +293,7 @@ trait QueriesSites
      */
     private static function normalizeSiteId(mixed $siteId): array|int|null
     {
-        if (is_null($siteId) || $siteId === '') {
+        if ($siteId === null || $siteId === '') {
             return null;
         }
 

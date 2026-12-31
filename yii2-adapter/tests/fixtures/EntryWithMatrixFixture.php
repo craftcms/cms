@@ -9,6 +9,7 @@
 namespace crafttests\fixtures;
 
 use craft\test\fixtures\elements\EntryFixture as BaseEntryFixture;
+use Override;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -16,7 +17,9 @@ use craft\test\fixtures\elements\EntryFixture as BaseEntryFixture;
  */
 class EntryWithMatrixFixture extends BaseEntryFixture
 {
+    #[Override]
     public $dataFile = __DIR__ . '/data/entry-with-matrix.php';
 
+    #[Override]
     public $depends = [EntryFixture::class];
 }

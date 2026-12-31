@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Ui\Controls\ContentBlock;
 use CraftCms\Cms\Ui\Controls\Text;
+use CraftCms\Cms\Ui\NodePayload;
 use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\Scope;
@@ -29,7 +30,7 @@ it('embeds reusable component settings under separate paths without changing the
         ]],
         errors: ['primary.settings.apiKey' => ['Enter a valid API key.']],
     ));
-    $controls = collect(flattenUiNodes(array_map(fn ($node): array => $node->jsonSerialize(), $payload->nodes)))
+    $controls = collect(flattenUiNodes(array_map(fn (NodePayload $node): array => $node->jsonSerialize(), $payload->nodes)))
         ->pluck('control')->filter()->keyBy(fn (array $control): string => implode('.', $control['path']));
 
     expect($controls->keys()->all())->toContain(
@@ -82,7 +83,7 @@ it('keeps an enclosing nested control atomic when a scope declares a smaller del
         ]))),
     ]), new UiContext(values: ['content' => ['settings' => ['apiKey' => 'saved']]]));
     $nestedUi = $payload->forScope(['content']);
-    $controls = collect(flattenUiNodes(array_map(fn ($node): array => $node->jsonSerialize(), $nestedUi->nodes)))
+    $controls = collect(flattenUiNodes(array_map(fn (NodePayload $node): array => $node->jsonSerialize(), $nestedUi->nodes)))
         ->pluck('control')->filter()->keyBy(fn (array $control): string => implode('.', $control['path']));
 
     expect($controls['content.settings.apiKey']['deltaGroup'])->toBe(['content'])

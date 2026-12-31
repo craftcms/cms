@@ -227,7 +227,7 @@ class Table extends Control implements ReadableValueControl, WritableValueContro
         ksort($currencies);
 
         $scope = parent::getValueScope();
-        $money = $currencies ? 'money:'.http_build_query($currencies) : null;
+        $money = $currencies !== [] ? 'money:'.http_build_query($currencies) : null;
 
         return $scope !== null && $money !== null ? "{$scope}|{$money}" : $scope ?? $money;
     }

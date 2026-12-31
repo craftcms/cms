@@ -35,6 +35,7 @@ use CraftCms\Cms\Support\Facades\Conditions;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\User\Data\UserGroup;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Support\Collection;
@@ -562,7 +563,7 @@ class ElementSources
 
         return array_any(
             $user->getGroups(),
-            fn ($group): bool => in_array($group->uid, $source['userGroups'], true),
+            fn (UserGroup $group): bool => in_array($group->uid, $source['userGroups'], true),
         );
     }
 

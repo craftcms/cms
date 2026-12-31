@@ -8,6 +8,7 @@
 
 namespace craft\web;
 
+use Override;
 use yii\web\JsonResponseFormatter;
 
 /**
@@ -17,5 +18,6 @@ use yii\web\JsonResponseFormatter;
  */
 class GqlResponseFormatter extends JsonResponseFormatter
 {
+    #[Override]
     public $contentType = 'application/graphql-response+json';
 }

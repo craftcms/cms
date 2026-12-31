@@ -96,7 +96,7 @@ class CustomNavigations
         $this->projectConfig->set(sprintf('%s.%s', self::PATH_GROUPS, $group->uid), array_filter([
             'sortOrder' => $sortOrder,
             'nav' => $nav,
-        ], fn ($value): bool => $value !== []), "Save the CP navigation for “{$group->name}”");
+        ], fn (int|float|array $value): bool => $value !== []), "Save the CP navigation for “{$group->name}”");
     }
 
     public function deleteGroupNavigation(string $groupUid): void

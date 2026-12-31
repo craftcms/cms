@@ -9,7 +9,12 @@ use CraftCms\Cms\Field\Dropdown;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\RadioButtons;
 use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\Nodes\Field;
+use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
+use CraftCms\Cms\Ui\UiHtmlRenderer;
+use CraftCms\Cms\Ui\UiResolver;
+use Symfony\Component\DomCrawler\Crawler;
 
 it('selects the default option in place of an existing element’s empty or invalid value', function (
     string $fieldType,
@@ -127,4 +132,32 @@ it('offers custom options when they’re allowed, with saved custom values among
         ->and($props['options'][1])->toBe(['label' => 'mine', 'value' => 'mine', 'custom' => true]);
 })->with([
     'checkboxes' => [Checkboxes::class, ['mine']],
+]);
+
+it('doesn’t select an empty custom option when no value is stored', function (?string $default, ?string $checkedValue) {
+    $field = new RadioButtons([
+        'handle' => 'ink',
+        'customOptions' => true,
+        'options' => [
+            ['label' => 'Not known', 'value' => '', 'default' => $default === ''],
+            ['label' => 'Scarlet', 'value' => 'red', 'default' => $default === 'red'],
+        ],
+    ]);
+    $entry = Mockery::mock(Entry::class)->makePartial();
+    $entry->shouldReceive('getIsFresh')->andReturn(false);
+
+    $control = $field->uiControl(new FieldContext('ink', $field->normalizeValue(null, $entry), $entry));
+    $payload = app(UiResolver::class)->resolve(Ui::make([Field::make('Ink', $control)]), new UiContext);
+    $crawler = new Crawler(app(UiHtmlRenderer::class)->render($payload));
+    $checked = $crawler->filter('input[type=radio][checked]');
+
+    expect($crawler->filter('input[type=radio]'))->toHaveCount(3)
+        ->and($checked)->toHaveCount(1)
+        ->and($checked->attr('id'))->not->toEndWith('-custom')
+        ->and($checked->attr('value'))->toBe($checkedValue)
+        ->and($crawler->filter('input.custom-option-input')->attr('value') ?? '')->toBe('');
+})->with([
+    'blank default' => ['', ''],
+    'other default' => ['red', 'base64:'.base64_encode('red')],
+    'no default' => [null, ''],
 ]);

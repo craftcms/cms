@@ -14,7 +14,10 @@ use CraftCms\Cms\Entry\Events\EntryTypeSaving;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
+use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\FieldLayout as FieldLayoutData;
+use CraftCms\Cms\FieldLayout\FieldLayoutTab;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\ProjectConfig\Events\ItemRemoved;
 use CraftCms\Cms\ProjectConfig\Events\ItemUpdated;
@@ -255,6 +258,41 @@ it('does not save an entry type with an invalid attached field layout', function
         ->and($entryType->errors()->has("fieldLayout.generatedFields.$fieldUid.handle"))->toBeTrue()
         ->and($fieldLayout->errors()->has("generatedFields.$fieldUid.handle"))->toBeTrue()
         ->and(EntryType::count())->toBe(0);
+});
+
+it('gives sections the fields added to their entry types', function () {
+    $this->entryTypes->saveEntryType($entryType = new EntryTypeData([
+        'name' => 'Pages',
+        'handle' => 'pages',
+    ]));
+    $section = Section::factory()->withEntryTypes(EntryType::findOrFail($entryType->id))->create();
+    Sections::refreshSections();
+    Sections::getSectionById($section->id)->getEntryTypes();
+
+    // The first save clears the cached entry type, so the second one adds its field to a new object.
+    foreach (['firstAdded', 'secondAdded'] as $handle) {
+        $field = new PlainText(['name' => $handle, 'handle' => $handle]);
+        expect(Fields::saveField($field))->toBeTrue();
+
+        $entryType = $this->entryTypes->getEntryTypeById($entryType->id);
+        $fieldLayout = $entryType->getFieldLayout();
+        $tab = $fieldLayout->getTabs()[0] ?? new FieldLayoutTab(['layout' => $fieldLayout, 'name' => 'Content']);
+        $tab->setElements([...$tab->getElements(), new CustomField($field)]);
+        $fieldLayout->setTabs([$tab]);
+        expect($this->entryTypes->saveEntryType($entryType))->toBeTrue();
+    }
+
+    $entry = new EntryElement([
+        'sectionId' => $section->id,
+        'title' => 'With added fields',
+    ]);
+    $entry->setFieldValue('firstAdded', 'First');
+    $entry->setFieldValue('secondAdded', 'Second');
+    expect(Elements::saveElement($entry))->toBeTrue();
+
+    $saved = EntryElement::find()->id($entry->id)->status(null)->one();
+    expect($saved->getFieldValue('firstAdded'))->toBe('First')
+        ->and($saved->getFieldValue('secondAdded'))->toBe('Second');
 });
 
 it('can delete an entry type by id', function () {

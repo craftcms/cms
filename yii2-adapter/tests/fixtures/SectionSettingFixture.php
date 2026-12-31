@@ -10,6 +10,7 @@ namespace crafttests\fixtures;
 
 use craft\records\Section_SiteSettings;
 use craft\test\ActiveFixture;
+use Override;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -18,9 +19,12 @@ use craft\test\ActiveFixture;
  */
 class SectionSettingFixture extends ActiveFixture
 {
+    #[Override]
     public $dataFile = __DIR__ . '/data/section-settings.php';
 
+    #[Override]
     public $modelClass = Section_SiteSettings::class;
 
+    #[Override]
     public $depends = [SitesFixture::class];
 }

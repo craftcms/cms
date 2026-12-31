@@ -16,6 +16,7 @@ use FilesystemIterator;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
+use Override;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
@@ -43,6 +44,7 @@ use function Illuminate\Support\defer;
  */
 class FileHelper extends \yii\helpers\FileHelper
 {
+    #[Override]
     public static $mimeMagicFile = '@app/config/mimeTypes.php';
 
     public static function normalizePath($path, $ds = DIRECTORY_SEPARATOR): string

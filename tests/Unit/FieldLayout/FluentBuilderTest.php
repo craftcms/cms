@@ -221,6 +221,10 @@ it('builds UI elements fluently', function () {
     $template = Template::make('_includes/card')->templateMode(TemplateMode::Cp);
 
     expect(Heading::make('Metadata')->heading)->toBe('Metadata')
+        ->and(Heading::make('Metadata')->collapsible)->toBeNull()
+        ->and(Heading::make('Metadata')->collapsible()->collapsible)->toBe(Heading::COLLAPSIBLE_CLOSED)
+        // What the setting posts for “No, always open”
+        ->and(new Heading(['heading' => 'Metadata', 'collapsible' => ''])->collapsible)->toBeNull()
         ->and($tip->tip)->toBe('Careful')
         ->and($tip->dismissible)->toBeTrue()
         ->and($tip->style)->toBe(Tip::STYLE_WARNING)

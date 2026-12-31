@@ -218,7 +218,7 @@ describe('structure relationships', function () {
         $rootDescendants = array_filter($map, fn ($item) => $item['source'] === $this->root->id);
         expect($rootDescendants)->toHaveCount(3);
 
-        $descendantIds = array_map(fn ($item) => $item['target'], $rootDescendants);
+        $descendantIds = array_map(fn (array $item) => $item['target'], $rootDescendants);
         expect($descendantIds)->toContain($this->child1->id, $this->child2->id, $this->grandChild->id);
     });
 
@@ -232,7 +232,7 @@ describe('structure relationships', function () {
         $child1Descendants = array_filter($map, fn ($item) => $item['source'] === $this->child1->id);
         expect($child1Descendants)->toHaveCount(1);
 
-        $descendantIds = array_map(fn ($item) => $item['target'], $child1Descendants);
+        $descendantIds = array_map(fn (array $item) => $item['target'], $child1Descendants);
         expect($descendantIds)->toContain($this->grandChild->id);
     });
 
@@ -252,7 +252,7 @@ describe('structure relationships', function () {
         $rootChildren = array_filter($map, fn ($item) => $item['source'] === $this->root->id);
         expect($rootChildren)->toHaveCount(2);
 
-        $childIds = array_map(fn ($item) => $item['target'], $rootChildren);
+        $childIds = array_map(fn (array $item) => $item['target'], $rootChildren);
         expect($childIds)->toContain($this->child1->id, $this->child2->id);
         expect($childIds)->not->toContain($this->grandChild->id);
     });
@@ -273,7 +273,7 @@ describe('structure relationships', function () {
         $grandChildAncestors = array_filter($map, fn ($item) => $item['source'] === $this->grandChild->id);
         expect($grandChildAncestors)->toHaveCount(2);
 
-        $ancestorIds = array_map(fn ($item) => $item['target'], $grandChildAncestors);
+        $ancestorIds = array_map(fn (array $item) => $item['target'], $grandChildAncestors);
         expect($ancestorIds)->toContain($this->child1->id, $this->root->id);
     });
 
@@ -293,7 +293,7 @@ describe('structure relationships', function () {
         $grandChildParents = array_filter($map, fn ($item) => $item['source'] === $this->grandChild->id);
         expect($grandChildParents)->toHaveCount(1);
 
-        $parentIds = array_map(fn ($item) => $item['target'], $grandChildParents);
+        $parentIds = array_map(fn (array $item) => $item['target'], $grandChildParents);
         expect($parentIds)->toContain($this->child1->id);
         expect($parentIds)->not->toContain($this->root->id);
     });
