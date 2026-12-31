@@ -10,6 +10,7 @@ use CraftCms\Cms\Element\BulkOp\BulkOpDeferrals;
 use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Facade;
 use Mcp\Server\Event\ErrorEvent;
 use Mcp\Server\Event\RequestEvent;
 use Mcp\Server\Event\ResponseEvent;
@@ -31,6 +32,8 @@ class StdioEventDispatcher implements EventDispatcherInterface
     {
         if ($event instanceof RequestEvent) {
             app()->forgetScopedInstances();
+            // Facades keep the scoped instances they resolved, such as the Context repository and the Info row it holds.
+            Facade::clearResolvedInstances();
             app(PrepareCraftForNextOperation::class)->prepare(app());
             app(PrepareCraftForNextOperation::class)->restoreIniSettings();
             Context::addHidden(ActivityEventRecorder::ContextOrigin, 'MCP');
