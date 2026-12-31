@@ -141,10 +141,6 @@
 </template>
 
 <style scoped>
-  :deep(.card-grid:not(.card-grid--single)) {
-    grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
-  }
-
   .nested-create {
     display: flex;
     flex-wrap: wrap;
