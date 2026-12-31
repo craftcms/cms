@@ -36,6 +36,13 @@ readonly class PageImage
      */
     public static function fromAsset(Asset $asset, #[\SensitiveParameter] mixed $transform = null): ?self
     {
+        $url = $asset->getUrl() ?: null;
+
+        // Transforms of an asset without a public URL are served with a token that grants anyone access to the file
+        if ($url === null) {
+            return null;
+        }
+
         if ($transform !== null) {
             try {
                 $result = $asset->transform($transform);
@@ -50,11 +57,7 @@ readonly class PageImage
             }
         }
 
-        $url = $asset->getUrl() ?: null;
-
-        return $url !== null
-            ? self::make($asset, $url, $asset->getWidth(), $asset->getHeight(), $asset->getMimeType())
-            : null;
+        return self::make($asset, $url, $asset->getWidth(), $asset->getHeight(), $asset->getMimeType());
     }
 
     private static function make(Asset $asset, string $url, ?int $width, ?int $height, ?string $mimeType): self

@@ -59,9 +59,8 @@ readonly class Breadcrumbs
     private static function parents(ElementInterface $element): array
     {
         if ($element->structureId && $element->level) {
-            // Ancestor queries use their element type’s default status, so they only find live entries and enabled
-            // elements
-            $ancestors = array_filter($element->getAncestors()->all(), fn (ElementInterface $item): bool => $item->getUrl() !== null);
+            // Ancestors can be eager-loaded without the default status filter, so they need the same check
+            $ancestors = array_filter($element->getAncestors()->all(), self::isListed(...));
 
             if ($ancestors !== []) {
                 return array_values(array_map(self::crumb(...), $ancestors));
@@ -84,12 +83,15 @@ readonly class Breadcrumbs
     }
 
     /**
-     * Returns whether an element can be in a trail, meaning it’s live or enabled and has a URL. The URI lookup can find
-     * pending or expired entries, so they need this check.
+     * Returns whether an element can be in a trail, meaning it’s live or enabled, has a URL, and GraphQL’s schema can
+     * query it when GraphQL builds the trail. The URI lookup can find pending or expired entries, so they need this
+     * check.
      */
     private static function isListed(ElementInterface $element): bool
     {
-        return in_array($element->getStatus(), [Entry::STATUS_LIVE, Element::STATUS_ENABLED], true) && $element->getUrl() !== null;
+        return in_array($element->getStatus(), [Entry::STATUS_LIVE, Element::STATUS_ENABLED], true)
+            && $element->getUrl() !== null
+            && app(PageMetaAccess::class)->allowsElement($element);
     }
 
     /**
