@@ -202,9 +202,10 @@ it('submits complete current values after a partial mutation', async () => {
 
 it('puts the fields back after a successful submission only when asked to', async () => {
   for (const resetOnSuccess of [false, true]) {
+    // unmounting unsets the previous page's layout props, so it goes first
+    app?.unmount();
     state.resetValues.mockClear();
     state.layout.mockClear();
-    app?.unmount();
     app = createApp(UiPage, {
       ui: payload,
       submit: {method: 'post', url: '/utilities/find-and-replace'},

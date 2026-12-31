@@ -43,6 +43,7 @@ import {
 } from './element-details-panels.js';
 import type {ScreenPageProps} from '@/common/composables/screen';
 import {setUpInertiaMessages} from '@/modules/messages/inertia';
+import {setUpImportRunNotifications} from '@/modules/import/run/run-notifications';
 import {installUnsavedChangesHistoryGuard} from '@/common/composables/useUnsavedChangesGuard';
 import {trackScrollbarWidth} from '@/common/utils/scrollbarWidth';
 import {registerSubmitShortcut} from '@/common/utils/submitShortcut';
@@ -202,6 +203,7 @@ const Cp = {
 
     // Before the app mounts, so the first page's messages have somewhere to go.
     setUpInertiaMessages();
+    setUpImportRunNotifications();
     relayPageBroadcasts();
 
     // Before Inertia starts, so its history listener runs after this one's.

@@ -210,6 +210,76 @@ export function showNotice(
   return showMessage({type: 'notice', message, settings});
 }
 
+/**
+ * Shows a notice that stays until the returned `close()` closes it, with
+ * `details` its caller keeps up to date, such as a transfer's progress. Without
+ * `onClose` it can't be dismissed. Notices appear asynchronously, so the close
+ * request may come before it's on screen. `retitle()` replaces the message
+ * shown as the notice's title, without announcing it; `announce()` announces
+ * text for screen readers.
+ */
+export function showPersistentNotice(
+  message: string,
+  details: HTMLElement,
+  {onClose, announce = true}: {onClose?: () => void; announce?: boolean} = {}
+): {
+  close: () => void;
+  retitle: (title: string) => void;
+  announce: (text: string, options?: {action?: boolean}) => void;
+  retype: (type: MessageType) => Promise<void>;
+  doneWaiting: () => void;
+} {
+  let shown = false;
+  let finished = false;
+  const notification = showNotice(message, {
+    details,
+    persist: true,
+    announce,
+  });
+  if (!notification) {
+    return {
+      close: () => onClose?.(),
+      retitle: () => {},
+      announce: () => {},
+      retype: async () => {},
+      doneWaiting: () => {},
+    };
+  }
+  notification.on('show', () => {
+    shown = true;
+    if (onClose) {
+      notification.closeButton?.addEventListener('click', onClose);
+    } else {
+      notification.closeButton?.setAttribute('hidden', '');
+    }
+    if (finished) {
+      notification.close();
+    }
+  });
+
+  return {
+    close: () => {
+      finished = true;
+      onClose?.();
+      if (shown) {
+        notification.close();
+      }
+    },
+    retitle: (title) => {
+      if (notification.message !== title) {
+        notification.updateMessage?.(title, {announce: false});
+      }
+    },
+    announce: (text, options) => notification.announce?.(text, options),
+    retype: async (type) => {
+      if (notification.type !== type) {
+        await notification.setType?.(type);
+      }
+    },
+    doneWaiting: () => notification.doneWaiting?.(),
+  };
+}
+
 export function showSuccess(
   message: string,
   settings?: MessageSettings

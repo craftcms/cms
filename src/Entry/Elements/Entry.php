@@ -73,6 +73,7 @@ use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Structure\Enums\Mode;
 use CraftCms\Cms\Structure\Models\StructureElement as StructureElementModel;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Attributes\Importable;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\DeltaRegistry;
 use CraftCms\Cms\Support\Facades\Elements;
@@ -161,6 +162,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
      *               ```
      */
     #[AllowedInSandbox]
+    #[Importable('sectionId', 'Section ID', excludeFromUiMapping: true, canBeCleared: false)]
     #[ElementProperty(ElementPropertyType::Id, 'The ID of the section that contains the entry.', readable: true)]
     #[Gql(write: false)]
     #[Mcp(update: false)]
@@ -182,6 +184,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
      *                             ```
      */
     #[AllowedInSandbox]
+    #[Importable('postDate', 'Post Date')]
     #[ElementProperty(ElementPropertyType::DateTime, 'The entry’s post date.', nullable: true, readable: true)]
     public ?DateTimeInterface $postDate = null;
 
@@ -200,6 +203,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
      *                             ```
      */
     #[AllowedInSandbox]
+    #[Importable('expiryDate', 'Expiry Date')]
     #[ElementProperty(ElementPropertyType::DateTime, 'The entry’s expiry date.', nullable: true, readable: true)]
     public ?DateTimeInterface $expiryDate = null;
 
@@ -249,6 +253,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
      * @see getAuthorIds()
      * @see setAuthorIds()
      */
+    #[Importable('authorIds', 'Author IDs', isList: true)]
     private array $_authorIds;
 
     /**
@@ -258,6 +263,13 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
      * @see setAuthorIds()
      */
     private ?array $_oldAuthorIds = null;
+
+    /**
+     * Whether an import gave the entry no authors, so it shouldn't get a default author if it can be saved without one.
+     *
+     * @see maybeSetDefaultAttributes()
+     */
+    private bool $_authorsErasedByImport = false;
 
     /**
      * @var User[]|null Entry authors
@@ -272,6 +284,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
      *
      * @see getType()
      */
+    #[Importable('typeId', 'Type ID', true)]
     private ?int $_typeId = null;
 
     private ?int $_oldTypeId = null;
@@ -1151,10 +1164,11 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             isset($this->sectionId)
         ) {
             $authorIds = $this->normalizeAuthorIds($authorIds ?? $authorId);
+            $this->_authorsErasedByImport = $this->importing && $authorIds === [];
             $oldAuthorIds = $this->getAuthorIds();
             if (
                 $authorIds !== $oldAuthorIds &&
-                $this->canChangeAuthor()
+                ($this->canChangeAuthor() || $this->importing)
             ) {
                 $this->_oldAuthorIds = $oldAuthorIds;
                 $this->setAuthorIds($authorIds);
@@ -3036,6 +3050,8 @@ JS;
         if ($section?->type !== SectionType::Single
             && $section?->minAuthors === 1
             && empty($this->getAuthors())
+            // authors are only required in the live scenario (see EntryRules)
+            && ! ($this->_authorsErasedByImport && ! $this->ruleset->inScenarios(ElementRules::SCENARIO_LIVE))
             && $user = currentUserElement()
         ) {
             $this->setAuthor($user);
