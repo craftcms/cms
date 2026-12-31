@@ -251,7 +251,7 @@ class Plugins
                         'version' => $plugin->version,
                         'migrationsHash' => $migrationsHash,
                         'dateUpdated' => Query::prepareDateForDb(now()),
-                    ], fn ($value): bool => $value !== null));
+                    ], fn (?string $value): bool => $value !== null));
 
                 if ($hasMigrationsHashChanged) {
                     $this->storedPluginInfo[$handle]['migrationsHash'] = $migrationsHash;
@@ -852,7 +852,7 @@ class Plugins
      */
     public function savePluginSettings(PluginInterface $plugin, array $settings): bool
     {
-        if (is_null($pluginSettings = $plugin->getSettings())) {
+        if (($pluginSettings = $plugin->getSettings()) === null) {
             return false;
         }
 

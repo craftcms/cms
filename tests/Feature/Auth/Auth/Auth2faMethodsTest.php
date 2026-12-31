@@ -165,7 +165,7 @@ test('hasActiveMethod returns false when none', function () {
 
     $result = $this->auth->hasActiveMethod($user);
 
-    expect($result)->toBe(false);
+    expect($result)->toBeFalse();
 });
 
 test('getMethod returns correct method by class', function () {

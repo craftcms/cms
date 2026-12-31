@@ -548,7 +548,7 @@ test('setting value ignores external value', function () {
 
     // Expect the external storage to be unaware of anything
     expect($pc->get('common.box', true))->toBe('bax');
-    expect($pc->get('common.fizz', true))->toBe(null);
+    expect($pc->get('common.fizz', true))->toBeNull();
 });
 
 it('prevents changes if readonly', function () {

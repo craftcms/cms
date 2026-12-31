@@ -65,6 +65,7 @@ it('adds the queue runner once to HTML returned by a Yii action', function (): v
 
 class SiteRouteTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function actionRaw(): Response

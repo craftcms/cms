@@ -136,7 +136,7 @@ readonly class AssetIndexesController
 
                 // If nothing out of ordinary, just end it.
                 if (
-                    empty($indexingSession->skippedEntries) &&
+                    $indexingSession->skippedEntries === [] &&
                     empty($indexingSession->missingEntries['folders']) &&
                     empty($indexingSession->missingEntries['files'])
                 ) {

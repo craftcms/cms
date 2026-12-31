@@ -40,7 +40,7 @@ return new class extends Migration
             $restrictFiles = Arr::pull($config['settings'], 'restrictFiles');
             $allowedKinds = Arr::pull($config['settings'], 'allowedKinds');
 
-            if (! is_null($showUnpermittedFiles) && ! $showUnpermittedFiles) {
+            if ($showUnpermittedFiles !== null && ! $showUnpermittedFiles) {
                 $rules[] = new AssetsViewableConditionRule(['value' => true]);
             }
 
@@ -67,7 +67,7 @@ return new class extends Migration
 
             $showUnpermittedEntries = Arr::pull($config['settings'], 'showUnpermittedEntries');
 
-            if (! is_null($showUnpermittedEntries) && ! $showUnpermittedEntries) {
+            if ($showUnpermittedEntries !== null && ! $showUnpermittedEntries) {
                 $rules[] = new EntriesAssetsViewableConditionRule(['value' => true]);
             }
 

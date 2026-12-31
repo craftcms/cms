@@ -148,9 +148,14 @@ readonly class ElementHtml
         $color = $component instanceof Colorable ? $component->getColor() : null;
         $thumbHtml = $config['showThumb'] ? $this->chipThumbHtml($component, $config['size'], $thumbSize, $config['appearance'] ?? null) : null;
         $icon = $config['showThumb'] ? $this->chipIcon($component) : null;
+        // A handle puts a second line under the label, and the icon and status
+        // center on the label's line instead.
+        $showsHandle = $config['showHandle'] && $config['showLabel'] && ! isset($config['labelHtml'])
+            && $component instanceof Grippable && $component->getHandle();
 
         $attributes = Arr::merge([
             'id' => $config['id'],
+            'align-items' => $showsHandle ? 'start' : null,
             'size' => $config['size'],
             'thumb-size' => $thumbSize?->value,
             'class' => [

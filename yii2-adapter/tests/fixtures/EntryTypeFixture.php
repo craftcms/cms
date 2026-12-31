@@ -11,6 +11,7 @@ namespace crafttests\fixtures;
 use craft\records\EntryType;
 use craft\test\ActiveFixture;
 use CraftCms\Cms\Support\Facades\EntryTypes;
+use Override;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -19,8 +20,10 @@ use CraftCms\Cms\Support\Facades\EntryTypes;
  */
 class EntryTypeFixture extends ActiveFixture
 {
+    #[Override]
     public $dataFile = __DIR__ . '/data/entry-types.php';
 
+    #[Override]
     public $modelClass = EntryType::class;
 
     public function afterLoad(): void

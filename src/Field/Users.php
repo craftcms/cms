@@ -97,7 +97,7 @@ class Users extends BaseRelationField
             return [];
         }
 
-        if (empty($userGroupUids)) {
+        if ($userGroupUids === []) {
             return null;
         }
 

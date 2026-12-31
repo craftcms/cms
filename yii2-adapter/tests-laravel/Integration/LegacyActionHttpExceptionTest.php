@@ -53,8 +53,10 @@ it('passes the original Yii exception to legacy before handle exception handlers
 
 class HttpExceptionTestController extends \craft\web\Controller
 {
+    #[Override]
     public $enableCsrfValidation = false;
 
+    #[Override]
     protected array|bool|int $allowAnonymous = ['requires-param'];
 
     public function actionProtected(): string

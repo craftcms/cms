@@ -314,7 +314,9 @@ class LegacyFilesystemCompatibilityTestFs extends Fs
 
 class LegacyFilesystemWithoutUrlSettingsTestFs extends LegacyFilesystemCompatibilityTestFs
 {
+    #[Override]
     protected static bool $showHasUrlSetting = false;
 
+    #[Override]
     protected static bool $showUrlSetting = false;
 }

@@ -46,7 +46,7 @@ $configService->configDir = $app->configPath();
 $configService->appDefaultsDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'defaults';
 $generalConfig = app(GeneralConfig::class);
 
-if (is_null($generalConfig)) {
+if ($generalConfig === null) {
     $generalConfig = GeneralConfig::create();
     app()->instance(GeneralConfig::class, $generalConfig);
 }

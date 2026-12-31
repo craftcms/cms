@@ -11,6 +11,7 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Support\Facades\I18N;
+use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Translation\Locale;
 use Illuminate\Database\Query\Builder;
 use InvalidArgumentException;
@@ -44,7 +45,8 @@ class LanguageConditionRule extends BaseMultiSelectConditionRule implements Elem
         }
 
         try {
-            $siteIds = ElementQuery::siteIdsFromLanguage($value);
+            // Languages are compared as is, and Odia’s is `or`
+            $siteIds = ElementQuery::siteIdsFromLanguage(array_map(Query::unescapeParam(...), (array) $value));
         } catch (InvalidArgumentException) {
             // No site uses the selected languages anymore, so the rule matches nothing.
             $siteIds = [];

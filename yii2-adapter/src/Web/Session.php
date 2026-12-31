@@ -12,6 +12,7 @@ namespace CraftCms\Yii2Adapter\Web;
 use ArrayIterator;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Session\Store;
+use Override;
 use yii\base\Component;
 
 /**
@@ -47,6 +48,7 @@ class Session extends \yii\web\Session
     /**
      * {@inheritdoc}
      */
+    #[Override]
     public $flashParam = '__yii_flash';
 
     private ?Store $_illuminateSession = null;
@@ -55,7 +57,7 @@ class Session extends \yii\web\Session
 
     public function getIlluminateSession(): Store
     {
-        if (!is_null($this->_illuminateSession)) {
+        if ($this->_illuminateSession !== null) {
             return $this->_illuminateSession;
         }
 

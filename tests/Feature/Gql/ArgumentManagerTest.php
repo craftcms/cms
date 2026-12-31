@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Database\ElementRelationParamFilter;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
@@ -234,6 +235,20 @@ it('ignores query builder keys inside relation criteria', function () {
     expect($arguments['relatedTo'][0])->toBe('and')
         ->and($arguments['relatedTo'][1]['element'])->toEqualCanonicalizing([$alpha->id, $bravo->id]);
 });
+
+it('only passes resolvers the relation criteria that their input type defines', function (string $argument) {
+    Volume::factory()->create();
+    gqlActivateFullAccessSchema();
+
+    // A resolver would refuse `whereRaw` rather than ignore it, and without either check the query would fail
+    $arguments = new ArgumentManager()->prepareArguments([
+        $argument => [['whereRaw' => 'not valid SQL (', 'limit' => 1]],
+    ]);
+
+    expect($arguments)->not->toHaveKey($argument)
+        ->and($arguments['relatedTo'][0])->toBe('and')
+        ->and($arguments['relatedTo'][1])->toHaveKey('element');
+})->with(['relatedToAssets', 'relatedToUsers']);
 
 class MultiplyArgumentHandler implements ArgumentHandlerInterface
 {

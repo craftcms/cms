@@ -49,10 +49,12 @@ type FormControlTarget = HTMLElement & {
  * @slot label-badge - A short badge right after the label, styled like the
  *   read-only badge, such as one saying the field changed. Give it its colors.
  * @slot label-extra - Extra heading content, rendered after a flex-grow spacer.
- *   @deprecated Use `actions` instead.
- * @slot actions - Field-level actions (hide-label toggles, copy-value buttons,
- *   field settings menus), rendered as a group right after a visible label,
+ *   @deprecated Use `actions` or `end-actions` instead.
+ * @slot actions - Field-level actions (copy-value buttons, field settings
+ *   menus), rendered as a group right after a visible label,
  *   or at the end of the heading when the label is visually hidden.
+ * @slot end-actions - Field-level controls that sit at the end of the
+ *   heading, in the same group as `actions`, such as a “Hide” checkbox.
  *
  * @cssproperty [--c-field-label-line-height=1.2] - The label's line height.
  * @cssproperty --c-field-inline-label-size - The heading's width in the
@@ -138,6 +140,7 @@ export default class CraftField extends FormControl(LitElement) {
     'heading-prefix',
     'label-extra',
     'actions',
+    'end-actions',
     'heading-suffix'
   );
 
@@ -421,6 +424,7 @@ export default class CraftField extends FormControl(LitElement) {
    *
    * Beside a visible label, the actions follow it and its indicators, so a
    * field's menu sits with the name it acts on. Otherwise they go at the end.
+   * End actions, such as a “Hide” checkbox, always sit at the end.
    *
    * With `label-sr-only`, the label stays available to screen readers but is
    * visually hidden, along with the read-only badge that belongs to it. When
@@ -431,7 +435,8 @@ export default class CraftField extends FormControl(LitElement) {
   protected override _labelTemplate() {
     const hasLabel = this.__hasLabel;
     const hasLabelExtra = this.__hasSlot.test('label-extra');
-    const hasActions = this.__hasSlot.test('actions');
+    const hasEndActions = this.__hasSlot.test('end-actions');
+    const hasActions = this.__hasSlot.test('actions') || hasEndActions;
     const hasOtherContent =
       hasLabelExtra ||
       hasActions ||
@@ -451,6 +456,7 @@ export default class CraftField extends FormControl(LitElement) {
             class=${classMap({
               'field-actions': true,
               'field-actions--beside-label': actionsBesideLabel,
+              'field-actions--fill': actionsBesideLabel && hasEndActions,
               'field-actions--after-text':
                 actionsBesideLabel && !this.__hasLabelDecorations,
             })}
@@ -459,9 +465,10 @@ export default class CraftField extends FormControl(LitElement) {
             aria-label=${t('Field actions')}
           >
             <slot name="actions"></slot>
+            <slot name="end-actions" class="field-actions__end"></slot>
           </div>
         `
-      : html`<slot name="actions"></slot>`;
+      : html`<slot name="actions"></slot><slot name="end-actions"></slot>`;
 
     let label: TemplateResult | typeof nothing = nothing;
     if (hasLabel) {

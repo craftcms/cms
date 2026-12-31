@@ -9,6 +9,7 @@
 namespace crafttests\fixtures;
 
 use craft\test\fixtures\elements\UserFixture as BaseUserFixture;
+use Override;
 
 /**
  * Class UsersFixture
@@ -19,7 +20,9 @@ use craft\test\fixtures\elements\UserFixture as BaseUserFixture;
  */
 class UserFixture extends BaseUserFixture
 {
+    #[Override]
     public $dataFile = __DIR__ . '/data/users.php';
 
+    #[Override]
     public $depends = [FieldLayoutFixture::class];
 }

@@ -54,7 +54,7 @@ readonly class MatrixController
         $entryTypes = collect($request->array('entryTypeIds'))->map(function (mixed $entryTypeId): EntryType {
             $entryType = $this->entryTypes->getEntryTypeById((int) $entryTypeId);
 
-            abort_if(is_null($entryType), 400, "Invalid entry type ID: $entryTypeId");
+            abort_if($entryType === null, 400, "Invalid entry type ID: $entryTypeId");
 
             return $entryType;
         })->all();
@@ -91,7 +91,7 @@ readonly class MatrixController
             (int) $validated['siteId'],
         );
 
-        abort_if(is_null($owner), 400, 'Invalid owner ID, element type, or site ID.');
+        abort_if($owner === null, 400, 'Invalid owner ID, element type, or site ID.');
 
         $field = $owner->getFieldLayout()?->getFieldById($validated['fieldId']);
 
@@ -99,11 +99,11 @@ readonly class MatrixController
 
         $entryType = $this->entryTypes->getEntryTypeById($validated['entryTypeId']);
 
-        abort_if(is_null($entryType), 400, "Invalid entry type ID: $validated[entryTypeId]");
+        abort_if($entryType === null, 400, "Invalid entry type ID: $validated[entryTypeId]");
 
         $site = $this->sites->getSiteById($validated['siteId'], true);
 
-        abort_if(is_null($site), 400, "Invalid site ID: $validated[siteId]");
+        abort_if($site === null, 400, "Invalid site ID: $validated[siteId]");
 
         $attributes = [
             'siteId' => $validated['siteId'],
@@ -129,7 +129,7 @@ readonly class MatrixController
                 ->status(null)
                 ->one();
 
-            abort_if(is_null($source), 400, "Invalid source element ID: $sourceId");
+            abort_if($source === null, 400, "Invalid source element ID: $sourceId");
 
             Gate::authorize('view', $source);
 

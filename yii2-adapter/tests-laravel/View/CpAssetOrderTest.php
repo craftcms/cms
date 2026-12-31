@@ -18,12 +18,15 @@ use function CraftCms\Cms\cp_url;
 
 class CpAssetDependentAssetBundle extends AssetBundle
 {
+    #[Override]
     public $baseUrl = 'https://example.test/assets';
 
+    #[Override]
     public $depends = [
         CpAsset::class,
     ];
 
+    #[Override]
     public $js = [
         'dependent.js',
     ];
@@ -31,12 +34,15 @@ class CpAssetDependentAssetBundle extends AssetBundle
 
 class YiiJqueryDependentAssetBundle extends AssetBundle
 {
+    #[Override]
     public $baseUrl = 'https://example.test/assets';
 
+    #[Override]
     public $depends = [
         YiiJqueryAsset::class,
     ];
 
+    #[Override]
     public $js = [
         'depends-on-yii-jquery.js',
     ];
@@ -44,12 +50,15 @@ class YiiJqueryDependentAssetBundle extends AssetBundle
 
 class CraftJqueryDependentAssetBundle extends AssetBundle
 {
+    #[Override]
     public $baseUrl = 'https://example.test/assets';
 
+    #[Override]
     public $depends = [
         JqueryAsset::class,
     ];
 
+    #[Override]
     public $js = [
         'depends-on-craft-jquery.js',
     ];
@@ -57,12 +66,15 @@ class CraftJqueryDependentAssetBundle extends AssetBundle
 
 class CraftAxiosDependentAssetBundle extends AssetBundle
 {
+    #[Override]
     public $baseUrl = 'https://example.test/assets';
 
+    #[Override]
     public $depends = [
         AxiosAsset::class,
     ];
 
+    #[Override]
     public $js = [
         'depends-on-craft-axios.js',
     ];

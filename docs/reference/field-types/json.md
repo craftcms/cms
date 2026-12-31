@@ -174,7 +174,7 @@ query MyQuery {
 }
 `;
 
-fetch('/api', {
+fetch('/graphql', {
   body: gql,
   method: 'POST',
   headers: {

@@ -30,7 +30,8 @@ use InvalidArgumentException;
  * - **Section** (default) — a `<div>`, under its label as a heading, or a
  *   `<craft-disclosure>` when {@see self::collapsible()}. For a run of
  *   settings under a heading (“Advanced”). A {@see self::fieldset()} makes it
- *   a `<fieldset>` with the label as its `<legend>`.
+ *   a `<fieldset>` with the label as its `<legend>`. A collapsible section
+ *   that's also a {@see self::heading()} keeps its label a heading.
  * - **Flat** ({@see self::flat()}) — no element of its own, so its children
  *   join the surrounding grid. For fields that come and go together, such as
  *   an importer type's own settings, without setting them apart.
@@ -58,6 +59,8 @@ class Group extends Container implements FieldGridItem
     private bool $collapsible = false;
 
     private bool $expanded = false;
+
+    private bool $heading = false;
 
     private bool $asField = false;
 
@@ -92,7 +95,8 @@ class Group extends Container implements FieldGridItem
         }
 
         $collapsible = $node->props['collapsible'] ?? false;
-        $section = $label && ! $collapsible;
+        $heading = $collapsible && ($node->props['heading'] ?? false);
+        $section = $label && (! $collapsible || $heading);
         // Nested sections take the next heading level down.
         $level = min(2 + self::$sectionDepth, 6);
 
@@ -122,7 +126,11 @@ class Group extends Container implements FieldGridItem
         if ($collapsible) {
             return Html::tag('craft-disclosure', $children, [
                 'label' => $label,
-                'open' => $node->props['expanded'] ?? false,
+                // Without the Vue form, nothing would point to an error in a closed group.
+                'open' => ($node->props['expanded'] ?? false) || $renderer->nodeHasErrors($node, $payload),
+                'heading-level' => $heading ? $level : null,
+                'appearance' => $heading ? 'plain' : null,
+                'searchable' => $heading,
                 ...$attributes,
             ]);
         }
@@ -182,6 +190,19 @@ class Group extends Container implements FieldGridItem
     public function expanded(bool $expanded = true): static
     {
         $this->expanded = $expanded;
+
+        return $this;
+    }
+
+    /**
+     * Puts a collapsible group's button in a heading, for one that divides up a
+     * form rather than tucking away a few settings. In forms rendered with Vue,
+     * each person's open and closed ones are remembered. Ignored unless the group is
+     * {@see self::collapsible()}, as other sections' labels are already headings.
+     */
+    public function heading(bool $heading = true): static
+    {
+        $this->heading = $heading;
 
         return $this;
     }
@@ -271,6 +292,7 @@ class Group extends Container implements FieldGridItem
             'label' => $this->label,
             ...($this->collapsible && ! $this->asField ? ['collapsible' => true] : []),
             ...($this->collapsible && ! $this->asField && $this->expanded ? ['expanded' => true] : []),
+            ...($this->collapsible && ! $this->asField && $this->heading ? ['heading' => true] : []),
             ...($this->asField ? ['asField' => true] : []),
             ...($this->flat && ! $this->asField ? ['flat' => true] : []),
             ...($this->fieldset && ! $this->asField && ! $this->collapsible ? ['fieldset' => true] : []),

@@ -78,7 +78,7 @@ class CountryCodeField extends BaseNativeField implements ImportableFieldLayoutE
         }
 
         $options = collect(app(Addresses::class)->getCountryList(app()->getLocale()))
-            ->map(fn (string $label, string $value): array => compact('label', 'value'))
+            ->map(fn (string $label, string $value): array => ['label' => $label, 'value' => $value])
             ->values()
             ->all();
 

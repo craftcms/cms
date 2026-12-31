@@ -422,8 +422,8 @@ class Db
     }
 
     /**
-     * Escapes commas, asterisks, and colons in a string, so they are not treated as special characters in
-     * [[parseParam()]].
+     * Escapes commas, asterisks, colons, and leading operators (including `and`, `or`, and `not`) in a string,
+     * so they are not treated as special characters in [[parseParam()]].
      *
      * @param string $value The param value.
      * @return string The escaped param value.
@@ -435,7 +435,7 @@ class Db
     }
 
     /**
-     * Unescapes commas, asterisks, and colons added to a string via [[escapeParam()]].
+     * Unescapes commas, asterisks, colons, and leading operators escaped via [[escapeParam()]].
      *
      * @param string $value The param value.
      * @return string The escaped param value.
@@ -1521,6 +1521,8 @@ class Db
                     break;
                 }
             }
+
+            $value = self::_unescapeLogicalOperator($value);
         }
 
         if ($op === null) {
@@ -1545,6 +1547,15 @@ class Db
         }
 
         return $op;
+    }
+
+    /**
+     * Unescapes a leading `and`, `or`, or `not`, which could be followed by other characters, such as
+     * the wildcard of a `LIKE` param or the slash that folder paths get.
+     */
+    private static function _unescapeLogicalOperator(string $value): string
+    {
+        return preg_replace('/^\s*\K\\\\((?:and|or|not)(?=[\s*\/]|$))/i', '$1', $value);
     }
 
     private static function _inCondition(string $column, array $values): array

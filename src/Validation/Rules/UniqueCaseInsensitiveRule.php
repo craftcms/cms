@@ -31,7 +31,7 @@ class UniqueCaseInsensitiveRule extends Unique implements ValidationRule
             $query->where($callback);
         }
 
-        if (! is_null($this->ignore)) {
+        if ($this->ignore !== null) {
             $query->whereNot($this->idColumn, $this->ignore);
         }
 

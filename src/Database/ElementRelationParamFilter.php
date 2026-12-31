@@ -470,7 +470,7 @@ class ElementRelationParamFilter
                                 });
                             }
 
-                            if (! empty($nestedTableFieldIds)) {
+                            if ($nestedTableFieldIds !== []) {
                                 $subQuery->whereIn("$sourcesAlias.fieldId", $nestedTableFieldIds);
                             }
                         } else {
@@ -495,7 +495,7 @@ class ElementRelationParamFilter
                                 });
                             }
 
-                            if (! empty($nestedTableFieldIds)) {
+                            if ($nestedTableFieldIds !== []) {
                                 $subQuery->whereIn("$nestedElementTargetsAlias.fieldId", $nestedTableFieldIds);
                             }
                         }
@@ -550,7 +550,7 @@ class ElementRelationParamFilter
                 });
             }
 
-            if (! empty($fieldIds)) {
+            if ($fieldIds !== []) {
                 $subQuery->whereIn("$relTableAlias.fieldId", $fieldIds);
             }
 

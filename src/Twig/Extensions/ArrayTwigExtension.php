@@ -479,7 +479,7 @@ class ArrayTwigExtension extends AbstractExtension
     public function withoutFilter(bool $isSandboxed, mixed $arr, mixed $exclude, bool $strict = false): array
     {
         $arr = self::sandboxItems($isSandboxed, $arr);
-        $items = is_null($arr) || is_scalar($arr) || $arr instanceof \UnitEnum
+        $items = $arr === null || is_scalar($arr) || $arr instanceof \UnitEnum
             ? Arr::wrap($arr)
             : Arr::from($arr);
 
@@ -511,7 +511,7 @@ class ArrayTwigExtension extends AbstractExtension
     public function collectFunction(bool $isSandboxed, mixed $var): Collection
     {
         $var = self::sandboxItems($isSandboxed, $var);
-        $items = is_null($var) || is_scalar($var) || $var instanceof \UnitEnum
+        $items = $var === null || is_scalar($var) || $var instanceof \UnitEnum
             ? Arr::wrap($var)
             : Arr::from($var);
         $collection = Collection::make($items);

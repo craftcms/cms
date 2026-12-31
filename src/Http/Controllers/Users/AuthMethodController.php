@@ -34,6 +34,9 @@ readonly class AuthMethodController
 
     public function setupHtml(Request $request, HtmlStack $HtmlStack): JsonResponse
     {
+        // The setup HTML can include an active method’s secret, such as the TOTP key
+        $this->requireConfirmedPassword();
+
         Session::put('user.pending_2fa_at', now()->timestamp);
 
         $class = $request->validate([
