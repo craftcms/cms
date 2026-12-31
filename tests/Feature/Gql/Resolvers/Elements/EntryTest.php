@@ -259,11 +259,15 @@ it('limits a field’s entries to the schema’s sections, whatever the argument
     $query = Entry::prepareQuery($source, ['fieldId' => 5], 'relatedEntries');
     $wheres = $query->getQuery()->wheres;
 
+    // Nested entries within the sections’ entries are allowed too
+    $sectionWhere = $wheres[0]['query']->wheres[0] ?? null;
+
     expect($query->fieldId)->toBe(5)
         ->and($wheres)->toHaveCount(1)
-        ->and($wheres[0]['type'])->toBe('In')
-        ->and($wheres[0]['column'])->toBe('entries.sectionId')
-        ->and($wheres[0]['values'])->toBe([$fixture['section']->id]);
+        ->and($wheres[0]['type'])->toBe('Nested')
+        ->and($sectionWhere['type'])->toBe('In')
+        ->and($sectionWhere['column'])->toBe('entries.sectionId')
+        ->and($sectionWhere['values'])->toBe([$fixture['section']->id]);
 });
 
 it('doesn’t limit a field’s nested entries to the schema’s sections, whatever the arguments are', function () {
