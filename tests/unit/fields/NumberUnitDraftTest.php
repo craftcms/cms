@@ -126,6 +126,39 @@ class NumberUnitDraftTest extends TestCase
         }
     }
 
+    #[DataProvider('archivedProvider')]
+    public function testArchivedElementsKeepAUnitRemovedFromTheSettings(bool $unarchive): void
+    {
+        $entry = new Entry([
+            'sectionId' => $this->section->id,
+            'typeId' => $this->entryType->id,
+            'title' => 'Test Entry',
+        ]);
+        $entry->setFieldValue('testDistance', new NumberData(5, 'mile'));
+        self::assertTrue(Craft::$app->getElements()->saveElement($entry), implode(', ', $entry->getFirstErrors()));
+        $entry->archived = true;
+        self::assertTrue(Craft::$app->getElements()->saveElement($entry), implode(', ', $entry->getFirstErrors()));
+
+        $entry = Entry::find()->id($entry->id)->archived()->one();
+        self::assertNotNull($entry);
+        $entry->archived = !$unarchive;
+        $field = $entry->getFieldLayout()->getFieldByHandle('testDistance');
+        self::assertInstanceOf(Number::class, $field);
+        $field->units = ['kilometer'];
+        $entry->setFieldValue('testDistance', ['value' => 8, 'unit' => 'mile']);
+        $entry->validate();
+
+        self::assertSame([], $entry->getErrors('testDistance'));
+    }
+
+    public static function archivedProvider(): array
+    {
+        return [
+            'still archived' => [false],
+            'being unarchived' => [true],
+        ];
+    }
+
     public static function unitProvider(): array
     {
         return [

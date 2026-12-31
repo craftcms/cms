@@ -522,9 +522,16 @@ JS;
             return null;
         }
 
-        $saved = $element->isFieldDirty($this->handle)
-            ? Craft::$app->getElements()->getElementById($element->id, $element::class, $element->siteId)?->getFieldValue($this->handle)
-            : $element->getFieldValue($this->handle);
+        if ($element->isFieldDirty($this->handle)) {
+            // The saved element may be archived or trashed, whatever the element says now
+            $find = fn (bool $archived): ?ElementInterface => Craft::$app->getElements()->getElementById($element->id, $element::class, $element->siteId, [
+                'archived' => $archived,
+                'trashed' => null,
+            ]);
+            $saved = ($find(false) ?? $find(true))?->getFieldValue($this->handle);
+        } else {
+            $saved = $element->getFieldValue($this->handle);
+        }
 
         return $saved instanceof NumberData ? $saved->unit : null;
     }
