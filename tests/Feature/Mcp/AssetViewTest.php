@@ -204,3 +204,16 @@ it('only downloads files for active users who can still view the asset', functio
     $user->update(['suspended' => true]);
     $download($user->id)->assertNotFound();
 });
+
+it('only downloads the file a download token was created for', function (): void {
+    $asset = ($this->createAsset)('notes.txt', 'Private notes', 'text');
+    $other = ($this->createAsset)('other.txt', 'Other notes', 'text');
+    $token = app(RouteTokens::class)->createToken([
+        ActionRoute::uriForSegments(['assets', 'download-file'], false),
+        ['assetId' => $asset->id, 'userId' => $this->user->id],
+    ], 1);
+
+    $response = $this->json('GET', route('craft.mcp.server', ['token' => $token]), ['assetId' => $other->id]);
+
+    expect($response->assertOk()->streamedContent())->toBe('Private notes');
+});

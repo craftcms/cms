@@ -108,7 +108,7 @@ trait HydratesElements
         if (
             ! $this->ignorePlaceholders &&
             isset($row['id'], $row['siteId']) &&
-            ! is_null($element = Elements::getPlaceholderElement($row['id'], $row['siteId']))
+            ($element = Elements::getPlaceholderElement($row['id'], $row['siteId'])) !== null
         ) {
             return $element;
         }

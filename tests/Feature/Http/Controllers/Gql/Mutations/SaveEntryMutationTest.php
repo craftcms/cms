@@ -133,7 +133,7 @@ it('rejects Money arguments that aren’t a whole number of minor units', functi
     $entry->setFieldValue('price', 500);
     Elements::saveElement($entry);
 
-    $declaration = $variables ? '($price: Money)' : '';
+    $declaration = $variables !== [] ? '($price: Money)' : '';
     $response = postJson(route('craft.graphql.api'), [
         'query' => "mutation$declaration { save_products_product_Entry(id: {$entry->id}, price: $argument) { id } }",
         'variables' => $variables,

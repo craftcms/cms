@@ -479,7 +479,7 @@ readonly class ElementEagerLoader
                     }
 
                     // Now eager-load any sub paths
-                    if (! empty($map['map']) && ! empty($plan->nested)) {
+                    if (! empty($map['map']) && $plan->nested !== []) {
                         $this->eagerLoadElementsInternal(
                             $map['elementType'],
                             array_map(array_values(...), $targetElements),

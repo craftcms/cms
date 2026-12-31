@@ -169,7 +169,7 @@ readonly class StoreEntryController
 
         $entry = $this->entries->getEntryById($entryId, $siteId);
 
-        abort_if(is_null($entry), 404, 'Entry not found.');
+        abort_if($entry === null, 404, 'Entry not found.');
 
         return $entry;
     }

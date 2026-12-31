@@ -1183,7 +1183,7 @@ class ProjectConfig
             $changed = array_filter($this->getPendingChanges($incoming));
             $this->applyConfigChanges($incoming);
 
-            if ($changed) {
+            if ($changed !== []) {
                 $this->storage->invalidate();
             }
         } finally {

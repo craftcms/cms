@@ -97,7 +97,7 @@ class VolumesController extends BaseAssetSettingsController
     {
         $volume = $volumes->getVolumeById($volumeId);
 
-        abort_if(is_null($volume), 404, 'Volume not found');
+        abort_if($volume === null, 404, 'Volume not found');
 
         return $this->editScreen($volume, $volumes, $uiResolver);
     }

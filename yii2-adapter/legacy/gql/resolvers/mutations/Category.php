@@ -16,6 +16,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use GraphQL\Error\Error;
 use GraphQL\Type\Definition\ResolveInfo;
 use Illuminate\Support\Facades\DB;
+use Override;
 use Throwable;
 
 /**
@@ -27,6 +28,7 @@ class Category extends ElementMutationResolver
 {
     use StructureMutationTrait;
 
+    #[Override]
     protected array $immutableAttributes = ['id', 'uid', 'groupId'];
 
     /**

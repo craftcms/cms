@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\Queries\UserQuery;
 use CraftCms\Cms\Gql\Data\GqlSchema;
+use CraftCms\Cms\Gql\Exceptions\GqlException;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Gql\Resolvers\Elements\User;
 use CraftCms\Cms\User\Elements\User as UserElement;
@@ -62,6 +63,12 @@ it('returns preloaded data when source field is not a query', function () {
 
     expect($result)->toBe($preloaded);
 });
+
+it('only lets arguments set query params', function (string $key) {
+    gqlActivateFullAccessSchema();
+
+    User::prepareQuery(null, [$key => 'not valid SQL (']);
+})->with(['whereRaw', 'WhereRaw', 'orderByRaw', 'delete', 'pluck', 'with', 'notAParam'])->throws(GqlException::class);
 
 it('applies arguments as method calls on the query', function () {
     gqlActivateFullAccessSchema();

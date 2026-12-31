@@ -20,6 +20,7 @@ use CraftCms\Cms\Support\Json;
 use Exception;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
+use Override;
 use Throwable;
 use yii\web\HttpException;
 use yii\web\Response;
@@ -38,11 +39,13 @@ use function CraftCms\Cms\t;
  */
 class SsoController extends Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = [
         'request' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
         'response' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
     ];
 
+    #[Override]
     public $enableCsrfValidation = false;
 
     public function beforeAction($action): bool

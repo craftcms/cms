@@ -364,7 +364,7 @@ class ClearCaches extends Utility
         }
 
         $options = collect($options)
-            ->map(fn (string $label, string $tag): array => compact('tag', 'label'))
+            ->map(fn (string $label, string $tag): array => ['tag' => $tag, 'label' => $label])
             ->values()
             ->all();
 

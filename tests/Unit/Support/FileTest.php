@@ -462,7 +462,7 @@ describe('cleanDirectory', function () {
 
         expect($result)->toBeTrue();
         expect(is_dir($dir))->toBeTrue();
-        expect(count(glob($dir.'/*')))->toBe(0);
+        expect(glob($dir.'/*'))->toHaveCount(0);
     });
 
     test('returns false for non-existent directory', function () {
@@ -477,7 +477,7 @@ describe('cleanDirectory', function () {
 
         expect($result)->toBeTrue();
         expect(is_dir($dir))->toBeTrue();
-        expect(count(glob($dir.'/*')))->toBe(0);
+        expect(glob($dir.'/*'))->toHaveCount(0);
     });
 
     test('respects except patterns for files', function () {

@@ -16,6 +16,7 @@ use Monolog\Handler\StreamHandler;
 use Monolog\Logger;
 use Monolog\Processor\ProcessorInterface;
 use Monolog\Processor\PsrLogMessageProcessor;
+use Override;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 use samdark\log\PsrTarget;
@@ -31,11 +32,13 @@ use yii\web\HttpException;
  */
 class MonologTarget extends PsrTarget
 {
+    #[Override]
     public $except = [
         PhpMessageSource::class . ':*',
         HttpException::class . ':404',
     ];
 
+    #[Override]
     public $maskVars = [
         '_SERVER.HTTP_AUTHORIZATION',
         '_SERVER.HTTP_X_CRAFT_AUTHORIZATION',

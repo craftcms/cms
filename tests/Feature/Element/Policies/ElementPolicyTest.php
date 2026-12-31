@@ -41,7 +41,7 @@ it('delegates unpublished save canonical checks to a cloned save check', functio
 
     Event::listen(ElementAuthorizing::class, function (ElementAuthorizing $event) use ($element): void {
         expect($event->ability)->toBe('save')
-            ->and($event->element === $element)->toBeFalse()
+            ->and($event->element)->not->toBe($element)
             ->and($event->element->draftId)->toBeNull();
 
         $event->authorize();
@@ -80,7 +80,7 @@ it('allows gate save canonical checks for unpublished drafts when save is author
             return;
         }
 
-        expect($event->element === $element)->toBeFalse()
+        expect($event->element)->not->toBe($element)
             ->and($event->element->draftId)->toBeNull();
 
         $event->authorize();
@@ -123,16 +123,16 @@ it('bypasses site authorization in single-site installations', function () {
     expect($result)->toBeNull();
 });
 
-it('returns false for save when the user cannot edit the site', function () {
+it('returns false for changes when the user cannot edit the site', function (string $ability) {
     $user = UserModel::factory()->create();
     $site = Site::factory()->create();
     Sites::refreshSites();
     $element = createElementPolicyElement(siteId: $site->id);
 
-    $result = $this->policy->before($user, 'save', $element);
+    $result = $this->policy->before($user, $ability, $element);
 
     expect($result)->toBeFalse();
-});
+})->with(['save', 'duplicate', 'duplicateAsDraft']);
 
 it('continues save checks when the user can edit the site', function () {
     $site = Site::factory()->create();

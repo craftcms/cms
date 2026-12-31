@@ -9,6 +9,7 @@
 namespace craft\web\assets\focusvisible;
 
 use craft\web\AssetBundle;
+use Override;
 
 /**
  * Focus visible asset bundle.
@@ -17,5 +18,6 @@ use craft\web\AssetBundle;
  */
 class FocusVisibleAsset extends AssetBundle
 {
+    #[Override]
     public $sourcePath = __DIR__ . '/dist';
 }

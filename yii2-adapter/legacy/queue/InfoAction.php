@@ -8,6 +8,7 @@
 
 namespace craft\queue;
 
+use Override;
 use yii\helpers\Console;
 use yii\queue\cli\Action;
 
@@ -24,6 +25,7 @@ class InfoAction extends Action
     /**
      * @var Queue
      */
+    #[Override]
     public $queue;
 
     /**

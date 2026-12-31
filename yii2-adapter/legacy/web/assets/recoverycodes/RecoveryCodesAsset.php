@@ -10,6 +10,7 @@ namespace craft\web\assets\recoverycodes;
 
 use craft\web\AssetBundle;
 use craft\web\assets\cp\CpAsset;
+use Override;
 
 /**
  * Recovery codes asset bundle
@@ -17,12 +18,15 @@ use craft\web\assets\cp\CpAsset;
  */
 class RecoveryCodesAsset extends AssetBundle
 {
+    #[Override]
     public $sourcePath = __DIR__ . '/dist';
 
+    #[Override]
     public $depends = [
         CpAsset::class,
     ];
 
+    #[Override]
     public $js = [
         'recoverycodes.js',
     ];

@@ -60,11 +60,17 @@ class AuthenticateCraftSession extends AuthenticateSession
         $guard = Cms::config()->security->getAuthGuard();
         $this->signOut($request);
 
-        throw new AuthenticationException(
-            'Unauthenticated.',
-            [$guard],
-            $this->redirectTo($request),
-        );
+        throw new AuthenticationException('Unauthenticated.', [$guard]);
+    }
+
+    /**
+     * Leaves the redirect to the `AuthenticationException` callback, which sends control panel requests to the
+     * control panel's login page. Laravel's default for this middleware is the app's `login` route, which may not exist.
+     */
+    #[Override]
+    protected function redirectTo(Request $request): ?string
+    {
+        return null;
     }
 
     /**

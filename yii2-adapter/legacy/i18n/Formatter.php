@@ -11,6 +11,7 @@ namespace craft\i18n;
 use DateTimeInterface;
 use Illuminate\Support\Facades\Date;
 use InvalidArgumentException;
+use Override;
 use yii\base\InvalidConfigException;
 
 /**
@@ -60,6 +61,7 @@ class Formatter extends \yii\i18n\Formatter
      */
     public ?array $currencySymbols = null;
 
+    #[Override]
     public $nullDisplay = '';
 
     private function getFormatter(): \CraftCms\Cms\Translation\Formatter

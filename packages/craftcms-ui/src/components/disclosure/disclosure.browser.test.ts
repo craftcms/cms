@@ -172,3 +172,173 @@ it('wires up an invoker and content slotted in after it connected', async () => 
   expect(disclosure.open).toBe(true);
   expect(getComputedStyle(content).display).not.toBe('none');
 });
+
+async function section(attributes = ''): Promise<{
+  disclosure: CraftDisclosure;
+  button: HTMLElement;
+  content: HTMLElement;
+  summary: HTMLElement;
+}> {
+  document.body.innerHTML = `
+    <craft-disclosure label="Shipping" heading-level="3" appearance="plain" searchable ${attributes}>
+      <p slot="summary">Weight, Box size</p>
+      <div slot="content"><a href="#inside" id="inside">Weight</a></div>
+    </craft-disclosure>
+    <a href="#after">After</a>`;
+  const disclosure =
+    document.querySelector<CraftDisclosure>('craft-disclosure')!;
+  await disclosure.updateComplete;
+  await settle();
+
+  return {
+    disclosure,
+    button: disclosure.querySelector('craft-button')!,
+    content: disclosure.querySelector('[slot="content"]')!,
+    summary: disclosure.querySelector('[slot="summary"]')!,
+  };
+}
+
+it('puts the default invoker in a heading, which is all a target', async () => {
+  const {disclosure, button, content, summary} = await section();
+  const heading = disclosure.querySelector('h3')!;
+
+  expect(button.parentElement).toBe(heading);
+  expect(button.getAttribute('aria-expanded')).toBe('false');
+  expect(button.getAttribute('aria-controls')).toBe(content.id);
+  expect(heading.hasAttribute('aria-expanded')).toBe(false);
+
+  const {right, top, height} = disclosure.getBoundingClientRect();
+  expect(height).toBeGreaterThan(24);
+  expect(document.elementFromPoint(right - 4, top + 8)).toBe(button);
+
+  // Its background reaches as far past the disclosure on both sides.
+  const edges = disclosure.getBoundingClientRect();
+  const target = button.getBoundingClientRect();
+  expect(edges.left - target.left).toBeGreaterThan(0);
+  expect(target.right - edges.right).toBeCloseTo(edges.left - target.left, 1);
+
+  heading.style.color = 'rgb(1, 2, 3)';
+  expect(getComputedStyle(button).color).toBe('rgb(1, 2, 3)');
+
+  // Hovered, it keeps that color, on a fill tinted from it.
+  await userEvent.hover(button);
+  await expect
+    .poll(() => getComputedStyle(button).backgroundColor)
+    .not.toBe('rgba(0, 0, 0, 0)');
+  expect(getComputedStyle(button).color).toBe('rgb(1, 2, 3)');
+  const darkFill = getComputedStyle(button).backgroundColor;
+  heading.style.color = 'rgb(200, 0, 0)';
+  expect(getComputedStyle(button).color).toBe('rgb(200, 0, 0)');
+  expect(getComputedStyle(button).backgroundColor).not.toBe(darkFill);
+  await userEvent.unhover(button);
+  heading.style.color = 'rgb(1, 2, 3)';
+
+  // The label starts where the summary under it does, rather than in the middle.
+  const label = document.createRange();
+  label.selectNodeContents(button);
+  expect(label.getBoundingClientRect().left).toBeCloseTo(
+    summary.getBoundingClientRect().left,
+    0
+  );
+
+  button.click();
+  await disclosure.updateComplete;
+  expect(disclosure.open).toBe(true);
+  expect(button.getAttribute('aria-expanded')).toBe('true');
+});
+
+it('uses the button in a slotted heading as the trigger', async () => {
+  document.body.innerHTML = `
+    <craft-disclosure>
+      <h2 slot="invoker"><button type="button">Shipping</button></h2>
+      <div slot="content">Content</div>
+    </craft-disclosure>`;
+  const disclosure =
+    document.querySelector<CraftDisclosure>('craft-disclosure')!;
+  await disclosure.updateComplete;
+  const button = disclosure.querySelector('button')!;
+
+  expect(button.getAttribute('aria-expanded')).toBe('false');
+  disclosure.querySelector('h2')!.click();
+  await disclosure.updateComplete;
+  expect(disclosure.open).toBe(false);
+
+  button.click();
+  await disclosure.updateComplete;
+  expect(disclosure.open).toBe(true);
+  expect(button.getAttribute('aria-expanded')).toBe('true');
+});
+
+it('describes the trigger with the summary only while the content is hidden', async () => {
+  const {disclosure, button, summary} = await section();
+
+  expect(summary.checkVisibility()).toBe(true);
+  expect(button.getAttribute('aria-describedby')).toBe(summary.id);
+
+  disclosure.show();
+  await disclosure.updateComplete;
+  expect(summary.checkVisibility()).toBe(false);
+  expect(button.hasAttribute('aria-describedby')).toBe(false);
+
+  // Its other descriptions stay put.
+  button.setAttribute('aria-describedby', 'help');
+  disclosure.hide();
+  await disclosure.updateComplete;
+  expect(button.getAttribute('aria-describedby')).toBe(`help ${summary.id}`);
+  disclosure.show();
+  await disclosure.updateComplete;
+  expect(button.getAttribute('aria-describedby')).toBe('help');
+});
+
+it('hides searchable content without leaving room for it or a Tab stop', async () => {
+  const {disclosure, button, content, summary} = await section();
+
+  expect(content.getAttribute('hidden')).toBe('until-found');
+  expect(content.getBoundingClientRect().height).toBe(0);
+  expect(disclosure.getBoundingClientRect().bottom).toBeCloseTo(
+    summary.getBoundingClientRect().bottom,
+    0
+  );
+
+  button.focus();
+  await userEvent.keyboard('{Tab}');
+  expect(document.activeElement?.textContent).toBe('After');
+
+  // Once it's no longer searchable, opening it still shows the content.
+  disclosure.searchable = false;
+  await disclosure.updateComplete;
+  disclosure.show();
+  await disclosure.updateComplete;
+  expect(content.hasAttribute('hidden')).toBe(false);
+  expect(content.getBoundingClientRect().height).toBeGreaterThan(0);
+});
+
+it('opens when the browser finds something in searchable content', async () => {
+  const {disclosure, content} = await section();
+
+  // Going to a fragment reveals hidden="until-found" content as finding text does.
+  location.hash = '#inside';
+
+  await expect.poll(() => disclosure.open).toBe(true);
+  await disclosure.updateComplete;
+  expect(content.hasAttribute('hidden')).toBe(false);
+  expect(disclosure.querySelector('#inside')!.checkVisibility()).toBe(true);
+  history.replaceState(null, '', location.pathname);
+});
+
+it('wraps a long heading', async () => {
+  const {disclosure} = await section();
+  // The button's background reaches into the padding.
+  document.body.style.cssText =
+    'box-sizing: border-box; width: 320px; padding-inline: 16px;';
+  const before = disclosure.querySelector('h3')!.getBoundingClientRect().height;
+  disclosure.label = 'Shipping and handling '.repeat(5);
+  await disclosure.updateComplete;
+  await settle();
+
+  expect(
+    disclosure.querySelector('h3')!.getBoundingClientRect().height
+  ).toBeGreaterThan(before);
+  expect(document.body.scrollWidth).toBeLessThanOrEqual(320);
+  document.body.style.cssText = '';
+});

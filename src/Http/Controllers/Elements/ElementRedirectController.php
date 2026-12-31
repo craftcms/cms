@@ -42,7 +42,7 @@ readonly class ElementRedirectController
             return $element;
         }
 
-        abort_if(is_null($element), 404, 'No element was identified by the request.');
+        abort_if($element === null, 404, 'No element was identified by the request.');
 
         $url = $element->getCpEditUrl();
 

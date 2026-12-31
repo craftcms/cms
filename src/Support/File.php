@@ -633,7 +633,7 @@ class File extends \Illuminate\Support\Facades\File
 
         $extensions = MimeTypes::getDefault()->getExtensions(strtolower($mimeType));
 
-        if (empty($extensions)) {
+        if ($extensions === []) {
             throw new InvalidArgumentException("No file extensions are known for the MIME Type $mimeType.");
         }
 

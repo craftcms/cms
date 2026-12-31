@@ -25,7 +25,7 @@ trait QueriesRef
     protected function initQueriesRef(): void
     {
         $this->beforeQuery(function(CategoryQuery $query): void {
-            if (is_null($query->ref)) {
+            if ($query->ref === null) {
                 return;
             }
 

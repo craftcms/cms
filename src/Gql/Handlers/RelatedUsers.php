@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Gql\Handlers;
 
 use CraftCms\Cms\Gql\Resolvers\Elements\User as UserResolver;
+use CraftCms\Cms\Gql\Types\Input\Criteria\UserRelation;
 use CraftCms\Cms\User\Elements\User;
+use GraphQL\Type\Definition\InputObjectType;
 use Override;
 
 /**
@@ -28,5 +30,11 @@ class RelatedUsers extends RelationArgumentHandler
     protected function elementResolverClass(): ?string
     {
         return UserResolver::class;
+    }
+
+    #[Override]
+    protected function criteriaType(): InputObjectType
+    {
+        return UserRelation::getType();
     }
 }

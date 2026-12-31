@@ -5,7 +5,6 @@ import {
   getDist,
   getOffset,
   getOuterHeight,
-  getOuterWidth,
   getUserPreferredAnimationDuration,
   hasAttr,
   hitTest,
@@ -135,11 +134,13 @@ export class BaseDrag extends Drag {
         continue;
       }
 
-      // (relative to the scroll container's pointer-down scroll position)
-      const offset = getOffset(item);
+      // In page coordinates, like the pointer's, relative to the scroll
+      // container's pointer-down scroll position. (getOffset() would add the
+      // container's whole scroll offset, which the pointer doesn't have.)
+      const rect = item.getBoundingClientRect();
       midpointData.set(item, {
-        left: offset.left + this.scrollDeltaX + getOuterWidth(item) / 2,
-        top: offset.top + this.scrollDeltaY + getOuterHeight(item) / 2,
+        left: rect.left + window.scrollX + this.scrollDeltaX + rect.width / 2,
+        top: rect.top + window.scrollY + this.scrollDeltaY + rect.height / 2,
       });
     }
   }

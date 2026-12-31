@@ -8,6 +8,7 @@
 
 namespace craft\validators;
 
+use Override;
 use yii\base\UnknownPropertyException;
 use yii\validators\RegularExpressionValidator;
 
@@ -50,6 +51,7 @@ class ColorValidator extends RegularExpressionValidator
         return $color;
     }
 
+    #[Override]
     public $pattern = '/^(?:#[0-9a-f]{6}|transparent)$/';
 
     /**

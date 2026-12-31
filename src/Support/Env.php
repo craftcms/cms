@@ -104,7 +104,7 @@ class Env extends \Illuminate\Support\Env
         foreach ($fallbackEnvs as $fallbackEnv) {
             $value = self::get($fallbackEnv);
 
-            if (! is_null($value)) {
+            if ($value !== null) {
                 return (string) $value;
             }
         }
@@ -230,7 +230,7 @@ class Env extends \Illuminate\Support\Env
      */
     public static function config(string $class, ?string $prefix = null): array
     {
-        $prefix = when(is_null($prefix), '', Str::finish($prefix, '_'));
+        $prefix = when($prefix === null, '', Str::finish($prefix, '_'));
 
         $envNames = self::$configEnvNames[$class] ??= Utils::getPublicReflectionProperties($class)
             ->mapWithKeys(fn (ReflectionProperty $property): array => [$property->name => self::nameForSetting($property)])

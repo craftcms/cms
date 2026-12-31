@@ -129,7 +129,7 @@ readonly class FieldHtml
             ]);
         }
 
-        $items = array_map(fn ($item): Li => Html::li($item)->encode(false), $items);
+        $items = array_map(fn (string $item): Li => Html::li($item)->encode(false), $items);
 
         return Html::ul()->items(...$items)->render();
     }

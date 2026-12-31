@@ -270,6 +270,9 @@ class Gql
             $validationRules[FieldsOnCorrectType::class],
         );
 
+        // Without `FieldsOnCorrectType`, GraphQL can’t validate the arguments of every field
+        $validationRules[ArgumentsOnDefinedFields::class] = new ArgumentsOnDefinedFields;
+
         $generalConfig = Cms::config();
 
         if (! $isIntrospectionQuery) {
@@ -284,8 +287,8 @@ class Gql
             }
         }
 
-        if (! $generalConfig->gql->enableIntrospection && craftAuth()->guest()) {
-            $validationRules[DisableIntrospection::class] = new DisableIntrospection(0);
+        if (! $this->allowsIntrospection()) {
+            $validationRules[DisableIntrospection::class] = new DisableIntrospection(DisableIntrospection::ENABLED);
         }
 
         event($event = new GqlValidationRulesResolving(
@@ -1251,6 +1254,11 @@ class Gql
         return $this->_typeDefinitions[$typeName];
     }
 
+    private function allowsIntrospection(): bool
+    {
+        return Cms::config()->gql->enableIntrospection || ! craftAuth()->guest();
+    }
+
     /** @param array<string, mixed>|null $variables */
     private function _getCacheKey(
         GqlSchema $schema,
@@ -1285,6 +1293,7 @@ class Gql
             $cacheKey = self::CACHE_TAG.
                 '::'.Sites::getCurrentSite()->id.
                 '::'.$schema->uid.
+                ($this->allowsIntrospection() ? '' : '::no-introspection').
                 '::'.md5($query).
                 '::'.serialize($rootValue).
                 '::'.Info::fetch()->configVersion.

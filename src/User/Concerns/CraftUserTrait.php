@@ -52,7 +52,7 @@ trait CraftUserTrait
 
     public function hasVerifiedEmail(): bool
     {
-        return is_null($this->unverifiedEmail);
+        return $this->unverifiedEmail === null;
     }
 
     public function markEmailAsVerified(): bool

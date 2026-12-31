@@ -168,7 +168,7 @@ trait QueriesCustomFields
         foreach ($this->customFields ?? [] as $field) {
             $dbTypes = $field::dbType();
 
-            if (is_null($dbTypes)) {
+            if ($dbTypes === null) {
                 continue;
             }
 

@@ -32,6 +32,7 @@ use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
+use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\DB;
 
@@ -267,7 +268,7 @@ it('caps related elements in GraphQL at gql.maxResults', function () {
     app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => ['usergroups.everyone:read']]));
     Cms::config()->gql->maxResults = 2;
 
-    $value = $field->normalizeValue([['col1' => array_map(fn ($user) => $user->id, $users)]], null);
+    $value = $field->normalizeValue([['col1' => array_map(fn (User $user) => $user->id, $users)]], null);
 
     expect(array_map(fn ($user) => $user->id, $field->cellType($field->columns['col1'])->gqlValue($value[0]['users'])))
         ->toBe([$users[0]->id, $users[1]->id]);

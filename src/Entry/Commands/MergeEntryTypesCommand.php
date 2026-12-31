@@ -166,7 +166,7 @@ class MergeEntryTypesCommand extends Command implements PromptsForMissingInput
             }
         );
 
-        if (! empty($handleMap)) {
+        if ($handleMap !== []) {
             $this->components->info("These fields will be renamed for existing $outgoingEntryType->name entries:");
             $this->components->bulletList(collect($handleMap)->map(fn ($newHandle, $oldHandle): string => "`$oldHandle` → `$newHandle`")->all());
 
@@ -175,7 +175,7 @@ class MergeEntryTypesCommand extends Command implements PromptsForMissingInput
             }
         }
 
-        if (! empty($addFields)) {
+        if ($addFields !== []) {
             $this->components->task(
                 description: "Updating {$persistingEntryType->name}’s field layout",
                 task: function () use (
