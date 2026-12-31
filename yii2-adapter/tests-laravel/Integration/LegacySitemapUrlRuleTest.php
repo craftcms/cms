@@ -30,7 +30,7 @@ afterEach(function(): void {
 });
 
 it('lets a plugin URL rule for sitemap.xml answer instead of core', function(): void {
-    YiiEvent::on(UrlManager::class, UrlManager::EVENT_REGISTER_SITE_URL_RULES, function(RegisterUrlRulesEvent $event) {
+    YiiEvent::on(UrlManager::class, UrlManager::EVENT_REGISTER_SITE_URL_RULES, function(RegisterUrlRulesEvent $event): void {
         $event->rules['sitemap.xml'] = 'test-plugin/sitemaps/index';
     });
 
@@ -39,6 +39,7 @@ it('lets a plugin URL rule for sitemap.xml answer instead of core', function(): 
 
 class SitemapUrlRuleTestController extends \craft\web\Controller
 {
+    #[\Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function actionIndex(): string

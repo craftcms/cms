@@ -48,7 +48,7 @@ class SitemapQuery extends Query
                         'description' => 'The handle of the site. Defaults to the current site.',
                     ],
                 ],
-                'resolve' => fn ($source, array $arguments) => self::xml($arguments['file'] ?? 'sitemap.xml', $arguments['site'] ?? null),
+                'resolve' => fn ($source, array $arguments): ?string => self::xml($arguments['file'] ?? 'sitemap.xml', $arguments['site'] ?? null),
                 'description' => 'Returns the XML of a sitemap file for the site’s host, using each site’s base URL. Returns `null` when the file doesn’t exist, sitemaps are disabled, `disallowRobots` is enabled, or the schema can’t query the site.',
                 'complexity' => GqlHelper::singleQueryComplexity(),
             ],
@@ -58,7 +58,7 @@ class SitemapQuery extends Query
     private static function xml(string $file, ?string $siteHandle): ?string
     {
         $site = $siteHandle !== null ? Sites::getSiteByHandle($siteHandle) : Sites::getCurrentSite();
-        $allowed = array_map(fn (Site $site) => $site->id, GqlHelper::getAllowedSites());
+        $allowed = array_map(fn (Site $site): ?int => $site->id, GqlHelper::getAllowedSites());
 
         if ($site === null || ! in_array($site->id, $allowed, true)) {
             return null;

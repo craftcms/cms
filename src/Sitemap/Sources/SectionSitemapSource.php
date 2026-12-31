@@ -11,6 +11,7 @@ use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Section\Data\Section;
+use CraftCms\Cms\Section\Data\SectionSiteSettings;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Facades\ElementCaches;
 use Illuminate\Database\Query\Builder;
@@ -60,7 +61,7 @@ abstract class SectionSitemapSource extends ElementSitemapSource
 
         if ($nestedIds === [] && ! array_any(
             $section->getSiteSettings(),
-            fn ($siteSettings) => $siteSettings->hasUrls && $siteSettings->siteId === $site->id,
+            fn (SectionSiteSettings $siteSettings): bool => $siteSettings->hasUrls && $siteSettings->siteId === $site->id,
         )) {
             return null;
         }

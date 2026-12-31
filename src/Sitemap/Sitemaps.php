@@ -136,7 +136,7 @@ readonly class Sitemaps
             return null;
         }
 
-        $site = array_find($host['sites'], fn (Site $site) => $site->handle === $match[1]);
+        $site = array_find($host['sites'], fn (Site $site): bool => $site->handle === $match[1]);
 
         // A site's sitemaps are only served under its own base URL
         if ($site === null || ($directory !== null && $directory !== $host['sitePaths'][$site->id])) {
@@ -241,7 +241,7 @@ readonly class Sitemaps
             return $event->response;
         }
 
-        return $this->cached($host, 'sitemap.xml', function () use ($host) {
+        return $this->cached($host, 'sitemap.xml', function () use ($host): array {
             $sitemaps = [];
             $sources = $this->sources->sources();
 
@@ -281,7 +281,7 @@ readonly class Sitemaps
             return $event->response;
         }
 
-        return $this->cached($host, "sitemap-$site->handle-$handle-$page.xml", function () use ($site, $handle, $page) {
+        return $this->cached($host, "sitemap-$site->handle-$handle-$page.xml", function () use ($site, $handle, $page): ?array {
             $source = $this->sources->sources()->get($handle);
 
             if ($source !== null && ! $this->sources->enabled($source)) {
@@ -347,7 +347,7 @@ readonly class Sitemaps
             }
 
             $sites[] = $site;
-            $paths[] = array_values(array_filter(explode('/', $url['path'] ?? ''), fn (string $segment) => $segment !== ''));
+            $paths[] = array_values(array_filter(explode('/', $url['path'] ?? ''), fn (string $segment): bool => $segment !== ''));
             $origin ??= sprintf('%s://%s%s', $url['scheme'] ?? $scheme, $url['host'], isset($url['port']) ? ":{$url['port']}" : '');
         }
 
@@ -356,8 +356,8 @@ readonly class Sitemaps
         }
 
         $sitePaths = array_combine(
-            array_map(fn (Site $site) => (int) $site->id, $sites),
-            array_map(fn (array $segments) => implode('/', $segments), $paths),
+            array_map(fn (Site $site): int => (int) $site->id, $sites),
+            array_map(fn (array $segments): string => implode('/', $segments), $paths),
         );
         $shared = array_shift($paths);
 
@@ -391,7 +391,7 @@ readonly class Sitemaps
      */
     private function cached(array $host, string $file, Closure $build): ?array
     {
-        $siteIds = implode(',', array_map(fn (Site $site) => $site->id, $host['sites']));
+        $siteIds = implode(',', array_map(fn (Site $site): ?int => $site->id, $host['sites']));
         $cacheKey = 'sitemap:'.sha1($host['baseUrl'].$file.":$siteIds:".self::pageSize());
         $cached = DependencyCache::get($cacheKey);
 
@@ -448,7 +448,7 @@ readonly class Sitemaps
 
             public function guard($name = null)
             {
-                return $this->guards['guest'] ??= new RequestGuard(fn () => null, $this->request);
+                return $this->guards['guest'] ??= new RequestGuard(fn (): null => null, $this->request);
             }
         });
         Facade::clearResolvedInstance('auth');
