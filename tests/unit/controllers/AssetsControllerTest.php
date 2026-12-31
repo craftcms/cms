@@ -457,6 +457,26 @@ class AssetsControllerTest extends TestCase
         self::assertEmpty(preg_grep('/\.bak$/', $files), 'The moved-aside file was left behind.');
     }
 
+    public function testReplaceFileKeepsAnUnindexedFileWhoseNameDiffersFromTheCleanedTargetFilename(): void
+    {
+        $root = Craft::$app->getAssets()->getFolderById(1000);
+        $volume = $root->getVolume();
+        $source = $this->createAsset($root, 'source.txt', 'replacement');
+        $volume->write($root->path . 'In Progress.txt', 'unindexed');
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams(['sourceAssetId' => $source->id, 'targetFilename' => 'In Progress.txt']);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $response = (new AssetsController('assets', Craft::$app))->actionReplaceFile();
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertSame('In-Progress.txt', Asset::find()->id($source->id)->one()?->getFilename());
+        self::assertSame('replacement', $volume->read($root->path . 'In-Progress.txt'));
+        self::assertSame('unindexed', $volume->read($root->path . 'In Progress.txt'));
+    }
+
     public function testReplaceFileRejectsAFolderAsTheTarget(): void
     {
         $root = Craft::$app->getAssets()->getFolderById(1000);
